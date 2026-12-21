@@ -13,9 +13,9 @@ const expand = entry => { const p = join(ROOT, entry); return statSync(p).isDire
 const under = (f, entry) => f === entry || f.startsWith(entry + "/");
 
 /** Das Spiel selbst: läuft auf der Webseite und in der Erweiterung */
-const GAME = ["index.html", "404.html", "manifest.webmanifest", "og.jpg", "LICENSE", "js", "css", "fonts", "icons", "vendor", "legal", "audio"];
-/** Nur auf der Webseite: Infoseiten (SEO), Admin-Dashboard, Service Worker, Domain und Suchmaschinen-Dateien */
-export const webOnly = () => [...pageDirs(), "landing", "admin.html", "js/admin", "sw.js", "CNAME", "robots.txt", "sitemap.xml"];
+const GAME = ["index.html", "manifest.webmanifest", "LICENSE", "js", "css", "fonts", "icons", "vendor", "legal", "audio"];
+/** Nur auf der Webseite: Infoseiten (SEO), Fehlerseite, Vorschaubild für Links, Admin-Dashboard, Service Worker, Domain und Suchmaschinen-Dateien */
+export const webOnly = () => [...pageDirs(), "landing", "404.html", "og.jpg", "admin.html", "js/admin", "sw.js", "CNAME", "robots.txt", "sitemap.xml"];
 
 /** Alle Dateien der Webseite (headstars.app), sortiert */
 export function siteFiles() {
