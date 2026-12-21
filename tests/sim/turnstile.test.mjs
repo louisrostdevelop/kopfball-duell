@@ -11,6 +11,7 @@ const fakeTs = {
     renders++;
     setTimeout(() => {
       if (mode === "ok") o.callback("tok");
+      else if (mode === "fail") o["error-callback"]();
       else { o["before-interactive-callback"](); setTimeout(() => o.callback("tok-klick"), 0); }   // Klick nötig, dann gelöst
     }, 0);
     return "w" + renders;
@@ -63,4 +64,23 @@ test("Klick nötig im Menü: Kästchen bleibt, bis gelöst", async () => {
   const { turnstileToken } = await import(T + "?menue");
   mode = "click";
   assert.equal(await turnstileToken("key", { allowInteraction: () => true })(), "tok-klick");
+});
+
+test("Captcha-Brücke (user = true): nach einem Fehler keine Pause; onInteractive meldet das Kästchen", async () => {
+  const { turnstileToken } = await import(T + "?bruecke");
+  let shown = 0;
+  const get = turnstileToken("key", { onInteractive: () => { shown++; } });
+  mode = "fail";
+  await assert.rejects(get({ user: true }), /^Error: captcha$/);
+  mode = "click";
+  assert.equal(await get({ user: true }), "tok-klick", "zweite Anfrage sofort, ohne captcha_backoff");
+  assert.equal(shown, 1);
+});
+
+test("onInteractive bleibt still, wenn der Klick gerade unpassend ist (Spiel)", async () => {
+  const { turnstileToken } = await import(T + "?spiel");
+  let shown = 0;
+  mode = "click";
+  await assert.rejects(turnstileToken("key", { allowInteraction: () => false, onInteractive: () => { shown++; } })(), /captcha_needs_click/);
+  assert.equal(shown, 0);
 });

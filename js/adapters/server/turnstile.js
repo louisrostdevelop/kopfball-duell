@@ -25,13 +25,14 @@ function load() {
 
 /**
  * @param {string} siteKey
- * @param {{ allowInteraction?: () => boolean, onBlocked?: () => void }} [o]
+ * @param {{ allowInteraction?: () => boolean, onInteractive?: () => void, onBlocked?: () => void }} [o]
  *   allowInteraction: darf jetzt ein Kästchen zum Anklicken erscheinen (nicht mitten im Spiel)?
+ *   onInteractive: das Kästchen zum Anklicken erscheint jetzt (auch bei user = true)
  *   onBlocked: Skript ließ sich nicht laden (Werbeblocker, kein Netz)
  * @returns {(o?: { user?: boolean }) => Promise<string>} liefert ein frisches Captcha-Token; user = auf Knopfdruck
  *   (zeigt das Kästchen immer und wartet keine Pause ab)
  */
-export function turnstileToken(siteKey, { allowInteraction = () => true, onBlocked = () => {} } = {}) {
+export function turnstileToken(siteKey, { allowInteraction = () => true, onInteractive = () => {}, onBlocked = () => {} } = {}) {
   return async ({ user = false } = {}) => {
     if (!user && Date.now() < notBefore) throw new Error("captcha_backoff");
     const failed = e => {
@@ -51,7 +52,7 @@ export function turnstileToken(siteKey, { allowInteraction = () => true, onBlock
           sitekey: siteKey, size: "flexible", appearance: "interaction-only", callback: ok,
           "error-callback": () => no(new Error("captcha")), "timeout-callback": () => no(new Error("captcha_timeout")),
           // Klick nötig, aber gerade unpassend (im Spiel, Hintergrund): abbrechen, später nochmal
-          "before-interactive-callback": () => { if (!user && !allowInteraction()) no(new Error("captcha_needs_click")); },
+          "before-interactive-callback": () => { if (!user && !allowInteraction()) no(new Error("captcha_needs_click")); else onInteractive(); },
         });
       }), TOTAL_MS, "captcha_timeout");
       backoff = BACKOFF_MS; notBefore = 0;

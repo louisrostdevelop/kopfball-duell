@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { start, closeAll } from "./lib.mjs";
 
-// Test-Site-Keys: 1x…AA besteht ohne Klick, 3x…FF verlangt immer einen Klick
-const PASS = "1x00000000000000000000AA", CLICK = "3x00000000000000000000FF", DUMMY = "XXXX.DUMMY.TOKEN.XXXX";
+// Test-Site-Keys: 1x…AA besteht ohne Klick, 3x…FF verlangt immer einen Klick, 2x…AB scheitert immer
+const PASS = "1x00000000000000000000AA", CLICK = "3x00000000000000000000FF", FAIL = "2x00000000000000000000AB", DUMMY = "XXXX.DUMMY.TOKEN.XXXX";
 let env, allowed, foreign;
 
 // Elternseite auf eigenem Port = eigene Herkunft (echter lokaler Server: Chrome sperrt Rahmen von außen auf localhost)
@@ -83,5 +83,18 @@ test("Captcha-Brücke: braucht Turnstile einen Klick, meldet sie captcha-show, d
   await page.mouse.click(bb.x + 21, bb.y + bb.height / 2);
   await page.waitForFunction(() => window.got.length >= 3, null, { timeout: 30000 });
   assert.deepEqual(await page.evaluate(() => window.got), [{ t: "captcha-show" }, { t: "captcha-hide" }, { t: "captcha-token", token: DUMMY, nonce: "k1" }]);
+  for (const e of errors) assert.doesNotMatch(e, /Content Security Policy|Seitenfehler/, e);
+});
+
+test("Captcha-Brücke: nach einem Fehler versucht die nächste Anfrage sofort neu (keine Pause)", async () => {
+  const { page, errors } = await parentPage(allowed.origin, FAIL);
+  const first = await ask(page, { t: "captcha", nonce: "f1" }, 60000);
+  assert.equal(first.at(-1) && first.at(-1).data.t, "captcha-error", JSON.stringify(first));
+  assert.equal(first.at(-1).data.nonce, "f1");
+  const second = await ask(page, { t: "captcha", nonce: "f2" }, 60000);
+  assert.equal(second.at(-1) && second.at(-1).data.t, "captcha-error", JSON.stringify(second));
+  assert.notEqual(second.at(-1).data.code, "captcha_backoff", "keine Pause nach dem ersten Fehler");
+  assert.equal(second.at(-1).data.code, first.at(-1).data.code, "zweite Anfrage scheitert wie die erste, also neu versucht");
+  assert.ok(page.frames().some(f => f.url().startsWith("https://challenges.cloudflare.com/")), "Turnstile lief erneut");
   for (const e of errors) assert.doesNotMatch(e, /Content Security Policy|Seitenfehler/, e);
 });
