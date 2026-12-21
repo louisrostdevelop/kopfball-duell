@@ -1,5 +1,6 @@
 {
   "name": "kopfball-duell",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,6 +14,8 @@
     "catalog": "node tools/gen-catalog.mjs",
     "legal": "node tools/gen-legal.mjs",
     "seo": "node tools/gen-seo.mjs",
+    "build:site": "node tools/build-site.mjs",
+    "build:extension": "node tools/build-extension.mjs",
     "lint": "eslint --max-warnings 0 . && stylelint --max-warnings 0 \"css/**/*.css\""
   },
   "devDependencies": {

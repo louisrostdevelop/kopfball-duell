@@ -1,5 +1,5 @@
 // Sprachen der Infoseiten in dieser Reihenfolge (hreflang, Sitemap, Sprachumschalter, Aufnahmen in tools/gen-landing-media.mjs,
-// veröffentlichte Ordner in .github/workflows/pages.yml).
+// veröffentlichte Ordner in tools/files.mjs).
 // Neue Sprache: tools/seo/<lang>.mjs nach dem Muster von en.mjs (Seiten nur für die Arten, die es dort geben soll; Form wird
 // gegen de.mjs geprüft), hier eintragen, Medien aufnehmen (tools/gen-landing-media.mjs), `npm run seo`.
 // Außerhalb des Generators bleibt nur: das Spiel übersetzen (js/content/i18n/<lang>.js). Die Links in den Einstellungen

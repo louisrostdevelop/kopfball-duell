@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 const { seoFiles, pagesOf, pageDirs, alternates, PAGES, SITE, fileOf, mediaOf } = await import("../../tools/gen-seo.mjs");
+const { siteFiles, gameFiles } = await import("../../tools/files.mjs");
 const { LANGS, DEFAULT_LANG, NEUTRAL_LANG } = await import("../../tools/seo/langs.mjs");
 const read = f => readFileSync(new URL("../../" + f, import.meta.url), "utf8");
 const files = seoFiles();
@@ -212,10 +213,12 @@ test("js/content/info-pages.js: jede Infoseite je Sprache und Art, sonst der Abs
 });
 
 test("Infoseiten werden veröffentlicht: Sprachordner kommen aus tools/seo/langs.mjs", () => {
-  const yml = read(".github/workflows/pages.yml");
-  assert.match(yml, /^\s*langs="\$\(node tools\/gen-seo\.mjs --dirs\)"/m);
-  const cp = yml.match(/cp -r ([^\n]+) _site\//)[1].split(/\s+/);
-  for (const f of ["$langs", "landing", "robots.txt", "sitemap.xml"]) assert.ok(cp.includes(f), f);
+  assert.match(read(".github/workflows/pages.yml"), /^\s*node tools\/build-site\.mjs/m);
+  const site = siteFiles(), game = gameFiles();
+  for (const f of [...PAGES.map(p => fileOf(p.path)), "robots.txt", "sitemap.xml"]) assert.ok(site.includes(f), f);
+  assert.ok(site.some(f => f.startsWith("landing/")), "landing/");
+  // Chrome-Erweiterung: nur das Spiel, keine Infoseiten
+  for (const f of game) assert.ok(!/^(landing\/|robots\.txt$|sitemap\.xml$)/.test(f) && !PAGES.some(p => f.startsWith(p.path.slice(1))), f);
   const dirs = execFileSync(process.execPath, ["tools/gen-seo.mjs", "--dirs"], { cwd: new URL("../../", import.meta.url), encoding: "utf8" }).trim().split(" ");
   assert.deepEqual(dirs, pageDirs());
   for (const p of PAGES) assert.ok(dirs.includes(p.path.split("/")[1]), p.path);
@@ -291,8 +294,7 @@ test("404.html: erzeugt, noindex, ohne canonical/hreflang, nur absolute Pfade, j
   for (const h of [...html.matchAll(/<a class="lp-(?:btn[^"]*|top__brand)" href="([^"]+)">/g)].map(m => m[1])) assert.equal(h, "/?src=404");
   assert.equal((html.match(/class="lp-btn lp-btn--hero"/g) || []).length, langs.length);
   // veröffentlicht, aber nicht vorab im Service Worker: offline bekommt eine unbekannte Adresse das Spiel, keine 404
-  const cp = read(".github/workflows/pages.yml").match(/cp -r ([^\n]+) _site\//)[1].split(/\s+/);
-  assert.ok(cp.includes("404.html"));
+  assert.ok(siteFiles().includes("404.html"));
   assert.doesNotMatch(read("sw.js").match(/const CORE = \[[\s\S]*?\];/)[0], /404/);
   // Sprachwahl im Browser
   const { pickLang, showLang } = await import("../../js/landing-src.js");

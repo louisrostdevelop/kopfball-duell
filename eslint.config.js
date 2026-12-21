@@ -37,7 +37,7 @@ const strict = {
 };
 
 export default [
-  { ignores: ["node_modules/**", "vendor/**", "test-results/**", "supabase/functions/**", "**/*.min.js"] },
+  { ignores: ["node_modules/**", "dist/**", "_site/**", "vendor/**", "test-results/**", "supabase/functions/**", "**/*.min.js"] },
   js.configs.recommended,
   {
     files: ["js/**/*.js", "sw.js", "tools/sound-lab/**/*.js"],
@@ -48,6 +48,11 @@ export default [
   {
     files: ["tools/**/*.mjs", "tests/**/*.mjs", "eslint.config.js"],
     languageOptions: { ecmaVersion: 2023, sourceType: "module", globals: { ...globals.node, ...globals.browser } },
+    rules: strict,
+  },
+  {
+    files: ["extension/**/*.js"],   // Chrome-Erweiterung: Hintergrund-Skript (tools/build-extension.mjs)
+    languageOptions: { ecmaVersion: 2023, sourceType: "script", globals: { ...globals.serviceworker, ...globals.webextensions } },
     rules: strict,
   },
   { files: ["tests/e2e/mockpeer.js"], languageOptions: { sourceType: "script", globals: { ...globals.browser } }, rules: strict },

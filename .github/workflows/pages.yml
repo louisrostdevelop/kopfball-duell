@@ -31,10 +31,7 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}   # genau der getestete Stand
       - name: Seite zusammenstellen
         run: |
-          mkdir _site
-          langs="$(node tools/gen-seo.mjs --dirs)"   # Ordner der Infoseiten (tools/seo/langs.mjs)
-          cp -r index.html 404.html admin.html sw.js manifest.webmanifest og.jpg CNAME LICENSE robots.txt sitemap.xml js css fonts icons vendor legal audio $langs landing _site/
-          touch _site/.nojekyll
+          node tools/build-site.mjs   # Dateiliste: tools/files.mjs
           du -sh _site
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1

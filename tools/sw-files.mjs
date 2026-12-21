@@ -1,18 +1,19 @@
 // Schreibt die Liste der Dateien, die der Service Worker vorab speichert, in sw.js (node tools/sw-files.mjs).
-// Der Test tests/sim/sw.test.mjs prüft, dass die Liste aktuell ist.
-import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+// Der Test tests/sim/sw.test.mjs prüft, dass die Liste aktuell ist. Grundlage: die Spieldateien aus tools/files.mjs.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ROOT, gameFiles, siteFiles } from "./files.mjs";
 
-const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const walk = dir => readdirSync(dir).flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
+const REST = ["vendor/peerjs.min.js", "vendor/qrcode.js", "icons/icon-192.png", "icons/wordmark.webp", "manifest.webmanifest", "css/style.css", "index.html"];
 export function coreFiles() {
-  // js/admin: Admin-Dashboard (admin.html) braucht Netz, also nicht vorab speichern
-  const js = walk(join(ROOT, "js")).filter(f => f.endsWith(".js") && !relative(ROOT, f).split("\\").join("/").startsWith("js/admin/"));
+  const game = gameFiles();
+  for (const f of REST) if (!game.includes(f)) throw new Error("tools/sw-files.mjs: keine Spieldatei: " + f);
+  // alle Skripte der Webseite außer js/admin (Admin-Dashboard braucht Netz), also auch js/landing-src.js der Infoseiten
+  const js = siteFiles().filter(f => f.startsWith("js/") && f.endsWith(".js") && !f.startsWith("js/admin/"));
   // Schrift-Teilmengen für Kyrillisch nicht vorab: lädt nur, wer die Sprache nutzt (danach im Cache)
-  const fonts = walk(join(ROOT, "fonts")).filter(f => f.endsWith(".woff2") && !/-cyrillic\.woff2$/.test(f));
-  const rest = ["vendor/peerjs.min.js", "vendor/qrcode.js", "icons/icon-192.png", "icons/wordmark.webp", "manifest.webmanifest", "css/style.css", "index.html"].map(f => join(ROOT, f));
-  return ["./", ...[...rest, ...js, ...fonts].map(f => relative(ROOT, f).split("\\").join("/")).sort()];
+  const fonts = game.filter(f => f.startsWith("fonts/") && f.endsWith(".woff2") && !/-cyrillic\.woff2$/.test(f));
+  return ["./", ...[...REST, ...js, ...fonts].sort()];
 }
 export function renderList(files) {
   const lines = []; let cur = "  ";

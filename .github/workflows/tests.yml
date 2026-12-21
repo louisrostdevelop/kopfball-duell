@@ -26,6 +26,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test   # Lint (ESLint, Stylelint) + Spiellogik
+      - run: npm run build:site        # Webseite wie in pages.yml, schon vor dem Merge
+      - run: npm run build:extension   # Chrome-Erweiterung (prüft Manifest-Verweise, packt das Zip)
 
   browser:
     name: Browser (Menüs, Steuerung, Online, Server, Handy-Layout)
