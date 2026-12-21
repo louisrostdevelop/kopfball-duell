@@ -6,6 +6,7 @@
 //   app/, ui/ Ablauf und Oberfläche  -> alles außer adapters/ (Adapter nur über app/services.js)
 //   main.js   setzt alles zusammen   -> alles
 //   admin/    Admin-Dashboard (eigene Seite admin.html) -> content/, adapters/, ports/ (wie main.js ohne Spiel)
+//   bridge/   Captcha-Brücke für die Erweiterung (eigene Seite captcha.html) -> content/, adapters/
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -23,6 +24,7 @@ const ALLOWED = {
   app: ["content", "core", "app", "ui", "ports"],
   ui: ["content", "core", "app", "ui", "ports"],
   admin: ["admin", "content", "adapters", "ports"],
+  bridge: ["bridge", "content", "adapters"],
   "main.js": null,
 };
 
