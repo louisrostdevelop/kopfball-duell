@@ -17,12 +17,13 @@
  * @property {() => string} publicUrl   Adresse des Spiels für Links nach außen (Einladung, Teilen, Link in der Mail),
  *   mit Pfad, ohne Suchteil und Anker (z. B. "https://headstars.app/"; Aufrufer hängen "?join=…" an)
  * @property {(siteKey: string, hooks?: CaptchaHooks) => CaptchaToken} captcha
- * @property {() => void} registerWorker   Offline-Speicher einrichten und nach neuen Versionen sehen (sonst nichts)
+ * @property {() => void} start   beim Start: Offline-Speicher einrichten und nach neuen Versionen sehen, soweit die
+ *   Plattform das hat (sonst nichts)
  * @property {(cb: (apply: () => void) => void) => void} onUpdate   neue Version liegt bereit; apply übernimmt sie
  *   (lädt neu). Der Aufrufer entscheidet, wann (nicht mitten im Spiel)
  * @property {() => boolean} standalone   läuft als installierte App
  * @property {() => "prompt"|"ios"|null} installMode   wie sich das Spiel gerade installieren lässt: System-Dialog,
- *   Anleitung fürs iPhone/iPad (Teilen → Zum Home-Bildschirm) oder gar nicht
+ *   Anleitung fürs iPhone/iPad (Teilen → Zum Home-Bildschirm) oder gar nicht (auch: läuft schon als App)
  * @property {() => Promise<void>} promptInstall   System-Dialog zeigen (nur bei installMode() === "prompt")
  * @property {(cb: (installed: boolean) => void) => void} onInstallChange   installMode() hat sich geändert;
  *   installed = eben installiert

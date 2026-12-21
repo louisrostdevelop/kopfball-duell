@@ -4,6 +4,7 @@ import { turnstileToken } from "../server/turnstile.js";
 
 // Service Worker nur über https (sw=1: Test ohne https)
 const swOk = () => "serviceWorker" in navigator && (location.protocol === "https:" || /[?&]sw=1/.test(location.search));
+const standalone = () => matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || navigator.standalone === true;   // i18n-ok: Medienabfrage
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);   // i18n-ok: Gerätekennung
 
 /** @returns {import("../../ports/platform.js").Platform} */
@@ -12,7 +13,7 @@ export function webPlatform() {
   return {
     publicUrl: () => location.origin + location.pathname,
     captcha: turnstileToken,
-    registerWorker() {
+    start() {
       if (!swOk()) return;
       navigator.serviceWorker.register("sw.js").then(reg => {
         // neue Version suchen, wenn die App wieder nach vorne kommt (eine offene App läuft sonst tagelang mit der alten)
@@ -28,14 +29,14 @@ export function webPlatform() {
         cb(() => location.reload());
       });
     },
-    standalone: () => matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || navigator.standalone === true,   // i18n-ok: Medienabfrage
-    installMode: () => (deferred ? "prompt" : isIOS() ? "ios" : null),
+    standalone,
+    installMode: () => (standalone() ? null : deferred ? "prompt" : isIOS() ? "ios" : null),
     async promptInstall() {
       const d = deferred;
       if (!d) return;
       deferred = null;
       d.prompt();
-      try { const r = await d.userChoice; if (r && r.outcome !== "accepted") deferred = null; } catch (_) { /* abgebrochen */ }
+      try { await d.userChoice; } catch (_) { /* abgebrochen */ }
     },
     onInstallChange(cb) {
       addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; cb(false); });

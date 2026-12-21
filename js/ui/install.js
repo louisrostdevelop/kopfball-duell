@@ -10,7 +10,7 @@ let onChange = () => {};
 
 export const standalone = () => platform.standalone();
 /** Gibt es einen Weg zu installieren (System-Dialog oder iPhone-Anleitung)? */
-export const canInstall = () => !standalone() && platform.installMode() !== null;
+export const canInstall = () => platform.installMode() !== null;
 
 /** @param {() => void} changed wird aufgerufen, wenn sich canInstall() ändert */
 export function initInstall(changed) {
