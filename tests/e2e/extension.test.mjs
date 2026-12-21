@@ -1,6 +1,6 @@
 // Chrome-Erweiterung (MV3) im echten Chromium: Dev-Build (tools/build-extension.mjs --dev) entpackt laden, Spiel als
-// Erweiterungsseite öffnen, CSP des Manifests prüfen, Klick aufs Symbol öffnet einen Tab, Updates
-// unterbrechen kein Spiel und öffnen es danach wieder.
+// Erweiterungsseite öffnen, CSP des Manifests prüfen, vor dem Klick auf „Spielen“ geht nichts nach außen, Klick aufs
+// Symbol öffnet einen Tab, Updates unterbrechen kein Spiel und öffnen es danach wieder.
 // Laut https://playwright.dev/docs/chrome-extensions: persistenter Kontext, channel "chromium", ID aus der Adresse des
 // Service Workers.
 // Nie live: in der Erweiterung greift die localhost-Ausnahme von backendConfig nicht, das Spiel meldet sich also beim
@@ -21,12 +21,13 @@ import { click, playwright, SAVE_KEY } from "./lib.mjs";
 const TURNSTILE = `window.turnstile = { render: (box, o) => { setTimeout(() => o.callback("TEST-TOKEN"), 0); return 1; }, remove() {} };`;
 // ?test=klick: verlangt einen Klick, zeigt also das Kästchen, und bleibt dann stehen
 const TURNSTILE_CLICK = `window.turnstile = { render: (box, o) => { setTimeout(() => o["before-interactive-callback"](), 0); return 1; }, remove() {} };`;
-const foreign = [];
+const foreign = [], sent = [];   // fremde Anfragen; alle Anfragen nach außen
 let ctx, sw, id, tmp, ext, signups = [];
 
 async function answer(route) {
   const req = route.request(), u = new URL(req.url());
   const headers = { "access-control-allow-origin": "*" };
+  sent.push(req.method() + " " + req.url());
   if (/\.supabase\.co$/.test(u.host)) {
     if (u.pathname === "/auth/v1/signup") signups.push(req.postDataJSON());
     return route.fulfill({ json: { ok: true }, headers });   // keine gültige Sitzung: das Spiel läuft lokal weiter
@@ -65,6 +66,7 @@ addEventListener("DOMContentLoaded", () => {
   });
   await ctx.route(/^https?:/, answer);
   await ctx.routeWebSocket(/^wss?:/, ws => {   // nimmt an, ohne ins Netz zu gehen
+    sent.push("WS " + ws.url());
     if (!/^wss:\/\/[\w-]+\.(peerjs\.com|supabase\.co)\//.test(ws.url())) foreign.push("WS " + ws.url());
   });
   [sw] = ctx.serviceWorkers();
@@ -78,7 +80,7 @@ addEventListener("DOMContentLoaded", () => {
 });
 afterEach(async () => {
   for (const p of ctx.pages()) if (p.url().startsWith("chrome-extension:")) await p.close();   // nach einem Fehler: der Tab hielte sonst jedes Update auf
-  signups = [];
+  signups = []; sent.length = 0;
   assert.deepEqual(foreign.splice(0), [], "fremde Anfragen");
 });
 after(async () => { await ctx?.close(); if (tmp) rmSync(tmp, { recursive: true, force: true }); });
@@ -95,6 +97,15 @@ async function extPage(path) {
   await page.goto(`chrome-extension://${id}/${path}`);
   return { page, errors };
 }
+
+/** Wie frisch installiert: gemerkte Zustimmung und Spielstand weg (die Tests teilen sich ein Profil) */
+async function forget() {
+  const { page } = await extPage("csp-probe.html");
+  await page.evaluate(() => localStorage.clear());
+  await page.close();
+  sent.length = 0;
+}
+const consent = page => page.evaluate(() => localStorage.getItem("kopfball-duell-consent"));
 
 const until = async (fn, ms) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise(r => { setTimeout(r, 50); })) if (await fn()) return; };
 
@@ -113,8 +124,16 @@ test("Startbildschirm als Erweiterungsseite, keine CSP-Verletzung", async () => 
   await page.close();
 });
 
-test("Captcha im echten Spiel: Brücke auf headstars.app liefert das Token, es kommt in der Gast-Anmeldung an", async () => {
+test("vor dem Klick auf „Spielen“ geht nichts nach außen; danach liefert die Captcha-Brücke das Token für die Gast-Anmeldung", async () => {
+  await forget();
   const { page } = await extPage("index.html");
+  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  assert.match(await page.locator("#scr-home .legalnote").innerText(), /Server.*IP-Adresse.*„Spielen“ stimmst du/s, "Hinweis unter dem Knopf");
+  await page.waitForTimeout(2000);
+  assert.deepEqual(sent, [], "keine Anfrage vor dem Klick");
+  assert.equal(await page.locator("iframe").count(), 0, "keine Captcha-Brücke vor dem Klick");
+  assert.equal(await consent(page), null);
+  await page.click("#btnPlay");
   await until(() => signups.length, 10000);
   // nur die erste: ohne gültige Sitzung (answer) versucht das Spiel es je nach Tempo gleich noch einmal
   assert.deepEqual(signups[0], { data: {}, gotrue_meta_security: { captcha_token: "TEST-TOKEN" } });
@@ -302,4 +321,25 @@ test("Update ohne offenen Tab: es öffnet sich keiner", async () => {
   const check = await game();
   assert.equal(await versionOf(check), v, "Update ist drin");
   await check.close();
+});
+
+test("Update vor der Zustimmung: danach weiter still; nach der Zustimmung verbindet der neu geöffnete Tab von selbst", async () => {
+  await forget();
+  let page = await game(), v = newVersion();
+  page = await reopened(v, () => announce(page, v).catch(() => {}));
+  assert.equal(await consent(page), null, "das Update gilt nicht als Zustimmung");
+  assert.match(await page.locator("#scr-home .legalnote").innerText(), /„Spielen“ stimmst du/, "Hinweis steht wieder da");
+  assert.deepEqual(sent, [], "auch nach dem Neustart keine Anfrage");
+
+  await page.click("#btnPlay");
+  await until(() => signups.length, 10000);
+  assert.ok(signups.length, "Klick verbindet");
+  const given = await consent(page);
+  assert.ok(given);
+  await click(page, "#scr-setup [data-back]");
+  v = newVersion();
+  page = await reopened(v, () => announce(page, v).catch(() => {}));
+  await page.locator('iframe[src="https://headstars.app/captcha.html"]').waitFor({ state: "attached", timeout: 10000 });   // verbindet ohne Klick
+  assert.equal(await consent(page), given, "Zustimmung bleibt gemerkt");
+  await page.close();
 });

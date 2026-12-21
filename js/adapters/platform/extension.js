@@ -94,6 +94,7 @@ export function extensionPlatform({ chrome: c = globalThis.chrome, doc, win } = 
   return {
     publicUrl: () => SITE,
     siteBase: () => SITE,
+    consentBeforeData: true,
     captcha: bridgeCaptcha({ doc, win }),
     start() {},
     onUpdate: cb => watchUpdate(c, cb),

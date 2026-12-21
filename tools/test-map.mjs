@@ -40,6 +40,7 @@ const RULES = [
   [/^js\/(adapters\/audio\/|ui\/screens\/settings\.js$|main\.js$)/, ["audio"]],   // Ton-Schalter
   [/^js\/(ui\/install\.js$|adapters\/platform\/|ports\/platform\.js$|main\.js$)/, ["install", "update"]],   // Plattform: Installieren, neue Version
   [/^(index\.html$|js\/adapters\/platform\/|js\/ports\/platform\.js$)/, ["extension"]],   // Spiel als Erweiterungsseite: Meta-CSP, Captcha, Links
+  [/^js\/(main\.js$|app\/|ports\/platform\.js$|adapters\/platform\/|ui\/screens\/(home|run|account)\.js$)|^supabase\//, ["consent"]],   // Datenhinweis: vor dem ersten Klick auf „Spielen“ geht nichts raus
   [/^sw\.js$/, ["update"]],
   [/^js\/ui\/screens\/(online|search)\.js$/, ["online", "matchmaking", "layout", "ui"]],
   [/^js\/content\/i18n/, ["i18n", ...UI]],

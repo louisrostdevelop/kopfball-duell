@@ -170,6 +170,7 @@ test("Plattform: feste Adresse, Seiten auf headstars.app, keine Installation", a
   const pl = extensionPlatform({ chrome: {}, doc: {}, win: { addEventListener() {} } });
   assert.equal(pl.publicUrl(), "https://headstars.app/");
   assert.equal(pl.siteBase(), "https://headstars.app/");
+  assert.equal(pl.consentBeforeData, true, "vor dem ersten Klick auf „Spielen“ geht nichts raus");
   assert.equal(pl.standalone(), false);
   assert.equal(pl.installMode(), null);
   pl.start();
