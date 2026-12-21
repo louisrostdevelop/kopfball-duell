@@ -1,7 +1,7 @@
 // Nutzungsstatistik: kleine Ereignisse an den Server (api.track). Nur mit Server,
 // nur mit Netz, ohne Warten und ohne Fehler: die Statistik darf das Spiel nie aufhalten.
-import { has, net as Net, server } from "./services.js";
-import { reachable } from "./account.js";
+import { auth, has, net as Net, server } from "./services.js";
+import { onSync, reachable } from "./account.js";
 import { App, myIdx, vsCpu } from "./state.js";
 
 export function track(kind, data = {}) {
@@ -54,8 +54,28 @@ export function firstVisit(userId, href = location.href) {
   const key = "kopfball-duell-fv-" + userId;
   let seen = true;
   try { seen = !!localStorage.getItem(key); if (!seen) localStorage.setItem(key, "1"); } catch (_) { /* ohne Speicher: lieber gar nicht als bei jedem Start */ }
-  if (!seen) { let u = null; try { u = new URL(href); } catch (_) { u = location; } track("first_visit", origin(u)); }
+  let u; try { u = new URL(href); } catch (_) { u = location; }
+  const from = origin(u);
+  if (from.src === EXT) tellExtension(from); else if (!seen) track("first_visit", from);
   track("visit");
+}
+
+const EXT = "chrome-extension";
+/**
+ * Spieler der Erweiterung erscheinen im Admin-Bereich nie einzeln; das Kennzeichen setzt api.track bei jedem first_visit
+ * mit dieser Quelle (gezählt wird weiter nur der erste). Darum bei jedem Start melden, bis der Server bestätigt, und
+ * neu, wenn der Gast abgelaufen war und ein neues Konto entstanden ist.
+ */
+function tellExtension(data) {
+  let told = null;
+  const go = () => {
+    const u = auth.user();
+    if (!u || told === u.id || !has("server") || !server.track || !reachable()) return;
+    told = u.id;
+    server.track("first_visit", data).catch(() => { told = null; });
+  };
+  onSync(go);
+  go();
 }
 
 const HOSTS = [["reddit", /(^|\.)reddit\.com$|^redd\.it$/], ["google", /(^|\.)google\.[a-z.]+$/], ["bing", /(^|\.)bing\.com$/],
@@ -68,7 +88,7 @@ const HOSTS = [["reddit", /(^|\.)reddit\.com$|^redd\.it$/], ["google", /(^|\.)go
  */
 export function origin(loc = location, referrer = document.referrer) {
   const q = new URLSearchParams(loc.search);
-  const src = loc.protocol === "chrome-extension:" ? "chrome-extension" : (q.get("src") || "").toLowerCase();
+  const src = loc.protocol === "chrome-extension:" ? EXT : (q.get("src") || "").toLowerCase();
   let ref = "direct";
   if (q.get("join") || /^#[A-Za-z0-9]{4}$/.test(loc.hash || "")) ref = "invite";
   else if (referrer) {

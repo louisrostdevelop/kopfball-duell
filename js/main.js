@@ -53,6 +53,7 @@ import { backendConfig } from "./adapters/server/config.js";
 import { awaitPurchase, claimDaily, initAccount, onSync, online as serverOn, syncOnStart } from "./app/account.js";
 import { ensureRelay } from "./app/relay.js";
 import { firstVisit } from "./app/track.js";
+import { awaitConsent, consentGiven } from "./app/consent.js";
 
 // bekannte Fehler im Link aus der Mail, sonst Text von Supabase (nur eigene Schlüssel: error_code=constructor o. ä.;
 // hasOwnProperty statt Object.hasOwn, das fehlt in Safari vor 15.4)
@@ -96,29 +97,46 @@ async function boot() {
     let warned = false;   // Speicher voll: Anmeldung nur in diesem Tab, einmal Bescheid sagen
     client.onUnsaved(() => { if (!warned) { warned = true; toast(t("acc.unsaved"), "i-close"); } });
   }
+  // Plattform fragt vor der ersten Übertragung: bis zum Klick auf „Spielen“ ist kein Server eingesteckt (app/consent.js)
+  let asking = !!client && platform.consentBeforeData !== false && !consentGiven();
   // Rückkehr aus der Bestätigungs-Mail (#access_token=...): Sitzung übernehmen, Adresse aufräumen
   let mailBack = null;
-  if (client && /access_token=|error_description=/.test(location.hash)) {
+  if (client && !asking && /access_token=|error_description=/.test(location.hash)) {
     mailBack = await client.takeRedirect(location.hash).catch(e => e.code || "Fehler");
     history.replaceState(null, "", location.pathname + location.search);
   }
   const auth = client ? supabaseAuth(client, { publicUrl: () => platform.publicUrl() }) : guestAuth();
-  provide({ audio: webAudio, input: domInput, net: peerjs, auth, platform, ...(client ? { server: supabaseServer(client) } : {}) });
-  await auth.init();
+  provide({ audio: webAudio, input: domInput, net: peerjs, auth, platform, ...(client && !asking ? { server: supabaseServer(client) } : {}) });
+  if (!asking) await auth.init();
   await initProfile(localProfileStore());
   setLang(S.lang && S.lang !== "auto" ? S.lang : detectLang());   // Sprache vor dem ersten Text
   // ?lang= (Links der Infoseiten) gilt nur für diesen Aufruf: aus der Adresse nehmen, sonst hielte „Auto“ sie fest
   const langQ = new URLSearchParams(location.search);
   if (langQ.has("lang")) { langQ.delete("lang"); history.replaceState(null, "", location.pathname + (langQ.toString() ? "?" + langQ : "") + location.hash); }
   applyI18n();
-  initAccount();
   onSync(() => refreshTop(true));
-  const synced = serverOn() ? syncOnStart().catch(() => null) : null;
-  // Relay-Zugangsdaten für Online-Spiele schon jetzt holen (wer per Einladungslink kommt, verbindet gleich) und
-  // ablaufende rechtzeitig erneuern; ensureRelay fragt nur, wenn keine gültigen da sind
-  if (synced) { synced.then(() => ensureRelay(15000)); setInterval(() => { ensureRelay(); }, 10 * 60 * 1000); }
-  // Nutzungsstatistik: erst mit Sitzung (sonst legte die Meldung selbst einen Gast an); Herkunft vor dem Aufräumen der Adresse
-  if (synced) { const from = location.href; synced.then(() => { const u = auth.user(); if (u) firstVisit(u.id, from); }); }
+  const from = location.href;   // Herkunft für die Statistik, vor dem Aufräumen der Adresse
+  let synced = null;
+  const connect = () => {
+    initAccount();
+    if (!serverOn()) return;
+    synced = syncOnStart().catch(() => null);
+    // Relay-Zugangsdaten für Online-Spiele schon jetzt holen (wer per Einladungslink kommt, verbindet gleich) und
+    // ablaufende rechtzeitig erneuern; ensureRelay fragt nur, wenn keine gültigen da sind
+    synced.then(() => ensureRelay(15000)); setInterval(() => { ensureRelay(); }, 10 * 60 * 1000);
+    // Nutzungsstatistik: erst mit Sitzung (sonst legte die Meldung selbst einen Gast an)
+    synced.then(() => { const u = auth.user(); if (u) firstVisit(u.id, from); });
+  };
+  const afterConsent = [];
+  if (!asking) connect();
+  else awaitConsent(() => {
+    asking = false;
+    provide({ server: supabaseServer(client) });
+    auth.init();
+    connect();
+    refreshTop();
+    afterConsent.forEach(f => f());
+  });
 
   // 2. Oberfläche aufbauen
   initRender($("cv"));
@@ -143,7 +161,7 @@ async function boot() {
   const fontsReady = document.fonts ? Promise.all([`400 20px ${displayFont()}`, "800 20px Nunito", "900 20px Nunito"].map(f => document.fonts.load(f).catch(() => {}))) : Promise.resolve();
   Promise.race([fontsReady, new Promise(r => { setTimeout(r, 1500); })]).then(() => {
     $("loading").classList.add("done"); resize(); homeScreen();
-    return takeResumable().catch(() => null);
+    return asking ? null : takeResumable().catch(() => null);
   }).then(found => {
     // Einladungslink: ?join=CODE (alte Links mit #CODE gehen auch)
     const qs = new URLSearchParams(location.search).get("join") || "";
@@ -161,7 +179,9 @@ async function boot() {
       if (d) setTimeout(() => dailyModal(d), 500);
       return (synced || Promise.resolve()).then(() => { homeScreen(); return serverOn() ? claimDaily() : null; }).then(x => { if (x) { homeScreen(); setTimeout(() => dailyModal(x), 500); } });
     };
-    if (back) { App.dailyLater = daily; if (synced) synced.then(() => homeScreen()); } else daily();
+    if (back) { App.dailyLater = daily; if (synced) synced.then(() => homeScreen()); }
+    else if (asking) afterConsent.push(() => { App.dailyLater = daily; });   // gibt nur der Server, sonst käme sie doppelt
+    else daily();
     // Rückkehr aus der Mail. Was man lesen muss, kommt als Dialog (bei einem zurückgeholten Online-Spiel erst danach):
     // fremder Link (in einem anderen Browser angefordert, z. B. in der installierten App; Link und Code sind verbraucht),
     // abgelaufener Link. Schon mit dem Konto angemeldet: nur kurz Bescheid, nichts zu tun.
@@ -189,7 +209,11 @@ async function boot() {
     };
     $("btnInstall").onclick = install; $("btnInstall2").onclick = install;
     initInstall(showInstall);
-    if (invite) { history.replaceState(null, "", location.pathname); if (!back) { $("codeIn").value = invite.toUpperCase(); openOnline(); setTimeout(() => tryJoin(invite), 400); } }
+    if (invite) {
+      history.replaceState(null, "", location.pathname);
+      const join = () => { $("codeIn").value = invite.toUpperCase(); openOnline(); setTimeout(() => tryJoin(invite), 400); };
+      if (asking) afterConsent.push(() => setTimeout(join)); else if (!back) join();   // nach dem Klick auf „Spielen“, statt des gewählten Modus
+    }
   });
   // neue Version übernommen: außerhalb eines Spiels neu laden, sonst beim nächsten Weg ins Menü
   platform.onUpdate(reloadWhenCalm);

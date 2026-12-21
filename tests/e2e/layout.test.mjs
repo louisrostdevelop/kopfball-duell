@@ -90,3 +90,21 @@ for (const [w, h, quer] of [[667, 375, true], [844, 390, true], [375, 667, false
     assert.deepEqual(errors.filter(e => !e.includes("TUNNEL")), []);
   });
 }
+
+// Startseite: der Hinweis unter „Spielen“ steht ganz im Bild und drängt nichts übereinander (Deutsch und die längste Sprache)
+for (const [w, h] of [[320, 568], [360, 560], [360, 640], [390, 844], [568, 320], [640, 360], [844, 390], [1024, 620], [1280, 560], [1280, 600], [1366, 768]]) for (const lang of ["de", "ru"]) {
+  test(`Startseite ${w}x${h} ${lang}: Hinweis ganz sichtbar, nichts überdeckt`, async () => {
+    const { page, errors } = await openPage(env, { viewport: { width: w, height: h } }, { save: { coins: 640, lang } });
+    const bad = await page.evaluate(() => {
+      const box = sel => { const e = document.querySelector(sel); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
+      const col = [".plate", "#hsNext", "#hsDaily", "#hsTasks", "#modeCard", "#btnPlay", "#scr-home .legalnote", ".sidenav"].map(s => [s, box(s)]).filter(x => x[1]);
+      const out = [], over = (a, b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1 && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1;
+      col.forEach(([a, A], i) => { col.slice(i + 1).forEach(([b, B]) => { if (over(A, B)) out.push(a + " über " + b); }); if (A.bottom > innerHeight || A.top < 0) out.push(a + " aus dem Bild"); });
+      const p = document.querySelector("#btnPlay"); if (p.scrollHeight - p.clientHeight > 1) out.push("Knopf gestaucht");
+      const r = document.createRange(); r.selectNodeContents(document.querySelector("#mcTitle"));
+      if (r.getBoundingClientRect().right > box("#modeCard .mc-chev").left) out.push("Modus unter „Wechseln“");
+      return out;
+    });
+    assert.deepEqual(bad, []); assert.deepEqual(errors, []);
+  });
+}

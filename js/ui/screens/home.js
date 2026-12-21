@@ -9,6 +9,7 @@ import { avatarCanvas } from "../render/art.js";
 import { juggleStage } from "../stage-juggle.js";
 import { dailyChallenge, startMode } from "../../app/modes.js";
 import { App } from "../../app/state.js";
+import { giveConsent } from "../../app/consent.js";
 import { $, $$, esc, RCOL, svg, toast } from "../dom.js";
 import { goBack, registerScreen, showScreen } from "../nav.js";
 import { selectScreen } from "./select.js";
@@ -212,7 +213,7 @@ export function initHome() {
     // Meldungen, die nach dem letzten Spiel nicht mehr auf den Endbildschirm passten (Revanche sofort gestartet)
     if (App.afterMatch && App.afterMatch.length && App.mode === "demo") { const l = App.afterMatch; App.afterMatch = null; l.forEach((f, n) => setTimeout(f, 400 + n * 900)); }
   } });
-  $("btnPlay").onclick = () => startMode(S.mode);
+  $("btnPlay").onclick = () => { giveConsent(); startMode(S.mode); };
   $("modeCard").onclick = () => { A.sfx("click"); showScreen("modes"); };
   $("navHeads").onclick = () => { A.sfx("click"); selectScreen({ title: tx("nav.heads"), okText: tx("ui.select"), onDone: id => { S.char = id; save(); goBack(); } }); };
   $("showcase").addEventListener("pointerdown", showcase.tap);

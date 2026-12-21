@@ -756,7 +756,7 @@ export default {
   "league.platinum": "Platino",
   "league.silver": "Plata",
   "legal.imprint": "Aviso legal",
-  "legal.acceptPlay": "Al tocar “Jugar” aceptas los",
+  "legal.acceptPlay": "Guardamos tu cuenta (también como invitado), tu progreso y datos de uso en nuestro servidor. En las partidas en línea, tu rival puede ver tu dirección IP. Al tocar “Jugar” aceptas esto y los",
   "legal.acceptOnline": "Al jugar en línea aceptas los",
   "legal.acceptSecure": "Al guardar aceptas los {terms}. Información de privacidad: {privacy}.",
   "legal.privacy": "Privacidad",

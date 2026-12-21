@@ -4,6 +4,7 @@
 import { $, esc, toast } from "../dom.js";
 import { S, reset as resetProfile } from "../../app/profile.js";
 import { deleteAccount, online as serverOn } from "../../app/account.js";
+import { withdrawConsent } from "../../app/consent.js";
 import { audio as A, auth } from "../../app/services.js";
 import { legalHref, t } from "../../content/i18n.js";
 import { standalone } from "../install.js";
@@ -53,7 +54,7 @@ async function switched() { await resetProfile(); location.reload(); }
 function wireDelete() {
   $("accDelete").onclick = async () => {
     if (!confirm(t("acc.confirmDelete"))) return;
-    try { await deleteAccount(); await auth.signOut(); await resetProfile(); location.reload(); } catch (e) { msg(errText(e), true); }
+    try { await deleteAccount(); withdrawConsent(); await auth.signOut(); await resetProfile(); location.reload(); } catch (e) { msg(errText(e), true); }
   };
 }
 
