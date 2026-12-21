@@ -59,7 +59,7 @@ export function pagesOf(langs) {
   return langs.flatMap(D => Object.entries(D.pages).map(([kind, x]) => ({ path: x.path, lang: D.lang, src: x.src, kind, build: x.build, covers: x.covers || {}, D })));
 }
 export const PAGES = pagesOf(LANGS);
-/** Oberste Ordner der Infoseiten (für .github/workflows/pages.yml: node tools/gen-seo.mjs --dirs) */
+/** Oberste Ordner der Infoseiten (veröffentlicht über tools/files.mjs; node tools/gen-seo.mjs --dirs) */
 export const pageDirs = (pages = PAGES) => [...new Set(pages.map(p => p.path.split("/")[1]))];
 /** Datei zur URL (GitHub Pages liefert für /de/ die Datei de/index.html) */
 export const fileOf = path => path.slice(1) + "index.html";

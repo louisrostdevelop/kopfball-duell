@@ -44,6 +44,7 @@ const RULES = [
   [/^(sw\.js|manifest\.webmanifest)$/, ["offline", "ui"]],
   [/^(fonts|icons|audio|legal|vendor)\//, ["ui"]],
   [/^(og\.jpg|CNAME)$/, []],
+  [/^extension\/|^tools\/build-(site|extension)\.mjs$/, []],   // Bauen (Webseite, Chrome-Erweiterung): Spieldateien unverändert
   [/^(de|en|landing)\/|^(robots\.txt|sitemap\.xml)$|^tools\/gen-(seo|landing-media)\.mjs$/, []],   // Infoseiten ohne Spiel: Unit-Test seo
 ];
 

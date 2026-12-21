@@ -26,6 +26,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test   # Lint (ESLint, Stylelint) + Spiellogik
+      - name: Chrome-Erweiterung bauen
+        run: |
+          npm run build:extension
+          node -e 'JSON.parse(require("fs").readFileSync("dist/extension/manifest.json", "utf8"))' && echo "manifest.json ist gültiges JSON"
 
   browser:
     name: Browser (Menüs, Steuerung, Online, Server, Handy-Layout)
