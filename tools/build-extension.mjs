@@ -1,5 +1,6 @@
 // Baut die Chrome-Erweiterung (MV3): npm run build:extension
-// dist/extension/ = Spieldateien (tools/files.mjs, ohne reine Web-Dateien) + extension/ (Manifest, Hintergrund-Skript, Symbole),
+// dist/extension/ = Spieldateien (tools/files.mjs, ohne reine Web-Dateien; angepasst und auf fremden Code geprüft in
+// tools/extension-code.mjs) + extension/ (Manifest, Hintergrund-Skript, Symbole),
 // dazu dist/headstars-extension-<version>.zip für den Chrome Web Store. Die Version kommt aus package.json. Braucht das zip-Programm.
 // --dev: dist/extension-dev/ ohne Zip, mit festem "key" im Manifest (gleiche ID bei jedem Laden, für Tests und
 // js/bridge/origins.js). Der Store-Build bleibt ohne "key": die Store-ID vergibt der Store.
@@ -7,6 +8,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statS
 import { join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { adapt, problems } from "./extension-code.mjs";
 import { ROOT, gameFiles } from "./files.mjs";
 
 // Öffentlicher Schlüssel der Dev-Erweiterung (darf ins Repo). Den privaten Schlüssel gibt es nicht mehr: zum Laden
@@ -27,7 +29,11 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 if (!dev) for (const f of readdirSync(DIST)) if (/^headstars-extension-.*\.zip$/.test(f)) rmSync(join(DIST, f));
 const game = gameFiles();
-for (const f of game) cpSync(join(ROOT, f), join(OUT, f));
+for (const f of game) {
+  const src = readFileSync(join(ROOT, f), "utf8"), out = adapt(f, src);
+  cpSync(join(ROOT, f), join(OUT, f));
+  if (out !== src) writeFileSync(join(OUT, f), out);
+}
 for (const f of readdirSync(SRC)) {
   if (f === "manifest.json") continue;
   if (existsSync(join(OUT, f))) throw new Error("extension/" + f + " überschreibt eine Spieldatei");
@@ -42,6 +48,8 @@ writeFileSync(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\
 const refs = [...Object.values(manifest.icons || {}), ...Object.values(manifest.action?.default_icon || {}), manifest.background?.service_worker].filter(Boolean);
 for (const r of refs) if (!existsSync(join(OUT, r))) throw new Error("manifest.json verweist auf fehlende Datei: " + r);
 for (const f of readdirSync(OUT)) if (f.startsWith("_")) throw new Error("Chrome lehnt Dateien mit _ am Anfang ab: " + f);
+const bad = problems(OUT);
+if (bad.length) { console.error("Paket nicht zulässig:\n  " + bad.join("\n  ")); process.exit(1); }
 
 if (dev) {
   console.log(`dist/extension-dev: ${game.length} Spieldateien, Version ${version}, ID ${extensionId(DEV_KEY)}`);

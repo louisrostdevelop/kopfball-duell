@@ -1,5 +1,12 @@
 // Gemeinsam für Funktionen, die der Browser aufruft: erlaubte Herkunft (CORS) und JSON-Antworten.
-const ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "https://headstars.app,https://louisrostdevelop.github.io,http://localhost:8765").split(",");
+// Die Chrome-Erweiterung gehört immer dazu, auch wenn ALLOWED_ORIGINS gesetzt ist. Ihre IDs stehen nur in
+// js/bridge/origins.js: nach einer Änderung dort die Funktionen neu ausrollen.
+import { EXTENSION_ORIGINS } from "../../../js/bridge/origins.js";
+
+const ORIGINS = [
+  ...(Deno.env.get("ALLOWED_ORIGINS") ?? "https://headstars.app,https://louisrostdevelop.github.io,http://localhost:8765").split(","),
+  ...EXTENSION_ORIGINS,
+];
 export function cors(req: Request): Record<string, string> {
   const o = req.headers.get("origin") ?? "";
   return {

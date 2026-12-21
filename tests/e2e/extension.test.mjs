@@ -17,6 +17,10 @@ import { ROOT } from "../../tools/files.mjs";
 import { EXTENSION_ORIGINS } from "../../js/bridge/origins.js";
 import { click, playwright, SAVE_KEY } from "./lib.mjs";
 
+// Die echte CORS-Regel der Edge Functions (Deno gibt es hier nicht: ohne ALLOWED_ORIGINS gilt der Standard)
+globalThis.Deno = { env: { get: () => undefined } };
+const { cors } = await import("../../supabase/functions/_shared/http.ts");
+
 const SESSION = "kopfball-duell-session";   // js/adapters/server/supabase-rest.js
 const account = n => ({ access_token: "a" + n, refresh_token: "r" + n, expires_in: 3600, user: { id: "u" + n, is_anonymous: true } });
 
@@ -24,16 +28,21 @@ const account = n => ({ access_token: "a" + n, refresh_token: "r" + n, expires_i
 const TURNSTILE = `window.turnstile = { render: (box, o) => { setTimeout(() => o.callback("TEST-TOKEN"), 0); return 1; }, remove() {} };`;
 // ?test=klick: verlangt einen Klick, zeigt also das Kästchen, und bleibt dann stehen
 const TURNSTILE_CLICK = `window.turnstile = { render: (box, o) => { setTimeout(() => o["before-interactive-callback"](), 0); return 1; }, remove() {} };`;
+const RELAY = { urls: ["turn:relay.invalid:3478"], username: "TEST-USER", credential: "TEST-PASS" };
 const foreign = [], sent = [];   // fremde Anfragen; alle Anfragen nach außen
 let ctx, sw, id, tmp, ext, signups = [];
 
 async function answer(route) {
   const req = route.request(), u = new URL(req.url());
-  const headers = { "access-control-allow-origin": "*" };
+  const headers = { "access-control-allow-origin": "*" };   // so antworten PeerJS und bei Supabase Anmeldung und Datenbank
   sent.push(req.method() + " " + req.url());
   if (/\.supabase\.co$/.test(u.host)) {
     if (u.pathname === "/auth/v1/signup") { signups.push(req.postDataJSON()); return route.fulfill({ json: account(signups.length), headers }); }
     if (u.pathname.startsWith("/rest/v1/rpc/")) return route.fulfill({ status: 503, json: {}, headers });   // Server-Funktionen gestört: das Spiel läuft lokal weiter
+    if (u.pathname.startsWith("/functions/v1/")) {
+      const allow = cors(new Request(u, { headers: { origin: await req.headerValue("origin") } }));
+      return route.fulfill({ json: u.pathname.endsWith("/turn") ? { iceServers: [RELAY], ttl: 7200 } : {}, headers: allow });
+    }
     return route.fulfill({ json: { ok: true }, headers });
   }
   if (/\.peerjs\.com$/.test(u.host)) return route.fulfill({ json: {}, headers });
@@ -146,6 +155,25 @@ test("vor dem Klick auf „Spielen“ geht nichts nach außen; danach liefert di
   const frame = page.locator('iframe[src="https://headstars.app/captcha.html"]');
   assert.equal(await frame.count(), 1);
   assert.equal(await frame.isVisible(), false, "ohne Klick bleibt die Brücke versteckt");
+  await page.close();
+});
+
+test("Online-Spiel bekommt Relay-Zugangsdaten: die Edge Function lässt die Herkunft der Erweiterung zu", async () => {
+  await forget();
+  const { page } = await extPage("index.html");
+  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.click("#btnPlay");
+  const ready = () => page.evaluate(async () => (await import("/js/app/relay.js")).relayReady());
+  await until(ready, 10000);
+  assert.ok(sent.some(s => /^POST .*\/functions\/v1\/turn$/.test(s)), "Funktion turn gefragt");
+  assert.equal(await ready(), true, "Antwort kommt durch CORS");
+  const ice = await page.evaluate(async () => {
+    window.Peer = class { constructor(_id, o) { window.ice = o.config.iceServers; } on() {} destroy() {} };
+    const net = await import("/js/adapters/net/peerjs.js");
+    net.host({}); net.close();
+    return window.ice;
+  });
+  assert.deepEqual(ice.at(-1), RELAY, "Verbindung nutzt das Relay");
   await page.close();
 });
 
