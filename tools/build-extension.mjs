@@ -1,6 +1,6 @@
 // Baut die Chrome-Erweiterung (MV3): npm run build:extension
 // dist/extension/ = Spieldateien (tools/files.mjs, ohne reine Web-Dateien; angepasst und auf fremden Code geprüft in
-// tools/extension-code.mjs) + extension/ (Manifest, Hintergrund-Skript, Symbole),
+// tools/extension-code.mjs) + extension/ (Manifest, Texte je Sprache in _locales, Hintergrund-Skript, Symbole),
 // dazu dist/headstars-extension-<version>.zip für den Chrome Web Store. Die Version kommt aus package.json. Braucht das zip-Programm.
 // --dev: dist/extension-dev/ ohne Zip, mit festem "key" im Manifest (gleiche ID bei jedem Laden, für Tests und
 // js/bridge/origins.js). Der Store-Build bleibt ohne "key": die Store-ID vergibt der Store.
@@ -44,10 +44,11 @@ if ("key" in manifest) throw new Error("extension/manifest.json: kein \"key\" ei
 if (dev) manifest.key = DEV_KEY;
 writeFileSync(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 
-// Verweise im Manifest müssen im Paket liegen; Chrome lehnt Namen mit _ am Anfang ab (reserviert)
-const refs = [...Object.values(manifest.icons || {}), ...Object.values(manifest.action?.default_icon || {}), manifest.background?.service_worker].filter(Boolean);
+// Verweise im Manifest müssen im Paket liegen; Chrome lehnt Namen mit _ am Anfang ab (reserviert), außer _locales
+const refs = [...Object.values(manifest.icons || {}), ...Object.values(manifest.action?.default_icon || {}), manifest.background?.service_worker,
+  `_locales/${manifest.default_locale}/messages.json`].filter(Boolean);
 for (const r of refs) if (!existsSync(join(OUT, r))) throw new Error("manifest.json verweist auf fehlende Datei: " + r);
-for (const f of readdirSync(OUT)) if (f.startsWith("_")) throw new Error("Chrome lehnt Dateien mit _ am Anfang ab: " + f);
+for (const f of readdirSync(OUT)) if (f.startsWith("_") && f !== "_locales") throw new Error("Chrome lehnt Dateien mit _ am Anfang ab: " + f);
 const bad = problems(OUT);
 if (bad.length) { console.error("Paket nicht zulässig:\n  " + bad.join("\n  ")); process.exit(1); }
 
