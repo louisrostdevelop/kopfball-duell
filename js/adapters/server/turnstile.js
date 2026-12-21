@@ -1,14 +1,12 @@
 // Captcha (Cloudflare Turnstile) für die Gast-Anmeldung (allererster Start) und für „Code schicken“ beim Anmelden.
 // Meist unsichtbar; verlangt Turnstile doch einen Klick, liegt das Kästchen unten mittig über allem (auch über dem
 // Ladebildschirm, z-index 100, und Dialogen). Ohne Site-Key in content/backend.js wird nichts geladen.
-const LOAD_MS = 20000, TOTAL_MS = 120000;           // Skript laden, ganze Prüfung (mit Klick)
-const BACKOFF_MS = 60000, BACKOFF_MAX = 15 * 60000;  // im Hintergrund gescheitert: erst nach einer Pause wieder
-let loading = null, backoff = BACKOFF_MS, notBefore = 0;
+import { within, backoff } from "../captcha-wait.js";
 
-const within = (p, ms, msg) => {
-  let t;
-  return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(msg)), ms); })]).finally(() => clearTimeout(t));
-};
+const LOAD_MS = 20000, TOTAL_MS = 120000;           // Skript laden, ganze Prüfung (mit Klick)
+const pause = backoff();
+let loading = null;
+
 // Skript nur einmal anhängen. Zu langsam: nur dieser Aufruf gibt auf (Zeitlimit beim Aufrufer), das Laden läuft weiter
 // und der nächste Aufruf nutzt es. Neu versucht wird nur nach einem echten Ladefehler (Werbeblocker, Netz).
 function load() {
@@ -34,11 +32,8 @@ function load() {
  */
 export function turnstileToken(siteKey, { allowInteraction = () => true, onInteractive = () => {}, onBlocked = () => {} } = {}) {
   return async ({ user = false } = {}) => {
-    if (!user && Date.now() < notBefore) throw new Error("captcha_backoff");
-    const failed = e => {
-      if (!user) { notBefore = Date.now() + backoff; backoff = Math.min(backoff * 2, BACKOFF_MAX); }
-      throw e;
-    };
+    pause.check(user);
+    const failed = e => { pause.failed(user); throw e; };
     let ts;
     try { ts = await within(load(), LOAD_MS, "captcha_load_timeout"); }
     catch (e) { if (e.message === "captcha_blocked") onBlocked(); return failed(e); }
@@ -55,7 +50,7 @@ export function turnstileToken(siteKey, { allowInteraction = () => true, onInter
           "before-interactive-callback": () => { if (!user && !allowInteraction()) no(new Error("captcha_needs_click")); else onInteractive(); },
         });
       }), TOTAL_MS, "captcha_timeout");
-      backoff = BACKOFF_MS; notBefore = 0;
+      pause.ok();
       return tok;
     } catch (e) { return failed(e); } finally {
       try { if (id != null) ts.remove(id); } catch (_) { /* schon weg */ }

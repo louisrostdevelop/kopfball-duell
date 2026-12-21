@@ -1,17 +1,15 @@
 // Plattform Chrome-Erweiterung (MV3): feste Adresse https://headstars.app, Captcha über die Brücke captcha.html auf
 // headstars.app (Erweiterungsseiten dürfen kein fremdes Skript laden; Protokoll im Kopf von js/bridge/captcha.js),
-// Updates vom Browser (chrome.runtime), kein Service Worker, keine Installation.
+// Updates vom Browser (extension-update.js), kein Service Worker, keine Installation.
+import { within, backoff } from "../captcha-wait.js";
+import { watchUpdate } from "./extension-update.js";
+
 const SITE = "https://headstars.app/";
 const BRIDGE = SITE + "captcha.html";
 const READY_MS = 20000, ANSWER_MS = 150000;         // bis captcha-ready; Antwort (Brücke selbst: höchstens ca. 140 s)
-const BACKOFF_MS = 60000, BACKOFF_MAX = 15 * 60000;  // im Hintergrund gescheitert: erst nach einer Pause wieder (wie turnstile.js)
-// Platz für das Kästchen: Brücke verlangt mindestens ca. 332×80 px; unten mittig über allem wie in turnstile.js
-const FRAME_CSS = "position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:332px;max-width:calc(100vw - 16px);height:80px;border:0;background:transparent;z-index:2000";
-
-const within = (p, ms, msg) => {
-  let t;
-  return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(msg)), ms); })]).finally(() => clearTimeout(t));
-};
+// Platz für das Kästchen: Brücke verlangt mindestens ca. 332×80 px; unten mittig über allem wie in turnstile.js.
+// color-scheme wie die Brücke (hell): bei verschiedenen Schemata malt Chrome den Rahmen sonst deckend weiß
+const FRAME_CSS = "position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:332px;max-width:calc(100vw - 16px);height:80px;border:0;background:transparent;color-scheme:light;z-index:2000";
 
 /**
  * Captcha über ein verstecktes iframe mit der Brücke. Fehlercodes wie turnstile.js: captcha, captcha_timeout,
@@ -25,7 +23,7 @@ export function bridgeCaptcha({ doc = globalThis.document, win = globalThis.wind
   // _siteKey: den Site-Key kennt die Brücke selbst (content/backend.js auf headstars.app)
   return (_siteKey, { allowInteraction = () => true, onBlocked = () => {} } = {}) => {
     let frame = null, ready = null, onReady = null, cur = null, nonce = 0, queue = Promise.resolve();
-    let backoff = BACKOFF_MS, notBefore = 0;
+    const pause = backoff(now);
 
     const show = on => { if (frame) frame.style.visibility = on ? "visible" : "hidden"; };
     // iframe weg (nach Fehlern, unpassendem Klick): die nächste Anfrage lädt die Brücke frisch
@@ -57,7 +55,7 @@ export function bridgeCaptcha({ doc = globalThis.document, win = globalThis.wind
     });
 
     async function ask(user) {
-      if (!user && now() < notBefore) throw new Error("captcha_backoff");
+      pause.check(user);
       try {
         if (globalThis.navigator?.onLine === false) throw new Error("captcha_blocked");   // ohne Netz lädt die Brücke nicht
         await within(open(), READY_MS, "captcha_load_timeout");
@@ -66,7 +64,7 @@ export function bridgeCaptcha({ doc = globalThis.document, win = globalThis.wind
           cur = { nonce: n, user, ok, no };
           frame.contentWindow.postMessage({ t: "captcha", nonce: n }, origin);
         }), ANSWER_MS, "captcha_timeout");
-        backoff = BACKOFF_MS; notBefore = 0;
+        pause.ok();
         return tok;
       } catch (e) {
         const code = e && e.message;
@@ -74,7 +72,7 @@ export function bridgeCaptcha({ doc = globalThis.document, win = globalThis.wind
         if (code === "captcha_timeout" || code === "captcha_load_timeout") drop();
         show(false);
         if (code === "captcha_blocked") onBlocked();
-        if (!user) { notBefore = now() + backoff; backoff = Math.min(backoff * 2, BACKOFF_MAX); }
+        pause.failed(user);
         throw e;
       } finally { cur = null; }
     }
@@ -98,10 +96,7 @@ export function extensionPlatform({ chrome: c = globalThis.chrome, doc, win } = 
     siteBase: () => SITE,
     captcha: bridgeCaptcha({ doc, win }),
     start() {},
-    onUpdate(cb) {
-      const ev = c && c.runtime && c.runtime.onUpdateAvailable;
-      if (ev) ev.addListener(() => cb(() => c.runtime.reload()));
-    },
+    onUpdate: cb => watchUpdate(c, cb),
     standalone: () => false,
     installMode: () => null,
     async promptInstall() {},

@@ -1,11 +1,12 @@
 // Chrome-Erweiterung (MV3) im echten Chromium: Dev-Build (tools/build-extension.mjs --dev) entpackt laden, Spiel als
-// Erweiterungsseite öffnen, CSP des Manifests prüfen, Klick aufs Symbol öffnet einen Tab.
+// Erweiterungsseite öffnen, CSP des Manifests prüfen, Klick aufs Symbol öffnet einen Tab, Updates
+// unterbrechen kein Spiel und öffnen es danach wieder.
 // Laut https://playwright.dev/docs/chrome-extensions: persistenter Kontext, channel "chromium", ID aus der Adresse des
 // Service Workers.
 // Nie live: in der Erweiterung greift die localhost-Ausnahme von backendConfig nicht, das Spiel meldet sich also beim
 // echten Projekt an. Darum beantwortet der Test Supabase, headstars.app (Brücke aus dem Repo) und PeerJS selbst, jede
 // andere Anfrage lässt den Test scheitern, und der Browser löst gar keine Namen auf.
-/* global chrome -- Service Worker der Erweiterung (sw.evaluate) */
+/* global chrome -- Service Worker und Seiten der Erweiterung (evaluate) */
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -14,12 +15,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT } from "../../tools/files.mjs";
 import { EXTENSION_ORIGINS } from "../../js/bridge/origins.js";
-import { playwright } from "./lib.mjs";
+import { click, playwright, SAVE_KEY } from "./lib.mjs";
 
 // Ersatz für das Turnstile-Skript von Cloudflare: besteht sofort
 const TURNSTILE = `window.turnstile = { render: (box, o) => { setTimeout(() => o.callback("TEST-TOKEN"), 0); return 1; }, remove() {} };`;
+// ?test=klick: verlangt einen Klick, zeigt also das Kästchen, und bleibt dann stehen
+const TURNSTILE_CLICK = `window.turnstile = { render: (box, o) => { setTimeout(() => o["before-interactive-callback"](), 0); return 1; }, remove() {} };`;
 const foreign = [];
-let ctx, sw, id, tmp, signups = [];
+let ctx, sw, id, tmp, ext, signups = [];
 
 async function answer(route) {
   const req = route.request(), u = new URL(req.url());
@@ -37,7 +40,7 @@ async function answer(route) {
     if (!/^\/(captcha\.html|js\/[\w/-]+\.js)$/.test(u.pathname) || !existsSync(file)) return route.fulfill({ status: 404, body: "<!doctype html><p>404</p>", contentType: "text/html" });
     return route.fulfill({ body: readFileSync(file), contentType: file.endsWith(".js") ? "text/javascript" : "text/html" });
   }
-  if (u.host === "challenges.cloudflare.com" && req.frame().url().startsWith("https://headstars.app/captcha.html")) return route.fulfill({ body: TURNSTILE, contentType: "text/javascript" });
+  if (u.host === "challenges.cloudflare.com" && req.frame().url().startsWith("https://headstars.app/captcha.html")) return route.fulfill({ body: /test=klick/.test(req.frame().url()) ? TURNSTILE_CLICK : TURNSTILE, contentType: "text/javascript" });
   foreign.push(req.method() + " " + req.url());
   return route.abort();
 }
@@ -46,7 +49,7 @@ before(async () => {
   execFileSync(process.execPath, ["tools/build-extension.mjs", "--dev"], { cwd: ROOT, stdio: "pipe" });
   // Kopie mit Prüfseite ohne eigene Meta-CSP: dort gilt nur die CSP aus dem Manifest
   tmp = mkdtempSync(join(tmpdir(), "hs-ext-"));
-  const ext = join(tmp, "ext");
+  ext = join(tmp, "ext");
   cpSync(join(ROOT, "dist/extension-dev"), ext, { recursive: true });
   writeFileSync(join(ext, "csp-probe.html"), `<!doctype html><meta charset="utf-8"><script src="csp-probe.js"></script>`);
   writeFileSync(join(ext, "csp-probe.js"), `window.__loaded = [];
@@ -67,8 +70,17 @@ addEventListener("DOMContentLoaded", () => {
   [sw] = ctx.serviceWorkers();
   if (!sw) sw = await ctx.waitForEvent("serviceworker");
   id = new URL(sw.url()).host;
+  // ohne Entwicklermodus schaltet Chrome entpackte Erweiterungen beim Neuladen (chrome.runtime.reload) ab
+  const settings = await ctx.newPage();
+  await settings.goto("chrome://extensions");
+  await settings.evaluate(() => chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }));
+  await settings.close();
 });
-afterEach(() => { signups = []; assert.deepEqual(foreign.splice(0), [], "fremde Anfragen"); });
+afterEach(async () => {
+  for (const p of ctx.pages()) if (p.url().startsWith("chrome-extension:")) await p.close();   // nach einem Fehler: der Tab hielte sonst jedes Update auf
+  signups = [];
+  assert.deepEqual(foreign.splice(0), [], "fremde Anfragen");
+});
 after(async () => { await ctx?.close(); if (tmp) rmSync(tmp, { recursive: true, force: true }); });
 
 async function extPage(path) {
@@ -104,7 +116,8 @@ test("Startbildschirm als Erweiterungsseite, keine CSP-Verletzung", async () => 
 test("Captcha im echten Spiel: Brücke auf headstars.app liefert das Token, es kommt in der Gast-Anmeldung an", async () => {
   const { page } = await extPage("index.html");
   await until(() => signups.length, 10000);
-  assert.deepEqual(signups, [{ data: {}, gotrue_meta_security: { captcha_token: "TEST-TOKEN" } }]);
+  // nur die erste: ohne gültige Sitzung (answer) versucht das Spiel es je nach Tempo gleich noch einmal
+  assert.deepEqual(signups[0], { data: {}, gotrue_meta_security: { captcha_token: "TEST-TOKEN" } });
   const frame = page.locator('iframe[src="https://headstars.app/captcha.html"]');
   assert.equal(await frame.count(), 1);
   assert.equal(await frame.isVisible(), false, "ohne Klick bleibt die Brücke versteckt");
@@ -179,4 +192,114 @@ test("Klick aufs Symbol öffnet das Spiel in einem neuen Tab", async () => {
   assert.equal(page.url(), `chrome-extension://${id}/index.html`);
   await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
   await page.close();
+});
+
+test("Captcha-Kästchen: um das Kästchen scheint das Spiel durch, keine weiße Fläche", async () => {
+  const { page } = await extPage("index.html");
+  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.evaluate(async () => {
+    document.body.insertAdjacentHTML("beforeend", '<div style="position:fixed;inset:0;z-index:1999;background:rgb(200,0,0)"></div>');
+    const { bridgeCaptcha } = await import("/js/adapters/platform/extension.js");
+    bridgeCaptcha({ url: "https://headstars.app/captcha.html?test=klick" })("key")({ user: true }).catch(() => {});
+  });
+  const frame = page.locator('iframe[src$="test=klick"]');
+  await frame.waitFor({ state: "visible", timeout: 5000 });
+  const shot = (await frame.screenshot()).toString("base64");
+  const rgb = await page.evaluate(async b64 => {
+    const img = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: "image/png" }));
+    const c = new OffscreenCanvas(img.width, img.height).getContext("2d");
+    c.drawImage(img, 0, 0);
+    return [...c.getImageData(4, 4, 1, 1).data].slice(0, 3);
+  }, shot);
+  assert.deepEqual(rgb, [200, 0, 0]);
+  await page.close();
+});
+
+// ---- Updates. Ein echtes Update kommt nur vom Store: hier liegt die neue Version auf der Platte (entpackt geladen,
+// chrome.runtime.reload() liest sie neu), und der Test löst chrome.runtime.onUpdateAvailable in den offenen Tabs aus.
+let patch = 0;
+const games = () => ctx.pages().filter(p => p.url().startsWith(`chrome-extension://${id}/index.html`));
+function newVersion() {
+  const f = join(ext, "manifest.json"), version = "9.0." + ++patch;
+  writeFileSync(f, JSON.stringify({ ...JSON.parse(readFileSync(f, "utf8")), version }));
+  return version;
+}
+const announce = (page, version) => page.evaluate(v => { chrome.runtime.onUpdateAvailable.dispatch({ version: v }); }, version);
+const versionOf = page => page.evaluate(() => chrome.runtime.getManifest().version);
+async function game() {
+  const page = await ctx.newPage();
+  await page.addInitScript(([key, val]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, val); },
+    [SAVE_KEY, JSON.stringify({ tutorial: true, daily: { last: new Date().toISOString().slice(0, 10), streak: 1 } })]);
+  await page.goto(`chrome-extension://${id}/index.html`);
+  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForTimeout(500);   // main.js meldet sich beim Adapter an
+  return page;
+}
+// wartet, bis Chrome neu geladen und background.js das Spiel wieder geöffnet hat
+async function reopened(version, act) {
+  const opened = ctx.waitForEvent("page", { timeout: 15000 });
+  await act();
+  const page = await opened;
+  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  assert.equal(await versionOf(page), version, "neue Version läuft");
+  await page.waitForTimeout(1000);
+  assert.equal(games().length, 1, "genau ein Spiel-Tab");
+  return page;
+}
+const inMatch = async page => {
+  await click(page, "#modeCard"); await click(page, "#modeGrid [data-mode=quick]");
+  await click(page, "#btnPlay", 200); await click(page, "#btnKickoff", 1500);
+};
+const quit = async page => { await page.keyboard.press("Escape"); await page.waitForTimeout(200); await click(page, "#btnQuit", 100); };
+
+test("Update: wartet auf das Spiel im anderen Tab, danach ist ein Tab wieder offen", async () => {
+  const menu = await game(), match = await game();
+  await inMatch(match);
+  const v = newVersion();
+  await announce(menu, v); await announce(match, v);
+  await menu.waitForTimeout(6000);   // länger als ein Prüfabstand in main.js (5 s)
+  assert.deepEqual([menu.isClosed(), match.isClosed()], [false, false], "mitten im Spiel bleibt alles offen");
+  await (await reopened(v, () => quit(match))).close();
+});
+
+test("Update: beide Tabs im Menü, einer kommt wieder", async () => {
+  const a = await game(), b = await game();
+  const v = newVersion();
+  await (await reopened(v, () => Promise.all([announce(a, v), announce(b, v)].map(p => p.catch(() => {}))))).close();   // der Tab geht mitten im Aufruf zu
+});
+
+test("Update: wer im Menü zugestimmt hat und dann doch spielt, wird nicht unterbrochen", async () => {
+  const a = await game(), b = await game();
+  await inMatch(b);
+  const v = newVersion();
+  await announce(a, v); await announce(b, v);
+  await inMatch(a);
+  await quit(b);
+  await b.waitForTimeout(6000);
+  assert.deepEqual([a.isClosed(), b.isClosed()], [false, false]);
+  await a.close();
+  await (await reopened(v, () => b.reload().catch(() => {}))).close();   // jetzt der einzige Tab: F5 übernimmt es
+});
+
+test("Update: nicht in der offenen Lobby; nach F5 im Menü sofort", async () => {
+  const page = await game();
+  await page.evaluate(async () => (await import("/js/ui/screens/online.js")).openOnline());
+  await page.click("#btnHost");
+  const v = newVersion();
+  await announce(page, v);
+  await page.waitForTimeout(6000);
+  assert.equal(page.isClosed(), false, "Lobby bleibt offen");
+  await (await reopened(v, () => page.reload().catch(() => {}))).close();
+});
+
+test("Update ohne offenen Tab: es öffnet sich keiner", async () => {
+  const v = newVersion(), page = await ctx.newPage();
+  await page.goto(`chrome-extension://${id}/csp-probe.html`);
+  await page.evaluate(() => { chrome.runtime.reload(); }).catch(() => {});
+  await until(async () => page.isClosed(), 5000);
+  await new Promise(r => { setTimeout(r, 2000); });
+  assert.equal(games().length, 0);
+  const check = await game();
+  assert.equal(await versionOf(check), v, "Update ist drin");
+  await check.close();
 });

@@ -1,6 +1,6 @@
 // Plattform Chrome-Erweiterung (js/adapters/platform/extension.js) mit gefälschtem chrome und nachgebauter Brücke
 // (postMessage): Token, Fehlercodes wie turnstile.js, Pause nach Fehlern im Hintergrund, iframe neu laden bei einem
-// Klick mitten im Spiel, Updates über chrome.runtime.
+// Klick mitten im Spiel. Updates: tests/e2e/extension.test.mjs (brauchen echte Tabs, Sperren und Cache).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bridgeCaptcha, extensionPlatform } from "../../js/adapters/platform/extension.js";
@@ -166,10 +166,8 @@ test("Anfragen laufen nacheinander", async () => {
   assert.equal(most, 1);
 });
 
-test("Plattform: feste Adresse, Seiten auf headstars.app, keine Installation, Update über chrome.runtime", async () => {
-  let listener = null, reloads = 0;
-  const chrome = { runtime: { onUpdateAvailable: { addListener: f => { listener = f; } }, reload: () => { reloads++; } } };
-  const pl = extensionPlatform({ chrome, doc: {}, win: { addEventListener() {} } });
+test("Plattform: feste Adresse, Seiten auf headstars.app, keine Installation", async () => {
+  const pl = extensionPlatform({ chrome: {}, doc: {}, win: { addEventListener() {} } });
   assert.equal(pl.publicUrl(), "https://headstars.app/");
   assert.equal(pl.siteBase(), "https://headstars.app/");
   assert.equal(pl.standalone(), false);
@@ -177,14 +175,6 @@ test("Plattform: feste Adresse, Seiten auf headstars.app, keine Installation, Up
   pl.start();
   await pl.promptInstall();
   pl.onInstallChange(() => assert.fail("nie"));
-  let apply = null;
-  pl.onUpdate(a => { apply = a; });
-  assert.equal(apply, null, "erst wenn Chrome ein Update meldet");
-  listener({ version: "1.0.1" });
-  assert.equal(reloads, 0, "der Aufrufer entscheidet, wann");
-  apply();
-  assert.equal(reloads, 1);
-  extensionPlatform({ chrome: undefined }).onUpdate(() => assert.fail("ohne chrome nichts"));
 });
 
 test("Statistik: die Erweiterung ist eine eigene Quelle", () => {
