@@ -296,6 +296,14 @@ test("404.html: erzeugt, noindex, ohne canonical/hreflang, nur absolute Pfade, j
   // veröffentlicht, aber nicht vorab im Service Worker: offline bekommt eine unbekannte Adresse das Spiel, keine 404
   assert.ok(siteFiles().includes("404.html"));
   assert.doesNotMatch(read("sw.js").match(/const CORE = \[[\s\S]*?\];/)[0], /404/);
+  // Captcha-Brücke für die Erweiterung: veröffentlicht, aber nicht in der Erweiterung und nicht im Offline-Speicher
+  const bridge = ["captcha.html", "js/bridge/captcha.js", "js/bridge/config.js", "js/bridge/origins.js"];
+  const core = read("sw.js").match(/const CORE = \[[\s\S]*?\];/)[0];
+  for (const f of bridge) {
+    assert.ok(siteFiles().includes(f), f + " wird veröffentlicht");
+    assert.ok(!gameFiles().includes(f), f + " nicht in der Erweiterung");
+    assert.ok(!core.includes(`"${f}"`), f + " nicht vorab im Service Worker");
+  }
   // Sprachwahl im Browser
   const { pickLang, showLang } = await import("../../js/landing-src.js");
   assert.equal(pickLang(langs, ["fr-FR", "de-AT", "en"], "en"), "de");
