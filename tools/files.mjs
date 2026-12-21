@@ -14,17 +14,18 @@ const under = (f, entry) => f === entry || f.startsWith(entry + "/");
 
 /** Das Spiel selbst: läuft auf der Webseite und in der Erweiterung */
 const GAME = ["index.html", "manifest.webmanifest", "LICENSE", "js", "css", "fonts", "icons", "vendor", "legal", "audio"];
-/** Nur auf der Webseite: Infoseiten (SEO), Fehlerseite, Vorschaubild für Links, Admin-Dashboard, Service Worker, Domain und Suchmaschinen-Dateien */
-export const webOnly = () => [...pageDirs(), "landing", "404.html", "og.jpg", "admin.html", "js/admin", "sw.js", "CNAME", "robots.txt", "sitemap.xml"];
+/** Nur auf der Webseite: Infoseiten (SEO) samt Stil und Skript, Fehlerseite, Vorschaubild für Links, Admin-Dashboard,
+ *  Service Worker, Domain und Suchmaschinen-Dateien. index.html und js/ (ohne js/admin) verweisen auf keine davon. */
+const WEB_ONLY = [...pageDirs(), "landing", "css/landing.css", "js/landing-src.js", "404.html", "og.jpg",
+  "admin.html", "js/admin", "css/admin.css", "sw.js", "CNAME", "robots.txt", "sitemap.xml"];
 
 /** Alle Dateien der Webseite (headstars.app), sortiert */
 export function siteFiles() {
-  const entries = [...new Set([...GAME, ...webOnly()])];
+  const entries = [...new Set([...GAME, ...WEB_ONLY])];
   for (const e of entries) if (!existsSync(join(ROOT, e))) throw new Error("tools/files.mjs: fehlt: " + e);
   return [...new Set(entries.flatMap(expand))].sort();
 }
 /** Dateien des Spiels ohne die reinen Web-Dateien (Chrome-Erweiterung), sortiert */
 export function gameFiles() {
-  const web = webOnly();
-  return siteFiles().filter(f => !web.some(e => under(f, e)));
+  return siteFiles().filter(f => !WEB_ONLY.some(e => under(f, e)));
 }
