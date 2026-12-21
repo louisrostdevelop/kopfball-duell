@@ -12,13 +12,16 @@ after(async () => { await env.close(); });
 const swap = page => page.evaluate(() => navigator.serviceWorker.dispatchEvent(new Event("controllerchange")));
 const mark = (page, n) => page.evaluate(v => { window.__mark = v; }, n);
 const marked = (page, n) => page.evaluate(v => window.__mark === v, n);
+// Ladevorgänge dieses Tabs zählen (übersteht das Neuladen)
+const COUNT_LOADS = () => { sessionStorage.setItem("loads", String(Number(sessionStorage.getItem("loads") || 0) + 1)); };
 
 test("Neue Version: kein Neuladen im Spiel, im Menü innerhalb von 5 s", async () => {
-  const { page, errors } = await openPage(env, VIEW.desktop, { query: "?sw=1" });
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  // erster Start (Seite noch ohne Service Worker): Wechsel lädt nicht neu
-  await mark(page, 1); await swap(page); await page.waitForTimeout(800);
-  assert.ok(await marked(page, 1), "erster Start: kein Neuladen");
+  const { page, errors } = await openPage(env, VIEW.desktop, { query: "?sw=1", init: [COUNT_LOADS] });
+  // erster Start (Seite noch ohne Service Worker): der Service Worker übernimmt die Seite (clients.claim), das ist
+  // keine neue Version und lädt nicht neu
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 8000 });
+  await page.waitForTimeout(800);
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("loads")), "1", "erster Start: kein Neuladen");
 
   await page.reload();
   await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });

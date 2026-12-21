@@ -10,6 +10,8 @@ const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.p
 /** @returns {import("../../ports/platform.js").Platform} */
 export function webPlatform() {
   let deferred = null;   // beforeinstallprompt: System-Dialog, solange der Browser ihn anbietet
+  // steuerte schon ein Service Worker die Seite? Sonst ist ein Wechsel nur die erste Übernahme, keine neue Version
+  const hadCtl = swOk() && !!navigator.serviceWorker.controller;
   return {
     publicUrl: () => location.origin + location.pathname,
     captcha: turnstileToken,
@@ -22,8 +24,6 @@ export function webPlatform() {
     },
     onUpdate(cb) {
       if (!swOk()) return;
-      // neue Version übernommen; beim allerersten Start (noch kein Service Worker) gibt es nichts nachzuladen
-      const hadCtl = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
         if (!hadCtl) return;
         cb(() => location.reload());
