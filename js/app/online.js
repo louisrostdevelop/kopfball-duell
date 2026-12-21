@@ -9,7 +9,7 @@ import { App, inGame, VERSION } from "./state.js";
 import { $, toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
 import { lobbyUI, makeQR, netNote } from "../ui/screens/online.js";
-import { audio as A, net as Net, server } from "./services.js";
+import { audio as A, net as Net, platform, server } from "./services.js";
 import { ensureRelay, relayReady } from "./relay.js";
 import { pingBars, pingStats } from "./netcode.js";
 import { t } from "../content/i18n.js";
@@ -54,7 +54,7 @@ function hostHandlers(created = false) {
       App.roomCode = code;
       if (created) { created = false; track("lobby", { action: "created" }); }
       if (!liveOnline()) saveSession("host", { phase: "lobby", code, netCfg: App.netCfg, st: null });   // nach Neustart im Spiel: Sitzung bleibt „Spiel“
-      const link = location.origin + location.pathname + "?join=" + code.toUpperCase();
+      const link = platform.publicUrl() + "?join=" + code.toUpperCase();
       $("lobbyCode").textContent = code.toUpperCase(); $("lobbyLink").textContent = link;
       $("lobbyNote").textContent = t("lobby.sendLink");
       makeQR(link);
