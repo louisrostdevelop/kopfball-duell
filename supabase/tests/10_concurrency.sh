@@ -79,4 +79,16 @@ PAIRED=$(q "select count(*) from game.match_queue where match_id is not null and
 [ "$SELF" = "0" ] || fail "Spiel gegen sich selbst"
 [ "$M" -ge 18 ] || fail "nur $M von 20 möglichen Paaren gebildet"
 [ "$PAIRED" = "$((M * 2))" ] || fail "Warteschlange passt nicht zu den Spielen ($PAIRED vs $M)"
+
+# 5) Saisonwechsel: zwei Wartungsläufe gleichzeitig legen eine Saison an, der zweite bricht nicht ab
+SE=$(q "select max(id) from game.seasons"); SE_END=$(q "select ends_at from game.seasons where id = $SE")
+trap 'q "delete from game.seasons where id > $SE; update game.seasons set ends_at = '"'"'$SE_END'"'"' where id = $SE; delete from auth.users where email like '"'"'$TAG%'"'"'" >/dev/null' EXIT
+q "update game.seasons set ends_at = now() + interval '1 day' where id = $SE"
+psql "$DB_URL" -qtAX -v ON_ERROR_STOP=1 -c "begin; select game.maintenance(); select pg_sleep(2); commit;" >/dev/null & A=$!
+sleep 1
+R=$(q "select game.maintenance()->>'newSeason' is null") || fail "zweiter Wartungslauf abgebrochen: $R"
+wait $A || fail "erster Wartungslauf abgebrochen"
+[ "$R" = "t" ] || fail "zweiter Wartungslauf legt noch eine Saison an"
+N=$(q "select count(*) from game.seasons where id > $SE")
+[ "$N" = "1" ] || fail "$N neue Saisons statt 1"
 echo "Paare: $M von 20"
