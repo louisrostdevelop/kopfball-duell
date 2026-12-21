@@ -46,6 +46,8 @@ insert into game.events (player_id, kind, data, created_at) values
   (pg_temp.id('b'), 'search_start', '{"mode":"ranked"}', pg_temp.ago(10)),
   (pg_temp.id('st'), 'match_start', '{"mode":"cpu"}', pg_temp.ago(5)),
   (pg_temp.id('adm'), 'match_start', '{"mode":"cpu"}', pg_temp.ago(3));
+-- Herkunft gemeldet, aber vor dem Verlauf (ohne Meldung erschienen sie nicht, siehe 19_extension_players.sql)
+insert into game.events (player_id, kind, created_at) select id, 'visit', now() - interval '35 days' from ids where k in ('c', 'user');
 insert into game.events (player_id, kind, data, created_at)
   select pg_temp.id('c'), 'match_start', '{"mode":"career"}', pg_temp.ago(340 - i) from generate_series(1, 40) i;
 insert into game.events (player_id, kind, data, created_at)

@@ -6,10 +6,11 @@ import { avatarCanvas } from "../render/art.js";
 import { beginMatch, startDemo, updateBand } from "../../app/game.js";
 import { cpuNames, dailyChallenge, runNext } from "../../app/modes.js";
 import { App } from "../../app/state.js";
+import { consentPending, giveConsent } from "../../app/consent.js";
 import { $, $$, modal, svg } from "../dom.js";
 import { audio as A } from "../../app/services.js";
 import { registerScreen } from "../nav.js";
-import { t } from "../../content/i18n.js";
+import { legalHref, t } from "../../content/i18n.js";
 
 export function runScreen() {
   const r = App.run, br = $("bracket"); br.innerHTML = "";
@@ -51,10 +52,13 @@ export function runScreen() {
   if (App.mode !== "demo") { startDemo(); updateBand(); A.crowdOff(); A.music(true, "menu"); }
 }
 
+// Hinweis zu den Daten wie unter „Spielen“, solange die Zustimmung fehlt
+const consentNote = btn => (consentPending() ? `<p class="consentnote">${t("legal.dataUse")} ${t("legal.agreePlay", { btn })} ${["terms", "privacy"].map(k => `<a href="${legalHref(k)}" target="_blank" rel="noopener">${t("legal." + k)}</a>`).join(". ")}</p>` : "");
+
 export function dailyBriefing() {
   const c = dailyChallenge(), o = charById(c.opp);
   const lines = [t("ch.opp", { name: o.name, diff: DIFFS[c.diff].name }), t("ch.arena", { name: arenaById(c.arena).name }), t("ch.rules", { name: c.presetName, len: matchLen(c.rules).win ? t("run.firstTo", { n: matchLen(c.rules).win }) : t("ch.sixty") })];
-  modal({ title: t("mode.daily.name"), icon: "i-cal", body: `<div class="briefav"></div><p>${lines.join("<br>")}</p><p>${c.done ? t("ch.doneToday") : t("ch.reward", { n: c.reward })}</p>`, btn: t("setup.kickoff"), onOk: () => beginMatch({ mode: "daily", chars: [S.char, c.opp], arena: c.arena, dur: c.dur, rules: c.rules, golden: true, diff: c.diff, names: cpuNames(c.opp), labels: [t("hud.you"), null], ball: S.ball }), cancel: t("ui.later"),
+  modal({ title: t("mode.daily.name"), icon: "i-cal", body: `<div class="briefav"></div><p>${lines.join("<br>")}</p><p>${c.done ? t("ch.doneToday") : t("ch.reward", { n: c.reward })}</p>${consentNote(t("setup.kickoff"))}`, btn: t("setup.kickoff"), onOk: () => giveConsent() || beginMatch({ mode: "daily", chars: [S.char, c.opp], arena: c.arena, dur: c.dur, rules: c.rules, golden: true, diff: c.diff, names: cpuNames(c.opp), labels: [t("hud.you"), null], ball: S.ball }), cancel: t("ui.later"),
     onShow: m => { const box = m.querySelector(".briefav"); if (box) box.append(avatarCanvas(c.opp, 110, { dir: -1, mood: "angry" })); } });
 }
 
