@@ -61,15 +61,19 @@ const LINK_ERR = { otp_expired: "acc.linkExpired" };
 
 // Neu laden (neue Version, Konto in einem anderen Tab geändert) nur auf dem Startbildschirm: nicht in einem (auch
 // pausierten) Spiel, nicht in der Gegnersuche oder mit offenem Raum, nicht beim Tippen. Sonst alle 5 s nachsehen.
-// apply: wie die neue Version übernommen wird (Plattform); geht vor einem einfachen Neuladen
+// apply: wie die neue Version übernommen wird (Plattform). Einfaches Neuladen geht vor: das Update meldet sich danach wieder
 const typing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
 const calm = () => App.screen === "home" && !inGame() && !App.mm && !App.netWait && !peerjs.role() && App.mode !== "host" && App.mode !== "guest" && !typing();
-let reloadPending = false, reloadApply = () => location.reload();
-const reloadWhenCalm = apply => {
-  if (apply) reloadApply = apply;
-  if (reloadPending) return;
-  reloadPending = true;
-  const go = () => { if (calm()) reloadApply(); else setTimeout(go, 5000); };
+const reload = () => location.reload();
+let next = null;   // was im nächsten ruhigen Moment passiert
+const reloadWhenCalm = (apply = reload) => {
+  const waiting = next;
+  if (!waiting || apply === reload) next = apply;
+  if (waiting) return;
+  const go = () => {
+    if (!calm()) { setTimeout(go, 5000); return; }
+    const f = next; next = null; f();   // erst leeren: lehnt die Plattform das Update ab, muss der nächste Anlass wieder durchkommen
+  };
   go();
 };
 

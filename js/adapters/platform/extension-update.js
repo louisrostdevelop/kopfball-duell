@@ -33,10 +33,13 @@ export function watchUpdate(c, cb) {
     await write({ at: Date.now(), tab: { windowId, index, active, pinned } });
     c.runtime.reload();
   }
+  let idle = null;
   async function apply() {
-    // Bereit, bis hier wieder jemand spielt: dann zählt der Tab wieder als gebraucht
-    const idle = new AbortController();
-    for (const e of TOUCH) addEventListener(e, () => { idle.abort(); hold(); }, { capture: true, signal: idle.signal });
+    // Bereit, bis hier wieder jemand etwas tut: dann zählt der Tab wieder als gebraucht und fragt kurz darauf neu.
+    // Nur ein Satz Zuhörer (Chrome kann eine noch neuere Version melden): zwei hielten zwei Sperren, frei würde nur eine
+    idle?.abort();
+    const mine = idle = new AbortController();
+    for (const e of TOUCH) addEventListener(e, () => { mine.abort(); hold(); setTimeout(ready, 5000); }, { capture: true, signal: mine.signal });
     release();
     await held;
     await navigator.locks.request(LOCK, { ifAvailable: true }, reload);

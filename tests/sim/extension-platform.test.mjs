@@ -1,6 +1,7 @@
 // Plattform Chrome-Erweiterung (js/adapters/platform/extension.js) mit gefälschtem chrome und nachgebauter Brücke
 // (postMessage): Token, Fehlercodes wie turnstile.js, Pause nach Fehlern im Hintergrund, iframe neu laden bei einem
-// Klick mitten im Spiel. Updates: tests/e2e/extension.test.mjs (brauchen echte Tabs, Sperren und Cache).
+// Klick mitten im Spiel. Updates: tests/e2e/extension.test.mjs (brauchen echte Tabs, Sperren und Cache), hier nur, wie
+// lange der Merkzettel zum Wiederöffnen gilt (extension/background.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bridgeCaptcha, extensionPlatform } from "../../js/adapters/platform/extension.js";
@@ -176,6 +177,29 @@ test("Plattform: feste Adresse, Seiten auf headstars.app, keine Installation", a
   pl.start();
   await pl.promptInstall();
   pl.onInstallChange(() => assert.fail("nie"));
+});
+
+test("Nach dem Update: Merkzettel öffnet den Tab wieder, höchstens 60 s alt; danach ist er weg", async t => {
+  const AT = 1e12, tab = { windowId: 7, index: 2, active: true, pinned: false }, opened = [];
+  let installed, note = null;
+  const old = { chrome: globalThis.chrome, caches: globalThis.caches };
+  t.after(() => Object.assign(globalThis, old));
+  globalThis.chrome = {
+    action: { onClicked: { addListener() {} } },
+    runtime: { onInstalled: { addListener: f => { installed = f; } }, getURL: p => "chrome-extension://x/" + p },
+    tabs: { create: async o => { opened.push(o); } },
+  };
+  globalThis.caches = { match: async () => note && new Response(JSON.stringify(note)), delete: async () => { note = null; } };
+  await import("../../extension/background.js");
+  const after = async ms => {
+    note = { at: AT, tab }; opened.length = 0;
+    t.mock.method(Date, "now", () => AT + ms);
+    await installed({ reason: "update" });
+    assert.equal(note, null, "Merkzettel verbraucht");
+    return opened;
+  };
+  assert.deepEqual(await after(60000), [{ url: "chrome-extension://x/index.html", ...tab }]);
+  assert.deepEqual(await after(60001), []);
 });
 
 test("Statistik: die Erweiterung ist eine eigene Quelle", () => {

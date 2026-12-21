@@ -17,6 +17,9 @@ import { ROOT } from "../../tools/files.mjs";
 import { EXTENSION_ORIGINS } from "../../js/bridge/origins.js";
 import { click, playwright, SAVE_KEY } from "./lib.mjs";
 
+const SESSION = "kopfball-duell-session";   // js/adapters/server/supabase-rest.js
+const account = n => ({ access_token: "a" + n, refresh_token: "r" + n, expires_in: 3600, user: { id: "u" + n, is_anonymous: true } });
+
 // Ersatz für das Turnstile-Skript von Cloudflare: besteht sofort
 const TURNSTILE = `window.turnstile = { render: (box, o) => { setTimeout(() => o.callback("TEST-TOKEN"), 0); return 1; }, remove() {} };`;
 // ?test=klick: verlangt einen Klick, zeigt also das Kästchen, und bleibt dann stehen
@@ -29,8 +32,9 @@ async function answer(route) {
   const headers = { "access-control-allow-origin": "*" };
   sent.push(req.method() + " " + req.url());
   if (/\.supabase\.co$/.test(u.host)) {
-    if (u.pathname === "/auth/v1/signup") signups.push(req.postDataJSON());
-    return route.fulfill({ json: { ok: true }, headers });   // keine gültige Sitzung: das Spiel läuft lokal weiter
+    if (u.pathname === "/auth/v1/signup") { signups.push(req.postDataJSON()); return route.fulfill({ json: account(signups.length), headers }); }
+    if (u.pathname.startsWith("/rest/v1/rpc/")) return route.fulfill({ status: 503, json: {}, headers });   // Server-Funktionen gestört: das Spiel läuft lokal weiter
+    return route.fulfill({ json: { ok: true }, headers });
   }
   if (/\.peerjs\.com$/.test(u.host)) return route.fulfill({ json: {}, headers });
   if (u.host === "headstars.app") {
@@ -106,6 +110,7 @@ async function forget() {
   sent.length = 0;
 }
 const consent = page => page.evaluate(() => localStorage.getItem("kopfball-duell-consent"));
+const player = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || "null")?.user.id, SESSION);
 
 const until = async (fn, ms) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise(r => { setTimeout(r, 50); })) if (await fn()) return; };
 
@@ -134,9 +139,10 @@ test("vor dem Klick auf „Spielen“ geht nichts nach außen; danach liefert di
   assert.equal(await page.locator("iframe").count(), 0, "keine Captcha-Brücke vor dem Klick");
   assert.equal(await consent(page), null);
   await page.click("#btnPlay");
-  await until(() => signups.length, 10000);
-  // nur die erste: ohne gültige Sitzung (answer) versucht das Spiel es je nach Tempo gleich noch einmal
-  assert.deepEqual(signups[0], { data: {}, gotrue_meta_security: { captcha_token: "TEST-TOKEN" } });
+  await until(() => player(page), 10000);
+  await page.waitForTimeout(3000);
+  assert.deepEqual(signups, [{ data: {}, gotrue_meta_security: { captcha_token: "TEST-TOKEN" } }], "genau eine Anmeldung");
+  assert.equal(await player(page), "u1", "Sitzung gespeichert");
   const frame = page.locator('iframe[src="https://headstars.app/captcha.html"]');
   assert.equal(await frame.count(), 1);
   assert.equal(await frame.isVisible(), false, "ohne Klick bleibt die Brücke versteckt");
@@ -245,6 +251,8 @@ function newVersion() {
 }
 const announce = (page, version) => page.evaluate(v => { chrome.runtime.onUpdateAvailable.dispatch({ version: v }); }, version);
 const versionOf = page => page.evaluate(() => chrome.runtime.getManifest().version);
+// Tabs, die gerade gebraucht werden (js/adapters/platform/extension-update.js)
+const busy = page => page.evaluate(async () => (await navigator.locks.query()).held.filter(l => l.name === "spiel-tab").length);
 async function game() {
   const page = await ctx.newPage();
   await page.addInitScript(([key, val]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, val); },
@@ -300,6 +308,38 @@ test("Update: wer im Menü zugestimmt hat und dann doch spielt, wird nicht unter
   await (await reopened(v, () => b.reload().catch(() => {}))).close();   // jetzt der einzige Tab: F5 übernimmt es
 });
 
+test("Update: solange der andere Tab spielt, lädt ein Kontowechsel den wartenden Tab trotzdem neu", async () => {
+  const login = (page, n) => page.evaluate(([k, s]) => localStorage.setItem(k, s), [SESSION, JSON.stringify({ ...account(n), expires_at: 4e9 })]);
+  const setup = await game();
+  await login(setup, "alt");
+  await setup.close();
+  const menu = await game(), match = await game();
+  await inMatch(match);
+  const v = newVersion();
+  await announce(menu, v); await announce(match, v);
+  await until(async () => await busy(match) === 1, 3000);
+  assert.equal(await busy(match), 1, "Tab im Menü ist bereit, der andere spielt");
+  const loaded = menu.waitForEvent("load", { timeout: 6000 });
+  await login(match, "neu");
+  await loaded;
+  assert.equal(match.isClosed(), false, "das Spiel läuft weiter");
+  await (await reopened(v, () => quit(match))).close();   // das Update ist nicht vergessen
+});
+
+test("Update: wer den wartenden Tab nur ansieht, hält es nicht auf; auch nach einer zweiten Meldung", async () => {
+  const menu = await game(), match = await game();
+  await inMatch(match);
+  await announce(menu, newVersion());
+  const v = newVersion();
+  await announce(menu, v); await announce(match, v);
+  await until(async () => await busy(match) === 1, 3000);
+  assert.equal(await busy(match), 1);
+  await menu.evaluate(() => { window.dispatchEvent(new Event("focus")); });
+  await until(async () => await busy(match) === 2, 1000);
+  assert.equal(await busy(match), 2, "angesehen: zählt wieder als gebraucht, einmal");
+  await (await reopened(v, () => quit(match))).close();
+});
+
 test("Update: nicht in der offenen Lobby; nach F5 im Menü sofort", async () => {
   const page = await game();
   await page.evaluate(async () => (await import("/js/ui/screens/online.js")).openOnline());
@@ -332,14 +372,18 @@ test("Update vor der Zustimmung: danach weiter still; nach der Zustimmung verbin
   assert.deepEqual(sent, [], "auch nach dem Neustart keine Anfrage");
 
   await page.click("#btnPlay");
-  await until(() => signups.length, 10000);
-  assert.ok(signups.length, "Klick verbindet");
+  await until(() => player(page), 10000);
+  assert.equal(await player(page), "u1", "Klick verbindet");
   const given = await consent(page);
   assert.ok(given);
   await click(page, "#scr-setup [data-back]");
   v = newVersion();
+  page.once("close", () => { sent.length = 0; });   // ab hier nur Anfragen des neuen Tabs
   page = await reopened(v, () => announce(page, v).catch(() => {}));
-  await page.locator('iframe[src="https://headstars.app/captcha.html"]').waitFor({ state: "attached", timeout: 10000 });   // verbindet ohne Klick
+  const connected = () => sent.some(s => /\.supabase\.co\/rest\//.test(s));
+  await until(connected, 10000);
+  assert.ok(connected(), "verbindet ohne Klick");
+  assert.equal(signups.length, 1, "mit demselben Konto");
   assert.equal(await consent(page), given, "Zustimmung bleibt gemerkt");
   await page.close();
 });
