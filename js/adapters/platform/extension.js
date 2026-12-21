@@ -3,7 +3,7 @@
 // Updates vom Browser (chrome.runtime), kein Service Worker, keine Installation.
 const SITE = "https://headstars.app/";
 const BRIDGE = SITE + "captcha.html";
-const LOAD_MS = 20000, ANSWER_MS = 150000;          // Brücke laden; Antwort (Brücke selbst: höchstens ca. 140 s)
+const READY_MS = 20000, ANSWER_MS = 150000;         // bis captcha-ready; Antwort (Brücke selbst: höchstens ca. 140 s)
 const BACKOFF_MS = 60000, BACKOFF_MAX = 15 * 60000;  // im Hintergrund gescheitert: erst nach einer Pause wieder (wie turnstile.js)
 // Platz für das Kästchen: Brücke verlangt mindestens ca. 332×80 px; unten mittig über allem wie in turnstile.js
 const FRAME_CSS = "position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:332px;max-width:calc(100vw - 16px);height:80px;border:0;background:transparent;z-index:2000";
@@ -24,18 +24,19 @@ export function bridgeCaptcha({ doc = globalThis.document, win = globalThis.wind
   const origin = new URL(url).origin;
   // _siteKey: den Site-Key kennt die Brücke selbst (content/backend.js auf headstars.app)
   return (_siteKey, { allowInteraction = () => true, onBlocked = () => {} } = {}) => {
-    let frame = null, ready = null, cur = null, nonce = 0, queue = Promise.resolve();
+    let frame = null, ready = null, onReady = null, cur = null, nonce = 0, queue = Promise.resolve();
     let backoff = BACKOFF_MS, notBefore = 0;
 
     const show = on => { if (frame) frame.style.visibility = on ? "visible" : "hidden"; };
     // iframe weg (nach Fehlern, unpassendem Klick): die nächste Anfrage lädt die Brücke frisch
-    const drop = () => { if (frame) frame.remove(); frame = null; ready = null; };
+    const drop = () => { if (frame) frame.remove(); frame = null; ready = null; onReady = null; };
     function open() {
       if (ready) return ready;
       const f = frame = doc.createElement("iframe");
       f.title = "Captcha";   // i18n-ok: Rahmen ohne sichtbaren Text
       f.style.cssText = FRAME_CSS + ";visibility:hidden";
-      ready = new Promise(ok => { f.addEventListener("load", () => ok(), { once: true }); });
+      // nicht auf load warten: das feuert auch bei Fehlerseiten (404, kein Netz)
+      ready = new Promise(ok => { onReady = ok; });
       f.src = url;
       doc.body.appendChild(f);
       return ready;
@@ -45,6 +46,7 @@ export function bridgeCaptcha({ doc = globalThis.document, win = globalThis.wind
       if (!frame || e.origin !== origin || e.source !== frame.contentWindow) return;
       const d = e.data;
       if (!d || typeof d !== "object") return;
+      if (d.t === "captcha-ready") { onReady(); return; }
       if (d.t === "captcha-hide") { show(false); return; }
       if (!cur) return;
       if (d.t === "captcha-show") {
@@ -58,7 +60,7 @@ export function bridgeCaptcha({ doc = globalThis.document, win = globalThis.wind
       if (!user && now() < notBefore) throw new Error("captcha_backoff");
       try {
         if (globalThis.navigator?.onLine === false) throw new Error("captcha_blocked");   // ohne Netz lädt die Brücke nicht
-        await within(open(), LOAD_MS, "captcha_load_timeout");
+        await within(open(), READY_MS, "captcha_load_timeout");
         const n = ++nonce;
         const tok = await within(new Promise((ok, no) => {
           cur = { nonce: n, user, ok, no };

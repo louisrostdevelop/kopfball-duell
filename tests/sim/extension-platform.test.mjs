@@ -8,8 +8,8 @@ import { origin } from "../../js/app/track.js";
 
 const URL_ = "https://headstars.app/captcha.html", ORIGIN = "https://headstars.app";
 
-// Seite mit iframes: jede Brücke antwortet nach `script` (Liste von Schritten je Anfrage)
-function page(bridge) {
+// Seite mit iframes: jede Brücke meldet sich nach dem Laden (loaded) und antwortet je Anfrage mit bridge
+function page(bridge, loaded = emit => emit({ t: "captcha-ready" })) {
   const listeners = [], frames = [];
   let clock = 0;
   const win = { addEventListener: (t, f) => { if (t === "message") listeners.push(f); } };
@@ -26,14 +26,14 @@ function page(bridge) {
       f.load = () => loads.forEach(cb => cb());
       return f;
     },
-    body: { appendChild: f => { frames.push(f); setTimeout(() => f.load(), 0); } },
+    body: { appendChild: f => { frames.push(f); setTimeout(() => { f.load(); loaded((d, from) => emit(f, d, from)); }, 0); } },
   };
   return { win, doc, frames, emit, now: () => clock, tick: ms => { clock += ms; } };
 }
 const visible = f => f.style.visibility === "visible";
 const live = frames => frames.filter(f => !f.removed);
 
-test("Token über die Brücke: erst nach load fragen, nur an headstars.app, iframe bleibt versteckt", async () => {
+test("Token über die Brücke: nur an headstars.app, iframe bleibt versteckt", async () => {
   const p = page((f, msg, reply) => reply({ t: "captcha-token", token: "tok" + msg.nonce, nonce: msg.nonce }));
   const get = bridgeCaptcha({ doc: p.doc, win: p.win, url: URL_, now: p.now })("key");
   assert.equal(await get(), "tok1");
@@ -126,8 +126,8 @@ test("Klick nötig im Spiel: iframe neu laden, captcha_needs_click, danach Pause
 
 test("Brücke antwortet nicht: captcha_timeout, danach frisch laden", { timeout: 5000 }, async () => {
   const real = globalThis.setTimeout;
-  // Zeit raffen: lange Wartezeiten des Adapters (150 s) sofort ablaufen lassen
-  globalThis.setTimeout = (f, ms, ...a) => real(f, ms > 1000 ? 1 : ms, ...a);
+  // Zeit raffen: nur das Warten auf die Antwort (150 s) sofort ablaufen lassen
+  globalThis.setTimeout = (f, ms, ...a) => real(f, ms > 100000 ? 1 : ms, ...a);
   try {
     let answer = false;
     const p = page((f, msg, reply) => { if (answer) reply({ t: "captcha-token", token: "spaet", nonce: msg.nonce }); });
@@ -136,6 +136,24 @@ test("Brücke antwortet nicht: captcha_timeout, danach frisch laden", { timeout:
     assert.ok(p.frames[0].removed);
     answer = true;
     assert.equal(await get({ user: true }), "spaet");
+    assert.equal(p.frames.length, 2);
+  } finally { globalThis.setTimeout = real; }
+});
+
+test("Brücke meldet sich nicht (Fehlerseite: load ohne captcha-ready): nach 20 s captcha_load_timeout, danach frisch laden", { timeout: 5000 }, async () => {
+  const real = globalThis.setTimeout, waits = [];
+  globalThis.setTimeout = (f, ms, ...a) => { if (ms > 1000) waits.push(ms); return real(f, ms > 1000 ? 20 : ms, ...a); };
+  try {
+    let up = false;
+    const p = page((f, msg, reply) => reply({ t: "captcha-token", token: "da", nonce: msg.nonce }),
+      emit => emit({ t: "captcha-ready" }, up ? undefined : "https://evil.example"));
+    const get = bridgeCaptcha({ doc: p.doc, win: p.win, url: URL_, now: p.now })("key");
+    await assert.rejects(get({ user: true }), /^Error: captcha_load_timeout$/);
+    assert.deepEqual(waits, [20000]);
+    assert.deepEqual(p.frames[0].sent, [], "ohne captcha-ready keine Anfrage");
+    assert.ok(p.frames[0].removed);
+    up = true;
+    assert.equal(await get({ user: true }), "da");
     assert.equal(p.frames.length, 2);
   } finally { globalThis.setTimeout = real; }
 });

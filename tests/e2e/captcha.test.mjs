@@ -15,7 +15,7 @@ const parentServer = () => new Promise(ok => {
   const s = createServer((req, res) => {
     const key = new URL(req.url, "http://x").searchParams.get("key") || PASS;
     const src = `${env.url}/captcha.html?sitekey=${key}&allow=${encodeURIComponent(allowed.origin)}`;
-    res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><iframe id="bridge" src="${src}" width="340" height="80"></iframe>`);
+    res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><script>window.early = []; addEventListener("message", e => early.push(e.data));</script><iframe id="bridge" src="${src}" width="340" height="80"></iframe>`);
   });
   s.listen(0, "127.0.0.1", () => ok({ s, origin: `http://127.0.0.1:${s.address().port}` }));
 });
@@ -50,12 +50,15 @@ const ask = (page, data, ms) => page.evaluate(([msg, wait]) => new Promise(ok =>
 
 test("Captcha-Brücke: erlaubte Herkunft bekommt das Token, fremde nichts", async () => {
   const ok = await parentPage(allowed.origin), bad = await parentPage(foreign.origin);
+  await ok.page.waitForFunction(() => window.early.length > 0, null, { timeout: 5000 });
+  assert.deepEqual(await ok.page.evaluate(() => window.early), [{ t: "captcha-ready" }], "Brücke meldet sich beim Start");
   const [mine, theirs] = await Promise.all([ask(ok.page, { t: "captcha", nonce: "n1" }, 30000), ask(bad.page, { t: "captcha", nonce: "x1" }, 8000)]);
 
   const last = mine.at(-1);
   assert.deepEqual(last && last.data, { t: "captcha-token", token: DUMMY, nonce: "n1" }, "Token für die erlaubte Herkunft: " + JSON.stringify(mine));
   assert.ok(mine.every(m => m.origin === env.url), "Antworten kommen von der Brücke");
   assert.deepEqual(theirs, [], "fremde Herkunft bekommt keine Antwort");
+  assert.deepEqual(await bad.page.evaluate(() => window.early), [], "fremde Herkunft bekommt auch kein captcha-ready");
   assert.equal(bad.bridge.childFrames().length, 0, "für die fremde Herkunft startet kein Turnstile");
 
   // jede Anfrage ein eigenes Token mit ihrer nonce; falsche Nachrichten bleiben unbeantwortet
