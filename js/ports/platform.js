@@ -19,7 +19,7 @@
  * @property {() => string} siteBase   Anfang für Links auf Seiten der Webseite (Rechtstexte, Infoseiten): "" = sie liegen
  *   neben dem Spiel (relativ), sonst die Adresse der Webseite (Erweiterung: dort gibt es sie nicht)
  * @property {boolean} consentBeforeData   true: vor dem ersten Klick auf „Spielen“ geht nichts an Server, Captcha oder
- *   PeerJS, der Klick gilt als Zustimmung (app/consent.js). false: Verbindung schon beim Laden. Fehlt der Wert, gilt true
+ *   PeerJS, der Klick gilt als Zustimmung (app/consent.js; ebenso „Anpfiff“ der Tages-Challenge). false: Verbindung schon beim Laden. Fehlt der Wert, gilt true
  * @property {(siteKey: string, hooks?: CaptchaHooks) => CaptchaToken} captcha
  * @property {() => void} start   beim Start: Offline-Speicher einrichten und nach neuen Versionen sehen, soweit die
  *   Plattform das hat (sonst nichts)

@@ -75,7 +75,9 @@ end $$;
 revoke all on function api.track(text, jsonb) from public, anon;
 grant execute on function api.track(text, jsonb) to authenticated;
 
--- Wie 20261114120000_admin_feed.sql, dazu ohne Spieler der Erweiterung
+-- Wie 20261114120000_admin_feed.sql, dazu nur Spieler, deren Herkunft gemeldet ist (first_visit oder visit; die
+-- Erweiterung schickt visit erst nach dem Kennzeichen), und ohne Spieler der Erweiterung. So erscheint auch in den
+-- Sekunden zwischen Konto und erster Meldung niemand.
 create or replace function game.feed_items(t_from timestamptz, t_to timestamptz)
 returns table (pid uuid, at timestamptz, ord bigint, kind text, data jsonb)
 language sql stable set search_path = '' as $$
@@ -90,6 +92,7 @@ language sql stable set search_path = '' as $$
      where m.created_at >= t_from and m.created_at < t_to
   ) x
   where not game.stat_hidden(x.pid)
+    and exists (select 1 from game.events v where v.player_id = x.pid and v.kind in ('first_visit', 'visit'))
     and not exists (select 1 from game.players pl where pl.id = x.pid and pl.used_extension)
 $$;
 revoke execute on function game.feed_items(timestamptz, timestamptz) from public;

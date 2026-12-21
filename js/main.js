@@ -52,7 +52,7 @@ import { BACKEND } from "./content/backend.js";
 import { backendConfig } from "./adapters/server/config.js";
 import { awaitPurchase, claimDaily, initAccount, onSync, online as serverOn, syncOnStart } from "./app/account.js";
 import { ensureRelay } from "./app/relay.js";
-import { firstVisit } from "./app/track.js";
+import { reportOrigin } from "./app/track.js";
 import { awaitConsent, consentGiven } from "./app/consent.js";
 
 // bekannte Fehler im Link aus der Mail, sonst Text von Supabase (nur eigene Schlüssel: error_code=constructor o. ä.;
@@ -101,8 +101,8 @@ async function boot() {
   let asking = !!client && platform.consentBeforeData !== false && !consentGiven();
   // Rückkehr aus der Bestätigungs-Mail (#access_token=...): Sitzung übernehmen, Adresse aufräumen
   let mailBack = null;
-  if (client && !asking && /access_token=|error_description=/.test(location.hash)) {
-    mailBack = await client.takeRedirect(location.hash).catch(e => e.code || "Fehler");
+  if (/access_token=|error_description=/.test(location.hash)) {
+    if (client && !asking) mailBack = await client.takeRedirect(location.hash).catch(e => e.code || "Fehler");
     history.replaceState(null, "", location.pathname + location.search);
   }
   const auth = client ? supabaseAuth(client, { publicUrl: () => platform.publicUrl() }) : guestAuth();
@@ -120,14 +120,14 @@ async function boot() {
   const connect = () => {
     initAccount();
     if (!serverOn()) return;
+    reportOrigin(from);
     synced = syncOnStart().catch(() => null);
     // Relay-Zugangsdaten für Online-Spiele schon jetzt holen (wer per Einladungslink kommt, verbindet gleich) und
     // ablaufende rechtzeitig erneuern; ensureRelay fragt nur, wenn keine gültigen da sind
     synced.then(() => ensureRelay(15000)); setInterval(() => { ensureRelay(); }, 10 * 60 * 1000);
-    // Nutzungsstatistik: erst mit Sitzung (sonst legte die Meldung selbst einen Gast an)
-    synced.then(() => { const u = auth.user(); if (u) firstVisit(u.id, from); });
   };
   const afterConsent = [];
+  let joinInvite = null;   // Einladungslink wartet auf die Zustimmung
   if (!asking) connect();
   else awaitConsent(() => {
     asking = false;
@@ -136,6 +136,8 @@ async function boot() {
     connect();
     refreshTop();
     afterConsent.forEach(f => f());
+    if (joinInvite) joinInvite();
+    return !!joinInvite;
   });
 
   // 2. Oberfläche aufbauen
@@ -212,7 +214,7 @@ async function boot() {
     if (invite) {
       history.replaceState(null, "", location.pathname);
       const join = () => { $("codeIn").value = invite.toUpperCase(); openOnline(); setTimeout(() => tryJoin(invite), 400); };
-      if (asking) afterConsent.push(() => setTimeout(join)); else if (!back) join();   // nach dem Klick auf „Spielen“, statt des gewählten Modus
+      if (asking) joinInvite = join; else if (!back) join();
     }
   });
   // neue Version übernommen: außerhalb eines Spiels neu laden, sonst beim nächsten Weg ins Menü

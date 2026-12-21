@@ -45,37 +45,35 @@ export function matchEnded(done) {
   open = null;
 }
 
-/**
- * Einmal je Konto und Gerät: Herkunft. Dazu einmal je Tag „visit“ (der Server zählt nur den ersten).
- * href: Adresse beim Start (main.js räumt ?join= danach weg)
- */
-export function firstVisit(userId, href = location.href) {
-  if (!userId) return;
-  const key = "kopfball-duell-fv-" + userId;
-  let seen = true;
-  try { seen = !!localStorage.getItem(key); if (!seen) localStorage.setItem(key, "1"); } catch (_) { /* ohne Speicher: lieber gar nicht als bei jedem Start */ }
-  let u; try { u = new URL(href); } catch (_) { u = location; }
-  const from = origin(u);
-  if (from.src === EXT) tellExtension(from); else if (!seen) track("first_visit", from);
-  track("visit");
-}
-
 const EXT = "chrome-extension";
 /**
- * Spieler der Erweiterung erscheinen im Admin-Bereich nie einzeln; das Kennzeichen setzt api.track bei jedem first_visit
- * mit dieser Quelle (gezählt wird weiter nur der erste). Darum bei jedem Start melden, bis der Server bestätigt, und
- * neu, wenn der Gast abgelaufen war und ein neues Konto entstanden ist.
+ * Herkunft melden (first_visit, einmal je Konto und Gerät), danach „visit“ (der Server zählt nur den ersten je Tag).
+ * Erst mit Stand vom Server, sonst legte die Meldung selbst einen Gast an; scheitert die erste Verbindung oder die
+ * Meldung, beim nächsten Stand nochmal, und neu, wenn der Gast abgelaufen war und ein neues Konto entstanden ist.
+ * Spieler der Erweiterung erscheinen im Admin-Bereich nie einzeln: Das Kennzeichen setzt api.track bei jedem first_visit
+ * mit dieser Quelle, darum dort bei jedem Start. Der Live-Verlauf zeigt Spieler erst ab first_visit oder visit, darum
+ * geht „visit“ erst raus, wenn das Kennzeichen steht.
+ * href: Adresse beim Start (main.js räumt ?join= danach weg)
  */
-function tellExtension(data) {
+export function reportOrigin(href = location.href) {
+  let u; try { u = new URL(href); } catch (_) { u = location; }
+  const from = origin(u);
   let told = null;
-  const go = () => {
-    const u = auth.user();
-    if (!u || told === u.id || !has("server") || !server.track || !reachable()) return;
-    told = u.id;
-    server.track("first_visit", data).catch(() => { told = null; });
-  };
-  onSync(go);
-  go();
+  onSync(async () => {
+    const id = auth.user()?.id;
+    if (!id || told === id || !has("server") || !server.track || !reachable()) return;
+    told = id;
+    const key = "kopfball-duell-fv-" + id;
+    let seen = true;
+    try { seen = !!localStorage.getItem(key); } catch (_) { /* ohne Speicher: lieber gar nicht als bei jedem Start */ }
+    try {
+      if (!seen || from.src === EXT) {
+        await server.track("first_visit", from);
+        try { localStorage.setItem(key, "1"); } catch (_) { /* dann beim nächsten Start nochmal */ }
+      }
+      await server.track("visit", {});
+    } catch (_) { if (told === id) told = null; }
+  });
 }
 
 const HOSTS = [["reddit", /(^|\.)reddit\.com$|^redd\.it$/], ["google", /(^|\.)google\.[a-z.]+$/], ["bing", /(^|\.)bing\.com$/],

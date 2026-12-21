@@ -1,5 +1,6 @@
 -- Spieler der Chrome-Erweiterung (20261221120000_extension_players.sql): Kennzeichen durch first_visit mit
--- src "chrome-extension", auch wenn der Besuch nicht mehr zählt; nie im Live-Verlauf, aber in allen Summen.
+-- src "chrome-extension", auch wenn der Besuch nicht mehr zählt; nie im Live-Verlauf, aber in allen Summen. Im Verlauf
+-- erscheint nur, wer seine Herkunft gemeldet hat (first_visit oder visit).
 begin;
 create function pg_temp.login(u uuid) returns void language plpgsql as $$
 begin perform set_config('request.jwt.claim.sub', coalesce(u::text, ''), true); execute 'set local role authenticated'; end $$;
@@ -9,10 +10,11 @@ create function pg_temp.user(anon boolean default true) returns uuid language sq
   insert into auth.users (id, is_anonymous) values (gen_random_uuid(), anon) returning id $$;
 do $g$ begin execute format('grant execute on all functions in schema %I to public', pg_my_temp_schema()::regnamespace); end $g$;
 
--- ext: neu über die Erweiterung; web: nur Webseite; both: erst Webseite, dann Erweiterung; old: altes Konto
+-- ext: neu über die Erweiterung; web: nur Webseite; both: erst Webseite, dann Erweiterung; old: altes Konto;
+-- late: Webseite, Meldung kommt erst nach dem ersten Spiel
 create temp table ids (k text primary key, id uuid);
 grant all on ids to public;
-insert into ids select k, pg_temp.user(k <> 'adm') from unnest(array['adm', 'ext', 'web', 'both', 'old']) k;
+insert into ids select k, pg_temp.user(k <> 'adm') from unnest(array['adm', 'ext', 'web', 'both', 'old', 'late']) k;
 insert into game.admins select id from ids where k = 'adm';
 create function pg_temp.id(k text) returns uuid language sql as $$ select id from ids where ids.k = $1 $$;
 create function pg_temp.track(k text, kind text, data jsonb) returns jsonb language plpgsql as $$
@@ -40,8 +42,14 @@ begin
   perform pg_temp.track('old', 'visit', '{}');
   assert not pg_temp.flag('web') and not pg_temp.flag('both') and not pg_temp.flag('old'), 'Webseite: kein Kennzeichen';
   assert pg_temp.in_feed('web') and pg_temp.in_feed('both') and pg_temp.in_feed('old'), 'Webseite: im Verlauf';
-  -- frisches Konto ohne Meldung (z. B. bevor die Erweiterung sich gemeldet hat)
-  assert not pg_temp.flag('ext');
+  -- frisches Konto, bevor sich die Erweiterung gemeldet hat: weder mit Konto noch Spiel noch Online-Spiel im Verlauf
+  perform pg_temp.track('ext', 'match_start', '{"mode":"daily"}');
+  perform pg_temp.track('late', 'match_start', '{"mode":"cpu"}');
+  insert into game.matches (p1, p2, mode) values (pg_temp.id('ext'), pg_temp.id('web'), 'casual');
+  assert not pg_temp.flag('ext') and not pg_temp.in_feed('ext'), 'ohne Meldung nicht im Verlauf';
+  assert not pg_temp.in_feed('late') and pg_temp.in_feed('web'), 'Webseite: erst mit Meldung, andere unberührt';
+  perform pg_temp.track('late', 'visit', '{}');
+  assert pg_temp.in_feed('late'), 'Webseite: mit visit im Verlauf, auch rückwirkend';
   s0 := pg_temp.stats();
 
   assert pg_temp.track('ext', 'first_visit', '{"ref":"direct","src":"chrome-extension"}')->>'stored' = 'true', 'erster Besuch zählt';
