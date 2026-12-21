@@ -5,7 +5,7 @@ import { $, applyI18n, seg, toggle } from "../dom.js";
 import { audio as A, input as I } from "../../app/services.js";
 import { registerScreen } from "../nav.js";
 import { refreshTop } from "./home.js";
-import { detectLang, LANG_NAMES, LANG_SHORT, lang, setLang, t } from "../../content/i18n.js";
+import { detectLang, LANG_NAMES, LANG_SHORT, lang, setLang, siteHref, t } from "../../content/i18n.js";
 import { INFO_DEFAULT, INFO_PAGES } from "../../content/info-pages.js";
 
 let tab = "general", ctl = null;
@@ -25,7 +25,7 @@ function infoLinks() {
   document.querySelectorAll("#scr-settings a[data-info]").forEach(a => {
     const kind = a.dataset.info, own = INFO_PAGES[lang()]?.[kind], l = own ? lang() : INFO_DEFAULT;
     const name = t(kind === "main" ? "set.infoMain" : "set.infoFriends");
-    a.setAttribute("href", INFO_PAGES[l][kind]); a.setAttribute("hreflang", l);
+    a.setAttribute("href", siteHref(INFO_PAGES[l][kind])); a.setAttribute("hreflang", l);
     a.querySelector("span").textContent = own ? name : t("set.infoInDefault", { page: name });
   });
 }

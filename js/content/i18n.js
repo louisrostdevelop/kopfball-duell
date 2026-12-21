@@ -39,8 +39,14 @@ export function setLang(l) {
   return cur;
 }
 export const lang = () => cur;
+// Seiten der Webseite (Rechtstexte, Infoseiten): relativ zum Spiel, in der Erweiterung auf headstars.app (main.js setzt
+// den Anfang aus dem Plattform-Port, siteBase)
+let siteBase = "";
+export const setSiteBase = b => { siteBase = b || ""; };
+/** Link auf eine Seite der Webseite; path relativ zur Startseite (z. B. "en/") */
+export const siteHref = path => siteBase + path;
 /** Rechtsseite in der Spielsprache (legal/*.html wählt per ?lang= die Fassung, ohne eigene Englisch) */
-export const legalHref = doc => `legal/${doc}.html?lang=${cur}`;
+export const legalHref = doc => siteHref(`legal/${doc}.html?lang=${cur}`);
 
 export function t(key, p) {
   let v = LANGS[cur][key];

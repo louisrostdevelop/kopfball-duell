@@ -30,7 +30,7 @@ jobs:
       - run: npm run build:extension   # Chrome-Erweiterung (prüft Manifest-Verweise, packt das Zip)
 
   browser:
-    name: Browser (Menüs, Steuerung, Online, Server, Handy-Layout)
+    name: Browser (Menüs, Steuerung, Online, Server, Handy-Layout, Erweiterung)
     needs: spiellogik   # nur wenn die schnellen Tests grün sind
     runs-on: ubuntu-latest
     timeout-minutes: 25   # Online-Tests nacheinander, Oberfläche gleichzeitig daneben (tools/e2e.mjs)

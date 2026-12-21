@@ -1,7 +1,7 @@
 // Schnittstelle: Wo läuft das Spiel? Adresse nach außen, Captcha, Offline-Speicher, Updates, Installation.
-// Umgesetzt von adapters/platform/web.js (Webseite und installierte App). Eine Browser-Erweiterung erfüllt dieselbe
-// Schnittstelle: feste Adresse https://headstars.app, Captcha über eine eingebettete Seite, Updates vom Browser,
-// kein Service Worker und keine Installation (installMode() liefert null).
+// Umgesetzt von adapters/platform/web.js (Webseite und installierte App) und adapters/platform/extension.js
+// (Chrome-Erweiterung: feste Adresse https://headstars.app, Captcha über eine eingebettete Seite, Updates vom Browser,
+// kein Service Worker und keine Installation, installMode() liefert null).
 
 /**
  * Liefert ein frisches Captcha-Token; user = auf Knopfdruck (Kästchen darf immer erscheinen, keine Pause abwarten).
@@ -16,6 +16,10 @@
  * @typedef {Object} Platform
  * @property {() => string} publicUrl   Adresse des Spiels für Links nach außen (Einladung, Teilen, Link in der Mail),
  *   mit Pfad, ohne Suchteil und Anker (z. B. "https://headstars.app/"; Aufrufer hängen "?join=…" an)
+ * @property {() => string} siteBase   Anfang für Links auf Seiten der Webseite (Rechtstexte, Infoseiten): "" = sie liegen
+ *   neben dem Spiel (relativ), sonst die Adresse der Webseite (Erweiterung: dort gibt es sie nicht)
+ * @property {boolean} consentBeforeData   true: vor dem ersten Klick auf „Spielen“ geht nichts an Server, Captcha oder
+ *   PeerJS, der Klick gilt als Zustimmung (app/consent.js; ebenso „Anpfiff“ der Tages-Challenge). false: Verbindung schon beim Laden. Fehlt der Wert, gilt true
  * @property {(siteKey: string, hooks?: CaptchaHooks) => CaptchaToken} captcha
  * @property {() => void} start   beim Start: Offline-Speicher einrichten und nach neuen Versionen sehen, soweit die
  *   Plattform das hat (sonst nichts)

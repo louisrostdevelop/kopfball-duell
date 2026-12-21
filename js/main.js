@@ -13,7 +13,7 @@ import { App, inGame } from "./app/state.js";
 import { initRender, resize, setQuality } from "./ui/render/render.js";
 import { onKey, onPad } from "./ui/controls.js";
 import { $, applyI18n, toast } from "./ui/dom.js";
-import { detectLang, displayFont, setLang, t } from "./content/i18n.js";
+import { detectLang, displayFont, setLang, setSiteBase, t } from "./content/i18n.js";
 import { captchaBlockedModal, dailyModal, foreignLinkModal, linkErrorModal } from "./ui/modals.js";
 import { canInstall, initInstall, install, standalone } from "./ui/install.js";
 import { initNav, showScreen } from "./ui/nav.js";
@@ -47,11 +47,13 @@ import { createClient } from "./adapters/server/supabase-rest.js";
 import { supabaseAuth } from "./adapters/auth/supabase.js";
 import { supabaseServer } from "./adapters/server/supabase.js";
 import { webPlatform } from "./adapters/platform/web.js";
+import { extensionPlatform } from "./adapters/platform/extension.js";
 import { BACKEND } from "./content/backend.js";
 import { backendConfig } from "./adapters/server/config.js";
 import { awaitPurchase, claimDaily, initAccount, onSync, online as serverOn, syncOnStart } from "./app/account.js";
 import { ensureRelay } from "./app/relay.js";
-import { firstVisit } from "./app/track.js";
+import { reportOrigin } from "./app/track.js";
+import { awaitConsent, consentGiven } from "./app/consent.js";
 
 // bekannte Fehler im Link aus der Mail, sonst Text von Supabase (nur eigene Schlüssel: error_code=constructor o. ä.;
 // hasOwnProperty statt Object.hasOwn, das fehlt in Safari vor 15.4)
@@ -59,22 +61,27 @@ const LINK_ERR = { otp_expired: "acc.linkExpired" };
 
 // Neu laden (neue Version, Konto in einem anderen Tab geändert) nur auf dem Startbildschirm: nicht in einem (auch
 // pausierten) Spiel, nicht in der Gegnersuche oder mit offenem Raum, nicht beim Tippen. Sonst alle 5 s nachsehen.
-// apply: wie die neue Version übernommen wird (Plattform); geht vor einem einfachen Neuladen
+// apply: wie die neue Version übernommen wird (Plattform). Einfaches Neuladen geht vor: das Update meldet sich danach wieder
 const typing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
 const calm = () => App.screen === "home" && !inGame() && !App.mm && !App.netWait && !peerjs.role() && App.mode !== "host" && App.mode !== "guest" && !typing();
-let reloadPending = false, reloadApply = () => location.reload();
-const reloadWhenCalm = apply => {
-  if (apply) reloadApply = apply;
-  if (reloadPending) return;
-  reloadPending = true;
-  const go = () => { if (calm()) reloadApply(); else setTimeout(go, 5000); };
+const reload = () => location.reload();
+let next = null;   // was im nächsten ruhigen Moment passiert
+const reloadWhenCalm = (apply = reload) => {
+  const waiting = next;
+  if (!waiting || apply === reload) next = apply;
+  if (waiting) return;
+  const go = () => {
+    if (!calm()) { setTimeout(go, 5000); return; }
+    const f = next; next = null; f();   // erst leeren: lehnt die Plattform das Update ab, muss der nächste Anlass wieder durchkommen
+  };
   go();
 };
 
 async function boot() {
   // 1. Dienste einstecken, Spieler und Profil laden. Mit Server (content/backend.js): Konto und Spielstand dort.
-  // Plattform: vorerst nur die Webseite (später z. B. eine Browser-Erweiterung mit eigenem Adapter)
-  const platform = webPlatform();
+  // Plattform: Chrome-Erweiterung oder Webseite (auch als installierte App)
+  const platform = location.protocol === "chrome-extension:" ? extensionPlatform() : webPlatform();
+  setSiteBase(platform.siteBase());
   const be = backendConfig(location, BACKEND);
   // Captcha: Kästchen zum Anklicken nie mitten im Spiel; lädt es gar nicht (Werbeblocker), einmal erklären
   let blockedSaid = false;
@@ -94,29 +101,48 @@ async function boot() {
     let warned = false;   // Speicher voll: Anmeldung nur in diesem Tab, einmal Bescheid sagen
     client.onUnsaved(() => { if (!warned) { warned = true; toast(t("acc.unsaved"), "i-close"); } });
   }
+  // Plattform fragt vor der ersten Übertragung: bis zum Klick auf „Spielen“ ist kein Server eingesteckt (app/consent.js)
+  let asking = !!client && platform.consentBeforeData !== false && !consentGiven();
   // Rückkehr aus der Bestätigungs-Mail (#access_token=...): Sitzung übernehmen, Adresse aufräumen
   let mailBack = null;
-  if (client && /access_token=|error_description=/.test(location.hash)) {
-    mailBack = await client.takeRedirect(location.hash).catch(e => e.code || "Fehler");
+  if (/access_token=|error_description=/.test(location.hash)) {
+    if (client && !asking) mailBack = await client.takeRedirect(location.hash).catch(e => e.code || "Fehler");
     history.replaceState(null, "", location.pathname + location.search);
   }
   const auth = client ? supabaseAuth(client, { publicUrl: () => platform.publicUrl() }) : guestAuth();
-  provide({ audio: webAudio, input: domInput, net: peerjs, auth, platform, ...(client ? { server: supabaseServer(client) } : {}) });
-  await auth.init();
+  provide({ audio: webAudio, input: domInput, net: peerjs, auth, platform, ...(client && !asking ? { server: supabaseServer(client) } : {}) });
+  if (!asking) await auth.init();
   await initProfile(localProfileStore());
   setLang(S.lang && S.lang !== "auto" ? S.lang : detectLang());   // Sprache vor dem ersten Text
   // ?lang= (Links der Infoseiten) gilt nur für diesen Aufruf: aus der Adresse nehmen, sonst hielte „Auto“ sie fest
   const langQ = new URLSearchParams(location.search);
   if (langQ.has("lang")) { langQ.delete("lang"); history.replaceState(null, "", location.pathname + (langQ.toString() ? "?" + langQ : "") + location.hash); }
   applyI18n();
-  initAccount();
   onSync(() => refreshTop(true));
-  const synced = serverOn() ? syncOnStart().catch(() => null) : null;
-  // Relay-Zugangsdaten für Online-Spiele schon jetzt holen (wer per Einladungslink kommt, verbindet gleich) und
-  // ablaufende rechtzeitig erneuern; ensureRelay fragt nur, wenn keine gültigen da sind
-  if (synced) { synced.then(() => ensureRelay(15000)); setInterval(() => { ensureRelay(); }, 10 * 60 * 1000); }
-  // Nutzungsstatistik: erst mit Sitzung (sonst legte die Meldung selbst einen Gast an); Herkunft vor dem Aufräumen der Adresse
-  if (synced) { const from = location.href; synced.then(() => { const u = auth.user(); if (u) firstVisit(u.id, from); }); }
+  const from = location.href;   // Herkunft für die Statistik, vor dem Aufräumen der Adresse
+  let synced = null;
+  const connect = () => {
+    initAccount();
+    if (!serverOn()) return;
+    reportOrigin(from);
+    synced = syncOnStart().catch(() => null);
+    // Relay-Zugangsdaten für Online-Spiele schon jetzt holen (wer per Einladungslink kommt, verbindet gleich) und
+    // ablaufende rechtzeitig erneuern; ensureRelay fragt nur, wenn keine gültigen da sind
+    synced.then(() => ensureRelay(15000)); setInterval(() => { ensureRelay(); }, 10 * 60 * 1000);
+  };
+  const afterConsent = [];
+  let joinInvite = null;   // Einladungslink wartet auf die Zustimmung
+  if (!asking) connect();
+  else awaitConsent(() => {
+    asking = false;
+    provide({ server: supabaseServer(client) });
+    auth.init();
+    connect();
+    refreshTop();
+    afterConsent.forEach(f => f());
+    if (joinInvite) joinInvite();
+    return !!joinInvite;
+  });
 
   // 2. Oberfläche aufbauen
   initRender($("cv"));
@@ -141,7 +167,7 @@ async function boot() {
   const fontsReady = document.fonts ? Promise.all([`400 20px ${displayFont()}`, "800 20px Nunito", "900 20px Nunito"].map(f => document.fonts.load(f).catch(() => {}))) : Promise.resolve();
   Promise.race([fontsReady, new Promise(r => { setTimeout(r, 1500); })]).then(() => {
     $("loading").classList.add("done"); resize(); homeScreen();
-    return takeResumable().catch(() => null);
+    return asking ? null : takeResumable().catch(() => null);
   }).then(found => {
     // Einladungslink: ?join=CODE (alte Links mit #CODE gehen auch)
     const qs = new URLSearchParams(location.search).get("join") || "";
@@ -159,7 +185,9 @@ async function boot() {
       if (d) setTimeout(() => dailyModal(d), 500);
       return (synced || Promise.resolve()).then(() => { homeScreen(); return serverOn() ? claimDaily() : null; }).then(x => { if (x) { homeScreen(); setTimeout(() => dailyModal(x), 500); } });
     };
-    if (back) { App.dailyLater = daily; if (synced) synced.then(() => homeScreen()); } else daily();
+    if (back) { App.dailyLater = daily; if (synced) synced.then(() => homeScreen()); }
+    else if (asking) afterConsent.push(() => { App.dailyLater = daily; });   // gibt nur der Server, sonst käme sie doppelt
+    else daily();
     // Rückkehr aus der Mail. Was man lesen muss, kommt als Dialog (bei einem zurückgeholten Online-Spiel erst danach):
     // fremder Link (in einem anderen Browser angefordert, z. B. in der installierten App; Link und Code sind verbraucht),
     // abgelaufener Link. Schon mit dem Konto angemeldet: nur kurz Bescheid, nichts zu tun.
@@ -187,7 +215,11 @@ async function boot() {
     };
     $("btnInstall").onclick = install; $("btnInstall2").onclick = install;
     initInstall(showInstall);
-    if (invite) { history.replaceState(null, "", location.pathname); if (!back) { $("codeIn").value = invite.toUpperCase(); openOnline(); setTimeout(() => tryJoin(invite), 400); } }
+    if (invite) {
+      history.replaceState(null, "", location.pathname);
+      const join = () => { $("codeIn").value = invite.toUpperCase(); openOnline(); setTimeout(() => tryJoin(invite), 400); };
+      if (asking) joinInvite = join; else if (!back) join();
+    }
   });
   // neue Version übernommen: außerhalb eines Spiels neu laden, sonst beim nächsten Weg ins Menü
   platform.onUpdate(reloadWhenCalm);

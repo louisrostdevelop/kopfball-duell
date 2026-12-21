@@ -9,10 +9,11 @@ import { avatarCanvas } from "../render/art.js";
 import { juggleStage } from "../stage-juggle.js";
 import { dailyChallenge, startMode } from "../../app/modes.js";
 import { App } from "../../app/state.js";
+import { giveConsent } from "../../app/consent.js";
 import { $, $$, esc, RCOL, svg, toast } from "../dom.js";
 import { goBack, registerScreen, showScreen } from "../nav.js";
 import { selectScreen } from "./select.js";
-import { audio as A, auth, has, server } from "../../app/services.js";
+import { audio as A, auth, has, platform, server } from "../../app/services.js";
 import { dailyBriefing } from "./run.js";
 import { setShopTab } from "./shop.js";
 import { availableModes, modeInfo } from "./modes.js";
@@ -34,6 +35,8 @@ export function homeScreen() {
     if (!$("modal").hidden || App.screen !== "home" || S.installAsked) return;
     S.installAsked = true; save(); installAsk();
   }, 900);
+  // Plattform mit Zustimmung: der Klick gilt auch für die Daten, auf der Webseite nur für die Nutzungsbedingungen
+  if (platform.consentBeforeData !== false) $("playLegal").textContent = tx("legal.agreePlay", { btn: tx("html.home.spielen") });
   const c = charById(S.char), rar = rarityOf(c);
   $("stName").textContent = c.name; $("stSuper").textContent = SUPERS[c.super].name;
   const rb = $("stRarity"); rb.textContent = RARITY[rar]; rb.style.setProperty("--rc", RCOL[rar]); rb.parentElement.style.setProperty("--rc", RCOL[rar]);
@@ -60,6 +63,7 @@ export function homeScreen() {
   const tl = tasks();
   $("htCount").textContent = tl.filter(x => x.done).length + "/" + tl.length;
   $("htList").innerHTML = tl.map(t => `<span class="ht-row${t.done ? " done" : ""}"><span>${esc(t.text)}</span><span class="rw">${t.done ? "✓" : `<span class="coin"></span>${t.reward}`}</span><span class="pb"><i style="width:${Math.round(t.prog / t.n * 100)}%"></i></span></span>`).join("");
+  fitTasks();
   // Nächster Kopf
   const next = CHARS.filter(x => !owns("chars", x.id)).sort((x, y) => x.price - y.price)[0];
   const nu = $("hsNext"); nu.hidden = !next;
@@ -72,6 +76,16 @@ export function homeScreen() {
     nu.querySelector("small").textContent = tx(S.coins >= next.price ? "home.unlockNow" : "home.nextHead");
     nu.onclick = () => { A.sfx("click"); selectScreen({ title: tx("nav.heads"), cur: next.id, okText: tx("ui.select"), onDone: id => { S.char = id; save(); goBack(); } }); };
   }
+}
+
+// Karte „Heute“ nur zeigen, wenn sie unter die Tages-Challenge passt, notfalls flacher (hängt von Höhe, Sprache und
+// Hinweistext ab)
+function fitTasks() {
+  const box = $("hsTasks").parentElement;
+  const over = () => box.scrollHeight > box.clientHeight + 1;
+  box.classList.remove("compact", "tight");
+  if (over()) box.classList.add("compact");
+  if (over()) { box.classList.remove("compact"); box.classList.add("tight"); }
 }
 
 const counting = new WeakMap();
@@ -188,14 +202,15 @@ export function drawShowcase(dt) {
 }
 
 // Knopf zum Admin-Dashboard: nur Bequemlichkeit, den Zugriff prüft der Server bei jedem Abruf der Zahlen.
-// Einmal je Konto fragen; Gäste nie (sind nie Admin), ohne Server gar nicht. Scheitert die Frage (offline), beim
+// Einmal je Konto fragen; Gäste nie (sind nie Admin), ohne Server gar nicht, und nur wo die Seiten der Webseite neben
+// dem Spiel liegen (nicht in der Erweiterung). Scheitert die Frage (offline), beim
 // nächsten Weg ins Menü nochmal.
 let adminFor = null;
 function checkAdmin(u = auth.user()) {
   const id = u && !u.guest ? u.id : null, b = $("btnAdmin");
   if (id === adminFor) return;
   adminFor = id; b.hidden = true;
-  if (!id || !has("server") || typeof server.amAdmin !== "function") return;
+  if (!id || !has("server") || typeof server.amAdmin !== "function" || platform.siteBase()) return;
   server.amAdmin().then(ok => { if (adminFor === id) b.hidden = ok !== true; }, () => { if (adminFor === id) adminFor = null; });
 }
 
@@ -211,7 +226,8 @@ export function initHome() {
     // Meldungen, die nach dem letzten Spiel nicht mehr auf den Endbildschirm passten (Revanche sofort gestartet)
     if (App.afterMatch && App.afterMatch.length && App.mode === "demo") { const l = App.afterMatch; App.afterMatch = null; l.forEach((f, n) => setTimeout(f, 400 + n * 900)); }
   } });
-  $("btnPlay").onclick = () => startMode(S.mode);
+  $("btnPlay").onclick = () => { if (!giveConsent()) startMode(S.mode); };
+  new ResizeObserver(fitTasks).observe($("hsTasks").parentElement);
   $("modeCard").onclick = () => { A.sfx("click"); showScreen("modes"); };
   $("navHeads").onclick = () => { A.sfx("click"); selectScreen({ title: tx("nav.heads"), okText: tx("ui.select"), onDone: id => { S.char = id; save(); goBack(); } }); };
   $("showcase").addEventListener("pointerdown", showcase.tap);

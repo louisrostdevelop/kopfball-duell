@@ -27,7 +27,7 @@ const RULES = [
   [/^js\/app\/(online|rbnet|netcode|session|game|loop|results|state)\.js$/, [...NET, "offline", "ui"]],   // state.js: Online-Protokoll (VERSION)
   [/^js\/app\/(matchmaking|activity)\.js$/, ["matchmaking", "server", "modes", "ui"]],
   [/^js\/(app\/(account|services)|adapters\/|ports\/)/, ["server", "matchmaking", "menus", "ui", "admin", "captcha"]],
-  [/^(captcha\.html$|js\/bridge\/)/, ["captcha"]],   // Captcha-Brücke für die Erweiterung
+  [/^(captcha\.html$|js\/bridge\/|js\/adapters\/captcha-wait\.js$)/, ["captcha", "extension"]],   // Captcha-Brücke für die Erweiterung (origins.js: Dev-ID)
   [/^js\/app\/track\.js$/, ["server", "admin", "track"]],
   [/^js\/(content\/career|core\/career|ui\/screens\/career)/, ["career", "server", "ui"]],
   [/^js\/core\/economy\.js$/, ["career", "server", "chests", "offline", "menus", "cosmetics", "ui"]],
@@ -39,6 +39,8 @@ const RULES = [
   [/^js\/(ui\/controls|adapters\/input)/, ["controls", "ui"]],
   [/^js\/(adapters\/audio\/|ui\/screens\/settings\.js$|main\.js$)/, ["audio"]],   // Ton-Schalter
   [/^js\/(ui\/install\.js$|adapters\/platform\/|ports\/platform\.js$|main\.js$)/, ["install", "update"]],   // Plattform: Installieren, neue Version
+  [/^(index\.html$|js\/main\.js$|js\/adapters\/platform\/|js\/ports\/platform\.js$)/, ["extension"]],   // Spiel als Erweiterungsseite: Meta-CSP, Captcha, Links, Updates
+  [/^js\/(main\.js$|app\/|ports\/platform\.js$|adapters\/platform\/|ui\/screens\/(home|run|account)\.js$)|^supabase\//, ["consent"]],   // Datenhinweis: vor dem ersten Klick auf „Spielen“ geht nichts raus
   [/^sw\.js$/, ["update"]],
   [/^js\/ui\/screens\/(online|search)\.js$/, ["online", "matchmaking", "layout", "ui"]],
   [/^js\/content\/i18n/, ["i18n", ...UI]],
@@ -47,7 +49,8 @@ const RULES = [
   [/^(sw\.js|manifest\.webmanifest)$/, ["offline", "ui"]],
   [/^(fonts|icons|audio|legal|vendor)\//, ["ui"]],
   [/^(og\.jpg|CNAME)$/, []],
-  [/^extension\/|^tools\/build-(site|extension)\.mjs$/, []],   // Bauen (Webseite, Chrome-Erweiterung): Spieldateien unverändert
+  [/^extension\/|^tools\/(build-extension|files)\.mjs$/, ["extension"]],   // Chrome-Erweiterung: Paket im echten Chromium
+  [/^tools\/build-site\.mjs$/, []],   // Webseite bauen: Spieldateien unverändert
   [/^(de|en|landing)\/|^(robots\.txt|sitemap\.xml)$|^tools\/gen-(seo|landing-media)\.mjs$/, []],   // Infoseiten ohne Spiel: Unit-Test seo
 ];
 

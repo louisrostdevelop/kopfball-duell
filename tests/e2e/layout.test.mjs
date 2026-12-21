@@ -90,3 +90,36 @@ for (const [w, h, quer] of [[667, 375, true], [844, 390, true], [375, 667, false
     assert.deepEqual(errors.filter(e => !e.includes("TUNNEL")), []);
   });
 }
+
+// Startseite: der Hinweis unter „Spielen“ steht ganz im Bild und drängt nichts übereinander (Deutsch und die längste Sprache,
+// ext: mit dem längeren Text der Erweiterung). Die Karte „Heute“ fehlt im Querformat nur, wenn sie auch flach nicht passt.
+const TASKS = ["1024x600 de", "1024x600 ru", "1024x620 de", "1280x560 de", "1024x768 de", "1280x600 de", "1280x720 de", "1366x768 de", "1366x768 ru"];
+for (const [w, h] of [[320, 568], [360, 560], [360, 640], [390, 844], [568, 320], [640, 360], [844, 390], [1024, 540], [1024, 600], [1024, 620], [1024, 768], [1280, 560], [1280, 600], [1280, 720], [1366, 768]]) for (const lang of ["de", "ru"]) for (const ext of [false, true]) {
+  test(`Startseite ${w}x${h} ${lang}${ext ? " ext" : ""}: Hinweis ganz sichtbar, nichts überdeckt`, async () => {
+    const { page, errors } = await openPage(env, { viewport: { width: w, height: h } }, { save: { coins: 640, lang } });
+    if (ext) {
+      await page.route("**/js/adapters/platform/web.js", async r => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace("consentBeforeData: false,", "consentBeforeData: true,") }); });
+      await page.reload(); await page.waitForSelector("#loading.done", { state: "attached" }); await page.waitForTimeout(300);
+      assert.match(await page.locator("#playLegal").innerText(), lang === "de" ? /„Spielen“ stimmst du dem zu/ : /«Играть», ты соглашаешься/);
+    }
+    const bad = await page.evaluate(() => {
+      const box = sel => { const e = document.querySelector(sel); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
+      const col = [".plate", "#hsNext", "#hsDaily", "#hsTasks", "#modeCard", "#btnPlay", "#scr-home .legalnote", ".sidenav"].map(s => [s, box(s)]).filter(x => x[1]);
+      const out = [], over = (a, b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1 && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1;
+      col.forEach(([a, A], i) => { col.slice(i + 1).forEach(([b, B]) => { if (over(A, B)) out.push(a + " über " + b); }); if (A.bottom > innerHeight || A.top < 0) out.push(a + " aus dem Bild"); });
+      const p = document.querySelector("#btnPlay"); if (p.scrollHeight - p.clientHeight > 1) out.push("Knopf gestaucht");
+      const r = document.createRange(); r.selectNodeContents(document.querySelector("#mcTitle"));
+      if (r.getBoundingClientRect().right > box("#modeCard .mc-chev").left) out.push("Modus unter „Wechseln“");
+      return out;
+    });
+    assert.deepEqual(bad, []); assert.deepEqual(errors, []);
+    if (w > h && h > 520) {
+      const shown = await page.locator("#hsTasks").isVisible();
+      if (!ext && TASKS.includes(`${w}x${h} ${lang}`)) assert.ok(shown, "Karte „Heute“ passt und ist da");
+      if (!shown) assert.ok(await page.evaluate(() => {
+        const box = document.querySelector(".homeside");
+        box.classList.replace("tight", "compact"); return box.scrollHeight > box.clientHeight;
+      }), "Karte „Heute“ fehlt nur, wenn sie nicht passt");
+    }
+  });
+}

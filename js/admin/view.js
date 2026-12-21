@@ -18,7 +18,7 @@ export const MODE_NAMES = { cpu: "Gegen Computer", cup: "Cup", career: "Karriere
   local: "Zu zweit", friends: "Mit Freunden", casual: "Casual", ranked: "Ranked", other: "Sonstige" };
 export const SRC_NAMES = { direct: "Direkt", invite: "Einladungslink", other: "Andere Seite", unknown: "Unbekannt (vor der Erfassung)", x: "X / Twitter",
   reddit: "Reddit", google: "Google", bing: "Bing", duckduckgo: "DuckDuckGo", youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram",
-  facebook: "Facebook", discord: "Discord" };
+  facebook: "Facebook", discord: "Discord", "chrome-extension": "Chrome-Erweiterung" };
 const REASONS = { dropped: "Eigene Verbindung weg", opp_gone: "Gegner weg", void: "Start ungültig", desync: "Nicht synchron" };
 
 // Reihenfarben: 1 Aktive, 2 Neue, 3 Online; Relay und Fehler eigene Töne (alle mit mindestens 3:1 gegen die Karte)

@@ -14,6 +14,8 @@ export function webPlatform() {
   const hadCtl = swOk() && !!navigator.serviceWorker.controller;
   return {
     publicUrl: () => location.origin + location.pathname,
+    siteBase: () => "",
+    consentBeforeData: false,
     captcha: turnstileToken,
     start() {
       if (!swOk()) return;
