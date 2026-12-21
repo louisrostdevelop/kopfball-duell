@@ -11,11 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT } from "../../tools/files.mjs";
 import { EXTENSION_ORIGINS } from "../../js/bridge/origins.js";
-
-async function playwright() {
-  try { return await import("playwright"); }
-  catch { return await import(process.env.PW_MODULE || "/opt/npm-tools/node_modules/playwright/index.mjs"); }
-}
+import { playwright } from "./lib.mjs";
 
 // Erwartete CSP-Verletzungen (Muster auf "Direktive Adresse"). Turnstile lädt das Spiel direkt; Erweiterungen dürfen
 // keine fremden Skripte laden, dort läuft das Captcha über die Brücke auf headstars.app (captcha.html).
@@ -41,6 +37,8 @@ addEventListener("DOMContentLoaded", () => {
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
   });
   await ctx.route(/^https:\/\/(headstars\.app|example\.com)\//, r => r.fulfill({ body: "<!doctype html><p>Rahmen</p>", contentType: "text/html" }));
+  await ctx.route(/^https:\/\/[\w-]+\.supabase\.co\//, r => r.fulfill({ json: { ok: true }, headers: { "access-control-allow-origin": "*" } }));
+  await ctx.routeWebSocket(/^wss:\/\/[\w-]+\.peerjs\.com\//, () => {});   // nimmt an, ohne ins Netz zu gehen
   [sw] = ctx.serviceWorkers();
   if (!sw) sw = await ctx.waitForEvent("serviceworker");
   id = new URL(sw.url()).host;
@@ -82,6 +80,23 @@ test("CSP aus dem Manifest: Rahmen nur von headstars.app", async () => {
   assert.deepEqual(await page.evaluate(() => window.__csp), ["frame-src https://example.com"], "fremder Rahmen gesperrt, headstars.app erlaubt");
   const inner = page.frames().find(f => f.url() === "https://headstars.app/captcha.html");
   assert.equal(await inner?.textContent("p"), "Rahmen", "headstars.app im Rahmen geladen");
+  await page.close();
+});
+
+test("CSP aus dem Manifest: Verbindungen zu Supabase und PeerJS, sonst nirgends", async () => {
+  const { page } = await extPage("csp-probe.html");
+  const r = await page.evaluate(async () => {
+    const get = u => fetch(u).then(x => x.json()).then(j => j.ok, () => "gesperrt");
+    const ws = await new Promise(ok => {
+      const w = new WebSocket("wss://0.peerjs.com/peerjs");
+      w.onopen = () => { ok("offen"); w.close(); }; w.onerror = () => ok("gesperrt");
+    });
+    return { supabase: await get("https://abc.supabase.co/rest/v1/"), peerjs: ws, fremd: await get("https://example.com/api") };
+  });
+  await page.waitForTimeout(200);
+  assert.deepEqual(r, { supabase: true, peerjs: "offen", fremd: "gesperrt" });
+  const csp = (await page.evaluate(() => window.__csp)).filter(v => v.startsWith("connect-src"));
+  assert.deepEqual(csp, ["connect-src https://example.com/api"], "nur die fremde Adresse verletzt connect-src");
   await page.close();
 });
 

@@ -1,7 +1,7 @@
 // Hilfen für Browser-Tests: eigener statischer Server, Chromium, Seiten mit vorbereitetem Spielstand
 import { serve } from "../../tools/serve.mjs";
 
-async function playwright() {
+export async function playwright() {
   try { return await import("playwright"); }
   catch { return await import(process.env.PW_MODULE || "/opt/npm-tools/node_modules/playwright/index.mjs"); }
 }
