@@ -27,7 +27,7 @@ const RULES = [
   [/^js\/app\/(online|rbnet|netcode|session|game|loop|results|state)\.js$/, [...NET, "offline", "ui"]],   // state.js: Online-Protokoll (VERSION)
   [/^js\/app\/(matchmaking|activity)\.js$/, ["matchmaking", "server", "modes", "ui"]],
   [/^js\/(app\/(account|services)|adapters\/|ports\/)/, ["server", "matchmaking", "menus", "ui", "admin", "captcha"]],
-  [/^(captcha\.html|js\/bridge\/.*|js\/content\/extension\.js)$/, ["captcha"]],   // Captcha-Brücke für die Erweiterung
+  [/^(captcha\.html$|js\/bridge\/)/, ["captcha"]],   // Captcha-Brücke für die Erweiterung
   [/^js\/app\/track\.js$/, ["server", "admin", "track"]],
   [/^js\/(content\/career|core\/career|ui\/screens\/career)/, ["career", "server", "ui"]],
   [/^js\/core\/economy\.js$/, ["career", "server", "chests", "offline", "menus", "cosmetics", "ui"]],
@@ -41,7 +41,7 @@ const RULES = [
   [/^js\/ui\/screens\/(online|search)\.js$/, ["online", "matchmaking", "layout", "ui"]],
   [/^js\/content\/i18n/, ["i18n", ...UI]],
   [/^(css\/|index\.html$|js\/ui\/|js\/main\.js$|js\/app\/)/, UI],
-  [/^js\/content\/(?!extension\.js$)/, UI],   // extension.js: nur die Captcha-Brücke
+  [/^js\/content\//, UI],
   [/^(sw\.js|manifest\.webmanifest)$/, ["offline", "ui"]],
   [/^(fonts|icons|audio|legal|vendor)\//, ["ui"]],
   [/^(og\.jpg|CNAME)$/, []],

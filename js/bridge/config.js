@@ -1,8 +1,8 @@
 // Captcha-Brücke für die Browser-Erweiterung: welcher Site-Key, welche Herkünfte dürfen fragen.
-// Live: Site-Key aus content/backend.js, Herkünfte aus content/extension.js. Nur wenn die Brücke selbst auf localhost
+// Live: Site-Key aus content/backend.js, Herkünfte aus bridge/origins.js. Nur wenn die Brücke selbst auf localhost
 // läuft (Tests, Entwicklung): ?sitekey=<Key> und ?allow=<lokale Herkunft> (mehrfach möglich). Live wirkt beides nicht.
 import { BACKEND } from "../content/backend.js";
-import { EXTENSION_ORIGINS } from "../content/extension.js";
+import { EXTENSION_ORIGINS } from "./origins.js";
 
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;

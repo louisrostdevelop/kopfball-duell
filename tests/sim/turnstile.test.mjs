@@ -66,7 +66,7 @@ test("Klick nötig im Menü: Kästchen bleibt, bis gelöst", async () => {
   assert.equal(await turnstileToken("key", { allowInteraction: () => true })(), "tok-klick");
 });
 
-test("Captcha-Brücke (user = true): nach einem Fehler keine Pause; onInteractive meldet das Kästchen", async () => {
+test("onInteractive", async () => {
   const { turnstileToken } = await import(T + "?bruecke");
   let shown = 0;
   const get = turnstileToken("key", { onInteractive: () => { shown++; } });

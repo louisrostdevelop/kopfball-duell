@@ -297,7 +297,7 @@ test("404.html: erzeugt, noindex, ohne canonical/hreflang, nur absolute Pfade, j
   assert.ok(siteFiles().includes("404.html"));
   assert.doesNotMatch(read("sw.js").match(/const CORE = \[[\s\S]*?\];/)[0], /404/);
   // Captcha-Brücke für die Erweiterung: veröffentlicht, aber nicht in der Erweiterung und nicht im Offline-Speicher
-  const bridge = ["captcha.html", "js/bridge/captcha.js", "js/bridge/config.js", "js/content/extension.js"];
+  const bridge = ["captcha.html", "js/bridge/captcha.js", "js/bridge/config.js", "js/bridge/origins.js"];
   const core = read("sw.js").match(/const CORE = \[[\s\S]*?\];/)[0];
   for (const f of bridge) {
     assert.ok(siteFiles().includes(f), f + " wird veröffentlicht");

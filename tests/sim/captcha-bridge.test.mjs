@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bridgeConfig } from "../../js/bridge/config.js";
 import { BACKEND } from "../../js/content/backend.js";
-import { EXTENSION_ORIGINS } from "../../js/content/extension.js";
+import { EXTENSION_ORIGINS } from "../../js/bridge/origins.js";
 
 const at = href => { const u = new URL(href); return { hostname: u.hostname, search: u.search }; };
 const Q = "?sitekey=1x00000000000000000000AA&allow=http://localhost:5000&allow=https://evil.example&allow=http://evil.example";

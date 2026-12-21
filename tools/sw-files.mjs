@@ -9,9 +9,9 @@ const REST = ["vendor/peerjs.min.js", "vendor/qrcode.js", "icons/icon-192.png", 
 export function coreFiles() {
   const game = gameFiles();
   for (const f of REST) if (!game.includes(f)) throw new Error("tools/sw-files.mjs: keine Spieldatei: " + f);
-  // alle Skripte der Webseite außer js/admin (Admin-Dashboard) und der Captcha-Brücke (js/bridge, js/content/extension.js):
-  // beide brauchen ohnehin Netz. Also auch js/landing-src.js der Infoseiten
-  const js = siteFiles().filter(f => f.startsWith("js/") && f.endsWith(".js") && !/^js\/(admin|bridge)\/|^js\/content\/extension\.js$/.test(f));
+  // alle Skripte der Webseite außer js/admin (Admin-Dashboard) und js/bridge (Captcha-Brücke): beide brauchen ohnehin
+  // Netz. Also auch js/landing-src.js der Infoseiten
+  const js = siteFiles().filter(f => f.startsWith("js/") && f.endsWith(".js") && !/^js\/(admin|bridge)\//.test(f));
   // Schrift-Teilmengen für Kyrillisch nicht vorab: lädt nur, wer die Sprache nutzt (danach im Cache)
   const fonts = game.filter(f => f.startsWith("fonts/") && f.endsWith(".woff2") && !/-cyrillic\.woff2$/.test(f));
   return ["./", ...[...REST, ...js, ...fonts].sort()];

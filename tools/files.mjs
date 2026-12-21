@@ -18,7 +18,7 @@ const GAME = ["index.html", "manifest.webmanifest", "LICENSE", "js", "css", "fon
  *  Captcha-Brücke für die Erweiterung (die bettet sie von headstars.app ein), Service Worker, Domain und
  *  Suchmaschinen-Dateien. index.html und js/ (ohne js/admin, js/bridge) verweisen auf keine davon. */
 const WEB_ONLY = [...pageDirs(), "landing", "css/landing.css", "js/landing-src.js", "404.html", "og.jpg",
-  "admin.html", "js/admin", "css/admin.css", "captcha.html", "js/bridge", "js/content/extension.js", "sw.js", "CNAME", "robots.txt", "sitemap.xml"];
+  "admin.html", "js/admin", "css/admin.css", "captcha.html", "js/bridge", "sw.js", "CNAME", "robots.txt", "sitemap.xml"];
 
 /** Alle Dateien der Webseite (headstars.app), sortiert */
 export function siteFiles() {
