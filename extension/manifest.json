@@ -2,7 +2,10 @@
   "manifest_version": 3,
   "name": "Headstars",
   "description": "Kopfball-Fußball: 1 gegen 1 gegen den Computer oder online gegen Freunde. Klick aufs Symbol öffnet das Spiel.",
-  "icons": { "32": "icons/favicon-32.png", "192": "icons/icon-192.png", "512": "icons/icon-512.png" },
-  "action": { "default_title": "Headstars spielen", "default_icon": { "32": "icons/favicon-32.png", "192": "icons/icon-192.png" } },
-  "background": { "service_worker": "background.js" }
+  "icons": { "16": "icon-16.png", "48": "icon-48.png", "128": "icon-128.png" },
+  "action": { "default_title": "Headstars spielen", "default_icon": { "16": "icon-16.png", "32": "icons/favicon-32.png" } },
+  "background": { "service_worker": "background.js" },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.peerjs.com wss://*.peerjs.com; frame-src https://headstars.app; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"
+  }
 }

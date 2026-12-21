@@ -27,7 +27,7 @@ const RULES = [
   [/^js\/app\/(online|rbnet|netcode|session|game|loop|results|state)\.js$/, [...NET, "offline", "ui"]],   // state.js: Online-Protokoll (VERSION)
   [/^js\/app\/(matchmaking|activity)\.js$/, ["matchmaking", "server", "modes", "ui"]],
   [/^js\/(app\/(account|services)|adapters\/|ports\/)/, ["server", "matchmaking", "menus", "ui", "admin", "captcha"]],
-  [/^(captcha\.html$|js\/bridge\/)/, ["captcha"]],   // Captcha-Brücke für die Erweiterung
+  [/^(captcha\.html$|js\/bridge\/)/, ["captcha", "extension"]],   // Captcha-Brücke für die Erweiterung (origins.js: Dev-ID)
   [/^js\/app\/track\.js$/, ["server", "admin", "track"]],
   [/^js\/(content\/career|core\/career|ui\/screens\/career)/, ["career", "server", "ui"]],
   [/^js\/core\/economy\.js$/, ["career", "server", "chests", "offline", "menus", "cosmetics", "ui"]],
@@ -47,7 +47,8 @@ const RULES = [
   [/^(sw\.js|manifest\.webmanifest)$/, ["offline", "ui"]],
   [/^(fonts|icons|audio|legal|vendor)\//, ["ui"]],
   [/^(og\.jpg|CNAME)$/, []],
-  [/^extension\/|^tools\/build-(site|extension)\.mjs$/, []],   // Bauen (Webseite, Chrome-Erweiterung): Spieldateien unverändert
+  [/^extension\/|^tools\/(build-extension|files)\.mjs$/, ["extension"]],   // Chrome-Erweiterung: Paket im echten Chromium
+  [/^tools\/build-site\.mjs$/, []],   // Webseite bauen: Spieldateien unverändert
   [/^(de|en|landing)\/|^(robots\.txt|sitemap\.xml)$|^tools\/gen-(seo|landing-media)\.mjs$/, []],   // Infoseiten ohne Spiel: Unit-Test seo
 ];
 
