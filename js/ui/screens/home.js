@@ -12,7 +12,7 @@ import { App } from "../../app/state.js";
 import { $, $$, esc, RCOL, svg, toast } from "../dom.js";
 import { goBack, registerScreen, showScreen } from "../nav.js";
 import { selectScreen } from "./select.js";
-import { audio as A, auth, has, server } from "../../app/services.js";
+import { audio as A, auth, has, platform, server } from "../../app/services.js";
 import { dailyBriefing } from "./run.js";
 import { setShopTab } from "./shop.js";
 import { availableModes, modeInfo } from "./modes.js";
@@ -188,14 +188,15 @@ export function drawShowcase(dt) {
 }
 
 // Knopf zum Admin-Dashboard: nur Bequemlichkeit, den Zugriff prüft der Server bei jedem Abruf der Zahlen.
-// Einmal je Konto fragen; Gäste nie (sind nie Admin), ohne Server gar nicht. Scheitert die Frage (offline), beim
+// Einmal je Konto fragen; Gäste nie (sind nie Admin), ohne Server gar nicht, und nur wo die Seiten der Webseite neben
+// dem Spiel liegen (nicht in der Erweiterung). Scheitert die Frage (offline), beim
 // nächsten Weg ins Menü nochmal.
 let adminFor = null;
 function checkAdmin(u = auth.user()) {
   const id = u && !u.guest ? u.id : null, b = $("btnAdmin");
   if (id === adminFor) return;
   adminFor = id; b.hidden = true;
-  if (!id || !has("server") || typeof server.amAdmin !== "function") return;
+  if (!id || !has("server") || typeof server.amAdmin !== "function" || platform.siteBase()) return;
   server.amAdmin().then(ok => { if (adminFor === id) b.hidden = ok !== true; }, () => { if (adminFor === id) adminFor = null; });
 }
 

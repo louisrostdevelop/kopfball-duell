@@ -62,9 +62,13 @@ const HOSTS = [["reddit", /(^|\.)reddit\.com$|^redd\.it$/], ["google", /(^|\.)go
   ["duckduckgo", /(^|\.)duckduckgo\.com$/], ["youtube", /(^|\.)youtube\.com$|^youtu\.be$/], ["tiktok", /(^|\.)tiktok\.com$/],
   ["instagram", /(^|\.)instagram\.com$/], ["facebook", /(^|\.)facebook\.com$|^fb\.me$|(^|\.)messenger\.com$/],
   ["x", /^(www\.|mobile\.)?(x|twitter)\.com$|^t\.co$/], ["discord", /(^|\.)discord(app)?\.(com|gg)$/]];
-/** Herkunft: ?src= aus dem Link (nur einfache Kennungen), sonst grob aus der verweisenden Seite; nie die Adresse selbst */
+/**
+ * Herkunft: ?src= aus dem Link (nur einfache Kennungen), sonst grob aus der verweisenden Seite; nie die Adresse selbst.
+ * Die Chrome-Erweiterung ist eine eigene Quelle: src "chrome-extension" (api.track kennt src frei, ref nur aus fester Liste)
+ */
 export function origin(loc = location, referrer = document.referrer) {
-  const q = new URLSearchParams(loc.search), src = (q.get("src") || "").toLowerCase();
+  const q = new URLSearchParams(loc.search);
+  const src = loc.protocol === "chrome-extension:" ? "chrome-extension" : (q.get("src") || "").toLowerCase();
   let ref = "direct";
   if (q.get("join") || /^#[A-Za-z0-9]{4}$/.test(loc.hash || "")) ref = "invite";
   else if (referrer) {

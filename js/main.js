@@ -13,7 +13,7 @@ import { App, inGame } from "./app/state.js";
 import { initRender, resize, setQuality } from "./ui/render/render.js";
 import { onKey, onPad } from "./ui/controls.js";
 import { $, applyI18n, toast } from "./ui/dom.js";
-import { detectLang, displayFont, setLang, t } from "./content/i18n.js";
+import { detectLang, displayFont, setLang, setSiteBase, t } from "./content/i18n.js";
 import { captchaBlockedModal, dailyModal, foreignLinkModal, linkErrorModal } from "./ui/modals.js";
 import { canInstall, initInstall, install, standalone } from "./ui/install.js";
 import { initNav, showScreen } from "./ui/nav.js";
@@ -47,6 +47,7 @@ import { createClient } from "./adapters/server/supabase-rest.js";
 import { supabaseAuth } from "./adapters/auth/supabase.js";
 import { supabaseServer } from "./adapters/server/supabase.js";
 import { webPlatform } from "./adapters/platform/web.js";
+import { extensionPlatform } from "./adapters/platform/extension.js";
 import { BACKEND } from "./content/backend.js";
 import { backendConfig } from "./adapters/server/config.js";
 import { awaitPurchase, claimDaily, initAccount, onSync, online as serverOn, syncOnStart } from "./app/account.js";
@@ -73,8 +74,9 @@ const reloadWhenCalm = apply => {
 
 async function boot() {
   // 1. Dienste einstecken, Spieler und Profil laden. Mit Server (content/backend.js): Konto und Spielstand dort.
-  // Plattform: vorerst nur die Webseite (später z. B. eine Browser-Erweiterung mit eigenem Adapter)
-  const platform = webPlatform();
+  // Plattform: Chrome-Erweiterung oder Webseite (auch als installierte App)
+  const platform = location.protocol === "chrome-extension:" ? extensionPlatform() : webPlatform();
+  setSiteBase(platform.siteBase());
   const be = backendConfig(location, BACKEND);
   // Captcha: Kästchen zum Anklicken nie mitten im Spiel; lädt es gar nicht (Werbeblocker), einmal erklären
   let blockedSaid = false;
