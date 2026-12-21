@@ -15,9 +15,10 @@ const under = (f, entry) => f === entry || f.startsWith(entry + "/");
 /** Das Spiel selbst: läuft auf der Webseite und in der Erweiterung */
 const GAME = ["index.html", "manifest.webmanifest", "LICENSE", "js", "css", "fonts", "icons", "vendor", "legal", "audio"];
 /** Nur auf der Webseite: Infoseiten (SEO) samt Stil und Skript, Fehlerseite, Vorschaubild für Links, Admin-Dashboard,
- *  Service Worker, Domain und Suchmaschinen-Dateien. index.html und js/ (ohne js/admin) verweisen auf keine davon. */
+ *  Captcha-Brücke für die Erweiterung (die bettet sie von headstars.app ein), Service Worker, Domain und
+ *  Suchmaschinen-Dateien. index.html und js/ (ohne js/admin, js/bridge) verweisen auf keine davon. */
 const WEB_ONLY = [...pageDirs(), "landing", "css/landing.css", "js/landing-src.js", "404.html", "og.jpg",
-  "admin.html", "js/admin", "css/admin.css", "sw.js", "CNAME", "robots.txt", "sitemap.xml"];
+  "admin.html", "js/admin", "css/admin.css", "captcha.html", "js/bridge", "js/content/extension.js", "sw.js", "CNAME", "robots.txt", "sitemap.xml"];
 
 /** Alle Dateien der Webseite (headstars.app), sortiert */
 export function siteFiles() {
