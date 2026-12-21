@@ -30,6 +30,14 @@ test("alle Texte des Manifests kommen aus _locales und sind in jeder Sprache vol
   }
 });
 
+test("Kurzbeschreibung und Symbol-Hinweis sind übersetzt: kein Text steht in zwei Sprachen", () => {
+  for (const field of [manifest.description, manifest.action.default_title]) {
+    const seen = {};
+    for (const l of locales) (seen[text(l, field)] ||= []).push(l);
+    assert.deepEqual(Object.values(seen).filter(ls => ls.length > 1), [], field);
+  }
+});
+
 test("Längen: Name höchstens 75, Kurzbeschreibung höchstens 132 Zeichen", () => {
   for (const l of locales) {
     assert.ok(text(l, manifest.name).length <= 75, `${l}: Name`);
