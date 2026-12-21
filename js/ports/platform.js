@@ -1,0 +1,31 @@
+// Schnittstelle: Wo läuft das Spiel? Adresse nach außen, Captcha, Offline-Speicher, Updates, Installation.
+// Umgesetzt von adapters/platform/web.js (Webseite und installierte App). Eine Browser-Erweiterung erfüllt dieselbe
+// Schnittstelle: feste Adresse https://headstars.app, Captcha über eine eingebettete Seite, Updates vom Browser,
+// kein Service Worker und keine Installation (installMode() liefert null).
+
+/**
+ * Liefert ein frisches Captcha-Token; user = auf Knopfdruck (Kästchen darf immer erscheinen, keine Pause abwarten).
+ * @typedef {(o?: { user?: boolean }) => Promise<string>} CaptchaToken
+ */
+/**
+ * @typedef {Object} CaptchaHooks
+ * @property {() => boolean} [allowInteraction]   darf jetzt ein Kästchen zum Anklicken erscheinen (nicht mitten im Spiel)?
+ * @property {() => void} [onBlocked]             Captcha ließ sich nicht laden (Werbeblocker, kein Netz)
+ */
+/**
+ * @typedef {Object} Platform
+ * @property {() => string} publicUrl   Adresse des Spiels für Links nach außen (Einladung, Teilen, Link in der Mail),
+ *   mit Pfad, ohne Suchteil und Anker (z. B. "https://headstars.app/"; Aufrufer hängen "?join=…" an)
+ * @property {(siteKey: string, hooks?: CaptchaHooks) => CaptchaToken} captcha
+ * @property {() => void} start   beim Start: Offline-Speicher einrichten und nach neuen Versionen sehen, soweit die
+ *   Plattform das hat (sonst nichts)
+ * @property {(cb: (apply: () => void) => void) => void} onUpdate   neue Version liegt bereit; apply übernimmt sie
+ *   (lädt neu). Der Aufrufer entscheidet, wann (nicht mitten im Spiel)
+ * @property {() => boolean} standalone   läuft als installierte App
+ * @property {() => "prompt"|"ios"|null} installMode   wie sich das Spiel gerade installieren lässt: System-Dialog,
+ *   Anleitung fürs iPhone/iPad (Teilen → Zum Home-Bildschirm) oder gar nicht (auch: läuft schon als App)
+ * @property {() => Promise<void>} promptInstall   System-Dialog zeigen (nur bei installMode() === "prompt")
+ * @property {(cb: (installed: boolean) => void) => void} onInstallChange   installMode() hat sich geändert;
+ *   installed = eben installiert
+ */
+export {};

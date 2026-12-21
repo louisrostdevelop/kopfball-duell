@@ -1,33 +1,32 @@
 // App installieren: Chrome/Edge/Android zeigen den System-Dialog (beforeinstallprompt), iPhone/iPad bekommen eine
-// kurze Anleitung (Teilen → Zum Home-Bildschirm). Wer die App schon nutzt, sieht nichts davon.
+// kurze Anleitung (Teilen → Zum Home-Bildschirm). Wer die App schon nutzt, sieht nichts davon. Was die Plattform
+// kann, sagt der Plattform-Port (ports/platform.js); hier liegt nur die Oberfläche.
 import { esc, modal, toast } from "./dom.js";
 import { t } from "../content/i18n.js";
 import { canFullscreen } from "../app/game.js";
+import { platform } from "../app/services.js";
 
-let deferred = null, onChange = () => {};
+let onChange = () => {};
 
-export const standalone = () => matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || navigator.standalone === true;   // i18n-ok: Medienabfrage
-export const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);   // i18n-ok: Gerätekennung
+export const standalone = () => platform.standalone();
 /** Gibt es einen Weg zu installieren (System-Dialog oder iPhone-Anleitung)? */
-export const canInstall = () => !standalone() && (!!deferred || isIOS());
+export const canInstall = () => platform.installMode() !== null;
 
 /** @param {() => void} changed wird aufgerufen, wenn sich canInstall() ändert */
 export function initInstall(changed) {
   onChange = changed;
-  addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; onChange(); });
-  addEventListener("appinstalled", () => { deferred = null; onChange(); toast(t("install.done"), "i-check"); });
+  platform.onInstallChange(installed => { onChange(); if (installed) toast(t("install.done"), "i-check"); });
   onChange();
 }
 
 export async function install() {
-  if (deferred) {
-    const d = deferred; deferred = null;
-    d.prompt();
-    try { const r = await d.userChoice; if (r && r.outcome !== "accepted") deferred = null; } catch (_) { /* abgebrochen */ }
+  const mode = platform.installMode();
+  if (mode === "prompt") {
+    await platform.promptInstall();
     onChange();
     return;
   }
-  if (isIOS()) iosGuide();
+  if (mode === "ios") iosGuide();
 }
 
 function iosGuide() {

@@ -46,7 +46,7 @@ import { guestAuth } from "./adapters/auth/guest.js";
 import { createClient } from "./adapters/server/supabase-rest.js";
 import { supabaseAuth } from "./adapters/auth/supabase.js";
 import { supabaseServer } from "./adapters/server/supabase.js";
-import { turnstileToken } from "./adapters/server/turnstile.js";
+import { webPlatform } from "./adapters/platform/web.js";
 import { BACKEND } from "./content/backend.js";
 import { backendConfig } from "./adapters/server/config.js";
 import { awaitPurchase, claimDaily, initAccount, onSync, online as serverOn, syncOnStart } from "./app/account.js";
@@ -59,18 +59,22 @@ const LINK_ERR = { otp_expired: "acc.linkExpired" };
 
 // Neu laden (neue Version, Konto in einem anderen Tab geändert) nur auf dem Startbildschirm: nicht in einem (auch
 // pausierten) Spiel, nicht in der Gegnersuche oder mit offenem Raum, nicht beim Tippen. Sonst alle 5 s nachsehen.
+// apply: wie die neue Version übernommen wird (Plattform); geht vor einem einfachen Neuladen
 const typing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
 const calm = () => App.screen === "home" && !inGame() && !App.mm && !App.netWait && !peerjs.role() && App.mode !== "host" && App.mode !== "guest" && !typing();
-let reloadPending = false;
-const reloadWhenCalm = () => {
+let reloadPending = false, reloadApply = () => location.reload();
+const reloadWhenCalm = apply => {
+  if (apply) reloadApply = apply;
   if (reloadPending) return;
   reloadPending = true;
-  const go = () => { if (calm()) location.reload(); else setTimeout(go, 5000); };
+  const go = () => { if (calm()) reloadApply(); else setTimeout(go, 5000); };
   go();
 };
 
 async function boot() {
   // 1. Dienste einstecken, Spieler und Profil laden. Mit Server (content/backend.js): Konto und Spielstand dort.
+  // Plattform: vorerst nur die Webseite (später z. B. eine Browser-Erweiterung mit eigenem Adapter)
+  const platform = webPlatform();
   const be = backendConfig(location, BACKEND);
   // Captcha: Kästchen zum Anklicken nie mitten im Spiel; lädt es gar nicht (Werbeblocker), einmal erklären
   let blockedSaid = false;
@@ -79,7 +83,7 @@ async function boot() {
     blockedSaid = true;
     if (inGame()) toast(t("acc.captchaBlocked.text"), "i-close"); else captchaBlockedModal();
   };
-  const captcha = be && be.captchaSiteKey ? turnstileToken(be.captchaSiteKey, { allowInteraction: () => !inGame(), onBlocked: captchaBlocked }) : null;
+  const captcha = be && be.captchaSiteKey ? platform.captcha(be.captchaSiteKey, { allowInteraction: () => !inGame(), onBlocked: captchaBlocked }) : null;
   const client = be && createClient({ ...be, captcha, sessionKey: be.sessionKey });
   if (client) {
     // anderer Tab oder die App im selben Browser hat das Konto gewechselt oder sich abgemeldet: neu laden, sobald es nicht stört
@@ -96,8 +100,8 @@ async function boot() {
     mailBack = await client.takeRedirect(location.hash).catch(e => e.code || "Fehler");
     history.replaceState(null, "", location.pathname + location.search);
   }
-  const auth = client ? supabaseAuth(client) : guestAuth();
-  provide({ audio: webAudio, input: domInput, net: peerjs, auth, ...(client ? { server: supabaseServer(client) } : {}) });
+  const auth = client ? supabaseAuth(client, { publicUrl: () => platform.publicUrl() }) : guestAuth();
+  provide({ audio: webAudio, input: domInput, net: peerjs, auth, platform, ...(client ? { server: supabaseServer(client) } : {}) });
   await auth.init();
   await initProfile(localProfileStore());
   setLang(S.lang && S.lang !== "auto" ? S.lang : detectLang());   // Sprache vor dem ersten Text
@@ -185,18 +189,9 @@ async function boot() {
     initInstall(showInstall);
     if (invite) { history.replaceState(null, "", location.pathname); if (!back) { $("codeIn").value = invite.toUpperCase(); openOnline(); setTimeout(() => tryJoin(invite), 400); } }
   });
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || /[?&]sw=1/.test(location.search))) {   // sw=1: Test ohne https
-    const hadCtl = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register("sw.js").then(reg => {
-      // neue Version suchen, wenn die App wieder nach vorne kommt (eine offene App läuft sonst tagelang mit der alten)
-      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
-    }).catch(() => {});
-    // neue Version übernommen: außerhalb eines Spiels neu laden, sonst beim nächsten Weg ins Menü
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (!hadCtl) return;
-      reloadWhenCalm();
-    });
-  }
+  // neue Version übernommen: außerhalb eines Spiels neu laden, sonst beim nächsten Weg ins Menü
+  platform.onUpdate(reloadWhenCalm);
+  platform.start();
   // Test-Zugang nur lokal (auf headstars.app nicht offen: sonst ließe sich der Spielstand bequem von Hand ändern)
   if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) { window.__kd = App; window.__kdFire = fireSuper; window.__kdAudio = webAudio.state; }
 }

@@ -19,7 +19,7 @@ import { runScreen } from "../ui/screens/run.js";
 import { careerScreen } from "../ui/screens/career.js";
 import { careerKey, recordResult } from "../core/career.js";
 import { CAREER } from "../content/career.js";
-import { audio as A, net as Net } from "./services.js";
+import { audio as A, net as Net, platform } from "./services.js";
 import { careerNotice, online as serverOn, reportMatch, serverMode, submitEndless } from "./account.js";
 import { refreshTop } from "../ui/screens/home.js";
 import { again as mmAgain, leave as mmLeave, reportResult } from "./matchmaking.js";
@@ -178,7 +178,7 @@ export function endAgain() {
 export function endMenu() { A.sfx("click"); afterRemote(() => { if (App.mm) { mmLeave(); return; } if (App.mode === "host") { Net.send({ t: "lobby" }); backToLobby(); return; } quitToMenu(); }); }
 
 function shareText() {
-  const st = App.st, me = myIdx(), url = location.origin + location.pathname;
+  const st = App.st, me = myIdx(), url = platform.publicUrl();
   if (me >= 0) { const w = st.s[me] > st.s[1 - me]; return t(w ? "share.won" : "share.lost", { a: st.s[me], b: st.s[1 - me], opp: App.names[1 - me], url }); }
   return t("share.local", { p1: App.names[0], a: st.s[0], b: st.s[1], p2: App.names[1], url });
 }
@@ -191,7 +191,7 @@ export function prepareShare() {
   if (!st || !cfg.chars) return;
   const job = { file: null };
   shareImg = job;
-  shareCard({ chars: cfg.chars, names: App.names, score: [...st.s], me: myIdx(), frames: (cfg.cos || []).map(c => c && c.frame), url: location.host || "headstars.app" })   // i18n-ok: Adresse
+  shareCard({ chars: cfg.chars, names: App.names, score: [...st.s], me: myIdx(), frames: (cfg.cos || []).map(c => c && c.frame), url: new URL(platform.publicUrl(), "https://headstars.app").host || "headstars.app" })   // i18n-ok: Adresse
     .then(blob => { if (blob) job.file = new File([blob], "headstars.png", { type: "image/png" }); })   // i18n-ok: Dateiname
     .catch(() => {});
 }
