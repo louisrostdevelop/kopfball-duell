@@ -362,7 +362,7 @@ const tempel = ({ pitch, fieldLines, front }) => ({
     runen(c, t, g, s.goalI);
     papageien(c, t, calm ? 9 : g, x0, x1);
     // Baumstämme und Blätter vor den Felsen, Ranken wiegen sich
-    const l = layer("tempel-baeume", -140, -340, W + 140, FT + 26, b => { for (const d of [-1, 1]) stamm(b, d); }); blit(c, l);
+    for (const d of [-1, 1]) blit(c, layer("tempel-baum" + d, M + d * 780 - 262, -340, M + d * 780 + 262, FT + 26, b => stamm(b, d)));
     for (const [x, len, ph] of [[250, 190, 0], [335, 120, 1.3], [W - 262, 170, 2.1], [W - 350, 130, 0.6]]) ranke(c, x, y0 - 20, len + 200, Math.sin(t * 0.9 + ph) * 16);
   },
   lite(c, s) { if (s.goalT < JUBEL) { frisch(); runen(c, s.t, s.goalT, s.goalI); if (!s.calm) papageien(c, s.t, s.goalT, s.x0, s.x1); } },
