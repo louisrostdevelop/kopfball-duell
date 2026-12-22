@@ -1,4 +1,6 @@
 // Offline-Unterstützung: erst Netz, dann Cache (so kommen Updates sofort an)
+// Vorab speichern mit „no-cache“: jede Datei am Server nachfragen, aber nur laden, was der Browser nicht schon genau so
+// hat. Sonst käme beim ersten Start das ganze Spiel ein zweites Mal und bei jeder neuen Version auch das Unveränderte.
 const CACHE = "kopfball-v32";
 const CORE = [
   "./", "css/style.css", "fonts/lilita.woff2", "fonts/nunito-700.woff2", "fonts/nunito-800.woff2",
@@ -39,7 +41,7 @@ const CORE = [
   "js/ui/sharecard.js", "js/ui/stage-juggle.js", "manifest.webmanifest", "vendor/peerjs.min.js",
   "vendor/qrcode.js"
 ];
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: "reload" })))).catch(() => {})); self.skipWaiting(); });
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: "no-cache" })))).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);

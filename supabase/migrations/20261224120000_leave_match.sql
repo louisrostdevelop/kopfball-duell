@@ -20,7 +20,7 @@ begin
   if mt.status <> 'open' or (case when one then coalesce(mt.p1_started_at::text, mt.report1::text) else coalesce(mt.p2_started_at::text, mt.report2::text) end) is not null then
     return false;
   end if;
-  -- Hat die Gegenseite schon angepfiffen: 45 s ab dem Abholen der Paarung. (ABORT_MS in js/app/netcode.js, beide zusammen
+  -- Hat die Gegenseite schon angepfiffen: 45 s ab dem Abholen der Paarung (ABORT_MS in js/app/netcode.js, beide zusammen
   -- ändern). Sonst 60 s ab der Paarung.
   kicked := (case when one then mt.p2_started_at else mt.p1_started_at end) is not null;
   since := case when kicked then coalesce(case when one then mt.p1_seen_at else mt.p2_seen_at end, mt.created_at) else mt.created_at end;

@@ -7,6 +7,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parse } from "acorn";
 import { simple } from "acorn-walk";
+import { PRELOAD } from "./sw-files.mjs";
 
 const CAPTCHA_HOST = "challenges.cloudflare.com";
 // Text bei gesperrtem Captcha: hier lädt erst headstars.app, darin Cloudflare. „und“ je Sprache
@@ -32,6 +33,7 @@ export function adapt(file, text) {
     if (found !== n) throw new Error(`tools/extension-code.mjs: ${file}: ${found}-mal statt ${n}-mal gefunden: ${from.trim()}`);
     text = text.replaceAll(from, to);
   }
+  if (file === "index.html") text = text.replace(PRELOAD, "");   // alles liegt schon auf der Platte, und web.js fehlt im Paket
   return text;
 }
 

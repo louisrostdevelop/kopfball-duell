@@ -269,7 +269,8 @@ export function shoeCanvas(skin, px) {
 /** Schuh-Skin groß für den Shop: wippt leicht, Blink und Gold laufen. Eine Schleife für alle; gemalt wird nur, was zu sehen
  * ist. Ist keins mehr zu sehen (Shop verlassen, Spiel läuft), hält die Schleife an; neue Bilder starten sie wieder. */
 const showcase = new Set();
-let showcaseOn = false, showcaseFrames = 0, showcaseNew = 0;
+let showcaseOn = false, showcaseFrames = 0, showcasePaints = 0, showcaseNew = 0;
+const onScreen = c => { const r = c.getBoundingClientRect(); return r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth; };
 const visible = c => (c.checkVisibility ? c.checkVisibility() : c.offsetParent !== null);
 function paintShowcase(c, t) {
   const { x, w, h, skin } = c._shoe, r = Math.min(w / 3.9, h / 2.6), k = Math.sin(t * 2.2 + c._shoe.ph);
@@ -282,14 +283,14 @@ function showcaseLoop(ms) {
   for (const s of showcase) {
     if (!s.isConnected) { if (s._shoe.in || ms - showcaseNew > 3000) showcase.delete(s); continue; }
     s._shoe.in = true;
-    if (visible(s)) { paintShowcase(s, ms / 1000); shown++; }
+    if (visible(s)) { shown++; if (onScreen(s)) { paintShowcase(s, ms / 1000); showcasePaints++; } }
   }
   if (shown) showcaseFrames++;
   // kurz nach neuen Bildern weiterlaufen (sie hängen evtl. noch nicht im Dokument), sonst nur, solange eins zu sehen ist
   if (showcase.size && (shown || ms - showcaseNew < 500)) requestAnimationFrame(showcaseLoop); else showcaseOn = false;
 }
-/** Für Tests: läuft die Schleife, wie viele Bilder wurden gemalt */
-export const showcaseInfo = () => ({ on: showcaseOn, frames: showcaseFrames });
+/** Für Tests: läuft die Schleife, wie viele Bilder und einzelne Schuhe wurden gemalt */
+export const showcaseInfo = () => ({ on: showcaseOn, frames: showcaseFrames, paints: showcasePaints });
 export function shoeShowcase(skin, w, h) {
   const c = document.createElement("canvas"), dpr = Math.min(2, window.devicePixelRatio || 1);
   c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + "px"; c.style.height = h + "px"; c.className = "shoeprev";

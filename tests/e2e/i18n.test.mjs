@@ -68,3 +68,11 @@ test("Sprache aus dem Link der Infoseiten (?lang=) geht vor die Gerätesprache",
   assert.equal((await page.textContent("#btnPlay")).trim(), "Play");
   assert.deepEqual(errors, []);
 });
+
+test("Spieldauer steht in der Schreibweise der Sprache (career.secs: „90 сек“, nicht „90 s“)", async () => {
+  for (const [lang, re] of [["ru", /90 сек$/], ["uk", /90 с$/], ["de", /90 Sek\.$/]]) {
+    const { page, ctx } = await openPage(env, VIEW.desktop, { save: { lang } });
+    await page.evaluate(() => document.querySelector("#btnPlay").click());
+    assert.match(await page.locator("#rulesSum").innerText(), re, lang); await ctx.close();
+  }
+});
