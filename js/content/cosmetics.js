@@ -25,21 +25,28 @@ export const EMOTE_DEFS = [
   { fx: "mog", label: "MOG", ic: "📏" },
   { fx: "aura", label: "+1000 AURA", ic: "✨" },
 ];
-// Torexplosionen nach internationalen Meme-Trends 2025/26 (Animation: render.js GFX). 3 selten, 3 episch, 2 legendär
+// Torexplosionen (Animation: js/ui/render/goalfx.js). Der Platz in der Liste ist die id ("goalfx:<Platz>", gleich auf dem
+// Server und bei gekauften): Neues nur hinten anhängen, nie umsortieren
 export const GOALFX_DEFS = [
-  { fx: "67", ic: "6-7" },
-  { fx: "crash", ic: "💢" },
-  { fx: "peak", ic: "⛰️" },
-  { fx: "brainrot", ic: "🦈" },
-  { fx: "dank", ic: "🕶️" },
-  { fx: "ko", ic: "🥊" },
-  { fx: "aura", ic: "✨" },
-  { fx: "glitch", ic: "👾" },
+  { fx: "67", ic: "6-7", rarity: "selten" },
+  { fx: "crash", ic: "💢", rarity: "selten" },
+  { fx: "peak", ic: "⛰️", rarity: "selten" },
+  { fx: "brainrot", ic: "🦈", rarity: "episch" },
+  { fx: "dank", ic: "🕶️", rarity: "episch" },
+  { fx: "ko", ic: "🥊", rarity: "episch" },
+  { fx: "aura", ic: "✨", rarity: "legend" },
+  { fx: "glitch", ic: "👾", rarity: "legend" },
+  { fx: "ente", ic: "🦆", rarity: "selten" },
+  { fx: "katze", ic: "🐈", rarity: "selten" },
+  { fx: "netz", ic: "🔥", rarity: "selten" },
+  { fx: "achterbahn", ic: "🎢", rarity: "episch" },
+  { fx: "welle", ic: "🌊", rarity: "episch" },
+  { fx: "drache", ic: "🐉", rarity: "legend" },
 ];
 /** Schriftzüge der Torexplosionen: Meme-Wörter, in allen Sprachen gleich */
 export const GOALFX_TEXT = { crash: "CRASH OUT", peak: "PEAK", ko: "K.O.", aura: "AURA", dank: ["wow", "such goal", "very dank"], glitch: ["GOAOOL", "GOOAL", "G0AL", "GOAAAOL", "GAOL", "GOAOOL"] };
-// Seltenheit je Art: so viele Selten / Episch / Legendär (Schuhe: aus SHOES)
-const MIX = { goalfx: [3, 3, 2], emote: [4, 3, 1], emoji: [6, 4, 2] };
+// Seltenheit je Art: so viele Selten / Episch / Legendär (Schuhe: aus SHOES, Torexplosionen: aus GOALFX_DEFS)
+const MIX = { emote: [4, 3, 1], emoji: [6, 4, 2] };
 /** Schuh-Skins in fester Reihenfolge: id bleibt "shoes:<Platz>" (gleich auf dem Server). skin = Zeichnung, col = Kartenfarbe */
 export const SHOES = [
   { skin: "klassiker", rarity: "selten", col: "#f4f5f7" },
@@ -66,12 +73,12 @@ function makeShoes() {
 
 function make(kind) {
   if (kind === "shoes") return makeShoes();
-  const [s, e, l] = MIX[kind], rar = [...Array(s).fill("selten"), ...Array(e).fill("episch"), ...Array(l).fill("legend")];
+  const [s, e, l] = MIX[kind] || [], rar = kind === "goalfx" ? GOALFX_DEFS.map(d => d.rarity) : [...Array(s).fill("selten"), ...Array(e).fill("episch"), ...Array(l).fill("legend")];
   return rar.map((rarity, i) => {
     const o = { id: `${kind}:${i + 1}`, kind, n: i + 1, rarity, col: PAL[i % PAL.length], v: i };
     if (kind === "emoji") o.glyph = EMOJI[i % EMOJI.length];
     if (kind === "emote") Object.assign(o, EMOTE_DEFS[i % EMOTE_DEFS.length]);
-    if (kind === "goalfx") Object.assign(o, GOALFX_DEFS[i % GOALFX_DEFS.length]);
+    if (kind === "goalfx") Object.assign(o, GOALFX_DEFS[i]);
     const name = () => (kind === "emote" ? t("emote." + o.fx) : kind === "goalfx" ? t("goalfx." + o.fx) : kind === "emoji" ? t("cos.kind.emoji") + " " + o.glyph : t("cos.name", { kind: t("cos.kind." + kind), n: i + 1 }));
     Object.defineProperty(o, "name", { get: name, enumerable: true });
     return o;

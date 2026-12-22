@@ -248,7 +248,7 @@ function sound(kind, v) {
 }
 
 // ---------- Torexplosionen (goalfx.js): eigene Sounds, unverändert übernommen, laufen jetzt durch das Mischpult ----------
-const GFX_TRIM = { "gfx-67": 8.5, "gfx-crash": -11.5, "gfx-peak": -8, "gfx-brainrot": 1.5, "gfx-dank": 6.5, "gfx-ko": -8, "gfx-aura": -0.5, "gfx-glitch": 3, "gfx-m": -6 };   // dB je Torexplosion, gfx-m für alle Meisterschafts-Explosionen
+const GFX_TRIM = { "gfx-67": 8.5, "gfx-crash": -11.5, "gfx-peak": -8, "gfx-brainrot": 1.5, "gfx-dank": 6.5, "gfx-ko": -8, "gfx-aura": -0.5, "gfx-glitch": 3, "gfx-drache": -2, "gfx-achterbahn": 3, "gfx-tresor": -8, "gfx-ente": 4, "gfx-katze": 2, "gfx-netz": -10, "gfx-choreo": -6.5, "gfx-welle": -6, "gfx-denkmal": -10.5, "gfx-ufo": 2.5, "gfx-m": -6 };   // dB je Torexplosion, gfx-m für alle Meisterschafts-Explosionen
 let gfxVol = 1;
 function env(g, t, a, peak, dec) { peak *= gfxVol; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
 function osc(type, f0, f1, dur, vol, t = 0) {
@@ -273,6 +273,17 @@ function legacy(kind) {
     case "gfx-ko": noise(0.12, 0.5, "lowpass", 1200, 1, 0.12, 200); osc("sine", 95, 38, 0.3, 0.8, 0.12); osc("triangle", 1250, 1250, 0.5, 0.12, 0.45); osc("triangle", 1250, 1250, 0.6, 0.12, 0.7); break;
     case "gfx-aura": [523, 659, 784, 988, 1175, 1319, 1568].forEach((f, i) => osc("sine", f, f, 0.3, 0.07, i * 0.07)); [262, 330, 392].forEach(f => osc("triangle", f, f, 1.6, 0.06, 0.2)); noise(1.4, 0.12, "highpass", 6000, 0.5, 0.1); break;
     case "gfx-glitch": for (let i = 0; i < 14; i++) { const t = i * 0.06 + Math.random() * 0.03, f = 100 + Math.random() * 1600; osc("square", f, f * (Math.random() < 0.5 ? 0.5 : 2), 0.05, 0.07, t); } noise(0.2, 0.3, "bandpass", 1200, 4, 0.1); noise(0.15, 0.3, "highpass", 4000, 1, 0.5); break;
+    // Gezeichnete Szenen (goalfx-neu.js): Zeiten wie im Bild
+    case "gfx-drache": osc("sawtooth", 70, 150, 0.45, 0.25); osc("sawtooth", 160, 55, 0.7, 0.3, 0.5); noise(0.75, 0.6, "bandpass", 500, 0.6, 0.54, 1600); noise(0.7, 0.35, "lowpass", 300, 1, 0.55, 700); break;
+    case "gfx-achterbahn": for (let i = 0; i < 6; i++) osc("square", 900, 700, 0.03, 0.06, i * 0.05); osc("sine", 260, 900, 0.45, 0.16, 0.35); osc("sine", 900, 380, 0.5, 0.16, 0.85); noise(1.1, 0.3, "bandpass", 700, 1.2, 0.3, 2200); break;
+    case "gfx-tresor": osc("sine", 80, 34, 0.3, 0.7, 0.16); for (let i = 0; i < 6; i++) osc("square", 1500, 1300, 0.02, 0.07, 0.24 + i * 0.055); noise(0.35, 0.6, "lowpass", 1400, 1, 0.62, 200); osc("sine", 100, 36, 0.35, 0.7, 0.62); for (let i = 0; i < 9; i++) osc("triangle", 2100 + (i * 370) % 1300, 2000, 0.13, 0.07, 0.75 + i * 0.07); break;
+    case "gfx-ente": for (const t of [0.05, 0.2, 0.35]) osc("sine", 220, 140, 0.07, 0.25, t); for (const f of [2350, 2480]) osc("square", f, f * 1.02, 0.34, 0.07, 0.57); noise(0.34, 0.12, "bandpass", 2600, 5, 0.57); for (const t of [0.95, 1.12]) { osc("sawtooth", 520, 300, 0.13, 0.22, t); osc("square", 780, 470, 0.11, 0.08, t); } break;
+    case "gfx-katze": osc("triangle", 480, 860, 0.16, 0.24, 0.12); osc("triangle", 860, 430, 0.3, 0.24, 0.26); osc("sine", 300, 900, 0.1, 0.25, 0.6); for (let i = 0; i < 7; i++) osc("sine", 190, 90, 0.05, 0.3, 0.74 + i * 0.09); break;
+    case "gfx-netz": noise(0.6, 0.35, "highpass", 1800, 0.7, 0, 5000); noise(0.5, 0.35, "bandpass", 600, 0.7, 0.15, 1400); noise(0.6, 0.6, "lowpass", 900, 0.8, 0.6, 250); osc("sine", 120, 42, 0.45, 0.7, 0.6); for (let i = 0; i < 8; i++) noise(0.03, 0.25, "highpass", 3500, 1, 0.75 + i * 0.09); break;
+    case "gfx-choreo": for (const t of [0.1, 0.32, 0.54, 0.65, 0.76]) { osc("sine", 130, 60, 0.16, 0.6, t); noise(0.05, 0.25, "highpass", 2200, 0.8, t); } [392, 494, 587, 784].forEach((f, i) => osc("sawtooth", f, f, 0.55, 0.06, 0.88 + i * 0.03)); noise(0.8, 0.18, "bandpass", 1100, 0.7, 0.6); break;
+    case "gfx-welle": noise(1.4, 0.6, "lowpass", 350, 0.7, 0, 1800); noise(1, 0.3, "highpass", 2600, 0.6, 0.4, 5200); osc("sine", 70, 45, 0.9, 0.4, 0.1); osc("sine", 700, 260, 0.13, 0.16, 0.86); break;
+    case "gfx-denkmal": osc("sine", 95, 32, 0.45, 0.8, 0.2); noise(0.3, 0.5, "lowpass", 900, 1, 0.2, 160); [1046, 1318, 1568].forEach((f, i) => osc("sine", f, f, 0.35, 0.07, 0.42 + i * 0.06)); for (const t of [0.72, 0.82]) osc("sine", 330, 410, 0.09, 0.2, t); osc("sine", 900, 240, 0.12, 0.2, 0.96); break;
+    case "gfx-ufo": osc("sine", 1300, 420, 0.4, 0.18); for (let i = 0; i < 7; i++) osc("sine", 380 + i * 70, 620 + i * 70, 0.09, 0.2, 0.4 + i * 0.08); [784, 1046].forEach((f, i) => osc("triangle", f, f, 0.14, 0.16, 0.97 + i * 0.1)); osc("sine", 420, 2200, 0.28, 0.2, 1.3); break;
     default:
       // Meisterschafts-Torexplosion (gfx-m-<kopf>): Fanfare in C, je Kopf etwas anders gestimmt, bis echte Sounds kommen
       if (kind.startsWith("gfx-m-")) {

@@ -8,9 +8,9 @@ const C = await import("../../js/content/config.js");
 const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const base = () => ({ owned: new Set(["head:kalle", "head:yuki", "head:bolt"]), heads: {}, pity: {} });
 
-test("Inhalte: 38 Gegenstände (10 Schuh-Skins, keine Hüte), IDs eindeutig, Kisten-Chancen gültig", async () => {
-  assert.equal(K.COSMETICS.length, 38);
-  assert.equal(new Set(K.COSMETICS.map(c => c.id)).size, 38);
+test("Inhalte: 44 Gegenstände (10 Schuh-Skins, keine Hüte), IDs eindeutig, Kisten-Chancen gültig", async () => {
+  assert.equal(K.COSMETICS.length, 44);
+  assert.equal(new Set(K.COSMETICS.map(c => c.id)).size, 44);
   assert.ok(!K.COSMETICS.some(c => c.kind === "hat"));
   assert.ok(K.COSMETICS.filter(c => c.kind === "shoes").every(c => c.skin));
   // Trend-Emotes: jede Figur-Emote hat Animation, Text, Symbol; Emoji eindeutig und nicht schon frei
@@ -23,7 +23,10 @@ test("Inhalte: 38 Gegenstände (10 Schuh-Skins, keine Hüte), IDs eindeutig, Kis
   const { GFX, REACT } = await import("../../js/ui/render/goalfx.js");
   const gx = K.COSMETICS.filter(c => c.kind === "goalfx");
   assert.ok(gx.every(c => GFX[c.fx] && GFX[c.fx].dur > 0 && c.ic) && new Set(gx.map(c => c.fx)).size === gx.length);
-  for (const g of Object.values(GFX)) for (const k of Object.values(g.react || {})) assert.ok(REACT[k], k);
+  for (const g of Object.values(GFX)) for (const k of Object.values(g.react || {})) assert.ok(REACT[[k].flat()[0]], k);
+  for (const [k, g] of Object.entries(GFX)) assert.ok(g.back || g.front, k);
+  // Ids sind gekauft und auf dem Server: Platz, Zeichnung und Seltenheit bleiben für immer
+  assert.deepEqual(gx.slice(0, 14).map(c => `${c.id} ${c.fx} ${c.rarity}`), ["67 selten", "crash selten", "peak selten", "brainrot episch", "dank episch", "ko episch", "aura legend", "glitch legend", "ente selten", "katze selten", "netz selten", "achterbahn episch", "welle episch", "drache legend"].map((x, i) => `goalfx:${i + 1} ${x}`));
   // Meisterschaft: jeder Kopf hat eine eigene Torexplosion
   const { HEAD_FX } = await import("../../js/ui/render/goalfx.js");
   assert.deepEqual(C.CHARS.filter(c => !HEAD_FX[c.id]).map(c => c.id), [], "jeder Kopf hat ein Motiv");

@@ -19,7 +19,7 @@ const RULES = [
   [/^(package(-lock)?\.json|eslint\.config\.js|\.stylelintrc.*)$/, "*"],
   [/^\.github\/workflows\/tests\.yml$/, "*"],              // Browser-Job selbst geändert: alles prüfen
   [/^\.github\//, []],
-  [/^tools\/(balance|sound-lab|brand)\/|^tools\/botlab(\.mjs$|\/)|^supabase\/ops\//, []],   // Werkzeuge, nicht ausgeliefert
+  [/^tools\/(balance|sound-lab|goal-lab|brand)\/|^tools\/botlab(\.mjs$|\/)|^supabase\/ops\//, []],   // Werkzeuge, nicht ausgeliefert
   [/^supabase\//, ["server", "matchmaking", "admin", "track"]],
   [/^supabase\/functions\/_shared\/http\.ts$/, ["extension"]],   // erlaubte Herkünfte: Relay-Zugangsdaten für die Erweiterung
   [/^(admin\.html$|js\/admin\/|css\/admin\.css$)/, ["admin"]],   // Admin-Dashboard, eigene Seite
@@ -36,7 +36,7 @@ const RULES = [
   [/^js\/app\/track\.js$/, ["server", "admin", "track"]],
   [/^js\/(content\/career|core\/career|ui\/screens\/career)/, ["career", "server", "ui"]],
   [/^js\/core\/economy\.js$/, ["career", "server", "chests", "offline", "menus", "cosmetics", "ui"]],
-  [/^js\/(app\/cosmetics|content\/cosmetics|ui\/screens\/locker)|^js\/ui\/render\/(frames|shoes)/, ["cosmetics", "online", "ui"]],
+  [/^js\/(app\/cosmetics|content\/cosmetics|ui\/screens\/locker)|^js\/ui\/render\/(frames|shoes|goalfx)/, ["cosmetics", "online", "ui"]],
   [/^js\/ui\/render\/balls/, ["balls", "ui"]],
   [/^js\/ui\/render\/(powerup-|render\.js$|art\.js$)|^js\/app\/(effects|loop|rbnet)\.js$|^js\/adapters\/audio\//, ["powerups"]],   // Power-ups: Darstellung und Ton
   [/^js\/(content\/layouts|core\/sim\/obstacles)|^js\/ui\/render\/(arena|field)/, ["arenas", "ui"]],

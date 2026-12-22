@@ -7,7 +7,7 @@ export const hooks = { mid: () => false, obs: () => false, weather: () => false,
 globalThis.__labHooks = hooks;
 
 const PATCH = [
-  ["  scenery(st, t, dt, X1a, X1b, Y1a);\n", "  if (!__labHooks.mid(ctx, st, t, dt)) scenery(st, t, dt, X1a, X1b, Y1a);\n"],
+  ["  scenery(st, t, dt, X1a, X1b, Y1a, opts.warm);\n", "  if (!__labHooks.mid(ctx, st, t, dt)) scenery(st, t, dt, X1a, X1b, Y1a, opts.warm);\n"],
   ["if (ART.draw(ctx, o,", "if (__labHooks.obs(ctx, o, q, t, st) || ART.draw(ctx, o,"],
   ["if (ART.weather(ctx, st.arena, t)) return;", "if (__labHooks.weather(ctx, st, t) || ART.weather(ctx, st.arena, t)) return;"],
   ["  drawScenes(\"back\");", "  drawScenes(\"back\"); __labHooks.back(ctx, view, t, dt);"],

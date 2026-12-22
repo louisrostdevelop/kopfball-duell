@@ -5,25 +5,31 @@
 import { G, GOAL_W, COL, clamp, rand } from "../../content/config.js";
 import { GOALFX_TEXT as TX } from "../../content/cosmetics.js";
 import { displayFont } from "../../content/i18n.js";
+import { NEU } from "./goalfx-neu.js";
+import { blit, layer } from "./layers.js";
 
 const TAU = Math.PI * 2, INK = COL.ink;
 const emojiFont = px => `${Math.round(px)}px system-ui, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'`;
 const eo = k => 1 - (1 - clamp(k, 0, 1)) ** 3;
 const ob = k => { const x = clamp(k, 0, 1) - 1; return 1 + 2.7 * x ** 3 + 1.7 * x ** 2; };
-const fade = (s, d = 0.4) => clamp((s.dur - s.t) / d, 0, 1);
-/** Fester Ankerpunkt für Schriftzüge: vor dem Tor im Feld, über der Latte */
-const at = s => ({ x: s.x + s.dir * 270, y: G - 290 });
+const fade = (s, d = 0.3) => clamp((s.dur - s.t) / d, 0, 1) * (s.deck ?? 1);
+/** Platz für Schriftzüge: fest im Bild unter dem Band des Tor-Moments (render.js); k = Maß, damit sie dort gleich groß bleiben */
+const at = s => s.schrift || { x: s.x + s.dir * 270, y: G - 290, k: 1 };
 /** Gleichmäßiger Zufall aus einer Zahl (gleiches n = gleicher Wert), damit Glitches nicht jedes Bild neu zucken */
 const hn = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
-/** Großer Comic-Schriftzug: weißer Rand, dunkle Kontur, Schatten */
-export function bigText(ctx, txt, x, y, size, col, rot = 0, sc = 1, font = displayFont()) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc);
-  ctx.font = `${size}px ${font}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
-  ctx.lineWidth = size * 0.26; ctx.strokeStyle = "#fff"; ctx.strokeText(txt, 0, 0);
-  ctx.lineWidth = size * 0.14; ctx.strokeStyle = INK; ctx.strokeText(txt, 0, 0);
-  ctx.fillStyle = INK; ctx.fillText(txt, size * 0.05, size * 0.05);
-  ctx.fillStyle = col; ctx.fillText(txt, 0, 0);
+/** Großer Comic-Schriftzug: weißer Rand, dunkle Kontur, Schatten. Einmal in 130 px gezeichnet, dann aufkopiert (die
+ *  breiten Konturen je Bild neu zu ziehen, kostet auf dem Handy die halbe Bildzeit) */
+function bigText(ctx, txt, x, y, size, col, rot = 0, sc = 1, font = displayFont()) {
+  const g = 130, k = sc * size / g; if (k < 0.02) return;
+  ctx.save(); ctx.font = `${g}px ${font}`; const b = ctx.measureText(txt).width / 2 + g * 0.2;
+  ctx.translate(x, y); ctx.rotate(rot); ctx.scale(k, k);
+  blit(ctx, layer(`bt-${txt}|${col}|${font}`, -b, -g * 0.75, b, g * 0.75, c => {
+    c.font = `${g}px ${font}`; c.textAlign = "center"; c.textBaseline = "middle";
+    c.lineWidth = g * 0.26; c.strokeStyle = "#fff"; c.strokeText(txt, 0, 0);
+    c.lineWidth = g * 0.14; c.strokeStyle = INK; c.strokeText(txt, 0, 0);
+    c.fillStyle = INK; c.fillText(txt, g * 0.05, g * 0.05); c.fillStyle = col; c.fillText(txt, 0, 0);
+  }));
   ctx.restore();
 }
 function starPath(ctx, x, y, r, rot, pts = 4, inner = 0.4) {
@@ -31,13 +37,17 @@ function starPath(ctx, x, y, r, rot, pts = 4, inner = 0.4) {
   for (let k = 0; k < pts * 2; k++) { const a = rot + k * Math.PI / pts, rr = k % 2 ? r * inner : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
   ctx.closePath();
 }
-function emoji(ctx, ch, x, y, size, rot = 0) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.font = emojiFont(size); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#000"; ctx.fillText(ch, 0, 0); ctx.restore();
+/** Farb-Emoji um 0,0 aus einem Zwischenbild (als Schrift gezeichnet stockt das Bild, sobald viele fliegen) */
+export function drawEmoji(ctx, ch, size) {
+  const g = size > 70 ? 140 : 60, k = size / g; if (k < 0.02) return;
+  ctx.scale(k, k); blit(ctx, layer(`emo-${g}${ch}`, -g * 0.75, -g * 0.75, g * 0.75, g * 0.75, c => { c.font = emojiFont(g); c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#000"; c.fillText(ch, 0, 0); }));
 }
+function emoji(ctx, ch, x, y, size, rot = 0) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); drawEmoji(ctx, ch, size); ctx.restore(); }
 /** Bildschirm-Ebene: Pixel-Koordinaten */
 const screenSize = ctx => [ctx.canvas.width, ctx.canvas.height];
 
 export const GFX = {
+  ...NEU,
   // 6-7: riesige 6 und 7 wippen abwechselnd wie die Handbewegung, 6er und 7er regnen
   "67": {
     dur: 2.6,
@@ -46,10 +56,10 @@ export const GFX = {
       for (let i = 0; i < a.n(22); i++) a.P({ type: "glyph", text: i % 2 ? "7" : "6", x: s.x + rand(-20, 20), y: s.y + rand(-20, 20), vx: s.dir * rand(200, 800), vy: rand(-1100, -450), g: 1500, life: rand(1.6, 2.4), size: rand(32, 50), col: i % 3 ? s.col : COL.gold, rot: rand(-0.5, 0.5), vr: rand(-5, 5), drag: 1.1 });
     },
     front(ctx, s) {
-      const f = fade(s), pop = ob(s.t / 0.35) * (0.85 + 0.15 * f), w = Math.sin(s.t * 8), { x: cx, y: by } = at(s);
+      const f = fade(s), pop = ob(s.t / 0.35) * (0.85 + 0.15 * f), w = Math.sin(s.t * 8), { x: cx, y: by, k } = at(s);
       ctx.globalAlpha = f;
-      bigText(ctx, "6", cx - 85, by + 40 + w * 40, 200, COL.gold, -0.1 + w * 0.08, pop);
-      bigText(ctx, "7", cx + 85, by + 40 - w * 40, 200, s.col, 0.1 - w * 0.08, pop);
+      bigText(ctx, "6", cx - 68 * k, by + (52 + w * 26) * k, 160 * k, COL.gold, -0.1 + w * 0.08, pop);
+      bigText(ctx, "7", cx + 68 * k, by + (52 - w * 26) * k, 160 * k, s.col, 0.1 - w * 0.08, pop);
       ctx.globalAlpha = 1;
     },
   },
@@ -72,7 +82,7 @@ export const GFX = {
     },
     front(ctx, s) {
       const pr = eo(s.t / 0.25);
-      ctx.save(); ctx.globalAlpha = fade(s, 0.7); ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.save(); ctx.globalAlpha = fade(s); ctx.lineJoin = "round"; ctx.lineCap = "round";
       ctx.beginPath(); ctx.rect(s.x - 1000, -2000, 2000, G - 4 + 2000); ctx.clip(); // nicht unter den Rasen
       // Risse: vorne dick, nach außen dünn; erst dunkle Kontur, dann weißes Glas
       for (const [k0, col] of [[1, INK], [0.45, "#fff"]]) {
@@ -92,8 +102,8 @@ export const GFX = {
       ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
       ctx.restore();
       if (s.t > 0.15) {
-        const k = s.t - 0.15, sh = Math.max(0, 1 - k * 1.5), { x, y } = at(s);
-        ctx.globalAlpha = fade(s); bigText(ctx, TX.crash, x + Math.sin(k * 40) * 5 * sh, y + Math.cos(k * 33) * 4 * sh, 64, "#ff3b30", -0.06 * s.dir, ob(k / 0.25)); ctx.globalAlpha = 1;
+        const q = s.t - 0.15, sh = Math.max(0, 1 - q * 1.5), { x, y, k } = at(s);
+        ctx.globalAlpha = fade(s); bigText(ctx, TX.crash, x + Math.sin(q * 40) * 5 * sh, y + Math.cos(q * 33) * 4 * sh, 66 * k, "#ff3b30", -0.06 * s.dir, ob(q / 0.25)); ctx.globalAlpha = 1;
       }
     },
     screen(ctx, s) {
@@ -115,8 +125,8 @@ export const GFX = {
       for (let i = 0; i < a.n(22); i++) a.P({ type: "smoke", x: mx + rand(-hw, hw), y: G - 6, vx: rand(-120, 120), vy: rand(-140, -30), life: rand(0.6, 1.1), size: rand(10, 18), col: "rgba(190,170,140,.65)", drag: 2 });
     },
     shape(s) {
-      const sink = s.t > s.dur - 0.6 ? eo((s.dur - s.t) / 0.6) : 1;
-      return { mx: s.x + s.dir * (GOAL_W / 2 + 190), hw: 170, h: 250 * ob(s.t / 0.5) * sink };
+      const sink = eo((s.dur - s.t) / 0.4);
+      return { mx: s.x + s.dir * (GOAL_W / 2 + 190), hw: 170, h: 215 * ob(s.t / 0.4) * sink };
     },
     back(ctx, s, a) {
       const { mx, hw, h } = GFX.peak.shape(s); if (h < 2) return;
@@ -132,12 +142,12 @@ export const GFX = {
       for (let k = 1; k <= 6; k++) ctx.lineTo(mx - hw * cap + hw * cap * 2 * k / 6, cy + (k % 2 ? 14 : -4));
       ctx.lineTo(mx, top); ctx.closePath(); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
       // Fahne auf dem Gipfel
-      const ph = 110 * eo((s.t - 0.35) / 0.3);
+      const ph = 78 * eo((s.t - 0.35) / 0.25) * eo((s.dur - s.t) / 0.4);   // kurz genug, um unter dem Band zu bleiben
       if (ph > 1) {
         ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(mx, top); ctx.lineTo(mx, top - ph); ctx.stroke();
-        const wv = Math.sin(s.t * 10) * 8, fx = mx - s.dir * 2, fy = top - ph;
+        const wv = Math.sin(s.t * 10) * 8, fx = mx - s.dir * 2, fy = top - ph, fh = 40 * Math.min(1, ph / 60);
         ctx.beginPath(); ctx.moveTo(fx, fy); ctx.quadraticCurveTo(fx - s.dir * 38, fy - 8 + wv, fx - s.dir * 76, fy + wv * 0.5);
-        ctx.lineTo(fx - s.dir * 76, fy + 40 + wv * 0.5); ctx.quadraticCurveTo(fx - s.dir * 38, fy + 32 + wv, fx, fy + 40); ctx.closePath();
+        ctx.lineTo(fx - s.dir * 76, fy + fh + wv * 0.5); ctx.quadraticCurveTo(fx - s.dir * 38, fy + fh - 8 + wv, fx, fy + fh); ctx.closePath();
         ctx.fillStyle = s.col; ctx.fill(); ctx.lineWidth = 3.5; ctx.stroke();
       }
       ctx.restore();
@@ -145,8 +155,8 @@ export const GFX = {
     },
     front(ctx, s) {
       if (s.t < 0.5) return;
-      const { mx, h } = GFX.peak.shape(s);
-      ctx.globalAlpha = fade(s, 0.5); bigText(ctx, TX.peak, mx, G - h - 170, 76, COL.gold, -0.06 * s.dir, ob((s.t - 0.5) / 0.25)); ctx.globalAlpha = 1;
+      const { mx } = GFX.peak.shape(s);
+      ctx.globalAlpha = fade(s); bigText(ctx, TX.peak, mx, G - 62, 84, COL.gold, -0.06 * s.dir, ob((s.t - 0.5) / 0.25)); ctx.globalAlpha = 1;
     },
   },
 
@@ -156,12 +166,12 @@ export const GFX = {
     start(s, a) {
       a.shake(10); a.flash("#fff", 0.25);
       const items = ["🦈", "👟", "☕", "🍌", "🥖", "🧠", "🗿", "🐸", "🍝", "🦆", "🥔", "🛞"];
-      for (let i = 0; i < a.n(32); i++) a.P({ type: "emoji", text: items[i % items.length], x: s.x + s.dir * rand(-20, 560), y: rand(-750, -60), vx: rand(-70, 70), vy: rand(0, 220), g: 1300, life: 3.1, size: rand(34, 60), rot: rand(0, TAU), vr: rand(-4, 4) });
+      for (let i = 0; i < a.n(32); i++) a.P({ type: "emoji", text: items[i % items.length], x: s.x + s.dir * rand(-20, 560), y: rand(-420, 160), vx: rand(-70, 70), vy: rand(100, 320), g: 1300, life: 3.1, size: rand(34, 60), rot: rand(0, TAU), vr: rand(-4, 4) });
     },
     front(ctx, s) {
       const f = fade(s), k = eo(s.t / 0.5), wob = 1 + Math.sin(s.t * 12) * 0.08;
-      const { x } = at(s);
-      ctx.globalAlpha = f; emoji(ctx, "🧠", x, G - 140 - k * 110, 130 * k * wob * (0.85 + 0.15 * f), Math.sin(s.t * 5) * 0.2); ctx.globalAlpha = 1;
+      const { x, y, k: m } = at(s);
+      ctx.globalAlpha = f; emoji(ctx, "🧠", x, y + (90 - 60 * k) * m, 130 * m * k * wob * (0.85 + 0.15 * f), Math.sin(s.t * 5) * 0.2); ctx.globalAlpha = 1;
     },
   },
 
@@ -172,12 +182,11 @@ export const GFX = {
     start(s, a) {
       a.shake(14); a.flash("#fff", 0.35);
       for (let i = 0; i < a.n(60); i++) { const ang = rand(0, TAU), sp = rand(300, 1000); a.P({ type: "pix", x: s.x, y: s.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 150, g: 600, drag: 1.5, life: rand(0.8, 1.6), size: rand(6, 12), col: `hsl(${(i * 37) % 360},100%,60%)` }); }
-      const { x, y } = at(s);
       s.hits = [[-150, 60], [-60, -40], [-200, -60], [40, 70], [-110, 150]].map(([dx, dy], j) => ({ x: s.x + s.dir * (220 + dx), y: Math.min(G - 40, s.y + dy), t0: j * 0.12 }));
-      s.words = TX.dank.map((txt, j) => ({ txt, x: x + s.dir * [-70, 90, -10][j], y: y + [-30, 50, 135][j], t0: 0.2 + j * 0.35, col: ["#ff00e6", "#00ffea", "#ffe600"][j], rot: [-0.18, 0.12, -0.05][j] * s.dir }));
+      s.words = TX.dank.map((txt, j) => ({ txt, x: [-60, 70, -10][j] * s.dir, y: [-8, 50, 112][j], t0: 0.2 + j * 0.25, col: ["#ff00e6", "#00ffea", "#ffe600"][j], rot: [-0.18, 0.12, -0.05][j] * s.dir }));
     },
     front(ctx, s) {
-      const f = fade(s), t = s.t;
+      const f = fade(s), t = s.t, { x, y, k: m } = at(s);
       // Lens-Flare
       ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.max(0, 1 - t / 1.6);
       const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, 130); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(0.3, "rgba(255,230,160,.5)"); g.addColorStop(1, "rgba(255,200,120,0)");
@@ -200,9 +209,9 @@ export const GFX = {
       // "wow" in bunter Comic-Schrift
       for (const w of s.words) {
         const k = t - w.t0; if (k < 0) continue;
-        ctx.save(); ctx.globalAlpha = f; ctx.translate(w.x, w.y); ctx.rotate(w.rot); const sc = ob(k / 0.2); ctx.scale(sc, sc);
+        ctx.save(); ctx.globalAlpha = f; ctx.translate(x + w.x * m, y + w.y * m); ctx.rotate(w.rot); const sc = ob(k / 0.2) * m; ctx.scale(sc, sc);
         ctx.font = `56px 'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
-        ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.strokeText(w.txt, 0, 0); ctx.fillStyle = w.col; ctx.fillText(w.txt, 0, 0);
+        ctx.lineWidth = 20; ctx.strokeStyle = "#fff"; ctx.strokeText(w.txt, 0, 0); ctx.lineWidth = 11; ctx.strokeStyle = INK; ctx.strokeText(w.txt, 0, 0); ctx.fillStyle = w.col; ctx.fillText(w.txt, 0, 0);
         ctx.restore();
       }
     },
@@ -217,22 +226,22 @@ export const GFX = {
   ko: {
     dur: 2.6,
     react: { opp: "ko" },
-    start(s, a) { a.shake(8); s.gy = Math.min(s.y, G - 110); s.a = a; },
+    start(s, a) { a.shake(8); s.gy = G - 78; s.a = a; s.weit = clamp((s.ox - s.x) * s.dir - 92, 240, 1250); },   // bis kurz vor den Gegner
     ext(t) {
       if (t < 0.18) return eo(t / 0.18);
-      if (t < 1.5) return 1 + Math.sin((t - 0.18) * 25) * 0.05 * Math.exp(-(t - 0.18) * 4);
-      return t < 1.9 ? 1 - eo((t - 1.5) / 0.4) : 0;
+      if (t < 1.15) return 1 + Math.sin((t - 0.18) * 25) * 0.05 * Math.exp(-(t - 0.18) * 4);
+      return t < 1.5 ? 1 - eo((t - 1.15) / 0.35) : 0;
     },
-    front(ctx, s) {
+    back(ctx, s) {   // hinter den Spielern: trifft den Gegner, nicht den Schützen davor
       const e = GFX.ko.ext(s.t); if (e <= 0.01) return;
-      const L = 430, gx = s.x + s.dir * L * e, gy = s.gy, bx = gx - s.dir * 34;
+      const L = s.weit, gx = s.x + s.dir * L * e, gy = s.gy, bx = gx - s.dir * 34;
       if (!s.hit && s.t >= 0.18) {
         s.hit = true; s.a.shake(22); s.a.flash("#fff", 0.3);
         for (let i = 0; i < s.a.n(14); i++) { const ang = rand(0, TAU), sp = rand(200, 600); s.a.P({ type: "star", x: gx + s.dir * 40, y: gy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 100, life: rand(0.5, 0.9), size: rand(7, 13), col: COL.gold, vr: rand(-8, 8), g: 600, drag: 2 }); }
       }
       ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
       // Feder: Windungen als schräge Schleifen, Metall mit dunkler Kontur
-      const n = 11, len = bx - s.x;
+      const n = Math.max(11, Math.round(s.weit / 40)), len = bx - s.x;
       for (const [w, c] of [[8, INK], [4, "#d7dce5"]]) {
         ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(s.x, gy);
         for (let k = 0; k < n; k++) { const x0 = s.x + len * k / n, x1 = s.x + len * (k + 1) / n; ctx.bezierCurveTo(x0 + (x1 - x0) * 0.1, gy - 20, x1 + (x1 - x0) * 0.4, gy - 20, x1 - (x1 - x0) * 0.1, gy + 18); }
@@ -248,13 +257,15 @@ export const GFX = {
       ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(gx - s.dir * 16, gy - 2, 30, s.dir > 0 ? -0.9 : Math.PI - 0.6, s.dir > 0 ? 0.6 : Math.PI + 0.9); ctx.stroke();
       ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.beginPath(); ctx.ellipse(gx + s.dir * 12, gy - 24, 20, 9, -0.35 * s.dir, 0, TAU); ctx.fill();
       ctx.restore();
-      // Comic-Stern "K.O." über dem Handschuh
-      if (s.t >= 0.18 && s.t < 1.7) {
-        const k = s.t - 0.18, sc = ob(k / 0.2), cx = gx + s.dir * 20, cy = gy - 105;
-        ctx.save(); ctx.globalAlpha = clamp((1.7 - s.t) / 0.3, 0, 1); ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.rotate(-0.12 * s.dir);
+    },
+    front(ctx, s) {
+      // Comic-Stern "K.O." über dem Handschuh, nie im Band
+      if (s.t >= 0.18 && s.t < 1.45) {
+        const k = s.t - 0.18, a = at(s), sc = ob(k / 0.2), cx = s.x + s.dir * (s.weit + 130), cy = Math.max(s.gy - 170, a.y + 10 * a.k);
+        ctx.save(); ctx.globalAlpha = clamp((1.45 - s.t) / 0.25, 0, 1) * s.deck; ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.rotate(-0.12 * s.dir);
         starPath(ctx, 0, 0, 78, 0, 12, 0.72); ctx.fillStyle = "#ffe14a"; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
         ctx.restore();
-        ctx.globalAlpha = clamp((1.7 - s.t) / 0.3, 0, 1); bigText(ctx, TX.ko, cx, cy, 52, "#e8302a", -0.12 * s.dir, sc); ctx.globalAlpha = 1;
+        ctx.globalAlpha = clamp((1.45 - s.t) / 0.25, 0, 1) * s.deck; bigText(ctx, TX.ko, cx, cy, 52, "#e8302a", -0.12 * s.dir, sc); ctx.globalAlpha = 1;
       }
     },
   },
@@ -269,7 +280,7 @@ export const GFX = {
       s.a = a;
     },
     back(ctx, s) {
-      const f = fade(s, 0.6), w = 150 * eo(s.t / 0.3) * f, x = s.x + s.dir * 50;
+      const f = fade(s), w = 150 * eo(s.t / 0.3) * f, x = s.x + s.dir * 50;
       ctx.save(); ctx.globalCompositeOperation = "lighter";
       const g = ctx.createLinearGradient(x - w, 0, x + w, 0);
       g.addColorStop(0, "rgba(255,200,60,0)"); g.addColorStop(0.35, "rgba(255,200,60,.55)"); g.addColorStop(0.5, "rgba(255,250,220,.95)"); g.addColorStop(0.65, "rgba(255,200,60,.55)"); g.addColorStop(1, "rgba(255,200,60,0)");
@@ -280,9 +291,9 @@ export const GFX = {
     },
     front(ctx, s) {
       if (s.t < 0.2) return;
-      const n = Math.round(eo((s.t - 0.2) / 1.3) * 1000), bump = s.t > 1.5 && s.t < 1.75 ? 1 + 0.25 * Math.sin((s.t - 1.5) / 0.25 * Math.PI) : 1;
-      const { x, y } = at(s);
-      ctx.globalAlpha = fade(s); bigText(ctx, `+${n} ${TX.aura}`, x, y, 62, COL.gold, -0.05 * s.dir, ob((s.t - 0.2) / 0.25) * bump); ctx.globalAlpha = 1;
+      const n = s.t >= 0.95 ? 1000 : Math.round(eo((Math.floor(s.t / 0.08) * 0.08 - 0.16) / 0.75) * 1000), bump = s.t > 0.95 && s.t < 1.2 ? 1 + 0.25 * Math.sin((s.t - 0.95) / 0.25 * Math.PI) : 1;
+      const { x, y, k } = at(s);
+      ctx.globalAlpha = fade(s); bigText(ctx, `+${n} ${TX.aura}`, x, y, 62 * k, COL.gold, -0.05 * s.dir, ob((s.t - 0.2) / 0.25) * bump); ctx.globalAlpha = 1;
     },
   },
 
@@ -296,12 +307,13 @@ export const GFX = {
       for (let i = 0; i < a.n(50); i++) { const ang = rand(0, TAU), sp = rand(200, 900); a.P({ type: "pix", x: s.x, y: s.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, drag: 2, life: rand(0.6, 1.4), size: rand(6, 14), col: cols[i % 4] }); }
       s.q = a.n(10) >= 10;
     },
-    front(ctx, s) {
-      const words = TX.glitch, word = words[Math.floor(s.t * 4) % words.length];
-      const { x: cx, y: cy } = at(s), sp = 60, x0 = cx - (word.length - 1) * sp / 2, step = Math.floor(s.t * 12);
-      ctx.save(); ctx.globalAlpha = fade(s); ctx.font = `80px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    front(ctx, s, a) {
+      if (!a.calm) GFX.glitch.streifen(ctx, s);
+      const words = TX.glitch, word = words[Math.floor(s.t * 3) % words.length];
+      const { x: cx, y: cy, k } = at(s), sp = 60, x0 = cx - (word.length - 1) * sp / 2, step = Math.floor(s.t * 6);
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy); ctx.globalAlpha = fade(s); ctx.font = `80px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
       [...word].forEach((ch, j) => {
-        const melt = Math.max(0, s.t - 0.7) * (0.15 + ((j * 37) % 5) * 0.06), x = x0 + j * sp + (hn(step * 7 + j) < 0.15 ? (hn(step + j) - 0.5) * 16 : 0), y = cy + Math.sin(s.t * 6 + j) * 10 + melt * 60;
+        const melt = Math.max(0, s.t - 0.6) * (0.3 + ((j * 37) % 5) * 0.06), x = x0 + j * sp + (hn(step * 7 + j) < 0.15 ? (hn(step + j) - 0.5) * 16 : 0), y = cy + Math.sin(s.t * 6 + j) * 10 + melt * 60;
         ctx.save(); ctx.translate(x, y); ctx.scale(1 - melt * 0.25, 1 + melt);
         ctx.fillStyle = "rgba(255,0,212,.8)"; ctx.fillText(ch, -5, 0); ctx.fillStyle = "rgba(0,240,255,.8)"; ctx.fillText(ch, 5, 0);
         ctx.lineWidth = 9; ctx.strokeStyle = INK; ctx.strokeText(ch, 0, 0); ctx.fillStyle = "#fff"; ctx.fillText(ch, 0, 0);
@@ -309,19 +321,20 @@ export const GFX = {
       });
       ctx.restore();
     },
-    screen(ctx, s) {
-      if (s.t > 2.3) return;
-      const [w, h] = screenSize(ctx), k = 1 - s.t / 2.3;
-      // Streifen des fertigen Bildes verschieben. Glitch springt 12-mal pro Sekunde, dazwischen steht das Bild (wirkt gewollt statt flackernd)
-      const step = Math.floor(s.t * 12), u = w / 900;
+    // Streifen des Bildes verschieben, vor dem eigenen Schriftzug und der Anzeige: beide bleiben lesbar. Springt 6-mal pro
+    // Sekunde, dazwischen steht das Bild (wirkt gewollt statt flackernd)
+    streifen(ctx, s) {
+      const [w, h] = screenSize(ctx), k = 1 - s.t / s.dur, step = Math.floor(s.t * 6), u = w / 900;
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
       for (let i = 0; i < (s.q ? 9 : 5); i++) {
-        const r = n => hn(step * 31 + i * 7 + n), sh = Math.round((6 + r(1) * 34) * u), sy = Math.round(r(2) * (h - sh)), dx = Math.round((r(3) - 0.5) * 100 * k * u);
+        const r = n => hn(step * 31 + i * 7 + n), sh = Math.round((6 + r(1) * 34) * u), sy = Math.round(r(2) * (h - sh)), dx = Math.round((r(3) - 0.5) * 80 * k * u);
         ctx.drawImage(ctx.canvas, 0, sy, w, sh, dx, sy, w, sh);
       }
       ctx.save(); ctx.globalCompositeOperation = "lighter";
       for (let i = 0; i < 3; i++) { ctx.fillStyle = i % 2 ? `rgba(0,240,255,${0.22 * k})` : `rgba(255,0,212,${0.22 * k})`; ctx.fillRect(0, hn(step * 17 + i) * h, w, (4 + hn(step * 5 + i) * 22) * u); }
       ctx.restore();
       if (s.q) { ctx.fillStyle = `rgba(0,0,0,${0.12 * k})`; const ls = Math.max(3, Math.round(h / 180)); for (let y = 0; y < h; y += ls * 2) ctx.fillRect(0, y, w, ls); }
+      ctx.restore();
     },
   },
 };
@@ -374,7 +387,7 @@ GFX.mastery = {
     const M = hfx(s), it = k => M.items[k % M.items.length], { x: ax } = at(s);
     a.flash(M.col, 0.35); a.shake(M.quake ? 20 : 12); s.a = a;
     if (M.mode === "burst") for (let i = 0; i < a.n(30); i++) { const ang = rand(Math.PI * 0.9, Math.PI * 2.1), sp = rand(350, 950); a.P({ type: "emoji", text: it(i), x: s.x, y: s.y, vx: Math.cos(ang) * sp + s.dir * 200, vy: Math.sin(ang) * sp - 250, g: 1100, life: rand(1.8, 2.6), size: rand(32, 54), rot: rand(-0.5, 0.5), vr: rand(-4, 4), drag: 0.8 }); }
-    if (M.mode === "rain") for (let i = 0; i < a.n(30); i++) a.P({ type: "emoji", text: it(i), x: s.x + s.dir * rand(-20, 560), y: rand(-750, -60), vx: rand(-60, 60), vy: rand(0, 220), g: 1300, life: 3, size: rand(32, 54), rot: rand(-0.6, 0.6), vr: rand(-3, 3) });
+    if (M.mode === "rain") for (let i = 0; i < a.n(30); i++) a.P({ type: "emoji", text: it(i), x: s.x + s.dir * rand(-20, 560), y: rand(-420, 160), vx: rand(-60, 60), vy: rand(100, 320), g: 1300, life: 3, size: rand(32, 54), rot: rand(-0.6, 0.6), vr: rand(-3, 3) });
     if (M.mode === "rise") for (let i = 0; i < a.n(16); i++) a.P({ type: "emoji", text: it(i), x: s.x + s.dir * rand(0, 480), y: G - rand(0, 40), vx: rand(-40, 40), vy: M.fast ? rand(-900, -600) : rand(-320, -160), g: M.fast ? -200 : -30, life: rand(2.2, 2.8), size: rand(34, 56), rot: M.fast ? -0.7 * s.dir : rand(-0.3, 0.3), vr: M.fast ? 0 : rand(-1, 1), float: true });
     if (M.mode === "fall") s.rocks = Array.from({ length: 4 }, (_, k) => ({ x: s.x + s.dir * (90 + k * 120), t0: 0.15 + k * 0.22, hit: false }));
     if (M.mode === "orbit") s.orb = Array.from({ length: a.n(12) }, (_, k) => ({ a: k / 12 * TAU, r: rand(90, 170), ch: it(k) }));
@@ -383,7 +396,7 @@ GFX.mastery = {
     if (M.frost) for (let i = 0; i < a.n(20); i++) { const ang = rand(0, TAU), sp = rand(300, 800); a.P({ type: "shard", x: s.x, y: s.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 150, life: rand(0.7, 1.2), size: rand(7, 13), col: "#bdf3ff", rot: ang, vr: rand(-8, 8), g: 800, drag: 1.4 }); }
   },
   back(ctx, s) {
-    const M = hfx(s), f = fade(s, 0.6), r = 260 * eo(s.t / 0.4);
+    const M = hfx(s), f = fade(s), r = 260 * eo(s.t / 0.4);
     ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.7 * f;
     const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r); g.addColorStop(0, M.col); g.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, TAU); ctx.fill(); ctx.restore();
@@ -399,7 +412,7 @@ GFX.mastery = {
     }
   },
   front(ctx, s) {
-    const M = hfx(s), f = fade(s), t = s.t, { x: ax, y: ay } = at(s);
+    const M = hfx(s), f = fade(s), t = s.t, { x: ax, y: ay, k: m } = at(s);
     if (M.mode === "strike") for (const [k, t0] of [[0, 0.05], [1, 0.3], [2, 0.55], [3, 0.8]]) {
       const q = t - t0; if (q < 0 || q > 0.18) continue;
       const bx = s.x + s.dir * (60 + k * 110); ctx.save(); ctx.globalAlpha = 1 - q / 0.18; bolt(ctx, bx + (hn(k) - 0.5) * 80, -260, bx, G - 4, M.col, k * 13); ctx.restore();
@@ -424,7 +437,7 @@ GFX.mastery = {
     }
     // großes Zeichen des Kopfes
     const k = eo(t / 0.4), wob = 1 + Math.sin(t * 9) * 0.05, hero = M.mode === "chart" && t > 1.3 ? "📉" : M.hero;
-    ctx.globalAlpha = f; emoji(ctx, hero, ax, ay + 30, 140 * k * wob * (0.85 + 0.15 * f), Math.sin(t * 4) * 0.12); ctx.globalAlpha = 1;
+    ctx.globalAlpha = f; emoji(ctx, hero, ax, ay + 34 * m, 140 * m * k * wob * (0.85 + 0.15 * f), Math.sin(t * 4) * 0.12); ctx.globalAlpha = 1;
   },
   screen(ctx, s) {
     const M = hfx(s), [w, h] = screenSize(ctx);
@@ -432,7 +445,7 @@ GFX.mastery = {
       const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.7);
       g.addColorStop(0, "rgba(190,240,255,0)"); g.addColorStop(1, `rgba(190,240,255,${0.45 * (1 - s.t / 2.2)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     }
-    if (M.strobe && s.t < 1.8) { const st = Math.floor(s.t * 8); ctx.save(); ctx.globalCompositeOperation = "overlay"; ctx.fillStyle = ["#ff4fd8", "#5effc8", "#ffe14d", "#4fc3ff"][st % 4]; ctx.globalAlpha = 0.28 * (1 - s.t / 1.8); ctx.fillRect(0, 0, w, h); ctx.restore(); }
+    if (M.strobe && s.t < 1.8) { const st = Math.floor(s.t * 3); ctx.save(); ctx.globalCompositeOperation = "overlay"; ctx.fillStyle = ["#ff4fd8", "#5effc8", "#ffe14d", "#4fc3ff"][st % 4]; ctx.globalAlpha = 0.28 * (1 - s.t / 1.8); ctx.fillRect(0, 0, w, h); ctx.restore(); }
   },
 };
 
@@ -450,6 +463,24 @@ function pixelShades(ctx, x, y, r, dir) {
   for (const s of [-1, 1]) ctx.fillRect(fx + s * r * 0.27 - px * 1.5, ey - px, px, px);
 }
 export const REACT = {
+  // verrußt vom Drachen: dunkles Gesicht, Qualm vom Kopf
+  russ: (p, r, k, e) => ({
+    mood: "sad", rot: -p.dir * 0.12 * e * Math.max(0, 1 - k * 3),
+    face: ctx => { ctx.globalAlpha = 0.78 * e; ctx.fillStyle = "#241f2b"; ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.02, 0, TAU); ctx.fill(); ctx.globalAlpha = e; ctx.fillStyle = "#fff"; ctx.strokeStyle = INK; ctx.lineWidth = 2; for (const f of [-1, 1]) { ctx.beginPath(); ctx.arc(p.x + p.dir * r * 0.14 + f * r * 0.27, p.y, r * 0.2, 0, TAU); ctx.fill(); } ctx.fillStyle = INK; for (const f of [-1, 1]) { ctx.beginPath(); ctx.arc(p.x + p.dir * r * 0.14 + f * r * 0.27, p.y, r * 0.07, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; },
+    front: ctx => { ctx.lineCap = "round"; for (const [w, c] of [[11, INK], [6, "#d5d9e4"]]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.globalAlpha = e; ctx.beginPath(); for (const f of [-1, 0, 1]) { const x = p.x + f * r * 0.42, y = p.y - r * (f ? 1 : 1.12), h = r * 0.62 * Math.min(1, k * 4); ctx.moveTo(x, y); ctx.bezierCurveTo(x - 12, y - h * 0.35, x + 12, y - h * 0.65, x, y - h); } ctx.stroke(); } ctx.globalAlpha = 1; },
+  }),
+  // pitschnass von der Welle: Tropfen und ein Fisch auf dem Kopf
+  nass: (p, r, k, e) => ({
+    mood: "sad",
+    front: ctx => {
+      const q = Math.min(1, k * 5), y = p.y - r * 1.14 - (1 - q) * 70; ctx.globalAlpha = e; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.fillStyle = "#8fdcff"; ctx.lineWidth = 3;
+      for (const [f, o] of [[-1, 0], [1, 0.4], [-0.75, 0.7]]) { const h = (k * 1.5 + o) % 1, x = p.x + f * r * 1.02, yy = p.y - r * 0.4 + h * r * 1.2; ctx.beginPath(); ctx.moveTo(x, yy - 11); ctx.quadraticCurveTo(x + 9, yy + 4, x, yy + 6); ctx.quadraticCurveTo(x - 9, yy + 4, x, yy - 11); ctx.fill(); ctx.stroke(); }
+      ctx.save(); ctx.translate(p.x, y); ctx.rotate(Math.sin(k * 9) * 0.12 * Math.max(0.2, 1 - k)); ctx.lineWidth = 4; ctx.fillStyle = "#ff8a3c";
+      ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(-50, -17); ctx.lineTo(-45, 13); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(4, 0, 37, 19, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(22, -5, 7, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(23, -5, 3, 0, TAU); ctx.fill();
+      ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(8, 0, 13, -0.9, 0.9); ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1;
+    },
+  }),
   grey: (p, r, k, e) => ({ mood: "sad", face: ctx => { ctx.globalAlpha = 0.6 * e; ctx.fillStyle = "#8d8d99"; ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.02, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; } }),
   ko: (p, r, k, e) => ({
     rot: -p.dir * 0.35 * e * Math.min(1, k * 8), mood: "sad",

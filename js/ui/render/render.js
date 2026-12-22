@@ -3,14 +3,14 @@ import { W, H, G, GOAL_W, GOAL_H, SR, FOOT, COL, SUPERS, POWERUPS, charById, cla
 import { drawHead, drawWornShoe, drawBall, shade } from "./art.js";
 import { TRAIL, drawBallTrail } from "./balls.js";
 import { cosById } from "../../content/cosmetics.js";
-import { GFX, REACT, REACT_DUR } from "./goalfx.js";
+import { GFX, REACT, REACT_DUR, drawEmoji } from "./goalfx.js";
 import { makeArenaArt } from "./arena-art.js";
 import { JUBEL, makeArenaPlus } from "./arena-plus.js";
 import { makeArenaWelten, WELTEN_STYLE } from "./arena-welten.js";
 import { BALL_KLEID, drawSuperTrail } from "./super-trails.js";
 import * as MO from "./moments.js";
 import { blit, box, ell, freeLayers, layer as ebene, paintDirect, setLayerScale, shape, streu } from "./layers.js";
-import { barY, shoePos, shoeGeo, pr, shownAt, superTarget, SHOE } from "../../core/physics.js";
+import { REPLAY_START, barY, shoePos, shoeGeo, pr, shownAt, superTarget, SHOE } from "../../core/physics.js";
 import { displayFont, lang, t as trn } from "../../content/i18n.js";
 import { drawBadge, reducedMotion } from "./powerup-art.js";
 import * as PX from "./powerup-fx.js";
@@ -40,6 +40,7 @@ let crowdHype = 0;
 const cheer = { t: 9, i: 0 };   // Jubel der Kulisse: Zeit seit dem Tor, Seite
 const flashes = [];
 const scenes = []; // laufende Torexplosionen (goalfx.js)
+let ballSkin = "klassik";
 const react = [null, null]; // Kopf-Reaktion je Spieler { kind, t }
 
 export function initRender(canvas) {
@@ -102,22 +103,30 @@ export const fx = {
   /** Power-up-Ereignis (powerup-fx.js): Einsammeln, Zerplatzen, Risse, Splitter …; o.tint: Rand in Familienfarbe */
   pu(e, st, o) { PX.puEvent(e, st, o); },
   burst(type, x, y, o = {}) { burst(type, x, y, o); },
+  /** Torexplosion nach dem Namen ihrer Zeichnung (tools/goal-lab); false: gibt es nicht. o wie bei burst("goal") */
+  scene(name, x, y, o = {}) { return startScene(name, x, y, k => (quality === "high" ? k : Math.ceil(k / 2)), o); },
 };
 
 function P(o) { if (parts.length > (quality === "high" ? 900 : 350)) parts.shift(); parts.push(Object.assign({ vx: 0, vy: 0, life: 1, max: 1, size: 4, col: "#fff", g: 0, rot: 0, vr: 0, add: false, drag: 0 }, o)); }
 
-// Torexplosion aus der Kosmetik: Szene aus goalfx.js; Meisterschafts-Explosionen schlicht (vier Grundformen in der
-// Farbe des Gegenstands, Legendär mit Goldregen)
-function goalFx(x, y, id, n, scorer = 0, team = "#fff") {
-  const c = cosById(id); if (!c) return;
-  const def = c.fx && GFX[c.fx];
-  if (def) {
-    const s = { fx: c.fx, head: c.head, x, y, dir: x < W / 2 ? 1 : -1, i: scorer, col: team, t: 0, dur: def.dur };
-    def.start?.(s, sceneApi(n)); scenes.push(s); if (scenes.length > 3) scenes.shift();
-    if (def.react?.opp) react[1 - scorer] = { kind: def.react.opp, t: 0 };
-    if (def.react?.me) react[scorer] = { kind: def.react.me, t: 0 };
-    return;
-  }
+/** Mitte des Bands im Tor-Moment mit gekaufter Torexplosion, in Bildschirmpunkten (wie band() in moments.js) */
+const bandMitte = under => Math.max(ch * 0.24, (hudY() + 56 + under) * base.s + base.oy + 62 * Math.min(cw / 1280, ch / 600) + 0.0225 * cw);
+const sceneSize = (def, oy, s, under = 0) => (def.hoch ? clamp((G * s + oy - bandMitte(under) - 66 * Math.min(cw / 1280, ch / 600) + 0.0135 * cw) / s / def.hoch, 0.45, 1.25) : 1);
+/** Szene aus goalfx.js beginnen. o: { i Schütze, col Teamfarbe, p die beiden Spieler, head Kopf der Meisterschaft } */
+function startScene(name, x, y, n, { i = 0, col = "#fff", p, head } = {}) {
+  const def = Object.hasOwn(GFX, name) && GFX[name]; if (!def) return false;
+  const dir = x < W / 2 ? 1 : -1;
+  const s = { fx: name, def, head, x, y, dir, i, col, t: 0, dur: def.dur, deck: 1, skin: ballSkin, ch: p?.[i].ch || "kalle", gegner: p?.[1 - i].ch || "nala", ox: p ? p[1 - i].x : x + dir * 600, pos: p ? p.map(q => q.x) : [] };
+  s.gr = s.ende = sceneSize(def, base.oy + H / 2 * base.s * -0.08, base.s * 1.08);   // Größe am Ende der Kamerafahrt
+  def.start?.(s, sceneApi(n)); scenes.push(s); if (scenes.length > 3) scenes.shift();
+  // Reaktion am Kopf: Name oder [Name, Verzögerung]
+  for (const [wer, r] of [[1 - i, def.react?.opp], [i, def.react?.me]]) if (r) react[wer] = { kind: [r].flat()[0], t: -([r].flat()[1] || 0) };
+  return true;
+}
+// Torexplosion aus der Kosmetik: Szene aus goalfx.js, ohne Szene schlicht (vier Grundformen in der Farbe des
+// Gegenstands, Legendär mit Goldregen)
+function goalFx(x, y, id, n, o) {
+  const c = cosById(id); if (!c || startScene(c.fx, x, y, n, { ...o, head: c.head })) return;
   const col = c.col, cols = [col, "#fff", shade(col, 0.3), shade(col, -0.25)];
   switch (c.v % 4) {
     case 0: for (let i = 0; i < n(160); i++) P({ type: "conf", x: x + rand(-40, 40), y: y + rand(-40, 40), vx: rand(-800, 800), vy: rand(-1200, -200), life: rand(1.4, 2.6), size: rand(6, 12), col: cols[i % 4], g: 1400, rot: rand(0, TAU), vr: rand(-14, 14), drag: 1.6 }); break;
@@ -128,9 +137,30 @@ function goalFx(x, y, id, n, scorer = 0, team = "#fff") {
   for (let i = 0; i < 3; i++) P({ type: "ring", x, y, life: 0.6 + i * 0.15, max: 0.6 + i * 0.15, size: 20, grow: 900, col, add: true, w: 10 });
   if (c.rarity === "legend") for (let i = 0; i < n(70); i++) P({ type: "spark", x: x + rand(-500, 500), y: y - rand(200, 500), vx: rand(-40, 40), vy: rand(200, 500), life: rand(1.2, 2), size: rand(3, 6), col: COL.gold, add: true, drag: 0.4 });
 }
-const sceneApi = n => ({ P, n, shake: fx.shake, flash: fx.flash });
-function drawScenes(layer, ...args) {
-  for (const s of scenes) { const f = GFX[s.fx][layer]; if (f) { ctx.save(); f(ctx, s, sceneApi(k => (quality === "high" ? k : Math.ceil(k / 2))), ...args); ctx.restore(); } }
+const sceneP = o => { P(o); parts[parts.length - 1].scene = true; };
+const sceneApi = n => ({ P: reducedMotion() ? () => {} : sceneP, n, shake: fx.shake, flash: fx.flash, hi: quality === "high", calm: reducedMotion() });
+/** „Weniger Bewegung“: statt des Ablaufs steht das Bild der Pointe (still), weich ein- und ausgeblendet */
+function drawScenes(layer) {
+  for (const s of scenes) {
+    const def = s.def, f = def[layer], calm = reducedMotion(); if (!f || (calm && layer === "screen")) continue;
+    const q = calm ? (s.ruhe ||= Object.assign(Object.create(s), { t: def.still || 1, dur: 99 })) : s;
+    if (calm) q.deck = clamp(Math.min(s.t / 0.2, (s.dur - s.t) / 0.25), 0, 1);
+    ctx.save(); ctx.globalAlpha = q.deck; f(ctx, q, sceneApi(k => (quality === "high" ? k : Math.ceil(k / 2)))); ctx.restore();
+  }
+}
+/** Für Tests: laufende Szenen */
+export const sceneInfo = () => scenes.map(s => ({ fx: s.fx, t: s.t, dur: s.dur }));
+/** Uhr der Szenen. Nach einem Tor sind sie mit der Wiederholung zu Ende (auch beim Überspringen, beim Anstoß und wenn eine
+ *  Rollback-Korrektur das Tor zurücknimmt); st.slow ist die Zeitlupe direkt nach dem Tor */
+function tickScenes(dt, st, replay) {
+  const rest = st.ph === "goal" && !replay ? st.pt - REPLAY_START + st.slow * 0.72 : -1;
+  for (let i = scenes.length - 1; i >= 0; i--) {
+    const s = scenes[i]; s.tor ??= rest > 0; s.t += dt;
+    if (s.tor) s.dur = Math.min(s.dur, s.t + rest);
+    if (s.t < s.dur && (rest > 0 || !s.tor)) { if (s.tor && rest < 0.7) for (const p of parts) if (p.scene) p.life = Math.min(p.life, rest); continue; }
+    scenes.splice(i, 1); if (!s.tor) continue;
+    react[0] = react[1] = null; for (let k = parts.length - 1; k >= 0; k--) if (parts[k].scene) parts.splice(k, 1);
+  }
 }
 function burst(type, x, y, o) {
   const n = (k) => quality === "high" ? k : Math.ceil(k / 2);
@@ -156,7 +186,7 @@ function burst(type, x, y, o) {
       for (let i = 0; i < n(5); i++) { const a = rand(0, TAU); P({ type: "star", x, y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200 - 60, life: 0.4, size: rand(4, 7), col: COL.gold, vr: rand(-8, 8), drag: 3 }); }
       break;
     case "goal": {
-      if (o.fx) { goalFx(x, y, o.fx, n, o.i || 0, o.col); break; }
+      if (o.fx) { goalFx(x, y, o.fx, n, o); break; }
       const cols = [o.col || COL.gold, "#fff", COL.gold, "#ff4fd8", "#3ddc84"];
       for (let i = 0; i < n(150); i++) P({ type: "conf", x: x + rand(-40, 40), y: y + rand(-40, 40), vx: rand(-750, 750), vy: rand(-1150, -200), life: rand(1.4, 2.6), size: rand(6, 12), col: cols[i % cols.length], g: 1400, rot: rand(0, TAU), vr: rand(-14, 14), drag: 1.6 });
       for (let i = 0; i < 3; i++) P({ type: "ring", x, y, life: 0.6 + i * 0.15, max: 0.6 + i * 0.15, size: 20, grow: 900, col: o.col || "#fff", add: true, w: 10 });
@@ -213,7 +243,6 @@ function tickParts(dt) {
     if (p.type === "rock" && p.y > G) { p.y = G; p.vy *= -0.3; p.vx *= 0.6; }
     if ((p.type === "emoji" || p.type === "glyph") && !p.float && p.y > G - p.size * 0.45 && p.vy > 0) { p.y = G - p.size * 0.45; p.vy *= -0.45; p.vx *= 0.7; p.vr *= 0.6; }
   }
-  for (let i = scenes.length - 1; i >= 0; i--) { scenes[i].t += dt; if (scenes[i].t > scenes[i].dur) scenes.splice(i, 1); }
   for (let i = 0; i < 2; i++) if (react[i] && (react[i].t += dt) > REACT_DUR) react[i] = null;
   for (let i = swoosh.length - 1; i >= 0; i--) { swoosh[i].t += dt; if (swoosh[i].t > 0.16) swoosh.splice(i, 1); }
   for (let i = 0; i < 2; i++) { headSq[i] = Math.max(0, headSq[i] - dt); barWob[i] += dt; netHit[i].t += dt; }
@@ -236,8 +265,9 @@ function drawParts(addPass) {
       case "shard": case "rock": ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.beginPath(); ctx.moveTo(0, -p.size); ctx.lineTo(p.size * 0.6, p.size * 0.5); ctx.lineTo(-p.size * 0.6, p.size * 0.5); ctx.closePath(); ctx.fillStyle = p.col; ctx.fill(); if (p.type === "shard") { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke(); } ctx.restore(); break;
       case "flame": { const r = p.size * (0.4 + a * 0.8); const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); g.addColorStop(0, "rgba(255,240,180,.95)"); g.addColorStop(0.4, p.col); g.addColorStop(1, "rgba(255,60,0,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill(); break; }
       case "bolt": ctx.strokeStyle = p.col; ctx.lineWidth = 5; ctx.beginPath(); p.pts.forEach(([x, y], n) => n ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke(); break;
-      case "glyph": ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.font = `${Math.round(p.size)}px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = p.size * 0.16; ctx.strokeStyle = INK; ctx.strokeText(p.text, 0, 0); ctx.fillStyle = p.col; ctx.fillText(p.text, 0, 0); ctx.restore(); break;
-      case "emoji": ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.font = `${Math.round(p.size)}px system-ui, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#000"; ctx.fillText(p.text, 0, 0); ctx.restore(); break; // Farb-Emoji übernehmen die Deckkraft von fillStyle
+      // Zeichen als Zwischenbild: gedrehte Farb-Emoji in ständig anderer Größe sind als Schrift sehr langsam
+      case "glyph": ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(p.size / 50, p.size / 50); blit(ctx, ebene(`gl-${p.text}${p.col}`, -40, -40, 40, 40, c => { c.font = `50px ${displayFont()}`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = 8; c.strokeStyle = INK; c.strokeText(p.text, 0, 0); c.fillStyle = p.col; c.fillText(p.text, 0, 0); })); ctx.restore(); break;
+      case "emoji": ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); drawEmoji(ctx, p.text, p.size); ctx.restore(); break;
       case "pix": ctx.fillStyle = p.col; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); break;
       case "text": ctx.font = `${p.size}px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeText(p.text, p.x, p.y); ctx.fillStyle = p.col; ctx.fillText(p.text, p.x, p.y); break;
     }
@@ -769,7 +799,7 @@ const EMOTE_FX = {
 };
 // Kopf-Reaktion nach einer Torexplosion des Gegners (oder eigene, z. B. Sonnenbrille)
 function reactAnim(p, r) {
-  const rc = react[p.i]; if (!rc || !REACT[rc.kind]) return null;
+  const rc = react[p.i]; if (!rc || rc.t < 0 || !REACT[rc.kind]) return null;
   return REACT[rc.kind](p, r, rc.t, clamp(Math.min(rc.t * 6, (REACT_DUR - rc.t) * 3), 0, 1));
 }
 function mergeFx(a, b) {
@@ -1409,6 +1439,7 @@ export function render(st, t, opts) {
   if (!opts.still) setBaked(false);
   if (!buildBg(st.arena)) return;
   tickParts(dt);
+  tickScenes(opts.frozen ? 0 : dt, st, !!(opts.replay && opts.replay.length > 2)); ballSkin = opts.ballSkin || "klassik";
   PX.puTick(opts.frozen ? 0 : dt, opts.replay && opts.replay.length > 2 ? null : st, !!(opts.replay && opts.replay.length > 2));
   crowdHype = Math.max(0, crowdHype - dt * 0.35);
   if (cheer.t < JUBEL && !opts.frozen) cheer.t += dt;
@@ -1459,6 +1490,12 @@ export function render(st, t, opts) {
   const below = px => (px - base.oy) / base.s, under = opts.warm ? Math.max(0, below(opts.warm.under) - hudY() - 56) : 0;
   const ms = MO.momentOn() && !opts.still ? momentView(view0, under, !!opts.warm) : null;
   if (ms) MO.momentBehind(ctx, view, ms);
+  // Platz der Torexplosionen unter dem Band des Tor-Moments: Schriftzüge fest im Bild auf der Seite des Tors, Bilder so
+  // groß, dass sie zwischen Rasen und Band passen (hoch = Höhe der Zeichnung)
+  if (scenes.length) {
+    const m = Math.min(cw / 1280, ch / 600), y = bandMitte(under);
+    for (const q of scenes) { q.schrift = { x: (cw * (0.5 - 0.27 * q.dir) - ox) / s, y: (y + 140 * m - oy) / s, k: m / s }; q.gr = sceneSize(q.def, oy, s, under); }
+  }
   goalBack(view, 0, t); goalBack(view, 1, t);
   drawObstacles(st, view, t);
   if (opts.still) { goalFront(view, 0, t); goalFront(view, 1, t); setBaked(!!opts.blur && bakeBlur()); return; }
@@ -1466,15 +1503,16 @@ export function render(st, t, opts) {
   drawScenes("back");
   PX.drawPuFieldBack(ctx, view, t);
   view.p.forEach(p => drawPlayerBase(p));
-  drawBallShadow(view.b);
+  const ballWeg = scenes.some(q => q.def.ball);   // die Szene zeichnet ihn selbst
+  if (!ballWeg) drawBallShadow(view.b);
   const path = ballPath(view.b, t, rep);
-  drawSuperTrail(ctx, view.b, path, t, quality === "high", reducedMotion());
+  if (!ballWeg) drawSuperTrail(ctx, view.b, path, t, quality === "high", reducedMotion());
   const labels = opts.labels || [];
   view.p.forEach(drawBubble);
   view.p.forEach(p => { const lb = rep ? null : labels[p.i]; drawPlayer(view, p, t, lb && lb.mark ? null : lb); if (lb && lb.mark) startMark(p, lb.t, t); });
   drawParts(false);
   weather(view, st, t, X1a, X1b);
-  drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep, path);
+  if (!ballWeg) drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep, path);
   if (!rep) drawSwooshes();
   PX.drawPuFieldFront(ctx, view, t);
   goalFront(view, 0, t); goalFront(view, 1, t);
