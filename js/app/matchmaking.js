@@ -249,8 +249,12 @@ const sleep = ms => new Promise(r => { setTimeout(r, ms); });
 async function requeue(ms) {
   const mm = App.mm; if (!mm) return;
   toast(t("mm.badNet", { ms }), "i-globe");
+  const sent = abortMatch("ping");
   stop(); Net.close(); App.mm = null;
-  await server.matchAbort(mm.match, "ping").catch(() => {});
+  const my = gen;
+  // erst abbrechen, dann suchen (sonst wieder derselbe Gegner); kommt der Abbruch nicht durch, läuft er neben der Suche weiter
+  await Promise.race([sent, sleep(2000)]);
+  if (my !== gen) return;   // inzwischen abgebrochen
   findMatch(mm.mode, true).catch(e => fail(errText(e)));
 }
 

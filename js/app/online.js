@@ -338,9 +338,10 @@ function resumeFrom(d) {
 function mmVoid() { if (App.mmVoid) App.mmVoid(); else badStart(); }
 /**
  * Gegnersuche, vor dem eigenen Anpfiff: Spiel beim Server abbrechen. Muss in der Frist ankommen, sonst zählt es als verloren.
- * why: Grund (ports/server.js matchAbort), entscheidet, ob die zwei eine Weile nicht mehr gepaart werden
+ * why: Grund (ports/server.js matchAbort), entscheidet, ob die zwei eine Weile nicht mehr gepaart werden.
+ * Liefert ein Promise: fertig, sobald der Abbruch ankam, abgelehnt wurde oder die Frist um ist
  */
-export function abortMatch(why) { const mm = App.mm, id = mm && mm.match; if (id && server.matchAbort) insist(() => server.matchAbort(id, why), ABORT_WAITS, (mm.connT || Date.now()) + ABORT_MS); }
+export function abortMatch(why) { const mm = App.mm, id = mm && mm.match; return id && server.matchAbort ? insist(() => server.matchAbort(id, why), ABORT_WAITS, (mm.connT || Date.now()) + ABORT_MS) : Promise.resolve(null); }
 function badStart() {
   abortMatch("start");   // sonst hängt das Spiel beim Server
   if (App.mm) track("abort", { mode: App.mm.mode, reason: "void" });
