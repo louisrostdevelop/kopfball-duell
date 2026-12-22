@@ -1,8 +1,8 @@
 // Tor-Moment und Super-Moment: große Einblendungen über dem laufenden Spiel. Reine Zeichnung mit eigener Uhr, das Spiel
 // rechnet unverändert weiter. render.js ruft die Teile an ihrer Stelle in der Tiefe auf:
 //   momentCam    Kamera (nur Ziel und Zoom der vorhandenen Kamera)
-//   momentBehind hinter Toren, Spielern und Ball: Abdunkeln, Strahlen, Zackenstern, Blick-Einblendung des Supers
-//   momentFront  vor den Spielern, hinter gekauften Torexplosionen: Druckwelle, Konfetti, Band mit dem Schützen
+//   momentBehind hinter Toren, Spielern und Ball: Abdunkeln, Strahlen, Zackenstern, Druckwelle, Blick-Einblendung des Supers
+//   momentFront  vor den Spielern, hinter gekauften Torexplosionen: Konfetti, Band mit dem Schützen
 // Bei „Weniger Bewegung“: keine Kamerafahrt, kein Blitz, nichts fliegt; die Einblendungen blenden nur auf und ab.
 import { W, H, G, COL, SUPERS, charById } from "../../content/config.js";
 import { displayFont } from "../../content/i18n.js";
@@ -99,6 +99,11 @@ const breite = (c, txt, size) => { c.font = `${size}px ${displayFont()}`; return
 const mass = S => Math.min(S.w / 1280, S.h / 600) * (S.eng ? 0.78 : 1);
 
 // ---------- Hinter den Spielern ----------
+/** Druckwelle: dünner Ring, läuft vom Ort des Moments nach außen */
+function druckwelle(c, m) {
+  if (m.t >= 0.6) return;
+  const q = eo(m.t / 0.5), a = 1 - m.t / 0.6; for (const [w, f] of [[17, INK], [10, "#fff"]]) { c.lineWidth = w * a; c.strokeStyle = f; c.beginPath(); c.arc(m.x, m.y, 60 + q * 640, 0, TAU); c.stroke(); }
+}
 // S: { V sichtbarer Ausschnitt, w, h Bildschirm, k Entwurfs-Punkte zu Welt, top Unterkante der Anzeige in px, eng Aufwärm-Leiste im Bild, hi, calm,
 //      screen(fn) zeichnet in Bildschirmpunkten }
 export function momentBehind(c, st, S) {
@@ -112,6 +117,7 @@ export function momentBehind(c, st, S) {
       for (const [r1, r2, f] of [[196, 300, INK], [184, 284, "#fff"], [150, 226, COL.gold], [104, 164, TEAM[i]]]) { zacken(c, x, y, r1 * q, r2 * q, 13, 0.1); c.fillStyle = f; c.fill(); }
       c.globalAlpha = 1;
     }
+    if (!calm) druckwelle(c, tor);
     return;
   }
   const m = sup[neu], alt = sup[1 - neu]; if (!m && !alt) return;
@@ -123,6 +129,7 @@ export function momentBehind(c, st, S) {
       if (hi && t < 0.5) glow(c, p.x, p.y, 240, "255,220,120", 0.8 * d);
     }
   }
+  if (!calm) for (const n of sup) if (n) druckwelle(c, n);
   S.screen(() => { if (alt) blick(c, st, alt, S); if (m) blick(c, st, m, S); });
 }
 
@@ -149,9 +156,6 @@ function blick(c, st, m, S) {
 const FARBEN = [COL.gold, "#ffffff", "#ff4fd8", "#3ddc84"];
 export function momentFront(c, S) {
   const { V, hi, calm } = S;
-  if (!calm) for (const m of [tor, sup[0], sup[1]]) if (m && m.t < 0.6) {
-    const q = eo(m.t / 0.5), a = 1 - m.t / 0.6; for (const [w, f] of [[34, INK], [20, "#fff"]]) { c.lineWidth = w * a; c.strokeStyle = f; c.beginPath(); c.arc(m.x, m.y, 60 + q * 640, 0, TAU); c.stroke(); }
-  }
   if (!tor) return;
   if (!calm && !tor.fx) konfetti(c, tor.t, V, TEAM[tor.i], hi ? 120 : 40);
   if (tor.t > TOR_BAND && tor.aus < 1) S.screen(() => band(c, S));
