@@ -16,6 +16,7 @@ import { drawSearchJuggle } from "../ui/screens/search.js";
 import { audio as A, input as I } from "./services.js";
 import { t } from "../content/i18n.js";
 import { warmFrame } from "../ui/warmhud.js";
+import { coachFrame } from "./first.js";
 
 export let lastT = performance.now(), simT = 0;
 export const perf = { t: 0, n: 0, slow: 0 };
@@ -56,6 +57,7 @@ function frame(now) {
   pingHud(dt); menuHud();
   sessionTick(dt);
   takeEvents(st);
+  coachFrame(dt, !App.paused && !rotated && !netWait);
   let replay = null, frac = 0;
   if (st.ph === "goal" && App.replay && st.pt < REPLAY_START && st.pt > REPLAY_END) { replay = App.replay; frac = (REPLAY_START - st.pt) / (REPLAY_START - REPLAY_END); }
   document.body.classList.toggle("replay", !!replay && App.mode !== "demo");   // Spielknöpfe weg: sie lägen auf „Tippen zum Überspringen“
@@ -65,7 +67,7 @@ function frame(now) {
   A.replayMusic(replay && App.mode !== "demo" && inGame() && !App.paused && !rotated && !netWait ? replay : null);
   if ((st.ph === "ko" || st.ph === "cd") && !App.rb) App.rec = [];
   if (App.mode !== "demo" && !App.rb) { const me = myIdx(); if (me >= 0) App.maxDef = Math.max(App.maxDef, st.s[1 - me] - st.s[me]); }   // Rollback: rbnet.js (endgültig)
-  const la = st.ph === "cd" ? 1 : st.ph === "play" && App.goT >= 0 ? clamp(1 - (simT - App.goT - 1.5) / 0.6, 0, 1) : 0;
+  const la = st.ph === "cd" || (App.cfg && App.cfg.first && st.ph === "ko" && App.goT < 0) ? 1 : st.ph === "play" && App.goT >= 0 ? clamp(1 - (simT - App.goT - 1.5) / 0.6, 0, 1) : 0;
   const warm = App.mode === "warm";
   const labels = (App.labels || []).map((lb, i) => (lb ? { t: lb, a: warm && i ? 1 : la, big: warm } : null));   // „Computer“ bleibt beim Aufwärmen stehen
   // Online steht man mal links, mal rechts: die eigene Figur in den letzten 1,5 s vor dem ersten Anpfiff groß markieren

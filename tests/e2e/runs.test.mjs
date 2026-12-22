@@ -162,12 +162,3 @@ test("Kurz nach dem Abpfiff beendet oder neu gestartet: das Spiel zählt", async
   assert.deepEqual(await page.evaluate(() => [window.__kd.screen, window.__kd.run.round, window.__kd.run.done]), ["run", 1, true], "Runde gewonnen, Cup beendet");
   assert.deepEqual(errors, []);
 });
-
-test("Einführung nennt den Super", async () => {
-  for (const [view, re] of [[VIEW.desktop, /\bE\b.*Super/], [VIEW.phone, /SUPER/]]) {
-    const { page, errors } = await openPage(env, view, { save: { tutorial: false } });
-    await click(page, "#btnPlay", 200); await click(page, "#btnKickoff", 0);
-    await page.locator("#toasts .toast", { hasText: re }).waitFor({ timeout: 9000 });
-    assert.deepEqual(errors, []);
-  }
-});

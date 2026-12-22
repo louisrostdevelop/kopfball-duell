@@ -1813,6 +1813,23 @@ body.warm #toasts { top: calc(var(--wb, 60px) + var(--wi, 0px) + var(--wh, 0px) 
 .is-touch #warmHint { inset: auto calc(212px + var(--sr)) calc(18px + var(--sb)) calc(max(112px, 22vw) + var(--sl)); translate: none; width: auto; justify-content: center; padding: 6px 12px 8px; font-size: 14px; line-height: 1.2; }
 .hinting .stickhint > span:last-child { visibility: hidden; }
 .is-touch:has(#emoteBar.open) #warmHint { opacity: 0; }   /* dort liegt dann die Emote-Leiste */
+
+/* Hinweis zur Steuerung (js/ui/coach.js): im Rasen unter dem Feld; am Handy wie #warmHint, dazu leuchtet der passende Knopf */
+#coach { position: fixed; z-index: 22; bottom: calc(5px + var(--sb)); left: 50%; translate: -50% 0; width: max-content; max-width: 92vw; gap: .55em; padding: .15em .8em .2em; font-size: clamp(13px, calc(var(--ch) * .28), 28px); line-height: 1.2; pointer-events: none; animation: coachIn .3s ease-out; }
+#coach[hidden], #rotate:not([hidden]) ~ #coach { display: none; }
+#coach .cic { display: flex; align-items: center; gap: .2em; }
+#coach svg { width: 1.4em; height: 1.4em; fill: currentcolor; }
+#coach .padic .off { opacity: .25; }
+#coach kbd { font-size: .9em; line-height: 1.2; padding: .1em .5em .15em; margin: 0; }
+#coach.ok { background: linear-gradient(#8df2ac, var(--green)); }
+body:has(#emoteBar.open) #coach { opacity: 0; }
+.is-touch #coach { inset: auto calc(212px + var(--sr)) calc(18px + var(--sb)) calc(max(112px, 22vw) + var(--sl)); translate: none; width: auto; justify-content: center; font-size: 17px; }
+body[data-coach] .stickhint > span:last-child { visibility: hidden; }
+body[data-coach="run"] .sh-pad, body[data-coach="jump"] .sh-pad, body[data-coach="kick"] .kck, body[data-coach="super"] .sup { opacity: 1; outline: 4px solid var(--yellow); outline-offset: 3px; animation: coachPulse .5s infinite alternate; }
+
+@keyframes coachIn { from { transform: translateY(12px) scale(.9); opacity: 0; } }
+
+@keyframes coachPulse { to { outline-offset: 9px; } }
 #pauseWarm { margin: 0; text-align: center; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
 .pausecard:has(#pauseWarm:not([hidden])) { --rf: 26px; }
 #mmLive { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

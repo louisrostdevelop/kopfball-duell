@@ -28,6 +28,7 @@ const RULES = [
   [/^js\/app\/(online|rbnet|netcode|session|game|loop|results|state)\.js$/, [...NET, "offline", "ui"]],   // state.js: Online-Protokoll (VERSION)
   [/^js\/(app|ui\/screens)\/(friends|online)\.js$|^supabase\/migrations\/\d+_friend/, ["friends"]],
   [/^js\/app\/(matchmaking|activity|warmup)\.js$/, ["matchmaking", "server", "modes", "ui"]],
+  [/^js\/(app|core|ui)\/(first|coach)\.js$|^js\/core\/bot\/levels\.js$/, ["first"]],   // geführtes erstes Spiel, Hinweise zur Steuerung
   [/^js\/ui\/warmhud\.js$/, ["matchmaking", "layout", "ui"]],   // Aufwärmen: Tafel, Einblendungen, Fund
   [/^js\/(app\/(account|services)|adapters\/|ports\/)/, ["server", "matchmaking", "menus", "ui", "admin", "captcha"]],
   [/^js\/(app\/(online-gate|account)|adapters\/(auth|server)\/|adapters\/captcha-wait|ui\/(modals|screens\/account))/, ["gate"]],   // Werbeblocker: Hinweis erst beim Online-Tipp
@@ -43,8 +44,12 @@ const RULES = [
   [/^js\/(ui\/controls|adapters\/input)/, ["controls", "ui"]],
   [/^js\/(ui\/(emotes|controls|hud|dom)\.js$|app\/(emote-state|game|loop|effects)\.js$|adapters\/input\/|main\.js$)/, ["emotes"]],
   [/^js\/(ui\/(controls|hud|dom)\.js$|adapters\/input\/|app\/(game|loop)\.js$|main\.js$)/, ["pause"]],
+<<<<<<< HEAD
   [/^js\/(app\/(results|modes|profile|game|loop)|core\/economy|ui\/(hud|screens\/(run|end)))\.js$/, ["runs"]],   // Endlos, Cup, Challenge, Wertung
   [/^js\/(app\/(receipt|results|account|profile)|ui\/(volume|screens\/(end|pass|chests|select|locker|tasks|profile|settings)))\.js$/, ["rewards"]],   // Abrechnung, Pass, Wege zu Belohnungen
+=======
+  [/^js\/(app\/(results|modes|profile|game|loop)|core\/economy|ui\/(hud|screens\/(run|end)))\.js$/, ["runs", "first"]],   // Endlos, Cup, Challenge, Wertung
+>>>>>>> origin/claude/teil-erstes-spiel
   [/^js\/(app\/(recorder|loop|effects)|core\/sim\/match)\.js$/, ["replay"]],
   [/^js\/(adapters\/audio\/|ui\/(volume|screens\/settings)\.js$|core\/(volume|economy)\.js$|main\.js$)/, ["audio"]],   // Ton: Mischpult und Regler
   [/^js\/(ui\/install\.js$|adapters\/platform\/|ports\/platform\.js$|main\.js$)/, ["install", "update"]],   // Plattform: Installieren, neue Version

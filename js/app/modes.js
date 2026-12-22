@@ -18,6 +18,7 @@ import { CAREER } from "../content/career.js";
 import { gameRules } from "../core/career.js";
 import { matchLen } from "../core/physics.js";
 import { careerScreen } from "../ui/screens/career.js";
+import { firstDue, startFirst } from "./first.js";
 
 // Gegnersuche direkt aus der Modus-Auswahl
 function startSearch(id) {
@@ -33,7 +34,7 @@ export function cpuNames(opp) { return [S.name || t("ui.you"), charById(opp).nam
 export function startMode(id) {
   A.sfx("click");
   switch (id) {
-    case "quick": setupScreen({ mode: "cpu" }); break;
+    case "quick": if (firstDue()) startFirst(); else setupScreen({ mode: "cpu" }); break;
     case "local": App.local2 = [S.char]; selectScreen({ title: t("local.p2pick"), cur: CHARS.find(c => c.id !== S.char && owns("chars", c.id)).id, p2: true, okText: t("ui.next"), onDone: id2 => { App.local2[1] = id2; setupScreen({ mode: "local" }); } }); break;
     case "online": openFriends(); break;
     case "casual": case "ranked": startSearch(id); break;
@@ -43,6 +44,12 @@ export function startMode(id) {
     case "daily": dailyBriefing(); break;
     case "train": setupScreen({ mode: "train" }); break;
   }
+}
+
+/** Schnelles Spiel mit den gewählten Einstellungen gegen einen zufälligen Gegner */
+export function quickMatch() {
+  const pool = CHARS.filter(c => c.id !== S.char), opp = pool[Math.floor(Math.random() * pool.length)].id;
+  beginMatch({ mode: "cpu", chars: [S.char, opp], arena: S.arena, dur: matchLen(S.rules).dur, rules: { ...S.rules }, golden: true, diff: S.diff, names: cpuNames(opp), labels: [t("hud.you"), null], ball: S.ball });
 }
 
 // Karriere: festes Spiel aus js/content/career.js
