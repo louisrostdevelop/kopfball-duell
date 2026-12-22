@@ -15,4 +15,10 @@ export const LEVELS = [
   { react: 0.15, think: 0.14, perr: 28, tjit: 0.025, best: 0.9, hes: 0.05, slide: 0.32, sup: 0.85, tap: 7, go: 0.04, guard: 0.4, wise: false, ease: 0 },
   { react: 0.12, think: 0.08, perr: 6, tjit: 0.008, best: 1, hes: 0, slide: 0.35, sup: 1, tap: 9, go: 0.12, guard: 0.3, wise: true, ease: 0 },
 ];
-export const levelOf = n => LEVELS[Math.max(0, Math.min(LEVELS.length - 1, n | 0))];
+/**
+ * Gegner im geführten ersten Spiel (core/first.js), milder als Locker: bleibt hinten, schießt selten, lässt nach, sobald er führt.
+ * leap: so oft springt er über einen flachen Schuss, statt ihn zu halten (der Ball geht unter ihm durch)
+ */
+export const FIRST = -1;
+const FIRST_LEVEL = { react: 0.45, think: 1, perr: 140, tjit: 0.09, best: 0.3, hes: 1, slide: 0, sup: 0, tap: 3, go: 0.3, guard: 0.35, wise: false, ease: 3, leap: 0.8 };
+export const levelOf = n => (n === FIRST ? FIRST_LEVEL : LEVELS[Math.max(0, Math.min(LEVELS.length - 1, n | 0))]);

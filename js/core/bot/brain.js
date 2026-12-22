@@ -8,7 +8,7 @@ import { kickMul, maxBall } from "../sim/rules.js";
 import { MOVE, PU, SHOE } from "../sim/tuning.js";
 import { datan2, dcos, dhypot, dsin, rnd } from "../../content/dmath.js";
 import { ballEnv, ballPath, contact, glide, glideStep, judge, jumpProfile, runSpeed, slipAcc, superValue } from "./world.js";
-import { levelOf } from "./levels.js";
+import { FIRST, levelOf } from "./levels.js";
 
 const DT = 1 / 120;
 let thinkPath = null;
@@ -38,6 +38,7 @@ export function makeBrain(i, level, seed, keeper = false) {
     sup: 0, slideCD: 0, switches: 0, tx: -1, jit: 0, jcd: 0, mag: 0, magW: 0, magX: 0, magJ: -1, iced: 0, tapT: 0, tapK: 0, still: 0, held: 0, sx: 0, px: 0, stuck: 0, blind: 0, bvx: 0, bvy: 0,
     plan: { ...NO_PLAN } };
   if (keeper) B.keeper = true;
+  if (level === FIRST) { B.open = OPEN_WAIT; B.leap = 1; B.leapT = 0; }
   return B;
 }
 /**
@@ -466,8 +467,34 @@ function superNow(st, B, p, E, dt) {
   return !j.block || B.plan.k === "save" || B.held > SUPER.wait || (st.t < SUPER.last && !st.gold && !st.rules.win);
 }
 
+/** Erstes Spiel, erster Anstoß: er wartet, bis der Spieler den Ball berührt hat (OPEN_WAIT), und dann noch so lange (s) */
+const OPEN_WAIT = -1, OPEN_T = 2.5;
+/**
+ * Sprung über einen flachen Schuss (L.leap, nur Stufe FIRST): kurz bevor der Ball da ist. Ob er springt, entscheidet sich bei
+ * jeder Berührung des Gegners neu; am ersten Anstoß immer
+ */
+const LEAP = { lead: 0.22, v: 150, high: 150 };
+function leap(st, B, p, L, dt, c) {
+  const b = st.b, gap = (b.x - p.x) * p.dir, vx = -b.vx * p.dir;
+  if (B.open === 0 && b.lt === 1 - B.i && b.tch <= dt * 1.01) B.leap = rnd(B) < L.leap ? 1 : 0;
+  B.leapT -= dt;
+  if (B.leap && !b.fx && p.onG && vx > LEAP.v && gap > 0 && (gap - pr(p) - b.r) / vx < LEAP.lead && b.y > p.y - LEAP.high) { B.leap = 0; B.leapT = 0.3; }
+  if (B.leapT > 0) c.j = true;
+}
+
 /** Eingabe des Bots für diesen Physikschritt */
 export function brainInput(st, B, dt) {
+  const L = levelOf(B.lvl);
+  if (!L.leap) return brainMove(st, B, dt);
+  if (st.ph !== "play") { if (B.open > 0) B.open = 0; B.leapT = 0; return brainMove(st, B, dt); }
+  const p = st.p[B.i], open = B.open === OPEN_WAIT || B.open > 0;
+  if (B.open === OPEN_WAIT) { if (st.b.lt !== -1) B.open = OPEN_T; } else if (B.open > 0) B.open = Math.max(0, B.open - dt);
+  const c = open ? {} : brainMove(st, B, dt);
+  leap(st, B, p, L, dt, c);
+  return c;
+}
+
+function brainMove(st, B, dt) {
   const p = st.p[B.i], b = st.b, L = eased(levelOf(B.lvl), st.s[B.i] - st.s[1 - B.i]), c = {};
   if (st.ph !== "play") { B.thinkT = 0; B.jHold = 0; B.plan.k = "none"; B.still = 0; B.sx = b.x; B.blind = 0; B.bvx = b.vx; B.bvy = b.vy; return c; }
   const r = pr(p), dir = p.dir;
