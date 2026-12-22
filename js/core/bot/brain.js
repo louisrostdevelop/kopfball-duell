@@ -428,11 +428,14 @@ function smash(st, B, p, dt) {
   let tx = b.x - p.dir * 8;
   // liegt er an einem Block, so weit daneben zielen, dass er an der Kante vorbei nach unten kommt
   for (const ob of st.obs || []) if (ob.t === "plat" && ob.block && b.y > ob.y && Math.abs(tx - ob.x) < ob.w / 2 + r * 0.8 + 9) tx = ob.x + Math.sign(b.x - ob.x) * (ob.w / 2 + r * 0.8 + 9);
+  // steht der Gegner im Weg, an ihm vorbei auf die freie Seite des Balls zielen (sonst hüpft er nur auf dessen Kopf)
+  const o = st.p[1 - B.i], gap = r + pr(o) + 4, free = o.x + (Math.sign(b.x - o.x) || -p.dir) * gap;
+  if (Math.abs(tx - o.x) < gap && Math.abs(free - b.x) < r * 0.9 && free > r && free < W - r) tx = free;
   const dx = tx - p.x;
   B.px = p.x; B.plan.k = "none"; B.thinkT = 0;
   if (Math.abs(dx) > 6) c[dx > 0 ? "r" : "l"] = true;
   if (p.onG) { if (B.jcd <= 0 && (B.stuck > 0.15 || Math.abs(dx) < r * 2.5)) { B.jHold = 0.36; B.jcd = 0.5; B.stuck = 0; } }
-  else if (Math.abs(b.x - p.x) < r * 0.7 && b.y > p.y + r && p.vy > -200) c.d = true;
+  else if (Math.abs(b.x - p.x) < r * 0.95 && b.y > p.y + r && p.vy > -200) c.d = true;
   if (B.jHold > 0) { B.jHold -= dt; c.j = true; }
   return c;
 }

@@ -12,9 +12,15 @@ import { BG, KICK, PU, bv, pv } from "./tuning.js";
 import { ballEnv, ballPath } from "../bot/world.js";
 import { dexp, dhypot, rnd, rrange } from "../../content/dmath.js";
 
-// Ball klemmt zwischen beiden Spielern: nach kurzer Zeit springt er fair nach oben raus
+/** So lange darf der Ball am selben Fleck (r px) liegen, dann springt er von selbst hoch */
+export const LIE = { t: 8, r: 40 };
+
+// Ball klemmt zwischen beiden Spielern: nach kurzer Zeit springt er fair nach oben raus. Ebenso, wenn er lange liegt und
+// keiner drankommt (z. B. in der Lücke zwischen einem Block und einem Gegner, der nur dasteht); nicht im Training
 export function unjam(st, dt) {
   const b = st.b, [a, c] = st.p;
+  if (st.train || b.fx || b.stick || dhypot(b.x - st.lieX, b.y - st.lieY) > LIE.r) { st.lieX = b.x; st.lieY = b.y; st.lie = 0; }
+  else st.lie += dt;
   const near = p => dhypot(b.x - p.x, b.y - p.y) < pr(p) + b.r + 10 || dhypot(b.x - shoePos(p).x, b.y - shoePos(p).y) < SR * p.sc + b.r + 10;
   const between = (b.x - a.x) * (b.x - c.x) < 0;
   // nach Position messen (die Geschwindigkeit kann beim Einklemmen riesig sein, obwohl sich nichts bewegt)
@@ -22,7 +28,8 @@ export function unjam(st, dt) {
     if (st.jamX === undefined || dhypot(b.x - st.jamX, b.y - st.jamY) > 34) { st.jamX = b.x; st.jamY = b.y; st.jam = 0; }
     else st.jam += dt;
   } else { st.jam = 0; st.jamX = undefined; }
-  if (st.jam > 0.7) {
+  if (st.jam > 0.7 || st.lie > LIE.t) {
+    st.lie = 0;
     st.jamX = undefined;
     st.jam = 0;
     b.vy = -bv(900); b.vx = (rnd(st) < 0.5 ? -1 : 1) * rrange(st, 220, 300); b.y -= 6; b.ghost = 0.3; unstick(st);

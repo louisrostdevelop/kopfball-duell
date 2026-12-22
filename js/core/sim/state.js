@@ -17,7 +17,7 @@ export function newMatch(o) {
     t: o.dur || 90, ph: "cd", pt: 3, gold: false, el: 0,
     s: [0, 0],
     p: [mkPlayer(0, o.chars[0]), mkPlayer(1, o.chars[1])],
-    b: null, puT: 0, puId: 1, puBag: [], puN: 0, puGold: 0, jam: 0,
+    b: null, puT: 0, puId: 1, puBag: [], puN: 0, puGold: 0, jam: 0, lie: 0, lieX: 0, lieY: 0,
     ev: [], hs: 0, slow: 0, latch: [0, 0],
     stats: [mkStats(), mkStats()],
     lastGoal: null, trail: 0, seq: 0,

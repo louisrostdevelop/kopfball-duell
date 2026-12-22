@@ -175,7 +175,10 @@ export function playerVsPlayer(st) {
     const bot = top === a ? b : a;
     const bk = top.bomb ? bombPow(top) : 0, bombed = !!top.bomb;
     top.vy = -pv(bombed ? 620 : 820); top.onG = false; top.bomb = 0; top.jHeld = false; top.coy = 0; top.bombLock = true;
-    top.vx = (Math.sign(top.x - bot.x) || -top.dir) * 240; // vom Kopf abprallen, nicht drauf sitzen bleiben
+    // vom Kopf abprallen, nicht drauf sitzen bleiben; unter der Latte immer ins Feld hinaus (sonst kommt er an einem, der
+    // vor dem Tor steht, nie mehr vorbei)
+    const side = top.x < W / 2 ? 0 : 1, inGoal = top.y > barY(st, side) && (side ? W - top.x : top.x) < GOAL_W + pr(top);
+    top.vx = (inGoal ? (side ? -1 : 1) : Math.sign(top.x - bot.x) || -top.dir) * 240;
     top.y = bot.y - (pr(top) + pr(bot)) * 1.01;
     if (top.sc2 <= 0 && !(bot.stompImm > 0)) {
       const stn = bombed ? 0.45 + 0.4 * bk : 0.55;

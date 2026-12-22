@@ -109,3 +109,35 @@ test("Legende zündet den Super, wenn der Weg frei ist, und wartet sonst (höchs
   assert.ok(free < 0.5, `freie Bahn: nach ${free.toFixed(2)} s`);
   assert.ok(covered > SUPER.wait - 0.5 && covered < SUPER.wait + 1, `Gegner vor dem Tor: nach ${covered.toFixed(2)} s`);
 });
+
+test("Tiefsee, zwei Blöcke: der Ball bleibt nie lange liegen, auch wenn der Gegner nur dasteht", () => {
+  // 0/404: Gegner stand direkt neben dem Ball, der Bot hüpfte 85 s auf dessen Kopf
+  for (const [lv, seed] of [[0, 404], [0, 403], [3, 410], [1, 413], [2, 403]]) {
+    const st = P.newMatch({ chars: ["kalle", "yuki"], arena: "tiefsee", dur: 90, pus: true, golden: false, rules: { obs: 2 }, seed, bots: [null, lv] });
+    let still = 0, worst = 0, x = 0, y = 0;
+    while (st.ph !== "end") {
+      P.step(st, DT, [{}, {}]); st.ev.length = 0;
+      if (st.ph !== "play" || Math.hypot(st.b.x - x, st.b.y - y) > 40) { x = st.b.x; y = st.b.y; still = 0; } else worst = Math.max(worst, still += DT);
+    }
+    assert.ok(worst <= 10, `${NAMES[lv]}, Startwert ${seed}: Ball liegt ${worst.toFixed(1)} s`);
+  }
+});
+
+test("Ball liegt und keiner geht hin: nach 8 s springt er von selbst hoch, im Training nicht", () => {
+  for (const train of [false, true]) {
+    const st = match({ train }); let at = 0;
+    Object.assign(st.b, { x: C.W / 2, y: C.G - st.b.r, vx: 0, vy: 0 });
+    for (let t = 0; t < 12 && !at; t += DT) { P.step(st, DT, [{}, {}]); if (st.ev.splice(0).some(e => e.t === "pop")) at = t; }
+    if (train) assert.equal(at, 0, "Training: bleibt liegen"); else assert.ok(at > 7.5 && at < 8.5, `nach ${at.toFixed(1)} s`);
+  }
+});
+
+test("Draufspringen im Tor: wer hinter einem Gegner auf der Torlinie landet, kommt wieder ins Feld", () => {
+  for (const side of [0, 1]) {
+    const st = match(), X = x => (side ? C.W - x : x), me = st.p[1 - side];
+    st.p[side].x = X(142); Object.assign(me, { x: X(97), y: 476, vx: 0, vy: 160, onG: false });
+    const out = { [side ? "l" : "r"]: true };
+    for (let k = 0; k < 360; k++) { Object.assign(st.b, { x: C.W / 2, y: 200, vx: 0, vy: 0 }); P.step(st, DT, side ? [out, {}] : [{}, out]); st.ev.length = 0; }
+    assert.ok((side ? C.W - me.x : me.x) > 200, `Seite ${side}: steckt bei ${me.x.toFixed(0)}`);
+  }
+});
