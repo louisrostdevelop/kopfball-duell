@@ -77,14 +77,23 @@ export function beginMatch(cfg, { resume = false } = {}) {
   A.music(false); A.crowd(0.3); A.prepareMatch();
   A.sfx("count");
   if (I.isTouch) goFullscreen();
-  if (!S.tutorial) { tutorial(); S.tutorial = true; save(); }
+  if (!S.tutorial) tutorial();
 }
 
 export function tutorial() {
   const lines = I.isTouch
     ? [t("tut.touch.0"), t("tut.touch.1"), t("tut.touch.2"), t("tut.touch.3")]
     : [t("tut.keys.0"), t("tut.keys.1"), t("tut.keys.2"), t("tut.keys.3")];
-  lines.forEach((line, n) => setTimeout(() => toast(line, "i-ball"), 300 + n * 1500));
+  // Nur, solange man das Spiel auch sieht: „Handy drehen“ und Pause halten die Hinweise an, ein beendetes Spiel bricht sie ab.
+  // Als gesehen gilt die Einführung erst mit dem letzten Hinweis
+  const cfg = App.cfg;
+  const next = n => {
+    if (App.cfg !== cfg || App.st.ph === "end") return;
+    if (!inGame() || !$("rotate").hidden) { setTimeout(next, 300, n); return; }
+    toast(lines[n], "i-ball");
+    if (n + 1 < lines.length) setTimeout(next, 1500, n + 1); else { S.tutorial = true; save(); }
+  };
+  setTimeout(next, 300, 0);
 }
 
 // Vollbild: Standard-API, auf älteren iPads mit webkit-Präfix. Das iPhone kann im Browser kein Vollbild für Seiten
