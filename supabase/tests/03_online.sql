@@ -129,7 +129,7 @@ begin
   assert (api.my_rank('endless')->>'rank')::int = 2, 'eigener Rang';
   -- Freunde: Anfrage, Gegenanfrage = Freundschaft
   assert api.friend_request('ben')->>'status' = 'pending', 'Anfrage';
-  perform pg_temp.expect_error('select api.friend_request(''niemand'')', 'unknown_player');
+  assert api.friend_request('niemand') = '{"error": "unknown_player"}', 'zählt zur Begrenzung (29_friends.sql)';
   perform pg_temp.logout();
   perform pg_temp.login(b);
   assert api.friends()->'incoming' ? 'Anna', 'Anfrage sichtbar';

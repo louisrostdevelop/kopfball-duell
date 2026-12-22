@@ -14,6 +14,7 @@ begin
   reset role; return r;
 end $$;
 create function pg_temp.sync(u uuid, st text default 'menu') returns jsonb language sql as $$ select pg_temp.act(u, format('friend_sync(%L, ''kalle'', %L, true)', st, (select nick from game.social where player_id = u))) $$;
+create function pg_temp.tab(u uuid, tab text, st text default 'menu') returns jsonb language sql as $$ select pg_temp.act(u, format('friend_sync(%L, ''kalle'', %L, true, %L)', st, (select nick from game.social where player_id = u), tab)) $$;
 create function pg_temp.code(u uuid) returns text language sql as $$ select code from game.social where player_id = u $$;
 do $g$ begin execute format('grant execute on all functions in schema %I to public', pg_my_temp_schema()::regnamespace); end $g$;
 
@@ -46,7 +47,7 @@ begin
   assert pg_temp.sync(a)->'friends'->0->>'st' = 'on' and (pg_temp.sync(a)->>'on')::int = 1;
   perform pg_temp.sync(b, 'game'); assert pg_temp.sync(a)->'friends'->0->>'st' = 'game';
   perform pg_temp.sync(b, 'hidden'); assert pg_temp.sync(a)->'friends'->0->>'st' = 'on';
-  perform pg_temp.sync(b, 'off'); assert pg_temp.sync(a)->'friends'->0->>'st' = 'today';
+  perform pg_temp.tab(b, 'btab0001-aaaa'); perform pg_temp.tab(b, 'btab0001-aaaa', 'off'); assert pg_temp.sync(a)->'friends'->0->>'st' = 'today';
   assert (pg_temp.sync(a)->>'next')::int = 30 and (pg_temp.sync(c)->>'next')::int = 120, 'ohne jemanden online seltener';
   perform pg_temp.sync(b); update game.social set seen_at = now() - interval '3 days' where player_id = b;
   assert pg_temp.sync(a)->'friends'->0->>'st' = 'week', 'Lebenszeichen abgelaufen';
@@ -77,6 +78,32 @@ begin
   assert (pg_temp.act(a, format('friend_invite(%L, ''abcg'')', cb))->>'left')::int = 300;
   assert pg_temp.act(b, format('friend_invite(%L, ''wxyz'')', ca)) = '{"room": "abcg", "status": "join"}';
   assert pg_temp.act(a, 'friend_invite_end()') = '{"ok": true}' and not (pg_temp.sync(a) ? 'out');
+  -- wer annimmt, beendet die eigene Einladung; doch verhindert (yes = false): der Einladende erfährt es
+  insert into game.friends (player_id, friend_id, status) values (b, d, 'accepted'), (d, b, 'accepted');
+  perform pg_temp.act(b, format('friend_invite(%L, ''bbbb'')', pg_temp.code(d))); assert pg_temp.sync(d) ? 'inv';
+  perform pg_temp.act(a, format('friend_invite(%L, ''abcg'')', cb));
+  assert pg_temp.act(b, format('friend_answer(%L, true)', ca)) = '{"room": "abcg"}';
+  assert not (pg_temp.sync(d) ? 'inv') and not (pg_temp.sync(b) ? 'out'), 'eigene Einladung beendet';
+  assert pg_temp.act(b, format('friend_answer(%L, false)', ca)) = '{"ok": true}' and pg_temp.sync(a)->'out'->>'st' = 'later';
+  delete from game.friends where d in (player_id, friend_id);
+
+  -- Zwei Tabs: Schließen des einen löscht weder Online-Status noch die Einladung des anderen
+  perform pg_temp.tab(a, 'atab0001-aaaa'); perform pg_temp.tab(a, 'atab0002-aaaa');
+  delete from game.rate_limits where player_id = a;
+  perform pg_temp.act(a, format('friend_invite(%L, ''tab1'', ''atab0001-aaaa'')', cb));
+  assert pg_temp.tab(a, 'atab0001-aaaa')->'out'->>'room' = 'tab1' and not (pg_temp.tab(a, 'atab0002-aaaa') ? 'out'), 'gehört dem Tab mit dem Raum';
+  perform pg_temp.act(a, 'friend_invite_end(''atab0002-aaaa'')'); perform pg_temp.tab(a, 'atab0002-aaaa', 'off');
+  r := pg_temp.sync(b); assert r->'friends'->0->>'st' = 'on' and r->'inv'->0->>'id' = ca, 'zweiter Tab zu: ' || r::text;
+  -- neu geladen: die Abmeldung der alten Seite kommt vor oder nach dem ersten Lebenszeichen der neuen an
+  perform pg_temp.tab(a, 'atab0001-aaaa', 'off');
+  r := pg_temp.sync(b); assert r->'friends'->0->>'st' = 'today' and not (r ? 'inv'), 'Seite zu: weg und nicht einladend';
+  assert pg_temp.act(b, format('friend_answer(%L, true)', ca))->>'error' = 'invite_gone', 'Raum ist zu';
+  perform pg_temp.tab(a, 'atab0001-bbbb'); perform pg_temp.tab(a, 'atab0001-aaaa', 'off');
+  r := pg_temp.sync(b); assert r->'friends'->0->>'st' = 'on' and r->'inv'->0->>'id' = ca, 'wieder da, alte Abmeldung zählt nicht: ' || r::text;
+  perform pg_temp.act(a, 'friend_invite_end(''atab0001-bbbb'')'); assert not (pg_temp.sync(b) ? 'inv');
+  -- abgestürzter Tab hält nicht online
+  update game.social set tabs = '{"atab0009": [1, "aaaa"]}' where player_id = a; perform pg_temp.tab(a, 'atab0001-cccc');
+  assert (select tabs - 'atab0001' from game.social where player_id = a) = '{}', 'alte Tabs aufgeräumt';
   assert pg_temp.act(a, format('friend_invite(%L, ''AB<x'')', cb))->>'error' = 'bad_room';
   for i in 1..8 loop r := pg_temp.act(a, format('friend_invite(%L, ''abch'')', cb)); end loop;
   assert r->>'error' = 'rate_limited', 'Mengen je Freund begrenzt: ' || r::text;
@@ -116,6 +143,8 @@ begin
   perform pg_temp.act(a, format('friend_drop(%L, ''decline'')', cc)); assert (select blocked from game.friend_mutes where player_id = a and other_id = c), 'Ablehnen hebt Blockieren nicht auf';
   assert pg_temp.act(c, format('friend_result(%L, ''spiel00099'', 1, 0)', ca)) = '{"status": "waiting"}' and not exists (select 1 from game.friend_reports where key = 'spiel00099');
   perform pg_temp.act(a, format('friend_drop(%L, ''unblock'')', cc)); assert (pg_temp.sync(a)->>'req')::int = 1, 'freigegeben: Anfrage wieder da';
+  assert pg_temp.act(a, 'friend_link()')->>'link' <> lk and pg_temp.act(d, format('friend_link_use(%L, true)', lk))->>'error' = 'link_expired', 'Blockieren macht den Link für alle ungültig';
+  lk := pg_temp.act(a, 'friend_link()')->>'link';
   -- über den Namen gilt dasselbe
   perform pg_temp.act(b, format('friend_drop(%L, ''block'')', cc));
   assert pg_temp.act(c, 'friend_request(''olja'')') = '{"status": "pending"}' and (pg_temp.sync(b)->>'req')::int = 0;
@@ -130,6 +159,12 @@ begin
   x := pg_temp.player(); assert pg_temp.act(x, format('friend_link_use(%L)', lk))->>'error' = 'link_expired', 'verbraucht';
   assert pg_temp.act(a, 'friend_link()')->>'link' <> lk, 'neuer Link';
 
+  -- Raten ist begrenzt: Fehlversuche zählen
+  y := pg_temp.player(); perform pg_temp.sync(y);
+  for i in 1..41 loop r := pg_temp.act(y, 'friend_ask(''gibtsnicht'')'); end loop; assert r->>'error' = 'rate_limited', 'Kennung: ' || r::text;
+  for i in 1..21 loop r := pg_temp.act(y, 'friend_request(''gibtsnicht'')'); end loop; assert r->>'error' = 'rate_limited', 'Name: ' || r::text;
+  for i in 1..31 loop r := pg_temp.act(y, 'friend_link_use(''gibtsnicht'')'); end loop; assert r->>'error' = 'rate_limited', 'Link: ' || r::text;
+
   -- Entfernen, Obergrenze
   perform pg_temp.act(a, format('friend_drop(%L, ''remove'')', cb)); assert not game.are_friends(b, a) and not game.are_friends(a, b);
   for i in 1..200 loop y := pg_temp.player(); insert into game.friends (player_id, friend_id, status) values (x, y, 'accepted'); end loop;
@@ -137,6 +172,6 @@ begin
   -- Konto löschen nimmt alles mit
   delete from auth.users where id = a;
   assert not exists (select 1 from game.friend_pairs) and not exists (select 1 from game.social where player_id = a);
-  assert has_function_privilege('authenticated', 'api.friend_sync(text, text, text, boolean)', 'execute') and not has_function_privilege('anon', 'api.friend_sync(text, text, text, boolean)', 'execute');
+  assert has_function_privilege('authenticated', 'api.friend_sync(text, text, text, boolean, text)', 'execute') and not has_function_privilege('anon', 'api.friend_sync(text, text, text, boolean, text)', 'execute');
 end $$;
 rollback;

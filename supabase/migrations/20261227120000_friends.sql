@@ -26,7 +26,8 @@ create table if not exists game.social (
   nick text,                                 -- Name im Spiel (nicht eindeutig)
   head text,
   state text not null default 'off' check (state in ('menu', 'game', 'off')),
-  seen_at timestamptz
+  seen_at timestamptz,
+  tabs jsonb not null default '{}'           -- offene Tabs: Kennung -> [letztes Lebenszeichen (Unix), Laden des Tabs]
 );
 alter table game.social set (fillfactor = 70);
 
@@ -49,7 +50,8 @@ create table if not exists game.friend_invites (
   to_id uuid not null references game.players (id) on delete cascade,
   room text not null,
   status text not null default 'open' check (status in ('open', 'accepted', 'later')),
-  expires_at timestamptz not null
+  expires_at timestamptz not null,
+  tab text                                   -- Tab mit dem offenen Raum: ist er zu, gilt die Einladung nicht
 );
 create index if not exists friend_invites_to on game.friend_invites (to_id);
 
@@ -129,6 +131,22 @@ language sql stable security definer set search_path = '' as $$
               when s.seen_at > now() - interval '7 days' then 'week' else 'old' end
 $$;
 
+-- Tabs, die sich in der Frist gemeldet haben
+create or replace function game.live_tabs(tabs jsonb) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_object_agg(e.key, e.value), '{}') from jsonb_each(tabs) e
+   where (e.value->>0)::bigint > extract(epoch from now()) - game.cfg_int('friends_online_secs')
+$$;
+-- Kennung des Tabs aus „Kennung-Laden“; null = keine oder ungültig
+create or replace function game.tab_id(tab text) returns text
+language sql immutable security definer set search_path = '' as $$ select case when tab ~ '^[a-z0-9]{8}-[a-z0-9]{4}$' then left(tab, 8) end $$;
+-- Einladung offen, und der Tab mit dem Raum ist noch da? Nach dem Neuladen des Tabs gilt sie wieder
+create or replace function game.invite_open(i game.friend_invites) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select i.status = 'open' and i.expires_at > now()
+     and (i.tab is null or exists (select 1 from game.social s where s.player_id = i.from_id and game.live_tabs(s.tabs) ? i.tab))
+$$;
+
 create or replace function game.are_friends(x uuid, y uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from game.friends where player_id = x and friend_id = y and status = 'accepted')
@@ -162,11 +180,12 @@ begin
   on conflict (player_id, friend_id) do update set status = 'accepted', label = null;
 end $$;
 
--- Anfragen oder, wenn der andere schon angefragt hat, bestätigen. „pending“ heißt auch: abgelehnt oder blockiert
+-- Anfragen oder, wenn der andere schon angefragt hat, bestätigen. „pending“ heißt auch: abgelehnt oder blockiert.
+-- Unbekannt kommt als { error }: ein Fehler nähme das Zählen in game.limit_rate zurück, und Raten wäre unbegrenzt
 create or replace function game.friend_ask(p uuid, f uuid, lab text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 begin
-  if f is null or f = p then perform game.fail('unknown_player'); end if;
+  if f is null or f = p then return jsonb_build_object('error', 'unknown_player'); end if;
   perform game.social_of(p); perform game.social_of(f);
   perform game.lock_friends(p, f);
   if game.are_friends(p, f) then return jsonb_build_object('status', 'accepted'); end if;
@@ -175,7 +194,7 @@ begin
     perform game.befriend(p, f);
     return jsonb_build_object('status', 'accepted');
   end if;
-  if (select count(*) from game.friends where player_id = p) >= 200 then perform game.fail('too_many_friends'); end if;
+  if (select count(*) from game.friends where player_id = p) >= 200 then return jsonb_build_object('error', 'too_many_friends'); end if;
   insert into game.friends (player_id, friend_id, status, label) values (p, f, 'pending', game.clean_nick(lab)) on conflict do nothing;
   return jsonb_build_object('status', 'pending');
 end $$;
@@ -233,6 +252,8 @@ begin
       delete from game.friends where (player_id = p and friend_id = f) or (player_id = f and friend_id = p and status = 'accepted');
       delete from game.friend_invites where (from_id = p and to_id = f) or (from_id = f and to_id = p);
     end if;
+    -- der Freundes-Link kann beim Blockierten liegen, und mit einem zweiten Konto käme er wieder herein
+    if how = 'block' then update game.social set link = null, link_until = null where player_id = p; end if;
   end if;
   return jsonb_build_object('ok', true);
 end $$;
@@ -251,16 +272,17 @@ begin
 end $$;
 
 -- Erst ansehen (von wem ist der Link?), mit confirm befreundet. Ungültig, abgelaufen und blockiert sind nicht zu unterscheiden
+-- und zählen zur Begrenzung (deshalb { error } statt Fehler, siehe game.friend_ask)
 create or replace function api.friend_link_use(link text, confirm boolean default false) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare p uuid := game.me(); s game.social; done boolean;
 begin
   perform game.limit_rate(p, 'friend_link_use', 30, interval '1 hour');
   select * into s from game.social x where x.link = friend_link_use.link and x.link_until > now() for update;
-  if s.player_id is null or exists (select 1 from game.friend_mutes where player_id = s.player_id and other_id = p and blocked) then perform game.fail('link_expired'); end if;
+  if s.player_id is null or exists (select 1 from game.friend_mutes where player_id = s.player_id and other_id = p and blocked) then return jsonb_build_object('error', 'link_expired'); end if;
   if s.player_id = p then return jsonb_build_object('status', 'own'); end if;
   done := game.are_friends(p, s.player_id);
-  if not done and s.link_uses >= 20 then perform game.fail('link_expired'); end if;
+  if not done and s.link_uses >= 20 then return jsonb_build_object('error', 'link_expired'); end if;
   if confirm and not done then
     perform game.social_of(p);
     perform game.lock_friends(p, s.player_id);
@@ -283,7 +305,7 @@ end $$;
 
 -- ---------- Einladen ----------
 -- Hat der andere gerade selbst eingeladen, kommt sein Raum zurück (status join): beide wollen dasselbe
-create or replace function api.friend_invite(friend text, room text) returns jsonb
+create or replace function api.friend_invite(friend text, room text, tab text default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare p uuid := game.me(); f uuid := game.friend_by_code(friend); s game.social; r text; st text; secs integer;
 begin
@@ -292,7 +314,7 @@ begin
   if f is null or not game.are_friends(p, f) then perform game.fail('not_friends'); end if;
   perform game.limit_rate(p, 'invite:' || friend, 8, interval '10 minutes');   -- niemanden mit Einladungen zuschütten
   perform game.lock_friends(p, f);
-  update game.friend_invites i set status = 'accepted' where i.from_id = f and i.to_id = p and i.status = 'open' and i.expires_at > now() returning i.room into r;
+  update game.friend_invites i set status = 'accepted' where i.from_id = f and i.to_id = p and game.invite_open(i) returning i.room into r;
   if r is not null then
     delete from game.friend_invites where from_id = p;
     return jsonb_build_object('status', 'join', 'room', r);
@@ -301,49 +323,58 @@ begin
   st := game.friend_state(s);
   -- ob jemand gerade spielt, verrät die Dauer nur, wenn er es zeigt
   secs := game.cfg_int(case when st = 'game' then 'friend_invite_game_secs' else 'friend_invite_secs' end);
-  insert into game.friend_invites as i (from_id, to_id, room, expires_at) values (p, f, friend_invite.room, now() + make_interval(secs => secs))
-  on conflict (from_id) do update set to_id = excluded.to_id, room = excluded.room, status = 'open', expires_at = excluded.expires_at;
+  insert into game.friend_invites as i (from_id, to_id, room, expires_at, tab) values (p, f, friend_invite.room, now() + make_interval(secs => secs), game.tab_id(friend_invite.tab))
+  on conflict (from_id) do update set to_id = excluded.to_id, room = excluded.room, status = 'open', expires_at = excluded.expires_at, tab = excluded.tab;
   return jsonb_build_object('status', 'sent', 'left', secs, 'st', st);
 end $$;
 
+-- Annehmen beendet die eigene Einladung: man ist jetzt beim anderen. Nach dem Annehmen doch verhindert (schon im Spiel): yes = false
 create or replace function api.friend_answer(friend text, yes boolean) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare p uuid := game.me(); f uuid := game.friend_by_code(friend); r text;
 begin
   perform game.limit_rate(p, 'friend_answer', 30, interval '1 minute');
+  if f is null then perform game.fail('invite_gone'); end if;
+  perform game.lock_friends(p, f);
   update game.friend_invites i set status = case when yes then 'accepted' else 'later' end
-   where i.from_id = f and i.to_id = p and i.status = 'open' and i.expires_at > now() returning i.room into r;
+   where i.from_id = f and i.to_id = p and (game.invite_open(i) or (not yes and i.status = 'accepted')) returning i.room into r;
   if r is null then perform game.fail('invite_gone'); end if;
+  if yes then delete from game.friend_invites where from_id = p; end if;
   return case when yes then jsonb_build_object('room', r) else jsonb_build_object('ok', true) end;
 end $$;
 
--- Lobby verlassen oder jemand ist da: Einladung zurücknehmen
-create or replace function api.friend_invite_end() returns jsonb
+-- Lobby verlassen oder jemand ist da: Einladung dieses Tabs zurücknehmen
+create or replace function api.friend_invite_end(tab text default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare p uuid := game.me();
+declare p uuid := game.me(); k text := game.tab_id(tab);
 begin
-  delete from game.friend_invites where from_id = p;
+  delete from game.friend_invites i where i.from_id = p and (k is null or i.tab is null or i.tab = k);
   return jsonb_build_object('ok', true);
 end $$;
 
 -- ---------- Lebenszeichen und alles, was sich geändert hat, in einer kleinen Antwort ----------
 -- st: menu, game, hidden (Tab verdeckt, gilt als da), off (Seite zu). list: auch die Liste (Freunde-Bildschirm, sig geändert)
-create or replace function api.friend_sync(st text, head text default null, nick text default null, list boolean default false) returns jsonb
+-- tab: „Kennung-Laden“. off gilt nur für dieses Laden dieses Tabs: ein zweiter Tab hält online, und kommt off erst nach dem
+-- Neuladen an, zählt es nicht mehr (ohne tab wirkungslos)
+create or replace function api.friend_sync(st text, head text default null, nick text default null, list boolean default false, tab text default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare p uuid := game.me(); s game.social; now_st text := case st when 'game' then 'game' when 'off' then 'off' else 'menu' end; h text; n text; poll jsonb;
   friends integer; online integer; req integer; inv jsonb; own jsonb; res jsonb; sig text;
+  k text := game.tab_id(tab); load text := right(tab, 4); stamp jsonb := '{}';
 begin
   if st is null or st not in ('menu', 'game', 'hidden', 'off') then perform game.fail('bad_mode'); end if;
   perform game.limit_rate(p, 'friend_sync', 60, interval '1 minute');
   s := game.social_of(p);
   if st = 'off' then
-    update game.social set state = 'off', seen_at = now() where player_id = p;
-    delete from game.friend_invites where from_id = p and status = 'open';
+    update game.social x set tabs = game.live_tabs(x.tabs) - k, state = case when game.live_tabs(x.tabs) - k = '{}' then 'off' else 'menu' end, seen_at = now()
+     where x.player_id = p and x.tabs->k->>1 = load;
     return '{"ok": true}';
   end if;
   h := case when head ~ '^[a-z0-9_-]{1,24}$' then head end; n := game.clean_nick(nick);
-  if s.seen_at is null or s.seen_at < now() - interval '20 seconds' or s.state <> now_st or s.head is distinct from h or s.nick is distinct from n then
-    update game.social x set seen_at = now(), state = now_st, head = h, nick = n where x.player_id = p;
+  if k is not null then stamp := jsonb_build_object(k, jsonb_build_array(floor(extract(epoch from now())), load)); end if;
+  if s.seen_at is null or s.seen_at < now() - interval '20 seconds' or s.state <> now_st or s.head is distinct from h or s.nick is distinct from n
+     or (k is not null and (s.tabs->k->>1 is distinct from load or (s.tabs->k->>0)::bigint < extract(epoch from now()) - 20)) then
+    update game.social x set seen_at = now(), state = now_st, head = h, nick = n, tabs = game.live_tabs(x.tabs) || stamp where x.player_id = p;
   end if;
 
   select count(*), count(*) filter (where game.friend_state(o) in ('on', 'game')), md5(coalesce(string_agg(f.friend_id || f.status || coalesce(o.nick, '') || coalesce(r.n, 0), ',' order by f.friend_id), ''))
@@ -354,9 +385,9 @@ begin
   select count(*), md5(sig || coalesce(string_agg(f.player_id::text, ',' order by f.player_id), '')) into req, sig
     from game.friends f where f.friend_id = p and f.status = 'pending' and not game.friend_muted(p, f.player_id);
   select jsonb_agg(game.friend_card(i.from_id) || jsonb_build_object('left', ceil(extract(epoch from i.expires_at - now()))) order by i.expires_at) into inv
-    from game.friend_invites i where i.to_id = p and i.status = 'open' and i.expires_at > now() and game.are_friends(p, i.from_id);
-  select jsonb_build_object('id', x.code, 'st', case when i.status = 'open' and i.expires_at <= now() then 'gone' else i.status end, 'left', greatest(0, ceil(extract(epoch from i.expires_at - now())))) into own
-    from game.friend_invites i join game.social x on x.player_id = i.to_id where i.from_id = p;
+    from game.friend_invites i where i.to_id = p and game.invite_open(i) and game.are_friends(p, i.from_id);
+  select jsonb_build_object('id', x.code, 'room', i.room, 'st', case when i.status = 'open' and i.expires_at <= now() then 'gone' else i.status end, 'left', greatest(0, ceil(extract(epoch from i.expires_at - now())))) into own
+    from game.friend_invites i join game.social x on x.player_id = i.to_id where i.from_id = p and (k is null or i.tab is null or i.tab = k);
 
   poll := game.cfg('friends_poll');
   res := jsonb_strip_nulls(jsonb_build_object('sig', left(sig, 8), 'on', online, 'req', req, 'inv', inv, 'out', own,
@@ -409,8 +440,9 @@ end $$;
 -- ---------- Rechte ----------
 revoke execute on all functions in schema api, game from public;
 revoke all on function game.social_of(uuid), game.friend_by_code(text), game.clean_nick(text), game.friend_card(uuid), game.friend_state(game.social), game.are_friends(uuid, uuid),
-  game.friend_muted(uuid, uuid), game.lock_friends(uuid, uuid), game.friend_record(uuid, uuid), game.befriend(uuid, uuid), game.friend_ask(uuid, uuid, text) from public, anon, authenticated;
+  game.friend_muted(uuid, uuid), game.lock_friends(uuid, uuid), game.friend_record(uuid, uuid), game.befriend(uuid, uuid), game.friend_ask(uuid, uuid, text),
+  game.live_tabs(jsonb), game.tab_id(text), game.invite_open(game.friend_invites) from public, anon, authenticated;
 revoke all on function api.friend_ask(text, text), api.friend_request(text), api.friends(), api.friend_drop(text, text), api.friend_link(), api.friend_link_use(text, boolean), api.friend_visible(boolean),
-  api.friend_invite(text, text), api.friend_answer(text, boolean), api.friend_invite_end(), api.friend_sync(text, text, text, boolean), api.friend_result(text, text, integer, integer) from public, anon;
+  api.friend_invite(text, text, text), api.friend_answer(text, boolean), api.friend_invite_end(text), api.friend_sync(text, text, text, boolean, text), api.friend_result(text, text, integer, integer) from public, anon;
 grant execute on function api.friend_ask(text, text), api.friend_request(text), api.friends(), api.friend_drop(text, text), api.friend_link(), api.friend_link_use(text, boolean), api.friend_visible(boolean),
-  api.friend_invite(text, text), api.friend_answer(text, boolean), api.friend_invite_end(), api.friend_sync(text, text, text, boolean), api.friend_result(text, text, integer, integer) to authenticated;
+  api.friend_invite(text, text, text), api.friend_answer(text, boolean), api.friend_invite_end(text), api.friend_sync(text, text, text, boolean, text), api.friend_result(text, text, integer, integer) to authenticated;

@@ -28,6 +28,8 @@ export function supabaseServer(client, storage = safeStorage()) {
   const drop = k => boxes().forEach(b => { const l = read(b); if (l.some(x => x.k === k)) write(b, l.filter(x => x.k !== k)); });
   // Server sagt nein: nicht wiederholen. Zu viele Anfragen (429) ist kein Nein, nur ein „später“.
   const rpc = (fn, args, o) => { const info = { n: ++reqNo, read: fn === "me" }; return client.rpc(fn, args, o).then(r => stamp(r, info)); };
+  // Freunde: ein Nein, das zur Begrenzung zählt, kommt als { error } (ein Fehler nähme das Zählen in der Datenbank zurück)
+  const orRefused = r => { if (r && r.error) throw Object.assign(new Error(r.error), { status: 400, code: r.error }); return r; };
   const final = e => e && e.status >= 400 && e.status < 500 && e.status !== 429 && !["rate_limited", "over_request_rate_limit"].includes(e.code);
 
   async function send(job) {
@@ -154,9 +156,9 @@ export function supabaseServer(client, storage = safeStorage()) {
     around: (board, n = 3) => rpc("leaderboard_around", { board, period: "all", n }),
     submitScore: (board, score) => rpc("submit_score", { board, score }),
     friends: () => rpc("friends"),
-    friendRequest: name => rpc("friend_request", { friend_name: name }),
+    friendRequest: name => rpc("friend_request", { friend_name: name }).then(orRefused),
     friendRemove: name => rpc("friend_remove", { friend_name: name }),
-    friend: (fn, args = {}, o = undefined) => rpc("friend_" + fn, args, o),
+    friend: (fn, args = {}, o = undefined) => rpc("friend_" + fn, args, o).then(orRefused),
     track: (kind, data) => client.rpc("track", { kind, data: data || {} }),
     turn() { return client.fn("turn", {}); },
     async checkout(product, lang) { const r = await client.fn("create-checkout", { product, lang }); return r.url; },
