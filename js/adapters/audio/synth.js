@@ -4,9 +4,8 @@
 // Belohnungen und Menü klingen nach einer Familie: Marimba/Glocke (FM) statt Rechteckwellen.
 
 let ac = null, bus = null, noiseBuf = null, level = 1;
-// Pegel-Abgleich je Sound in dB, messbar mit tools/sound-lab (lautestes 100-ms-Fenster gegen die Lautstärke-Leiter der
-// Kategorien, Spitze bleibt unter -2 dB). Häufige oder dezente Sounds zielen 4 dB unter ihre Stufe, höchstens +18 dB.
-const TRIM = { hammer: -4, chip: 7, head: 5, bounce: 7, post: -5, wallhit: 13, bumper: 4, swing: 18, jump: 16, land: 11, slide: 18, bomb: 15, pound: -1, stomp: 6, bump: 7, pop: 13, full: 10, arm: 15, super: -1, launch: 8, zap: 11, freeze: 11, burn: 14, quake: -6, tick: 18, emote: 18, puSpawn: 14, pu: 11, "pu-atk": 11, "pu-def": 11, "pu-mov": 11, "pu-chaos": 15, "pu-gold": 11, puPop: 14, puBoing: 6, puPuff: 17, piep: 18, puWing: 16, crack: 12, shatter: 7.5, portal: 10, magnet: 10, puFloat: 7, puWind: 16, puTime: 0.5, count: 18, go: 17, whistle: 11, whistle1: 11, goal: 7, ohh: 18, win: 16, lose: 18, click: 18, coin: 13, levelup: 9, "chest-shake": 16, "chest-open": -5, "chest-selten": 9, "chest-episch": 9, "chest-legend": 1, "chest-head": -9, "chest-item": 12, shards: 14 };
+// Pegel-Abgleich je Sound in dB, gemessen am Ausgang des Mischpults: node tools/sound-lab/measure.mjs (Leiter steht dort)
+const TRIM = { hammer: -5, chip: 1.5, head: 0.5, bounce: 2.5, post: 0.5, wallhit: 8.5, bumper: 0, swing: 12.5, jump: 10.5, land: 1, slide: 12.5, bomb: 6, pound: -4.5, stomp: 2, bump: 2.5, pop: 8.5, full: -0.5, arm: 7.5, super: -5, launch: -2.5, zap: 10, freeze: 0.5, burn: 7.5, quake: -8.5, tick: 9.5, emote: 15.5, puSpawn: 13, pu: 0, "pu-atk": 0.5, "pu-def": 0.5, "pu-mov": 0.5, "pu-chaos": 7, "pu-gold": 0, puPop: 8.5, puBoing: 3, puPuff: 14.5, piep: 9.5, puWing: 10, crack: 10, shatter: 2.5, portal: 6, magnet: 6, puFloat: 1, puWind: 8, puTime: -5, count: 12.5, go: 9, whistle: -1.5, whistle1: -2.5, goal: 7, ohh: 15.5, win: 9, lose: 11, click: 13, coin: 8, levelup: 4.5, "chest-shake": 15.5, "chest-open": -8, "chest-selten": 6, "chest-episch": 7, "chest-legend": 0, "chest-head": -8.5, "chest-item": 9, shards: 7, kick: -5, grind: 18.5, squash: -3, geyser: -7.5, noclip: 4 };
 /** Verbindet die Bausteine mit dem Mischpult aus webaudio.js. bus: { ui, body, fx, big, verb } */
 export function initSynth(ctx, buses, noise) { ac = ctx; bus = buses; noiseBuf = noise; }
 

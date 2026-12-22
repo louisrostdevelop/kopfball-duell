@@ -37,8 +37,16 @@ test("Musik zur Wiederholung: Start, Ende, kein Neustart nach Pause, neue Wieder
   assert.equal(replayCue(c, null), "stop");
 });
 
-test("Lattenschuss klingt gedämpft, andere Aufnahmen unverändert", async () => {
+test("jede Aufnahme ist abgeglichen: eigener Pegel je Variante, keine lauter als aufgenommen (außer dem leisen Publikum)", async () => {
   const { fileLevel } = await import("../../js/adapters/audio/webaudio.js");
-  assert.ok(Math.abs(fileLevel("post") - 0.5) < 0.01, "Latte -6 dB");
-  assert.equal(fileLevel("kick"), 1);
+  const list = Object.values(JSON.parse(readFileSync(new URL("../../audio/sfx/sounds.json", import.meta.url), "utf8"))).flat();
+  for (const f of list) assert.notEqual(fileLevel(f), 1, `${f}: Pegel fehlt (node tools/sound-lab/measure.mjs)`);
+  for (const f of list.filter(x => x !== "crowd")) assert.ok(fileLevel(f) < 1, f);
+  assert.ok(fileLevel("post_1") <= 0.5, "Latte bleibt mindestens 6 dB gedämpft");
+});
+
+test("Aufprall: sanft leise, hart laut", async () => {
+  const { bounceLevel } = await import("../../js/adapters/audio/webaudio.js");
+  assert.ok(bounceLevel(250) < 0.5); assert.equal(bounceLevel(1000), 1); assert.equal(bounceLevel(2500), 1);
+  assert.ok(bounceLevel(0.35) < bounceLevel(0.6), "Startbild gibt 0 bis 1");
 });

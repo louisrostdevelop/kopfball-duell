@@ -34,7 +34,7 @@
   <div class="bar__group">Publikum <button class="btn" id="crowdOld">alt</button><button class="btn btn--new" id="crowdNew">neu</button><button class="btn" id="crowdOff">aus</button></div>
   <div class="bar__group">Aufnahmen <button class="btn btn--on" id="files">an</button></div>
 </div>
-<p class="intro">„Alt“ ist der Klang vor der Überarbeitung, „Neu“ der neue Motor. Liegt eine Aufnahme in <code>audio/sfx</code>, spielt „Neu“ sie ab; mit „Aufnahmen aus“ hört man den neu erzeugten Klang. Die Messwerte gelten für den erzeugten Klang (Spitze, Lautheit als lautestes 100-ms-Fenster, damit kurze Sounds nicht kleingerechnet werden, Länge, Knacken am Ende). Zielwerte: Menü ca. -24, Ball -20, Effekte -16, Tor/Sieg -14, Spitze höchstens -1 dBFS.</p>
+<p class="intro">„Alt“ ist der Klang vor der Überarbeitung, „Neu“ der neue Motor. Liegt eine Aufnahme in <code>audio/sfx</code>, spielt „Neu“ sie ab; mit „Aufnahmen aus“ hört man den neu erzeugten Klang. Die Messwerte gelten für den erzeugten Klang (Spitze, Lautheit als lautestes 100-ms-Fenster, damit kurze Sounds nicht kleingerechnet werden, Länge, Knacken am Ende). Die Lautstärke-Leiter am Ausgang des Mischpults misst <code>node tools/sound-lab/measure.mjs</code>.</p>
 <div id="list"></div>
 <script type="module">
 import * as OLD from "./old-webaudio.js";
@@ -50,7 +50,6 @@ const GROUPS = [
   ["Menü und Kisten", "ui", [["click", "Knopf"], ["coin", "Münzen"], ["levelup", "Level-Up"], ["chest-shake", "Kiste wackelt"], ["chest-open", "Kiste springt auf"], ["chest-selten", "Enthüllung selten"], ["chest-episch", "Enthüllung episch"], ["chest-legend", "Enthüllung legendär"], ["chest-head", "neuer Kopf"], ["chest-item", "je Gegenstand"], ["shards", "Splitter"]]],
   ["Torexplosionen (Sounds unverändert, laufen durch das neue Mischpult)", "big", [["gfx-67", "6-7"], ["gfx-crash", "Crashout"], ["gfx-peak", "Peak"], ["gfx-brainrot", "Brainrot"], ["gfx-dank", "Dank"], ["gfx-ko", "K.O."], ["gfx-aura", "Aura"], ["gfx-glitch", "Glitch"], ["gfx-m-kalle", "Meister-Explosion"]]],
 ];
-const TARGET = { ui: -24, body: -20, fx: -16, big: -14 };
 const CAT = { ui: 0.5, body: 0.85, fx: 1, big: 1.15 };
 let manifest = {};
 try { manifest = await (await fetch("../../audio/sfx/sounds.json")).json(); } catch (_) { manifest = {}; }
@@ -77,7 +76,7 @@ const rows = [];
 for (const [title, cat, items] of GROUPS) {
   list.insertAdjacentHTML("beforeend", `<h2>${title}</h2>`);
   const tb = document.createElement("table");
-  tb.innerHTML = `<tr><th>Sound</th><th></th><th>Hören</th><th>Spitze</th><th>Lautheit (Ziel ${TARGET[cat]})</th><th>Länge</th><th>Signal</th></tr>`;
+  tb.innerHTML = `<tr><th>Sound</th><th></th><th>Hören</th><th>Spitze</th><th>Lautheit</th><th>Länge</th><th>Signal</th></tr>`;
   for (const [name, desc, v] of items) {
     const tr = document.createElement("tr");
     tr.innerHTML = `<td class="name">${name}${manifest[name] ? `<div class="file">Aufnahme: ${manifest[name].length} Variante(n)</div>` : ""}</td><td class="hint">${desc}${v !== undefined ? ` · v=${v}` : ""}</td>` +
@@ -88,13 +87,13 @@ for (const [title, cat, items] of GROUPS) {
   }
   list.append(tb);
 }
-// Messwerte eintragen (bewertet gegen die Lautstärke-Leiter)
+// Messwerte eintragen (Pegel am Ausgang des Mischpults gegen die Lautstärke-Leiter: measure.mjs)
 for (const r of rows) {
   const m = await measure(r.name, r.v); const $ = s => r.tr.querySelector(s);
   if (!m) { ["[data-peak]", "[data-loud]", "[data-len]", "[data-tail]"].forEach(s => { $(s).textContent = "–"; }); continue; }
-  const pk = m.peak > -1 ? "bad" : m.peak > -3 ? "warn" : "ok", dl = m.loud - TARGET[r.cat], ld = Math.abs(dl) > 6 ? "bad" : Math.abs(dl) > 3 ? "warn" : "ok";
+  const pk = m.peak > -1 ? "bad" : m.peak > -3 ? "warn" : "ok";
   $("[data-peak]").innerHTML = `<span class="${pk}">${m.peak.toFixed(1)} dB</span>`;
-  $("[data-loud]").innerHTML = `<span class="${ld}">${m.loud.toFixed(1)} dB (${dl > 0 ? "+" : ""}${dl.toFixed(1)})</span>`;
+  $("[data-loud]").innerHTML = `${m.loud.toFixed(1)} dB`;
   $("[data-len]").textContent = `${(m.len * 1000).toFixed(0)} ms` + (m.start > 0.005 ? ` · Start +${(m.start * 1000).toFixed(0)} ms` : "");
   $("[data-tail]").innerHTML = m.jump > 0.6 ? `<span class="bad">Sprung (${m.jump.toFixed(2)})</span>` : `<span class="ok">sauber</span>`;
   r.tr.dataset.result = JSON.stringify({ name: r.name, v: r.v, cat: r.cat, ...Object.fromEntries(Object.entries(m).map(([k, x]) => [k, +x.toFixed(3)])) });

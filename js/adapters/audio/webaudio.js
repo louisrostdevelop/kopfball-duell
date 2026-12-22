@@ -8,11 +8,14 @@ import { initSynth, play, MENU_TRACKS } from "./synth.js";
 
 let ac = null, master, mix, verbIn, sfxVerb, musVerb, musBus, crowdGain, noiseBuf, crowdNodes = [], musSrc = null;
 let cheerBus, cheerTone, crowdDuck, stingBus, bowlSfx, sting = null, lastSting = -1;
-const buses = {};
+const buses = {}, dB = x => Math.pow(10, x / 20);
 let sfxOn = true, musOn = true, musicPlaying = false, musTimer = null, nextNote = 0, stepIdx = 0, musicMode = "menu";
-const MUS_LEVEL = 0.3;
+const MUS_LEVEL = 0.18, MUS_WET = 0.6;   // Menü-Musik und ihr Hall
 // Pegel je Kategorie (Lautstärke-Leiter: Menü leise, Ball mittel, Effekte laut, Tor/Sieg am lautesten)
 const CAT = { ui: 0.5, body: 0.85, fx: 1, big: 1.15 };
+// Luft vor Sättigung, Kompressor und Limiter. Zusammen heben die drei leise Töne um gut 12 dB an; ohne diese Absenkung
+// steht jeder Ton am Limiter und alles klingt gleich laut. Der Limiter ist nur für zufällige Häufungen da.
+const HEADROOM = 0.28, BOWL = 0.22 * HEADROOM;
 // Diese Sounds ducken die Musik kurz
 const DUCK = new Set(["goal", "super", "win", "lose", "levelup", "chest-legend", "chest-head", "chest-open"]);
 
@@ -39,7 +42,7 @@ export function unlock() {
   const low = ac.createBiquadFilter(); low.type = "lowshelf"; low.frequency.value = 140; low.gain.value = 2.5;
   const high = ac.createBiquadFilter(); high.type = "highshelf"; high.frequency.value = 7000; high.gain.value = -2;
   mix = ac.createGain(); mix.gain.value = sfxOn ? 1 : 0;
-  mix.connect(drive); drive.connect(low); low.connect(high); high.connect(glue);
+  const air = ac.createGain(); air.gain.value = HEADROOM; mix.connect(air); air.connect(drive); drive.connect(low); low.connect(high); high.connect(glue);
   for (const [k, v] of Object.entries(CAT)) { buses[k] = ac.createGain(); buses[k].gain.value = v; buses[k].connect(mix); }
   // Hall: kurzer, heller Stadion-Raum (erzeugte Impulsantwort)
   const verb = ac.createConvolver(); verb.buffer = impulse(1.1, 2.6);
@@ -47,8 +50,8 @@ export function unlock() {
   const verbHp = ac.createBiquadFilter(); verbHp.type = "highpass"; verbHp.frequency.value = 250;
   verbIn.connect(verbHp); verbHp.connect(verb); verb.connect(verbOut); verbOut.connect(glue);
   // Hall-Anteile laufen an mix und musBus vorbei: eigene Schalter je Quelle, sonst bleibt bei "aus" der Hall hörbar
-  sfxVerb = ac.createGain(); sfxVerb.gain.value = sfxOn ? 1 : 0; sfxVerb.connect(verbIn);
-  musVerb = ac.createGain(); musVerb.gain.value = musOn ? 1 : 0; musVerb.connect(verbIn);
+  sfxVerb = ac.createGain(); sfxVerb.gain.value = sfxOn ? 1 : 0; const airVerb = ac.createGain(); airVerb.gain.value = HEADROOM; sfxVerb.connect(airVerb); airVerb.connect(verbIn);
+  musVerb = ac.createGain(); musVerb.gain.value = musOn ? MUS_WET : 0; musVerb.connect(verbIn);
   musBus = ac.createGain(); musBus.gain.value = musOn ? MUS_LEVEL : 0; musBus.connect(glue);
   // Stadion-Hall für Jubel und Wiederholungs-Musik: größer und dunkler als der Raum-Hall, kurz verzögert, damit der Anschlag klar bleibt
   const bowl = ac.createConvolver(); bowl.buffer = impulse(2.4, 3.2);
@@ -59,7 +62,7 @@ export function unlock() {
   bowlIn.connect(bowlHp); bowlHp.connect(bowlLp); bowlLp.connect(bowl); bowl.connect(bowlOut); bowlOut.connect(glue);
   stingBus = ac.createGain(); stingBus.gain.value = musOn ? 1 : 0; stingBus.connect(glue);
   const stingSend = ac.createGain(); stingSend.gain.value = 0.28; stingBus.connect(stingSend); stingSend.connect(bowlIn);
-  bowlSfx = ac.createGain(); bowlSfx.gain.value = sfxOn ? 0.22 : 0; bowlSfx.connect(bowlIn);
+  bowlSfx = ac.createGain(); bowlSfx.gain.value = sfxOn ? BOWL : 0; bowlSfx.connect(bowlIn);
   cheerBus = ac.createGain(); cheerTone = ac.createBiquadFilter(); cheerTone.type = "lowpass"; cheerTone.frequency.value = 16000; cheerTone.Q.value = 0.5;
   cheerBus.connect(cheerTone); cheerTone.connect(buses.big); cheerTone.connect(bowlSfx);
   noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
@@ -113,7 +116,8 @@ async function loadSet(entries) {
   const ext = fileExt();
   await Promise.all(entries.map(async ([name, list]) => {
     const bufs = await Promise.all(list.map(f => fetch(`audio/sfx/${f}${ext}`).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => b && decode(b)).catch(() => null)));
-    if (bufs.some(Boolean)) files[name] = bufs.filter(Boolean);
+    const ok = bufs.map((buf, i) => ({ buf, vol: fileLevel(list[i]) })).filter(x => x.buf);
+    if (ok.length) files[name] = ok;
   }));
 }
 /** Vor dem ersten Spiel: seltene Dateien (Musik zur Wiederholung) nachladen */
@@ -135,9 +139,12 @@ async function loadFiles() {
 }
 // Kategorie einer Datei für den Pegel (wie die erzeugten Sounds)
 const fileCat = name => (/^(click|coin|tick|count|chest-item|shards)$/.test(name) ? "ui" : /^(goal|win|lose|levelup|chest-|super$|gfx-)/.test(name) ? "big" : /^(kick|hammer|chip|head|bounce|wallhit|bumper|swing|jump|land|slide|pound|stomp|squash|bump|pop)$/.test(name) ? "body" : "fx");
-const FILE_TRIM = { post: -6 };   // dB je Aufnahme
-/** Pegelfaktor einer Aufnahme */
-export const fileLevel = name => Math.pow(10, (FILE_TRIM[name] || 0) / 20);
+// dB je Aufnahme: gleicht Varianten an und setzt jeden Ton auf seine Stufe der Leiter (tools/sound-lab/measure.mjs)
+const FILE_TRIM = { crowd: 8, slide_1: -10, slide_2: -8, bounce_1: -9.5, bounce_2: -10, bounce_3: -9.5, kick_1: -9, kick_2: -7.5, kick_3: -9, kick_4: -7.5, hammer_1: -10, hammer_2: -7.5, head_1: -9, head_2: -9, head_3: -8.5, wallhit_1: -9.5, wallhit_2: -8, whistle1: -9, whistle: -6.5, ohh: -9, post_1: -11, post_2: -11, roar: -2.5, roar_2: -1.5, roar_3: -2.5, roar_4: -4, roar_5: -2.5, replay_1: -6, replay_2: -6, replay_3: -2.5, replay_4: -3.5, replay_5: -3.5 };
+/** Pegelfaktor einer Aufnahme (Dateiname ohne Endung) */
+export const fileLevel = file => dB(FILE_TRIM[file] || 0);
+/** Pegel des Aufpralls: e.v aus der Physik (ab 220, hart ab 1000), Startbild gibt 0..1 */
+export const bounceLevel = v => Math.min(1, 0.25 + 0.75 * (v > 2 ? v / 1000 : v));
 /** Index einer zufälligen Variante, nie dieselbe wie zuletzt (last; -1 = keine) */
 export function pickVariant(n, last = -1, rnd = Math.random) {
   if (n <= 1) return 0;
@@ -151,9 +158,9 @@ function playFile(name, v = 1, loop = false, dest = null, at = 0, vol = 1) {
   const list = files[name]; if (!list) return null;
   const src = ac.createBufferSource(), g = ac.createGain(), k = Math.min(1.5, Math.max(0.2, v ?? 1));
   const pick = pickVariant(list.length, lastPick[name] ?? -1); lastPick[name] = pick;
-  src.buffer = list[pick]; src.loop = loop;
+  src.buffer = list[pick].buf; src.loop = loop;
   if (!loop) src.playbackRate.value = 0.96 + Math.random() * 0.08 + (k - 1) * 0.06;
-  g.gain.value = (loop ? 1 : Math.min(1.4, 0.55 + 0.45 * k)) * vol;
+  g.gain.value = (loop ? 1 : Math.min(1.4, 0.55 + 0.45 * k)) * vol * list[pick].vol;
   src.connect(g); g.connect(dest || buses[fileCat(name)]);
   if (!loop && dest === null) { const s = ac.createGain(); s.gain.value = 0.12; g.connect(s); s.connect(sfxVerb); }
   src.start(ac.currentTime + at);
@@ -163,7 +170,7 @@ function playFile(name, v = 1, loop = false, dest = null, at = 0, vol = 1) {
 /** Nur für das Sound-Lab (tools/sound-lab): Dateien aus audio/sfx ein- oder ausschalten, um erzeugt und aufgenommen zu vergleichen */
 let filesOn = true;
 export function useFiles(on) { filesOn = on; }
-export function setSfx(on) { sfxOn = on; if (mix) { mix.gain.value = on ? 1 : 0; sfxVerb.gain.value = on ? 1 : 0; bowlSfx.gain.value = on ? 0.22 : 0; } }
+export function setSfx(on) { sfxOn = on; if (mix) { mix.gain.value = on ? 1 : 0; sfxVerb.gain.value = on ? 1 : 0; bowlSfx.gain.value = on ? BOWL : 0; } }
 export function setMusic(on) {
   musOn = on; if (!musBus) return;
   if (!on) stingStop();
@@ -171,7 +178,7 @@ export function setMusic(on) {
   // geplante Werte (Ducken holt die Musik sonst nach Sekunden zurück) verwerfen
   const t = ac.currentTime;
   for (const p of [musBus.gain, musVerb.gain]) { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); }
-  musBus.gain.setTargetAtTime(on ? MUS_LEVEL : 0, t, 0.1); musVerb.gain.setTargetAtTime(on ? 1 : 0, t, 0.1);
+  musBus.gain.setTargetAtTime(on ? MUS_LEVEL : 0, t, 0.1); musVerb.gain.setTargetAtTime(on ? MUS_WET : 0, t, 0.1);
 }
 function duck(sec) {
   if (!musOn || !musBus) return; const t = ac.currentTime;
@@ -200,13 +207,15 @@ function sound(kind, v) {
   if (kind === "goal") { roar(1.2, 0.25 + 0.2 * v); if (filesOn && files.roar) playFile("roar", 1, false, cheerBus, 0.15, 0.4 + 0.35 * v); }   // v: 0,6 normales Tor, 1 großer Moment
   // Abpfiff: kurz, kurz, lang (aus den Aufnahmen der Einzelpfiffe zusammengesetzt)
   if (kind === "whistle" && filesOn && files.whistle1 && files.whistle) { playFile("whistle1"); playFile("whistle1", 1, false, null, 0.45); playFile("whistle", 1, false, null, 0.9); return; }
-  if (filesOn && files[kind]) { playFile(kind, v, false, null, 0, fileLevel(kind)); return; }
+  if (filesOn && files[kind]) { playFile(kind, kind === "bounce" ? 1 : v, false, null, 0, kind === "bounce" ? bounceLevel(v) : 1); return; }
   if (play(kind, v)) return;
   legacy(kind);
 }
 
 // ---------- Torexplosionen (goalfx.js): eigene Sounds, unverändert übernommen, laufen jetzt durch das Mischpult ----------
-function env(g, t, a, peak, dec) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
+const GFX_TRIM = { "gfx-67": 8.5, "gfx-crash": -11.5, "gfx-peak": -8, "gfx-brainrot": 1.5, "gfx-dank": 6.5, "gfx-ko": -8, "gfx-aura": -0.5, "gfx-glitch": 3, "gfx-m": -6 };   // dB je Torexplosion, gfx-m für alle Meisterschafts-Explosionen
+let gfxVol = 1;
+function env(g, t, a, peak, dec) { peak *= gfxVol; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
 function osc(type, f0, f1, dur, vol, t = 0) {
   const s = ac.currentTime + t, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, s); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), s + dur);
@@ -219,6 +228,7 @@ function noise(dur, vol, type, freq, q, t, f1) {
   env(g, s, 0.004, vol, dur); n.connect(f); f.connect(g); g.connect(buses.big); n.start(s, Math.random()); n.stop(s + dur + 0.05);
 }
 function legacy(kind) {
+  gfxVol = dB(GFX_TRIM[kind.startsWith("gfx-m-") ? "gfx-m" : kind] || 0);
   switch (kind) {
     case "gfx-67": [0, 0.22, 0.44, 0.66, 0.88].forEach((t, i) => { const f = i % 2 ? 659 : 523; osc("square", f, f, 0.12, 0.09, t); osc("sine", f / 2, f / 4, 0.12, 0.2, t); }); break;
     case "gfx-crash": noise(0.6, 0.55, "highpass", 3500, 0.7, 0, 9000); osc("sine", 110, 35, 0.4, 0.7); [0.02, 0.06, 0.11, 0.17, 0.24].forEach(t => osc("triangle", 2400 + Math.random() * 2600, 1800, 0.12, 0.08, t)); noise(1.2, 0.2, "highpass", 2500, 0.5, 0.3); break;
@@ -276,9 +286,9 @@ function stingStart() {
   const list = files.replay;
   if (!list || !musOn || !filesOn || document.hidden || ac.state !== "running") return;
   const t = ac.currentTime, src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  lastSting = pickVariant(list.length, lastSting); src.buffer = list[lastSting];
+  lastSting = pickVariant(list.length, lastSting); src.buffer = list[lastSting].buf;
   f.type = "lowpass"; f.Q.value = 0.5; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(18000, t + 0.5);
-  g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(STING, t, 0.08);
+  g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(STING * list[lastSting].vol, t, 0.08);
   src.connect(f); f.connect(g); g.connect(stingBus); src.start(t);
   const me = { src, f, g };
   src.onended = () => { if (sting === me) { sting = null; duckCheer(false); } };
