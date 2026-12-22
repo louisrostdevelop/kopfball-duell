@@ -27,10 +27,13 @@ export const KEEPER_ZONE = 0.25;
  */
 export const REST = { r: 110, t: 1, kick: 2.5, bomb: 3.5 };
 
+/** Ändert der Gegner das Balltempo um mehr als so viel (px/s), ist es eine neue Bahn (Schuss, Kopfball), sonst nur Führen */
+const NEWS = 300;
+
 /** Bot-Zustand für Spieler i (alles einfache Werte: wird mit dem Spielzustand geklont und gehasht). keeper: Rolle Torwart */
 export function makeBrain(i, level, seed, keeper = false) {
   const B = { i, lvl: level, rng: (seed ^ (0x9E3779B9 * (i + 1))) >>> 0, thinkT: 0, wait: 0, jHold: 0, jFull: true, press: 0, kErr: 0, kErrT: 0,
-    sup: 0, slideCD: 0, switches: 0, tx: -1, jit: 0, jcd: 0, mag: 0, magW: 0, magX: 0, magJ: -1, iced: 0, tapT: 0, tapK: 0, still: 0, sx: 0, px: 0, stuck: 0,
+    sup: 0, slideCD: 0, switches: 0, tx: -1, jit: 0, jcd: 0, mag: 0, magW: 0, magX: 0, magJ: -1, iced: 0, tapT: 0, tapK: 0, still: 0, sx: 0, px: 0, stuck: 0, blind: 0, bvx: 0, bvy: 0,
     plan: { k: "none", tx: 0, jumpAt: -1, pressAt: -1, jFull: true, v: 0, at: 0, cx: 0, cy: 0, ct: 0 } };
   if (keeper) B.keeper = true;
   return B;
@@ -424,9 +427,13 @@ function smash(st, B, p, dt) {
 /** Eingabe des Bots für diesen Physikschritt */
 export function brainInput(st, B, dt) {
   const p = st.p[B.i], b = st.b, L = levelOf(B.lvl), c = {};
-  if (st.ph !== "play") { B.thinkT = 0; B.jHold = 0; B.plan.k = "none"; B.still = 0; B.sx = b.x; return c; }
+  if (st.ph !== "play") { B.thinkT = 0; B.jHold = 0; B.plan.k = "none"; B.still = 0; B.sx = b.x; B.blind = 0; B.bvx = b.vx; B.bvy = b.vy; return c; }
   const r = pr(p), dir = p.dir;
   if (Math.abs(b.x - B.sx) > REST.r) { B.sx = b.x; B.still = 0; } else B.still += dt;
+  // Schuss, Kopfball oder Super des Gegners: die neue Bahn sieht er erst nach seiner Reaktionszeit, bis dahin gilt der alte Plan
+  const hitNow = b.fx ? b.fxO !== B.i && b.fxT <= dt * 1.5 : b.lt === 1 - B.i && b.tch <= dt * 1.01;
+  if (hitNow && dhypot(b.vx - B.bvx, b.vy - B.bvy) > NEWS) { B.blind = L.react; B.thinkT = L.react; B.wait = 0; } else B.blind -= dt;
+  B.bvx = b.vx; B.bvy = b.vy;
   B.thinkT -= dt; B.wait -= dt; B.press -= dt; B.slideCD -= dt; B.kErrT -= dt; B.sup -= dt; B.jcd -= dt;
   if (iceTap(B, p, L, dt, c)) return c;
   const E = ballEnv(st);
@@ -451,7 +458,7 @@ export function brainInput(st, B, dt) {
     }
     if (take) {
       if (op.k === "none" && b.lt === -1) B.wait = L.react * 0.8;   // Anpfiff: auch der Bot braucht einen Moment
-      if (sw) { B.switches++; if (Math.abs(np.tx - B.tx) > 60) B.wait = L.react * 0.5; }
+      if (sw) { B.switches++; if (Math.abs(np.tx - B.tx) > 60 && B.blind < -0.05) B.wait = L.react * 0.5; }   // (nach B.blind hat er schon gewartet)
       B.jit = gauss(B) * L.tjit;
       B.plan = { k: np.k, tx: np.tx, jumpAt: np.jumpAt >= 0 ? np.jumpAt + B.jit : -1, pressAt: np.pressAt >= 0 ? np.pressAt + B.jit : -1, jFull: true, v: np.v, at: st.el + np.ct, cx: np.cx, cy: np.cy, ct: np.ct };
     }
@@ -486,7 +493,7 @@ export function brainInput(st, B, dt) {
   if (B.kErrT <= 0) { B.kErrT = 0.3; B.kErr = gauss(B) * L.tjit; }
   // Schuss in der Luft: Schwung zum geplanten Zeitpunkt (die Flugbahn kennt nur der Plan)
   if (pl.pressAt >= 0 && st.el >= pl.pressAt) { if (!p.onG && p.lgS === 0 && B.press <= 0) { c.k = true; B.press = tUpOf(p) + SHOE.tDown * 0.6; } pl.pressAt = -1; }
-  const v = pressNow(st, B, p, L, E);
+  const v = B.blind > 0 ? null : pressNow(st, B, p, L, E);
   if (v !== null) {
     const threat = pl.k === "save" || pl.k === "back";
     const want = (!B.keeper && B.still > REST.kick) || (threat ? v > -0.9 : v > 0.05 || (pl.k === "shoe" && v > pl.v - 0.3));
