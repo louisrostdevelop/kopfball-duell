@@ -1825,15 +1825,19 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
   .home .pf-xp { display: none; }
 }
 
+/* Hochkant: das Profilbild behält seinen Platz, dafür sind Münzen und Juwelen etwas kleiner */
+@media (max-width: 400px) and (orientation: portrait) {
+  .home .profile { min-width: 40px; }
+  .home .hud-top .chip { padding-inline: 3px 6px; gap: 3px; font-size: 14px; }
+}
+
 @media (max-width: 340px) and (orientation: portrait) {
   .home .hud-top { gap: 3px; }
   .home .hud-top .sqbtn { width: 34px; height: 34px; }
   .home .hud-top .shopbtn { height: 34px; min-width: 34px; }
-  .home .hud-top .chip { padding-inline: 3px 6px; gap: 3px; font-size: 14px; }
   .home .hud-top .chip b { min-width: 1em; }
 
-  /* Profilbild behält seinen Platz; dafür stehen Installieren und Vollbild hier nur in den Einstellungen */
-  .home .profile { min-width: 40px; }
+  /* Installieren und Vollbild hier nur in den Einstellungen: sonst reicht der Platz nicht fürs Profilbild */
   .home #btnInstall, .home #btnFullHome { display: none; }
 }
 
@@ -1864,6 +1868,9 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
   .rule h4 { width: auto; padding-left: 4px; font-size: 12px; }
   .rule .seg { flex: none; }
   .rule .seg button { padding-block: 4px; }
+
+  /* Reiter in die Kopfzeile: sonst scrollt die Seite */
+  .rtabs { position: absolute; top: calc(8px + var(--st)); left: 50%; transform: translateX(-50%); }
 }
 
 /* Regeln am Handy: Breite der Stufen nach Text („Super bouncy“ braucht mehr als „Low“) */

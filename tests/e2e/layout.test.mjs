@@ -166,6 +166,11 @@ for (const [w, h] of [[320, 568], [390, 844], [568, 320], [667, 375], [844, 390]
       const lines = await page.evaluate(() => { const n = document.querySelector("#rulesSum").firstChild, i = n.data.search(/\d/), r = document.createRange(); r.setStart(n, i); r.setEnd(n, n.length); return r.getClientRects().length; });
       assert.equal(lines, 1, lang + ": Spieldauer in einer Zeile");
       await page.evaluate(() => document.querySelector("#rulesSum").closest("button").click());
+      const hit = await page.evaluate(() => {
+        const box = e => e.getBoundingClientRect(), tabs = [...document.querySelectorAll(".rtabs button")].map(box);
+        return [...document.querySelectorAll("#scr-rules .bar > :not(.grow), #scr-rules .preset, #scr-rules .rule")].filter(e => e.offsetParent && tabs.some(b => { const r = box(e); return Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1; })).map(e => e.textContent);
+      });
+      assert.deepEqual(hit, [], lang + ": Reiter überdecken nichts");
       for (const tab of ["#rtCore", "#btnRulesMore"]) {
         await page.evaluate(s => document.querySelector(s).click(), tab);
         const cut = await page.evaluate(() => [...document.querySelectorAll(".rule .seg button")].filter(b => b.offsetParent && (b.scrollWidth > b.clientWidth || b.getBoundingClientRect().right > b.closest(".rule").getBoundingClientRect().right)).map(b => b.textContent));
