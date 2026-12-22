@@ -1,7 +1,7 @@
 // Liste der Bilder: name -> { los: läuft im Browser mit window.labor, arg, gross: [Breite, Höhe] }
 /** Szene: Spieler und Ball stellen, n Bilder vorlaufen lassen (nur Zeichnen, die Aufstellung bleibt) */
 const szene = o => {
-  const L = window.labor, st = L.open(o.arena, o.chars); L.stage.t = o.t ?? 4; L.stage.neu = !o.alt;
+  const L = window.labor, st = L.open(o.arena, o.chars); L.stage.t = o.t ?? 4;
   if (o.leer) st.obs = [];
   const [a, b] = st.p, S = o.s || {}; Object.assign(a, { x: 560, y: 586, dir: 1 }, S.a); Object.assign(b, { x: 1230, y: 586, dir: -1 }, S.b); Object.assign(st.b, { x: 860, y: 400, vx: 200, vy: -60 }, S.ball);
   if (o.stand) st.s = o.stand;
@@ -22,16 +22,12 @@ const kopfblatt = () => {
 };
 const S = (name, arg, gross) => [name, { los: szene, arg, gross }];
 const klein = [667, 375];
-const TOR = [["1", 0.05], ["2", 0.2], ["3", 0.62], ["4", 2.05]], SUP = [["1", 0.05], ["2", 0.2], ["3", 0.4], ["4", 0.7]];
 export const BILDER = Object.fromEntries([
   S("arena-zug", { arena: "zug", t: 3, s: { ball: { x: 1010, y: 210, vx: -620, vy: 60 }, a: { x: 600, dir: 1 }, b: { x: 1180, y: 520, vy: -300, onG: false } }, flug: true }),
   S("arena-tisch", { arena: "tisch", t: 3, treffer: -1, s: { ball: { x: 640, y: 420, vx: 560, vy: -620 }, a: { x: 430 }, b: { x: 1300 } }, flug: true }),
   S("arena-tempel", { arena: "tempel", t: 0.75, s: { ball: { x: 560, y: 380, vx: 560, vy: -200 }, a: { x: 420 }, b: { x: 1260 } }, flug: true }),
   S("arena-zug-tor", { arena: "zug", t: 3, tor: 2.15 }), S("arena-tisch-tor", { arena: "tisch", t: 3, tor: 2.15 }), S("arena-tempel-tor", { arena: "tempel", t: 2.2, tor: 2.15 }),
   S("klein-zug", { arena: "zug", t: 3, s: { ball: { x: 1010, y: 210, vx: -620, vy: 60 } }, flug: true }, klein), S("klein-tisch", { arena: "tisch", t: 3, treffer: -1, s: { ball: { x: 640, y: 420, vx: 560, vy: -620 }, a: { x: 430 }, b: { x: 1330 } }, flug: true }, klein), S("klein-tempel", { arena: "tempel", t: 0.75, s: { ball: { x: 560, y: 380, vx: 560, vy: -200 }, a: { x: 420 } }, flug: true }, klein),
-  S("klein-stadion", { arena: "stadion+" }, klein), S("klein-strand", { arena: "strand+" }, klein), S("klein-koepfe", { arena: "stadion+", chars: ["oma", "kaktus"] }, klein),
-  ...["stadion", "strand"].flatMap(a => [S(`vorher/${a}`, { arena: a, leer: true, alt: true }), S(`nachher/${a}`, { arena: a + "+" }), S(`vorher/${a}-tor`, { arena: a, leer: true, alt: true, tor: 2.15 }), S(`nachher/${a}-tor`, { arena: a + "+", tor: 2.15 })]),
-  ...TOR.flatMap(([n, t]) => [S(`vorher/tor-${n}`, { arena: "stadion", leer: true, alt: true, tor: t }), S(`nachher/tor-${n}`, { arena: "stadion+", tor: t })]),
-  ...SUP.flatMap(([n, t]) => [S(`vorher/super-${n}`, { arena: "stadion", leer: true, alt: true, super: t }), S(`nachher/super-${n}`, { arena: "stadion+", super: t })]),
-  ["koepfe-blatt", { los: kopfblatt }], S("koepfe-im-spiel", { arena: "stadion+", chars: ["oma", "kaktus"], s: { a: { x: 640 }, b: { x: 1120 } } }),
+  S("klein-koepfe", { arena: "stadion", chars: ["oma", "kaktus"] }, klein),
+  ["koepfe-blatt", { los: kopfblatt }], S("koepfe-im-spiel", { arena: "stadion", chars: ["oma", "kaktus"], s: { a: { x: 640 }, b: { x: 1120 } } }),
 ]);

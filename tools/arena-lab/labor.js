@@ -18,7 +18,6 @@ if (!nackt) {
   const oeffne = id => { B.open(id, B.stage.st.p.map(p => p.ch), true); knoepfe.forEach(([k, b]) => b.setAttribute("aria-pressed", String(k === id))); };
   for (const id of [...Object.keys(B.LOOKS), ...ARENAS.map(a => a.id)]) knoepfe.push([id, knopf(id, () => oeffne(id))]);
   knopf("Tor", () => B.tor(0)); knopf("Super", () => B.superStart(0));
-  knopf("Momente neu/heute", () => { B.stage.neu = !B.stage.neu; });
   knopf("Köpfe neu/heute", () => { const p = B.stage.st.p, neu = p[0].ch === "oma"; p[0].ch = neu ? "kalle" : "oma"; p[1].ch = neu ? "nala" : "kaktus"; });
   el.append(out);
   let ms = 0;

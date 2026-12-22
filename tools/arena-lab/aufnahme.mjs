@@ -42,9 +42,8 @@ try {
         for (let n = 0; n < (start ? 6 : 12); n++) { b.push(block()); await new Promise(ok => { setTimeout(ok, 0); }); }
         return b;
       };
-      const faelle = [...["stadion", "stadion+", "strand", "strand+", "vulkan", "zug", "tisch", "tempel"].map(id => [id, id, null]),
-        ["Tor heute", "stadion", () => { L.stage.neu = false; L.tor(0); }], ["Tor neu", "stadion+", () => { L.stage.neu = true; L.tor(0); }], ["Tor neu, Strand", "strand+", () => { L.stage.neu = true; L.tor(0); }],
-        ["Super heute", "stadion", () => { L.stage.neu = false; L.superStart(0); }], ["Super neu", "stadion+", () => { L.stage.neu = true; L.superStart(0); }]];
+      const faelle = [...["stadion", "strand", "vulkan", "zug", "tisch", "tempel"].map(id => [id, id, null]),
+        ["Tor Stadion", "stadion", () => L.tor(0)], ["Tor Strand", "strand", () => L.tor(0)], ["Super", "stadion", () => L.superStart(0)]];
       const werte = new Map(faelle.map(([n]) => [n, []]));
       for (let runde = 0; runde < 5; runde++) for (const [name, id, start] of faelle) { const b = await lauf(id, start); if (runde) werte.get(name).push(b); }   // erste Runde wärmt auf
       // Momente: teuerster Abschnitt (20 Bilder) statt Mittel, je Abschnitt der Median der Runden
