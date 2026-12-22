@@ -36,7 +36,7 @@ test("Feldbreite: fw() wächst mit, Standard = Bezugsgröße", () => {
 
 for (const f of FIELDS) test(`Feld ${f}: Profi schlägt Leicht, Power-ups mit Abstand zu den Toren, Anstoß umkämpft`, () => {
   let wins = 0, lost = 0, touch = 0;
-  const N = 8;   // 60 s wie ein kurzes Spiel: auf dem großen Feld gewinnt er 51 von 60 (alter Bot 53), bei 30 s endet jedes vierte remis
+  const N = 20;   // 60 s wie ein kurzes Spiel (je Feld 120 Spiele gemessen: 97 bis 102 Siege, 3 bis 11 Niederlagen), bei 30 s endet jedes vierte remis
   for (let s = 1; s <= N; s++) {
     const sw = s % 2 === 0;   // Seiten tauschen
     const r = match(f, sw ? 0 : 3, sw ? 3 : 0, 500 + s, st => {
@@ -46,9 +46,9 @@ for (const f of FIELDS) test(`Feld ${f}: Profi schlägt Leicht, Power-ups mit Ab
     if (pro > easy) wins++; else if (pro < easy) lost++;
     touch += r.first;
   }
-  // der Profi gewinnt fast jedes Spiel, aber nicht jedes (Power-ups, Unentschieden): über 8 Spiele mindestens 5 Siege,
-  // höchstens zwei Niederlagen
-  assert.ok(wins >= N - 3 && lost <= 2, `Profi gegen Leicht: ${wins} Siege, ${lost} Niederlagen`);
+  // der Profi gewinnt fast jedes Spiel, aber nicht jedes (Power-ups, Unentschieden): über 20 Spiele mindestens 11 Siege,
+  // höchstens fünf Niederlagen
+  assert.ok(wins >= N - 9 && lost <= 5, `Profi gegen Leicht: ${wins} Siege, ${lost} Niederlagen`);
   assert.ok(touch / N < 1.2, `Ball nach dem Anstoß im Schnitt nach ${(touch / N).toFixed(2)} s berührt`);
 });
 

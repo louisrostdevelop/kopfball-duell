@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 const P = await import("../../js/core/physics.js");
 const C = await import("../../js/content/config.js");
+(await import("../lib/refheads.mjs")).pinHeads();
 const U = await import("../../js/core/sim/powerups.js");
 const T = await import("../../js/core/sim/tuning.js");
 const { ballPhysics, ballVsPlayer } = await import("../../js/core/sim/ball.js");

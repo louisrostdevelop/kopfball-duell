@@ -76,19 +76,20 @@ for (const side of [0, 1]) {
 
 test("jeder Super, den der Verteidiger noch streift, bleibt ein Super-Tor", () => {
   let n = 0;
-  for (const kind of new Set(CHARS.map(c => c.super))) for (const side of [0, 1]) for (const x of [150, 230, 300]) {
+  for (const kind of new Set(CHARS.map(c => c.super))) for (const side of [0, 1]) for (const x of [150, 230, 300]) for (const up of [68, 72, 74, 76]) {
     const st = scene(side), p = st.p[side], d = st.p[1 - side];
     p.x = X(side, 900); Object.assign(st.b, { x: X(side, 960), y: 540, vx: 0, vy: 0 });
     d.x = X(side, 200); fireSuper(st, p, kind);
-    let put = false;
+    let put = false, touches = 0, free = 1;   // Berührungen (Kontakt über mehrere Schritte zählt einmal)
     for (let k = 0; k < 4 / STEP && st.ph === "play"; k++) {
       // Verteidiger knapp über dem Ball einsetzen, sobald er vor dem Tor ist
-      if (!put && Math.abs(st.b.x - X(side, W - GOAL_W)) < x && st.b.y > 460) { put = true; Object.assign(d, { x: st.b.x + D(side) * 40, y: st.b.y - 68, vx: 0, vy: 0, onG: false }); }
+      if (!put && Math.abs(st.b.x - X(side, W - GOAL_W)) < x && st.b.y > 460) { put = true; Object.assign(d, { x: st.b.x + D(side) * 40, y: st.b.y - up, vx: 0, vy: 0, onG: false }); }
       step(st, STEP, [HOLD, HOLD]);
+      if (st.b.tch > 0) free += STEP; else { if (free > 0 && put) touches++; free = 0; }
     }
     const e = st.ev.find(q => q.t === "goal"), saved = st.ev.some(q => q.t === "save");
-    if (!e || e.i !== side || !saved) continue;
-    n++; assert.equal(e.kind, "super", `${kind}, Seite ${side}, ${x}`);
+    if (!e || e.i !== side || !saved || touches !== 1) continue;   // (abgewehrt und dann selbst hineingeköpft ist ein Eigentor)
+    n++; assert.equal(e.kind, "super", `${kind}, Seite ${side}, ${x}, ${up}`);
   }
   assert.ok(n >= 6, `genug Fälle (${n})`);
 });
