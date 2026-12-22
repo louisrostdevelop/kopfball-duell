@@ -241,7 +241,10 @@ export function netWaitTick(now) {
   if (now > w.until) { App.netWait = null; box.hidden = true; shade.hidden = true; Net.close(); clearSession(); w.lost(ownGap(w) || undefined); return false; }
   box.hidden = false;
   shade.hidden = App.screen === null;   // im Menü (Neustart, Lobby): Menü sperren, bis zurück oder „Verlassen“
-  $("netWaitTxt").textContent = t("net.waitFor", { name: (App.opp && App.opp.name) || t("search.opponent"), s: Math.ceil((w.until - now) / 1000) });
+  // Wer ist weg, und was kostet es, zu warten oder zu gehen? Eigene Unterbrechung (auch nach einem Neustart): die Gegenseite wartet
+  const s = Math.ceil((w.until - now) / 1000), mine = !w.lobby && !!(ownGap(w) || offline() || App.resumePending);
+  $("netWaitTxt").textContent = mine ? t("net.reconnect", { s }) : t("net.waitFor", { name: (App.opp && App.opp.name) || t("search.opponent"), s });
+  $("netWaitSub").textContent = w.lobby || netEnded() ? "" : t(!App.mm ? "net.waitFriend" : mine ? "net.waitMine" : "net.waitMm");
   return true;
 }
 // Nach dem Wiederverbinden noch NET_LOST − NET_DROP ms Zeit, bis etwas ankommt. Ein eingefrorener Gegner, der nur die

@@ -1267,3 +1267,14 @@ test("Gegnersuche: Verlassen beim Torjubel, dann gleich neu geladen → kein Weg
   assert.deepEqual((await card(host)).score, stand);
   assert.ok(await until(async () => (await status(m.id)).report1));
 });
+
+test("Verbindung weg: die Leiste sagt beiden, wer fehlt und was Warten und Gehen bedeuten", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("e12", null, "ranked");
+  await age(m.id, 60);
+  await network(guest, false);
+  assert.ok(await waits(guest)); assert.ok(await waits(host));
+  const bar = p => p.evaluate(() => new Promise(ok => { setTimeout(() => ok(document.getElementById("netWaitTxt").textContent + " | " + document.getElementById("netWaitSub").textContent), 100); }));
+  await host.bringToFront(); assert.match(await bar(host), /^Warte auf .+ … \d+ s \| Kommt dein Gegner nicht zurück, gewinnst du meistens/);
+  await guest.bringToFront(); assert.match(await bar(guest), /^Verbinde neu … \d+ s \| Deine Verbindung war weg.+Niederlage/);
+  await network(guest, true);
+});

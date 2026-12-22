@@ -135,6 +135,7 @@ test("Online: Gast kommt nicht zurück", async () => {
   await B.evaluate(() => window.__mockDrop()); await B.close();
   await A.waitForTimeout(800);
   assert.ok(await A.evaluate(() => !!window.__kd.netWait), "Host wartet");
+  assert.match(await A.textContent("#netWaitBox"), /Warte auf Gast[^]*oder gehst du, endet das Spiel und zählt nicht/);
   // Wartet lange genug für einen App-Neustart des Gastes (RECONNECT_MS), „Verlassen“ beendet sofort
   await A.waitForTimeout(10500);
   assert.ok(await A.evaluate(() => !!window.__kd.netWait), "Host wartet nach 10 s noch");
