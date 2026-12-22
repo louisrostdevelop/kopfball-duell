@@ -226,7 +226,7 @@ async function checkThenStart(mm, open) {
     st = pingStats(App.pings); bad = netTooBad(st);
   }
   const ms = st ? st.ms : 999;
-  if (bad && mm.mode === "ranked") { Net.send({ t: "net", bad: true, ms }); setTimeout(() => requeue(ms), 150); return; }
+  if (bad && mm.mode === "ranked") { Net.send({ t: "net", bad: true, ms }); requeue(ms); return; }
   Net.send({ t: "net", bad: false, weak: bad, ms });
   if (bad) toast(t("mm.weakNet", { ms }), "i-globe");
   mm.state = "play"; searchUI(mm);
@@ -250,10 +250,10 @@ async function requeue(ms) {
   const mm = App.mm; if (!mm) return;
   toast(t("mm.badNet", { ms }), "i-globe");
   const sent = abortMatch("ping");
-  stop(); Net.close(); App.mm = null;
+  drop();   // schließt mit etwas Verzug, damit „net“ noch ankommt; dass die andere Seite jetzt trennt, zählt nicht mehr
   const my = gen;
   // erst abbrechen, dann suchen (sonst wieder derselbe Gegner); kommt der Abbruch nicht durch, läuft er neben der Suche weiter
-  await Promise.race([sent, sleep(2000)]);
+  await Promise.race([sent, sleep(4000)]);
   if (my !== gen) return;   // inzwischen abgebrochen
   findMatch(mm.mode, true).catch(e => fail(errText(e)));
 }
