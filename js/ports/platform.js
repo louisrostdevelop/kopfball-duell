@@ -25,6 +25,8 @@
  *   Plattform das hat (sonst nichts)
  * @property {(cb: (apply: () => void) => void) => void} onUpdate   neue Version liegt bereit; apply übernimmt sie
  *   (lädt neu). Der Aufrufer entscheidet, wann (nicht mitten im Spiel)
+ * @property {() => Worker} [timerWorker]   Zeitgeber in einem Worker, den der Browser im verdeckten Tab nicht drosselt
+ *   (app/ticker.js). Fehlt in der Erweiterung: ihre Prüfung lässt keine Worker zu
  * @property {() => boolean} standalone   läuft als installierte App
  * @property {() => "prompt"|"ios"|null} installMode   wie sich das Spiel gerade installieren lässt: System-Dialog,
  *   Anleitung fürs iPhone/iPad (Teilen → Zum Home-Bildschirm) oder gar nicht (auch: läuft schon als App)

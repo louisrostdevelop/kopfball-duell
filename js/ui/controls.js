@@ -5,6 +5,7 @@ import { pause, sendEmote, skipGoal } from "../app/game.js";
 import { App, inGame } from "../app/state.js";
 import { $, closeModal, focusFirst, moveFocus } from "./dom.js";
 import { goBack } from "./nav.js";
+import { pauseSound, pauseSoundOpen } from "./volume.js";
 import { audio as A } from "../app/services.js";
 
 // Kiste wird über dem Bildschirm geöffnet: Tasten gelten nur ihr. Der Knopf erscheint erst nach der Enthüllung
@@ -14,8 +15,8 @@ export function onKey(code) {
   A.unlock();
   if (code === "Escape" || code === "KeyP") {
     if (inGame()) { pause(true); return; }
-    if (App.screen === "pause") { pause(false); return; }
-    if (!$("modal").hidden) { closeModal(); return; }
+    if (!$("modal").hidden) { closeModal(); return; }   // auch über der Pause („Spiel verlassen?“)
+    if (App.screen === "pause") { if (code === "Escape" && pauseSoundOpen()) pauseSound(false, true); else pause(false); return; }
     if (!$("chestOpen").hidden) { chestKey("coDone"); return; }
     if (code === "Escape" && App.screen && !["home", "end"].includes(App.screen)) { goBack(); return; }
   }
@@ -25,14 +26,20 @@ export function onKey(code) {
 
 export function onPad(btn) {
   A.unlock();
-  if (btn === 9) { if (inGame()) pause(true); else if (App.screen === "pause") pause(false); return; }
+  if (btn === 9) { if (inGame()) pause(true); else if (App.screen === "pause" && $("modal").hidden) pause(false); return; }
   if (inGame()) { if (btn === 0 && App.st.ph === "goal" && App.mode !== "guest" && App.st.pt < REPLAY_START) skipGoal(); return; }
-  if (!$("modal").hidden) { if (btn === 0) $("modalOk").click(); if (btn === 1) closeModal(); return; }
+  const dirs = { 12: [0, -1], 13: [0, 1], 14: [-1, 0], 15: [1, 0] };
+  if (!$("modal").hidden) {
+    const a = document.activeElement, card = $("modalCard");
+    if (btn === 0) (a && a.tagName === "BUTTON" && card.contains(a) ? a : $("modalOk")).click();
+    if (btn === 1) closeModal();
+    if (dirs[btn]) moveFocus(card, dirs[btn]);   // zum zweiten Knopf
+    return;
+  }
   if (!$("chestOpen").hidden) { if (btn === 0) chestKey("coNext"); if (btn === 1) chestKey("coDone"); return; }
   const scr = App.screen && $("scr-" + App.screen);
   if (!scr) return;
-  if (btn === 1) { const b = scr.querySelector("[data-back], #btnLobbyLeave"); if (b) b.click(); else if (App.screen === "pause") pause(false); return; }
-  if (btn === 0) { const a = document.activeElement; if (a && scr.contains(a)) a.click(); else focusFirst(scr); return; }
-  const dirs = { 12: [0, -1], 13: [0, 1], 14: [-1, 0], 15: [1, 0] };
+  if (btn === 1) { const b = scr.querySelector("[data-back], #btnLobbyLeave"); if (b) b.click(); else if (App.screen === "pause") { if (pauseSoundOpen()) pauseSound(false, true); else pause(false); } return; }
+  if (btn === 0) { const a = document.activeElement; if (a && a.type === "range") a.closest(".volrow").querySelector(".volmute").click(); else if (a && scr.contains(a)) a.click(); else focusFirst(scr); return; }
   if (dirs[btn]) moveFocus(scr, dirs[btn]);
 }

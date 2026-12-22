@@ -26,7 +26,8 @@ const RULES = [
   // Spiellogik und Netzcode: alles, was spielt
   [/^js\/core\/(sim\/|bot\/|physics|rollback|rbpeer|rbgame)|^js\/content\/(dmath|config|tuning)/, [...NET, ...PLAY]],
   [/^js\/app\/(online|rbnet|netcode|session|game|loop|results|state)\.js$/, [...NET, "offline", "ui"]],   // state.js: Online-Protokoll (VERSION)
-  [/^js\/app\/(matchmaking|activity)\.js$/, ["matchmaking", "server", "modes", "ui"]],
+  [/^js\/app\/(matchmaking|activity|warmup)\.js$/, ["matchmaking", "server", "modes", "ui"]],
+  [/^js\/ui\/warmhud\.js$/, ["matchmaking", "layout", "ui"]],   // Aufwärmen: Tafel, Einblendungen, Fund
   [/^js\/(app\/(account|services)|adapters\/|ports\/)/, ["server", "matchmaking", "menus", "ui", "admin", "captcha"]],
   [/^(captcha\.html$|js\/bridge\/|js\/adapters\/captcha-wait\.js$)/, ["captcha", "extension"]],   // Captcha-Brücke für die Erweiterung (origins.js: Dev-ID)
   [/^js\/app\/track\.js$/, ["server", "admin", "track"]],
@@ -41,7 +42,7 @@ const RULES = [
   [/^js\/(ui\/(controls|hud|dom)\.js$|adapters\/input\/|app\/(game|loop)\.js$|main\.js$)/, ["pause"]],
   [/^js\/(app\/(results|modes|profile|game|loop)|core\/economy|ui\/(hud|screens\/(run|end)))\.js$/, ["runs"]],   // Endlos, Cup, Challenge, Wertung
   [/^js\/(app\/(recorder|loop|effects)|core\/sim\/match)\.js$/, ["replay"]],
-  [/^js\/(adapters\/audio\/|ui\/screens\/settings\.js$|main\.js$)/, ["audio"]],   // Ton-Schalter
+  [/^js\/(adapters\/audio\/|ui\/(volume|screens\/settings)\.js$|core\/(volume|economy)\.js$|main\.js$)/, ["audio"]],   // Ton: Mischpult und Regler
   [/^js\/(ui\/install\.js$|adapters\/platform\/|ports\/platform\.js$|main\.js$)/, ["install", "update"]],   // Plattform: Installieren, neue Version
   [/^(index\.html$|js\/main\.js$|js\/adapters\/platform\/|js\/ports\/platform\.js$)/, ["extension"]],   // Spiel als Erweiterungsseite: Meta-CSP, Captcha, Links, Updates
   [/^js\/(main\.js$|app\/|ports\/platform\.js$|adapters\/platform\/|ui\/screens\/(home|run|account)\.js$)|^supabase\//, ["consent"]],   // Datenhinweis: vor dem ersten Klick auf „Spielen“ geht nichts raus

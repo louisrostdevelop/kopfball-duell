@@ -10,8 +10,8 @@
  * @property {() => void} crowdOff
  * @property {() => void} prepareMatch   seltene Dateien (Musik zur Wiederholung) vor dem ersten Spiel nachladen
  * @property {(key: object|null) => void} replayMusic   jedes Bild: laufende Wiederholung oder null
- * @property {(on: boolean) => void} setSfx
- * @property {(on: boolean) => void} setMusic
+ * @property {(gains: Record<"all"|"music"|"game"|"crowd"|"menu", number>) => void} setVolumes   Pegelfaktor je Bereich, 0..1
+ * @property {(area: "all"|"music"|"game"|"crowd"|"menu") => void} preview   Beispielton nach dem Verstellen
  */
 /**
  * @typedef {{ l?: boolean, r?: boolean, j?: boolean, d?: boolean, k?: boolean, s?: boolean }} Controls

@@ -65,7 +65,9 @@
 <link rel="modulepreload" href="js/app/services.js">
 <link rel="modulepreload" href="js/app/session.js">
 <link rel="modulepreload" href="js/app/state.js">
+<link rel="modulepreload" href="js/app/ticker.js">
 <link rel="modulepreload" href="js/app/track.js">
+<link rel="modulepreload" href="js/app/warmup.js">
 <link rel="modulepreload" href="js/content/backend.js">
 <link rel="modulepreload" href="js/content/career.js">
 <link rel="modulepreload" href="js/content/config.js">
@@ -106,6 +108,7 @@
 <link rel="modulepreload" href="js/core/sim/supers.js">
 <link rel="modulepreload" href="js/core/sim/tricks.js">
 <link rel="modulepreload" href="js/core/sim/tuning.js">
+<link rel="modulepreload" href="js/core/volume.js">
 <link rel="modulepreload" href="js/ui/brand.js">
 <link rel="modulepreload" href="js/ui/controls.js">
 <link rel="modulepreload" href="js/ui/dom.js">
@@ -151,6 +154,8 @@
 <link rel="modulepreload" href="js/ui/screens/tasks.js">
 <link rel="modulepreload" href="js/ui/sharecard.js">
 <link rel="modulepreload" href="js/ui/stage-juggle.js">
+<link rel="modulepreload" href="js/ui/volume.js">
+<link rel="modulepreload" href="js/ui/warmhud.js">
 <!-- /Module vorab -->
 <script src="vendor/peerjs.min.js" defer></script>
 <script src="vendor/qrcode.js" defer></script>
@@ -364,7 +369,7 @@
     <header class="bar"><button class="iconback" data-back aria-label="Zurück" data-i18n-attr="aria-label:html.attr.zurueck"><svg><use href="#i-back"/></svg></button><h2 id="srTitle"></h2></header>
     <div class="searchwrap">
       <div class="sr-me"><div class="sr-av" id="srAv"></div><b id="srMe"></b></div>
-      <div class="sr-mid"><div class="sr-ring"><span id="srTime">0:00</span></div><b id="srState"></b><small id="srOpp"></small><button class="linkbtn srcpu" id="srCpu" hidden data-i18n="act.playCpu">Stattdessen gegen den Computer spielen</button></div>
+      <div class="sr-mid"><div class="sr-ring"><span id="srTime">0:00</span></div><b id="srState"></b><small id="srOpp"></small></div>
       <div class="sr-me sr-them" id="srThem" hidden><div class="sr-av" id="srOppAv"></div><b id="srOppName"></b><small id="srOppInfo"></small></div>
       <button class="btn ghost" id="srCancel" data-i18n="html.search.abbrechen">Abbrechen</button>
     </div>
@@ -513,18 +518,17 @@
   <!-- Einstellungen -->
   <section class="screen" id="scr-settings" hidden>
     <header class="bar"><button class="iconback" data-back aria-label="Zurück" data-i18n-attr="aria-label:html.attr.zurueck"><svg><use href="#i-back"/></svg></button><h2 data-i18n="html.settings.einstellungen">Einstellungen</h2></header>
-    <div class="tabs settabs" id="setTabs"><button data-tab="general" class="on" data-i18n="set.tabGeneral">Allgemein</button><button data-tab="controls" data-i18n="html.settings.steuerung">Steuerung</button><button data-tab="info" data-i18n="set.tabInfo">Info</button></div>
+    <div class="tabs settabs" id="setTabs"><button data-tab="general" class="on" data-i18n="set.tabGeneral">Allgemein</button><button data-tab="sound" data-i18n="vol.title">Ton</button><button data-tab="controls" data-i18n="html.settings.steuerung">Steuerung</button><button data-tab="info" data-i18n="set.tabInfo">Info</button></div>
     <div class="setpane" data-pane="general">
       <div class="panel">
         <div class="setrow"><svg><use href="#i-globe"/></svg><span data-i18n="set.language">Sprache</span><div class="seg" id="segLang"></div></div>
-        <div class="setrow"><svg><use href="#i-sound"/></svg><span data-i18n="html.settings.soundeffekte">Soundeffekte</span><button class="toggle" id="tglSfx" aria-label="Soundeffekte" data-i18n-attr="aria-label:html.attr.soundeffekte"></button></div>
-        <div class="setrow"><svg><use href="#i-music"/></svg><span data-i18n="html.settings.musikImMenue">Musik im Menü</span><button class="toggle" id="tglMusic" aria-label="Musik" data-i18n-attr="aria-label:html.attr.musik"></button></div>
         <div class="setrow"><svg><use href="#i-vib"/></svg><span data-i18n="html.settings.vibration">Vibration</span><button class="toggle" id="tglVib" aria-label="Vibration" data-i18n-attr="aria-label:html.attr.vibration"></button></div>
         <div class="setrow"><svg><use href="#i-stadium"/></svg><span data-i18n="html.settings.grafik">Grafik</span><div class="seg" id="segQual"></div></div>
         <div class="setrow" id="rowFull"><svg><use href="#i-expand"/></svg><span data-i18n="html.settings.vollbild">Vollbild</span><button class="btn small ghost" id="btnFull" data-i18n="html.settings.umschalten">Umschalten</button></div>
         <div class="setrow" id="rowInstall" hidden><svg><use href="#i-download"/></svg><span><span data-i18n="install.title">App installieren</span><small class="sethint" id="installFsHint" hidden data-i18n="install.fsHint">Auf dem iPhone geht Vollbild nur als App.</small></span><button class="btn small yellow" id="btnInstall2" data-i18n="install.btn">Installieren</button></div>
       </div>
     </div>
+    <div class="setpane" data-pane="sound" hidden><div class="panel" id="setVol"></div></div>
     <div class="setpane" data-pane="controls" hidden>
       <div class="panel">
         <div class="seg" id="segCtl"></div>
@@ -571,11 +575,19 @@
   <!-- Pause -->
   <section class="screen overlay" id="scr-pause" hidden>
     <div class="pausecard">
-      <div class="ribbon blue" data-i18n="html.pause.pause">Pause</div>
-      <button class="btn green big" id="btnResume"><svg><use href="#i-play"/></svg><span data-i18n="html.pause.weiter">Weiter</span></button>
-      <button class="btn ghost fsbtn" id="btnFullPause" hidden><svg><use href="#i-expand"/></svg><span data-i18n="html.settings.vollbild">Vollbild</span></button>
-      <button class="btn ghost" id="btnRestart" data-i18n="html.pause.neuStarten">Neu starten</button>
-      <button class="btn ghost danger" id="btnQuit"></button>
+      <div class="ribbon blue" id="pauseTitle" data-i18n="html.pause.pause">Pause</div>
+      <div class="pausepage" id="pauseMain">
+        <p id="pauseWarm" hidden></p>
+        <button class="btn green big" id="btnResume"><svg><use href="#i-play"/></svg><span data-i18n="html.pause.weiter">Weiter</span></button>
+        <button class="btn ghost" id="btnPauseSound"><svg><use href="#i-sound"/></svg><span data-i18n="vol.title">Ton</span></button>
+        <button class="btn ghost fsbtn" id="btnFullPause" hidden><svg><use href="#i-expand"/></svg><span data-i18n="html.settings.vollbild">Vollbild</span></button>
+        <button class="btn ghost" id="btnRestart" data-i18n="html.pause.neuStarten">Neu starten</button>
+        <button class="btn ghost danger" id="btnQuit"></button>
+      </div>
+      <div class="pausepage" id="pauseSound" hidden>
+        <div id="pauseVol"></div>
+        <button class="btn yellow" id="btnPauseSoundBack"><svg><use href="#i-back"/></svg><span data-i18n="ui.back">Zurück</span></button>
+      </div>
     </div>
   </section>
 </main>
@@ -583,7 +595,7 @@
 <div id="toasts" role="status" aria-live="polite"></div>
 <!-- Warten auf die Gegenseite (Verbindung weg oder App neu gestartet) -->
 <div id="netWaitShade" hidden></div>
-<div id="netWaitBox" hidden><span class="nw-spin"></span><b id="netWaitTxt"></b><button class="btn small ghost" id="netWaitLeave" data-i18n="net.leave">Verlassen</button></div>
+<div id="netWaitBox" hidden><span class="nw-spin"></span><span class="nw-txt"><b id="netWaitTxt"></b><small id="netWaitSub"></small></span><button class="btn small ghost" id="netWaitLeave" data-i18n="net.leave">Verlassen</button></div>
 <div id="chestOpen" hidden>
   <div class="co-stage" id="coStage"></div>
   <div class="co-cards" id="coCards"></div>
@@ -591,6 +603,19 @@
 </div>
 <div id="modal" hidden role="dialog" aria-modal="true"><div class="modalcard" id="modalCard"></div></div>
 <div id="rotate" hidden><div class="phone"></div><b data-i18n="html.pause.handyDrehen">Handy drehen</b><span data-i18n="html.pause.querSpieltEsSich">Quer spielt es sich viel besser.</span></div>
+<!-- Aufwärmen während der Gegnersuche (js/ui/warmhud.js): nach „Handy drehen“, damit die Tafel auch darüber steht -->
+<div id="warmFrame" hidden></div>
+<div id="warmBar" hidden>
+  <div class="wsup p1" id="warmSup0"><span data-i18n="hud.you">DU</span><i></i></div>
+  <span class="wfind" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 0 4.9 14.3l5 5 2.1-2.2-5-5A8 8 0 0 0 10 2Zm0 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"/></svg></span>
+  <div class="wtxt" id="warmTxt"><b><span data-i18n="warm.title">Aufwärmen</span> <em data-i18n="warm.nocount">Zählt nicht</em></b><small><span id="warmState"></span> <span id="warmTime"></span></small></div>
+  <button class="btn small ghost" id="warmCancel" data-i18n="html.search.abbrechen" data-i18n-attr="aria-label:warm.cancel">Abbrechen</button>
+  <div class="wsup p2" id="warmSup1"><span data-i18n="warm.cpu">Computer</span><i></i></div>
+</div>
+<div id="warmSay" class="bigsay" aria-hidden="true" hidden></div>
+<div id="warmHint" class="toast" role="status" hidden></div>
+<div id="warmFound" aria-hidden="true" hidden></div>
+<div id="mmLive" role="status"></div>
 <div id="loading"><img class="ld-word" src="icons/wordmark.webp" width="600" height="200" alt="Headstars" data-i18n-attr="alt:brand.name"><div class="ld-play"><svg class="ld-ball" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="ldc"><circle cx="50" cy="50" r="44"/></clipPath></defs><circle cx="50" cy="50" r="44" fill="#fff"/><g fill="#15112e" clip-path="url(#ldc)"><polygon points="50.0,35.0 64.3,45.4 58.8,62.1 41.2,62.1 35.7,45.4"/><polygon points="50.0,25.0 37.6,16.0 42.4,1.5 57.6,1.5 62.4,16.0"/><polygon points="73.8,42.3 78.5,27.7 93.8,27.7 98.5,42.3 86.1,51.3"/><polygon points="64.7,70.2 80.0,70.2 84.7,84.8 72.3,93.7 60.0,84.8"/><polygon points="35.3,70.2 40.0,84.8 27.7,93.7 15.3,84.8 20.0,70.2"/><polygon points="26.2,42.3 13.9,51.3 1.5,42.3 6.2,27.7 21.5,27.7"/></g><circle cx="50" cy="50" r="44" fill="none" stroke="#15112e" stroke-width="7"/><path d="M28 30 q8 -10 20 -12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/></svg><i class="ld-shadow"></i></div></div>
 
 <script type="module" src="js/main.js?v=24"></script>

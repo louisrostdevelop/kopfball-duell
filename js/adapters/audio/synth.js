@@ -4,10 +4,9 @@
 // Belohnungen und Menü klingen nach einer Familie: Marimba/Glocke (FM) statt Rechteckwellen.
 
 let ac = null, bus = null, noiseBuf = null, level = 1;
-// Pegel-Abgleich je Sound in dB, messbar mit tools/sound-lab (lautestes 100-ms-Fenster gegen die Lautstärke-Leiter der
-// Kategorien, Spitze bleibt unter -2 dB). Häufige oder dezente Sounds zielen 4 dB unter ihre Stufe, höchstens +18 dB.
-const TRIM = { hammer: -4, chip: 7, head: 5, bounce: 7, post: -5, wallhit: 13, bumper: 4, swing: 18, jump: 16, land: 11, slide: 18, bomb: 15, pound: -1, stomp: 6, bump: 7, pop: 13, full: 10, arm: 15, super: -1, launch: 8, zap: 11, freeze: 11, burn: 14, quake: -6, tick: 18, emote: 18, puSpawn: 14, pu: 11, "pu-atk": 11, "pu-def": 11, "pu-mov": 11, "pu-chaos": 15, "pu-gold": 11, puPop: 14, puBoing: 6, puPuff: 17, piep: 18, puWing: 16, crack: 12, shatter: 7.5, portal: 10, magnet: 10, puFloat: 7, puWind: 16, puTime: 0.5, count: 18, go: 17, whistle: 11, whistle1: 11, goal: 7, ohh: 18, win: 16, lose: 18, click: 18, coin: 13, levelup: 9, "chest-shake": 16, "chest-open": -5, "chest-selten": 9, "chest-episch": 9, "chest-legend": 1, "chest-head": -9, "chest-item": 12, shards: 14 };
-/** Verbindet die Bausteine mit dem Mischpult aus webaudio.js. bus: { ui, body, fx, big, verb } */
+// Pegel-Abgleich je Sound in dB, gemessen am Ausgang des Mischpults: node tools/sound-lab/measure.mjs (Leiter steht dort)
+const TRIM = { hammer: -5, chip: 1.5, head: 0.5, bounce: 2.5, post: 0.5, wallhit: 8.5, bumper: 0, swing: 12.5, jump: 10.5, land: 1, slide: 12.5, bomb: 6, pound: -4.5, stomp: 2, bump: 2.5, pop: 8.5, full: -0.5, arm: 7.5, super: -5, launch: -2.5, zap: 10, freeze: 0.5, burn: 7.5, quake: -8.5, tick: 9.5, focus: 9.5, emote: 15.5, puSpawn: 13, pu: 0, "pu-atk": 0.5, "pu-def": 0.5, "pu-mov": 0.5, "pu-chaos": 7, "pu-gold": 0, puPop: 8.5, puBoing: 3, puPuff: 14.5, piep: 9.5, puWing: 10, crack: 10, shatter: 2.5, portal: 6, magnet: 6, puFloat: 1, puWind: 8, puTime: -5, count: 12.5, go: 9, whistle: -1.5, whistle1: -2.5, goal: 7, ohh: 15.5, win: 9, lose: 11, click: 13, coin: 8, levelup: 4.5, found: 4.5, "chest-shake": 15.5, "chest-open": -8, "chest-selten": 6, "chest-episch": 7, "chest-legend": 0, "chest-head": -8.5, "chest-item": 9, shards: 7, kick: -5, grind: 18.5, squash: -3, geyser: -7.5, noclip: 4 };
+/** Verbindet die Bausteine mit dem Mischpult aus webaudio.js. bus: { ui, body, fx, big, verb, music, musVerb } */
 export function initSynth(ctx, buses, noise) { ac = ctx; bus = buses; noiseBuf = noise; }
 
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -109,10 +108,12 @@ const brass = (dt, m, vol, d, o = {}) => tone(dt, { type: "sawtooth", f0: mtof(m
 
 // ---------- Rezepte ----------
 // v = Stärke (Schuss, Kopfball, Aufprall …), 1 = normal. Rückgabe true = bekannt.
-export function play(kind, v = 1) {
+// out: Busse des Bereichs, auf den der Sound geht (ohne: die aus initSynth)
+export function play(kind, v = 1, out = bus) {
   if (!ac) return false;
-  level = Math.pow(10, (TRIM[kind] || 0) / 20);
-  try { return recipe(kind, v); } finally { level = 1; }
+  const own = bus;
+  level = Math.pow(10, (TRIM[kind] || 0) / 20); bus = out;
+  try { return recipe(kind, v); } finally { level = 1; bus = own; }
 }
 function recipe(kind, v) {
   const k = Math.max(0.3, Math.min(1.6, v)), pan = rnd(-0.12, 0.12), sp = spread(0.04);
@@ -244,7 +245,7 @@ function recipe(kind, v) {
       tone(0, { type: "sine", f0: 62, f1: 28, glide: 0.7, vol: 0.85, d: 0.8, cat: "big" });
       hiss(0, { type: "lowpass", f0: 420, f1: 60, vol: 0.5, a: 0.01, d: 0.7, cat: "big", send: 0.3 });
       return true;
-    case "tick": fm(0, { f: 1500, ratio: 2.7, index: 1.2, idxD: 0.012, vol: 0.2, d: 0.05, cat: "ui" }); return true;
+    case "tick": case "focus": fm(0, { f: 1500, ratio: 2.7, index: 1.2, idxD: 0.012, vol: 0.2, d: 0.05, cat: "ui" }); return true;
     case "emote": tone(0, { type: "sine", f0: 420 * sp, f1: 980, glide: 0.06, vol: 0.12, d: 0.09, cat: "ui", send: 0.08 }); return true;
 
     // ----- Power-ups -----
@@ -310,7 +311,7 @@ function recipe(kind, v) {
     // ----- Menü und Fortschritt -----
     case "click": fm(0, { f: 1100 * spread(0.06), ratio: 3.1, index: 1.4, idxD: 0.01, vol: 0.16, d: 0.045, cat: "ui" }); return true;
     case "coin": bell(0, C.B4 + 12, 0.09, { d: 0.15 }); bell(0.07, C.E6, 0.1, { d: 0.45 }); return true;
-    case "levelup":
+    case "levelup": case "found":   // found: Gegner gefunden, gleicher Klang im Bereich „Spiel“
       [C.C5, C.E5, C.G5, C.C6, C.E6].forEach((m, i) => mallet(i * 0.07, m, 0.13, { d: 0.45 }));
       [C.C4, C.G4, C.E5].forEach(m => brass(0.3, m, 0.05, 0.6, { cat: "ui" })); sparkle(0.35, 4, 0.04);
       return true;

@@ -19,9 +19,13 @@ const key = () => (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() 
 
 /** @returns {import("../../ports/server.js").GameServer} */
 export function supabaseServer(client, storage = safeStorage()) {
-  const load = () => { try { return JSON.parse(storage.getItem(PENDING) || "[]"); } catch (_) { return []; } };
-  const store = l => { try { storage.setItem(PENDING, JSON.stringify(l.slice(-MAX_PENDING))); } catch (_) {} };
-  const drop = k => store(load().filter(x => x.k !== k));
+  // PENDING: vor der Anmeldung gespielt (oder aus einer alten Version), sonst je Konto ein eigener Eintrag (wie box unten)
+  const boxes = () => (uid() ? [PENDING, PENDING + "-" + uid()] : [PENDING]);
+  const read = b => { try { return JSON.parse(storage.getItem(b) || "[]"); } catch (_) { return []; } };
+  const write = (b, l) => { try { storage.setItem(b, JSON.stringify(l.slice(-MAX_PENDING))); } catch (_) {} };
+  const load = () => boxes().flatMap(read);
+  const add = job => { const b = boxes().pop(); write(b, [...read(b), job]); };
+  const drop = k => boxes().forEach(b => { const l = read(b); if (l.some(x => x.k === k)) write(b, l.filter(x => x.k !== k)); });
   // Server sagt nein: nicht wiederholen. Zu viele Anfragen (429) ist kein Nein, nur ein „später“.
   const rpc = (fn, args, o) => { const info = { n: ++reqNo, read: fn === "me" }; return client.rpc(fn, args, o).then(r => stamp(r, info)); };
   const final = e => e && e.status >= 400 && e.status < 500 && e.status !== 429 && !["rate_limited", "over_request_rate_limit"].includes(e.code);
@@ -38,6 +42,7 @@ export function supabaseServer(client, storage = safeStorage()) {
   const uid = () => { const u = client.user && client.user(); return (u && u.id) || null; };
   const sending = new Set();   // gerade unterwegs: nicht doppelt schicken
   const waiting = () => readOnline().filter(x => x.u === uid() && !sending.has(x.match));   // nur die dieses Kontos
+  const early = job => Math.max(0, ((job.info && job.info.from) || 0) - Date.now());   // info.from: vorher lehnt der Server ab
   // „Gegner weg“ (forfeit) wartet nie auf besseres Netz: scheitert das Senden am eigenen, war man selbst weg, und es zählt,
   // was die Gegenseite meldet. Gemerkt wird es nur, wenn der Server erreichbar war (gestört, zu viele Anfragen).
   async function sendOnline(job) {
@@ -83,7 +88,7 @@ export function supabaseServer(client, storage = safeStorage()) {
     state: () => rpc("me"),
     reportMatch(r) {
       const job = { k: key(), r };
-      store([...load(), job]);
+      add(job);
       return new Promise((ok, no) => { fresh.set(job.k, { job, ok, no }); drain(); });
     },
     pending: () => load().length,
@@ -125,11 +130,16 @@ export function supabaseServer(client, storage = safeStorage()) {
     },
     matchStarted: match => rpc("match_started", { match }),
     // erst merken, dann schicken: kommt es nicht durch, geht es mit flushOnline später raus (auch nach einem Neuladen)
-    reportOnline(match, r, info = {}) { const job = { match, r, info, u: uid(), t: Date.now() }; if (!r.forfeit) writeOnline([...readOnline(), job]); return sendOnline(job); },
+    async reportOnline(match, r, info = {}) {
+      const job = { match, r, info, u: uid(), t: Date.now() }, ms = early(job);
+      if (!r.forfeit || ms) writeOnline([...readOnline(), job]);
+      if (ms) { sending.add(match); await new Promise(ok => { setTimeout(ok, ms); }); }
+      return sendOnline(job);
+    },
     pendingOnline: () => waiting().length,
     async flushOnline() {
       const out = [];
-      for (const job of waiting()) {
+      for (const job of waiting().filter(x => !early(x))) {
         const { match, info, t } = job;
         try { out.push({ match, info, t, res: await sendOnline(job) }); }
         catch (e) { if (!final(e)) break; out.push({ match, info, t, res: { status: "error" } }); }

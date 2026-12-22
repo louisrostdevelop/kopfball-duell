@@ -90,8 +90,10 @@ test("Online: Lobby bis Revanche", async t => {
     assert.deepEqual(await B.evaluate(() => [window.__kd.mode, ["cd", "play"].includes(window.__kd.st.ph)]), ["guest", true]);
   });
   await t.test("Host verlässt: beide zurück", async () => {
-    await A.click("#btnPause"); await A.waitForTimeout(200); await A.click("#btnQuit"); await A.waitForTimeout(800);
-    for (const p of [A, B]) assert.ok(["lobby", "online", "home"].includes(await p.evaluate(() => window.__kd.screen)));
+    await A.click("#btnPause"); await A.waitForTimeout(200); await A.click("#btnQuit");
+    assert.match(await A.textContent("#modalCard"), /zählt nicht. Ihr kommt zurück in die Lobby/);
+    await A.click("#modalCancel"); await A.waitForTimeout(800);
+    for (const p of [A, B]) assert.equal(await p.evaluate(() => window.__kd.screen), "lobby");
   });
   assert.deepEqual([...a.errors.filter(e => !e.includes("TUNNEL")), ...bErr], []);
 });
@@ -133,10 +135,63 @@ test("Online: Gast kommt nicht zurück", async () => {
   await B.evaluate(() => window.__mockDrop()); await B.close();
   await A.waitForTimeout(800);
   assert.ok(await A.evaluate(() => !!window.__kd.netWait), "Host wartet");
+  assert.match(await A.textContent("#netWaitBox"), /Warte auf Gast[^]*oder gehst du, endet das Spiel und zählt nicht/);
   // Wartet lange genug für einen App-Neustart des Gastes (RECONNECT_MS), „Verlassen“ beendet sofort
   await A.waitForTimeout(10500);
   assert.ok(await A.evaluate(() => !!window.__kd.netWait), "Host wartet nach 10 s noch");
   await A.click("#netWaitLeave"); await A.waitForTimeout(400);
   assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.netWait]), ["lobby", null]);
   assert.deepEqual(a.errors.filter(e => !e.includes("TUNNEL")), []);
+});
+
+test("Online: Namen aus der eigenen Sicht: „Du“ bin immer ich", async () => {
+  const { A, B } = await friendMatch();
+  const names = p => p.evaluate(() => window.__kd.names);
+  assert.deepEqual(await names(A), ["Du", "Gast"]);
+  assert.deepEqual(await names(B), ["Gastgeber", "Du"]);
+  await force(A, B, [2, 3], 0.5);
+  for (const p of [A, B]) await p.waitForFunction(() => window.__kd.screen === "end", null, { timeout: 20000 });
+  assert.deepEqual([await B.textContent("#endN0"), await B.textContent("#endN1")], ["Gastgeber", "Du"]);
+  // mit Namen: beide sehen beide
+  for (const [p, n] of [[A, "Mara"], [B, "Tim"]]) await p.evaluate(async x => { (await import("/js/app/profile.js")).S.name = x; }, n);
+  await B.evaluate(async () => { (await import("/js/app/services.js")).net.send((await import("/js/app/online.js")).hello()); });
+  await A.waitForFunction(() => window.__kd.opp && window.__kd.opp.name === "Tim");
+  await A.evaluate(async () => (await import("/js/app/online.js")).hostStart());
+  await B.waitForFunction(() => window.__kd.screen === null && window.__kd.names[0] === "Mara", null, { timeout: 10000 });
+  assert.deepEqual([await names(A), await names(B)], [["Mara", "Tim"], ["Mara", "Tim"]]);
+});
+
+test("Online: Gastgeber geht: der Gast liest, wer gegangen ist, und öffnet mit einem Tipp selbst einen Raum", async () => {
+  const { A, B } = await friendMatch();
+  await force(A, B, [2, 1], 0.5);
+  for (const p of [A, B]) await p.waitForFunction(() => window.__kd.screen === "end", null, { timeout: 20000 });
+  await A.evaluate(async () => (await import("/js/app/game.js")).quitToMenu());
+  await B.waitForFunction(() => /Raum geschlossen/.test(document.getElementById("modalCard").textContent) && !document.getElementById("modal").hidden, null, { timeout: 8000 });
+  assert.match(await B.textContent("#modalCard"), /Gastgeber hat den Raum verlassen/);
+  await B.click("#modalOk");
+  await B.waitForFunction(() => window.__kd.screen === "lobby" && /^[A-Z0-9]{4}$/.test(document.getElementById("lobbyCode").textContent.trim()), null, { timeout: 8000 });
+});
+
+test("Online: der Gast verlässt das Spiel nach Rückfrage, der Gastgeber ist gleich in der Lobby", async () => {
+  const { A, B } = await friendMatch();
+  await B.bringToFront(); await B.click("#btnPause"); await B.click("#btnQuit");
+  assert.match(await B.textContent("#modalCard"), /Du verlässt auch den Raum/);
+  assert.equal(await B.evaluate(() => window.__kd.mode), "guest", "noch im Spiel");
+  // mit dem Controller: erst nach unten auf „Spiel verlassen“, dann A
+  await B.evaluate(async () => { const { onPad } = await import("/js/ui/controls.js"); document.getElementById("modalOk").focus(); onPad(13); onPad(0); });
+  await A.waitForFunction(() => window.__kd.screen === "lobby", null, { timeout: 3000 });
+  assert.equal(await B.evaluate(() => window.__kd.screen), "home");
+});
+
+test("Online: vor dem Anpfiff ist auf beiden Geräten die eigene Figur etwa 1,5 s groß markiert, danach nicht mehr", async () => {
+  const { A, B } = await friendMatch();
+  for (const p of [A, B]) await p.evaluate(() => { window.__mark = 0; let was = performance.now(); const f = now => { if (window.__kd.mark) window.__mark += now - was; was = now; requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  await A.evaluate(async () => (await import("/js/app/online.js")).hostStart());
+  for (const p of [A, B]) {
+    await p.waitForFunction(() => window.__mark > 0, null, { timeout: 8000 });
+    await p.waitForFunction(() => window.__kd.st.ph === "play", null, { timeout: 8000 });
+    const ms = await p.evaluate(() => window.__mark); assert.ok(ms > 900 && ms < 2300, Math.round(ms) + " ms");
+    assert.equal(await p.evaluate(() => window.__kd.mark), false);
+  }
+  assert.deepEqual([await A.evaluate(() => window.__kd.labels[0]), await B.evaluate(() => window.__kd.labels[1])], ["DU", "DU"]);
 });

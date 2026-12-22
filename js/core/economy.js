@@ -5,6 +5,7 @@ import { CHARS, ARENAS, BALLS, CHALLENGE_SETS, RULE_KEYS, rarityOf, SHOP_LEVEL }
 import { COSMETICS } from "../content/cosmetics.js";
 import { layoutsFor } from "../content/layouts.js";
 import { t as tr } from "../content/i18n.js";
+import { cleanVolume } from "./volume.js";
 
 export const PROFILE_VERSION = 2;
 
@@ -13,7 +14,7 @@ export const defaultProfile = () => ({
   chars: ["kalle", "yuki", "bolt"], arenas: ["stadion", "strand"], balls: ["klassik"],
   char: "kalle", ball: "klassik", arena: "stadion",
   name: "", diff: 0, dur: 90, pus: true, chaos: false,
-  sfx: true, music: true, vib: true, quality: "high",
+  vol: cleanVolume(null), vib: true, quality: "high",
   stats: { games: 0, wins: 0, goals: 0, headGoals: 0, pus: 0, stomps: 0, supers: 0 },
   ach: {}, daily: { last: "", streak: 0 }, tutorial: false, cupBest: 0, cupDay: "", seenNew: [], tasks: null, iosHint: false, mode: "quick", rules: {}, myPresets: [], chDone: "", endlessBest: 0, dealBought: "", shopSeen: "", career: {},
   // Kisten und Kosmetik: Besitz als volle IDs ("shoes:3"), ausgerüstet, ungeöffnete Kisten, Splitter, Garantie-Zähler
@@ -31,6 +32,7 @@ export function migrateProfile(d) {
   // Statistik nur als Zahlen (ein manipulierter Gegner konnte Text unterschieben, der dann im Profil landete)
   for (const k of Object.keys(p.stats)) p.stats[k] = statNum(p.stats[k]);
   p.endlessBest = statNum(p.endlessBest);
+  p.vol = cleanVolume(d.vol, d);   // die alten Schalter sfx und music zählen nur ohne vol
   p.rules = cleanRules(p.rules, p.dur);
   p.myPresets = (p.myPresets || []).map(x => ({ ...x, rules: cleanRules(x.rules) }));
   return p;
@@ -44,6 +46,14 @@ export function cleanRules(r, dur) {
 }
 
 export { xpForLevel as xpFor } from "../content/cosmetics.js";   // wächst bis Level 50, dann gleich
+/**
+ * Aufwärmen in der Gegnersuche: Stärke des Computers (0 Locker … 3 Legende). Zuletzt gewählte Stufe, höchstens eine neben
+ * der, die zum Level passt (nie umgestellt: Standard 1)
+ */
+export function warmupDiff(level, last) {
+  const fit = level < 5 ? 0 : level < 12 ? 1 : level < 25 ? 2 : 3;
+  return Math.max(0, fit - 1, Math.min(3, fit + 1, last ?? 1));
+}
 export const today = () => new Date().toISOString().slice(0, 10);
 export const yesterday = () => new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 export const dailyBonus = streak => 20 + streak * 15;   // wie api.claim_daily
@@ -105,6 +115,18 @@ export function cosOffer(week) {
 
 /** Münzen für den ersten Pokal des Tages, zusätzlich zu den Münzen je Spiel (wie api.report_cpu_match) */
 export const CUP_BONUS = 300;
+
+// ---------- Belohnung je Spiel (wie api.report_cpu_match) ----------
+/** Tagesdeckel für Münzen gegen den Computer und mit Freunden: bis full voll, danach anteilig, ab hard nichts */
+export const DAY_CAP = { full: 360, after: 0.2, hard: 900 };
+/** used: heute schon gezählte Münzen */
+export function capCoins(coins, used) {
+  if (used >= DAY_CAP.hard) return 0;
+  const full = Math.min(coins, Math.max(0, DAY_CAP.full - used));
+  return full + Math.round((coins - full) * DAY_CAP.after);
+}
+/** Erfahrung: full Münzen des Spiels ohne, coins mit Tagesdeckel, bonus Tages-Challenge */
+export const matchXP = ({ friend = false, full, coins, bonus = 0 }) => 15 + (friend ? Math.round(25 * coins / Math.max(1, full)) : Math.round(coins * 2 + bonus * 1.2));
 
 // ---------- Tages-Challenge ----------
 export function challengeFor(d) {

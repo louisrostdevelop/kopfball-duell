@@ -1,7 +1,8 @@
 // Profil, Wirtschaftsregeln und Speicher-Adapter (ohne Browser, mit Speicher im Arbeitsspeicher)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { migrateProfile, cleanRules, dailyTaskList, challengeFor, dealFor, xpFor, defaultProfile } from "../../js/core/economy.js";
+import { readFileSync } from "node:fs";
+import { capCoins, matchXP, migrateProfile, cleanRules, dailyTaskList, challengeFor, dealFor, xpFor, defaultProfile, warmupDiff } from "../../js/core/economy.js";
 import { syncedProfileStore } from "../../js/adapters/storage/synced.js";
 import { localProfileStore } from "../../js/adapters/storage/local.js";
 import { guestAuth } from "../../js/adapters/auth/guest.js";
@@ -22,9 +23,27 @@ test("Tagesaufgaben und Challenge sind für alle gleich (fester Zufall pro Tag)"
   assert.deepEqual(challengeFor("2026-11-05"), challengeFor("2026-11-05"));
   assert.notDeepEqual(challengeFor("2026-11-05"), challengeFor("2026-11-06"));
 });
+test("Server lost dieselben Tagesaufgaben (Vergleichszeilen in supabase/tests/28_friend_games.sql)", () => {
+  const rows = [...readFileSync(new URL("../../supabase/tests/28_friend_games.sql", import.meta.url), "utf8").matchAll(/\('(\d{4}-\d\d-\d\d)', '([^']+)'\)/g)];
+  assert.ok(rows.length >= 8);
+  for (const [, d, want] of rows) assert.equal(dailyTaskList(d).map(x => [x.id, x.n, x.reward].join(":")).join(" "), want, d);
+});
+test("Belohnung je Spiel wie auf dem Server: Tagesdeckel und Erfahrung", () => {
+  assert.deepEqual([capCoins(42, 0), capCoins(42, 360), capCoins(42, 350), capCoins(42, 900)], [42, 8, 16, 0]);
+  assert.equal(matchXP({ friend: true, full: 15, coins: 15 }), 40, "drei Freunde-Spiele = 120 = Level 2");
+  assert.equal(matchXP({ friend: true, full: 42, coins: 8 }), 20);
+  assert.equal(matchXP({ full: 46, coins: 46 }), 107);
+  assert.equal(matchXP({ full: 24, coins: 24, bonus: 150 }), 243, "Challenge-Bonus zählt 1,2-fach");
+});
 test("Angebot nur für Dinge, die man noch nicht hat, mit 30 % Rabatt", () => {
   const p = defaultProfile(), d = dealFor("2026-11-05", p);
   assert.ok(d && !p[d.kind].includes(d.id)); assert.ok(d.price < d.old);
+});
+test("Aufwärmen: Stufe des Computers nach Level, zuletzt gewählte höchstens eine daneben", () => {
+  assert.deepEqual([1, 4, 5, 12, 25, 60].map(l => warmupDiff(l, undefined)), [1, 1, 1, 1, 2, 2], "nie umgestellt");
+  assert.deepEqual([0, 1, 2, 3].map(d => warmupDiff(2, d)), [0, 1, 1, 1], "Anfänger");
+  assert.deepEqual([0, 1, 2, 3].map(d => warmupDiff(15, d)), [1, 1, 2, 3], "geübt");
+  assert.deepEqual([0, 1, 2, 3].map(d => warmupDiff(40, d)), [2, 2, 2, 3], "Profi");
 });
 test("Level-Kurve", () => { assert.equal(xpFor(1), 120); assert.equal(xpFor(3), 240); });
 

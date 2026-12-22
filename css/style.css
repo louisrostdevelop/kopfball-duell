@@ -33,7 +33,7 @@
   --red: #ff4766; --red-d: #c81d3e;
   --cyan: #2ad3f5; --cyan-d: #0a95c4;
   --cream: #fff7e6; --cream2: #f3e4c3; --cream3: #e2cc9e;
-  --p1: #ff6b1a; --p2: #22d3ee; --gold: #ffc531;
+  --p1: #ff6b1a; --p2: #22d3ee; --gold: #ffc531; --bib: #d4ff3a;
   --r-basis: #3f8bff; --r-selten: #2fc760; --r-episch: #a65cff; --r-legend: #ffb300;
   --display: "Lilita One", "Arial Black", impact, sans-serif;
   --body: "Nunito", "Arial Rounded MT Bold", system-ui, sans-serif;
@@ -639,12 +639,56 @@ body[data-scr="rules"] #toasts { top: auto; bottom: calc(96px + var(--sb)); flex
 .keys td, .keys th[scope="row"] { padding: 8px 4px; border-top: 2px solid rgb(21 17 46 / 10%); }
 kbd { display: inline-block; font-family: var(--body); font-weight: 900; font-size: 12px; padding: 2px 6px; border-radius: 6px; background: #fff; border: 2px solid var(--ink); box-shadow: 0 2px 0 var(--ink); margin: 0 2px 2px 0; }
 
+/* Lautstärke: Symbol (stumm), Name, Regler, Wert. Der Regler ist höher als seine Schiene, damit der Daumen trifft;
+   senkrecht wischen scrollt die Seite, nur waagerecht verstellt */
+.volrow { display: grid; grid-template-columns: 44px minmax(0, 15em) minmax(0, 1fr) 3.4em; align-items: center; column-gap: 12px; font-size: 17px; font-weight: 900; }
+.volrow + .volrow { border-top: 2px solid rgb(21 17 46 / 10%); }
+.volrow[data-area="all"] + .volrow { border-top-width: 3px; }
+.volrow label small { display: block; font-size: 13px; font-weight: 800; line-height: 1.2; opacity: .65; }
+.volrow output { text-align: right; font-variant-numeric: tabular-nums; }
+.volmute { position: relative; width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink2); }
+.volmute svg { width: 26px; height: 26px; }
+.volrow.off .volmute { color: var(--red-d); }
+.volrow.off .volmute::after { content: ""; position: absolute; left: 7px; right: 7px; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: currentcolor; box-shadow: 0 0 0 2px var(--cream); transform: rotate(45deg); }
+.volrow.off output, .allmuted .volrow:not([data-area="all"]) { opacity: .5; }
+.volrow input { appearance: none; height: 48px; margin: 0; padding: 0; border: 0; border-radius: 14px; background: none; box-shadow: none; cursor: pointer; touch-action: pan-y; }
+.volrow input:focus-visible { outline: none; }
+.volrow input:focus-visible::-webkit-slider-thumb { outline: 4px solid var(--blue); }
+.volrow input:focus-visible::-moz-range-thumb { outline: 4px solid var(--blue); }
+.volrow input::-webkit-slider-runnable-track { height: 16px; border: 3px solid var(--ink); border-radius: 10px; background: linear-gradient(var(--green), var(--green)) 0 / calc(15px + (100% - 30px) * var(--v)) 100% no-repeat #c9b994; box-shadow: inset 0 3px 0 rgb(0 0 0 / 15%); }
+.volrow input::-webkit-slider-thumb { appearance: none; width: 30px; height: 30px; margin-top: -10px; border: 3px solid var(--ink); border-radius: 50%; background: #fff; box-shadow: 0 2px 0 rgb(0 0 0 / 20%); }
+.volrow input::-moz-range-track { height: 10px; border: 3px solid var(--ink); border-radius: 10px; background: #c9b994; }
+.volrow input::-moz-range-progress { height: 10px; border: 3px solid var(--ink); border-radius: 10px; background: var(--green); }
+.volrow input::-moz-range-thumb { width: 24px; height: 24px; border: 3px solid var(--ink); border-radius: 50%; background: #fff; }
+
+/* hochkant: Name und Wert über dem Regler */
+@media (max-width: 560px) {
+  .volrow { grid-template: "mute name val" auto "mute range range" 40px / 44px 1fr auto; column-gap: 10px; padding-top: 6px; }
+  .volmute { grid-area: mute; }
+  .volrow label { grid-area: name; }
+  .volrow output { grid-area: val; }
+  .volrow input { grid-area: range; height: 40px; }
+}
+
+/* quer am Handy: eine flache Zeile, ohne Erklärung */
+@media (max-height: 520px) and (orientation: landscape) {
+  .volrow { grid-template-columns: 44px minmax(0, 6.5em) minmax(0, 1fr) 3.2em; font-size: 15px; }
+  .volrow label small { display: none; }
+  .volmute { height: 40px; }
+  .volrow input { height: 40px; }
+}
+.pausecard .volrow label small { display: none; }
+
+@media (min-width: 561px) { .pausecard .volrow { grid-template-columns: 44px 6.5em minmax(0, 1fr) 3.2em; } }
+
 /* Ergebnis */
 
 /* Karten mit Banderole: die Banderole sitzt mittig auf der Oberkante, Innenabstand oben hängt an ihrer Größe (--rf) */
 .endcard, .pausecard, .modalcard { --rf: 36px; --rpt: calc(var(--rf) * .55 + 32px); }
 .endcard, .pausecard { position: relative; width: min(620px, 94vw); background: linear-gradient(var(--cream), var(--cream2)); color: var(--ink); border: 4px solid var(--ink); border-radius: 26px; padding: var(--rpt) 20px 18px; box-shadow: 0 8px 0 var(--ink), 0 20px 60px rgb(0 0 0 / 40%); display: flex; flex-direction: column; gap: 12px; animation: pop .4s cubic-bezier(.2,1.6,.4,1); margin-top: calc(var(--rf) * .55 + 16px); }
 .pausecard { width: min(380px, 92vw); align-items: stretch; }
+.pausepage { display: flex; flex-direction: column; gap: 12px; }
+.pausecard:has(#pauseSound:not([hidden])) { width: min(480px, 92vw); }
 #scr-end, #scr-pause { padding-top: calc(34px + var(--st)); }
 
 @keyframes pop { from { transform: scale(.7); opacity: 0; } }
@@ -680,6 +724,7 @@ kbd { display: inline-block; font-family: var(--body); font-weight: 900; font-si
 .rewards:empty { display: none; }
 .rw-line { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 17px; animation: scrIn .3s both; }
 .rw-line .coin { width: 26px; height: 26px; }
+.rewards.pending .rw-line:not(.xpwrap) > * { opacity: .4; }
 .rw-line b { font-family: var(--display); font-weight: 400; font-size: 21px; }
 .rw-line span { opacity: .6; }
 .xpwrap { display: flex; align-items: center; gap: 10px; font-weight: 900; }
@@ -755,7 +800,19 @@ kbd { display: inline-block; font-family: var(--body); font-weight: 900; font-si
 
 /* ---------- Hinweise, Dialoge ---------- */
 #toasts { position: fixed; top: calc(84px + var(--st)); left: 50%; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: max-content; max-width: 92vw; }
-body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom: calc(16px + var(--sb)); flex-direction: column-reverse; }
+body[data-scr="home"] #toasts { top: auto; bottom: calc(16px + var(--sb)); flex-direction: column-reverse; }
+
+/* Ergebnis: Meldungen nie auf die Knöpfe unten auf der Karte, sondern an den oberen Rand, im Querformat neben die Karte */
+body[data-scr="end"] #toasts { top: calc(8px + var(--st)); }
+
+@media (min-width: 760px) and (orientation: landscape) {
+  body[data-scr="end"] #toasts { left: calc(50% + 245px); right: calc(6px + var(--sr)); transform: none; width: auto; max-width: none; align-items: flex-start; }
+}
+
+@media (min-width: 760px) and (max-width: 1000px) and (orientation: landscape) {
+  body[data-scr="end"] .toast { gap: 5px; padding: 5px 7px 6px; font-size: 12px; }
+  body[data-scr="end"] .toast svg { width: 15px; height: 15px; }
+}
 .toast { display: flex; gap: 10px; align-items: center; padding: 8px 16px 9px; border-radius: 16px; border: 3px solid var(--ink); background: linear-gradient(var(--cream), var(--cream2)); color: var(--ink); font-weight: 900; font-size: 16px; box-shadow: 0 4px 0 var(--ink); animation: toastIn .35s cubic-bezier(.2,1.6,.4,1), toastOut .4s 2.8s forwards; }
 .toast svg { width: 22px; height: 22px; flex: none; }
 .toast.gold { background: linear-gradient(#ffe25a, var(--yellow-d)); }
@@ -1170,6 +1227,7 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
   /* Pause */
   .pausecard { --rpt: calc(var(--rf) * .55 + 24px); padding: var(--rpt) 16px 12px; gap: 8px; }
   .pausecard .btn { padding: 7px 14px 9px; font-size: 16px; }
+  .pausepage { gap: 8px; }
 
   /* Lobby: Einladung schmal, Auswahl als Wischreihen */
   .lobbygrid { grid-template-columns: 196px 1fr; gap: 10px; }
@@ -1197,6 +1255,13 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
   .modalcard .briefav + p, .modalcard p { font-size: 13px; }
   .modalcard .btn.big { font-size: 18px; padding: 6px 16px 9px; }
   .modalcard:has(.briefav) .bigic { display: none; }
+}
+
+/* sehr flach (z. B. 568x320): Ton in Pause und Einstellungen ohne Scrollen */
+@media (max-height: 359px) and (orientation: landscape) {
+  .volmute, .volrow input { height: 32px; }
+  #scr-pause { padding-top: calc(18px + var(--st)); }
+  .pausecard { --rf: 22px; --rpt: calc(var(--rf) * .55 + 20px); padding-bottom: 10px; }
 }
 
 @media (max-height: 520px) and (orientation: landscape) {
@@ -1258,10 +1323,14 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
 .sr-mid { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .sr-mid b { font-family: var(--display); font-weight: 400; font-size: 28px; text-shadow: var(--o-sm); }
 .sr-mid small { font-weight: 800; font-size: 14px; opacity: .75; text-align: center; text-wrap: balance; max-width: 320px; }
-.srcpu { align-self: center; color: #fff; opacity: .85; font-size: 14px; }
 .sr-ring { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; border: 6px solid rgb(255 255 255 / 20%); border-top-color: var(--yellow); animation: srspin 1s linear infinite; }
 .sr-ring span { animation: srspin 1s linear infinite reverse; font-family: var(--display); font-size: 24px; text-shadow: var(--o-sm); }
-#scr-search.found .sr-ring { border-color: var(--green); animation: none; } #scr-search.found .sr-ring span { animation: none; }
+#scr-search.found .sr-ring { border-color: var(--green); animation: none; }
+
+/* gefunden: kein Zurück mehr, der Anpfiff kommt von selbst */
+#scr-search.found .iconback { visibility: hidden; }
+#scr-search.found #srOpp { font-size: 15px; opacity: 1; }
+#scr-search.found .sr-ring span { animation: none; }
 
 @keyframes srspin { to { transform: rotate(360deg); } }
 
@@ -1280,6 +1349,8 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
   .tabs { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
   .tabs::-webkit-scrollbar { display: none; }
   .tabs button { flex: none; font-size: 16px; padding: 7px 12px 9px; }
+  .settabs { gap: 5px; }
+  .settabs button { flex: 1 1 auto; font-size: clamp(12.5px, 4vw, 16px); padding: 7px 5px 9px; }
 
   /* Shop: alle Reiter sichtbar (5, mit Juwelen 6), notfalls zweizeilig */
   .shoptop .tabs { flex-wrap: wrap; overflow: visible; gap: 5px; }
@@ -1332,9 +1403,10 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
   .passtop { margin-bottom: 6px; gap: 8px; flex-wrap: nowrap; }
   .pt-info { padding: 6px 10px; } .pt-info b { font-size: 18px; } .pt-info small { font-size: 11px; } .pt-info .hint { display: none; }
   .pt-premium { padding: 6px 10px; } .pt-premium small { display: none; }
-  .ptier { width: 88px; gap: 4px; } .pt-pts { font-size: 14px; padding: 0 8px; border-width: 2px; }
-  .pt-cell { padding: 4px; gap: 2px; border-radius: 12px; border-width: 2px; } .pt-cell .rw-ic { min-height: 0; flex-direction: row; gap: 4px; }
-  .pt-cell .rw-ic b { font-size: 14px; } .pt-cell .rw-ic .gem, .pt-cell .rw-ic .coin { width: 18px; height: 18px; } .pt-cell .rw-ic canvas { max-height: 26px; width: auto !important; }
+  .ptier { gap: 4px; } .pt-pts { font-size: 14px; padding: 0 8px; border-width: 2px; }
+  .pt-cell { padding: 4px; gap: 2px; border-radius: 12px; border-width: 2px; } .pt-cell .rw-ic { min-height: 0; max-width: 100%; flex-direction: row; gap: 4px; }
+  .pt-cell .rw-ic b { font-size: 14px; min-width: 0; overflow-wrap: anywhere; } .pt-cell .rw-ic .gem, .pt-cell .rw-ic .coin { width: 18px; height: 18px; } .pt-cell .rw-ic canvas { max-height: 26px; width: auto !important; }
+  .pt-cell .rw-ic .chest { width: 26px; height: 23px; } .pt-cell .rw-ic .chest + b { font-size: 11px; line-height: 1.05; }
   .pt-cell .btn.small { padding: 2px 6px 4px; font-size: 12px; }
   .pt-premium .btn.small { padding: 4px 8px 6px; }
 }
@@ -1545,6 +1617,14 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
 
 @media (max-width: 700px) and (orientation: portrait) { .lockerwrap { flex-direction: column; } .lockerside { flex-direction: row; } }
 #scr-search.found .searchwrap { flex-direction: row; gap: 40px; }
+
+/* Handy hochkant: Status oben, darunter beide Spieler nebeneinander (in einer Reihe ragen sie aus dem Bild) */
+@media (max-width: 600px) and (orientation: portrait) {
+  #scr-search.found .searchwrap { flex-wrap: wrap; align-content: center; gap: 28px 12px; }
+  #scr-search.found .sr-mid { order: -1; flex: 0 0 100%; }
+  #scr-search.found .sr-me { flex: 1 1 0; min-width: 0; }
+}
+
 .sr-them small { font-weight: 800; opacity: .8; }
 .weekchest { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-weight: 800; }
 .weekchest em { margin-left: auto; font-style: normal; opacity: .6; font-size: 13px; }
@@ -1647,12 +1727,98 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
 #netWaitBox[hidden], #netWaitShade[hidden] { display: none; }
 #netWaitShade { position: fixed; inset: 0; z-index: 65; background: rgb(4 8 30 / 55%); }
 #netWaitBox b { font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nw-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 440px; }
+#netWaitBox small { font-size: 13px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+#netWaitBox small:empty { display: none; }
 #netWaitBox .btn { flex: none; }
 .nw-spin { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgb(255 255 255 / 25%); border-top-color: var(--yellow); animation: nwspin .8s linear infinite; }
 
 @keyframes nwspin { to { transform: rotate(360deg); } }
 
-@media (max-height: 520px) and (orientation: landscape) { #netWaitBox { top: calc(52px + var(--st)); padding: 5px 6px 5px 12px; } #netWaitBox b { font-size: 13px; } }
+@media (max-height: 520px) and (orientation: landscape) { #netWaitBox { top: calc(52px + var(--st)); padding: 5px 6px 5px 12px; } #netWaitBox b { font-size: 13px; } #netWaitBox small { font-size: 12px; } }
+
+/* Aufwärmen während der Gegnersuche (js/ui/warmhud.js): eine Tafel statt des Spielstands, ein Rahmen ums ganze Bild. Neongelb
+   wie ein Trainingsleibchen kommt sonst nirgends im Spiel vor */
+#warmBar { position: fixed; top: calc(8px + var(--st)); left: 50%; transform: translateX(-50%); z-index: 23; display: flex; align-items: center; gap: .7em; max-width: calc(100vw - 24px); padding: .4em .7em; border-radius: 1.1em; border: 3px solid var(--bib); background: rgb(8 14 50 / 92%); color: #fff; font-size: clamp(14px, 1.15vw, 24px); line-height: 1.15; pointer-events: none; }
+
+/* in der Pause steht dasselbe schon im Menü */
+#warmBar[hidden], body:has(#scr-pause:not([hidden])) :is(#warmBar, #warmSay, #warmHint) { display: none; }
+.wtxt { white-space: nowrap; }
+.wtxt b { display: block; font-family: var(--display); font-weight: 400; font-size: 1.3em; text-transform: uppercase; color: var(--bib); }
+.wtxt em { font: 900 .7em var(--body); vertical-align: .18em; padding: .1em .5em; border-radius: .6em; background: var(--bib); color: var(--ink); text-transform: none; }
+.wtxt small { font-size: 1em; font-weight: 800; font-variant-numeric: tabular-nums; }
+.wfind { flex: none; width: 1.9em; height: 1.9em; color: var(--bib); }
+.wfind svg { display: block; width: 100%; height: 100%; animation: wfind 1.6s linear infinite; }
+#warmBar.lost .wfind { opacity: .4; }
+#warmBar.lost .wfind svg { animation: none; }
+#warmBar.lost small { color: #ff9aa9; }
+
+/* die Lupe kreist, ohne sich zu drehen */
+@keyframes wfind { 0%, 100% { transform: translate(12%, 0); } 25% { transform: translate(0, 12%); } 50% { transform: translate(-12%, 0); } 75% { transform: translate(0, -12%); } }
+.wsup { flex: none; min-width: 6.5em; font-size: .85em; font-weight: 900; text-transform: uppercase; }
+.wsup.p2 { text-align: right; }
+.wsup i { display: block; height: .7em; margin-top: .25em; border-radius: .35em; background: rgb(255 255 255 / 16%); overflow: hidden; }
+.wsup i::before { content: ""; display: block; height: 100%; border-radius: inherit; background: var(--p1); transform: scaleX(var(--m, 0)); transform-origin: left; }
+.wsup.p2 i::before { background: var(--p2); transform-origin: right; }
+.wsup.full i::before { background: var(--gold); animation: supFull .3s infinite alternate; }
+
+@keyframes supFull { to { background: #fff8c0; } }
+#warmBar .btn { flex: none; position: relative; pointer-events: auto; font-size: 1em; padding: .3em .8em .45em; }
+#warmBar .btn::before { content: ""; position: absolute; inset: -8px -6px; }
+#rotate:not([hidden]) ~ #warmBar { z-index: 91; }
+#rotate:not([hidden]) ~ :is(#warmFrame, #warmSay, #warmHint) { display: none; }
+#warmFrame { position: fixed; inset: 0; z-index: 19; pointer-events: none; border: clamp(4px, .5vw, 10px) solid var(--bib); box-shadow: inset 0 0 0 2px rgb(21 17 46 / 55%); animation: fadeIn .4s; }
+#warmFrame::after { content: ""; position: absolute; inset: 0; border-radius: clamp(10px, 1.4vw, 24px); box-shadow: 0 0 0 40px var(--bib), inset 0 0 0 2px rgb(21 17 46 / 55%); clip-path: inset(0); }
+
+@keyframes fadeIn { from { opacity: 0; } }
+body.warm #toasts { top: calc(var(--wb, 60px) + var(--wh, 0px) + 12px + 1.6vw); }
+#warmHint { position: fixed; z-index: 22; top: calc(var(--wb, 60px) + 12px + 1.6vw); left: 50%; translate: -50% 0; width: max-content; max-width: 92vw; pointer-events: none; animation: toastIn .3s ease-out; }
+
+/* Handy: im Streifen unter dem Feld zwischen Daumen und Super-Knopf; solange schweigt der feste Text dort */
+.is-touch #warmHint { inset: auto calc(212px + var(--sr)) calc(18px + var(--sb)) calc(max(112px, 22vw) + var(--sl)); translate: none; width: auto; justify-content: center; padding: 6px 12px 8px; font-size: 14px; line-height: 1.2; }
+.hinting .stickhint > span:last-child { visibility: hidden; }
+#pauseWarm { margin: 0; text-align: center; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
+.pausecard:has(#pauseWarm:not([hidden])) { --rf: 26px; }
+#mmLive { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Große Schrift wie beim Tor: weiße und dunkle Kontur als eigene Ebenen hinter der Füllung */
+.bigsay { position: fixed; inset: 0; z-index: 24; display: grid; place-content: center; justify-items: center; gap: .35em; padding-bottom: 14vh; pointer-events: none; font-family: var(--display); line-height: 1.05; text-align: center; }
+.bigsay > * { position: relative; z-index: 0; font-weight: 400; transform: skewX(-10deg); animation: sayIn .28s ease-out; white-space: nowrap; }
+.bigsay b { font-size: clamp(34px, min(7vw, 14vh), 130px); color: var(--bib); }
+.bigsay span { font-size: clamp(15px, min(2.3vw, 5.4vh), 42px); color: #fff; }
+.bigsay > *::before, .bigsay > *::after { content: attr(data-t); position: absolute; inset: 0; z-index: -1; color: var(--ink); -webkit-text-stroke: .16em var(--ink); }
+.bigsay b::before { z-index: -2; color: #fff; -webkit-text-stroke: .29em #fff; }
+
+@keyframes sayIn { 0% { transform: skewX(-10deg) scale(.5); opacity: 0; } 70% { transform: skewX(-10deg) scale(1.08); } }
+#warmFound { position: fixed; inset: 0; z-index: 64; pointer-events: none; transition: opacity .25s; }
+#warmFound.out { opacity: 0; }
+#warmFound.out .bigsay { opacity: 0; transition: opacity .1s; }
+#warmFound.cut { background: rgb(9 17 62); animation: fadeOut .35s ease-out forwards; }
+#warmFound canvas { position: absolute; inset: 0; width: 100%; height: 100%; animation: foundDim .35s .15s ease-out forwards; }
+#warmFound b { color: var(--gold); animation-delay: .15s; animation-fill-mode: backwards; }
+#warmFound.hold { pointer-events: auto; }
+
+@keyframes fadeOut { to { opacity: 0; } }
+
+@keyframes foundDim { to { filter: brightness(.45) saturate(.6); } }
+
+@media (max-height: 520px) and (orientation: landscape) {
+  #warmBar { font-size: 12px; gap: .6em; padding: .15em .6em; border-width: 2px; }
+  .wtxt b { font-size: 1.2em; }
+  .wsup { min-width: 5em; font-size: .8em; }
+  .bigsay { padding-bottom: 24vh; }
+
+  /* Gegnerkarte: drei Spalten in einer Zeile, auch auf 568 px */
+  #scr-search.found .searchwrap { flex-wrap: nowrap; gap: 16px; }
+  #scr-search.found .sr-me { flex: 1 1 0; min-width: 0; }
+  #scr-search.found .sr-me b { font-size: clamp(15px, 2.4vw, 22px); }
+  #scr-search.found .sr-mid { flex: 0 1 auto; }
+  #scr-search.found .sr-mid b { font-size: clamp(18px, 3vw, 28px); text-wrap: balance; }
+}
+
+@media (orientation: portrait) { .wsup { display: none; } .bigsay > * { white-space: normal; } }
+
+@media (prefers-reduced-motion: reduce) { .wfind svg, .wsup.full i::before { animation: none; } }
 
 /* Kosmetik-Tab: Hinweis als Kachel im Raster (gleiche Höhe wie die Karten, nichts springt) */
 .sitem.sinfo { justify-content: center; gap: 10px; padding: 16px 12px; background: rgb(8 14 50 / 55%); border-color: rgb(255 255 255 / 18%); box-shadow: none; color: #fff; }

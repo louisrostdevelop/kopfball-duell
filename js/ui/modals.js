@@ -1,6 +1,6 @@
 // Dialoge: Tagesbonus, Level, neuer Kopf, Pokal
 import { RARITY, rarityOf, SUPERS } from "../content/config.js";
-import { addCoins, S, save } from "../app/profile.js";
+import { S } from "../app/profile.js";
 import { LEVEL_SURE_HEAD, levelChest, levelCoins } from "../content/cosmetics.js";
 import { chestEl, openChestOverlay } from "./screens/chests.js";
 import { avatarCanvas } from "./render/art.js";
@@ -16,7 +16,7 @@ export function dailyModal(d) {
 
 export function levelModal(lvl) {
   A.sfx("levelup");
-  const bonus = levelCoins(lvl); addCoins(bonus); save(); refreshTop();
+  const bonus = levelCoins(lvl); refreshTop();   // gebucht hat sie addXP bzw. der Server
   const tier = levelChest(lvl), sure = LEVEL_SURE_HEAD[lvl];
   modal({ title: t("level.title", { n: lvl }), icon: "i-star", body: `<p>${t("level.bonus", { coins: bonus })}</p><div class="lvchest"></div><p><b>${t("level.chest", { tier: t("chest." + tier) })}</b>${sure ? `<br><small>${t("level.sureHead", { rarity: RARITY[sure] })}</small>` : ""}</p>`,
     btn: t("level.openChest"), cancel: t("level.later"), onOk: () => openLevelChest(lvl),

@@ -110,6 +110,7 @@ begin
   insert into game.matches (mode, p1, p2, heads, season_id, created_at) values ('ranked', x, y, '{"p1":{"head":"head:kalle"},"p2":{"head":"head:kalle"}}', game.current_season(), now() - interval '5 minutes') returning id into m;
   r := game.settle(m, '[3,0]');
   assert (r->'result'->'mmr'->>'p1')::int = 3 and (r->'result'->'mmr'->>'p2')::int = -16, 'Sieg gegen Neuling: 2/10 von 16: ' || r::text;
+  update game.matches set created_at = now() - interval '2 days' where id = m;   -- sonst zählt das zweite Spiel des Paars nur halb (27_pair_points.sql)
   insert into game.matches (mode, p1, p2, heads, season_id, created_at) values ('ranked', y, x, '{"p1":{"head":"head:kalle"},"p2":{"head":"head:kalle"}}', game.current_season(), now() - interval '5 minutes') returning id into m;
   r := game.settle(m, '[0,1]');
   assert (r->'result'->'mmr'->>'p2')::int between 4 and 6 and (r->'result'->'mmr'->>'p1')::int < -10, 'Neuling hat jetzt 3 Spiele: ' || r::text;

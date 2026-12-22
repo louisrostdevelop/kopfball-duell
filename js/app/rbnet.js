@@ -8,7 +8,7 @@ import { cleanInput, gameTick } from "../core/rbgame.js";
 import { fixOk } from "../core/rbfix.js";
 import { sameMoment } from "../core/rbstart.js";
 import { createPeer } from "../core/rbpeer.js";
-import { BITS, clone, packInput } from "../core/rollback.js";
+import { BITS, clone, hashState, packInput } from "../core/rollback.js";
 import { CELEB, onEvent } from "./effects.js";
 import { validEmote } from "./cosmetics.js";
 import { recordFrame } from "./recorder.js";
@@ -80,9 +80,10 @@ export const netState = st => JSON.parse(JSON.stringify(st));
 
 /**
  * Sitzung starten (Anpfiff, Wiederaufnahme, Revanche). ep: Nummer der Sitzung innerhalb des Spiels (Pakete älterer
- * Sitzungen werden ignoriert), st: Startzustand (schon netState), delay: vom Host festgelegt.
+ * Sitzungen werden ignoriert), st: Startzustand (schon netState), delay: vom Host festgelegt. from: Takt von st, nur beim
+ * Wiederherstellen (restoreRb rechnet die Sitzung dann selbst bis zu ihrem letzten Takt nach)
  */
-export function startRb({ ep, st, delay, ended = false }) {
+export function startRb({ ep, st, delay, ended = false, from = null }) {
   const me = App.mode === "guest" ? 1 : 0;
   setFieldW(W0 * ((st.rules && st.rules.field) || 1));   // Feldbreite ist global (config.js): fest zum Startzustand
   const fast = m => (Net.sendFast ? Net.sendFast(m) : Net.send(m));
@@ -91,11 +92,13 @@ export function startRb({ ep, st, delay, ended = false }) {
     counts: {},   // endgültige Ereignisse je Art und Spieler (Fehlersuche, Tests)
     off: { b: [0, 0], p: [[0, 0], [0, 0]] },   // Versatz zum weichen Zeichnen nach Korrekturen
     peer: null,
+    mute: from !== null, seen: -Infinity,   // Wiederherstellen: beim Nachrechnen stumm, Takte vor seen sind schon gezeigt
   };
   rb.peer = createPeer({
-    me, state: st, delay, maxPred: MAX_PRED, mid: App.mid + ":" + ep, step,
+    me, state: from === null ? st : null, frame0: from === null ? 0 : from - delay, delay, maxPred: MAX_PRED, mid: App.mid + ":" + ep,
+    step: from === null ? step : (s, inputs) => (s ? step(s, inputs) : []),
     send: fast, sendSafe: m => Net.send(m),
-    onSpec: e => onEvent(e),
+    onSpec: e => { if (!rb.mute) onEvent(e); },
     onFinal: (evs, f, after) => finalFrame(rb, evs, after, f),
     onRollback: (old, neu) => smooth(rb, old, neu),
     checkFix, onBadFix: badFix, strict, onDesync: desync,
@@ -109,9 +112,53 @@ export function startRb({ ep, st, delay, ended = false }) {
 }
 export function stopRb() { App.rb = null; }
 
+/** So viele endgültige Takte sichert rbRun mit: die Gegenseite kann etwas weniger weit sein und braucht dann ältere Eingaben */
+const RUN_TICKS = 48;
+// JSON ohne Verluste (-0 und undefined; die Rechnung muss danach bitgleich weitergehen)
+const freeze = v => JSON.stringify(v, (_k, x) => (x === undefined ? { $: "u" } : Object.is(x, -0) ? { $: "-0" } : x));
+const thaw = s => JSON.parse(s, (_k, x) => (x && typeof x === "object" && "$" in x ? (x.$ === "-0" ? -0 : undefined) : x));
+/**
+ * Laufende Sitzung zum Sichern, wenn die Seite zugeht: ein Stand (Takt b) und die Eingaben beider Seiten ab da, auch die
+ * noch unbestätigten. Damit setzt restoreRb genau diese Sitzung fort: niemand dreht etwas zurück, und keine Seite kann eine
+ * schon geschickte Eingabe ändern. Auch nach dem eigenen Abpfiff (end: sein Takt): der Gegenseite fehlen vielleicht noch
+ * Eingaben bis dahin
+ */
+export function rbRun() {
+  const rb = App.rb;
+  if (!rb || rb.quiet) return null;
+  const s = rb.peer.session, f = s.sync, own = [], opp = [];
+  let b = f;
+  while (b > f - RUN_TICKS && s.stateAt(b - 1)) b--;
+  for (let x = b; x <= s.localTop; x++) own.push(s.inputsAt(x)[rb.me]);
+  for (let x = b; x <= s.remoteTop; x++) opp.push(s.inputsAt(x)[1 - rb.me]);
+  return freeze({ ep: rb.ep, me: rb.me, delay: rb.delay, end: rb.ended ? rb.endF : null, b, f, to: s.frame, st: s.stateAt(b), h: hashState(s.stateAt(f)), own, opp });
+}
+/** Sitzung nach dem Neuladen fortsetzen (nach beginMatch). false: geht nicht, dann gilt der Weg über die gesicherten Stände */
+export function restoreRb(run) {
+  const shown = App.st, fail = () => { stopRb(); App.st = shown; return false; };
+  try {
+    const x = thaw(run), D = x.delay;
+    if (x.me !== (App.mode === "guest" ? 1 : 0)) return false;
+    const rb = startRb({ ep: x.ep, st: x.st, delay: D, from: x.b }), s = rb.peer.session;
+    // Die ersten D Takte einer Sitzung haben feste leere Eingaben: sie liegen vor b und rechnen nichts (kein Zustand)
+    const feed = () => { if (s.needLocal()) s.setLocal(x.own[s.frame + D - x.b]); };
+    for (let i = 0; i < D; i++) { feed(); s.advance(); }
+    s.resync(x.b, x.st); s.addRemote(x.b, x.opp);
+    while (s.frame < x.to) { feed(); if (s.advance() === null) break; }
+    if (s.localTop < x.b + x.own.length - 1) feed();
+    s.reconcile();
+    const ok = s.frame === x.to && s.localTop === x.b + x.own.length - 1 && s.remoteTop === x.b + x.opp.length - 1 && s.sync >= x.f && hashState(s.stateAt(x.f)) === x.h;
+    if (!ok) return fail();
+    rb.mute = false; rb.seen = x.f; rb.lastFinal = s.stateAt(x.f); rb.off = { b: [0, 0], p: [[0, 0], [0, 0]] };
+    if (Number.isInteger(x.end)) { rb.ended = clone(s.stateAt(x.end + 1) || s.stateAt(x.f)); rb.endF = x.end; rb.endAt = performance.now(); }
+    App.st = rb.ended || rb.peer.state();
+    return true;
+  } catch (_) { return fail(); }   // kaputt gesichert
+}
+
 // Endgültige Takte: Wiederholung aus sicheren Zuständen, Tor/Ende/Anstoß erst jetzt (keine Phantom-Tore)
 function finalFrame(rb, evs, after, f) {
-  if (!after) return;
+  if (!after || f < rb.seen) return;
   rb.lastFinal = after;
   const me = rb.me; App.maxDef = Math.max(App.maxDef, after.s[1 - me] - after.s[me]);   // höchster Rückstand (Erfolg „Comeback“)
   recordFrame(App.rec, after);

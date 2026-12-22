@@ -261,7 +261,8 @@ test("Mitten im Spiel neu gestartet: gewartet wird nur, solange die andere Seite
   const { P: C, err } = await onlyGuestBack(await match(), { t: Date.now() - 25000, closing: true, gone: 0 });
   await C.waitForSelector("#netWaitBox", { state: "visible", timeout: 8000 });
   assert.ok(await kd(C, () => window.__kd.netWait.until - performance.now()) <= 10000, "Rest von 35 s ab dem Schließen");
+  assert.match(await C.textContent("#netWaitTxt"), /Verbinde neu/, "man selbst war weg");
   await C.waitForFunction(() => !window.__kd.netWait, null, { timeout: 11000 });
-  assert.equal(await kd(C, () => window.__kd.screen), "home");
+  assert.deepEqual(await kd(C, () => [window.__kd.screen, window.__kd.resumePending]), ["home", false]);
   assert.deepEqual(err, []);
 });

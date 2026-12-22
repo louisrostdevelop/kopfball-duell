@@ -82,19 +82,21 @@ export function lockBehind() {
 
 // Dialog mit sticky: bleibt, bis man ihn schließt; Dialoge, die solange kommen (z. B. Tagesbonus), warten dahinter.
 // Ein sichtbarer normaler Dialog, den ein sticky-Dialog verdrängt, kommt danach wieder.
+// dismiss: ein Tipp daneben schließt ihn. onCancel: zweiter Knopf (nicht beim Schließen per Taste oder Tipp daneben).
 // Nacharbeit am Inhalt (Bilder einsetzen, Fokus) gehört in onShow: läuft erst, wenn der Dialog wirklich zu sehen ist.
 let held = false, shownOpts = null; const waiting = [];
 export function modal(o) {
-  const { title, icon, body, btn = t("ui.next"), onOk, onShow, cancel, ribbon = "gold", cls = "", sticky = false } = o;
+  const { title, icon, body, btn = t("ui.next"), onOk, onShow, cancel, onCancel, danger = false, ribbon = "gold", cls = "", sticky = false, dismiss = false } = o;
   const m = $("modal"), c = $("modalCard");
   if (held && !m.hidden) { waiting.push(o); return; }
   if (sticky && !m.hidden && shownOpts) waiting.unshift(shownOpts);
   held = sticky; shownOpts = o;
   c.className = "modalcard" + (cls ? " " + cls : "");
-  c.innerHTML = `<div class="ribbon ${ribbon}${longTitle(title)}">${esc(title)}</div>` + (icon ? `<svg class="bigic"><use href="#${icon}"/></svg>` : "") + body + `<button class="btn yellow big" id="modalOk">${btn}</button>` + (cancel ? `<button class="btn ghost small" id="modalCancel">${cancel}</button>` : "");
+  c.innerHTML = `<div class="ribbon ${ribbon}${longTitle(title)}">${esc(title)}</div>` + (icon ? `<svg class="bigic"><use href="#${icon}"/></svg>` : "") + body + `<button class="btn yellow big" id="modalOk">${btn}</button>` + (cancel ? `<button class="btn ghost small${danger ? " danger" : ""}" id="modalCancel">${cancel}</button>` : "");
   m.hidden = false; lockBehind();
   $("modalOk").onclick = () => { A.sfx("click"); closeModal(); onOk && onOk(); };
-  if (cancel) $("modalCancel").onclick = () => { A.sfx("click"); closeModal(); };
+  if (cancel) $("modalCancel").onclick = () => { A.sfx("click"); closeModal(); if (onCancel) onCancel(); };
+  m.onclick = e => { if (dismiss && e.target === m) closeModal(); };
   if (I.usedPad) $("modalOk").focus();
   if (onShow) onShow(c);
 }
@@ -104,6 +106,9 @@ export function closeModal() {
   if (waiting.length) setTimeout(() => { if ($("modal").hidden && waiting.length) modal(waiting.shift()); }, 0);
 }
 
+/** Nur diesen Dialog (cls) schließen, falls er offen ist: seine Frage hat sich erledigt */
+export function dropModal(cls) { if (!$("modal").hidden && $("modalCard").classList.contains(cls)) closeModal(); }
+
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 export function focusFirst(scr) { const f = scr.querySelector(".btn-play, .btn:not(:disabled), button:not(:disabled)"); if (f) f.focus(); }
@@ -112,6 +117,13 @@ export function moveFocus(scr, [dx, dy]) {
   const items = $$("button:not(:disabled), input", scr).filter(e => e.offsetParent !== null);
   const cur = document.activeElement;
   if (!cur || !scr.contains(cur)) { focusFirst(scr); return; }
+  if (cur.type === "range" && dx) {   // Regler: links und rechts verstellen
+    const v = cur.value; if (dx > 0) cur.stepUp(); else cur.stepDown();
+    if (cur.value !== v) for (const e of ["input", "change"]) cur.dispatchEvent(new Event(e, { bubbles: true }));
+    return;
+  }
+  const slider = dx > 0 && cur.closest(".volrow")?.querySelector("input");
+  if (slider) { slider.focus(); A.sfx("focus"); return; }   // Stummknopf: rechts liegt immer der eigene Regler
   const r0 = cur.getBoundingClientRect(), c0 = [r0.left + r0.width / 2, r0.top + r0.height / 2];
   let best = null, bd = 1e9;
   for (const e of items) {
@@ -122,7 +134,7 @@ export function moveFocus(scr, [dx, dy]) {
     const d = along + Math.abs(vx * dy - vy * dx) * 2.2;
     if (d < bd) { bd = d; best = e; }
   }
-  if (best) { best.focus(); best.scrollIntoView({ block: "nearest" }); A.sfx("tick"); }
+  if (best) { best.focus(); best.scrollIntoView({ block: "nearest" }); A.sfx("focus"); }
 }
 
 /** Feste Texte im HTML übersetzen: data-i18n="schlüssel" (Text) und data-i18n-attr="attr:schlüssel;attr2:schlüssel2";

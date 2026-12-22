@@ -24,7 +24,7 @@ test("Englisch vom Gerät, Wechsel auf Deutsch", async () => {
     await click(page, sel, 300);
     const txt = await page.evaluate(id => document.getElementById(id).innerText, scr);
     assert.doesNotMatch(txt, GERMAN, scr + ": " + txt.match(GERMAN));
-    if (scr === "scr-settings") for (const tb of ["controls", "info", "general"]) {   // alle Reiter
+    if (scr === "scr-settings") for (const tb of ["sound", "controls", "info", "general"]) {   // alle Reiter
       await click(page, `#setTabs [data-tab="${tb}"]`, 150);
       const tt = await page.evaluate(() => document.getElementById("scr-settings").innerText);
       assert.doesNotMatch(tt, GERMAN, tb + ": " + tt.match(GERMAN));

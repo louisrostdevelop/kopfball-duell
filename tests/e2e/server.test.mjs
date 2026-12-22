@@ -29,6 +29,8 @@ after(async () => {
 });
 
 const S = page => page.evaluate(async () => { const p = await import("/js/app/profile.js"); return JSON.parse(JSON.stringify(p.S)); });
+// wartende Spielmeldungen (vor der Anmeldung und je Konto, adapters/server/supabase.js)
+const waitingReports = page => page.evaluate(() => Object.keys(localStorage).filter(k => /^kopfball-duell-pending(?!-online)/.test(k)).flatMap(k => JSON.parse(localStorage.getItem(k))));
 const db = async (sql, args = []) => (await be.pool.query(sql, args)).rows;
 const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t > ms) return v; await new Promise(r => { setTimeout(r, 150); }); } };
 
@@ -77,7 +79,7 @@ test("Server-Konto: Import, Tagesbonus, Kauf, Spielmeldung", { skip: !hasPg && "
   assert.ok(await wallet() >= coinsBefore + m.delta, "Belohnung (plus Erfolge) gebucht");
   await until(async () => (await S(page)).coins === await wallet());
   assert.equal((await S(page)).coins, await wallet(), "Anzeige = Server nach dem Spiel");
-  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("kopfball-duell-pending") || "[]")), [], "keine Meldung hängt");
+  assert.deepEqual(await waitingReports(page), [], "keine Meldung hängt");
   assert.deepEqual(errors.filter(e => !/status of 400/.test(e)), [], "nur die abgelehnten Käufe (400) im Log");
 });
 
@@ -92,7 +94,7 @@ test("Server weg: Spiel läuft weiter, Meldung wird nachgeholt", { skip: !hasPg 
   await click(page, "#btnPlay", 200); await click(page, "#btnKickoff", 3400);
   await page.evaluate(() => { const A = window.__kd; A.t0 = Date.now() - 60000; A.st.s = [3, 0]; A.st.stats[0].goals = 3; A.st.t = 0.5; });
   await until(() => page.evaluate(() => window.__kd.screen === "end"));
-  const pending = () => page.evaluate(() => JSON.parse(localStorage.getItem("kopfball-duell-pending") || "[]").length);
+  const pending = () => waitingReports(page).then(l => l.length);
   await until(async () => (await pending()) === 1);
   await page.waitForTimeout(500);   // Sendeversuch ist gescheitert, Meldung bleibt liegen
   assert.equal(await pending(), 1, "Meldung wartet im Browser");
@@ -168,7 +170,7 @@ test("Offline spielen: Meldung wartet, Kaufen gesperrt, beim Wiederverbinden gew
   const id = (await until(() => page.evaluate(() => JSON.parse(localStorage.getItem("kopfball-duell-session-dev") || "null"))))?.user?.id;
   await until(async () => (await db("select 1 from game.ledger where player_id = $1 and reason = 'daily'", [id])).length);
   await page.waitForTimeout(700); if (await page.locator("#modal").isVisible()) await click(page, "#modalOk");
-  const pending = () => page.evaluate(() => JSON.parse(localStorage.getItem("kopfball-duell-pending") || "[]").length);
+  const pending = () => waitingReports(page).then(l => l.length);
   // erst nach dem Anstoß-Countdown (auf einem langsamen Rechner dauert er länger als 3 s), sonst läuft die Zeit nicht
   const win = async () => { await page.waitForFunction(() => window.__kd.st && window.__kd.st.ph === "play", null, { timeout: 15000 }); await page.evaluate(() => { const K = window.__kd; K.t0 = Date.now() - 60000; const st = K.st; st.s = [2, 0]; st.stats[0].goals = 2; st.t = 0.2; st.rules.win = 0; }); };
 
