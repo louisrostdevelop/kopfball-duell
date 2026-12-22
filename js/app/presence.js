@@ -8,7 +8,7 @@ export const hidden = () => !!doc && doc.visibilityState === "hidden";
 const subs = new Set();
 let hidAt = hidden() ? Date.now() : 0, span = 0, backAt = -Infinity;
 /** cb bei jedem Wechsel zwischen verdeckt und sichtbar; liefert die Abmeldung */
-function onPresence(cb) { subs.add(cb); return () => { subs.delete(cb); }; }
+export function onPresence(cb) { subs.add(cb); return () => { subs.delete(cb); }; }
 /** fn, sobald die Seite sichtbar ist (sofort, wenn sie es schon ist); liefert die Abmeldung */
 export function whenVisible(fn) {
   if (!hidden()) { fn(); return () => {}; }
@@ -21,8 +21,13 @@ export function whenVisible(fn) {
  */
 export const awayMs = (now = Date.now()) => (hidden() ? now - hidAt : now - backAt < 3000 ? span : 0);
 
+let title = null;   // eigentlicher Seitentitel, solange eine Meldung darin steht
+/** Meldung im Tab-Titel, bis jemand hinschaut (sichtbar: nichts) */
+export function flagTitle(text) { if (!hidden()) return; title ??= doc.title; doc.title = text; }
+export function unflagTitle() { if (title !== null) { doc.title = title; title = null; } }
+
 if (doc) doc.addEventListener("visibilitychange", () => {
   const now = Date.now();
-  if (hidden()) hidAt = now; else { span = now - hidAt; backAt = now; }
+  if (hidden()) hidAt = now; else { span = now - hidAt; backAt = now; unflagTitle(); }
   for (const cb of [...subs]) cb();
 });

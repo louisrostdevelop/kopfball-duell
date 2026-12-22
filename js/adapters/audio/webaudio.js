@@ -18,9 +18,10 @@ const DUCK = new Set(["goal", "super", "win", "lose", "levelup", "chest-legend",
 
 // Seite im Hintergrund (anderer Tab, App gewechselt, Handy gesperrt): Ton komplett anhalten, sonst laufen z. B.
 // Website und installierte App gleichzeitig. Zurück im Vordergrund geht es weiter.
-let hiddenStop = false;
+let hiddenStop = false, alerted = false;
 function onVisibility() {
   if (!ac) return;
+  if (!document.hidden && alerted) { alerted = false; setMusic(musOn); }
   if (document.hidden) { if (ac.state === "running") { hiddenStop = true; ac.suspend().catch(() => {}); } }
   else if (hiddenStop) { hiddenStop = false; ac.resume().catch(() => {}); }
 }
@@ -180,6 +181,22 @@ function duck(sec) {
 export function sfx(kind, v = 1) {
   if (!ac || document.hidden) return;   // im Hintergrund nichts einreihen, sonst kommt beim Zurückkehren alles auf einmal
   if (DUCK.has(kind)) duck(kind === "goal" || kind === "chest-head" ? 1.6 : 0.9);
+  sound(kind, v);
+}
+/** Meldung, die auch im Hintergrund zu hören ist (Gegner gefunden): Ton kurz einschalten, ohne die Musik, dann wieder anhalten */
+export function alert(kind) {
+  if (!ac) return;
+  if (!document.hidden) { sfx(kind); return; }
+  if (!sfxOn) return;
+  ac.resume().then(() => {
+    if (!document.hidden) { sfx(kind); return; }
+    alerted = hiddenStop = true;
+    for (const p of [musBus.gain, musVerb.gain, stingBus.gain]) { p.cancelScheduledValues(ac.currentTime); p.setValueAtTime(0, ac.currentTime); }
+    sound(kind, 1);
+    setTimeout(() => { if (document.hidden) ac.suspend().catch(() => {}); }, 1800);
+  }).catch(() => {});
+}
+function sound(kind, v) {
   if (kind === "goal") { roar(1.2, 0.25 + 0.2 * v); if (filesOn && files.roar) playFile("roar", 1, false, cheerBus, 0.15, 0.4 + 0.35 * v); }   // v: 0,6 normales Tor, 1 großer Moment
   // Abpfiff: kurz, kurz, lang (aus den Aufnahmen der Einzelpfiffe zusammengesetzt)
   if (kind === "whistle" && filesOn && files.whistle1 && files.whistle) { playFile("whistle1"); playFile("whistle1", 1, false, null, 0.45); playFile("whistle", 1, false, null, 0.9); return; }

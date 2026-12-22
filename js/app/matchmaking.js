@@ -9,6 +9,7 @@ import { rbBestState } from "./rbnet.js";
 import { settlePending } from "./results.js";
 import { abortMatch, connOpened, hello, netEnded, hostData, guestData, hostStart, knock, netDropped, restoreGuest, restoreHostGame } from "./online.js";
 import { clearSession } from "./session.js";
+import { awayMs, flagTitle, hidden, onPresence, unflagTitle, whenVisible } from "./presence.js";
 import { mmArena } from "../core/rbstart.js";
 import { insist, NET_CHECK, netTooBad, pingStats, refused } from "./netcode.js";
 import { App, inGame, VERSION } from "./state.js";
@@ -16,7 +17,7 @@ import { toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
 import { searchActivity, searchUI } from "../ui/screens/search.js";
 import { activity } from "./activity.js";
-import { has, net as Net, server } from "./services.js";
+import { audio as A, has, net as Net, server } from "./services.js";
 import { ensureRelay } from "./relay.js";
 import { t } from "../content/i18n.js";
 import { netFailed, netOpened, track } from "./track.js";
@@ -24,8 +25,9 @@ import { netFailed, netOpened, track } from "./track.js";
 // CHECK_MS: vom Verbinden bis zum Anpfiff (Verbindungs-Check höchstens gut 3 s). Zusammen unter den 45 s, in denen der
 // Server einen Abbruch noch annimmt (api.match_abort)
 const POLL_MS = 2000, CONNECT_MS = 25000, CHECK_MS = 12000;
-// PEEK_MS: beim Verbinden nachsehen, ob das Spiel noch gilt
-const PEEK_MS = 3000;
+// AWAY_MS: gepaart, aber der Tab ist verdeckt: so lange auf die Rückkehr warten. KICK_MS: dasselbe nach „verbunden“ (Host;
+// kürzer als CHECK_MS, sonst gibt der Gast vorher auf). PEEK_MS: beim Verbinden nachsehen, ob das Spiel noch gilt
+const AWAY_MS = 15000, KICK_MS = 10000, PEEK_MS = 3000;
 // So oft hintereinander darf keine Verbindung zustande kommen, bevor die Suche aufhört (dann liegt es eher am eigenen Netz)
 const MISSES = 2;
 // Fehler, die nicht von selbst vergehen. Alles andere (Vermittlungsserver kurz weg, Raum noch nicht offen) wird bis zum
@@ -105,18 +107,23 @@ function matched(r) {
   const my = gen, room = roomOf(r.match);
   /** noch diese Paarung, noch kein Anpfiff */
   const open = () => my === gen && App.mm === mm && !mm.kicked && !mm.started;
+  A.alert("levelup");
   timer = setTimeout(() => { if (open() && mm.state === "connect") noConnect(mm); }, CONNECT_MS);
   const onClose = lostFor(mm);
   App.netLost = onClose;   // Wächter in online.js: Gegenseite friert ein, ohne dass die Verbindung schließt
   App.mmVoid = voidFor(mm); App.mmBye = byeFor(mm);
   App.roomCode = room;
   // Verbindung weg: nach „verbunden“ ist der Gegner gegangen. Davor zählt nur, ob das Spiel noch gilt (peek)
-  const closed = () => { if (!open() || mm.state !== "connect") netDropped(onClose); };
+  const closed = () => { if (open() && mm.state === "connect") mm.held = null; else netDropped(onClose); };
   let nextTry = null, tries = 0;
   const retry = (f, ms = Math.min(3000, 500 * 2 ** tries++)) => { clearTimeout(nextTry); nextTry = setTimeout(() => { if (open() && mm.state === "connect") f(); }, ms); };
+  watchTab(mm, open);
   if (r.role === "host") {
     const onData = d => {
+      if (d.t === "away") { mm.oppAway = d.on === true; return; }
       const first = d.t === "hello" && open() && mm.state === "connect";
+      // Verdeckter Tab: nicht antworten, bis jemand hinschaut (watchTab). Der Gast wartet so lange wie auf die Verbindung
+      if (first && hidden()) { mm.held = () => { if (Net.isOpen()) onData(d); }; return; }
       hostData(d);
       if (first && App.opp) { clearTimeout(timer); netOpened(mm.mode); checkThenStart(mm, open); }
     };
@@ -129,8 +136,12 @@ function matched(r) {
     }, { code: room });
     host();
   } else {
+    const greet = () => {
+      if (open() && hidden()) { mm.held = () => { if (Net.isOpen()) greet(); }; return; }   // wie beim Host: erst, wenn jemand hinschaut
+      mm.said = true; Net.send(hello({ lv: 1 }));   // Level kommt vom Server
+    };
     const join = () => Net.join(room, App.joinH = {
-      onConn: () => Net.send(hello({ lv: 1 })),   // Level kommt vom Server
+      onConn: greet,
       onData: d => {
         guestData(d);
         if (d.t === "welcome" && App.mm && App.mm.state === "connect") { App.mm.state = "check"; clearTimeout(timer); netOpened(App.mm.mode); searchUI(App.mm);
@@ -159,16 +170,40 @@ function matched(r) {
   setTimeout(peek, 1500);
 }
 
+/**
+ * Bis zum Anpfiff: Ein Spiel beginnt nur, wenn beide hinschauen. Ist der Tab verdeckt, wartet die Begrüßung (mm.held); wer
+ * nach AWAY_MS nicht zurück ist, bricht ab, bevor irgendetwas zählt. Schon begrüßt: der Gast sagt dem Host Bescheid.
+ */
+function watchTab(mm, open) {
+  let away = null;
+  const look = () => {
+    clearTimeout(away);
+    if (!open()) { off(); return; }
+    if (mm.said) Net.send({ t: "away", on: hidden() });
+    if (hidden()) { flagTitle(t("mm.foundTitle")); away = setTimeout(() => { if (open() && hidden()) wasAway(); }, AWAY_MS); }
+    else if (mm.held) { const f = mm.held; mm.held = null; f(); }
+  };
+  const off = onPresence(look);
+  if (hidden()) look();
+}
+
 /** Paarung beenden, ohne Meldung und ohne Wertung */
-function drop() { stop(); Net.close(250); App.mm = null; App.netLost = null; App.mmVoid = null; App.mmBye = null; App.opp = null; }
+function drop() { stop(); Net.close(250); App.mm = null; App.netLost = null; App.mmVoid = null; App.mmBye = null; App.opp = null; unflagTitle(); }
 /** Gegner vor dem Anpfiff weg: von selbst weitersuchen. why: Grund für den Server, ohne: Spiel ist dort schon ungültig */
 function searchOn(mm, why = null) {
   if (why) abortMatch(why);
   drop(); toast(t("mm.searchOn"), "i-swap");
   findMatch(mm.mode, true).catch(e => fail(errText(e)));
 }
+/** Selbst nicht hingeschaut: abbrechen und nicht weitersuchen (der Nächste wartete wieder umsonst). Bescheid bei der Rückkehr */
+function wasAway() {
+  abortMatch("away"); Net.send({ t: "bye", reason: "away" });
+  drop(); App.stack = []; showScreen("home", true);
+  whenVisible(() => toast(t("mm.away"), "i-close"));
+}
 /** Verbindung oder Anpfiff kam nicht zustande: mit dem Nächsten versuchen, bei Wiederholung aufhören */
 function noConnect(mm) {
+  if (awayMs() > AWAY_MS / 2) { wasAway(); return; }
   if (++misses >= MISSES) { fail(t("mm.noConnect")); return; }
   if (mm.state === "connect") netFailed(mm.mode);
   searchOn(mm, "connect");
@@ -177,6 +212,7 @@ function noConnect(mm) {
 // Verbindungs-Check (Host): ein paar Pings, dann entscheiden. Ranked bei schlechter Verbindung: beide suchen neu
 // (Server bricht das Spiel ab und paart die zwei eine Weile nicht). Casual: nur ein Hinweis, gespielt wird trotzdem.
 async function checkThenStart(mm, open) {
+  const until = Date.now() + KICK_MS;
   mm.state = "check"; searchUI(mm);
   let st = null, bad = true;
   // erst bei schlechter Messung eine zweite Runde: kurz ausgelastete Geräte (gerade geladen) schicken sonst Paare weg
@@ -193,6 +229,14 @@ async function checkThenStart(mm, open) {
   if (bad) toast(t("mm.weakNet", { ms }), "i-globe");
   mm.state = "play"; searchUI(mm);
   await sleep(400);
+  // schaut einer gerade nicht hin: kurz warten, sonst abbrechen (vor dem Anpfiff, also ohne Folgen für beide)
+  while (open() && (hidden() || mm.oppAway)) {
+    if (Date.now() > until) {
+      if (hidden()) { wasAway(); return; }
+      Net.send({ t: "bye", reason: "late" }); searchOn(mm, "away"); return;
+    }
+    await sleep(200);
+  }
   // abgebrochen oder neue Suche: dann nicht anpfeifen (und den Anpfiff auch nicht beim Server melden)
   if (open()) { started(mm); hostStart(); }
 }
@@ -228,7 +272,7 @@ function voidFor(mm) {
 }
 
 /**
- * Gegenseite geht mit Grund: „desync“ (sie hält das Spiel für ungültig: hier genauso), „badstart“ (der Gast hat den
+ * Gegenseite geht mit Grund: „away“ und „late“ vor dem Anpfiff, „desync“ (sie hält das Spiel für ungültig: hier genauso), „badstart“ (der Gast hat den
  * Start abgelehnt und beim Server abgebrochen: kein „Gegner weg“, keine Meldung)
  */
 function byeFor(mm) {
@@ -236,6 +280,9 @@ function byeFor(mm) {
   return reason => {
     if (!App.mm || App.mm.match !== mm.match) return;
     if (reason === "desync") { bad("peer"); return; }
+    // vor dem Anpfiff: der andere hat nicht hingeschaut (away) bzw. zu lange auf diese Seite gewartet (late)
+    if (!mm.kicked && !mm.started && reason === "away") { searchOn(mm, "gone"); return; }
+    if (!mm.kicked && !mm.started && reason === "late") { wasAway(); return; }
     if (reason !== "badstart" || netEnded()) return;
     App.netLost = null; App.mmVoid = null; App.mmBye = null; clearSession();
     track("abort", { mode: mm.mode, reason: "void" });
