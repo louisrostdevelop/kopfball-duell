@@ -79,7 +79,7 @@ export async function findMatch(mode, auto = false) {   // auto: läuft von selb
   } finally { joining = false; }
   // während der Anmeldung abgebrochen (oder neu gestartet): wieder austragen statt weiterzusuchen
   if (mine !== gen) { server.queueLeave().catch(() => {}); return; }
-  App.mm = { mode, state: "search", t0: Date.now() };
+  App.mm = { mode, state: "search", t0: Date.now(), auto };
   track("search_start", { mode });
   searchUI(App.mm); showScreen("search");
   $("srOpp").textContent = "";
@@ -90,16 +90,17 @@ export async function findMatch(mode, auto = false) {   // auto: läuft von selb
   const tick = async () => {
     if (my !== gen) return;
     if (Date.now() - asked > PAUSED_MS && !paused) { paused = true; whenVisible(() => { paused = false; if (my === gen) toast(t("search.paused"), "i-clock"); }); }
-    asked = Date.now();
+    asked = Date.now(); App.mm.askedAt ||= asked;   // seit wann eine Antwort aussteht (Anzeige, search.js)
     try {
       const r = await server.queuePoll();
       if (my !== gen) return;
+      App.mm.askedAt = 0;
       if (r.matched) return matched(r);
       searchUI(App.mm);
       activity(10000).then(searchActivity);   // Zahlen für den Hinweis: alle 10 s genügt (die Paarung fragt alle 2 s)
     } catch (e) {
       if (my !== gen) return;
-      if (e.code === "not_queued") { await server.queueJoin(mode, "head:" + S.char, myCos(), VERSION).catch(() => {}); }
+      if (e.code === "not_queued") { App.mm.askedAt = 0; await server.queueJoin(mode, "head:" + S.char, myCos(), VERSION).catch(() => {}); }
     }
     if (my === gen) timer = after(POLL_MS, tick);
   };
@@ -126,7 +127,7 @@ function matched(r) {
   const mm = App.mm;
   searchEnd(mm, "matched");
   Object.assign(mm, { state: "connect", match: r.match, role: r.role, opp: r.opponent || {}, heads: r.heads, connT: Date.now() });
-  endWarmup();
+  endWarmup(true);
   searchUI(mm);
   App.opp = null; App.mid = 0;   // neue Paarung: Spielnummer neu (ein „Weiter“ vom Host gilt nur für ein hier schon begonnenes Spiel)
   // Gleiche Bedingungen für alle: Standardregeln, 90 s, bei Gleichstand Golden Goal. Arena aus der Spiel-ID.

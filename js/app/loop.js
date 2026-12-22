@@ -14,6 +14,7 @@ import { drawShowcase } from "../ui/screens/home.js";
 import { drawSearchJuggle } from "../ui/screens/search.js";
 import { audio as A, input as I } from "./services.js";
 import { t } from "../content/i18n.js";
+import { warmFrame } from "../ui/warmhud.js";
 
 export let lastT = performance.now(), simT = 0;
 export const perf = { t: 0, n: 0, slow: 0 };
@@ -48,7 +49,7 @@ function frame(now) {
   // Rollback: beide rechnen. Echte Zeit (bis 0,25 s): nach einem Hänger holt diese Seite auf, statt dauerhaft hinterherzulaufen
   else if (App.mode === "host" || App.mode === "guest") { if (App.rb) { rbFrame(Math.min(0.25, raw)); pingTick(dt); st = App.st; } }   // ohne Sitzung: wartet auf den Gast bzw. den Anpfiff
   else if (App.mode === "demo") { /* Menü: kein Spiel im Hintergrund, nur ein Standbild der Arena */ }
-  else if (!App.paused && !rotated) App.acc = advance(st, dt, gatherInputs(), App.acc, s => recordStep(App.rec, s));   // Wiederholung aufnehmen (Rollback: rbnet.js)
+  else if (!App.paused && !rotated) App.acc = advance(st, dt, gatherInputs(), App.acc, App.mode === "warm" ? undefined : s => recordStep(App.rec, s));   // Wiederholung aufnehmen (Rollback: rbnet.js), beim Aufwärmen gibt es keine
   if (PH) PH.simEnd();
   pingHud(dt);
   sessionTick(dt);
@@ -62,7 +63,8 @@ function frame(now) {
   if ((st.ph === "ko" || st.ph === "cd") && !App.rb) App.rec = [];
   if (App.mode !== "demo" && !App.rb) { const me = myIdx(); if (me >= 0) App.maxDef = Math.max(App.maxDef, st.s[1 - me] - st.s[me]); }   // Rollback: rbnet.js (endgültig)
   const la = st.ph === "cd" ? 1 : st.ph === "play" && App.goT >= 0 ? clamp(1 - (simT - App.goT - 1.5) / 0.6, 0, 1) : 0;
-  const labels = (App.labels || []).map(lb => (lb ? { t: lb, a: la } : null));
+  const warm = App.mode === "warm";
+  const labels = (App.labels || []).map((lb, i) => (lb ? { t: lb, a: warm && i ? 1 : la, big: warm } : null));   // „Computer“ bleibt beim Aufwärmen stehen
   if (PH) PH.drawStart();
   if (App.mode === "demo") {
     // Standbild nur zeichnen, wenn es neu ist oder sich die Größe geändert hat
@@ -70,7 +72,7 @@ function frame(now) {
     const blur = !["", "end", "pause"].includes(document.body.dataset.scr || "");
     const key = viewStamp() + ":" + st.arena + ":" + (document.fonts ? document.fonts.status : "") + ":" + blur;   // Schrift nachgeladen: neu zeichnen
     if (App.stillKey !== key) { App.stillKey = key; render(st, simT, { dt, still: true, noHud: true, blur }); }
-  } else render(App.rb ? rbView(st) : st, simT, { dt, frozen: !!(App.paused || rotated || netWait), names: App.names, labels, ballSkin: App.ball, replay, replayFrac: frac, noHud: App.mode === "demo", canSkip: App.mode !== "guest", series: seriesText(), warm: App.mode === "warm", modName: st.mod ? (MODS.find(m => m.id === st.mod) || {}).name : "" });
+  } else render(App.rb ? rbView(st) : st, simT, { dt, frozen: !!(App.paused || rotated || netWait), names: App.names, labels, ballSkin: App.ball, replay, replayFrac: frac, noHud: App.mode === "demo", canSkip: App.mode !== "guest", series: seriesText(), warm: warm && warmFrame(st), modName: st.mod ? (MODS.find(m => m.id === st.mod) || {}).name : "" });
   if (PH) PH.drawEnd($("cv"));
   if (App.mode !== "demo") I.touchHud(st);
   // Spielende (Rollback: erst wenn es endgültig ist, nicht schon nach einer Vorhersage)
