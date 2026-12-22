@@ -216,32 +216,177 @@ test("Shop quer: ein neuer Reiter beginnt vorn", async () => {
   assert.deepEqual(errors, []);
 });
 
-// Aufwärmen während der Gegnersuche: Leiste mit Suchzeit und „Abbrechen“ ganz im Bild, frei von Spielstand und Knöpfen
-for (const [w, h, touch] of [[568, 320, true], [844, 390, true], [1280, 720, false], [2560, 1440, false]]) {
-  test(`Aufwärmen ${w}x${h}: Leiste verdeckt weder Spielstand noch Steuerung`, async () => {
-    for (const lang of ["de", "es", "ru"]) {
+// Aufwärmen während der Gegnersuche: eine Tafel statt des Spielstands, ganz im Bild, frei von den Knöpfen
+for (const [w, h, touch] of [[568, 320, true], [667, 375, true], [844, 390, true], [1280, 720, false], [2560, 1440, false]]) {
+  test(`Aufwärmen ${w}x${h}: Tafel, Einblendungen und Pause passen in allen Sprachen`, async () => {
+    for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) {
       const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch }, { save: { lang } });
       await startWarmup(page);
+      /** Kinder ragen nicht heraus, Text ist nicht abgeschnitten, ganz im Bild */
+      const fits = sel => page.evaluate(x => [...document.querySelectorAll(x)].filter(e => e.checkVisibility()).map(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && e.scrollWidth - e.clientWidth <= 1; }), sel);
       const m = await page.evaluate(() => {
-        const box = s => document.querySelector(s).getBoundingClientRect(), bar = box("#warmBar"), txt = document.querySelector("#warmTxt");
+        const box = s => document.querySelector(s).getBoundingClientRect(), bar = box("#warmBar");
         const hit = s => [...document.querySelectorAll(s)].filter(e => e.checkVisibility()).filter(e => { const r = e.getBoundingClientRect(); return r.left < bar.right && r.right > bar.left && r.top < bar.bottom && r.bottom > bar.top; }).length;
         const b = box("#warmCancel"), at = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
-        // Spielstand (render.js hud): 56 Einheiten hoch ab 8 px, höchstens Breite / 1760 px je Einheit
-        return { hud: bar.top - (8 + 56 * innerWidth / 1760), in: bar.left >= 0 && bar.right <= innerWidth, cut: txt.scrollWidth - txt.clientWidth, hit: hit("#btnPause, #btnEmote, .tbtn, .stickhint"), top: at.id,
-          // antippbare Höhe um die Mitte des Knopfs, sichtbare Fläche der Leiste
-          h: Array.from({ length: 81 }, (_, i) => document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2 + i - 40)).filter(e => e && e.id === "warmCancel").length, area: bar.width * bar.height };
+        return { hit: hit("#btnPause, #btnEmote, .tbtn, .stickhint, .bigsay > *"), top: at.id, low: bar.bottom / innerHeight,
+          h: Array.from({ length: 81 }, (_, i) => document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2 + i - 40)).filter(e => e && e.id === "warmCancel").length };
       });
-      assert.ok(m.hud >= 0, "unter dem Spielstand: " + JSON.stringify(m)); assert.ok(m.in && m.cut <= 0, lang + " ganz im Bild: " + JSON.stringify(m));
-      assert.equal(m.hit, 0, "frei von den Knöpfen"); assert.equal(m.top, "warmCancel", "Abbrechen ist erreichbar"); assert.ok(m.h >= 40, "gut zu treffen: " + m.h);
-      if (h < 520) assert.ok(m.area <= 6000, "klein, der Ball fliegt dahinter: " + m.area);
-      // Pause: „Suche abbrechen“ steht im Menü, die Leiste ist weg und danach wieder da
+      for (const sel of ["#warmBar", ".wtxt", ".wsup"]) assert.ok((await fits(sel)).every(Boolean), `${lang} ${sel} ganz zu lesen`);
+      assert.deepEqual(await fits("#warmSay > *"), [true, true], lang + " Einblendung zum Beginn im Bild");
+      assert.equal(m.hit, 0, "frei von den Knöpfen und der Einblendung"); assert.equal(m.top, "warmCancel", "Abbrechen ist erreichbar"); assert.ok(m.h >= 38, "gut zu treffen: " + m.h);
+      assert.ok(m.low < 0.16, "flach, der Ball fliegt darunter: " + m.low);
+      // Pause: heißt nach dem Aufwärmen, die Suche steht im Menü; die Tafel ist weg und danach wieder da
       const bar = () => page.evaluate(() => document.querySelector("#warmBar").checkVisibility());
-      await page.keyboard.press("Escape"); assert.deepEqual([await bar(), await page.isVisible("#btnQuit")], [false, true], "Pause");
+      await page.keyboard.press("Escape"); assert.deepEqual([await bar(), await page.isVisible("#btnQuit"), await page.isVisible("#pauseWarm")], [false, true, true], "Pause");
+      if (lang === "de") { assert.equal(await page.innerText("#pauseTitle"), "Aufwärmen pausiert"); assert.match(await page.innerText("#pauseWarm"), /Die Suche läuft weiter: 12:3\d/); }
+      assert.ok((await fits("#pauseTitle, #pauseWarm, .pausecard .btn")).every(Boolean), lang + " Pause passt");
       await page.keyboard.press("Escape"); assert.equal(await bar(), true, "weiter");
       assert.deepEqual(errors, []); await ctx.close();
     }
   });
 }
+
+test("Aufwärmen: Super-Leiste wird golden, auch wenn sie gerundet schon voll war, und nie breiter als voll", async () => {
+  const { page, errors } = await openPage(env, { viewport: { width: 1280, height: 720 } });
+  await startWarmup(page);
+  const seen = await page.evaluate(async () => {
+    const { warmFrame } = await import("/js/ui/warmhud.js"), el = document.querySelector("#warmSup0");
+    return [[50, false], [99.7, false], [100, true], [100, false], [104, false]].map(([meter, full]) => {
+      warmFrame({ p: [{ meter, full, armed: 0 }, { meter: 0, full: false, armed: 0 }] });
+      return [Number(el.style.getPropertyValue("--m")), el.classList.contains("full")];
+    });
+  });
+  assert.deepEqual(seen, [[0.5, false], [1, false], [1, true], [1, false], [1, false]]);
+  assert.deepEqual(errors, []);
+});
+
+test("Aufwärmen: Tor ohne Stand und Wettkampf-Texte, gleich wieder Anstoß; im Bild kein Spielstand", async () => {
+  const { page, errors } = await openPage(env, { viewport: { width: 1280, height: 720 } });
+  await page.evaluate(() => { window.__drawn = new Set(); const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (s, ...a) { if (this.canvas.id === "cv") window.__drawn.add(String(s)); return f.call(this, s, ...a); }; });
+  await startWarmup(page);
+  await page.waitForFunction(() => window.__kd.st.ph === "play");
+  for (const side of [0, 1, 0, 0]) {
+    await page.evaluate(async i => { const { G, W } = await import("/js/content/config.js"), s = window.__kd.st; s.p[0].x = 600; s.p[1].x = 1100; Object.assign(s.b, { x: i ? 60 : W - 60, y: G - 60, vx: i ? -900 : 900, vy: 0 }); }, side);
+    await page.waitForFunction(() => window.__kd.st.ph === "goal");
+    assert.equal(await page.isVisible("#warmSay"), false, "Einblendung zum Beginn macht Platz");
+    const t0 = Date.now(); await page.waitForFunction(() => window.__kd.st.ph === "play");
+    assert.ok(Date.now() - t0 < 3500, "schnell weiter: " + (Date.now() - t0));
+  }
+  const drawn = await page.evaluate(() => [...window.__drawn]);
+  assert.ok(drawn.includes("TOR!") && drawn.includes("COMPUTER"), drawn.join());
+  assert.deepEqual(drawn.filter(x => /FÜHRUNG|AUSGLEICH|HATTRICK|TRAUMTOR|WEITER|^\d+$|^–$|WIEDERHOLUNG/i.test(x)), [], "nichts wie im Wettkampf");
+  assert.deepEqual(errors, []);
+});
+
+for (const [w, h, touch] of [[1280, 720, false], [844, 390, true], [568, 320, true]]) {
+  test(`Aufwärmen ${w}x${h}, erstes Spiel: ein Hinweis nach dem anderen, frei von allem anderen`, async () => {
+    const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch }, { save: { tutorial: false } });
+    await page.evaluate(() => {
+      window.__seen = []; window.__bad = [];
+      setInterval(() => {
+        const vis = [...document.querySelectorAll("#toasts .toast, #warmHint")].filter(e => e.checkVisibility()), over = "#warmBar, #btnPause, #btnEmote, .tbtn, .stickhint > *, #warmSay > *";
+        if (vis.length > 1) window.__bad.push("mehrere: " + vis.length);
+        for (const v of vis) {
+          if (window.__seen.at(-1) !== v.innerText) window.__seen.push(v.innerText);
+          const a = v.getBoundingClientRect();
+          if (a.left < 0 || a.right > innerWidth) window.__bad.push("ragt hinaus");
+          if (document.body.classList.contains("is-touch") && a.top < innerHeight - 104) window.__bad.push("im Feld " + a.top);
+          for (const e of document.querySelectorAll(over)) { const b = e.getBoundingClientRect(); if (e.checkVisibility({ visibilityProperty: true }) && b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top) window.__bad.push("auf " + (e.id || e.className)); }
+        }
+      }, 60);
+    });
+    await startWarmup(page);
+    for (let i = 0; i < 60 && !await page.evaluate(async () => (await import("/js/app/profile.js")).S.tutorial); i++) await page.waitForTimeout(500);
+    await page.waitForTimeout(200);
+    assert.equal(await page.evaluate(() => window.__seen.length), 4); assert.deepEqual(await page.evaluate(() => [...new Set(window.__bad)]), []);
+    // Pause: der Hinweis liegt nicht auf dem Menü
+    await page.keyboard.press("Escape"); assert.equal(await page.locator("#warmHint").isVisible(), false);
+    assert.deepEqual(errors, []);
+  });
+}
+
+test("Aufwärmen: Fund aus jeder Lage hinterlässt nichts, Standbild sperrt nichts; vor dem Start keine Einblendung", async () => {
+  const { page, errors } = await openPage(env, { viewport: { width: 1280, height: 720 } });
+  const left = () => page.evaluate(() => ({ vis: ["#warmBar", "#warmFrame", "#warmSay", "#warmHint", "#scr-pause", "#pauseWarm", "#gameBtns"].filter(s => document.querySelector(s)?.checkVisibility()), cls: document.body.classList.contains("warm") || document.body.classList.contains("ingame"), mode: window.__kd.mode, scr: window.__kd.screen, paused: window.__kd.paused, title: document.querySelector("#pauseTitle").textContent }));
+  const found = () => page.evaluate(async () => { const { App } = await import("/js/app/state.js"), { searchUI } = await import("/js/ui/screens/search.js"), { endWarmup } = await import("/js/app/warmup.js"); Object.assign(App.mm, { state: "connect", role: "host", opp: { name: "Mia", level: 3 }, heads: { p2: { head: "head:yuki", level: 2 } } }); endWarmup(true); searchUI(App.mm); });
+  const clean = { vis: [], cls: false, mode: "demo", scr: "search", paused: false, title: "Pause" };
+  const cases = {
+    Beginn: async () => { await page.locator("#warmSay").waitFor({ state: "visible" }); },
+    Tor: async () => { await page.evaluate(async () => { const { G, W } = await import("/js/content/config.js"), s = window.__kd.st; s.ph = "play"; Object.assign(s.b, { x: W - 60, y: G - 60, vx: 900, vy: 0 }); }); await page.waitForFunction(() => window.__kd.st.ph === "goal"); },
+    Pause: async () => { await page.keyboard.press("Escape"); },
+    "Ton-Feld": async () => { await page.keyboard.press("Escape"); await page.click("#btnPauseSound"); },
+    Super: async () => { await page.evaluate(() => { const s = window.__kd.st; s.ph = "play"; s.p[0].meter = 100; s.p[0].full = true; }); await page.keyboard.press("KeyE"); await page.waitForTimeout(200); },
+  };
+  for (const [name, prep] of Object.entries(cases)) {
+    await startWarmup(page); await prep(); await found();
+    assert.deepEqual(await left(), clean, name);
+    assert.ok(await page.isVisible("#warmFound"), name + ": Standbild");
+    // Escape und Klicks während „Gegner gefunden“: nichts passiert, die Karte bleibt
+    await page.keyboard.press("Escape"); assert.equal(await page.evaluate(() => document.elementFromPoint(640, 60).closest("#warmFound")), null, "nimmt keine Klicks an");
+    assert.match(await page.textContent("#mmLive"), /Gegner gefunden! Mia/, "Ansage");
+    await page.waitForTimeout(1500);
+    assert.equal(await page.locator("#scr-search .iconback").isVisible(), false, "kein Zurück, das nichts tut");
+    assert.deepEqual([await page.isVisible("#warmFound"), await page.isVisible("#srThem"), await page.evaluate(() => window.__kd.screen)], [false, true, "search"], name + ": Gegnerkarte");
+  }
+  // Fund, bevor das Aufwärmen beginnt: gleich die Karte
+  await page.evaluate(async () => { const { App } = await import("/js/app/state.js"), { planWarmup } = await import("/js/app/warmup.js"); App.mm = { state: "search", mode: "casual", t0: Date.now() }; planWarmup(App.mm); });
+  await page.waitForTimeout(500); await found();
+  assert.deepEqual([await page.isVisible("#warmFound"), (await left()).vis], [false, []]);
+  await page.waitForTimeout(3200); assert.equal(await page.evaluate(() => window.__kd.mode), "demo", "startet nicht nach");
+  await page.evaluate(() => { window.__kd.mm = null; }); assert.deepEqual(errors, []);
+});
+
+test("Aufwärmen: gehaltene Tasten beim Fund: Laufen endet mit dem Loslassen, der Schuss löst im echten Spiel nicht aus", async () => {
+  const { page, errors } = await openPage(env, { viewport: { width: 1280, height: 720 } });
+  await startWarmup(page);
+  await page.keyboard.down("KeyD"); await page.keyboard.down("Space"); await page.waitForTimeout(100);
+  const input = () => page.evaluate(async () => { const i = (await import("/js/adapters/input/dom-input.js")).getInput(0, "single"); return [i.r, i.k]; });
+  await page.evaluate(async () => { (await import("/js/app/warmup.js")).endWarmup(true); });
+  assert.deepEqual(await input(), [true, false]);
+  await page.keyboard.up("KeyD"); await page.keyboard.up("Space"); assert.deepEqual(await input(), [false, false]);
+  await page.evaluate(() => { window.__kd.mm = null; }); assert.deepEqual(errors, []);
+});
+
+test("Aufwärmen: lange Suche nennt Stunden, sagt bei Flaute eine Alternative und ohne Verbindung nicht „wird gesucht“", async () => {
+  const { page, ctx, errors } = await openPage(env, { viewport: { width: 1280, height: 720 } });
+  await startWarmup(page);
+  const state = () => page.innerText(".wtxt small");
+  await page.evaluate(() => { window.__kd.mm.t0 = Date.now() - 3725000; });
+  await page.waitForFunction(() => /Wenig los, Suche läuft 1:02:0\d/.test(document.querySelector(".wtxt small").innerText));
+  const tip = (mode, a) => page.evaluate(async ([m, x]) => { window.__kd.mm.mode = m; window.__kd.mm.tipAt = 0; (await import("/js/ui/screens/search.js")).searchActivity(x); }, [mode, a]);
+  await tip("casual", { casual: 2, ranked: 0, playing: 0 }); await page.waitForTimeout(3000);
+  assert.equal(await page.locator("#warmHint").isVisible(), false, "es sucht jemand: kein Tipp"); assert.match(await state(), /Gegner wird gesucht/);
+  await tip("ranked", { casual: 1, ranked: 1, playing: 0 });
+  await page.locator("#warmHint").waitFor({ state: "visible" }); assert.match(await page.locator("#warmHint").innerText(), /In Casual/);
+  await page.evaluate(async () => (await import("/js/ui/screens/search.js")).searchActivity({ casual: 0, ranked: 1, playing: 0 }));
+  await page.locator("#warmHint").waitFor({ state: "hidden" }); await page.waitForTimeout(800);
+  assert.equal(await page.locator("#warmHint").isVisible(), false, "nicht gleich noch einmal");
+  await page.evaluate(() => { window.__kd.mm.askedAt = Date.now() - 8000; }); await page.waitForTimeout(400);
+  assert.equal(await state(), "Keine Verbindung");
+  await page.evaluate(() => { window.__kd.mm.askedAt = 0; }); await page.waitForTimeout(400);
+  assert.match(await state(), /Suche läuft/);
+  await ctx.setOffline(true); await page.waitForTimeout(400); assert.equal(await state(), "Keine Verbindung"); await ctx.setOffline(false);
+  await page.evaluate(() => { window.__kd.mm = null; }); assert.deepEqual(errors, []);
+});
+
+test("Gegnersuche ohne Aufwärmen, erstes Spiel: Steuerung steht auf der Gegnerkarte, nicht im echten Spiel; VS vor dem Countdown", async () => {
+  const { page, errors } = await openPage(env, { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }, { save: { tutorial: false } });
+  await page.evaluate(async () => {
+    window.__frames = []; const f = CanvasRenderingContext2D.prototype.fillText; let cur = [];
+    CanvasRenderingContext2D.prototype.fillText = function (s, ...a) { if (this.canvas.id === "cv") cur.push(String(s)); return f.call(this, s, ...a); };
+    const flush = () => { window.__frames.push(cur); cur = []; requestAnimationFrame(flush); }; requestAnimationFrame(flush);
+    const { App } = await import("/js/app/state.js"), { searchUI } = await import("/js/ui/screens/search.js"), { showScreen } = await import("/js/ui/nav.js");
+    App.mm = { state: "connect", mode: "casual", t0: Date.now(), role: "host", opp: { name: "Mia", level: 3 }, heads: { p2: { head: "head:yuki", level: 2 } } }; searchUI(App.mm); showScreen("search");
+  });
+  assert.match(await page.innerText("#srOpp"), /springen · Rechts tippen/); assert.equal(await page.innerText("#srTime"), "VS", "keine stehende Uhr");
+  assert.ok(await page.evaluate(() => { const r = document.querySelector("#srOpp").getBoundingClientRect(); return r.bottom <= innerHeight && r.right <= document.querySelector("#srThem").getBoundingClientRect().left; }), "passt auf die Karte");
+  await page.evaluate(async () => { const { beginMatch } = await import("/js/app/game.js"); beginMatch({ mode: "cpu", chars: ["kalle", "yuki"], arena: "stadion", dur: 60, rules: {}, names: ["Du", "Mia"], labels: ["DU", null] }); });
+  await page.waitForFunction(() => window.__kd.st.ph === "play"); await page.waitForTimeout(1500);
+  assert.equal(await page.locator("#toasts .toast").count(), 0, "keine Hinweise im echten Spiel");
+  const fr = await page.evaluate(() => window.__frames.map(l => [l.includes("VS"), l.some(x => /^[123]$/.test(x))]));
+  assert.ok(fr.some(x => x[0]) && fr.some(x => x[1]), "beides war zu sehen"); assert.equal(fr.filter(x => x[0] && x[1]).length, 0, "nie übereinander");
+  await page.evaluate(() => { window.__kd.mm = null; }); assert.deepEqual(errors, []);
+});
 
 test("Aufwärmen hochkant: „Handy drehen“ hält das Spiel an, Suchzeit und Abbrechen bleiben; Gegnerkarte passt ins Bild", async () => {
   const { page, errors } = await openPage(env, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, { init: [() => { Element.prototype.requestFullscreen = Element.prototype.webkitRequestFullscreen = undefined; }] });

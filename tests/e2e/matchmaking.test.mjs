@@ -671,8 +671,10 @@ test("Gegnersuche: Name kommt vom Server, nicht vom Gegner; „Will Revanche“ 
 });
 
 const kicked = p => p.evaluate(() => ["host", "guest"].includes(window.__kd.mode) && !!window.__kd.rb);
-// sucht: auf dem Suchbildschirm oder schon beim Aufwärmen
-const searching = p => p.evaluate(() => (window.__kd.screen === "search" || window.__kd.mode === "warm") && window.__kd.mm && window.__kd.mm.state === "search");
+// sucht (beim Server angemeldet): auf dem Suchbildschirm oder schon beim Aufwärmen
+const searching = p => p.evaluate(() => (window.__kd.screen === "search" || window.__kd.mode === "warm") && window.__kd.mm && window.__kd.mm.state === "search" && !window.__kd.mm.rejoin);
+// die Suche ist zu sehen, auch wenn die Anmeldung noch aussteht
+const searchShown = p => p.evaluate(() => window.__kd.screen === "search" && !!window.__kd.mm && window.__kd.mm.state === "search");
 const avoided = async m => (await db("select count(*)::int n from game.mm_avoid where a = least($1::uuid, $2::uuid) and b = greatest($1::uuid, $2::uuid) and until > now()", [m.p1, m.p2]))[0].n;
 
 test("Gegnersuche: gefunden, während der Tab verdeckt ist → Tab-Titel meldet es, Anpfiff erst nach der Rückkehr", { skip: !hasPg && "kein Postgres" }, async () => {
@@ -767,8 +769,8 @@ test("Aufwärmen: startet nach 3 s, Tore ohne Folgen, Pause hält nur das Spiel 
   await A.waitForTimeout(2000);
   assert.deepEqual(await A.evaluate(() => [window.__kd.mode === "warm", window.__kd.screen]), [false, "search"], "erst der Suchbildschirm");
   assert.ok(await until(() => warm(A), 3000), "nach etwa 3 s Aufwärmen");
-  assert.match(await A.locator("#warmBar").innerText(), /Aufwärmen · Suche läuft 0:0[2-6]\s+Abbrechen/);
-  // Tor: zählt auf der Anzeige, es geht weiter; keine Uhr, kein Sieger
+  assert.match(await A.locator("#warmBar").innerText(), /AUFWÄRMEN\s+Zählt nicht\s+Gegner wird gesucht 0:0[2-6]\s+Abbrechen/);
+  // Tor: es geht weiter; keine Uhr, kein Sieger
   await until(() => A.evaluate(() => window.__kd.st.ph === "play"));
   const t = await A.evaluate(() => window.__kd.st.t);
   await A.evaluate(() => { window.__kd.st.s = [20, 0]; });
@@ -788,8 +790,8 @@ test("Aufwärmen: startet nach 3 s, Tore ohne Folgen, Pause hält nur das Spiel 
   assert.equal(await queued(ida), 1);
   await A.keyboard.press("Escape");
   assert.ok(await warm(A), "weiter");
-  // Abbrechen in der Leiste: zurück ins Menü, aus der Warteschlange
-  await A.click("#warmCancel");
+  // Abbrechen in der Tafel, auch doppelt getippt: zurück ins Menü, aus der Warteschlange
+  const cb = await A.locator("#warmCancel").boundingBox(); await A.mouse.dblclick(cb.x + cb.width / 2, cb.y + cb.height / 2);
   assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.mm, window.__kd.mode, document.querySelector("#warmBar").hidden, document.body.className.includes("warm")]), ["home", null, "demo", true, false]);
   assert.ok(await until(async () => await queued(ida) === 0), "ausgetragen");
   // Belohnung, Aufgaben, Statistik, Wertung: nichts
@@ -824,6 +826,8 @@ test("Aufwärmen: Gegner kommt mitten im Spiel bzw. in der Pause → Gegnerkarte
     assert.ok(!seen.some(x => /^warm\|.*\|(connect|check|play)\|/.test(x)), "kein Bild Aufwärmen nach dem Fund: " + JSON.stringify(seen));
     assert.deepEqual(await A.evaluate(() => [window.__kd.st.s, window.__kd.paused, window.__kd.screen, document.querySelector("#warmBar").hidden, document.body.classList.contains("warm"), document.querySelector("#btnPause").checkVisibility()]), [[0, 0], false, null, true, false, true]);
     assert.ok(await until(() => A.evaluate(() => window.__kd.rb.peer.frame > 60)), "es läuft");
+    assert.deepEqual(await A.evaluate(() => ["#warmFound", "#warmFrame", "#warmSay", "#warmHint"].filter(x => document.querySelector(x)?.checkVisibility())), [], "nichts vom Aufwärmen übrig");
+    assert.ok(await until(() => A.evaluate(() => window.__kd.st.ph === "play" && !window.__kd.mm.warmed)), "Anpfiff mit „Jetzt zählt’s“");
     assert.equal(events(log).filter(x => x.kind === "match_start").length, 1, "nur das echte Spiel zählt");
     assert.deepEqual(errs, []);
     await closeAll(env);
@@ -865,8 +869,77 @@ test("Aufwärmen: Gegner geht vor dem Anpfiff → Suche und Aufwärmen laufen wi
   assert.ok(await until(() => searching(A), 9000), "sucht weiter");
   assert.match(await toasts(A), /Suche läuft weiter/);
   assert.ok(await until(() => warm(A), 6000), "Aufwärmen wieder da");
-  assert.match(await A.innerText("#warmTxt"), /Suche läuft 0:0/, "neue Suchzeit");
+  assert.match(await A.innerText("#warmTxt"), /Gegner wird gesucht 0:0/, "neue Suchzeit");
+  await A.waitForTimeout(500); assert.equal(await A.isVisible("#warmSay"), false, "große Einblendung nicht noch einmal");
   assert.deepEqual(errs, []);
+});
+
+test("Gegnersuche: Gegner geht vor dem Anpfiff und das Netz ist langsam → sofort „Suche läuft“ mit Abbrechen, danach nicht mehr angemeldet", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { A, B, ida, errs } = await twoPlayers("w8");
+  const log = calls(A);
+  await A.bringToFront(); await search(A);
+  await setHidden(B, true); await search(B);   // hält die Paarung vor dem Anpfiff an
+  assert.ok(await until(() => A.isVisible("#srThem"), 15000), "Gegnerkarte");
+  let release, joins = 0; const held = new Promise(r => { release = r; });
+  await A.route("**/rpc/queue_join", async r => { joins++; await held; await r.continue(); });
+  await B.close();
+  assert.ok(await until(() => joins > 0, 15000), "meldet sich neu an");
+  const view = () => A.evaluate(() => ({ vis: ["#srThem", "#srCancel", "#scr-search .iconback"].map(s => document.querySelector(s).checkVisibility({ visibilityProperty: true })), state: document.querySelector("#srState").textContent, opp: document.querySelector("#srOpp").textContent }));
+  await until(async () => (await view()).vis[2], 1000);
+  assert.deepEqual(await view(), { vis: [false, true, true], state: "Suche Gegner…", opp: "" });
+  await A.click("#srCancel");
+  assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.mm]), ["home", null]);
+  const leaves = () => log.filter(x => x.fn === "queue_leave").length, n = leaves();
+  release();
+  assert.ok(await until(() => leaves() > n), "die verspätete Anmeldung wird zurückgenommen");
+  assert.ok(await until(async () => await queued(ida) === 0), "ausgetragen");
+  assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.mm]), ["home", null], "bleibt draußen");
+  assert.deepEqual(events(log).map(x => x.kind).filter(k => k.startsWith("search_")), ["search_start", "search_end"], "eine Suche in der Statistik");
+  assert.deepEqual(errs, []);
+});
+
+test("Aufwärmen: Gegner geht zweimal hintereinander, danach andere Suche → große Einblendung nur zu Beginn einer eigenen Suche", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { A, B, errs, q } = await twoPlayers("w7");
+  await A.evaluate(() => { window.__says = 0; let was = true; setInterval(() => { const h = document.querySelector("#warmSay").hidden; if (was && !h) window.__says++; was = h; }, 20); });
+  await A.bringToFront(); await search(A); assert.ok(await until(() => warm(A), 6000));
+  let C = B;
+  for (const n of [1, 2]) {
+    await setHidden(C, true); await search(C);
+    assert.ok(await until(() => A.evaluate(() => window.__kd.mm.state !== "search"), 15000), "gefunden " + n);
+    await C.close();
+    assert.ok(await until(() => searching(A), 9000), "sucht weiter " + n); assert.match(await toasts(A), /Suche läuft weiter/);
+    await A.bringToFront(); assert.ok(await until(() => warm(A), 6000), "Aufwärmen wieder da " + n);
+    if (n === 1) { C = await A.context().newPage(); await C.goto(env.url + "/index.html" + q + "&as=w72"); await loaded(C); await closeModal(C); }
+  }
+  await A.waitForTimeout(600); assert.equal(await A.evaluate(() => window.__says), 1);
+  await A.click("#warmCancel"); await A.waitForTimeout(500);
+  await search(A); assert.ok(await until(() => warm(A), 6000)); await A.waitForTimeout(600);
+  assert.equal(await A.evaluate(() => window.__says), 2, "eigene neue Suche: wieder mit Einblendung");
+  assert.deepEqual(errs, []);
+});
+
+test("Aufwärmen: „Abbrechen“ genau beim Fund → sauber draußen, der andere sucht weiter; Server weg → sagt es und fängt sich", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { A, B, ida, errs } = await twoPlayers("w8");
+  let hold = null, down = false;
+  await A.route("**/rpc/queue_poll", async r => {
+    if (down) { await r.abort(); return; }
+    const res = await r.fetch(), body = await res.text();
+    if (hold && /"matched":\s*true/.test(body)) { hold(); await new Promise(f => { setTimeout(f, 1500); }); }
+    await r.fulfill({ response: res, body }).catch(() => {});
+  });
+  await A.bringToFront(); await search(A); assert.ok(await until(() => warm(A), 6000));
+  down = true;
+  assert.ok(await until(async () => await A.innerText(".wtxt small") === "Keine Verbindung", 12000), "Server weg: keine laufende Suche vorspielen");
+  down = false;
+  assert.ok(await until(async () => /Gegner wird gesucht/.test(await A.innerText(".wtxt small")), 6000), "wieder da");
+  const paired = new Promise(f => { hold = f; });
+  await B.bringToFront(); await search(B); await A.bringToFront(); await paired;   // gepaart, A weiß es noch nicht
+  await A.click("#warmCancel"); await A.waitForTimeout(3000);
+  assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.mm, window.__kd.mode]), ["home", null, "demo"], "kein Spiel trotz Abbruch");
+  const m = (await db("select status from game.matches where $1 in (p1, p2) order by created_at desc limit 1", [ida]))[0];
+  assert.equal(m.status, "void", "zählt für niemanden");
+  assert.ok(await until(() => searching(B), 9000), "der andere sucht weiter");
+  assert.deepEqual(errs.filter(e => !/ERR_FAILED/.test(e)), []);
 });
 
 test("Aufwärmen: verdeckt wartet es bzw. pausiert, neu geladen kein altes Spiel", { skip: !hasPg && "kein Postgres" }, async () => {
@@ -1312,14 +1385,14 @@ test("Suche abgebrochen, während die Anmeldung hängt, und neu gesucht: sofort 
   const release = () => { const l = held; held = null; l.forEach(r => r.continue()); };
   await go("ranked"); assert.ok(await until(() => held.length === 1)); await cancel();
   await go("casual");
-  assert.ok(await until(() => searching(A), 1000), "neue Suche ist da"); assert.equal(await A.isVisible("#srCancel"), true);
+  assert.ok(await until(() => searchShown(A), 1000), "neue Suche ist da"); assert.equal(await A.isVisible("#srCancel"), true);
   release();
   const mode = async () => (await db("select mode from game.match_queue where player_id = $1", [ida])).map(x => x.mode).join();
   assert.ok(await until(async () => await mode() === "casual"), "angemeldet: " + await mode());
   await A.waitForTimeout(2500); assert.equal(await mode(), "casual", "und bleibt es"); assert.ok(await searching(A));
   // noch einmal hängend, diesmal auch die neue Suche abbrechen: kein Eintrag bleibt
   await cancel(); assert.ok(await until(async () => await mode() === ""));
-  held = []; await go("ranked"); assert.ok(await until(() => held.length === 1)); await cancel(); await go("casual"); assert.ok(await until(() => searching(A), 1000)); await cancel();
+  held = []; await go("ranked"); assert.ok(await until(() => held.length === 1)); await cancel(); await go("casual"); assert.ok(await until(() => searchShown(A), 1000)); await cancel();
   release(); await A.waitForTimeout(2000);
   assert.equal(await mode(), ""); assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.mm]), ["home", null]);
   assert.deepEqual(errs, []);

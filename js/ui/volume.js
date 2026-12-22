@@ -1,6 +1,7 @@
 // Lautstärke-Regler: dieselben fünf Zeilen in den Einstellungen und im Pausemenü
 import { S, save } from "../app/profile.js";
 import { audio as A, input as I } from "../app/services.js";
+import { App } from "../app/state.js";
 import { AREAS, dragVolume, shownVolume, volumeGains } from "../core/volume.js";
 import { t } from "../content/i18n.js";
 import { $, svg } from "./dom.js";
@@ -82,7 +83,7 @@ export function volumeRows(host) {
 /** Pausemenü: Seite „Ton“ öffnen oder zurück zu den Knöpfen. focus: Fokus mitnehmen (Tastatur, Controller) */
 export function pauseSound(on, focus = I.usedPad) {
   $("pauseMain").hidden = on; $("pauseSound").hidden = !on;
-  $("pauseTitle").textContent = t(on ? "vol.title" : "html.pause.pause");
+  $("pauseTitle").textContent = t(on ? "vol.title" : App.mode === "warm" ? "warm.paused" : "html.pause.pause");
   if (on) volumeRows($("pauseVol"));
   if (focus) (on ? $("pauseVol").querySelector("input") : $("btnPauseSound")).focus();
 }

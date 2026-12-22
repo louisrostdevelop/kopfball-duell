@@ -101,7 +101,7 @@ export async function findMatch(mode, auto = false) {   // auto: läuft von selb
   // während der Anmeldung abgebrochen (oder neu gestartet): wieder austragen statt weiterzusuchen
   // (wartet schon die nächste Anmeldung, ersetzt sie den Eintrag)
   if (mine !== gen) { if (!joining) signOff(); return; }
-  App.mm = { mode, state: "search", t0: Date.now() };
+  App.mm = { mode, state: "search", t0: Date.now(), auto };
   track("search_start", { mode });
   searchUI(App.mm); showScreen("search");
   $("srOpp").textContent = "";
@@ -112,16 +112,17 @@ export async function findMatch(mode, auto = false) {   // auto: läuft von selb
   const tick = async () => {
     if (my !== gen) return;
     if (Date.now() - asked > PAUSED_MS && !paused) { paused = true; whenVisible(() => { paused = false; if (my === gen) toast(t("search.paused"), "i-clock"); }); }
-    asked = Date.now();
+    asked = Date.now(); App.mm.askedAt ||= asked;   // seit wann eine Antwort aussteht (Anzeige, search.js)
     try {
       const r = await server.queuePoll();
       if (my !== gen) return;
+      App.mm.askedAt = 0;
       if (r.matched) return matched(r);
       searchUI(App.mm);
       activity(10000).then(searchActivity);   // Zahlen für den Hinweis: alle 10 s genügt (die Paarung fragt alle 2 s)
     } catch (e) {
       if (my !== gen) return;
-      if (e.code === "not_queued") { await server.queueJoin(mode, "head:" + S.char, myCos(), VERSION).catch(() => {}); }
+      if (e.code === "not_queued") { App.mm.askedAt = 0; await server.queueJoin(mode, "head:" + S.char, myCos(), VERSION).catch(() => {}); }
     }
     if (my === gen) timer = after(POLL_MS, tick);
   };
@@ -148,7 +149,7 @@ function matched(r) {
   const mm = App.mm;
   searchEnd(mm, "matched");
   Object.assign(mm, { state: "connect", match: r.match, role: r.role, opp: r.opponent || {}, heads: r.heads, connT: Date.now() });
-  endWarmup();
+  endWarmup(true);
   searchUI(mm);
   App.opp = null; App.mid = 0;   // neue Paarung: Spielnummer neu (ein „Weiter“ vom Host gilt nur für ein hier schon begonnenes Spiel)
   // Gleiche Bedingungen für alle: Standardregeln, 90 s, bei Gleichstand Golden Goal. Arena aus der Spiel-ID.
@@ -250,10 +251,13 @@ function searchOn(mm, why = null) {
  */
 async function searchAfter(mm, sent) {
   drop();
+  // schon wieder „Suche läuft“ mit Abbrechen, statt der alten Gegnerkarte. rejoin: noch nicht angemeldet (zählt nicht in der Statistik)
+  const next = App.mm = { mode: mm.mode, state: "search", t0: Date.now(), rejoin: true };
+  searchUI(next); $("srOpp").textContent = "";
   const my = gen;
   if (sent) await Promise.race([sent, sleep(4000)]);
   if (my !== gen) return;   // inzwischen abgebrochen
-  findMatch(mm.mode, true).catch(e => fail(errText(e)));
+  findMatch(mm.mode, true).catch(e => { if (App.mm === next) fail(errText(e)); });
 }
 /** Selbst nicht hingeschaut: abbrechen und nicht weitersuchen (der Nächste wartete wieder umsonst). Bescheid bei der Rückkehr */
 function wasAway() {

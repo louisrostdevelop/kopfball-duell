@@ -39,7 +39,7 @@ const CORE = [
   "js/ui/screens/pass.js", "js/ui/screens/profile.js", "js/ui/screens/rules.js", "js/ui/screens/run.js",
   "js/ui/screens/search.js", "js/ui/screens/select.js", "js/ui/screens/settings.js", "js/ui/screens/setup.js",
   "js/ui/screens/shop.js", "js/ui/screens/tasks.js", "js/ui/sharecard.js", "js/ui/stage-juggle.js",
-  "js/ui/volume.js", "manifest.webmanifest", "vendor/peerjs.min.js", "vendor/qrcode.js"
+  "js/ui/volume.js", "js/ui/warmhud.js", "manifest.webmanifest", "vendor/peerjs.min.js", "vendor/qrcode.js"
 ];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: "no-cache" })))).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

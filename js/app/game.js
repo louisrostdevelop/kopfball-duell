@@ -14,6 +14,7 @@ import { App, CPU_MODES, inGame, PLAY_MODES } from "./state.js";
 import { $, $$, focusFirst, onTap, toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
 import { pauseSound } from "../ui/volume.js";
+import { softCut } from "../ui/warmhud.js";
 import { audio as A, input as I, net as Net } from "./services.js";
 import { t } from "../content/i18n.js";
 import { matchEnded, matchStarted } from "./track.js";
@@ -70,6 +71,7 @@ export function beginMatch(cfg, { resume = false } = {}) {
   App.emoT = 0;
   buildEmoteBar();
   showScreen(null);
+  if (App.mm && App.mm.warmed) softCut();   // aus der Gegnersuche ins Aufwärmen und danach ins echte Spiel
   I.setLayout(cfg.mode === "local" ? "split" : "single");
   updateBand();
   $("gameBtns").hidden = false;
@@ -79,13 +81,15 @@ export function beginMatch(cfg, { resume = false } = {}) {
   A.crowd(0.3); A.prepareMatch();
   if (cfg.mode !== "warm") A.sfx("count");   // Aufwärmen: ohne Countdown
   if (I.isTouch) goFullscreen();
-  if (!S.tutorial) tutorial();
+  // Aufwärmen: eigene Stelle (warmup.js). Gegnersuche: nicht mitten im echten Spiel, sondern vorher auf der Gegnerkarte (search.js)
+  if (!S.tutorial && cfg.mode !== "warm" && !App.mm) tutorial();
 }
 
+export const tutorialLines = () => (I.isTouch
+  ? [t("tut.touch.0"), t("tut.touch.1"), t("tut.touch.2"), t("tut.touch.3")]
+  : [t("tut.keys.0"), t("tut.keys.1"), t("tut.keys.2"), t("tut.keys.3")]);
 export function tutorial() {
-  const lines = I.isTouch
-    ? [t("tut.touch.0"), t("tut.touch.1"), t("tut.touch.2"), t("tut.touch.3")]
-    : [t("tut.keys.0"), t("tut.keys.1"), t("tut.keys.2"), t("tut.keys.3")];
+  const lines = tutorialLines();
   // Nur, solange man das Spiel auch sieht: „Handy drehen“ und Pause halten die Hinweise an, ein beendetes Spiel bricht sie ab.
   // Als gesehen gilt die Einführung erst mit dem letzten Hinweis
   const cfg = App.cfg;
