@@ -10,7 +10,7 @@ import { cosById } from "../content/cosmetics.js";
 import { emoteSlots, myCos } from "./cosmetics.js";
 import { clearSession } from "./session.js";
 import { App, CPU_MODES, inGame, PLAY_MODES } from "./state.js";
-import { $, $$, toast } from "../ui/dom.js";
+import { $, $$, focusFirst, onTap, toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
 import { audio as A, input as I, net as Net } from "./services.js";
 import { t } from "../content/i18n.js";
@@ -145,8 +145,15 @@ export function pause(on) {
     $("btnQuit").textContent = t(online ? "pause.leave" : App.mode === "train" ? "pause.endTraining" : App.mode === "cup" ? "pause.quitCup" : App.mode === "career" ? "pause.quitCareer" : "pause.quit");
     $$(".screen").forEach(s => s.hidden = s.id !== "scr-pause"); App.screen = "pause"; $("touch").hidden = true;
     A.crowd(0);
-  } else { $("scr-pause").hidden = true; App.screen = null; $("touch").hidden = false; A.crowd(0.3); }
+    if (I.usedPad) focusFirst($("scr-pause"));   // „Weiter“ geht dann mit einem Druck auf A
+  } else {
+    $("scr-pause").hidden = true; App.screen = null; $("touch").hidden = false; A.crowd(0.3);
+    if (document.activeElement) document.activeElement.blur();
+    I.dropActions();
+  }
 }
+/** Fenster nicht mehr vorn, Tab versteckt, Controller weg: offline anhalten, online läuft das Spiel weiter */
+export function autoPause() { if (inGame() && App.mode !== "host" && App.mode !== "guest") pause(true); }
 
 // Emotes: höchstens eins alle 3 Sekunden
 export const EMOTE_GAP = 3;
@@ -167,14 +174,14 @@ export function buildEmoteBar() {
   const mi = App.mode === "guest" ? 1 : 0, sent = (App.mode === "host" || App.mode === "guest") && App.cfg && App.cfg.cos && App.cfg.cos[mi] && App.cfg.cos[mi].emotes;
   (Array.isArray(sent) ? sent.slice(0, 4) : emoteSlots()).forEach((e, n) => {
     const b = document.createElement("button"), c = cosById(e);
-    b.textContent = c ? (c.kind === "emoji" ? c.glyph : c.ic) : e; b.title = t("hud.emoteKey", { n: n + 1 }); b.onclick = () => sendEmote(e);
+    b.textContent = c ? (c.kind === "emoji" ? c.glyph : c.ic) : e; b.title = t("hud.emoteKey", { n: n + 1 }); onTap(b, () => sendEmote(e));
     bar.append(b);
   });
   const m = document.createElement("button"); m.className = "mute"; m.textContent = S.muteOpp ? "🔇" : "🔈"; m.title = t("hud.muteOpp");
-  m.onclick = () => {
+  onTap(m, () => {
     S.muteOpp = !S.muteOpp; save(); m.textContent = S.muteOpp ? "🔇" : "🔈";
     const me = App.mode === "guest" ? 1 : 0; setMuted([0, 1].map(i => i !== me && !!S.muteOpp));
     toast(t(S.muteOpp ? "hud.muted" : "hud.unmuted"), "i-chat");
-  };
+  });
   bar.append(m);
 }
