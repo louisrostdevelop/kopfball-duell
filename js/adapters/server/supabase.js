@@ -31,8 +31,10 @@ export function supabaseServer(client, storage = safeStorage()) {
     catch (e) { if (final(e)) drop(job.k); throw e; }
   }
 
-  const readOnline = () => { try { const l = JSON.parse(storage.getItem(ONLINE) || "[]"); return Array.isArray(l) ? l.filter(x => x && x.match && Date.now() - x.t < ONLINE_TTL) : []; } catch (_) { return []; } };
-  const writeOnline = l => { try { if (l.length) storage.setItem(ONLINE, JSON.stringify(l.slice(-ONLINE_MAX))); else storage.removeItem(ONLINE); } catch (_) {} };
+  // je Konto ein eigener Eintrag: zwei Konten im selben Browser melden am Spielende gleichzeitig und überschrieben sich sonst
+  const box = () => ONLINE + "-" + (uid() || "");
+  const readOnline = () => { try { const l = JSON.parse(storage.getItem(box()) || "[]"); return Array.isArray(l) ? l.filter(x => x && x.match && Date.now() - x.t < ONLINE_TTL) : []; } catch (_) { return []; } };
+  const writeOnline = l => { try { if (l.length) storage.setItem(box(), JSON.stringify(l.slice(-ONLINE_MAX))); else storage.removeItem(box()); } catch (_) {} };
   const uid = () => { const u = client.user && client.user(); return (u && u.id) || null; };
   const sending = new Set();   // gerade unterwegs: nicht doppelt schicken
   const waiting = () => readOnline().filter(x => x.u === uid() && !sending.has(x.match));   // nur die dieses Kontos

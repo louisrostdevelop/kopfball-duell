@@ -175,3 +175,13 @@ test("Browser-Speicher voll: neue Meldungen gehen trotzdem raus", async () => {
   assert.equal((await srv.reportMatch({ n: 1 })).n, 1); assert.equal((await srv.reportMatch({ n: 2 })).n, 2);
   assert.equal(c.calls.length, 2);
 });
+
+test("Online-Ergebnis: zwei Konten im selben Browser überschreiben sich nicht", async () => {
+  const st = mem(), c = id => ({ ...fake(() => { throw new ServerError("offline", 0); }), user: () => ({ id }) });
+  const a = supabaseServer(c("a"), st);
+  await assert.rejects(a.reportOnline("m1", { score: [1, 0], duration: 90 }));
+  // der andere Tab kennt den Eintrag von a noch nicht (Browser gleichen den Speicher zwischen Tabs verzögert ab)
+  const stale = { ...st, getItem: () => null };
+  await assert.rejects(supabaseServer(c("b"), stale).reportOnline("m1", { score: [1, 0], duration: 90 }));
+  assert.equal(a.pendingOnline(), 1);
+});
