@@ -3,7 +3,7 @@ import { buildObstacles, moveObstacles, layoutsFor } from "../../content/layouts
 import { W, W0, G, HR, setFieldW, arenaById } from "../../content/config.js";
 import { legFields } from "./shoe.js";
 import { puFields, resetField } from "./powerups.js";
-import { pr } from "./base.js";
+import { keepSuper, pr } from "./base.js";
 import { DEFAULT_RULES, baseBR, matchLen } from "./rules.js";
 import { newSeed, rnd, rrange } from "../../content/dmath.js";
 import { makeBrain } from "../bot/brain.js";
@@ -59,6 +59,7 @@ export function mkBall(st) {
 }
 
 export function kickoff(st) {
+  st.p.forEach(keepSuper);   // (Golden Goal beginnt ohne Tor)
   const keep = st.p.map(p => ({ meter: p.meter, full: p.full, ch: p.ch, emo: p.emo, emoT: p.emoT }));
   st.p = [mkPlayer(0, keep[0].ch), mkPlayer(1, keep[1].ch)];
   st.p.forEach((p, i) => { p.meter = keep[i].meter; p.full = keep[i].full; p.emo = keep[i].emo; p.emoT = keep[i].emoT; });

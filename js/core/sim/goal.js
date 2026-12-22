@@ -1,6 +1,6 @@
 // Tore
 import { W } from "../../content/config.js";
-import { addMeter, ev } from "./base.js";
+import { addMeter, ev, keepSuper } from "./base.js";
 import { endFx } from "./supers.js";
 
 // ---------- Tore ----------
@@ -20,6 +20,7 @@ export function goal(st, i) {
   if (lastSec) S.lastSecGoals++;
   st.lastGoal = { i, kind, long, lastSec, gold: st.gold, x: b.x, y: b.y, s: [...st.s] };
   st.p[i].mood = "happy"; st.p[i].moodT = 3; st.p[other].mood = "sad"; st.p[other].moodT = 3;
+  st.p.forEach(keepSuper);
   addMeter(st, st.p[other], 15);
   endFx(st); b.alpha = 1; b.spin = 0; b.stick = null;
   st.ph = "goal"; st.pt = 3.7; st.slow = 0.9;

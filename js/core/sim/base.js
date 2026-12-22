@@ -34,6 +34,9 @@ export function addMeter(st, p, v) {
   if (p.meter >= 100) { p.full = true; ev(st, { t: "full", i: p.i }); }
 }
 
+/** Tor oder Anstoß: ein scharf gestellter, noch nicht gezündeter Super ist nicht verbraucht, die Leiste ist wieder voll */
+export function keepSuper(p) { if (p.armed > 0) { p.armed = 0; p.meter = 100; p.full = true; } }
+
 export function collideRect(b, x0, x1, y0, y1, rest) {
   const cx = clamp(b.x, x0, x1), cy = clamp(b.y, y0, y1);
   const dx = b.x - cx, dy = b.y - cy, d = dhypot(dx, dy);
