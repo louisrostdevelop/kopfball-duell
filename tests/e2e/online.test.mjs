@@ -140,3 +140,24 @@ test("Online: Gast kommt nicht zurück", async () => {
   assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.netWait]), ["lobby", null]);
   assert.deepEqual(a.errors.filter(e => !e.includes("TUNNEL")), []);
 });
+
+// Nach einem Update hat oft eine Seite noch die alte Version offen (eigene Zahl in state.js, sonst alles gleich)
+for (const [who, hostV, guestV] of [["Gast alt", 0, -1], ["Gast neu", -1, 0]]) test(`Verschiedene Spielversionen (${who}): beide bekommen Bescheid, keiner hängt, der Raum bleibt offen`, async () => {
+  const old = d => p => (d ? p.route("**/js/app/state.js", async r => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace(/VERSION = (\d+)/, (_, n) => "VERSION = " + (+n + d)) }); }) : null);
+  const a = await openPage(env, VIEW, { init: [MOCK] }), A = a.page;
+  await old(hostV)(A); await A.reload(); await A.waitForSelector("#loading.done", { state: "attached" }); await A.waitForTimeout(400);
+  await A.click("#modeCard"); await A.waitForTimeout(200); await pickMode(A, "online"); await A.click("#btnPlay"); await A.waitForTimeout(200); await A.click("#btnHost"); await A.waitForTimeout(500);
+  const code = (await A.textContent("#lobbyCode")).trim();
+  const join = async d => { const B = await a.ctx.newPage(); await old(d)(B); await B.goto(env.url + "/index.html?join=" + code); return B; };
+  const B = await join(guestV);
+  await B.waitForFunction(() => /verschiedene Spielversionen/.test(document.body.innerText), null, { timeout: 8000 });
+  assert.equal(await B.evaluate(() => window.__kd.screen), "online", "Gast zurück in der Online-Auswahl");
+  await A.waitForFunction(() => !window.__kd.opp, null, { timeout: 5000 });
+  assert.equal(await A.evaluate(() => window.__kd.screen), "lobby", "Host wartet weiter in seiner Lobby");
+  assert.ok(await A.locator("#btnLobbyStart").isDisabled(), "ohne Gegner kein Anpfiff");
+  // gleiche Version: derselbe Code geht weiter
+  await B.close();
+  const C = await join(hostV);
+  await A.waitForFunction(() => !!window.__kd.opp, null, { timeout: 8000 });
+  await C.waitForFunction(() => window.__kd.screen === "lobby", null, { timeout: 8000 });
+});
