@@ -76,11 +76,11 @@ export function accountUI() {
     } else {
       b.innerHTML = `<p class="hint">${t("acc.codeSent", { email: esc(loginMail) })}</p>${codeInput()}${appHint()}
         <div class="row"><button class="btn small ghost" id="accBack">${t("ui.back")}</button><button class="btn small green" id="accLogin">${t("acc.signIn")}</button></div><p class="hint" id="accMsg"></p>`;
-      $("accLogin").onclick = async () => {
+      $("accLogin").onclick = () => busy("accLogin", async () => {
         A.sfx("click");
         if (!okCode(code())) { msg(t("acc.badCode"), true); return; }
         try { await auth.signIn({ email: loginMail, code: code() }); await switched(); } catch (e) { msg(errText(e), true); }
-      };
+      });
     }
     $("accBack").onclick = () => { if (loginMail) loginMail = ""; else view = "main"; accountUI(); };
     return;
@@ -101,11 +101,11 @@ export function accountUI() {
       catch (e) { msg(errText(e), true); }
     };
     if (pend) {
-      $("accConfirm").onclick = async () => {
+      $("accConfirm").onclick = () => busy("accConfirm", async () => {
         A.sfx("click");
         if (!okCode(code())) { msg(t("acc.badCode"), true); return; }
         try { await auth.confirmUpgrade({ email: pend, code: code() }); toast(t("acc.linked"), "i-check", true); accountUI(); } catch (e) { msg(errText(e), true); }
-      };
+      });
       $("accResend").onclick = () => { A.sfx("click"); busy("accResend", () => send(pend)); };
       $("accOther").onclick = () => { A.sfx("click"); otherMail = true; accountUI(); };
     } else $("accLink").onclick = () => { A.sfx("click"); busy("accLink", () => send($("accMail").value.trim())); };

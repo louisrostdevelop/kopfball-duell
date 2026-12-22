@@ -12,7 +12,7 @@ import { audio as A } from "../../app/services.js";
 import { num, t } from "../../content/i18n.js";
 
 const TABS = [["shoes", ["shoes"]], ["goalfx", ["goalfx"]], ["emotes", ["emote", "emoji"]], ["title", ["title"]], ["frame", ["frame"]]];
-let tab = "shoes", slot = 0;
+let tab = "shoes", slot = 0, crafting = false;
 
 export function lockerScreen() { showScreen("locker"); }
 
@@ -57,8 +57,11 @@ function render() {
     d.onclick = async () => {
       if (own) { A.sfx("click"); equip(c.id, slot); render(); return; }
       if ((S.shards || 0) < cost) { toast(t("locker.needShards", { n: cost }), "i-lock"); return; }
+      if (crafting) return;   // zweiter Tipp während der Anfrage: sonst „hat nicht geklappt“, obwohl es geklappt hat
+      crafting = true;
       try { if (!(await craft(c.id))) throw new Error("craft"); A.sfx("levelup"); toast(t("locker.crafted", { name: c.name }), "i-star", true); equip(c.id, slot); render(); }
       catch (e) { toast(t(e && e.code === "offline" ? "sync.buyOffline" : "locker.craftFailed"), "i-lock"); }
+      finally { crafting = false; }
     };
     grid.append(d);
   }

@@ -126,3 +126,12 @@ test("Shop: Seltenes erst ab Level (Episch 5, Legendär 10)", async () => {
   assert.equal(await page.evaluate(async () => (await import("/js/app/profile.js")).buy("chars", "rocco", 1600)), true);
   assert.deepEqual(errors, []);
 });
+
+test("Ausrüstung: mehrfach schnell auf „Herstellen“ kostet einmal und meldet keinen Fehler", async () => {
+  const { page, errors } = await openPage(env, VIEW.phone, { save: { shards: 999 } });
+  await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker"));
+  await page.evaluate(() => { const b = document.querySelector("#lockerGrid .lcard"); b.click(); b.click(); b.click(); }); await page.waitForTimeout(300);
+  assert.equal((await S(page)).shards, 949);
+  assert.equal(await page.locator("#toasts .toast").count(), 1); assert.match(await page.textContent("#toasts"), /hergestellt/);
+  assert.deepEqual(errors, []);
+});

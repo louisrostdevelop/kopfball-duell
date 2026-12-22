@@ -71,3 +71,15 @@ test("Tastatur: Dialog und Kisten-Öffnen sperren alles dahinter, Esc wechselt n
   assert.equal(await page.evaluate(() => document.getElementById("ui").inert), false);
   assert.deepEqual(errors, []);
 });
+
+test("Rangliste: Fehler des vorigen Reiters überschreibt die neue Liste nicht", async () => {
+  const { page } = await openPage(env, VIEW.desktop);
+  const txt = await page.evaluate(async () => {
+    const { boards } = await import("/js/app/account.js"), { boardScreen } = await import("/js/ui/screens/board.js");
+    let fail; boards.endless = () => new Promise((_, no) => { fail = no; }); boards.ranked = async () => ({ top: [{ rank: 1, name: "Erste", mmr: 1500, league: "Gold" }], me: null });
+    boardScreen(); document.querySelector('#boardTabs [data-board="ranked"]').click();
+    await new Promise(r => { setTimeout(r, 50); }); fail(new Error("weg")); await new Promise(r => { setTimeout(r, 50); });
+    return document.getElementById("boardList").textContent;
+  });
+  assert.match(txt, /Erste/);
+});
