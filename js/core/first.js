@@ -62,6 +62,7 @@ const fill = (st, p) => { if (p.full || p.armed > 0) return; p.meter = 100; p.fu
  */
 export function helpTick(h, st) {
   const p = st.p[0], n = st.s[0] + st.s[1];
+  if (st.b.lt === -1 && !n) st.lie = 0;   // der Ball wartet auf den Spieler und springt nicht von selbst weg (ball.js unjam)
   if (st.ph !== "ko" || n === h.goals) return;
   const behind = st.s[0] <= st.s[1];
   if (!h.goals || behind) fill(st, p);

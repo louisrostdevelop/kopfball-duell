@@ -15,8 +15,8 @@ const game = (seed = 7, opp = "yuki") => { const st = P.newMatch({ chars: ["kall
 const steps = (st, s, inp = {}) => { for (let n = 0; n < s / DT; n++) P.step(st, DT, [inp, {}]); };
 
 test("Anstoß gehört dem Spieler: der Ball ruht vor ihm, der Gegner wartet, bis er berührt ist", () => {
-  const st = game(), x1 = st.p[1].x;
-  steps(st, 12);
+  const st = game(), x1 = st.p[1].x, h = F.newHelp();
+  for (let n = 0; n < 12 / DT; n++) { P.step(st, DT, [{}, {}]); F.helpTick(h, st); }   // wie im Spiel (app/first.js)
   assert.equal(st.ph, "play"); assert.ok(st.b.x > st.p[0].x + 150 && st.b.x < C.W / 2);
   assert.equal(st.p[1].x, x1); assert.ok(Math.abs(st.b.vx) < 5);
   steps(st, 0.8, { r: true }); assert.equal(st.b.lt, 0);

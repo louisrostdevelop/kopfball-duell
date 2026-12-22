@@ -6,6 +6,7 @@ import { levelModal, openLevelChest } from "../modals.js";
 import { chestEl } from "./chests.js";
 import { showScreen } from "../nav.js";
 import { audio as A } from "../../app/services.js";
+import { S } from "../../app/profile.js";
 import { endAgain, endMenu, prepareShare, shareResult } from "../../app/results.js";
 import { t } from "../../content/i18n.js";
 import { ARENAS } from "../../content/config.js";

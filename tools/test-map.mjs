@@ -44,12 +44,8 @@ const RULES = [
   [/^js\/(ui\/controls|adapters\/input)/, ["controls", "ui"]],
   [/^js\/(ui\/(emotes|controls|hud|dom)\.js$|app\/(emote-state|game|loop|effects)\.js$|adapters\/input\/|main\.js$)/, ["emotes"]],
   [/^js\/(ui\/(controls|hud|dom)\.js$|adapters\/input\/|app\/(game|loop)\.js$|main\.js$)/, ["pause"]],
-<<<<<<< HEAD
-  [/^js\/(app\/(results|modes|profile|game|loop)|core\/economy|ui\/(hud|screens\/(run|end)))\.js$/, ["runs"]],   // Endlos, Cup, Challenge, Wertung
-  [/^js\/(app\/(receipt|results|account|profile)|ui\/(volume|screens\/(end|pass|chests|select|locker|tasks|profile|settings)))\.js$/, ["rewards"]],   // Abrechnung, Pass, Wege zu Belohnungen
-=======
   [/^js\/(app\/(results|modes|profile|game|loop)|core\/economy|ui\/(hud|screens\/(run|end)))\.js$/, ["runs", "first"]],   // Endlos, Cup, Challenge, Wertung
->>>>>>> origin/claude/teil-erstes-spiel
+  [/^js\/(app\/(receipt|results|account|profile)|ui\/(volume|screens\/(end|pass|chests|select|locker|tasks|profile|settings)))\.js$/, ["rewards"]],   // Abrechnung, Pass, Wege zu Belohnungen
   [/^js\/(app\/(recorder|loop|effects)|core\/sim\/match)\.js$/, ["replay"]],
   [/^js\/(adapters\/audio\/|ui\/(volume|screens\/settings)\.js$|core\/(volume|economy)\.js$|main\.js$)/, ["audio"]],   // Ton: Mischpult und Regler
   [/^js\/(ui\/install\.js$|adapters\/platform\/|ports\/platform\.js$|main\.js$)/, ["install", "update"]],   // Plattform: Installieren, neue Version
