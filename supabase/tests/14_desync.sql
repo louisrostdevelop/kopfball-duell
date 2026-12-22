@@ -77,7 +77,7 @@ end $$;
 rollback;
 
 -- Ranked-Pause (api.queue_join): „nicht synchron“ zählt nicht als strittig; Pause nur bei vielen desync-Spielen in
--- Ranked (für beide Seiten gezählt): ≥ 5 in 24 h gegen ≥ 3 verschiedene Gegner
+-- Ranked (für beide Seiten gezählt): ≥ 5 in 24 h gegen ≥ 3 verschiedene Gegner oder ≥ 8 ohne Gegnerzahl
 begin;
 create function pg_temp.login(u uuid) returns void language plpgsql as $$
 begin perform set_config('request.jwt.claim.sub', u::text, true); execute 'set local role authenticated'; end $$;
@@ -133,10 +133,13 @@ begin
   assert pg_temp.can_rank(cheat), '4 desync-Spiele: noch keine Pause';
   perform pg_temp.game(cheat, pg_temp.player(), 'disputed', d, w);
   assert not pg_temp.can_rank(cheat), '5 desync-Spiele gegen 5 Gegner: Pause';
-  -- gegen nur 2 Gegner (oder einen mit zwei Konten): keine Pause, beliebig viele
+  -- gegen nur 2 Gegner (oder einen mit zwei Konten): Pause erst ab 8 am Tag (20261223140000_dispute_opponents.sql)
   cheat := pg_temp.player(); honest := pg_temp.player(); griefer := pg_temp.player();
-  for i in 1..10 loop perform pg_temp.game(cheat, case when i % 2 = 0 then honest else griefer end, 'disputed', d, w); end loop;
-  assert pg_temp.can_rank(cheat) and pg_temp.can_rank(honest), '10 desync gegen nur 2 Gegner: keine Pause (mindestens 3)';
+  for i in 1..7 loop perform pg_temp.game(cheat, case when i % 2 = 0 then honest else griefer end, 'disputed', d, w); end loop;
+  assert pg_temp.can_rank(cheat) and pg_temp.can_rank(honest), '7 desync gegen nur 2 Gegner: noch keine Pause';
+  perform pg_temp.game(cheat, honest, 'disputed', d, w);
+  assert not pg_temp.can_rank(cheat), '8 desync gegen 2 Gegner: Pause';
+  assert pg_temp.can_rank(honest) and pg_temp.can_rank(griefer), 'seine beiden Gegner (je 4): keine Pause';
   -- offen (noch nicht entschieden) und abgerechnet zählen nicht
   cheat := pg_temp.player();
   for i in 1..5 loop perform pg_temp.game(cheat, pg_temp.player(), 'open', d, null); end loop;

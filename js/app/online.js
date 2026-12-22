@@ -11,7 +11,7 @@ import { showScreen } from "../ui/nav.js";
 import { lobbyUI, makeQR, netNote } from "../ui/screens/online.js";
 import { audio as A, net as Net, platform, server } from "./services.js";
 import { ensureRelay, relayReady } from "./relay.js";
-import { pingBars, pingStats } from "./netcode.js";
+import { ABORT_MS, ABORT_WAITS, insist, lifeSign, pingBars, pingStats } from "./netcode.js";
 import { t } from "../content/i18n.js";
 import { clearSession, markClosing, saveSession, sessionRole, touchSession } from "./session.js";
 import { settlePending } from "./results.js";
@@ -80,6 +80,7 @@ function guestLost() {
   if (App.mode === "guest" || App.screen === "lobby" || App.screen === "end") { toast(t("net.hostLeft")); quitToMenu(); }
 }
 
+let watchedAt = 0;   // letztes Bild des Wächters (watchNet)
 /**
  * Wächter für laufende Online-Spiele (jeden Frame): kommt von der anderen Seite nichts mehr an (Tab im Hintergrund,
  * Netz weg, ohne dass die Verbindung sauber schließt), erst ein Hinweis, nach NET_LOST ms wie ein Abbruch.
@@ -93,6 +94,10 @@ export const liveOnline = () => (App.mode === "host" || App.mode === "guest") &&
 /** Spiel vorbei? Rollback: erst, wenn der Abpfiff endgültig ist (eine Vorhersage kann ein spätes Tor noch ändern) */
 export const netEnded = () => (App.rb ? !!App.rb.ended : !!App.st && App.st.ph === "end");
 export function watchNet(now) {
+  // Stand die eigene Seite kurz (Tab verdeckt, Hänger), konnte die andere nichts Neues schicken, sie wartet auf unsere
+  // Eingaben: diese Zeit zählt nicht als ihr Schweigen. Ab NET_DROP hat sie selbst getrennt, dann wie bisher neu verbinden.
+  const idle = now - watchedAt; watchedAt = now;
+  if (idle > 1000 && idle < NET_DROP && App.lastRx) App.lastRx = Math.min(now, App.lastRx + idle);
   if ((App.mode !== "host" && App.mode !== "guest") || !App.st || netEnded() || !App.lastRx || App.netWait) return;
   const gap = now - App.lastRx;
   if (gap > NET_WARN && !App.lagWarn) { App.lagWarn = true; toast(t("net.lagging"), "i-close"); }
@@ -107,6 +112,8 @@ export function watchNet(now) {
 // wieder bei und weist sich mit seinem Sitzungs-Merker aus. Der Host setzt die Rollback-Sitzung fort (rb.keep) oder
 // schickt einen neuen Start ab seinem letzten sicheren Stand. Kommt keiner zurück, gilt der bisherige Abbruch (lost).
 const token = () => App.netTok || (App.netTok = Math.random().toString(36).slice(2, 12));
+/** Name der Gegenseite: in der Gegnersuche vom Server (den eigenen könnte sie frei erfinden), unter Freunden ihr eigener */
+const peerName = (d, or) => String((App.mm && App.mm.opp && App.mm.opp.name) || d.name || or).slice(0, 12);
 export function hello(extra = {}) { return { t: "hello", name: S.name || t("ui.guest"), ch: S.char, lv: headLevel(S.char), cos: myCos(), v: VERSION, tok: token(), ...extra }; }
 export function netDropped(lost) {
   if (App.netWait) return;
@@ -285,8 +292,10 @@ function resumeFrom(d) {
 }
 /** Gegnersuche nach dem eigenen Anpfiff: Unerwartetes vom Host macht das Spiel ungültig (beide melden „desync“) */
 function mmVoid() { if (App.mmVoid) App.mmVoid(); else badStart(); }
+/** Gegnersuche, vor dem eigenen Anpfiff: Spiel beim Server abbrechen. Muss in der Frist ankommen, sonst zählt es als verloren */
+export function abortMatch() { const mm = App.mm, id = mm && mm.match; if (id && server.matchAbort) insist(() => server.matchAbort(id), ABORT_WAITS, (mm.connT || Date.now()) + ABORT_MS); }
 function badStart() {
-  if (App.mm && App.mm.match && server.matchAbort) server.matchAbort(App.mm.match).catch(() => {});   // sonst hängt das Spiel beim Server
+  abortMatch();   // sonst hängt das Spiel beim Server
   if (App.mm) track("abort", { mode: App.mm.mode, reason: "void" });
   App.netWait = null; App.mm = null; App.netLost = null; App.resumePending = false; clearSession();
   Net.send({ t: "bye", reason: "badstart" }); Net.close(250);   // Grund an den Host (sonst wartet er aufs Wiederverbinden)
@@ -366,10 +375,20 @@ export function pingHud(dt) {
   el.setAttribute("aria-label", t("net.ping", { ms: st.ms }));
 }
 
+/**
+ * Jede Nachricht zuerst hierher: Rollback-Nachrichten verarbeiten (dann true) und das Lebenszeichen festhalten. Im
+ * laufenden Spiel zählen nur neue Eingaben (lifeSign), sonst alles außer Ping/Pong: die beantwortet auch ein
+ * eingefrorener Tab, sie kommen nicht über die Spielschleife.
+ */
+function heard(d) {
+  const rb = App.rb && !App.rb.ended ? App.rb : null, top = rb ? rb.peer.session.remoteTop : 0;
+  const mine = rbMessage(d), now = performance.now();
+  if (rb) App.lastRx = lifeSign(App.lastRx, now, rb.peer.session.remoteTop - top);
+  else if (d.t !== "ping" && d.t !== "pong") App.lastRx = now;
+  return mine;
+}
 export function hostData(d) {
-  // Ping/Pong beantwortet auch ein eingefrorener Tab (kommt nicht über die Spielschleife): kein Lebenszeichen
-  if (d.t !== "ping" && d.t !== "pong") App.lastRx = performance.now();
-  if (rbMessage(d)) return;
+  if (heard(d)) return;
   switch (d.t) {
     case "hello": {
       const fresh = App.helloOpen > 0; App.helloOpen = Math.max(0, (App.helloOpen | 0) - 1);   // neue Verbindung?
@@ -397,7 +416,7 @@ export function hostData(d) {
       App.helloOpen = 0;   // Verbindung für die Lobby: über sie keine Wiederaufnahme
       if (d.v !== VERSION) toast(t("net.oldVersionGuest"), "i-close");
       if (!App.mm) netOpened("friends");   // Gegnersuche: matchmaking.js
-      App.opp = { name: String(d.name || t("ui.guest")).slice(0, 12), ch: charById(d.ch).id, lv: d.lv, cos: cleanCos(d.cos), tok: String(d.tok || "") };
+      App.opp = { name: peerName(d, t("ui.guest")), ch: charById(d.ch).id, lv: d.lv, cos: cleanCos(d.cos), tok: String(d.tok || "") };
       Net.send({ t: "welcome", name: S.name || t("ui.host"), ch: S.char, cos: myCos(), cfg: App.netCfg, v: VERSION });
       Net.send({ t: "ping", c: performance.now() });   // Laufzeit schon vor dem Anpfiff kennen (Eingabeverzögerung beim Rollback)
       lobbyUI("host"); A.sfx("coin"); toast(t("lobby.joined", { name: App.opp.name }), "i-users");
@@ -409,7 +428,10 @@ export function hostData(d) {
     case "pong": pong(d.c); break;
     case "rbok": rbOk(d); break;
     case "rematch":
-      // Gast will Revanche: Hinweis bleibt auf dem Ergebnis-Bildschirm stehen (auch wenn er erst danach aufgeht)
+      // Gast will Revanche: Hinweis bleibt auf dem Ergebnis-Bildschirm stehen (auch wenn er erst danach aufgeht).
+      // Nur nach dem Spiel und einmal je Spiel (sonst ließe sich der Host mitten im Spiel mit Hinweisen zuschütten);
+      // die Gegnersuche kennt keine Revanche
+      if (App.mm || App.rematchWanted || (liveOnline() && App.st.ph !== "end")) break;
       App.rematchWanted = true; rematchHint();
       toast(t("lobby.wantsRematch", { name: App.opp ? App.opp.name : t("ui.guest") }), "i-swap"); A.sfx("emote"); break;
   }
@@ -478,19 +500,17 @@ function guestHandlers(code) {
 }
 
 export function guestData(d) {
-  // Ping/Pong beantwortet auch ein eingefrorener Tab (kommt nicht über die Spielschleife): kein Lebenszeichen
-  if (d.t !== "ping" && d.t !== "pong") App.lastRx = performance.now();
-  if (rbMessage(d)) return;
+  if (heard(d)) return;
   switch (d.t) {
     case "welcome":
       if (App.mm && App.mm.kicked) break;   // Gegnersuche: nur vor dem Anpfiff (mitten im Spiel unerwartet: ignoriert)
       if (d.v !== VERSION) {
         // Gegnersuche: Spiel beim Server abbrechen (noch vor dem Anpfiff), sonst hängt es dort bis zur Wartung
-        if (App.mm && App.mm.match && server.matchAbort) server.matchAbort(App.mm.match).catch(() => {});
+        abortMatch();
         App.netWait = null; App.mm = null; App.netLost = null; App.resumePending = false; clearSession(); Net.close(); showScreen("online"); netNote(t("net.versionMismatch"), true); break;
       }
       App.netWait = null; App.resumePending = false;   // nach einem Neustart: wieder in der Lobby
-      App.opp = { name: String(d.name || t("ui.host")).slice(0, 12), ch: charById(d.ch).id, cos: cleanCos(d.cos) }; App.netCfg = d.cfg; lobbyUI("guest");
+      App.opp = { name: peerName(d, t("ui.host")), ch: charById(d.ch).id, cos: cleanCos(d.cos) }; App.netCfg = d.cfg; lobbyUI("guest");
       if (joinFresh && !App.mm) { joinFresh = false; track("lobby", { action: "joined" }); netOpened("friends"); }
       if (!App.mm) saveSession("guest", { phase: "lobby", code: App.roomCode, tok: token(), opp: App.opp });
       if (!App.mm) { if (App.mode === "guest") backToLobby(); else showScreen("lobby"); }   // Gegnersuche: keine Lobby, der Host pfeift gleich an
