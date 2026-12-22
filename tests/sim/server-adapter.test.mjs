@@ -87,6 +87,24 @@ test("Warteschlange bleibt, wenn der Weg zur Sitzung scheitert; flush holt nur e
   assert.equal(srv.pending(), 1, "zweites 401: Meldung wartet");
 });
 
+test("Captcha auf Knopfdruck gesperrt: captcha_failed, ohne Internet aber offline; danach klappt der nächste Versuch", async () => {
+  const { createClient } = await import("../../js/adapters/server/supabase-rest.js");
+  let down = false, blocked = true;
+  const fetch = async u => {
+    if (down) throw new Error("kein Netz");
+    if (u.endsWith("/auth/v1/settings")) return { ok: true, status: 200, text: async () => "{}" };
+    return { ok: true, status: 200, text: async () => JSON.stringify({ access_token: "a", refresh_token: "r", expires_in: 3600, user: { id: "g", is_anonymous: true } }) };
+  };
+  const client = createClient({ url: "https://x.test", anonKey: "k", storage: mem(), fetch, captcha: async () => { if (blocked) throw new Error("captcha_blocked"); return "tok"; } });
+  for (const [off, code] of [[false, "captcha_failed"], [true, "offline"]]) {
+    down = off;
+    await assert.rejects(client.connect(), e => e.code === code && e.status === 0);
+    await assert.rejects(client.sendLoginCode("a@b.de"), e => e.code === code && e.status === 0);
+  }
+  down = blocked = false;
+  assert.equal((await client.connect()).user.id, "g");
+});
+
 test("Anfrage-Nummern: beim Absenden vergeben, am Ergebnis und an seinem Stand vermerkt", async () => {
   const { REQ } = await import("../../js/adapters/server/supabase.js");
   let release; const hold = new Promise(r => { release = r; });

@@ -19,7 +19,7 @@ import { setShopTab } from "./shop.js";
 import { availableModes, modeInfo } from "./modes.js";
 import { accountState } from "./profile.js";
 import { friendsOn, onFriends, openCount } from "../../app/friends.js";
-import { openOnline } from "./online.js";
+import { openFriends } from "./online.js";
 import { t as tx } from "../../content/i18n.js";
 import { canInstall, installAsk } from "../install.js";
 import { canFullscreen } from "../../app/game.js";
@@ -252,7 +252,7 @@ export function initHome() {
   $("navShop").onclick = () => { A.sfx("click"); showScreen("shop"); };
   $("navTasks").onclick = () => { A.sfx("click"); showScreen("tasks"); };
   onFriends(friendsBtn);
-  $("navFriends").onclick = () => { A.sfx("click"); openOnline(); };
+  $("navFriends").onclick = () => { A.sfx("click"); openFriends(); };
   $("navAch").onclick = () => { A.sfx("click"); showScreen("ach"); };
   $("navChests").onclick = () => { A.sfx("click"); showScreen("chests"); };
   $("homeStars").onclick = () => { A.sfx("click"); showScreen("ach"); };

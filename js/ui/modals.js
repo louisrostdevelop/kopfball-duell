@@ -6,7 +6,7 @@ import { chestEl, openChestOverlay } from "./screens/chests.js";
 import { avatarCanvas } from "./render/art.js";
 import { esc, modal, toast } from "./dom.js";
 import { refreshTop } from "./screens/home.js";
-import { audio as A } from "../app/services.js";
+import { audio as A, platform } from "../app/services.js";
 import { t } from "../content/i18n.js";
 
 export function dailyModal(d) {
@@ -50,9 +50,10 @@ export function linkErrorModal(text) {
   modal({ title: t("acc.linkTitle"), icon: "i-user", body: `<p>${esc(text)}</p>`, btn: t("acc.foreign.ok"), ribbon: "blue", cls: "linkerror", sticky: true });
 }
 
-/** Captcha (Cloudflare) lädt nicht, meist wegen eines Werbeblockers: ohne geht kein Server-Konto, das Spiel läuft lokal */
-export function captchaBlockedModal() {
-  modal({ title: t("acc.captchaBlocked.title"), icon: "i-user", body: `<p>${t("acc.captchaBlocked.text")}</p>`, btn: t("acc.foreign.ok"), ribbon: "blue", cls: "captchablocked", sticky: true });
+/** Online angetippt, aber das Captcha lädt nicht, meist wegen eines Werbeblockers. In der Erweiterung gibt es keine Adresse zum Freischalten */
+export function onlineBlockedModal(retry) {
+  modal({ title: t("online.blocked.title"), icon: "i-offline", body: `<p>${t(platform.siteBase() ? "online.blocked.textExt" : "online.blocked.text")}</p>`,
+    btn: t("online.blocked.retry"), cancel: t("ui.later"), ribbon: "blue", cls: "onlineblocked", dismiss: true, onOk: retry });
 }
 
 export function trophyModal() { A.sfx("levelup"); modal({ title: t("trophy.title"), icon: "i-trophy", body: `<p>${t("trophy.text")}</p>`, btn: t("trophy.ok") }); }

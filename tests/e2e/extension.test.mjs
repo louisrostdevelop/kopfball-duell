@@ -30,7 +30,7 @@ const TURNSTILE = `window.turnstile = { render: (box, o) => { setTimeout(() => o
 const TURNSTILE_CLICK = `window.turnstile = { render: (box, o) => { setTimeout(() => o["before-interactive-callback"](), 0); return 1; }, remove() {} };`;
 const RELAY = { urls: ["turn:relay.invalid:3478"], username: "TEST-USER", credential: "TEST-PASS" };
 const foreign = [], sent = [];   // fremde Anfragen; alle Anfragen nach außen
-let ctx, sw, id, tmp, ext, signups = [];
+let ctx, sw, id, tmp, ext, signups = [], blocker = false;   // blocker: Turnstile gesperrt
 
 async function answer(route) {
   const req = route.request(), u = new URL(req.url());
@@ -54,6 +54,7 @@ async function answer(route) {
     if (!/^\/(captcha\.html|js\/[\w/-]+\.js)$/.test(u.pathname) || !existsSync(file)) return route.fulfill({ status: 404, body: "<!doctype html><p>404</p>", contentType: "text/html" });
     return route.fulfill({ body: readFileSync(file), contentType: file.endsWith(".js") ? "text/javascript" : "text/html" });
   }
+  if (blocker && u.host === "challenges.cloudflare.com") return route.abort();
   if (u.host === "challenges.cloudflare.com" && req.frame().url().startsWith("https://headstars.app/captcha.html")) return route.fulfill({ body: /test=klick/.test(req.frame().url()) ? TURNSTILE_CLICK : TURNSTILE, contentType: "text/javascript" });
   foreign.push(req.method() + " " + req.url());
   return route.abort();
@@ -94,7 +95,7 @@ addEventListener("DOMContentLoaded", () => {
 });
 afterEach(async () => {
   for (const p of ctx.pages()) if (p.url().startsWith("chrome-extension:")) await p.close();   // nach einem Fehler: der Tab hielte sonst jedes Update auf
-  signups = []; sent.length = 0;
+  signups = []; sent.length = 0; blocker = false;
   assert.deepEqual(foreign.splice(0), [], "fremde Anfragen");
 });
 after(async () => { await ctx?.close(); if (tmp) rmSync(tmp, { recursive: true, force: true }); });
@@ -156,6 +157,26 @@ test("vor dem Klick auf „Spielen“ geht nichts nach außen; danach liefert di
   const frame = page.locator('iframe[src="https://headstars.app/captcha.html"]');
   assert.equal(await frame.count(), 1);
   assert.equal(await frame.isVisible(), false, "ohne Klick bleibt die Brücke versteckt");
+  await page.close();
+});
+
+test("Werbeblocker: „Spielen“ ohne Fenster; „Mit Freunden“ zeigt den Hinweis ohne Adresse, nach der Freigabe klappt es", async () => {
+  await forget(); blocker = true;
+  const { page } = await extPage("index.html");
+  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.click("#btnPlay");
+  await until(() => sent.some(s => s.includes("challenges.cloudflare.com")), 10000);
+  await page.waitForTimeout(1000);
+  assert.equal(await page.locator("#modal .onlineblocked").count(), 0);
+  await page.evaluate(async () => { (await import("/js/ui/nav.js")).showScreen("home", true); (await import("/js/ui/screens/online.js")).openFriends(); });
+  const hint = page.locator("#modal .onlineblocked");
+  await hint.waitFor({ timeout: 8000 });
+  assert.match(await hint.innerText(), /Werbeblocker hast, schalte ihn kurz aus\./);
+  assert.doesNotMatch(await hint.innerText(), /headstars\.app|cloudflare/i);
+  blocker = false;
+  await page.click("#modalOk");
+  await until(() => player(page), 10000);
+  assert.ok(await player(page), "angemeldet");
   await page.close();
 });
 

@@ -299,7 +299,7 @@ test("Speicher voll, volle Sitzung passt nicht: verkleinerte (Tokens, Kern des N
 
 test("Code anfordern (Anmelden) schickt das Captcha-Token mit; Captcha scheitert -> captcha_failed, kein Merker", async () => {
   const bodies = [], st = memStorage();
-  const fetch = async (u, o) => { bodies.push([u.replace("https://x.test", "").replace(/\?.*/, ""), JSON.parse(o.body)]); return res(200, {}); };
+  const fetch = async (u, o) => { if (o.method !== "GET") bodies.push([u.replace("https://x.test", "").replace(/\?.*/, ""), JSON.parse(o.body)]); return res(200, {}); };   // GET: nur die Frage, ob es Internet gibt
   const c = createClient({ url: "https://x.test", anonKey: "k", storage: st, fetch, captcha: async () => "tok" });
   await c.sendLoginCode("a@b.de", "https://x.test/");
   assert.deepEqual(bodies[0], ["/auth/v1/otp", { email: "a@b.de", create_user: false, gotrue_meta_security: { captcha_token: "tok" } }]);

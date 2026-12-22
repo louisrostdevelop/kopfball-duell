@@ -10,7 +10,6 @@
 /**
  * @typedef {Object} CaptchaHooks
  * @property {() => boolean} [allowInteraction]   darf jetzt ein Kästchen zum Anklicken erscheinen (nicht mitten im Spiel)?
- * @property {() => void} [onBlocked]             Captcha ließ sich nicht laden (Werbeblocker, kein Netz)
  */
 /**
  * @typedef {Object} Platform

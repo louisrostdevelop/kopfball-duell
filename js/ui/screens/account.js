@@ -4,6 +4,7 @@
 import { $, esc, toast } from "../dom.js";
 import { S, reset as resetProfile } from "../../app/profile.js";
 import { deleteAccount, online as serverOn } from "../../app/account.js";
+import { orHint } from "../../app/online-gate.js";
 import { withdrawConsent } from "../../app/consent.js";
 import { audio as A, auth } from "../../app/services.js";
 import { legalHref, t } from "../../content/i18n.js";
@@ -21,8 +22,10 @@ async function busy(id, job) {
   try { await job(); } finally { if (b && b.isConnected) b.disabled = false; }
 }
 const msg = (text, err) => { const m = $("accMsg"); if (m) { m.textContent = text; m.classList.toggle("err", !!err); } };
-const ERR = ["email_exists", "otp_expired", "otp_disabled", "over_email_send_rate_limit", "offline", "captcha_failed"];
-const errText = e => (ERR.includes(e && e.code) ? t("acc.err." + e.code) : t("acc.err.other", { code: e && e.code ? " (" + e.code + ")" : "" }));
+const ERR = ["email_exists", "otp_expired", "otp_disabled", "over_email_send_rate_limit", "offline"];
+const errText = e => (ERR.includes(e && e.code) ? t("acc.err." + e.code) : t("err.tryAgain"));
+/** Mail anfordern; geht online gerade nichts (Werbeblocker), kommt der Hinweis mit „Nochmal versuchen“ */
+const mailJob = job => { msg(""); return orHint(job, { onError: e => msg(errText(e), true) }); };
 // Eingabefeld für den 6-stelligen Code aus der Mail (Handys bieten den Code aus der Mail direkt an)
 const codeInput = () => `<input id="accCode" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="${t("acc.codePh")}">`;
 const code = () => ($("accCode").value || "").replace(/\D/g, "");
@@ -71,7 +74,7 @@ export function accountUI() {
         A.sfx("click");
         const email = $("accMail").value.trim();
         if (!okMail(email)) { msg(t("acc.badEmail"), true); return; }
-        try { await auth.sendCode({ email }); loginMail = email; accountUI(); showCode(); msg(t("acc.codeSent", { email })); } catch (e) { msg(errText(e), true); }
+        await mailJob(async () => { await auth.sendCode({ email }); loginMail = email; accountUI(); showCode(); msg(t("acc.codeSent", { email })); });
       });
     } else {
       b.innerHTML = `<p class="hint">${t("acc.codeSent", { email: esc(loginMail) })}</p>${codeInput()}${appHint()}
@@ -97,8 +100,7 @@ export function accountUI() {
     wireDelete();
     const send = async email => {
       if (!okMail(email)) { msg(t("acc.badEmail"), true); return; }
-      try { await auth.upgrade({ email }); otherMail = false; accountUI(); showCode(); msg(t("acc.mailSent")); toast(t("acc.mailSentToast"), "i-check"); }
-      catch (e) { msg(errText(e), true); }
+      await mailJob(async () => { await auth.upgrade({ email }); otherMail = false; accountUI(); showCode(); msg(t("acc.mailSent")); toast(t("acc.mailSentToast"), "i-check"); });
     };
     if (pend) {
       $("accConfirm").onclick = () => busy("accConfirm", async () => {

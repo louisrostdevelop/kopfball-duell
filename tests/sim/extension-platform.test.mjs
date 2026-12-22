@@ -79,14 +79,11 @@ test("fremde Herkunft, fremdes Fenster und falsche Nonce werden überhört", asy
   assert.equal(await bridgeCaptcha({ doc: p.doc, win: p.win, url: URL_, now: p.now })("key")(), "echt");
 });
 
-test("Fehlercodes der Brücke wie im Web-Adapter; captcha_blocked meldet onBlocked", async () => {
-  let code = "captcha_blocked", blocked = 0;
+test("Fehlercodes der Brücke wie im Web-Adapter", async () => {
+  let code;
   const p = page((f, msg, reply) => reply({ t: "captcha-error", code, nonce: msg.nonce }));
-  const get = bridgeCaptcha({ doc: p.doc, win: p.win, url: URL_, now: p.now })("key", { onBlocked: () => { blocked++; } });
-  await assert.rejects(get({ user: true }), /^Error: captcha_blocked$/);
-  assert.equal(blocked, 1);
-  for (code of ["captcha", "captcha_timeout", "captcha_load_timeout", "captcha_no_key"]) await assert.rejects(get({ user: true }), new RegExp(`^Error: ${code}$`));
-  assert.equal(blocked, 1);
+  const get = bridgeCaptcha({ doc: p.doc, win: p.win, url: URL_, now: p.now })("key");
+  for (code of ["captcha_blocked", "captcha", "captcha_timeout", "captcha_load_timeout", "captcha_no_key"]) await assert.rejects(get({ user: true }), new RegExp(`^Error: ${code}$`));
 });
 
 test("im Hintergrund gescheitert: Pause (captcha_backoff), wächst, auf Knopfdruck trotzdem; Erfolg setzt zurück", async () => {

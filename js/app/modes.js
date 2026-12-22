@@ -3,15 +3,15 @@ import { ARENAS, charById, CHARS } from "../content/config.js";
 import { challenge, owns, S } from "./profile.js";
 import { beginMatch, quitToMenu } from "./game.js";
 import { App } from "./state.js";
-import { openOnline } from "../ui/screens/online.js";
+import { openFriends, openOnline } from "../ui/screens/online.js";
 import { dailyBriefing, runScreen } from "../ui/screens/run.js";
 import { selectScreen } from "../ui/screens/select.js";
 import { setupScreen } from "../ui/screens/setup.js";
 import { audio as A } from "./services.js";
 import { online as serverOn } from "./account.js";
-import { errText, findMatch, MIN_LEVEL } from "./matchmaking.js";
-import { modeLock } from "../ui/screens/modes.js";
-import { showScreen } from "../ui/nav.js";
+import { findMatch, MIN_LEVEL } from "./matchmaking.js";
+import { withOnline } from "./online-gate.js";
+import { modeLock, needAccount } from "../ui/screens/modes.js";
 import { toast } from "../ui/dom.js";
 import { t } from "../content/i18n.js";
 import { CAREER } from "../content/career.js";
@@ -23,9 +23,9 @@ import { careerScreen } from "../ui/screens/career.js";
 function startSearch(id) {
   if (!serverOn()) { openOnline(); return; }
   const lock = modeLock(id);
-  if (lock === "account") { toast(t("lock.rankedAccount"), "i-user"); showScreen("profile"); return; }
+  if (lock === "account") { needAccount(); return; }
   if (lock) { toast(t("lock.levelHint", { n: MIN_LEVEL[id] }), "i-lock"); return; }
-  findMatch(id).catch(e => toast(errText(e), "i-close"));
+  withOnline(() => findMatch(id));
 }
 
 export function cpuNames(opp) { return [S.name || t("ui.you"), charById(opp).name]; }
@@ -35,7 +35,7 @@ export function startMode(id) {
   switch (id) {
     case "quick": setupScreen({ mode: "cpu" }); break;
     case "local": App.local2 = [S.char]; selectScreen({ title: t("local.p2pick"), cur: CHARS.find(c => c.id !== S.char && owns("chars", c.id)).id, p2: true, okText: t("ui.next"), onDone: id2 => { App.local2[1] = id2; setupScreen({ mode: "local" }); } }); break;
-    case "online": openOnline(); break;
+    case "online": openFriends(); break;
     case "casual": case "ranked": startSearch(id); break;
     case "cup": startCup(); break;
     case "career": careerScreen(); break;

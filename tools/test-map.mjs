@@ -30,6 +30,7 @@ const RULES = [
   [/^js\/app\/(matchmaking|activity|warmup)\.js$/, ["matchmaking", "server", "modes", "ui"]],
   [/^js\/ui\/warmhud\.js$/, ["matchmaking", "layout", "ui"]],   // Aufwärmen: Tafel, Einblendungen, Fund
   [/^js\/(app\/(account|services)|adapters\/|ports\/)/, ["server", "matchmaking", "menus", "ui", "admin", "captcha"]],
+  [/^js\/(app\/(online-gate|account)|adapters\/(auth|server)\/|adapters\/captcha-wait|ui\/(modals|screens\/account))/, ["gate"]],   // Werbeblocker: Hinweis erst beim Online-Tipp
   [/^(captcha\.html$|js\/bridge\/|js\/adapters\/captcha-wait\.js$)/, ["captcha", "extension"]],   // Captcha-Brücke für die Erweiterung (origins.js: Dev-ID)
   [/^js\/app\/track\.js$/, ["server", "admin", "track"]],
   [/^js\/(content\/career|core\/career|ui\/screens\/career)/, ["career", "server", "ui"]],

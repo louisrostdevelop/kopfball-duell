@@ -23,20 +23,19 @@ function load() {
 
 /**
  * @param {string} siteKey
- * @param {{ allowInteraction?: () => boolean, onInteractive?: () => void, onBlocked?: () => void }} [o]
+ * @param {{ allowInteraction?: () => boolean, onInteractive?: () => void }} [o]
  *   allowInteraction: darf jetzt ein Kästchen zum Anklicken erscheinen (nicht mitten im Spiel)?
  *   onInteractive: das Kästchen zum Anklicken erscheint jetzt (auch bei user = true)
- *   onBlocked: Skript ließ sich nicht laden (Werbeblocker, kein Netz)
  * @returns {(o?: { user?: boolean }) => Promise<string>} liefert ein frisches Captcha-Token; user = auf Knopfdruck
  *   (zeigt das Kästchen immer und wartet keine Pause ab)
  */
-export function turnstileToken(siteKey, { allowInteraction = () => true, onInteractive = () => {}, onBlocked = () => {} } = {}) {
+export function turnstileToken(siteKey, { allowInteraction = () => true, onInteractive = () => {} } = {}) {
   return async ({ user = false } = {}) => {
     pause.check(user);
     const failed = e => { pause.failed(user); throw e; };
     let ts;
     try { ts = await within(load(), LOAD_MS, "captcha_load_timeout"); }
-    catch (e) { if (e.message === "captcha_blocked") onBlocked(); return failed(e); }
+    catch (e) { return failed(e); }
     const box = document.createElement("div");
     box.style.cssText = "position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(320px,calc(100vw - 32px));z-index:2000";
     document.body.appendChild(box);

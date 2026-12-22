@@ -5,6 +5,7 @@ import { owns, S, save } from "../../app/profile.js";
 import { avatarCanvas } from "../render/art.js";
 import { sendNetCfg, hostGame, tryJoin, hostStart } from "../../app/online.js";
 import { headLevel } from "../../app/game.js";
+import { withOnline } from "../../app/online-gate.js";
 import { clearSession } from "../../app/session.js";
 import { App } from "../../app/state.js";
 import { $, $$, seg, shareOrCopy, copyText } from "../dom.js";
@@ -12,12 +13,15 @@ import { showScreen, registerScreen, goBack } from "../nav.js";
 import { rulesSummary, rulesScreen } from "./rules.js";
 import { obsChoices } from "./setup.js";
 import { selectScreen } from "./select.js";
-import { audio as A, net as Net } from "../../app/services.js";
+import { audio as A, auth, net as Net } from "../../app/services.js";
 import { t } from "../../content/i18n.js";
 import { lobbyFriends } from "./friends.js";
 
 // Mit Freunden spielen: nur Raum erstellen oder per Code beitreten (Casual/Ranked starten direkt aus der Modus-Wahl)
 export function openOnline() { netNote(""); showScreen("online"); }
+
+/** „Mit Freunden“ angetippt: gleich zeigen (ein Raum per Code geht auch ohne Server), Zugang nebenbei prüfen */
+export function openFriends() { openOnline(); if (!auth.user()) withOnline(() => {}, { onError: () => {} }); }
 
 export function lobbyUI(role) {
   const host = role === "host";
