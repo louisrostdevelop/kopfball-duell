@@ -1125,3 +1125,31 @@ test("Mit Freunden: das Ergebnis wird gebucht wie angezeigt, auch wenn das Netz 
   assert.equal((await db("select count(*)::int n from game.ratings where player_id = any($1)", [[ida, idb]]))[0].n, 0, "keine Wertung");
   assert.deepEqual(errs.filter(e => !/status of 400|Failed to load|ERR_FAILED/.test(e)), []);
 });
+
+// ---------- Ende eines Online-Spiels ----------
+/** Welche Bildschirme zeigt die Seite ab jetzt? (jeden Wechsel mitschreiben) */
+const watchScreens = p => p.evaluate(() => { window.__scr = []; const f = () => { const s = window.__kd.screen; if (window.__scr.at(-1) !== s) window.__scr.push(s); if (window.__scr.length < 50) setTimeout(f, 10); }; f(); });
+/** „Spiel verlassen“ im Pausenmenü */
+async function quitMatch(p) {
+  await p.bringToFront(); await p.click("#btnPause"); await p.click("#btnQuit");
+}
+
+for (const [tag, mode] of [["e1", "ranked"], ["e2", "casual"]]) {
+  test(`${mode}: der Host verlässt das Spiel → gleich im Menü, nie in der Freundes-Lobby; der Gast erfährt es sofort`, { skip: !hasPg && "kein Postgres" }, async () => {
+    const { host, guest, m, errs } = await pairUp(tag, null, mode);
+    await age(m.id, 60);
+    for (const p of [host, guest]) await p.evaluate(() => { window.__kd.t0 = Date.now() - 60000; });
+    await watchScreens(host);
+    await quitMatch(host);
+    const t0 = Date.now();
+    assert.ok(await until(async () => (await status(m.id)).report2, 4000), "Gast meldet „Gegner weg“ ohne Wartezeit");
+    assert.ok(Date.now() - t0 < 4000);
+    await host.waitForTimeout(500);
+    assert.deepEqual((await host.evaluate(() => window.__scr)).filter(s => s && s !== "pause"), ["home"]);
+    assert.equal((await status(m.id)).report1, null, "wer geht, meldet nichts");
+    await lateSettle(m.id);
+    assert.equal((await status(m.id)).status, "settled");
+    if (mode === "ranked") assert.deepEqual(await ratings(m), [984, 1016], "wer geht, verliert");
+    assert.deepEqual(errs, []);
+  });
+}

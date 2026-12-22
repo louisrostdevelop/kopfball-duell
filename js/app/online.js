@@ -711,4 +711,14 @@ export function backToLobby() {
   showScreen("lobby");
 }
 
+/**
+ * Laufendes Online-Spiel bewusst verlassen: der Gastgeber unter Freunden zurück in seinen Raum (der Gast kommt mit), alle
+ * anderen ins Menü. Die Gegenseite erfährt es sofort
+ */
+export function leaveMatch() {
+  if (App.netWait) { giveUpWaiting(); return; }   // wie „Verlassen“ in der Warte-Leiste
+  if (App.mode === "host" && !App.mm) { Net.send({ t: "lobby" }); backToLobby(); return; }
+  quitToMenu();
+}
+
 export function sendNetCfg() { Net.send({ t: "cfg", cfg: App.netCfg }); lobbyUI(Net.role() === "host" ? "host" : "guest"); }
