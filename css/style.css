@@ -1776,6 +1776,16 @@ body[data-scr="end"] #toasts { top: calc(8px + var(--st)); }
 
 @media (max-height: 520px) and (orientation: landscape) { #netWaitBox { top: calc(52px + var(--st)); padding: 5px 6px 5px 12px; } #netWaitBox b { font-size: 13px; } #netWaitBox small { font-size: 12px; } }
 
+/* Gegner hat das Pausemenü offen: kleines Schild unter seiner Seite der Anzeigetafel */
+#oppMenu { position: fixed; top: calc(66px + var(--st)); z-index: 21; display: flex; align-items: center; gap: 6px; max-width: calc(50vw - 84px); padding: 3px 12px 4px 9px; border-radius: 999px; background: rgb(8 14 50 / 72%); color: #fff; font-size: 14px; font-weight: 900; pointer-events: none; }
+#oppMenu[hidden] { display: none; }
+#oppMenu[data-side="0"] { right: calc(50% + 72px); }
+#oppMenu[data-side="1"] { left: calc(50% + 72px); }
+#oppMenu svg { flex: none; width: 13px; height: 13px; }
+#oppMenu span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-height: 520px) and (orientation: landscape) { #oppMenu { top: calc(58px + var(--st)); font-size: 13px; } }
+
 /* Aufwärmen während der Gegnersuche (js/ui/warmhud.js): eine Tafel statt des Spielstands, ein Rahmen ums ganze Bild. Neongelb
    wie ein Trainingsleibchen kommt sonst nirgends im Spiel vor */
 #warmBar { position: fixed; top: calc(8px + var(--st)); left: 50%; transform: translateX(-50%); z-index: 23; display: flex; align-items: center; gap: .7em; max-width: calc(100vw - 24px); padding: .4em .7em; border-radius: 1.1em; border: 3px solid var(--bib); background: rgb(8 14 50 / 92%); color: #fff; font-size: clamp(14px, 1.15vw, 24px); line-height: 1.15; pointer-events: none; }
