@@ -1,5 +1,5 @@
 // Arenen auf Fairness prüfen: gleich starke Computer gegeneinander, Köpfe je Spielpaar getauscht.
-//   node tools/balance/seiten.mjs [Spiele je Layout=100] [--ar=zug,tisch] [--w=4] [--off] (auch ohne Hindernisse)
+//   node tools/balance/seiten.mjs [Spiele je Layout=100] [--ar=zug,tisch] [--w=4] [--off] (auch ohne Hindernisse) [--seed=7000]
 // Je Layout: Anteil der Tore und Siege links, Tore je Spiel (90 s), Anteil der Spielzeit mit mehr als 3 s ohne
 // Ballkontakt, längste Zeit ohne Kontakt und längstes Liegen des Balls (Umkreis 40 px).
 import { fileURLToPath } from "node:url";
@@ -7,7 +7,7 @@ import { P, C, DT, pool, serve, isMainThread, options } from "../botlab/lib.mjs"
 
 function play(j) {
   const H = C.CHARS.map(c => c.id), a = H[(j.k >> 1) % H.length], b = H[((j.k >> 1) * 7 + 5) % H.length];
-  const st = P.newMatch({ chars: j.k % 2 ? [b, a] : [a, b], arena: j.ar, dur: 90, pus: true, golden: false, rules: j.li === null ? {} : { obs: j.li }, seed: 7000 + j.k * 13, bots: [2, 2] });
+  const st = P.newMatch({ chars: j.k % 2 ? [b, a] : [a, b], arena: j.ar, dur: 90, pus: true, golden: false, rules: j.li === null ? {} : { obs: j.li }, seed: j.seed + j.k * 13, bots: [2, 2] });
   let time = 0, gap = 0, idle = 0, worst = 0, touches = 0, x = 0, y = 0, still = 0, lie = 0;
   while (st.ph !== "end" && st.el < 220) {
     P.step(st, DT, [{}, {}]); st.ev.length = 0;
@@ -24,7 +24,7 @@ function play(j) {
 if (isMainThread) {
   const { pos, opt } = options(), n = +(pos[0] || 100), only = opt.ar && opt.ar.split(","), jobs = [], LAY = opt.off ? [null, 0, 1, 2] : [0, 1, 2];
   const arenas = C.ARENAS.map(a => a.id).filter(a => !only || only.includes(a));
-  for (const ar of arenas) for (const li of LAY) for (let k = 0; k < n; k++) jobs.push({ ar, li, k });
+  for (const ar of arenas) for (const li of LAY) for (let k = 0; k < n; k++) jobs.push({ ar, li, k, seed: +(opt.seed || 7000) });
   const out = await pool(fileURLToPath(import.meta.url), jobs, +(opt.w || 4)), sum = (r, f) => r.reduce((s, x) => s + f(x), 0);
   const line = (name, r) => {
     const l = sum(r, x => x.s[0]), g = l + sum(r, x => x.s[1]), wins = r.filter(x => x.s[0] !== x.s[1]), pc = v => (100 * v).toFixed(1).padStart(5) + " %";

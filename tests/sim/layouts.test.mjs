@@ -167,6 +167,26 @@ test("Bot: seine Ballvorhersage kennt Fahrtwind, Wackelpudding und Pendelstein (
   }
 });
 
+test("Fairness: gespiegeltes Spiel läuft in den neuen Arenen genau gespiegelt (keine Seite im Vorteil)", () => {
+  let rs = 5; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
+  for (const ar of ["zug", "tisch", "tempel"]) for (let li = 0; li < 3; li++) {
+    const [a, b] = [0, 1].map(m => {
+      const st = P.newMatch({ chars: ["kalle", "kalle"], arena: ar, dur: 90, pus: false, golden: false, rules: { obs: li, supers: false }, seed: 5 });
+      for (const o of st.obs) { if (o.t === "wind") o.dir = m ? -1 : 1; if (o.solo) { o.sg = m ? -1 : 1; o.a0 = o.sg * o.amp; } }
+      st.b.vx = m ? -30 : 30; st.ph = "play"; st.pt = 0; return st;
+    });
+    let l = {}, r = {}, off = 0, n = 0;
+    for (; n < 1200 && a.ph === "play" && b.ph === "play"; n++) {
+      if (n % 20 === 0) [l, r] = [0, 1].map(() => { const q = rnd(); return { l: q < 0.4, r: q > 0.6, j: rnd() < 0.4, k: rnd() < 0.4 }; });
+      const flip = c => ({ ...c, l: c.r, r: c.l }), z = a.rng;
+      P.step(a, DT, [l, r]); P.step(b, DT, [flip(r), flip(l)]); a.ev.length = b.ev.length = 0; if (a.rng !== z) break;   // Zufall im Spiel (Ball lag lange und springt hoch): ab hier nicht mehr gespiegelt
+      off = Math.max(off, Math.abs(a.b.x + b.b.x - W), Math.abs(a.b.y - b.b.y), Math.abs(a.p[0].x + b.p[1].x - W), Math.abs(a.p[1].y - b.p[0].y));
+      if (off > 0.01) break;
+    }
+    assert.ok(off <= 0.01, `${ar} ${li}: Schritt ${n}, ${off.toFixed(3)} px`); assert.ok(n > 200, `${ar} ${li}: nur ${n} Schritte`);
+  }
+});
+
 test("Fairness: Windrichtung und Pendelseite sind ausgelost, etwa gleich oft links und rechts", () => {
   for (const [ar, f] of [["zug", o => o.dir], ["tempel", o => o.sg]]) { let n = 0; for (let k = 0; k < 400; k++) n += f(P.newMatch({ chars: ["kalle", "yuki"], arena: ar, rules: { obs: 0 }, seed: 100 + k }).obs[0]) > 0; assert.ok(n > 160 && n < 240, ar + " " + n); }
 });
