@@ -92,6 +92,16 @@ P=$(q "select tasks->0->>'prog' from game.progress where player_id = '$T'")
 [ "$P" = "1" ] || fail "Fortschritt der Tagesaufgaben überschrieben ($P)"
 [ "$R" = "prog=1" ] || fail "api.me liefert den alten Stand ($R)"
 
+# 4c) Dasselbe beim ersten Kontakt der Woche: der Fortschritt der Wochenaufgaben bleibt
+q "update game.progress set weekly = jsonb_set(weekly, '{week}', '\"alt\"') where player_id = '$T'" >/dev/null
+psql "$DB_URL" -qtAX -v ON_ERROR_STOP=1 -c "begin; select game.ensure_weekly('$T'); update game.progress set weekly = jsonb_set(weekly, '{list,0,prog}', '1') where player_id = '$T'; select pg_sleep(2); commit;" >/dev/null & A=$!
+sleep 1
+R=$(as_user "$T" "select 'prog=' || (api.me()->'weekly'->'list'->0->>'prog')" | grep -o 'prog=.*' || true)
+wait $A || fail "Spielmeldung abgebrochen"
+P=$(q "select (weekly->>'week' = game.week()) || ' ' || (weekly->'list'->0->>'prog') from game.progress where player_id = '$T'")
+[ "$P" = "true 1" ] || fail "Fortschritt der Wochenaufgaben überschrieben ($P)"
+[ "$R" = "prog=1" ] || fail "api.me liefert den alten Stand der Woche ($R)"
+
 # 5) Saisonwechsel: zwei Läufe gleichzeitig legen eine Saison an, der zweite bricht nicht ab
 SE=$(q "select max(id) from game.seasons"); SE_END=$(q "select ends_at from game.seasons where id = $SE")
 trap 'q "delete from game.seasons where id > $SE; update game.seasons set ends_at = '"'"'$SE_END'"'"' where id = $SE; delete from auth.users where email like '"'"'$TAG%'"'"'" >/dev/null' EXIT
