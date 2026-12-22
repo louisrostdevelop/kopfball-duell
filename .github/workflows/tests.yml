@@ -33,7 +33,7 @@ jobs:
     name: Browser (Menüs, Steuerung, Online, Server, Handy-Layout, Erweiterung)
     needs: spiellogik   # nur wenn die schnellen Tests grün sind
     runs-on: ubuntu-latest
-    timeout-minutes: 25   # Online-Tests nacheinander, Oberfläche gleichzeitig daneben (tools/e2e.mjs)
+    timeout-minutes: 55   # ganze Suite rund 36 min: Online-Tests nacheinander, Oberfläche gleichzeitig daneben (tools/e2e.mjs)
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
