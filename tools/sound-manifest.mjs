@@ -1,4 +1,4 @@
-// Schreibt audio/sfx/manifest.json aus den Dateien in audio/sfx (node tools/sound-manifest.mjs).
+// Schreibt audio/sfx/sounds.json aus den Dateien in audio/sfx (node tools/sound-manifest.mjs).
 // Dateiname = Sound-Name, wie das Spiel ihn abspielt; Varianten mit _1, _2 … (kick_1.ogg, kick_2.ogg), jede als .ogg und .m4a.
 // (Unterstrich, weil manche Namen selbst auf Ziffern enden: gfx-67)
 import { readdirSync, writeFileSync } from "node:fs";
@@ -19,7 +19,7 @@ export function buildManifest(list) {
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { manifest, warn } = buildManifest(readdirSync(DIR));
-  writeFileSync(DIR + "manifest.json", JSON.stringify(manifest, null, 2) + "\n");
+  writeFileSync(DIR + "sounds.json", JSON.stringify(manifest, null, 2) + "\n");
   warn.forEach(w => console.warn("Achtung: " + w));
-  console.log(`manifest.json: ${Object.keys(manifest).length} Sounds`);
+  console.log(`sounds.json: ${Object.keys(manifest).length} Sounds`);
 }

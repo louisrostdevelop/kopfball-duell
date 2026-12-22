@@ -49,6 +49,9 @@ const refs = [...Object.values(manifest.icons || {}), ...Object.values(manifest.
   `_locales/${manifest.default_locale}/messages.json`].filter(Boolean);
 for (const r of refs) if (!existsSync(join(OUT, r))) throw new Error("manifest.json verweist auf fehlende Datei: " + r);
 for (const f of readdirSync(OUT)) if (f.startsWith("_") && f !== "_locales") throw new Error("Chrome lehnt Dateien mit _ am Anfang ab: " + f);
+// Der Store lehnt ein zweites manifest.json irgendwo im Paket ab (PKG_INVALID_ZIP)
+const twin = game.find(f => f.endsWith("/manifest.json"));
+if (twin) throw new Error("Zweites manifest.json im Paket, anders benennen: " + twin);
 const bad = problems(OUT);
 if (bad.length) { console.error("Paket nicht zulässig:\n  " + bad.join("\n  ")); process.exit(1); }
 

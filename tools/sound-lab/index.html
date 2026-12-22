@@ -53,7 +53,7 @@ const GROUPS = [
 const TARGET = { ui: -24, body: -20, fx: -16, big: -14 };
 const CAT = { ui: 0.5, body: 0.85, fx: 1, big: 1.15 };
 let manifest = {};
-try { manifest = await (await fetch("../../audio/sfx/manifest.json")).json(); } catch (_) { manifest = {}; }
+try { manifest = await (await fetch("../../audio/sfx/sounds.json")).json(); } catch (_) { manifest = {}; }
 
 // ---------- Messen: jeden erzeugten Sound offline rendern (vor dem ersten Klick, danach gehört der Synth dem Live-Ton) ----------
 async function measure(name, v) {
