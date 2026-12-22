@@ -59,6 +59,40 @@ for (const [w, h] of [[568, 320], [640, 360], [780, 360], [844, 390]]) {
   });
 }
 
+// Ergebnis und Lobby quer mit „Als Freund merken“, allen Statistiken und Hinweiszeile: jeder Knopf ganz im Bild und frei
+for (const [w, h] of [[844, 390], [667, 375], [568, 320]]) {
+  test(`Ergebnis und Lobby quer ${w}x${h}: alle Knöpfe sichtbar, in jeder Sprache`, async t => {
+    for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) await t.test(lang, async () => {
+      const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { query: "?lang=" + lang });
+      const cut = sel => page.evaluate(s => [...document.querySelectorAll(s)].filter(b => b.getClientRects().length).flatMap(b => {
+        const r = b.getBoundingClientRect(), hit = [[r.left + 4, r.top + r.height / 2], [r.right - 4, r.top + r.height / 2], [r.left + r.width / 2, r.bottom - 2]].every(([x, y]) => { const e = document.elementFromPoint(x, y); return e && (b.contains(e) || e === b); });
+        return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && (b.closest(".frslot") || b.scrollWidth <= b.clientWidth + 1) && (hit || b.disabled) ? [] : [`${b.id || b.textContent}: ${Math.round(r.left)}–${Math.round(r.right)}, ${Math.round(r.top)}–${Math.round(r.bottom)}`];
+      }), sel);
+      const look = (mode, rel) => page.evaluate(async ([m, asks]) => {
+        const f = await import("/js/app/friends.js"), { App } = await import("/js/app/state.js"), { newMatch } = await import("/js/core/physics.js"), i = await import("/js/content/i18n.js");
+        Object.assign(f.F, { ok: true, loaded: true, me: { id: "0000000000aa" }, in: asks ? [{ id: "00000000616a", name: null }] : [] });
+        App.roomCode = "abcd"; f.peerSaid({ t: "hello" }); f.peerSaid({ t: "fr", c: "00000000616a", r: 1 });
+        App.opp = { name: i.t("fr.guest", { id: "616A" }), ch: "nala", cos: {} }; App.netCfg = { arena: "stadion", rules: {} };
+        App.st = newMatch({ chars: ["kalle", "nala"], arena: "stadion", dur: 90 }); App.st.s = [1, 0]; App.st.ph = "end";
+        for (const s of App.st.stats) Object.assign(s, { shots: 12, heads: 14, supers: 2, pus: 11, stomps: 3 });
+        App.names = [i.t("ui.you"), App.opp.name]; App.mode = m;
+        (await import("/js/ui/screens/end.js")).showEnd({ win: true, me: m === "host" ? 0 : 1, lines: [[i.t("rw.onlineWin"), 42]], ups: [], achs: [], runInfo: null, career: null });
+        if (m === "host") { App.rematchWanted = true; (await import("/js/app/online.js")).rematchHint(); }
+      }, [mode, rel]);
+      for (const [mode, asks] of [["guest", false], ["host", true]]) {
+        await look(mode, asks); await page.waitForTimeout(500);
+        assert.ok(await page.locator("#endFriend button").isVisible()); assert.ok((await page.textContent("#endNote")).length > 5);
+        assert.deepEqual(await cut("#scr-end .btn"), [], "Ergebnis " + mode);
+        await page.evaluate(async m => { const { App } = await import("/js/app/state.js"); App.mode = "demo"; (await import("/js/ui/screens/online.js")).lobbyUI(m); (await import("/js/ui/nav.js")).showScreen("lobby", true); }, mode); await page.waitForTimeout(300);
+        assert.ok(await page.locator("#lobbyFriend button").isVisible());
+        assert.deepEqual(await cut("#scr-lobby .versus > .row .btn, #lobbyFriend .btn"), [], "Lobby " + mode);
+        if (h > 370) assert.ok(await page.evaluate(() => { const s = document.getElementById("scr-lobby"); return s.scrollHeight - s.clientHeight; }) <= TOL, "Lobby scrollt nicht");
+      }
+      assert.deepEqual(errors, []); await ctx.close();
+    });
+  });
+}
+
 // Shop hochkant: alle Reiter ganz im Bild (notfalls zweizeilig)
 for (const [w, h] of [[360, 780], [390, 844]]) {
   test(`Shop hochkant ${w}x${h}: alle Reiter sichtbar`, async () => {
