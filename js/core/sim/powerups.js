@@ -48,13 +48,14 @@ export function powerups(st, dt) {
 const free = (st, x, y) => !(st.obs || []).some(o => o.t === "plat" ? x > o.x - o.w / 2 - 50 && x < o.x + o.w / 2 + 50 && y > o.y - 50 && y < o.y + o.h + 50 : dhypot(x - o.x, y - o.y) < o.r + 60);
 
 /**
- * Nächste Kugel: das PU.goldFirst-te Erscheinen und danach jedes PU.gold-te golden (5., 15., 25. …; Super voll und Portal
- * im Wechsel, nie Ranked), sonst aus dem Topf ohne
+ * Nächste Kugel: das PU.goldFirst-te Erscheinen und danach jedes PU.gold-te golden (5., 15., 25. …; das erste ist
+ * ausgelost, danach Super voll und Portal im Wechsel; nie Ranked), sonst aus dem Topf ohne
  * Wiederholung (st.puBag, leer → neu gemischt mit Fisher-Yates und rnd(st))
  */
 export function nextKey(st) {
   const n = st.puN++;
   if (!st.fair && n >= PU.goldFirst - 1 && (n - (PU.goldFirst - 1)) % PU.gold === 0) {
+    if (!st.puGold && st.rules.supers && rnd(st) < 0.5) st.puGold = 1;   // in 90 s kommt meist nur ein Gold: auslosen
     const k = st.puGold % 2 || !st.rules.supers ? "portal" : "super";   // ohne Supers immer Portal
     st.puGold++;
     return k;
