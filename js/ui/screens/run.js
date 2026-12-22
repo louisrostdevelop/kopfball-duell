@@ -7,11 +7,18 @@ import { avatarCanvas } from "../render/art.js";
 import { beginMatch, startDemo, updateBand } from "../../app/game.js";
 import { cpuNames, dailyChallenge, runNext } from "../../app/modes.js";
 import { App } from "../../app/state.js";
+import { cupBonusOpen, onSync, onSyncStatus } from "../../app/account.js";
 import { consentPending, giveConsent } from "../../app/consent.js";
 import { $, $$, modal, svg } from "../dom.js";
 import { audio as A } from "../../app/services.js";
 import { registerScreen } from "../nav.js";
 import { legalHref, t } from "../../content/i18n.js";
+
+/** „+300“ am Pokal nur, solange der Tagesbonus offen ist */
+function trophyBonus() {
+  const em = document.querySelector("#bracket .trophy em");
+  if (em) em.textContent = cupBonusOpen() ? "+" + CUP_BONUS : "";
+}
 
 export function runScreen() {
   const r = App.run, br = $("bracket"); br.innerHTML = "";
@@ -29,7 +36,7 @@ export function runScreen() {
       d.insertAdjacentHTML("beforeend", `<b>${charById(o.ch).name}</b><em>${DIFFS[o.diff].name} · ${arenaById(o.arena).name}</em>` + (res ? `<span class="res">${res.s[0]} : ${res.s[1]}</span>` : ""));
       br.append(d);
     });
-    const tr = document.createElement("div"); tr.className = "round trophy" + (r.done && r.round >= 3 ? " won" : ""); tr.innerHTML = svg("i-trophy") + `<b>${t("rw.trophy")}</b><em>+${CUP_BONUS}</em>`; br.append(tr);
+    const tr = document.createElement("div"); tr.className = "round trophy" + (r.done && r.round >= 3 ? " won" : ""); tr.innerHTML = svg("i-trophy") + `<b>${t("rw.trophy")}</b><em></em>`; br.append(tr); trophyBonus();
     if (r.done) { $("runNote").textContent = r.round >= 3 ? t("trophy.title") : t("run.out"); btn.textContent = t("ui.back"); }
     else { $("runNote").textContent = t("run.roundVs", { round: titles[r.round], name: charById(r.ops[r.round].ch).name }); btn.textContent = t(r.round === 0 ? "run.go" : "run.nextMatch"); }
   } else {
@@ -67,4 +74,5 @@ export function dailyBriefing() {
 export function initRun() {
   registerScreen("run", { back: () => { App.run = null; } });
   $("btnRunNext").onclick = runNext;
+  onSync(trophyBonus); onSyncStatus(trophyBonus);
 }

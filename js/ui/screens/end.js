@@ -12,6 +12,24 @@ import { CAREER } from "../../content/career.js";
 import { ARENAS } from "../../content/config.js";
 import { rematchHint } from "../../app/online.js";
 
+function rewardLine(label, coins, delay) {
+  const d = document.createElement("div");
+  d.className = "rw-line"; d.style.animationDelay = delay + "s";
+  d.innerHTML = `<span class="coin"></span><b>+${coins}</b><span>${esc(label)}</span>`;
+  setTimeout(() => A.sfx("coin"), delay * 1000);
+  return d;
+}
+
+/** Zeile „Pokal“ zeigen oder wegnehmen (0) */
+export function cupLine(coins) {
+  const rw = $("endRewards"), old = rw.querySelector("[data-cup]");
+  if (!coins) { if (old) old.remove(); return; }
+  if (old) return;
+  const d = rewardLine(t("rw.trophy"), coins, 0.2 + rw.querySelectorAll(".rw-line:not(.xpwrap)").length * 0.22);
+  d.dataset.cup = "";
+  rw.insertBefore(d, rw.querySelector(".xpwrap"));
+}
+
 export function showEnd(r) {
   const st = App.st, [a, b] = st.s, me = r.me;
   prepareShare();
@@ -26,7 +44,7 @@ export function showEnd(r) {
   const rows = [[t("stat.shots"), s0.shots, s1.shots], [t("stat.headers"), s0.heads, s1.heads], [t("stat.supers"), s0.supers, s1.supers], [t("stat.pus"), s0.pus, s1.pus], [t("stat.stomps"), s0.stomps, s1.stomps]].filter(row => row[1] + row[2] > 0);
   $("endStats").innerHTML = rows.map(([l, x, y]) => `<span class="st"><span class="v">${esc(x)}</span><span class="lbl">${esc(l)}</span><span class="v r">${esc(y)}</span></span>`).join("");
   const rw = $("endRewards"); rw.innerHTML = "";
-  r.lines.forEach(([l, c], n) => { const d = document.createElement("div"); d.className = "rw-line"; d.style.animationDelay = (0.2 + n * 0.22) + "s"; d.innerHTML = `<span class="coin"></span><b>+${c}</b><span>${esc(l)}</span>`; rw.append(d); setTimeout(() => A.sfx("coin"), 200 + n * 220); });
+  r.lines.forEach(([l, c], n) => rw.append(rewardLine(l, c, 0.2 + n * 0.22)));
   if (r.lines.length) {
     const xp = document.createElement("div"); xp.className = "xpwrap rw-line"; xp.style.animationDelay = (0.3 + r.lines.length * 0.22) + "s";
     xp.innerHTML = `<span>${t("level.title", { n: S.level })}</span><span class="xpbar"><i style="width:0%"></i></span>`; rw.append(xp);

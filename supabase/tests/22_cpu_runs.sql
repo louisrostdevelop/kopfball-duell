@@ -23,6 +23,17 @@ begin
   delete from game.rate_limits where player_id = u;
   update game.progress set cpu_credit = 99999, last_cpu_at = now(), cap_cpu_coins = 0, cap_matches = 0 where player_id = u;
 end $$;
+-- Es vergeht Zeit am Server (im Test steht now() still: die gemerkten Zeitpunkte rücken zurück)
+create function pg_temp.wait(u uuid, secs int) returns void language sql security definer as $$
+  update game.progress set last_cpu_at = last_cpu_at - make_interval(secs => secs), cup_from = cup_from - make_interval(secs => secs) where player_id = u
+$$;
+create function pg_temp.new_minute(u uuid) returns void language sql security definer as $$ delete from game.rate_limits where player_id = u $$;
+-- Cup-Runde (1 bis 3), gemeldet secs Sekunden nach der Meldung davor
+create function pg_temp.round(k text, u uuid, n int, won boolean default true, x jsonb default '{}', secs int default 62) returns jsonb language plpgsql as $$
+begin
+  perform pg_temp.wait(u, secs);
+  return pg_temp.play(k, 'cpu', won, n, '{"cup":true}' || x);
+end $$;
 create function pg_temp.board(u uuid) returns integer language sql as $$
   select score from game.scores where player_id = u and board = 'endless' and period = 'all'
 $$;
@@ -75,39 +86,76 @@ begin
   assert pg_temp.board(v) = 7, 'alter Client, ganzer Lauf: ' || pg_temp.board(v);
 
   -- ---------- Cup ----------
+  -- Jede Runde kommt nach ihren 60 Sekunden an. Der erste Cup-Sieg des Tages bringt 300 Münzen
   perform pg_temp.login(w);
-  r := pg_temp.play('p1', 'cpu', true, 1, '{"cup":true}'); assert (r->>'cupBonus')::int = 0, 'Runde 1 ohne Bonus';
-  r := pg_temp.play('p2', 'cpu', true, 2, '{"cup":true}'); assert (r->>'cupBonus')::int = 0, 'Runde 2 ohne Bonus';
+  assert api.me() ? 'cupClosed' and api.me()->>'cupClosed' is null, 'Bonus offen';
+  r := pg_temp.round('p1', w, 1); assert (r->>'cupBonus')::int = 0, 'Runde 1 ohne Bonus';
+  r := pg_temp.round('p2', w, 2); assert (r->>'cupBonus')::int = 0 and r->'state' ? 'cupClosed' and r->'state'->>'cupClosed' is null, 'Runde 2 ohne Bonus, noch offen';
   perform pg_temp.logout(); select coins into c0 from game.wallets where player_id = w; perform pg_temp.login(w);
-  r := pg_temp.play('p3', 'cpu', true, 3, '{"cup":true,"facts":["cup"]}');
+  r := pg_temp.round('p3', w, 3, true, '{"facts":["cup"]}');
   assert (r->>'cupBonus')::int = 300, 'Finale gewonnen: 300 Münzen';
-  -- dieselbe Meldung nochmal, das Finale nochmal als neue Meldung: kein zweiter Bonus
-  r2 := pg_temp.play('p3', 'cpu', true, 3, '{"cup":true,"facts":["cup"]}'); assert r2 = r, 'gleiche Meldung nur einmal';
-  r := pg_temp.play('p4', 'cpu', true, 3, '{"cup":true,"facts":["cup"]}'); assert (r->>'cupBonus')::int = 0, 'zweites Finale ohne Cup davor';
+  assert r->'state'->>'cupClosed' = d::text and api.me()->>'cupClosed' = d::text, 'für heute geholt';
+  -- dieselbe Meldung nochmal: kein zweiter Bonus. Der nächste Cup am selben Tag: auch nicht
+  r2 := pg_temp.round('p3', w, 3, true, '{"facts":["cup"]}'); assert r2 = r, 'gleiche Meldung nur einmal';
+  perform pg_temp.round('p4', w, 1); perform pg_temp.round('p5', w, 2);
+  r := pg_temp.round('p6', w, 3); assert (r->>'cupBonus')::int = 0, 'zweiter Cup am selben Tag';
   perform pg_temp.logout();
   assert (select sum(delta) from game.ledger where player_id = w and reason = 'cup_win') = 300, 'einmal gebucht';
   assert (select coins from game.wallets where player_id = w) >= c0 + 300, 'im Kontostand';
-  -- Niederlage, übersprungene Runde, fehlende Runde, Spiel ohne Cup, zu kurze Runde: kein Bonus
-  perform pg_temp.fresh(w); perform pg_temp.login(w);
-  perform pg_temp.play('q1', 'cpu', true, 1, '{"cup":true}'); perform pg_temp.play('q2', 'cpu', false, 2, '{"cup":true}');
-  r := pg_temp.play('q3', 'cpu', true, 3, '{"cup":true}'); assert (r->>'cupBonus')::int = 0, 'nach einer Niederlage';
-  perform pg_temp.play('q4', 'cpu', true, 1, '{"cup":true}');
-  r := pg_temp.play('q5', 'cpu', true, 3, '{"cup":true}'); assert (r->>'cupBonus')::int = 0, 'Runde 2 fehlt';
-  perform pg_temp.play('q6', 'cpu', true, 1, '{"cup":true}'); perform pg_temp.play('q7', 'cpu', true, 2);
-  r := pg_temp.play('q8', 'cpu', true, 3, '{"cup":true}'); assert (r->>'cupBonus')::int = 0, 'Schnelles Spiel zählt nicht als Runde';
-  perform pg_temp.play('q9', 'cpu', true, 1, '{"cup":true}'); perform pg_temp.play('qa', 'cpu', true, 2, '{"cup":true,"duration":20}');
-  r := pg_temp.play('qb', 'cpu', true, 3, '{"cup":true}'); assert (r->>'cupBonus')::int = 0, 'Runde kürzer als eine Cup-Runde';
-  -- Abgebrochener Cup, dann ein ganzer (dazwischen ein Schnelles Spiel): wieder genau einmal
-  perform pg_temp.play('r1', 'cpu', true, 1, '{"cup":true}'); perform pg_temp.play('r2', 'cpu', true, 2, '{"cup":true}');
-  perform pg_temp.play('r3', 'cpu', true, 1, '{"cup":true}'); perform pg_temp.play('r4', 'cpu', false, 0); perform pg_temp.play('r5', 'cpu', true, 2, '{"cup":true}');
-  r := pg_temp.play('r6', 'cpu', true, 3, '{"cup":true}'); assert (r->>'cupBonus')::int = 300, 'nächster Cup zahlt wieder';
-  -- Tagesgrenze gegen Farmen erreicht: auch kein Bonus
+
+  -- Neuer Tag: Finale ohne Cup davor, Niederlage, fehlende Runde, Spiel ohne Cup, zu kurze Runde bringen nichts
+  perform pg_temp.fresh(w); update game.progress set cup_day = d - 1 where player_id = w; perform pg_temp.login(w);
+  assert api.me()->>'cupClosed' is null, 'neuer Tag: wieder offen';
+  r := pg_temp.round('q0', w, 3); assert (r->>'cupBonus')::int = 0, 'Finale ohne Cup davor';
+  perform pg_temp.round('q1', w, 1); perform pg_temp.round('q2', w, 2, false);
+  r := pg_temp.round('q3', w, 3); assert (r->>'cupBonus')::int = 0, 'nach einer Niederlage';
+  perform pg_temp.round('q4', w, 1);
+  r := pg_temp.round('q5', w, 3); assert (r->>'cupBonus')::int = 0, 'Runde 2 fehlt';
+  perform pg_temp.round('q6', w, 1); perform pg_temp.round('q7', w, 2, true, '{"cup":false}');
+  r := pg_temp.round('q8', w, 3); assert (r->>'cupBonus')::int = 0, 'Schnelles Spiel zählt nicht als Runde';
+  perform pg_temp.round('q9', w, 1); perform pg_temp.round('qa', w, 2, true, '{"duration":20}');
+  r := pg_temp.round('qb', w, 3); assert (r->>'cupBonus')::int = 0, 'Runde kürzer als eine Cup-Runde';
+  -- Abgebrochener Cup, dann ein ganzer (dazwischen ein Schnelles Spiel): zahlt
+  perform pg_temp.logout(); perform pg_temp.fresh(w); perform pg_temp.login(w);
+  perform pg_temp.round('r1', w, 1); perform pg_temp.round('r2', w, 2);
+  perform pg_temp.round('r3', w, 1); perform pg_temp.play('r4', 'cpu', false, 0); perform pg_temp.round('r5', w, 2);
+  r := pg_temp.round('r6', w, 3); assert (r->>'cupBonus')::int = 300, 'erster Cup des neuen Tages';
+  perform pg_temp.logout();
+
+  -- Eine Runde kam verspätet zusammen mit der nächsten an: zahlt trotzdem
+  update game.progress set cup_day = null where player_id = w;
+  perform pg_temp.fresh(w); perform pg_temp.login(w); perform pg_temp.wait(w, 120);
+  perform pg_temp.round('v1', w, 1, true, '{}', 0); perform pg_temp.round('v2', w, 2, true, '{}', 0);
+  r := pg_temp.round('v3', w, 3); assert (r->>'cupBonus')::int = 300, 'Runde 1 kam erst mit Runde 2';
+  perform pg_temp.logout(); update game.progress set cup_day = null where player_id = w; perform pg_temp.login(w);
+  perform pg_temp.round('v4', w, 1); perform pg_temp.wait(w, 120); perform pg_temp.round('v5', w, 2, true, '{}', 0);
+  r := pg_temp.round('v6', w, 3, true, '{}', 0); assert (r->>'cupBonus')::int = 300, 'Runde 2 kam erst mit dem Finale';
+
+  -- Erfunden: 57 Meldungen, so schnell es die Grenze je Minute zulässt (20, dann eine Minute Pause), nach langer Ruhe
   perform pg_temp.logout(); perform pg_temp.fresh(w);
-  perform pg_temp.login(w); perform pg_temp.play('s1', 'cpu', true, 1, '{"cup":true}'); perform pg_temp.play('s2', 'cpu', true, 2, '{"cup":true}'); perform pg_temp.logout();
-  update game.progress set cap_cpu_coins = 900 where player_id = w;
-  perform pg_temp.login(w); r := pg_temp.play('s3', 'cpu', true, 3, '{"cup":true}'); perform pg_temp.logout();
-  assert (r->>'cupBonus')::int = 0 and (r->>'capReached')::boolean, 'harte Grenze';
-  assert (select coins from game.wallets where player_id = w) = (select sum(delta) from game.ledger where player_id = w and currency = 'coins'), 'Ledger = Kontostand';
+  update game.progress set cup_day = null where player_id = w;
+  delete from game.ledger where player_id = w and reason = 'cup_win';
+  perform pg_temp.login(w); perform pg_temp.wait(w, 86400);
+  for k in 0..56 loop
+    if k > 0 and k % 20 = 0 then perform pg_temp.wait(w, 61); perform pg_temp.new_minute(w); end if;
+    r := pg_temp.round('x' || k, w, k % 3 + 1, true, '{"goals":1,"conceded":0}', 0);
+    assert (r->>'cupBonus')::int = 0, 'erfundene Meldung ' || k || ': ' || r::text;
+  end loop;
+  perform pg_temp.logout();
+  assert not exists (select 1 from game.ledger where player_id = w and reason = 'cup_win'), 'nichts gebucht';
+  assert (select cup_day is null from game.progress where player_id = w), 'der Bonus bleibt für einen echten Cup offen';
+
+  -- Tagesgrenze gegen Farmen erreicht: kein Bonus, und der Zustand sagt es vorher
+  perform pg_temp.fresh(v); perform pg_temp.login(v);
+  perform pg_temp.round('s1', v, 1); r := pg_temp.round('s2', v, 2); assert r->'state'->>'cupClosed' is null, 'noch offen';
+  perform pg_temp.logout(); update game.progress set cap_cpu_coins = 900 where player_id = v; perform pg_temp.login(v);
+  assert api.me()->>'cupClosed' = d::text, 'Münzgrenze: geschlossen';
+  r := pg_temp.round('s3', v, 3); assert (r->>'cupBonus')::int = 0 and (r->>'capReached')::boolean, 'harte Grenze';
+  perform pg_temp.logout(); update game.progress set cap_cpu_coins = 0, cap_matches = 79 where player_id = v; perform pg_temp.login(v);
+  r := pg_temp.round('s4', v, 1); assert r->'state'->>'cupClosed' = d::text, 'letztes belohntes Spiel des Tages: geschlossen';
+  perform pg_temp.logout();
+  assert (select cup_day is null from game.progress where player_id = v), 'nicht als geholt eingetragen';
+  assert (select coins from game.wallets where player_id = v) = (select sum(delta) from game.ledger where player_id = v and currency = 'coins'), 'Ledger = Kontostand';
 
   -- ---------- Tages-Challenge ----------
   -- Gestern begonnen, heute gewonnen: zählt für gestern, die von heute bleibt offen

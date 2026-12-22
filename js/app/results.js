@@ -14,14 +14,14 @@ import { cleanStats } from "./netcode.js";
 import { $, copyText, shareOrCopy, toast } from "../ui/dom.js";
 import { shareCard } from "../ui/sharecard.js";
 import { trophyModal } from "../ui/modals.js";
-import { showEnd } from "../ui/screens/end.js";
+import { cupLine, showEnd } from "../ui/screens/end.js";
 import { runScreen } from "../ui/screens/run.js";
 import { careerScreen } from "../ui/screens/career.js";
 import { careerKey, recordResult } from "../core/career.js";
-import { CUP_BONUS } from "../core/economy.js";
+import { CUP_BONUS, today } from "../core/economy.js";
 import { CAREER } from "../content/career.js";
 import { audio as A, net as Net, platform } from "./services.js";
-import { careerNotice, online as serverOn, reportMatch, serverMode, submitEndless } from "./account.js";
+import { careerNotice, cupBonusOpen, online as serverOn, reportMatch, serverMode, submitEndless } from "./account.js";
 import { refreshTop } from "../ui/screens/home.js";
 import { again as mmAgain, leave as mmLeave, reportResult } from "./matchmaking.js";
 import { t } from "../content/i18n.js";
@@ -97,7 +97,7 @@ export function matchEnd(key = App.matchKey) {
   const runWins = App.run && App.run.kind === "endless" ? App.run.streak : 0;   // vor diesem Spiel
   if (App.run && App.run.kind === "cup" && App.mode === "cup") {
     const r = App.run; r.res[r.round] = { s: [a, b], win };
-    if (win) { r.round++; if (r.round >= r.ops.length) { r.done = true; runInfo = "cup"; S.cupBest = 3; bonus = CUP_BONUS; lines.push([t("rw.trophy"), bonus]); } } else r.done = true;
+    if (win) { r.round++; if (r.round >= r.ops.length) { r.done = true; runInfo = "cup"; S.cupBest = 3; if (cupBonusOpen()) { bonus = CUP_BONUS; S.cupDay = today(); } } } else r.done = true;
   }
   if (App.run && App.run.kind === "endless" && App.mode === "endless") {
     const r = App.run;
@@ -126,6 +126,7 @@ export function matchEnd(key = App.matchKey) {
   const achs = me >= 0 ? checkAch({ win, myGoals: myS.goals, conceded: st.s[op], superGoals: myS.superGoals, lastSec: myS.lastSecGoals, longGoals: myS.longGoals, maxDeficit: App.maxDef, cupWon: runInfo === "cup", diff: App.cfg.diff, mode: online ? "online" : ["cup", "career", "endless", "daily"].includes(App.mode) ? "cpu" : App.mode }) : checkAch({});
   save();
   showEnd({ win, me, lines, ups, achs, runInfo, career });
+  if (bonus) cupLine(bonus);
   if (App.mm && online) {
     const mm = App.mm;
     reportResult([a, b], (Date.now() - (App.t0 || Date.now())) / 1000).then(res => {
@@ -154,6 +155,7 @@ export function matchEnd(key = App.matchKey) {
       if (endlessFinal) submitEndless(endlessFinal);   // nach der Meldung: der Server zählt die Siege
       if (!res) return;
       careerNotice(res);
+      if (runInfo === "cup" && App.st === st && App.screen === "end") cupLine(res.cupBonus || 0);   // der Server entscheidet
       (res.mastery || []).forEach(masteryToast);
       // Training bringt auf dem Server nie etwas (dort capReached): kein Hinweis aufs Tageslimit
       if (mode !== "train") {

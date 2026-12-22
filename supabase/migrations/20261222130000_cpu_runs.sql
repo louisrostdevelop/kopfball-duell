@@ -2,12 +2,59 @@
 -- Läufe gegen den Computer:
 --  - Endlos: Jeder Sieg zählt sofort als Bestwert. Ein abgebrochener Lauf lässt sich nicht mehr mit dem nächsten
 --    zusammenzählen (der Client meldet mit r.run, an welcher Stelle des Laufs das Spiel stand).
---  - Cup: Wer alle drei Runden gewinnt, bekommt die angezeigten 300 Münzen.
+--  - Cup: Der erste Cup-Sieg des Tages (Server-Tag) bringt 300 Münzen extra. Der Zustand sagt mit cupClosed, ob er noch offen ist.
 --  - Tages-Challenge: Es zählt der Tag, an dem das Spiel begann (r.day).
 -- api.report_cpu_match sonst wie 20261105120300_api_economy.sql. Alte Clients (ohne run und day) funktionieren weiter.
 -- =====================================================================================
 
 alter table game.progress add column if not exists cup_wins integer not null default 0;   -- gewonnene Runden des laufenden Cups
+alter table game.progress add column if not exists cup_from timestamptz;                       -- frühester Beginn des laufenden Cups
+alter table game.progress add column if not exists cup_day date;                               -- Tag des letzten Cup-Bonus
+
+-- Heute gibt es keinen Cup-Bonus (mehr): heutiges Datum, sonst null. Schon geholt oder Tagesgrenze erreicht (wie farmed unten).
+create or replace function game.cup_closed(pr game.progress) returns date
+language sql stable security definer set search_path = '' as $$
+  select case when pr.cup_day = game.today()
+                or (pr.cap_day = game.today() and (pr.cap_cpu_coins >= game.cfg_int('cpu_hard_cap') or pr.cap_matches >= game.cfg_int('cpu_daily_matches')))
+              then game.today() end
+$$;
+revoke all on function game.cup_closed(game.progress) from public, anon, authenticated;
+
+-- Wie 20261105120200_core.sql, neu: cupClosed
+create or replace function game.state(p uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'id', pl.id,
+    'name', pl.name, 'title', pl.title, 'frame', pl.frame,
+    'level', pl.level, 'xp', pl.xp, 'xpNext', 120 + (pl.level - 1) * 60,
+    'prefs', pl.prefs,
+    'guest', coalesce((select u.is_anonymous from auth.users u where u.id = pl.id), true),
+    'coins', w.coins, 'gems', w.gems,
+    'items', coalesce((select jsonb_agg(i.item_id order by i.item_id) from game.inventory i where i.player_id = pl.id), '[]'),
+    'heads', coalesce((select jsonb_object_agg(h.head_id, jsonb_build_object('level', h.level, 'xp', h.xp, 'xpNext', hx.v * h.level, 'games', h.games, 'wins', h.wins, 'goals', h.goals, 'supers', h.supers, 'mastery', h.mastery))
+                         from game.heads h, (select game.cfg_int('head_xp_per_level') v) hx where h.player_id = pl.id), '{}'),
+    'daily', jsonb_build_object('last', pr.daily_last, 'streak', pr.daily_streak),
+    'challengeDone', pr.challenge_day = game.today(),
+    'cupClosed', game.cup_closed(pr),
+    'tasks', case when pr.tasks_day = game.today() then pr.tasks else '[]'::jsonb end,
+    'weekly', case when pr.weekly->>'week' = game.week() then pr.weekly else '{}'::jsonb end,
+    'offer', to_jsonb(game.cos_offer()),
+    'career', pr.career, 'achievements', pr.achievements, 'stats', pr.stats,
+    'chests', game.closed_chests(pl.id), 'shards', w.shards, 'pity', pr.pity,
+    'cpuCoinsToday', case when pr.cap_day = game.today() then pr.cap_cpu_coins else 0 end,
+    'imported', pr.imported,
+    'season', (select jsonb_build_object('id', s.id, 'endsAt', s.ends_at, 'tiers', s.pass,
+                 'pass', (select jsonb_build_object('points', pp.points, 'premium', pp.premium, 'free', pp.claimed_free, 'premiumClaimed', pp.claimed_premium)
+                            from game.pass_progress pp where pp.player_id = pl.id and pp.season_id = s.id),
+                 'rating', (select jsonb_build_object('mmr', r.mmr, 'games', r.games, 'wins', r.wins)
+                              from game.ratings r where r.player_id = pl.id and r.season_id = s.id))
+               from game.seasons s where s.id = game.current_season())
+  )
+  from game.players pl
+  join game.wallets w on w.player_id = pl.id
+  join game.progress pr on pr.player_id = pl.id
+  where pl.id = p
+$$;
 
 create or replace function api.report_cpu_match(r jsonb, request_key text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -19,7 +66,7 @@ declare
   gained_xp integer; ups jsonb; tasks_done jsonb; achs jsonb; facts text[]; s jsonb := coalesce(r->'stats', '{}');
   res jsonb; hx integer; farmed boolean := false; bonus integer := 0; today date := game.today();
   hg integer; sup integer; pus integer; stomps integer; credit numeric; matches integer; challenge boolean := false;
-  streak integer; best integer; reached integer := 0; chal_day date; won_rounds integer; cup_bonus integer := 0;
+  streak integer; best integer; reached integer := 0; chal_day date; won_rounds integer; cup_start timestamptz; cup_bonus integer := 0;
   cs game.career_stages; car jsonb; paid text[]; stars integer; open boolean; lg game.career_leagues; cres jsonb := null; mast jsonb;
 begin
   prev := game.idem_begin(p, request_key); if prev is not null then return prev; end if;
@@ -82,15 +129,18 @@ begin
     if not won then streak := 0; end if;
   end if;
 
-  -- Cup: 300 Münzen, wenn der Server alle drei Siege eines Cups gesehen hat (Runde 1 bis 3 = Stärke 1 bis 3, wie startCup
-  -- in js/app/modes.js). Danach beginnt die Zählung neu, so zahlt jeder Cup genau einmal. Eine Cup-Runde dauert 60 s.
-  won_rounds := coalesce(pr.cup_wins, 0);
+  -- Cup: einmal am Tag 300 Münzen, wenn der Server alle drei Siege eines Cups gesehen hat (Runde 1 bis 3 = Stärke 1 bis 3,
+  -- wie startCup in js/app/modes.js). Eine Cup-Runde dauert 60 s, der Cup also mindestens 180 s. Davon müssen am Server
+  -- 110 s vergangen sein, sonst sind die Meldungen erfunden (oder ganz offline gespielt; der Bonus bleibt dann offen).
+  -- Kommt eine Runde verspätet zusammen mit der nächsten an, reicht es noch. Runde 1 zählt höchstens ihre eigene Dauer und
+  -- nur die Zeit seit der Meldung davor.
+  won_rounds := coalesce(pr.cup_wins, 0); cup_start := pr.cup_from;
   if mode = 'cpu' and coalesce((r->>'cup')::boolean, false) then
-    if diff = 1 then won_rounds := 0; end if;
+    if diff = 1 then won_rounds := 0; cup_start := greatest(pr.last_cpu_at, now() - make_interval(secs => least(dur, 60))); end if;
     won_rounds := case when won and dur >= 55 and diff = won_rounds + 1 then won_rounds + 1 else 0 end;
     if won_rounds = 3 then
       won_rounds := 0;
-      if not farmed then cup_bonus := 300; end if;
+      if not farmed and pr.cup_day is distinct from today and now() - cup_start >= interval '110 seconds' then cup_bonus := 300; end if;
     end if;
   end if;
 
@@ -121,6 +171,7 @@ begin
   update game.progress set cap_day = today, cap_cpu_coins = used + capped, cap_matches = matches + 1,
          cpu_credit = credit - dur, last_cpu_at = now(),
          challenge_day = case when challenge then chal_day else challenge_day end, cup_wins = won_rounds,
+         cup_from = cup_start, cup_day = case when cup_bonus > 0 then today else cup_day end,
          endless_streak = streak, endless_best = best, career = car, career_paid = paid,
          -- Statistik (Erfolge mit Zielwert) zählt nur belohnte Spiele: sonst ließen sich alle Erfolgs-Stufen an einem Tag erschleichen
          stats = case when farmed then stats else jsonb_build_object(
@@ -165,7 +216,8 @@ begin
   achs := case when farmed then '[]'::jsonb else game.grant_achievements(p, facts) end;
 
   res := jsonb_build_object('coins', capped + bonus + cup_bonus, 'coinsBeforeCap', coins + bonus + cup_bonus, 'cupBonus', cup_bonus, 'capReached', farmed, 'xp', gained_xp, 'levelUps', ups, 'headXp', hx,
-                            'tasksDone', tasks_done, 'achievements', achs, 'career', cres, 'mastery', mast, 'state', game.state_brief(p));
+                            'tasksDone', tasks_done, 'achievements', achs, 'career', cres, 'mastery', mast,
+                            'state', game.state_brief(p) || jsonb_build_object('cupClosed', (select game.cup_closed(x) from game.progress x where x.player_id = p)));
   return game.idem_end(p, request_key, res);
 end $$;
 

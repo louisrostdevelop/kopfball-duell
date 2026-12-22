@@ -55,7 +55,12 @@ test("Endlos: neuer Rekord wird am Ende des Laufs gemeldet", async () => {
   assert.deepEqual(errors, []);
 });
 
-test("Cup-Sieg zahlt die angezeigten 300 Münzen", async () => {
+const trophy = page => page.locator("#bracket .trophy").innerText();
+const cupLineShown = async page => /\+300\s*Pokal/.test(await page.locator("#endRewards").innerText());
+/** Ganzen Cup gewinnen, endet auf dem Endbildschirm des Finales */
+const winCup = async page => { for (let k = 0; k < 3; k++) { await click(page, "#btnRunNext", 300); await finish(page, 3, 1); if (k < 2) await click(page, "#btnEndAgain", 400); } };
+
+test("Erster Cup-Sieg des Tages zahlt die angezeigten 300 Münzen, der zweite nicht mehr", async () => {
   const { page, errors } = await openPage(env, VIEW.desktop, { save: SAVE });
   await open(page, "cup");
   assert.match(await page.locator("#bracket .trophy").innerText(), /\+300/);
@@ -69,7 +74,64 @@ test("Cup-Sieg zahlt die angezeigten 300 Münzen", async () => {
     else assert.ok(p.coins - c0 >= sum);
     if (k < 2) await click(page, "#btnEndAgain", 400);
   }
-  assert.match(await page.locator("#endRewards").innerText(), /\+300\s*Pokal/);
+  assert.ok(await cupLineShown(page));
+  await click(page, "#btnEndAgain", 400); if (await page.locator("#modal").isVisible()) await click(page, "#modalOk");
+  assert.doesNotMatch(await trophy(page), /300/, "heute geholt");
+  await click(page, "#btnRunNext", 400);
+  assert.equal(await page.locator("#mcSub").innerText(), "Pokal", "Startseite ohne +300");
+  await open(page, "cup"); assert.doesNotMatch(await trophy(page), /300/);
+  await winCup(page);
+  assert.equal(await cupLineShown(page), false, "zweiter Cup am selben Tag");
+  await click(page, "#btnEndMenu", 400);
+  if (await page.locator("#scr-run").isVisible()) await page.click("#scr-run [data-back]");
+  await setDate(page, new Date(Date.now() + 864e5).toISOString());
+  await open(page, "cup"); assert.match(await trophy(page), /\+300/, "am nächsten Tag wieder");
+  assert.deepEqual(errors, []);
+});
+
+test("Cup mit Server: „+300“ nur, solange der Server den Bonus zahlt", async () => {
+  const { page, errors } = await openPage(env, VIEW.desktop, { save: { ...SAVE, serverSynced: true } });
+  const day = new Date().toISOString().slice(0, 10);
+  // Antwort auf jede Meldung: window.__res (null = Netz weg)
+  await page.evaluate(async () => {
+    window.__res = { cupBonus: 0, state: {} };
+    const server = { reportMatch: () => (window.__res ? Promise.resolve(window.__res) : Promise.reject(new Error("offline"))), pending: () => 0, state: () => new Promise(() => {}), submitScore: () => Promise.resolve() };
+    (await import("/js/app/services.js")).provide({ server });
+  });
+  const state = st => page.evaluate(async x => (await import("/js/app/account.js")).applyState(x), st);
+  await open(page, "cup");
+  assert.doesNotMatch(await trophy(page), /300/, "noch kein Server-Stand");
+  await state({ coins: 500 }); assert.doesNotMatch(await trophy(page), /300/, "Server kennt den Bonus nicht");
+  await state({ cupClosed: null }); assert.match(await trophy(page), /\+300/, "offen");
+  await state({ cupClosed: day }); assert.doesNotMatch(await trophy(page), /300/, "geholt oder Tagesgrenze erreicht");
+  await winCup(page);
+  assert.equal(await cupLineShown(page), false, "geschlossen: keine 300 in der Endabrechnung");
+
+  // Offen: die Zeile kommt sofort. Der Server zahlt (Zeile bleibt einmal) oder zahlt nicht (Zeile verschwindet)
+  for (const cupBonus of [300, 0]) {
+    await click(page, "#btnEndMenu", 400); if (await page.locator("#scr-run").isVisible()) await page.click("#scr-run [data-back]");
+    await state({ cupClosed: null }); await open(page, "cup");
+    await page.evaluate(() => { window.__res = { cupBonus: 0, state: {} }; });
+    for (let k = 0; k < 2; k++) { await click(page, "#btnRunNext", 300); await finish(page, 3, 1); await click(page, "#btnEndAgain", 400); }
+    await click(page, "#btnRunNext", 300);
+    await page.evaluate(() => { window.__res = new Promise(r => { window.__go = r; }); });
+    await finish(page, 3, 1);
+    assert.ok(await cupLineShown(page), "sofort angezeigt");
+    await page.evaluate(n => window.__go({ cupBonus: n, state: {} }), cupBonus); await page.waitForTimeout(100);
+    assert.equal(await page.locator("#endRewards [data-cup]").count(), cupBonus ? 1 : 0, "Server zahlt " + cupBonus);
+  }
+
+  // Netz weg: nichts versprechen; zahlt der Server doch, erscheint die Zeile
+  await click(page, "#btnEndMenu", 400); if (await page.locator("#scr-run").isVisible()) await page.click("#scr-run [data-back]");
+  await open(page, "cup"); assert.match(await trophy(page), /\+300/);
+  await page.evaluate(() => { window.__res = null; });
+  for (let k = 0; k < 2; k++) { await click(page, "#btnRunNext", 300); await finish(page, 3, 1); await click(page, "#btnEndAgain", 400); }
+  assert.doesNotMatch(await trophy(page), /300/, "offline");
+  await click(page, "#btnRunNext", 300);
+  await page.evaluate(() => { window.__res = new Promise(r => { window.__go = r; }); });
+  await finish(page, 3, 1); assert.equal(await cupLineShown(page), false);
+  await page.evaluate(() => window.__go({ cupBonus: 300, state: {} })); await page.waitForTimeout(100);
+  assert.ok(await cupLineShown(page), "nachgetragen");
   assert.deepEqual(errors, []);
 });
 
