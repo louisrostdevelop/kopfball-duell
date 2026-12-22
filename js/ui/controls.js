@@ -7,12 +7,16 @@ import { $, closeModal, focusFirst, moveFocus } from "./dom.js";
 import { goBack } from "./nav.js";
 import { audio as A } from "../app/services.js";
 
+// Kiste wird über dem Bildschirm geöffnet: Tasten gelten nur ihr. Der Knopf erscheint erst nach der Enthüllung
+function chestKey(id) { const b = $(id); if (!b.hidden) b.click(); else if (id === "coNext" && !$("coDone").hidden) $("coDone").click(); }
+
 export function onKey(code) {
   A.unlock();
   if (code === "Escape" || code === "KeyP") {
     if (inGame()) { pause(true); return; }
     if (App.screen === "pause") { pause(false); return; }
     if (!$("modal").hidden) { closeModal(); return; }
+    if (!$("chestOpen").hidden) { chestKey("coDone"); return; }
     if (code === "Escape" && App.screen && !["home", "end"].includes(App.screen)) { goBack(); return; }
   }
   if (inGame() && /^Digit[1-4]$/.test(code) && App.mode !== "local") sendEmote(emoteSlots()[+code.slice(5) - 1]);
@@ -24,6 +28,7 @@ export function onPad(btn) {
   if (btn === 9) { if (inGame()) pause(true); else if (App.screen === "pause") pause(false); return; }
   if (inGame()) { if (btn === 0 && App.st.ph === "goal" && App.mode !== "guest" && App.st.pt < REPLAY_START) skipGoal(); return; }
   if (!$("modal").hidden) { if (btn === 0) $("modalOk").click(); if (btn === 1) closeModal(); return; }
+  if (!$("chestOpen").hidden) { if (btn === 0) chestKey("coNext"); if (btn === 1) chestKey("coDone"); return; }
   const scr = App.screen && $("scr-" + App.screen);
   if (!scr) return;
   if (btn === 1) { const b = scr.querySelector("[data-back], #btnLobbyLeave"); if (b) b.click(); else if (App.screen === "pause") pause(false); return; }
