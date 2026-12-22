@@ -181,7 +181,9 @@ async function boot() {
     // Ein neuer Einladungslink in einen anderen Raum geht vor.
     let back = found;
     if (back && invite && invite.toLowerCase() !== String(back.code).toLowerCase()) { clearSession(); back = null; }
-    if (back && (back.mm ? resumeMatch : resumeFriends)(back)) toast(t("net.resuming"), "i-swap");
+    // Einladung in den Raum, in dessen Lobby man war: normal beitreten (mit Rückmeldung), als derselbe Gast (Merker)
+    if (back && invite && back.role === "guest" && back.phase === "lobby") { App.netTok = back.tok || ""; clearSession(); back = null; }
+    if (back && (back.mm ? resumeMatch : resumeFriends)(back)) { if (!App.netWait || !App.netWait.quiet) toast(t("net.resuming"), "i-swap"); }
     else back = null;
     // Tagesbelohnung: nicht mitten ins zurückgeholte Online-Spiel, sondern beim nächsten Weg ins Menü (quitToMenu)
     const daily = () => {

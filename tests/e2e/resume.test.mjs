@@ -202,3 +202,66 @@ test("Host lädt zwischen Abpfiff und Ergebnis neu: der Gast landet in der Lobby
   await B.waitForFunction(() => window.__kd.screen === "lobby" && !window.__kd.netWait, null, { timeout: 25000 });
   assert.ok(!(await kd(B, () => window.__seen)).includes("home"), "nie im Menü: " + JSON.stringify(await kd(B, () => window.__seen)));
 });
+
+// Nur der Gast kommt wieder: der Gastgeber hat seinen Tab zu (hier derselbe Browser, darum seine Sitzung löschen).
+// change: gesicherte Sitzung des Gasts vor dem Neustart ändern
+async function onlyGuestBack({ a, A, B }, change = {}) {
+  await A.close(); await B.close();
+  const X = await a.ctx.newPage(); await X.goto(env.url + "/404.html");
+  await X.evaluate(c => {
+    localStorage.removeItem("headstars-net-host");
+    const k = "headstars-net-guest"; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), ...c }));
+  }, change);
+  const r = await reopen(a.ctx); await X.close(); return r;
+}
+const guestSession = p => kd(p, () => localStorage.getItem("headstars-net-guest"));
+
+test("Spiel vorbei, Gastgeber weg: der Gast startet neu und hat ein freies Menü, der Versuch endet still", async () => {
+  const m = await match(), { A, B } = m;
+  await B.evaluate(() => { window.__kd.testTrustFix = true; });
+  await kd(A, async () => (await import("/js/app/rbnet.js")).rbForce(st => { st.s = [1, 0]; st.t = 0.3; }));
+  for (const p of [A, B]) await p.waitForFunction(() => window.__kd.screen === "end", null, { timeout: 15000 });
+  await B.waitForFunction(() => JSON.parse(localStorage.getItem("headstars-net-guest")).phase === "lobby", null, { timeout: 5000 });
+  const { P: C, err } = await onlyGuestBack(m);
+  await C.waitForFunction(() => !!window.__kd.netWait, null, { timeout: 10000 });
+  await kd(C, () => { window.__toasts = []; new MutationObserver(l => l.forEach(x => x.addedNodes.forEach(n => window.__toasts.push(n.textContent)))).observe(document.getElementById("toasts"), { childList: true }); });
+  await C.waitForTimeout(500);
+  assert.deepEqual(await kd(C, () => ["netWaitBox", "netWaitShade"].map(id => document.getElementById(id).hidden)), [true, true], "Menü nicht gesperrt");
+  await C.waitForFunction(() => !window.__kd.netWait, null, { timeout: 13000 });
+  await C.waitForTimeout(500);
+  assert.deepEqual(await kd(C, () => [window.__kd.screen, window.__kd.mode, window.__toasts]), ["home", "demo", []]);
+  assert.equal(await guestSession(C), null, "beim nächsten Start kein neuer Versuch");
+  assert.deepEqual(err, []);
+});
+
+test("Lobby: Gast startet neu und ist wieder drin, ohne Sperre", async () => {
+  const { a, A, B } = await lobby();
+  await B.close();
+  const { P: C, err } = await reopen(a.ctx);
+  await C.waitForFunction(() => window.__kd.screen === "lobby" && window.__kd.opp && !window.__kd.netWait, null, { timeout: 12000 });
+  assert.equal(await kd(A, () => !!window.__kd.opp), true, "Gastgeber sieht ihn");
+  await C.waitForTimeout(11000);
+  assert.equal(await kd(C, () => window.__kd.screen), "lobby", "bleibt drin, auch nach Ablauf des Versuchs");
+  assert.deepEqual(err, []);
+});
+
+test("Stiller Wiederbeitritt endet, sobald der Gast etwas anderes beginnt: eigener Raum bleibt offen", async () => {
+  const { P: C, err } = await onlyGuestBack(await lobby());
+  await C.waitForFunction(() => !!window.__kd.netWait, null, { timeout: 10000 });
+  await C.click("#btnPlay"); await C.waitForFunction(() => window.__kd.screen === "online" && !window.__kd.netWait, null, { timeout: 3000 });
+  assert.equal(await guestSession(C), null);
+  await C.click("#btnHost");
+  await C.waitForFunction(() => /^[A-Z0-9]{4}$/.test(document.getElementById("lobbyCode").textContent.trim()), null, { timeout: 5000 });
+  await C.waitForTimeout(11000);
+  assert.deepEqual(await kd(C, async () => [window.__kd.screen, (await import("/js/app/services.js")).net.role()]), ["lobby", "host"]);
+  assert.deepEqual(err, []);
+});
+
+test("Mitten im Spiel neu gestartet: gewartet wird nur, solange die andere Seite noch wartet", async () => {
+  const { P: C, err } = await onlyGuestBack(await match(), { t: Date.now() - 25000, closing: true, gone: 0 });
+  await C.waitForSelector("#netWaitBox", { state: "visible", timeout: 8000 });
+  assert.ok(await kd(C, () => window.__kd.netWait.until - performance.now()) <= 10000, "Rest von 35 s ab dem Schließen");
+  await C.waitForFunction(() => !window.__kd.netWait, null, { timeout: 11000 });
+  assert.equal(await kd(C, () => window.__kd.screen), "home");
+  assert.deepEqual(err, []);
+});
