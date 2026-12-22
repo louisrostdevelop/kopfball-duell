@@ -1,0 +1,87 @@
+// Läufe und Wertung: Endlos-Rekord, Cup-Bonus, Tag der Tages-Challenge, Verlassen kurz nach dem Abpfiff, Einführung
+import { test, before, after, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { start, openPage, click, quickMatch, VIEW, SAVE_KEY, closeAll } from "./lib.mjs";
+
+let env;
+before(async () => { env = await start(); });
+afterEach(t => closeAll(env, t));
+after(async () => { await env.close(); });
+
+// Erfolge schon geholt und hohes Level mit viel Luft: sonst mischen sich deren Münzen und Kisten dazwischen
+const SAVE = { level: 5, ach: Object.fromEntries(["firstwin", "hattrick", "cleansheet", "cup", "legend", "collector", "supergoal", "lastsec", "longshot", "comeback"].map(k => [k, 1])) };
+const saved = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), SAVE_KEY);
+/** Spiel mit diesem Stand abpfeifen */
+const whistle = async (page, a, b) => {
+  await page.evaluate(([x, y]) => { const st = window.__kd.st; st.bot = undefined; st.s[0] = x; st.s[1] = y; st.ph = "goal"; st.gold = true; st.pt = 0.05; }, [a, b]);
+  await page.waitForFunction(() => window.__kd.st.ph === "end");
+};
+const finish = async (page, a, b) => { await whistle(page, a, b); await page.waitForFunction(() => window.__kd.screen === "end"); };
+const open = async (page, mode) => { await click(page, "#modeCard", 200); await click(page, `#modeGrid [data-mode=${mode}]`, 250); await click(page, "#btnPlay", 400); };
+/** Nachgebauter Server: merkt sich nur die Spielmeldungen */
+const fakeServer = page => page.evaluate(async () => {
+  window.__sent = [];
+  const no = () => Promise.resolve(null);
+  (await import("/js/app/services.js")).provide({ server: new Proxy({}, { get: (_, k) => (k === "reportMatch" ? r => { window.__sent.push(r); return no(); } : k === "pending" ? () => 0 : no) }) });
+});
+/** Uhr der Seite verstellen */
+const setDate = (page, iso) => page.evaluate(v => {
+  const O = window.__OD || (window.__OD = Date), off = new O(v).getTime() - O.now();
+  window.Date = class extends O { constructor(...a) { if (a.length) super(...a); else super(O.now() + off); } static now() { return O.now() + off; } };
+}, iso);
+
+test("Endlos: jeder Sieg zählt als Rekord, auch wenn man danach aufhört", async () => {
+  const { page, errors } = await openPage(env, VIEW.desktop, { save: SAVE });
+  await fakeServer(page);
+  await open(page, "endless");
+  for (let k = 0; k < 2; k++) { await click(page, "#btnRunNext", 300); await finish(page, 3, 0); await click(page, "#btnEndAgain", 400); }
+  await page.click("#scr-run [data-back]"); await page.waitForTimeout(200);
+  assert.equal((await saved(page)).endlessBest, 2);
+  await open(page, "endless");
+  assert.match(await page.locator("#bracket .round").first().innerText(), /0[\s\S]*Rekord: 2/i, "neuer Lauf, Rekord bleibt");
+  await click(page, "#btnRunNext", 300); await finish(page, 0, 3);
+  assert.deepEqual((await page.evaluate(() => window.__sent)).map(r => [r.won, r.run]), [[true, 0], [true, 1], [false, 0]], "Server erfährt die Stelle im Lauf");
+  await page.waitForTimeout(1200);
+  assert.doesNotMatch(await page.locator("#toasts").innerText(), /Rekord/i, "kein neuer Rekord");
+  assert.deepEqual(errors, []);
+});
+
+test("Endlos: neuer Rekord wird am Ende des Laufs gemeldet", async () => {
+  const { page, errors } = await openPage(env, VIEW.desktop, { save: { ...SAVE, endlessBest: 0 } });
+  await open(page, "endless");
+  await click(page, "#btnRunNext", 300); await finish(page, 3, 0); await click(page, "#btnEndAgain", 400);
+  await click(page, "#btnRunNext", 300); await finish(page, 0, 3);
+  await page.locator("#toasts .toast", { hasText: /Rekord/i }).waitFor({ timeout: 3000 });
+  assert.deepEqual(errors, []);
+});
+
+test("Cup-Sieg zahlt die angezeigten 300 Münzen", async () => {
+  const { page, errors } = await openPage(env, VIEW.desktop, { save: SAVE });
+  await open(page, "cup");
+  assert.match(await page.locator("#bracket .trophy").innerText(), /\+300/);
+  for (let k = 0; k < 3; k++) {
+    const c0 = (await saved(page)).coins;
+    await click(page, "#btnRunNext", 300); await finish(page, 3, 1);
+    const lines = await page.locator("#endRewards .rw-line b").allInnerTexts(), sum = lines.reduce((n, x) => n + Number(x.replace("+", "")), 0);
+    assert.equal(lines.includes("+300"), k === 2, `Runde ${k + 1}: ${lines}`);
+    const p = await saved(page), extra = p.tasks.list.filter(x => x.done).length;   // erledigte Tagesaufgaben zahlen extra
+    if (!extra) assert.equal(p.coins - c0, sum, "gutgeschrieben wie angezeigt");
+    else assert.ok(p.coins - c0 >= sum);
+    if (k < 2) await click(page, "#btnEndAgain", 400);
+  }
+  assert.match(await page.locator("#endRewards").innerText(), /\+300\s*Pokal/);
+  assert.deepEqual(errors, []);
+});
+
+test("Tages-Challenge über Mitternacht zählt für den Tag, an dem sie begann", async () => {
+  const { page, errors } = await openPage(env, VIEW.desktop, { save: SAVE });
+  await fakeServer(page);
+  await setDate(page, "2026-12-20T23:59:30Z");
+  await open(page, "daily"); await click(page, "#modalOk", 300);
+  await setDate(page, "2026-12-21T00:00:30Z");
+  await finish(page, 3, 0);
+  assert.equal((await saved(page)).chDone, "2026-12-20");
+  assert.equal((await page.evaluate(() => window.__sent[0])).day, "2026-12-20", "Server erfährt den Starttag");
+  assert.equal(await page.evaluate(async () => (await import("/js/app/profile.js")).challenge().done), false, "die neue Challenge ist noch offen");
+  assert.deepEqual(errors, []);
+});

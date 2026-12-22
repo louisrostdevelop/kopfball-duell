@@ -103,6 +103,9 @@ export function cosOffer(week) {
   return out;
 }
 
+/** Münzen für den Pokal, zusätzlich zu den Münzen je Spiel (wie api.report_cpu_match) */
+export const CUP_BONUS = 300;
+
 // ---------- Tages-Challenge ----------
 export function challengeFor(d) {
   const r = seeded("ch" + d);

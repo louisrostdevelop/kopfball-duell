@@ -18,6 +18,7 @@ import { showEnd } from "../ui/screens/end.js";
 import { runScreen } from "../ui/screens/run.js";
 import { careerScreen } from "../ui/screens/career.js";
 import { careerKey, recordResult } from "../core/career.js";
+import { CUP_BONUS } from "../core/economy.js";
 import { CAREER } from "../content/career.js";
 import { audio as A, net as Net, platform } from "./services.js";
 import { careerNotice, online as serverOn, reportMatch, serverMode, submitEndless } from "./account.js";
@@ -83,7 +84,7 @@ export function matchEnd(key = App.matchKey) {
     case "cup": add(t(win ? "rw.cupWin" : "rw.out"), win ? Math.round(24 * m) : 7); break;
     case "career": add(t(win ? "rw.win" : "rw.played"), win ? Math.round(24 * m) : 7); break;
     case "endless": add(t(win ? "rw.win" : "rw.played"), win ? Math.round(21 * m) : 6); break;
-    case "daily": { const c = challenge(); add(t(win ? "rw.win" : "rw.played"), win ? 24 : 7); if (win && !c.done) { add(t("rw.daily"), c.reward); challengeDone(); } break; }
+    case "daily": { const c = challenge(App.cfg.day); add(t(win ? "rw.win" : "rw.played"), win ? 24 : 7); if (win && !c.done) { add(t("rw.daily"), c.reward); challengeDone(c.date); } break; }
     case "host": case "guest": add(t(win ? "rw.onlineWin" : "rw.online"), win ? 42 : 15); break;
     case "local": add(t("rw.local"), 12); break;
   }
@@ -91,14 +92,15 @@ export function matchEnd(key = App.matchKey) {
   if (myS && myS.goals && !["host", "guest"].includes(App.mode)) add(t("rw.goals", { n: myS.goals }), myS.goals * 5);
   if (win && st.s[op] === 0 && !["host", "guest"].includes(App.mode)) add(t("rw.cleanSheet"), 12);
   // Läufe
-  let runInfo = null;
+  let runInfo = null, bonus = 0;
+  const runWins = App.run && App.run.kind === "endless" ? App.run.streak : 0;   // vor diesem Spiel
   if (App.run && App.run.kind === "cup" && App.mode === "cup") {
     const r = App.run; r.res[r.round] = { s: [a, b], win };
-    if (win) { r.round++; if (r.round >= r.ops.length) { r.done = true; runInfo = "cup"; S.cupBest = 3; } } else r.done = true;   // Pokal: Erfolg und Ehre, Münzen gibt es pro Spiel (wie auf dem Server)
+    if (win) { r.round++; if (r.round >= r.ops.length) { r.done = true; runInfo = "cup"; S.cupBest = 3; bonus = CUP_BONUS; lines.push([t("rw.trophy"), bonus]); } } else r.done = true;
   }
   if (App.run && App.run.kind === "endless" && App.mode === "endless") {
     const r = App.run;
-    if (win) { r.streak++; r.next = endlessOpp(r.streak); } else { r.done = true; if (r.streak > S.endlessBest) { S.endlessBest = r.streak; runInfo = "record"; } }
+    if (win) { r.streak++; r.next = endlessOpp(r.streak); S.endlessBest = Math.max(S.endlessBest, r.streak); } else { r.done = true; if (r.streak > r.best0) runInfo = "record"; }
   }
   // Karriere: Sterne eintragen (nie weniger als vorher)
   let career = null;
@@ -108,8 +110,8 @@ export function matchEnd(key = App.matchKey) {
     // Liga-Bonus: mit Server bucht ihn der Server (Meldung kommt mit der Antwort), sonst gleich hier
     if (career.leagueDone && !serverOn()) { add(t("career.bonusLine", { name: CAREER[App.career.li].name }), CAREER[App.career.li].bonus.coins); grantChest(CAREER[App.career.li].chest, "career", CAREER[App.career.li].id); }
   }
-  addCoins(coins);
-  // XP doppelt so viel wie Münzen (plus fester Sockel je Spiel): Level kommen unabhängig vom Münzertrag zügig
+  addCoins(coins + bonus);
+  // XP (ohne Pokal-Bonus) doppelt so viel wie Münzen (plus fester Sockel je Spiel): Level kommen unabhängig vom Münzertrag zügig
   const ups = addXP(Math.round(coins * 2) + 15);
   S.stats.games++;
   if (win) S.stats.wins++;
@@ -144,7 +146,7 @@ export function matchEnd(key = App.matchKey) {
     const mode = serverMode(App.mode);
     const facts = myS ? [myS.goals >= 3 && "hattrick", myS.superGoals > 0 && "supergoal", myS.lastSecGoals > 0 && "lastsec", myS.longGoals > 0 && "longshot", win && App.maxDef >= 2 && "comeback", runInfo === "cup" && "cup"].filter(Boolean) : [];
     reportMatch({
-      mode, won: win, ...(App.mode === "career" && App.career ? { stage: careerKey(App.career.li, App.career.gi) } : {}), goals: myS ? myS.goals : 0, conceded: me >= 0 ? st.s[op] : 0,
+      mode, won: win, ...(App.mode === "career" && App.career ? { stage: careerKey(App.career.li, App.career.gi) } : {}), ...(App.mode === "endless" ? { run: runWins } : {}), ...(App.mode === "daily" ? { day: App.cfg.day } : {}), goals: myS ? myS.goals : 0, conceded: me >= 0 ? st.s[op] : 0,
       duration: Math.round(Math.min(900, (Date.now() - (App.t0 || Date.now())) / 1000)), head: "head:" + (me >= 0 ? st.p[me].ch : S.char), diff: App.cfg.diff ?? 1,
       stats: myS ? { headGoals: myS.headGoals, pus: myS.pus, stomps: myS.stomps, supers: myS.supers } : {}, facts, cup: App.mode === "cup",
     }).then(res => {
