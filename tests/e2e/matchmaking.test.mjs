@@ -477,6 +477,52 @@ test("Ranked: 60 s Funkloch beim Gast ohne Eingriff → der Host gewinnt 3:0 (+1
   assert.equal((await status(m.id)).status, "settled"); assert.deepEqual(await ratings(m), [1016, 984]);
 });
 
+// Eigene Unterbrechung, Netz (oder Tab) wieder da, die Spielverbindung noch nicht (__netOff): „Verlassen“ meldet nichts.
+// how: „net“ Netz weg, bis die Warte-Leiste kommt · „off“ Verlassen noch ohne Netz · „tab“ 10 s in einem anderen Tab
+async function cutAndQuit(p, other, how) {
+  if (how === "tab") {
+    await setHidden(p, true); await p.waitForTimeout(10000);
+    await p.evaluate(() => { window.__netOff = true; }); await setHidden(p, false);
+  } else await network(p, false);
+  assert.ok(await waits(p), "wartet"); if (other) assert.ok(await waits(other), "Gegenseite wartet");
+  const serverBack = () => p.__cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  if (how === "net") { await serverBack(); await until(() => p.evaluate(() => navigator.onLine)); await p.waitForTimeout(400); }
+  await p.evaluate(() => document.getElementById("netWaitLeave").click());
+  if (how === "off") await serverBack();
+  await resync(p); await p.waitForTimeout(3000);
+  assert.deepEqual(await p.evaluate(() => [window.__kd.mode, window.__kd.netWait]), ["demo", null], "zurück im Menü");
+}
+for (const [tag, who, how, what] of [["u1", "guest", "net", "Gast ohne Netz, Verlassen nach der Rückkehr"], ["u2", "host", "net", "Host ohne Netz, Verlassen nach der Rückkehr"],
+  ["u3", "host", "off", "Host ohne Netz, Verlassen noch offline"], ["u4", "guest", "tab", "Gast 10 s in einem anderen Tab, dann Verlassen"]]) {
+  test(`Ranked, 0:3 hinten: ${what} → er meldet nichts, der Wartende gewinnt (+16/-16)`, { skip: !hasPg && "kein Postgres" }, async () => {
+    const { host, guest, m } = await pairUp(tag, null, "ranked"), p = who === "host" ? host : guest, other = p === host ? guest : host;
+    await score(host, guest, who === "host" ? [0, 3] : [3, 0]);
+    await age(m.id, 60);
+    await cutAndQuit(p, other, how);
+    const r = await status(m.id);
+    assert.deepEqual([r.report1, r.report2], [null, null], "keine Meldung „Gegner weg“ von ihm");
+    await other.evaluate(() => document.getElementById("netWaitLeave").click());
+    assert.ok(await until(async () => { const x = await status(m.id); return who === "host" ? x.report2 : x.report1; }), "der Wartende meldet");
+    await lateSettle(m.id);
+    assert.equal((await status(m.id)).status, "settled"); assert.deepEqual(await ratings(m), who === "host" ? [984, 1016] : [1016, 984]);
+  });
+}
+test("Ranked: beide hatten selbst kein Netz und gehen → keiner meldet, beide können neu suchen, das Spiel verfällt ohne Wertung", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("u5", null, "ranked");
+  await score(host, guest, [3, 0]);
+  await age(m.id, 60);
+  await network(host, false);
+  await cutAndQuit(guest, host, "net");
+  await cutAndQuit(host, null, "net");
+  const r = await status(m.id);
+  assert.deepEqual([r.status, r.report1, r.report2], ["open", null, null]);
+  await guest.evaluate(async () => (await import("/js/app/matchmaking.js")).findMatch("ranked"));
+  assert.ok(await searching(guest), "neue Suche geht sofort");
+  await age(m.id, 1800); await db("select game.maintenance()");
+  assert.equal((await status(m.id)).status, "void"); assert.deepEqual(await ratings(m), [1000, 1000]);
+  assert.deepEqual((await db("select game.match_strike(x, 1) a, game.match_strike(x, 2) b from game.matches x where id = $1", [m.id]))[0], { a: null, b: null }, "zählt nicht für die Ranked-Pause");
+});
+
 test("Nachgereichtes Ergebnis zählt nicht: Hinweis nur kurz nach dem Spiel, nicht Stunden später", { skip: !hasPg && "kein Postgres" }, async () => {
   const q = `?backend=${be.url.replace("127.0.0.1", "localhost")}&key=dev&as=t1`;
   const a = await openPage(env, VIEW, { query: q });

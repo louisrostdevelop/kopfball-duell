@@ -297,16 +297,17 @@ function byeFor(mm) {
   };
 }
 
-// Gegenseite endgültig weg (Wartezeit um oder „Verlassen“). self "away": nicht sie, sondern diese Seite war zu lange weg
+// Gegenseite endgültig weg (Wartezeit um oder „Verlassen“). self "away" (Tab verdeckt) oder "off" (kein Netz): nicht
+// sie, sondern diese Seite war weg
 function lostFor(mm) {
   return self => {
     if (!App.mm || App.mm.match !== mm.match) return;
     App.netLost = null; clearSession();
     settlePending();   // schon endgültig abgepfiffen: normal werten statt Aufgabe
     if (!mm.kicked && !mm.started) { searchOn(mm, "gone"); return; }   // noch vor dem Anpfiff
-    if (self === "away" && (inGame() || App.screen === "pause")) {
+    if ((self === "away" || self === "off") && (inGame() || App.screen === "pause")) {
       // keine Aufgabe des Gegners melden: er hat gewartet und meldet selbst
-      track("abort", { mode: mm.mode, reason: "dropped" }); toast(t("net.resumeFailed"), "i-close"); quitToMenu(); return;
+      track("abort", { mode: mm.mode, reason: "dropped" }); toast(t(self === "off" ? "mm.selfOffline" : "net.resumeFailed"), "i-close"); quitToMenu(); return;
     }
     if (inGame() || App.screen === "pause") {
       // Gegner mitten im Spiel weg: als Aufgabe melden. Meldet er nichts, gewinnt man nach ein paar Minuten; meldet er
@@ -331,12 +332,12 @@ export function resumeMatch(s) {
   started(App.mm);   // die Meldung vor dem Neustart kann verloren sein; doppelt schadet nicht
   // Kommt die Verbindung nach dem eigenen Neustart nicht mehr zustande, war man selbst weg: keine Aufgabe des
   // Gegners melden (das tut seine Seite). Erst nach der Rückkehr gilt wieder der normale Abbruch.
-  const onClose = self => {
+  const onClose = (self, quit) => {
     if (!App.resumePending) { gone(self); return; }
     App.resumePending = false; App.netLost = null; clearSession();
     if (netEnded()) return;   // Spiel war schon abgepfiffen und gewertet: auf dem Ergebnis bleiben
     track("abort", { mode: s.mm.mode, reason: "dropped" });
-    if (!self || self === "away") toast(t("net.resumeFailed"), "i-close");   // selbst „Verlassen“ gedrückt: keine Fehlermeldung
+    if (!quit) toast(t("net.resumeFailed"), "i-close");   // selbst „Verlassen“ gedrückt: keine Fehlermeldung
     quitToMenu();
   };
   App.resumePending = true; App.netLost = onClose;

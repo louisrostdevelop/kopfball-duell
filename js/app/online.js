@@ -157,18 +157,29 @@ export function netDropped(lost) {
   waitFor(lost, { lobby, ms: lobby ? LOBBY_WAIT_MS : RECONNECT_MS });
   if (App.mode === "guest" || lobbyGuest) rejoin();
 }
+/** Eigenes Netz weg? offAt: letzter bekannter Moment ohne Netz */
+const offline = () => !!globalThis.navigator && navigator.onLine === false;
+let offAt = -Infinity;
+globalThis.addEventListener?.("online", () => { offAt = performance.now(); });
+/** Nach dem Beginn des Wartens zählt erst ein Ausfall dieser Länge als eigener (kurzes Flackern nicht) */
+const OFF_MS = 3000;
 /**
  * Auf die Gegenseite warten (Spiel steht, Leiste mit Restzeit und „Verlassen“). lobby: kein Spiel, dort darf auch ein
  * verdeckter Tab wieder beitreten. mine: die Verbindung riss, weil diese Seite verdeckt war (die andere trennt nach
- * NET_DROP); late: so lange, dass die andere nicht mehr wartet. Dann ist nicht sie weg, sondern diese Seite war es:
- * lost("away") meldet keine Aufgabe des Gegners.
+ * NET_DROP); late: so lange, dass die andere nicht mehr wartet. off: das eigene Netz war weg, als die Verbindung riss,
+ * oder danach länger. In allen drei Fällen war nicht die andere weg, sondern diese Seite: siehe ownGap
  */
 export function waitFor(lost, { lobby = false, ms = RECONNECT_MS } = {}) {
   const now = performance.now(), mine = !lobby && awayMs() > NET_DROP - 2000, late = mine && awayMs() > OUT_MS;
-  App.netWait = { until: now + (late ? BACK_MS : ms), lost, lobby, mine, late, seen: now };
+  App.netWait = { until: now + (late ? BACK_MS : ms), lost, lobby, mine, late, off: !lobby && (offline() || now - offAt < NET_DROP + 2000), offT: 0, seen: now };
 }
+/**
+ * Eigene Unterbrechung? lost("away" | "off") meldet keine Aufgabe des Gegners, auch wenn das Netz längst wieder da ist: er
+ * wartet und meldet selbst (sonst melden beide „Gegner weg“, und wer zurückliegt, macht das Spiel so ungültig)
+ */
+const ownGap = w => (w.late || w.mine ? "away" : w.off ? "off" : null);
 /** „Verlassen“ in der Warte-Leiste: nicht weiter warten, wie nach Ablauf der Zeit */
-export function giveUpWaiting() { const w = App.netWait; if (!w) return; App.netWait = null; Net.close(); clearSession(); w.lost(w.late ? "away" : true); }
+export function giveUpWaiting() { const w = App.netWait; if (!w) return; App.netWait = null; Net.close(); clearSession(); w.lost(ownGap(w) || true, true); }
 /**
  * Wiederaufnahme anfragen (hello mit resume). rb: eigene Sitzung (der Host setzt sie fort) mit dem eigenen endgültigen
  * Takt; at: nach einem eigenen Neustart die gesicherten Takte. Gegnersuche: nur eine Antwort darauf darf einen neuen
@@ -203,8 +214,9 @@ export function netWaitTick(now) {
   if (!w) { if (!box.hidden) { box.hidden = true; shade.hidden = true; } return false; }
   // diese Seite stand (verdeckt, gesperrt): nach der Rückkehr erst versuchen, dann aufgeben
   if (now - w.seen > 1000) { if (w.mine && awayMs() > OUT_MS) w.late = true; w.until = w.late ? now + BACK_MS : Math.max(w.until, now + BACK_MS); }
+  if (!w.lobby && offline()) { w.offT ||= now; if (now - w.offT > OFF_MS) w.off = true; } else w.offT = 0;
   w.seen = now;
-  if (now > w.until) { App.netWait = null; box.hidden = true; shade.hidden = true; Net.close(); clearSession(); w.lost(w.late ? "away" : undefined); return false; }
+  if (now > w.until) { App.netWait = null; box.hidden = true; shade.hidden = true; Net.close(); clearSession(); w.lost(ownGap(w) || undefined); return false; }
   box.hidden = false;
   shade.hidden = App.screen === null;   // im Menü (Neustart, Lobby): Menü sperren, bis zurück oder „Verlassen“
   $("netWaitTxt").textContent = t("net.waitFor", { name: (App.opp && App.opp.name) || t("search.opponent"), s: Math.ceil((w.until - now) / 1000) });
