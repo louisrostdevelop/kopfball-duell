@@ -482,6 +482,22 @@ test("Gegnersuche: Name kommt vom Server, nicht vom Gegner; „Will Revanche“ 
 });
 
 
+test("Gegnersuche: Vermittlungsserver beim Paaren kurz weg → wird überbrückt, das Spiel kommt zustande", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest } = await pairUp("b8", async (A, B) => {
+    for (const p of [A, B]) await p.evaluate(() => {
+      const Real = window.Peer; window.__brokerErrs = 0;
+      // wie PeerJS ohne Verbindung zum Server: Fehler „network“, Peer zerstört
+      window.Peer = function (...a) {
+        window.__t0 ??= performance.now();
+        if (performance.now() - window.__t0 > 6000) return new Real(...a);
+        const h = {}; setTimeout(() => { window.__brokerErrs++; (h.error || []).forEach(f => f({ type: "network" })); }, 100);
+        return { on(e, f) { (h[e] ||= []).push(f); }, destroy() {}, reconnect() {}, destroyed: true };
+      };
+    });
+  });
+  for (const p of [host, guest]) assert.ok(await p.evaluate(() => window.__brokerErrs) >= 2, "Ausfall erlebt");
+});
+
 test("Gegnersuche: selbst lange verdeckt und die Gegenseite wartet nicht mehr → keine Aufgabe des Gegners melden", { skip: !hasPg && "kein Postgres" }, async () => {
   const { host, guest, m } = await pairUp("l1");
   await age(m.id, 60);

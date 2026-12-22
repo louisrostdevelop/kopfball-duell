@@ -24,6 +24,9 @@ import { netFailed, netOpened, track } from "./track.js";
 // CHECK_MS: vom Verbinden bis zum Anpfiff (Verbindungs-Check höchstens gut 3 s). Zusammen unter den 45 s, in denen der
 // Server einen Abbruch noch annimmt (api.match_abort)
 const POLL_MS = 2000, CONNECT_MS = 25000, CHECK_MS = 12000;
+// Fehler, die nicht von selbst vergehen. Alles andere (Vermittlungsserver kurz weg, Raum noch nicht offen) wird bis zum
+// Ablauf von CONNECT_MS neu versucht
+const HOPELESS = ["browser-incompatible", "ssl-unavailable", "invalid-id", "invalid-key"];
 // wie auf dem Server (game.config: casual_min_level, ranked_min_level)
 export const MIN_LEVEL = { casual: 2, ranked: 5 };
 export const LEAGUES = [[2000, "legend"], [1700, "diamond"], [1450, "platinum"], [1250, "gold"], [1100, "silver"], [0, "bronze"]];
@@ -88,61 +91,76 @@ function matched(r) {
   App.opp = null; App.mid = 0;   // neue Paarung: Spielnummer neu (ein „Weiter“ vom Host gilt nur für ein hier schon begonnenes Spiel)
   // Gleiche Bedingungen für alle: Standardregeln, 90 s, bei Gleichstand Golden Goal. Arena aus der Spiel-ID.
   App.netCfg = { arena: mmArena(r.match), rules: {} };
-  const my = gen;
-  timer = setTimeout(() => { if (my === gen && App.mm && App.mm.state === "connect") fail(t("mm.noConnect")); }, CONNECT_MS);
+  const my = gen, room = roomOf(r.match);
+  /** noch diese Paarung, noch kein Anpfiff */
+  const open = () => my === gen && App.mm === mm && !mm.kicked && !mm.started;
+  timer = setTimeout(() => { if (open() && mm.state === "connect") fail(t("mm.noConnect")); }, CONNECT_MS);
   const onClose = lostFor(mm);
   App.netLost = onClose;   // Wächter in online.js: Gegenseite friert ein, ohne dass die Verbindung schließt
   App.mmVoid = voidFor(mm); App.mmBye = byeFor(mm);
-  App.roomCode = roomOf(r.match);
+  App.roomCode = room;
+  // Verbindung weg: nach „verbunden“ ist der Gegner gegangen. Davor läuft noch die Frist (CONNECT_MS)
+  const closed = () => { if (!open() || mm.state !== "connect") netDropped(onClose); };
+  let nextTry = null, tries = 0;
+  const retry = (f, ms = Math.min(3000, 500 * 2 ** tries++)) => { clearTimeout(nextTry); nextTry = setTimeout(() => { if (open() && mm.state === "connect") f(); }, ms); };
   if (r.role === "host") {
-    Net.host({
-      onKnock: knock, onConn: connOpened,
-      onData: d => { hostData(d); if (d.t === "hello" && App.opp && App.mm && App.mm.state === "connect") { clearTimeout(timer); netOpened(App.mm.mode); checkThenStart(my); } },
-      onClose: () => netDropped(onClose),
-      onError: type => { if (my === gen) fail(t("net.roomFailed", { type })); },
-    }, { code: roomOf(r.match) });
+    const onData = d => {
+      const first = d.t === "hello" && open() && mm.state === "connect";
+      hostData(d);
+      if (first && App.opp) { clearTimeout(timer); netOpened(mm.mode); checkThenStart(mm, open); }
+    };
+    const host = () => Net.host({
+      onKnock: knock, onConn: connOpened, onData, onClose: closed,
+      onError: (type, up) => {
+        if (!open()) return;   // im Spiel regelt das Warten auf den Gegner den Rest
+        if (HOPELESS.includes(type)) fail(t("net.roomFailed", { type })); else if (!up) retry(host);
+      },
+    }, { code: room });
+    host();
   } else {
-    let tries = 0;
-    App.roomCode = roomOf(r.match);
-    const join = () => Net.join(roomOf(r.match), App.joinH = {
+    const join = () => Net.join(room, App.joinH = {
       onConn: () => Net.send(hello({ lv: 1 })),   // Level kommt vom Server
       onData: d => {
         guestData(d);
         if (d.t === "welcome" && App.mm && App.mm.state === "connect") { App.mm.state = "check"; clearTimeout(timer); netOpened(App.mm.mode); searchUI(App.mm);
           // verbunden, aber der Host pfeift nicht an: abbrechen, statt ewig zu warten (und beim Server als Schweigender zu gelten)
-          timer = setTimeout(() => { if (my === gen && App.mm === mm && !mm.kicked) fail(t("mm.noConnect")); }, CHECK_MS); }
+          timer = setTimeout(() => { if (open()) fail(t("mm.noConnect")); }, CHECK_MS); }
         // Anpfiff beim Server melden nur, wenn hier wirklich die Sitzung dieses Starts läuft (ungültiger Start: badStart)
         if (d.t === "start" && !d.resume && App.mm && App.rb && d.rb && App.rb.ep === d.rb.ep) started(App.mm);
         // Ergebnis des Verbindungs-Checks nur während des Checks (später würde es eine Suche neu starten oder den Zustand zurücksetzen)
         if (d.t === "net" && App.mm && App.mm.state === "check") { if (d.bad) requeue(d.ms); else { if (d.weak) toast(t("mm.weakNet", { ms: d.ms }), "i-globe"); App.mm.state = "play"; searchUI(App.mm); } }
       },
-      onClose: () => netDropped(onClose),
-      onError: (type, wasOk) => { if (wasOk || my !== gen) return; if (type === "peer-unavailable" && ++tries < 12) setTimeout(() => { if (my === gen) join(); }, 1500); else fail(t("mm.connectFailed", { type })); },
+      onClose: () => { closed(); if (open() && mm.state === "connect") retry(join); },
+      onError: (type, wasOk) => {
+        if (wasOk || !open() || mm.state !== "connect") return;
+        if (HOPELESS.includes(type)) fail(t("mm.connectFailed", { type })); else if (type === "peer-unavailable") retry(join, 1500); else retry(join);
+      },
     });
-    setTimeout(join, 800);   // Host braucht einen Moment, bis der Raum offen ist
+    setTimeout(() => { if (open()) join(); }, 800);   // Host braucht einen Moment, bis der Raum offen ist
   }
 }
 
 // Verbindungs-Check (Host): ein paar Pings, dann entscheiden. Ranked bei schlechter Verbindung: beide suchen neu
 // (Server bricht das Spiel ab und paart die zwei eine Weile nicht). Casual: nur ein Hinweis, gespielt wird trotzdem.
-async function checkThenStart(my) {
-  App.mm.state = "check"; searchUI(App.mm);
+async function checkThenStart(mm, open) {
+  mm.state = "check"; searchUI(mm);
   let st = null, bad = true;
   // erst bei schlechter Messung eine zweite Runde: kurz ausgelastete Geräte (gerade geladen) schicken sonst Paare weg
   for (let round = 0; round < NET_CHECK.rounds && bad; round++) {
     App.pings = [];
     for (let i = 0; i < NET_CHECK.samples; i++) { Net.send({ t: "ping", c: performance.now() }); await sleep(NET_CHECK.gapMs); }
     await sleep(NET_CHECK.waitMs);
-    if (my !== gen || !App.mm) return;
+    if (!open()) return;
     st = pingStats(App.pings); bad = netTooBad(st);
   }
   const ms = st ? st.ms : 999;
-  if (bad && App.mm.mode === "ranked") { Net.send({ t: "net", bad: true, ms }); setTimeout(() => requeue(ms), 150); return; }
+  if (bad && mm.mode === "ranked") { Net.send({ t: "net", bad: true, ms }); setTimeout(() => requeue(ms), 150); return; }
   Net.send({ t: "net", bad: false, weak: bad, ms });
   if (bad) toast(t("mm.weakNet", { ms }), "i-globe");
-  App.mm.state = "play"; searchUI(App.mm);
-  // abgebrochen oder neue Suche in den 400 ms: dann nicht anpfeifen (und den Anpfiff auch nicht beim Server melden)
-  const mm = App.mm; setTimeout(() => { if (my === gen && App.mm === mm) { started(mm); hostStart(); } }, 400);
+  mm.state = "play"; searchUI(mm);
+  await sleep(400);
+  // abgebrochen oder neue Suche: dann nicht anpfeifen (und den Anpfiff auch nicht beim Server melden)
+  if (open()) { started(mm); hostStart(); }
 }
 // Anpfiff an den Server melden (beide Seiten): danach kann keiner das Spiel mehr per Abbruch ungültig machen
 function started(mm) { mm.started = true; if (mm.match && server.matchStarted) insist(() => server.matchStarted(mm.match)); }
