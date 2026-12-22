@@ -169,7 +169,7 @@ async function boot() {
   window.addEventListener("pageshow", e => { if (e.persisted && (sessionRole() || netClosed)) location.reload(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sessionHide(false); });
   $("netWaitLeave").onclick = giveUpWaiting;
-  const unlockOnce = () => { webAudio.unlock(); if (!inGame()) webAudio.music(true, "menu"); window.removeEventListener("pointerdown", unlockOnce); window.removeEventListener("keydown", unlockOnce); };
+  const unlockOnce = () => { webAudio.unlock(); window.removeEventListener("pointerdown", unlockOnce); window.removeEventListener("keydown", unlockOnce); };
   window.addEventListener("pointerdown", unlockOnce); window.addEventListener("keydown", unlockOnce);
   const fontsReady = document.fonts ? Promise.all([`400 20px ${displayFont()}`, "800 20px Nunito", "900 20px Nunito"].map(f => document.fonts.load(f).catch(() => {}))) : Promise.resolve();
   Promise.race([fontsReady, new Promise(r => { setTimeout(r, 1500); })]).then(() => {

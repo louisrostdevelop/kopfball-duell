@@ -74,7 +74,7 @@ export function beginMatch(cfg, { resume = false } = {}) {
   $("btnEmote").hidden = cfg.mode === "local";
   $("emoteBar").hidden = true;
   document.body.classList.add("ingame");
-  A.music(false); A.crowd(0.3); A.prepareMatch();
+  A.crowd(0.3); A.prepareMatch();
   A.sfx("count");
   if (I.isTouch) goFullscreen();
   if (!S.tutorial) tutorial();
@@ -138,7 +138,7 @@ export function quitToMenu() {
   App.run = null; App.mm = null;
   document.body.classList.remove("ingame");
   $("gameBtns").hidden = true;
-  A.crowdOff(); A.music(true, "menu");
+  A.crowdOff();
   startDemo();
   updateBand();
   App.stack = [];

@@ -2,7 +2,8 @@
 // Spiel, Hintergrund; wieder an = Menü-Musik läuft. Gemessen am Ausgang (Analyser vor dem Lautsprecher).
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { start, openPage, click, VIEW, closeAll } from "./lib.mjs";
+import { fileURLToPath } from "node:url";
+import { start, openPage, click, pickMode, VIEW, closeAll } from "./lib.mjs";
 
 let env;
 before(async () => { env = await start(); });
@@ -78,4 +79,29 @@ test("Musik und Soundeffekte ausschalten", async () => {
   assert.ok(await peak() > QUIET, "Soundeffekte wieder an: Klick zu hören");
   await click(page, "#tglMusic", 300);
   assert.deepEqual(errors, []);
+});
+
+// Menü-Musik hängt am Bildschirm, nicht am Weg dorthin: Freunde-Spiel zu Ende, Lobby, Raum verlassen, Startseite
+test("Menü-Musik läuft nach einem Freunde-Spiel über die Lobby zurück ins Hauptmenü", async () => {
+  const MOCK = { path: fileURLToPath(new URL("./mockpeer.js", import.meta.url)) };
+  const { page: A, ctx, errors } = await openPage(env, VIEW.desktop, { init: [MOCK] });
+  const loop = on => A.waitForFunction(x => window.__kdAudio().loop === x, on, { timeout: 4000 });
+  const at = id => A.waitForFunction(x => window.__kd.screen === x, id, { timeout: 20000 });
+  await click(A, "#modeCard"); await pickMode(A, "online"); await click(A, "#btnPlay"); await click(A, "#btnHost", 500);
+  await loop(true);
+  const code = (await A.textContent("#lobbyCode")).trim();
+  const B = await ctx.newPage();
+  await B.goto(env.url + "/index.html?join=" + code);
+  await A.waitForFunction(() => window.__kd.opp && window.__kd.opp.name, null, { timeout: 15000 });
+  await click(A, "#btnLobbyStart");
+  await A.waitForFunction(() => window.__kd.st.ph === "play" && window.__kd.rb && window.__kd.rb.peer.frame > 20, null, { timeout: 20000 });
+  await loop(false);
+  await B.evaluate(() => { window.__kd.testTrustFix = true; });
+  await A.evaluate(async () => (await import("/js/app/rbnet.js")).rbForce(st => { st.s = [1, 0]; st.t = 0.3; }));
+  await at("end"); await A.waitForTimeout(300);
+  assert.equal((await A.evaluate(() => window.__kdAudio())).loop, false, "Ergebnis: still wie bisher");
+  await click(A, "#btnEndMenu"); await at("lobby"); await loop(true);
+  await click(A, "#btnLobbyLeave"); await at("online");
+  await click(A, "#scr-online [data-back]"); await at("home"); await loop(true);
+  assert.deepEqual(errors.filter(e => !e.includes("TUNNEL")), []);
 });

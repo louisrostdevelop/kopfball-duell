@@ -30,7 +30,7 @@ export function careerScreen() {
   App.career = null;
   if (App.mode !== "demo") {
     document.body.classList.remove("ingame"); $("gameBtns").hidden = true;
-    startDemo(); updateBand(); A.crowdOff(); A.music(true, "menu");
+    startDemo(); updateBand(); A.crowdOff();
   }
   App.stack = []; showScreen("career"); App.stack = ["home"];
 }
