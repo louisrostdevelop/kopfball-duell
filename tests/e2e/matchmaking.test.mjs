@@ -152,7 +152,7 @@ test("Manipulierter Start: Gast lehnt ab, Spiel beim Server ungültig, nichts h�
   const guest = m.p1 === ida ? B : A;
   // Gast: abgebrochen mit Hinweis, nicht im Spiel; Server: Spiel ungültig (nicht offen bis zur Wartung)
   assert.ok(await until(() => guest.evaluate(() => !window.__kd.mm && window.__kd.screen === "online"), 30000), "Gast bricht ab: " + JSON.stringify(await guest.evaluate(() => [window.__kd.mode, window.__kd.screen, window.__kd.mm && window.__kd.mm.state])));
-  assert.match(await guest.textContent("#netNote"), /ungültige Spielbedingungen/);
+  assert.match(await guest.textContent("#netNote"), /konnte nicht starten/);
   assert.equal(await guest.evaluate(() => window.__kd.rb), null, "keine Sitzung beim Gast");
   assert.equal(await until(async () => (await db("select status from game.matches where id = $1", [m.id]))[0].status === "void" && "void"), "void", "Spiel ungültig");
   const row = (await db("select report1, report2, p2_started_at from game.matches where id = $1", [m.id]))[0];
@@ -225,7 +225,7 @@ test("Gegnersuche: Host gibt per Korrektur einen Stand vor → Spiel nicht synch
   const { host, guest, m, errs } = await pairUp("v");
   await host.evaluate(async () => (await import("/js/app/rbnet.js")).rbForce(st => { st.s = [3, 0]; st.t = 0.5; }));
   assert.ok(await until(() => guest.evaluate(() => !window.__kd.mm && window.__kd.mode === "demo")), "Gast verlässt das Spiel");
-  assert.match(await guest.textContent("#toasts"), /nicht synchron/);
+  assert.match(await guest.textContent("#toasts"), /schiefgelaufen, es zählt nicht/);
   assert.ok(await until(() => host.evaluate(() => !window.__kd.mm && window.__kd.mode === "demo")), "Host auch (bye mit Grund)");
   assert.ok(await isVoid(m.id), "ungültig: " + JSON.stringify(await status(m.id)));
   const r = await status(m.id);
@@ -1315,7 +1315,7 @@ test("Casual: Gegner geht → noch auf der Karte entschieden: Belohnung gebucht;
   await age(m.id, 60); await guest.evaluate(() => { window.__kd.t0 = Date.now() - 60000; });
   await quitMatch(host);
   assert.ok(await until(() => guest.evaluate(() => window.__kd.screen === "end"), 4000));
-  assert.match((await card(guest)).note, /bucht die Belohnung/);
+  assert.match((await card(guest)).note, /Belohnung kommt/);
   assert.ok(await until(async () => (await status(m.id)).report2));
   await lateSettle(m.id);
   assert.ok(await until(async () => /gewertet: Sieg!/.test((await card(guest)).note), 8000), JSON.stringify(await card(guest)));

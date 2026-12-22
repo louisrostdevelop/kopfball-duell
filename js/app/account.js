@@ -368,7 +368,7 @@ export const friendsList = () => server.friends();
 const FR_ERR = ["unknown_player", "too_many_friends", "rate_limited"];
 export async function addFriend(name) {
   try { const r = await server.friendRequest(name); return { ok: true, accepted: r.status === "accepted" }; }
-  catch (e) { return { ok: false, msg: FR_ERR.includes(e && e.code) ? t("err.friend." + e.code) : t("err.generic") }; }
+  catch (e) { return { ok: false, msg: FR_ERR.includes(e && e.code) ? t("err.friend." + e.code) : t("err.tryAgain") }; }
 }
 export const removeFriend = name => server.friendRemove(name);
 /** Konto mit allen Spielerdaten löschen (Käufe bleiben ohne Personenbezug für die Buchhaltung) */

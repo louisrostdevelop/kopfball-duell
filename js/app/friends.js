@@ -183,7 +183,7 @@ export async function acceptInvite(id) {
     await enter(id, r.room);
   } catch (e) {
     if (e && e.code === "invite_gone") { F.inv = F.inv.filter(x => x.id !== id); toast(t("fr.inviteOver"), "i-clock"); }
-    else toast(t("err.generic"), "i-close");
+    else toast(t("err.tryAgain"), "i-close");
     if (mode && App.screen === at && free()) searchAgain(mode);   // daraus wurde nichts: weitersuchen
   } finally { entering = false; emit(); }
 }
@@ -239,7 +239,7 @@ export function mate() {
 
 // ---------- Hinzufügen, entfernen ----------
 const FR_ERR = ["unknown_player", "too_many_friends", "rate_limited"];
-export const errText = e => (e && FR_ERR.includes(e.code) ? t("err.friend." + e.code) : !(e && e.status) ? t("fr.offline") : t("err.generic"));
+export const errText = e => (e && FR_ERR.includes(e.code) ? t("err.friend." + e.code) : !(e && e.status) ? t("fr.offline") : t("err.tryAgain"));
 /** Anfragen oder bestätigen. Wirft nicht: true = hat geklappt */
 export async function askFriend(id, name) {
   try {
