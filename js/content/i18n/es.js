@@ -581,6 +581,7 @@ export default {
   "fr.guest": "Invitado {id}",
   "fr.ownName": "Tus amigos te ven como «{name}».",
   "fr.invites": "{name} te invita",
+  "fr.inviteSending": "Invitando a {name}…",
   "fr.inviteWait": "{name} tiene tu invitación. Quedan {t}",
   "fr.inviteGame": "{name} está jugando y verá la invitación después. Quedan {t}",
   "fr.inviteAway": "{name} no está en línea. Envía el enlace.",

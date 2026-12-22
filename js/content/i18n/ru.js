@@ -582,6 +582,7 @@ export default {
   "fr.guest": "Гость {id}",
   "fr.ownName": "Друзья видят тебя как «{name}».",
   "fr.invites": "{name} зовёт тебя играть",
+  "fr.inviteSending": "Приглашаем: {name}…",
   "fr.inviteWait": "Приглашение отправлено: {name}. Ещё {t}",
   "fr.inviteGame": "{name} сейчас играет и увидит приглашение после матча. Ещё {t}",
   "fr.inviteAway": "{name} сейчас не онлайн. Отправь ссылку.",

@@ -121,7 +121,7 @@ function inviteText(o) {
   if (o.st === "gone") return t("fr.inviteGone", { name });
   if (o.st === "accepted") return t("fr.inviteComing", { name });
   if (o.st === "failed") return t(o.why || "fr.inviteFailed");
-  if (o.st === "sending") return t("lobby.opening");
+  if (o.st === "sending") return t("fr.inviteSending", { name });
   return ["today", "week", "old"].includes(o.fst) ? t("fr.inviteAway", { name }) : t(o.fst === "game" ? "fr.inviteGame" : "fr.inviteWait", { name, t: mmss(o.until - Date.now()) });
 }
 let lobbyInv = "";
@@ -129,7 +129,7 @@ let lobbyInv = "";
 export function lobbyFriends(fresh = false) {
   if (fresh) lobbyInv = "";   // lobbyUI hat die Köpfe neu gezeichnet
   const el = $("lobbyFriend"), o = F.out;
-  if (App.opp || !o || Net.role() !== "host") { if (el.dataset.key === "invite") delete el.dataset.key; lobbyInv = ""; $("vsAv1").classList.remove("invited"); slot(el, App.opp ? mate() : null); return; }
+  if (App.opp || !o || (Net.role() !== "host" && o.st !== "sending")) { if (el.dataset.key === "invite") delete el.dataset.key; lobbyInv = ""; $("vsAv1").classList.remove("invited"); slot(el, App.opp ? mate() : null); return; }
   $("lobbyNote").textContent = inviteText(o);
   const again = ["later", "gone", "failed"].includes(o.st), key = o.id + again;
   if (o.st !== "sending") $("vsName1").textContent = nameOf(o);

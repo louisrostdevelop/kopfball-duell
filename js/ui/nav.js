@@ -24,8 +24,6 @@ export function showScreen(id, root) {
   if (fn) fn();
   if (id && I.usedPad) { const f = $("scr-" + id).querySelector(".btn-play, .btn.big, .btn, button:not(.iconback)"); if (f) f.focus({ preventScroll: true }); }
 }
-// Bildschirm zeigen, ohne die Zurück-Liste oder show() anzufassen (z. B. Lobby -> Online-Seite)
-export function swapScreen(id) { $$(".screen").forEach(s => s.hidden = s.id !== "scr-" + id); App.screen = id; }
 
 export function goBack() {
   A.sfx("click");

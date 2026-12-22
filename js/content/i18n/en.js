@@ -581,6 +581,7 @@ export default {
   "fr.guest": "Guest {id}",
   "fr.ownName": "Friends see you as “{name}”.",
   "fr.invites": "{name} invites you",
+  "fr.inviteSending": "Inviting {name} …",
   "fr.inviteWait": "{name} is invited. {t} left",
   "fr.inviteGame": "{name} is in a match and will see the invite afterwards. {t} left",
   "fr.inviteAway": "{name} isn't online right now. Send the link.",
