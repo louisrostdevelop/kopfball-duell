@@ -19,7 +19,7 @@ SQL
 # Sicherung + Wiederherstellung nur auf dem lokalen Nachbau (auf echtem Supabase kann man keine zweite Datenbank mit auth anlegen)
 [ "$(q "$DB_URL" "select count(*) from pg_roles where rolname = 'supabase_admin'")" = "0" ] || { echo "Sicherung übersprungen (echtes Supabase)"; exit 0; }
 TAG="ops$(date +%s%N)"; T="restore_$TAG"; W="$(mktemp -d)"
-trap 'q "$DB_URL" "drop database if exists $T" >/dev/null 2>&1; q "$DB_URL" "delete from auth.users where email like '"'"'$TAG%'"'"'" >/dev/null; rm -rf "$W"' EXIT
+trap 'q "$DB_URL" "drop database if exists $T" >/dev/null 2>&1; q "$DB_URL" "drop database if exists ${T}_2" >/dev/null 2>&1; q "$DB_URL" "delete from auth.users where email like '"'"'$TAG%'"'"'" >/dev/null; rm -rf "$W"' EXIT
 # Testdaten: Spieler mit Buchungen, Kopf, Wertung, Bestenliste
 U=$(q "$DB_URL" "insert into auth.users (id, email, is_anonymous) values (gen_random_uuid(), '$TAG-a', false) returning id")
 q "$DB_URL" "select game.book('$U', 'coins', 777, 'test'), game.give_item('$U', 'head:rocco', 'test')" >/dev/null
@@ -30,7 +30,8 @@ q "$DB_URL" "create database $T"
 psql "$DST" -q -v ON_ERROR_STOP=1 -f "$SB/local/supabase-stub.sql" 2>/dev/null || psql "$DST" -q -f "$SB/local/supabase-stub.sql" >/dev/null 2>&1 || true
 for f in "$SB"/migrations/*.sql; do psql "$DST" -q -v ON_ERROR_STOP=1 -f "$f"; done
 psql "$DST" -q -v ON_ERROR_STOP=1 -f "$SB/catalog.sql"
-psql "$DST" -q -v ON_ERROR_STOP=1 -f "$OPS/new-season.sql"
+psql "$DST" -q -v ON_ERROR_STOP=1 -f "$OPS/new-season.sql" >/dev/null
+q "$DB_URL" "create database ${T}_2 template $T"; DST2=$(echo "$DB_URL" | sed "s#/postgres?#/${T}_2?#")   # zweites leeres Ziel
 BACKUP_UNENCRYPTED=1 SUPABASE_DB_URL="$SRC" bash "$OPS/backup.sh" "$W" >/dev/null
 SUPABASE_DB_URL="$DST" bash "$OPS/restore.sh" "$W"/*.sql.gz >/dev/null
 SUPABASE_DB_URL="$DST" bash "$OPS/restore.sh" "$W"/*.sql.gz >/dev/null 2>&1 && fail "zweites Einspielen hätte verweigert werden müssen"
@@ -44,4 +45,9 @@ A=$(q "$DB_URL" "$check"); B=$(q "$DST" "$check")
 q "$DST" "select game.book('$U', 'coins', 1, 'test')" >/dev/null
 V=$(q "$DST" "insert into auth.users (id, is_anonymous) values (gen_random_uuid(), true) returning id")
 [ "$(q "$DST" "select count(*) from game.wallets where player_id = '$V'")" = "1" ] || fail "neues Konto ohne Start-Ausstattung"
+# Sicherung mit inzwischen abgelaufener Saison: danach läuft trotzdem eine
+q "$DST" "update game.seasons set starts_at = now() - interval '45 days', ends_at = now() - interval '17 days'"
+mkdir "$W/old"; BACKUP_UNENCRYPTED=1 SUPABASE_DB_URL="$DST" bash "$OPS/backup.sh" "$W/old" >/dev/null
+SUPABASE_DB_URL="$DST2" bash "$OPS/restore.sh" "$W"/old/*.sql.gz >/dev/null
+[ "$(q "$DST2" "select game.current_season() = max(id) and count(*) = 2 from game.seasons")" = "t" ] || fail "nach der Wiederherstellung läuft keine Saison"
 echo "Sicherung + Wiederherstellung: $B"

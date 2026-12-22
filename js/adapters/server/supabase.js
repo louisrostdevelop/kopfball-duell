@@ -46,20 +46,43 @@ export function supabaseServer(client, storage = safeStorage()) {
       throw e;
     } finally { sending.delete(job.match); }
   }
-  return {
-    state: () => rpc("me"),
-    reportMatch(r) { const job = { k: key(), r }; store([...load(), job]); return send(job); },
-    pending: () => load().length,
-    // Der Reihe nach (Karriere: Spiel 2 erst nach Spiel 1). Netz weg oder zu schnell: aufhören, später weiter
-    async flush() {
-      const out = { sent: 0, rejected: 0, results: [], left: 0 };
-      for (const job of load()) {
-        try { out.results.push(await send(job)); out.sent++; }
-        catch (e) { if (final(e)) { out.rejected++; continue; } break; }
+
+  // Alle wartenden Meldungen der Reihe nach, nie zwei gleichzeitig (Karriere: Spiel 2 erst nach Spiel 1; Endlos und Cup
+  // zählen am Server in dieser Reihenfolge). Netz weg oder zu schnell: aufhören, später weiter.
+  // fresh: gerade gemeldete Spiele, deren Aufrufer auf die Antwort wartet; das Ergebnis zählt nur die übrigen.
+  const fresh = new Map();
+  let running = null;
+  function drain() {
+    if (running) return running;
+    running = (async () => {
+      await null;
+      const out = { sent: 0, rejected: 0, results: [], left: 0 }, tried = new Set(), open = x => !tried.has(x.k);
+      const settle = (k, how, v) => { const w = fresh.get(k); fresh.delete(k); if (w) w[how](v); return !!w; };
+      for (;;) {
+        const job = load().find(open) || [...fresh.values()].map(w => w.job).find(open);   // zweites: Speicher voll oder gesperrt
+        if (!job) break;
+        tried.add(job.k);
+        try { const r = await send(job); if (!settle(job.k, "ok", r)) { out.results.push(r); out.sent++; } }
+        catch (e) {
+          if (!final(e)) { for (const k of [...fresh.keys()]) settle(k, "no", e); break; }
+          if (!settle(job.k, "no", e)) out.rejected++;
+        }
       }
       out.left = load().length;
+      running = null;
       return out;
+    })();
+    return running;
+  }
+  return {
+    state: () => rpc("me"),
+    reportMatch(r) {
+      const job = { k: key(), r };
+      store([...load(), job]);
+      return new Promise((ok, no) => { fresh.set(job.k, { job, ok, no }); drain(); });
     },
+    pending: () => load().length,
+    flush: drain,
     buy: (item, currency) => rpc("buy_item", { item, currency, request_key: key() }),
     upgradeHead: (head, gems) => rpc("upgrade_head", { head, fill_with_gems: !!gems, request_key: key() }),
     async claimDaily() {

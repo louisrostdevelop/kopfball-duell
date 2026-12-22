@@ -4,7 +4,7 @@
 import { fireSuper } from "./core/physics.js";
 import { provide } from "./app/services.js";
 import { initProfile, dailyCheck, S } from "./app/profile.js";
-import { canFullscreen, startDemo, updateBand } from "./app/game.js";
+import { autoPause, canFullscreen, startDemo, updateBand } from "./app/game.js";
 import { loop } from "./app/loop.js";
 import { giveUpWaiting, resumeFriends, sessionHide, tryJoin } from "./app/online.js";
 import { resendResults, resumeMatch } from "./app/matchmaking.js";
@@ -149,7 +149,7 @@ async function boot() {
   initRender($("cv"));
   setQuality(S.quality);
   webAudio.setSfx(S.sfx); webAudio.setMusic(S.music); domInput.setVibration(S.vib);
-  domInput.initInput({ label: k => t("touch." + k), inGame: () => inGame(), onKey, onPadButton: onPad, onTouch: () => { webAudio.unlock(); updateBand(); } });
+  domInput.initInput({ label: k => t("touch." + k), inGame: () => inGame(), onKey, onPadButton: onPad, onPadLost: autoPause, onTouch: () => { webAudio.unlock(); updateBand(); } });
   [initNav, initHome, initModes, initSelect, initSetup, initRules, initRun, initCareer, initChests, initLocker, initOnline, initShop, initTasks, initAchievements, initSettings, initProfileScreen, initEnd, initSearch, initPass, initBoard, initHud].forEach(f => f());
 
   // 3. Los geht's

@@ -56,3 +56,18 @@ test("Wiederholung: Musik, Jubel darunter, Überspringen, Pause, Menü, Musik au
   assert.equal((await audio(page)).sting, false, "Musik aus: keine Musik zur Wiederholung");
   assert.deepEqual(errors, []);
 });
+
+// Bei 30 Bildern je Sekunde nahm die Wiederholung früher 5,3 s Spiel auf und lief doppelt so schnell
+test("Wiederholung zeigt bei 30 Hz gleich viel Spielzeit wie bei 60 Hz", async () => {
+  for (const hz of [30, 60]) {
+    const { page, errors } = await openPage(env, VIEW.desktop, { init: [`{ const iv = 1000 / ${hz}; let next = 0; window.requestAnimationFrame = f => { const now = performance.now(); next = Math.max(now, next + iv); return setTimeout(() => f(performance.now()), next - now); }; }`] });
+    await match(page);
+    await page.evaluate(() => { window.__hold = setInterval(() => Object.assign(window.__kd.st.b, { x: 900, y: 200, vx: 0, vy: 0 }), 5); });
+    await page.waitForFunction(() => window.__kd.st.t < 83, null, { timeout: 30000 });
+    await page.evaluate(() => clearInterval(window.__hold));
+    await goal(page);
+    const s = await page.evaluate(() => { const r = window.__kd.replay; return r[0].t - r[r.length - 1].t; });
+    assert.ok(Math.abs(s - 159 / 60) < 0.05, `${hz} Hz: ${s.toFixed(2)} s`);
+    assert.deepEqual(errors, []);
+  }
+});

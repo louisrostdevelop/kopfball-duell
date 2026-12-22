@@ -11,7 +11,7 @@ echo "2/5 Migrationen";      supabase db push --include-all
                            # Projekt-Einstellungen aus config.toml (freigegebenes Schema "api", Gast-Anmeldung, Passwortregeln, ...)
                            supabase config push --project-ref "$REF" || echo "   config push nicht möglich: Einstellungen von Hand im Supabase-Dashboard setzen"
 echo "3/5 Katalog";          psql "${SUPABASE_DB_URL:?SUPABASE_DB_URL fehlt (Dashboard -> Connect -> Session pooler)}" -q -v ON_ERROR_STOP=1 -f supabase/catalog.sql
-                           [ "$(psql "$SUPABASE_DB_URL" -qtAX -c 'select count(*) from game.seasons')" = 0 ] && psql "$SUPABASE_DB_URL" -q -v ON_ERROR_STOP=1 -f supabase/ops/new-season.sql && echo "   erste Saison angelegt"
+                           psql "$SUPABASE_DB_URL" -qtAX -v ON_ERROR_STOP=1 -c "select '   Saison ' || n || ' angelegt' from game.new_season(true) n where n is not null"
 echo "4/5 Edge Functions";   for f in supabase/functions/*/; do n=$(basename "$f"); [ "$n" = "_shared" ] || supabase functions deploy "$n" --project-ref "$REF"; done
 echo "5/5 Geheimnisse";      [ -f supabase/.env.production ] && supabase secrets set --env-file supabase/.env.production --project-ref "$REF" || echo "   (supabase/.env.production fehlt: Geheimnisse später mit supabase secrets set setzen)"
 echo "Fertig. Prüfen: supabase db lint --linked"

@@ -1,7 +1,8 @@
 // Saison-Pass (nur mit Server): Punkte aus Spielen, Stufen mit Gratis- und Premium-Belohnung
 import { arenaById, BALLS, charById, gemsInEuro, PAYMENTS } from "../../content/config.js";
 import { S } from "../../app/profile.js";
-import { buyPassWithGems, claimPass, online as serverOn, passView, PASS_GEMS, shopProducts, startCheckout } from "../../app/account.js";
+import { App } from "../../app/state.js";
+import { buyPassWithGems, claimPass, onSync, online as serverOn, passView, PASS_GEMS, shopProducts, startCheckout } from "../../app/account.js";
 import { avatarCanvas } from "../render/art.js";
 import { arenaThumb } from "../render/render.js";
 import { ballCanvas } from "./shop.js";
@@ -30,8 +31,10 @@ function rewardEl(rw) {
   return d;
 }
 
+let shown = null;   // Nummer der gezeigten Saison
 export function passScreen() {
   const v = passView(), top = $("passTop"), track = $("passTrack");
+  shown = v && v.season;
   $$(".gemNum").forEach(e => e.textContent = S.gems || 0);
   if (!v) { top.innerHTML = emptyState("i-cal", t("err.mm.no_season")); track.innerHTML = ""; return; }
   const next = v.tiers.find(x => !x.reached), prev = [...v.tiers].reverse().find(x => x.reached);
@@ -83,5 +86,6 @@ export function passButton() {
 
 export function initPass() {
   registerScreen("pass", { show: passScreen });
+  onSync(() => { const v = passView(); if (App.screen === "pass" && (v && v.season) !== shown) passScreen(); });   // Saisonwechsel
   $("btnPass").onclick = () => { A.sfx("click"); showScreen("pass"); };
 }

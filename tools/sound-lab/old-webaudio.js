@@ -1,6 +1,6 @@
 // Alter Klang-Motor (Stand vor der Überarbeitung), nur zum Vergleich im Sound-Lab. Nicht im Spiel benutzt.
 /* eslint-disable no-unused-vars -- eingefrorene Kopie, das Laden von Dateien ist hier bewusst aus */
-// Sounds: werden live erzeugt (keine Dateien nötig). Liegen echte Dateien in audio/sfx (Liste: audio/sfx/manifest.json,
+// Sounds: werden live erzeugt (keine Dateien nötig). Liegen echte Dateien in audio/sfx (Liste: audio/sfx/sounds.json,
 // node tools/sound-manifest.mjs), spielt das Spiel stattdessen diese.
 let ac = null, master, sfxBus, musBus, crowdGain, crowdFilter, noiseBuf, crowdNoise = null, musSrc = null;
 let sfxOn = true, musOn = true, musicPlaying = false, musTimer = null, nextNote = 0, stepIdx = 0, musicMode = "menu";
@@ -24,13 +24,13 @@ export function unlock() {
 }
 
 // ---------- Echte Sound-Dateien ----------
-// manifest.json: { "kick": ["kick_1", "kick_2"], "goal": ["goal"] }. Je Name eine oder mehrere Varianten; das Spiel nimmt
+// sounds.json: { "kick": ["kick_1", "kick_2"], "goal": ["goal"] }. Je Name eine oder mehrere Varianten; das Spiel nimmt
 // .ogg oder (Safari ohne Ogg) .m4a. Fehlt eine Datei oder lässt sie sich nicht lesen, bleibt der erzeugte Sound.
 const files = {};
 const decode = b => new Promise(res => { ac.decodeAudioData(b, res, () => res(null)); });
 async function loadFiles() {
   try {
-    const m = await (await fetch("audio/sfx/manifest.json")).json();
+    const m = await (await fetch("audio/sfx/sounds.json")).json();
     const a = document.createElement("audio"), ext = a.canPlayType('audio/ogg; codecs="opus"') || a.canPlayType('audio/ogg; codecs="vorbis"') ? ".ogg" : ".m4a";
     await Promise.all(Object.entries(m).map(async ([name, list]) => {
       const bufs = await Promise.all(list.map(f => fetch(`audio/sfx/${f}${ext}`).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => b && decode(b)).catch(() => null)));

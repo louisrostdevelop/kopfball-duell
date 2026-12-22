@@ -19,7 +19,8 @@ test("Tastatur allein", async t => {
   await t.test("S am Boden = Grätsche", async () => { await tap(page, "KeyS"); assert.deepEqual(await takeEvents(page, /^(slide|swing)0$/), ["slide0"]); });
   await page.waitForTimeout(600);
   await t.test("W halten, dann S = Sprung und Bombe", async () => {
-    await page.keyboard.down("KeyW"); await page.waitForTimeout(320); await tap(page, "KeyS", 40); await page.keyboard.up("KeyW");
+    // W vor S loslassen: wer W nach der Landung noch hält, springt (gewollt) gleich wieder
+    await page.keyboard.down("KeyW"); await page.waitForTimeout(320); await page.keyboard.up("KeyW"); await tap(page, "KeyS", 40);
     assert.deepEqual(await takeEvents(page, /^(jump|bomb)0$/, 500), ["jump0", "bomb0"]);
   });
   await t.test("Leertaste = Schuss", async () => { await tap(page, "Space", 80); assert.deepEqual(await takeEvents(page, /^(swing|slide)0$/), ["swing0"]); });

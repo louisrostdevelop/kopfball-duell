@@ -1,5 +1,5 @@
 // Ton: Mischpult, echte Dateien, Publikum und Menü-Musik. Die Sounds selbst stehen in synth.js (live erzeugt).
-// Liegen echte Dateien in audio/sfx (Liste: audio/sfx/manifest.json, node tools/sound-manifest.mjs), spielt das Spiel
+// Liegen echte Dateien in audio/sfx (Liste: audio/sfx/sounds.json, node tools/sound-manifest.mjs), spielt das Spiel
 // stattdessen diese. Namen wie die Rezepte in synth.js.
 //
 // Mischpult: Kategorie-Busse (ui, body, fx, big) mit Pegeln nach einer Lautstärke-Leiter, ein kurzer
@@ -101,7 +101,7 @@ export function crowd(level) { if (crowdGain && ac) crowdGain.gain.setTargetAtTi
 export function crowdOff() { if (crowdGain && ac) crowdGain.gain.setTargetAtTime(0, ac.currentTime, 0.3); }
 
 // ---------- Echte Sound-Dateien ----------
-// manifest.json: { "kick": ["kick_1", "kick_2"], "goal": ["goal"] }. Je Name eine oder mehrere Varianten; das Spiel nimmt
+// sounds.json: { "kick": ["kick_1", "kick_2"], "goal": ["goal"] }. Je Name eine oder mehrere Varianten; das Spiel nimmt
 // .ogg oder (Safari ohne Ogg) .m4a. Fehlt eine Datei oder lässt sie sich nicht lesen, bleibt der erzeugte Sound.
 const files = {};
 const decode = b => new Promise(res => { ac.decodeAudioData(b, res, () => res(null)); });
@@ -124,7 +124,7 @@ function loadLazy() {
 }
 async function loadFiles() {
   try {
-    manifest = await (await fetch("audio/sfx/manifest.json")).json();
+    manifest = await (await fetch("audio/sfx/sounds.json")).json();
     // Namen mit _altN sind Kandidaten zur Auswahl im Sound-Lab, das Spiel lädt sie nicht
     await loadSet(Object.entries(manifest).filter(([name]) => !/_alt\d+$/.test(name) && !LAZY.has(name)));
     loadLazy();

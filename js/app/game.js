@@ -10,7 +10,7 @@ import { cosById } from "../content/cosmetics.js";
 import { emoteSlots, myCos } from "./cosmetics.js";
 import { clearSession } from "./session.js";
 import { App, CPU_MODES, inGame, PLAY_MODES } from "./state.js";
-import { $, $$, toast } from "../ui/dom.js";
+import { $, $$, focusFirst, onTap, toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
 import { audio as A, input as I, net as Net } from "./services.js";
 import { t } from "../content/i18n.js";
@@ -44,8 +44,7 @@ export const headLevel = id => (S.heads && S.heads[id] && S.heads[id].level) || 
 
 /** resume: dasselbe Spiel geht nach Wiederverbinden oder Neustart weiter (für die Statistik kein neues Spiel) */
 export function beginMatch(cfg, { resume = false } = {}) {
-  settlePending();   // altes Online-Spiel noch werten (neues Spiel kam in den 900 ms nach dem Abpfiff)
-  if (whistled()) matchEnded(true);   // offline in den 900 ms neu begonnen: war abgepfiffen, nicht abgebrochen
+  settlePending();   // altes Spiel noch werten (neues Spiel kam in den 900 ms nach dem Abpfiff)
   App.leaving = null; App.endPend = null;
   App.netBye = false;   // ein „bye“ der vorigen Verbindung gilt nicht für dieses Spiel
   const orig = cfg; cfg = resolveObs(cfg);
@@ -83,8 +82,8 @@ export function beginMatch(cfg, { resume = false } = {}) {
 
 export function tutorial() {
   const lines = I.isTouch
-    ? [t("tut.touch.0"), t("tut.touch.1"), t("tut.touch.2")]
-    : [t("tut.keys.0"), t("tut.keys.1"), t("tut.keys.2")];
+    ? [t("tut.touch.0"), t("tut.touch.1"), t("tut.touch.2"), t("tut.touch.3")]
+    : [t("tut.keys.0"), t("tut.keys.1"), t("tut.keys.2"), t("tut.keys.3")];
   lines.forEach((line, n) => setTimeout(() => toast(line, "i-ball"), 300 + n * 1500));
 }
 
@@ -118,14 +117,11 @@ export function updateBand() {
 /** Torjubel überspringen (Tippen, Leertaste): online mit Rollback als Eingabe, sonst direkt */
 export function skipGoal() { if (App.rb) rbSkip(); else skipCelebration(App.st); }
 
-/** Abgepfiffen, die Wertung wartet aber noch (loop.js, 900 ms): gilt für die Statistik als zu Ende gespielt */
-const whistled = () => { const p = App.endPend; return !!p && p.mode === App.mode && p.s0 === (App.rb || App.st); };
-/** Spiel verlassen (Menü, Karriere, Pokal-Übersicht): Ende melden, abgebrochen nur ohne Abpfiff */
-export function matchLeft() { matchEnded(whistled()); }
+/** Spiel verlassen (Menü, Karriere, Pokal-Übersicht): schon abgepfiffen noch werten, sonst als abgebrochen melden */
+export function matchLeft() { settlePending(); matchEnded(false); }
 
 export function quitToMenu() {
-  settlePending();
-  matchLeft();   // schon gewertet: längst gemeldet, dann passiert hier nichts
+  matchLeft();
   stopRb();
   if (App.mode === "host" || App.mode === "guest") { Net.send({ t: "bye" }); Net.close(250); }   // „bye“: die andere Seite wartet nicht aufs Wiederverbinden
   clearSession();   // bewusst verlassen: beim nächsten Start nicht zurückverbinden
@@ -149,8 +145,15 @@ export function pause(on) {
     $("btnQuit").textContent = t(online ? "pause.leave" : App.mode === "train" ? "pause.endTraining" : App.mode === "cup" ? "pause.quitCup" : App.mode === "career" ? "pause.quitCareer" : "pause.quit");
     $$(".screen").forEach(s => s.hidden = s.id !== "scr-pause"); App.screen = "pause"; $("touch").hidden = true;
     A.crowd(0);
-  } else { $("scr-pause").hidden = true; App.screen = null; $("touch").hidden = false; A.crowd(0.3); }
+    if (I.usedPad) focusFirst($("scr-pause"));   // „Weiter“ geht dann mit einem Druck auf A
+  } else {
+    $("scr-pause").hidden = true; App.screen = null; $("touch").hidden = false; A.crowd(0.3);
+    if (document.activeElement) document.activeElement.blur();
+    I.dropActions();
+  }
 }
+/** Fenster nicht mehr vorn, Tab versteckt, Controller weg: offline anhalten, online läuft das Spiel weiter */
+export function autoPause() { if (inGame() && App.mode !== "host" && App.mode !== "guest") pause(true); }
 
 // Emotes: höchstens eins alle 3 Sekunden
 export const EMOTE_GAP = 3;
@@ -171,14 +174,14 @@ export function buildEmoteBar() {
   const mi = App.mode === "guest" ? 1 : 0, sent = (App.mode === "host" || App.mode === "guest") && App.cfg && App.cfg.cos && App.cfg.cos[mi] && App.cfg.cos[mi].emotes;
   (Array.isArray(sent) ? sent.slice(0, 4) : emoteSlots()).forEach((e, n) => {
     const b = document.createElement("button"), c = cosById(e);
-    b.textContent = c ? (c.kind === "emoji" ? c.glyph : c.ic) : e; b.title = t("hud.emoteKey", { n: n + 1 }); b.onclick = () => sendEmote(e);
+    b.textContent = c ? (c.kind === "emoji" ? c.glyph : c.ic) : e; b.title = t("hud.emoteKey", { n: n + 1 }); onTap(b, () => sendEmote(e));
     bar.append(b);
   });
   const m = document.createElement("button"); m.className = "mute"; m.textContent = S.muteOpp ? "🔇" : "🔈"; m.title = t("hud.muteOpp");
-  m.onclick = () => {
+  onTap(m, () => {
     S.muteOpp = !S.muteOpp; save(); m.textContent = S.muteOpp ? "🔇" : "🔈";
     const me = App.mode === "guest" ? 1 : 0; setMuted([0, 1].map(i => i !== me && !!S.muteOpp));
     toast(t(S.muteOpp ? "hud.muted" : "hud.unmuted"), "i-chat");
-  };
+  });
   bar.append(m);
 }

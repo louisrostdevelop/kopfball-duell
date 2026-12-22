@@ -21,6 +21,7 @@ const RULES = [
   [/^\.github\//, []],
   [/^tools\/(balance|sound-lab|brand)\/|^tools\/botlab\.mjs$|^supabase\/ops\//, []],   // Werkzeuge, nicht ausgeliefert
   [/^supabase\//, ["server", "matchmaking", "admin", "track"]],
+  [/^supabase\/functions\/_shared\/http\.ts$/, ["extension"]],   // erlaubte Herkünfte: Relay-Zugangsdaten für die Erweiterung
   [/^(admin\.html$|js\/admin\/|css\/admin\.css$)/, ["admin"]],   // Admin-Dashboard, eigene Seite
   // Spiellogik und Netzcode: alles, was spielt
   [/^js\/core\/(sim\/|bot\/|physics|rollback|rbpeer|rbgame)|^js\/content\/(dmath|config|tuning)/, [...NET, ...PLAY]],
@@ -37,6 +38,9 @@ const RULES = [
   [/^js\/(content\/layouts|core\/sim\/obstacles)|^js\/ui\/render\/(arena|field)/, ["arenas", "ui"]],
   [/^js\/(core\/chests|ui\/screens\/chests)/, ["chests", "server", "ui"]],
   [/^js\/(ui\/controls|adapters\/input)/, ["controls", "ui"]],
+  [/^js\/(ui\/(controls|hud|dom)\.js$|adapters\/input\/|app\/(game|loop)\.js$|main\.js$)/, ["pause"]],
+  [/^js\/(app\/(results|modes|profile|game|loop)|core\/economy|ui\/(hud|screens\/(run|end)))\.js$/, ["runs"]],   // Endlos, Cup, Challenge, Wertung
+  [/^js\/(app\/(recorder|loop|effects)|core\/sim\/match)\.js$/, ["replay"]],
   [/^js\/(adapters\/audio\/|ui\/screens\/settings\.js$|main\.js$)/, ["audio"]],   // Ton-Schalter
   [/^js\/(ui\/install\.js$|adapters\/platform\/|ports\/platform\.js$|main\.js$)/, ["install", "update"]],   // Plattform: Installieren, neue Version
   [/^(index\.html$|js\/main\.js$|js\/adapters\/platform\/|js\/ports\/platform\.js$)/, ["extension"]],   // Spiel als Erweiterungsseite: Meta-CSP, Captcha, Links, Updates
@@ -49,7 +53,7 @@ const RULES = [
   [/^(sw\.js|manifest\.webmanifest)$/, ["offline", "ui"]],
   [/^(fonts|icons|audio|legal|vendor)\//, ["ui"]],
   [/^(og\.jpg|CNAME)$/, []],
-  [/^extension\/|^tools\/(build-extension|files)\.mjs$/, ["extension"]],   // Chrome-Erweiterung: Paket im echten Chromium
+  [/^extension\/|^tools\/(build-extension|extension-code|files)\.mjs$/, ["extension"]],   // Chrome-Erweiterung: Paket im echten Chromium
   [/^tools\/build-site\.mjs$/, []],   // Webseite bauen: Spieldateien unverändert
   [/^(de|en|landing)\/|^(robots\.txt|sitemap\.xml)$|^tools\/gen-(seo|landing-media)\.mjs$/, []],   // Infoseiten ohne Spiel: Unit-Test seo
 ];

@@ -2,12 +2,33 @@
 // (postMessage): Token, Fehlercodes wie turnstile.js, Pause nach Fehlern im Hintergrund, iframe neu laden bei einem
 // Klick mitten im Spiel. Updates: tests/e2e/extension.test.mjs (brauchen echte Tabs, Sperren und Cache), hier nur, wie
 // lange der Merkzettel zum Wiederöffnen gilt (extension/background.js).
-import { test } from "node:test";
+import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { bridgeCaptcha, extensionPlatform } from "../../js/adapters/platform/extension.js";
 import { origin } from "../../js/app/track.js";
 
 const URL_ = "https://headstars.app/captcha.html", ORIGIN = "https://headstars.app";
+
+// Virtuelle Zeit: Je setTimeout läuft einmal der früheste Zeitgeber, sobald alle Promises abgearbeitet sind. So zählt nur
+// die Reihenfolge der Fristen, nicht wie ausgelastet der Rechner ist.
+const real = { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout };
+let time = 0;
+beforeEach(() => {
+  const timers = new Map();
+  let id = 0;
+  time = 0;
+  globalThis.setTimeout = (f, ms = 0) => {
+    timers.set(++id, { at: time + ms, f });
+    setImmediate(() => {
+      const [first] = [...timers].sort(([, a], [, b]) => a.at - b.at);
+      if (!first) return;
+      timers.delete(first[0]); time = first[1].at; first[1].f();
+    });
+    return id;
+  };
+  globalThis.clearTimeout = k => { timers.delete(k); };
+});
+afterEach(() => { Object.assign(globalThis, real); });
 
 // Seite mit iframes: jede Brücke meldet sich nach dem Laden (loaded) und antwortet je Anfrage mit bridge
 function page(bridge, loaded = emit => emit({ t: "captcha-ready" })) {
@@ -99,10 +120,10 @@ test("Fehler auf Knopfdruck: keine Pause", async () => {
 });
 
 test("Klick nötig im Spiel: iframe neu laden, captcha_needs_click, danach Pause; nicht sichtbar", async () => {
-  let inGame = true;
+  let inGame = true, seenVisible = false;
   const p = page((f, msg, reply) => {
     reply({ t: "captcha-show" });
-    setTimeout(() => { reply({ t: "captcha-hide" }); reply({ t: "captcha-token", token: "klick", nonce: msg.nonce }); }, 5);
+    setTimeout(() => { seenVisible ||= visible(f); reply({ t: "captcha-hide" }); reply({ t: "captcha-token", token: "klick", nonce: msg.nonce }); }, 5);
   });
   const get = bridgeCaptcha({ doc: p.doc, win: p.win, url: URL_, now: p.now })("key", { allowInteraction: () => !inGame });
   await assert.rejects(get(), /^Error: captcha_needs_click$/);
@@ -113,11 +134,7 @@ test("Klick nötig im Spiel: iframe neu laden, captcha_needs_click, danach Pause
   assert.equal(p.frames.length, 1, "in der Pause kein neues iframe");
   await new Promise(r => { setTimeout(r, 20); });   // späte Antwort der alten Brücke ändert nichts
   // Knopfdruck: neue Brücke, Kästchen sichtbar bis hide
-  let seenVisible = false;
-  const done = get({ user: true });
-  const poll = setInterval(() => { if (p.frames[1] && visible(p.frames[1])) seenVisible = true; }, 1);
-  assert.equal(await done, "klick");
-  clearInterval(poll);
+  assert.equal(await get({ user: true }), "klick");
   assert.equal(live(p.frames).length, 1);
   assert.ok(seenVisible, "zwischen show und hide sichtbar");
   assert.ok(!visible(p.frames[1]), "nach hide wieder versteckt");
@@ -125,38 +142,30 @@ test("Klick nötig im Spiel: iframe neu laden, captcha_needs_click, danach Pause
   assert.equal(await get(), "klick", "im Menü darf das Kästchen erscheinen, ohne Pause nach Knopfdruck-Erfolg");
 });
 
-test("Brücke antwortet nicht: captcha_timeout, danach frisch laden", { timeout: 5000 }, async () => {
-  const real = globalThis.setTimeout;
-  // Zeit raffen: nur das Warten auf die Antwort (150 s) sofort ablaufen lassen
-  globalThis.setTimeout = (f, ms, ...a) => real(f, ms > 100000 ? 1 : ms, ...a);
-  try {
-    let answer = false;
-    const p = page((f, msg, reply) => { if (answer) reply({ t: "captcha-token", token: "spaet", nonce: msg.nonce }); });
-    const get = bridgeCaptcha({ doc: p.doc, win: p.win, url: URL_, now: p.now })("key");
-    await assert.rejects(get({ user: true }), /^Error: captcha_timeout$/);
-    assert.ok(p.frames[0].removed);
-    answer = true;
-    assert.equal(await get({ user: true }), "spaet");
-    assert.equal(p.frames.length, 2);
-  } finally { globalThis.setTimeout = real; }
+test("Brücke antwortet nicht: nach 150 s captcha_timeout, danach frisch laden", async () => {
+  let answer = false;
+  const p = page((f, msg, reply) => { if (answer) reply({ t: "captcha-token", token: "spaet", nonce: msg.nonce }); });
+  const get = bridgeCaptcha({ doc: p.doc, win: p.win, url: URL_, now: p.now })("key");
+  await assert.rejects(get({ user: true }), /^Error: captcha_timeout$/);
+  assert.equal(time, 150000);
+  assert.ok(p.frames[0].removed);
+  answer = true;
+  assert.equal(await get({ user: true }), "spaet");
+  assert.equal(p.frames.length, 2);
 });
 
-test("Brücke meldet sich nicht (Fehlerseite: load ohne captcha-ready): nach 20 s captcha_load_timeout, danach frisch laden", { timeout: 5000 }, async () => {
-  const real = globalThis.setTimeout, waits = [];
-  globalThis.setTimeout = (f, ms, ...a) => { if (ms > 1000) waits.push(ms); return real(f, ms > 1000 ? 20 : ms, ...a); };
-  try {
-    let up = false;
-    const p = page((f, msg, reply) => reply({ t: "captcha-token", token: "da", nonce: msg.nonce }),
-      emit => emit({ t: "captcha-ready" }, up ? undefined : "https://evil.example"));
-    const get = bridgeCaptcha({ doc: p.doc, win: p.win, url: URL_, now: p.now })("key");
-    await assert.rejects(get({ user: true }), /^Error: captcha_load_timeout$/);
-    assert.deepEqual(waits, [20000]);
-    assert.deepEqual(p.frames[0].sent, [], "ohne captcha-ready keine Anfrage");
-    assert.ok(p.frames[0].removed);
-    up = true;
-    assert.equal(await get({ user: true }), "da");
-    assert.equal(p.frames.length, 2);
-  } finally { globalThis.setTimeout = real; }
+test("Brücke meldet sich nicht (Fehlerseite: load ohne captcha-ready): nach 20 s captcha_load_timeout, danach frisch laden", async () => {
+  let up = false;
+  const p = page((f, msg, reply) => reply({ t: "captcha-token", token: "da", nonce: msg.nonce }),
+    emit => emit({ t: "captcha-ready" }, up ? undefined : "https://evil.example"));
+  const get = bridgeCaptcha({ doc: p.doc, win: p.win, url: URL_, now: p.now })("key");
+  await assert.rejects(get({ user: true }), /^Error: captcha_load_timeout$/);
+  assert.equal(time, 20000);
+  assert.deepEqual(p.frames[0].sent, [], "ohne captcha-ready keine Anfrage");
+  assert.ok(p.frames[0].removed);
+  up = true;
+  assert.equal(await get({ user: true }), "da");
+  assert.equal(p.frames.length, 2);
 });
 
 test("Anfragen laufen nacheinander", async () => {
