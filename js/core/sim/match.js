@@ -14,8 +14,8 @@ import { slideTrip, slideTripHit } from "./tricks.js";
 import { dhypot } from "../../content/dmath.js";
 
 const TAPS = ["j", "d", "k", "s"];
-// Echtzeit-Fortschritt inkl. Hit-Stop und Zeitlupe
-export function advance(st, dt, inp, acc) {
+// Echtzeit-Fortschritt inkl. Hit-Stop und Zeitlupe; onStep läuft nach jedem Physikschritt
+export function advance(st, dt, inp, acc, onStep) {
   // Kurze Drücke merken, bis ein Physikschritt sie gesehen hat (im Hit-Stop rechnet keiner)
   if (!st.latch) st.latch = [{}, {}];
   inp.forEach((c, i) => { for (const a of TAPS) if (c && c[a]) st.latch[i][a] = true; });
@@ -26,6 +26,7 @@ export function advance(st, dt, inp, acc) {
   while (acc >= STEP && n < 12) {
     const use = n === 0 ? inp.map((c, i) => ({ ...(c || {}), ...st.latch[i] })) : inp;
     step(st, STEP, use); acc -= STEP; n++;
+    if (onStep) onStep(st);
     if (n === 1) st.latch = [{}, {}];
     if (st.hs > 0) { acc = 0; break; }
   }

@@ -6,6 +6,7 @@ import { render, setQuality, viewStamp } from "../ui/render/render.js";
 import { onEvent } from "./effects.js";
 import { netWaitTick, pingHud, pingTick, sessionTick, watchNet } from "./online.js";
 import { rbFrame, rbView } from "./rbnet.js";
+import { recordStep } from "./recorder.js";
 import { matchEnd, seriesText } from "./results.js";
 import { App, inGame, myIdx, vsCpu } from "./state.js";
 import { $, toast } from "../ui/dom.js";
@@ -47,13 +48,11 @@ function frame(now) {
   // Rollback: beide rechnen. Echte Zeit (bis 0,25 s): nach einem Hänger holt diese Seite auf, statt dauerhaft hinterherzulaufen
   else if (App.mode === "host" || App.mode === "guest") { if (App.rb) { rbFrame(Math.min(0.25, raw)); pingTick(dt); st = App.st; } }   // ohne Sitzung: wartet auf den Gast bzw. den Anpfiff
   else if (App.mode === "demo") { /* Menü: kein Spiel im Hintergrund, nur ein Standbild der Arena */ }
-  else if (!App.paused && !rotated) App.acc = advance(st, dt, gatherInputs(), App.acc);
+  else if (!App.paused && !rotated) App.acc = advance(st, dt, gatherInputs(), App.acc, s => recordStep(App.rec, s));   // Wiederholung aufnehmen (Rollback: rbnet.js)
   if (PH) PH.simEnd();
   pingHud(dt);
   sessionTick(dt);
   takeEvents(st);
-  // Wiederholung aufnehmen (Rollback: aus endgültigen Takten, rbnet.js)
-  if (st.ph === "play" && App.mode !== "demo" && !App.rb) { App.rec.push(snap(st)); if (App.rec.length > 200) App.rec.shift(); }
   let replay = null, frac = 0;
   if (st.ph === "goal" && App.replay && st.pt < REPLAY_START && st.pt > REPLAY_END) { replay = App.replay; frac = (REPLAY_START - st.pt) / (REPLAY_START - REPLAY_END); }
   A.replayMusic(replay && App.mode !== "demo" && inGame() && !App.paused && !rotated && !netWait ? replay : null);
@@ -91,12 +90,4 @@ export function gatherInputs() {
   if (vsCpu()) return [I.getInput(0, "single"), {}];
   if (App.mode === "local") return [I.getInput(0, "local"), I.getInput(1, "local")];
   return [{}, {}];
-}
-
-/** Bild für die Wiederholung: was die Darstellung zeichnet, inklusive Feldwirkungen der Power-ups (Kopien, das Spiel läuft weiter) */
-export function snap(st) {
-  return { obsP: (st.obs || []).map(o => ({ x: o.x, y: o.y })), arena: st.arena, s: st.s, t: st.t, ph: st.ph, gold: st.gold, mod: st.mod, rules: st.rules,
-    wind: { ...st.wind }, wall: [...st.wall], wallHp: [...st.wallHp], bigGoal: [...st.bigGoal], clone: st.clone.map(c => ({ ...c })), slow2: [...st.slow2],
-    floatT: st.floatT, portal: st.portal && { ...st.portal }, pu: st.pu.map(u => ({ ...u })),
-    b: { ...st.b, stick: st.b.stick && { ...st.b.stick } }, p: st.p.map(p => ({ ...p })) };
 }
