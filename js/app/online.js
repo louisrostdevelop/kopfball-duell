@@ -11,7 +11,7 @@ import { showScreen } from "../ui/nav.js";
 import { lobbyUI, makeQR, netNote } from "../ui/screens/online.js";
 import { audio as A, net as Net, platform, server } from "./services.js";
 import { ensureRelay, relayReady } from "./relay.js";
-import { pingBars, pingStats } from "./netcode.js";
+import { lifeSign, pingBars, pingStats } from "./netcode.js";
 import { t } from "../content/i18n.js";
 import { clearSession, markClosing, saveSession, sessionRole, touchSession } from "./session.js";
 import { settlePending } from "./results.js";
@@ -80,6 +80,7 @@ function guestLost() {
   if (App.mode === "guest" || App.screen === "lobby" || App.screen === "end") { toast(t("net.hostLeft")); quitToMenu(); }
 }
 
+let watchedAt = 0;   // letztes Bild des Wächters (watchNet)
 /**
  * Wächter für laufende Online-Spiele (jeden Frame): kommt von der anderen Seite nichts mehr an (Tab im Hintergrund,
  * Netz weg, ohne dass die Verbindung sauber schließt), erst ein Hinweis, nach NET_LOST ms wie ein Abbruch.
@@ -93,6 +94,10 @@ export const liveOnline = () => (App.mode === "host" || App.mode === "guest") &&
 /** Spiel vorbei? Rollback: erst, wenn der Abpfiff endgültig ist (eine Vorhersage kann ein spätes Tor noch ändern) */
 export const netEnded = () => (App.rb ? !!App.rb.ended : !!App.st && App.st.ph === "end");
 export function watchNet(now) {
+  // Stand die eigene Seite kurz (Tab verdeckt, Hänger), konnte die andere nichts Neues schicken, sie wartet auf unsere
+  // Eingaben: diese Zeit zählt nicht als ihr Schweigen. Ab NET_DROP hat sie selbst getrennt, dann wie bisher neu verbinden.
+  const idle = now - watchedAt; watchedAt = now;
+  if (idle > 1000 && idle < NET_DROP && App.lastRx) App.lastRx = Math.min(now, App.lastRx + idle);
   if ((App.mode !== "host" && App.mode !== "guest") || !App.st || netEnded() || !App.lastRx || App.netWait) return;
   const gap = now - App.lastRx;
   if (gap > NET_WARN && !App.lagWarn) { App.lagWarn = true; toast(t("net.lagging"), "i-close"); }
@@ -366,10 +371,20 @@ export function pingHud(dt) {
   el.setAttribute("aria-label", t("net.ping", { ms: st.ms }));
 }
 
+/**
+ * Jede Nachricht zuerst hierher: Rollback-Nachrichten verarbeiten (dann true) und das Lebenszeichen festhalten. Im
+ * laufenden Spiel zählen nur neue Eingaben (lifeSign), sonst alles außer Ping/Pong: die beantwortet auch ein
+ * eingefrorener Tab, sie kommen nicht über die Spielschleife.
+ */
+function heard(d) {
+  const rb = App.rb && !App.rb.ended ? App.rb : null, top = rb ? rb.peer.session.remoteTop : 0;
+  const mine = rbMessage(d), now = performance.now();
+  if (rb) App.lastRx = lifeSign(App.lastRx, now, rb.peer.session.remoteTop - top);
+  else if (d.t !== "ping" && d.t !== "pong") App.lastRx = now;
+  return mine;
+}
 export function hostData(d) {
-  // Ping/Pong beantwortet auch ein eingefrorener Tab (kommt nicht über die Spielschleife): kein Lebenszeichen
-  if (d.t !== "ping" && d.t !== "pong") App.lastRx = performance.now();
-  if (rbMessage(d)) return;
+  if (heard(d)) return;
   switch (d.t) {
     case "hello": {
       const fresh = App.helloOpen > 0; App.helloOpen = Math.max(0, (App.helloOpen | 0) - 1);   // neue Verbindung?
@@ -478,9 +493,7 @@ function guestHandlers(code) {
 }
 
 export function guestData(d) {
-  // Ping/Pong beantwortet auch ein eingefrorener Tab (kommt nicht über die Spielschleife): kein Lebenszeichen
-  if (d.t !== "ping" && d.t !== "pong") App.lastRx = performance.now();
-  if (rbMessage(d)) return;
+  if (heard(d)) return;
   switch (d.t) {
     case "welcome":
       if (App.mm && App.mm.kicked) break;   // Gegnersuche: nur vor dem Anpfiff (mitten im Spiel unerwartet: ignoriert)

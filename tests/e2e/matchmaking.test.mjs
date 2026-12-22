@@ -416,6 +416,19 @@ test("Gegnersuche: nur die Spielverbindung reißt ab, beide melden „Gegner weg
   assert.deepEqual([r.status, r.report1.forfeit, r.report2.forfeit], ["void", true, true]);
 });
 
+test("Gegnersuche: Gegner friert das Spiel ein (Pakete ohne Eingaben) → gilt als weg, wer bleibt, meldet es", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("h1");
+  await age(m.id, 60);
+  await guest.evaluate(async () => {
+    const sv = await import("/js/app/services.js"), peer = await import("/js/adapters/net/peerjs.js");
+    sv.provide({ net: { ...peer, sendFast: d => peer.sendFast(d && d.t === "ri" ? { ...d, v: [] } : d) } });
+  });
+  assert.ok(await until(async () => /Verbindung hakt/.test(await toasts(host)), 8000), "Hinweis: " + await toasts(host));
+  const r = await until(async () => { const x = await status(m.id); return x.report1 && x; }, 30000);
+  assert.ok(r && r.report1.forfeit, "Host meldet „Gegner weg“: " + JSON.stringify(await status(m.id)));
+  assert.equal(await host.evaluate(() => window.__kd.mode), "demo");
+});
+
 test("Name, Freunde und Bestenliste", { skip: !hasPg && "kein Postgres" }, async () => {
   const q = `?backend=${be.url.replace("127.0.0.1", "localhost")}&key=dev`;
   const a = await openPage(env, VIEW, { query: q });

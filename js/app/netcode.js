@@ -1,4 +1,5 @@
 // Netz-Hilfen für Online-Spiele: Statistik säubern, Ping auswerten, Verbindungs-Check nach dem Paaren.
+// Dazu Lebenszeichen der Gegenseite.
 // (Gerechnet wird mit Rollback: core/rollback.js, core/rbpeer.js, app/rbnet.js)
 
 import { mkStats } from "../core/physics.js";
@@ -22,3 +23,11 @@ export const pingBars = st => { if (!st) return 0; const e = st.ms + 2 * st.jitt
  * die erste schlecht war, und die Grenze großzügig. */
 export const NET_CHECK = { samples: 6, gapMs: 200, waitMs: 400, badMs: 250, rounds: 2 };
 export const netTooBad = st => !st || st.ms + st.jitter > NET_CHECK.badMs;
+
+/**
+ * Lebenszeichen der Gegenseite im laufenden Spiel: nur neue Eingaben zählen, und jede nur für LIFE_MS. Pakete ohne neue
+ * Eingaben (eingefrorenes Spiel) oder nur ab und zu eine halten niemanden am Leben; unter einem Sechstel des normalen
+ * Tempos (60 je Sekunde) gilt die Gegenseite nach und nach als weg. Liefert den neuen Zeitpunkt des letzten Lebenszeichens.
+ */
+export const LIFE_MS = 100;
+export const lifeSign = (last, now, inputs) => (inputs > 0 ? Math.min(now, (last || now) + inputs * LIFE_MS) : last);
