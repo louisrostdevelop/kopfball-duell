@@ -285,3 +285,19 @@ test("Bewegung: nur transform und opacity, umkehrbar ohne Sprung; „weniger Bew
   await page.evaluate(async () => { (await import("/js/ui/emotes.js")).hideEmotes(); }); await page.keyboard.press("Tab");
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#emoteBar")).transform), "none");
 });
+
+test("Sprechblase: am Handy mindestens 40 px hoch, über dem Kopf und im Bild; am Rechner wie bisher", async () => {
+  const at = page => page.evaluate(async () => {
+    const r = await import("/js/ui/render/render.js"), v = r.viewInfo(), p = window.__kd.st.p[0], x0 = p.x, y0 = p.y, out = [];
+    for (const [x, y] of [[x0, y0], [40, y0], [x0, y0 - 330]]) { const b = r.bubbleAt({ ...p, x, y }), k = b.k * v.s; out.push({ h: 48 * k, top: v.oy + b.y * v.s - 26 * k, left: v.ox + b.x * v.s - 34 * k, low: v.oy + b.y * v.s + 22 * k, head: v.oy + (y - 50) * v.s }); }
+    return { k: r.bubbleAt(p).k, out };
+  });
+  for (const [w, h] of [[844, 390], [568, 320]]) {
+    const { page } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); await quickMatch(page);
+    const { out } = await at(page);
+    for (const b of out) assert.ok(b.h >= 39.9 && b.top >= 0 && b.left >= 0, JSON.stringify(b));
+    assert.ok(out[0].low <= out[0].head, "über dem Kopf " + JSON.stringify(out[0]));
+  }
+  const { page } = await openPage(env, VIEW.desktop); await quickMatch(page);
+  assert.equal((await at(page)).k, 1);
+});
