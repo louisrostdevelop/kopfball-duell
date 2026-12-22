@@ -485,10 +485,10 @@ test("Nachgereichtes Ergebnis zählt nicht: Hinweis nur kurz nach dem Spiel, nic
   const [{ id: other }] = await db("insert into auth.users (id, is_anonymous) values (gen_random_uuid(), true) returning id");
   for (const [ago, shown] of [[6 * 3600e3, false], [20e3, true]]) {
     const [{ id: match }] = await db("insert into game.matches (mode, p1, p2, heads, status) values ('ranked', $1, $2, '{}', 'void') returning id", [id, other]);
-    await p.evaluate(j => localStorage.setItem("kopfball-duell-pending-online", JSON.stringify([j])),
+    await p.evaluate(j => localStorage.setItem("kopfball-duell-pending-online-" + j.u, JSON.stringify([j])),
       { match, r: { score: [2, 0], duration: 90 }, info: { mode: "ranked", role: "host" }, u: id, t: Date.now() - ago });
     await resync(p); await p.evaluate(() => window.dispatchEvent(new Event("online")));
-    assert.ok(await until(() => p.evaluate(() => localStorage.getItem("kopfball-duell-pending-online") === null)), "nachgereicht");
+    assert.ok(await until(() => p.evaluate(u => localStorage.getItem("kopfball-duell-pending-online-" + u) === null, id)), "nachgereicht");
     const seen = await until(async () => /nicht gewertet/.test(await toasts(p)), shown ? 5000 : 2000);
     assert.equal(seen, shown, ago / 1000 + " s nach dem Spiel: " + await toasts(p));
   }
