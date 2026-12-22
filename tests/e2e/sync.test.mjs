@@ -26,8 +26,8 @@ test("Profilbild: Ring beim Abgleich, Offline-Symbol mit Erklärung, danach weg;
   await page.evaluate(() => window.__fake.next.no(Object.assign(new Error("offline"), { code: "offline" })));
   await page.waitForFunction(() => document.getElementById("pfSync").dataset.s === "offline");
   await page.locator("#pfSync").click();
-  await page.waitForSelector(".toast", { state: "visible" });
-  assert.match(await page.locator(".toast").last().innerText(), /Offline/);
+  await page.waitForSelector("#toasts .toast", { state: "visible" });
+  assert.match(await page.locator("#toasts .toast").last().innerText(), /Offline/);
   assert.equal(await page.evaluate(() => document.getElementById("scr-home").hidden), false, "Tipp öffnet nicht das Profil");
 
   await page.evaluate(() => window.__fake.next.ok({ coins: 400 }));
