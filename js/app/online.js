@@ -146,8 +146,9 @@ export function netDropped(lost) {
   if (App.netWait) return;
   if (App.netBye) { App.netBye = false; lost(); return; }   // hat sich verabschiedet: nicht warten
   // Gast in der Lobby oder auf dem Endbildschirm (Freunde): Host ist kurz weg (z. B. App neu gestartet) – wieder
-  // beitreten statt rauszufliegen, der Host öffnet dieselbe Lobby
-  const lobbyGuest = !liveOnline() && Net.role() === "guest" && (App.screen === "lobby" || App.screen === "end") && !App.mm;
+  // beitreten statt rauszufliegen, der Host öffnet dieselbe Lobby. Ebenso kurz vorher: abgepfiffen, das Ergebnis kommt erst
+  // nach 0,9 s (loop.js)
+  const lobbyGuest = !liveOnline() && Net.role() === "guest" && (App.screen === "lobby" || App.screen === "end" || (App.mode === "guest" && netEnded())) && !App.mm;
   // Rollback: selbst abgepfiffen, die Gegenseite hat aber noch nicht alle Eingaben bis zum Abpfiff: auf sie warten
   // (sonst bleibt sie ohne Ergebnis, in der Gegnersuche würde sie eine Aufgabe melden)
   const endPending = !rbRemoteDone();

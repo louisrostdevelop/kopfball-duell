@@ -187,3 +187,18 @@ test("Ergebnis: Host stürzt ab, der Gast merkt es", async () => {
   await goSilent(A);
   await B.waitForFunction(() => !!window.__kd.netWait, null, { timeout: 12000 });
 });
+
+test("Host lädt zwischen Abpfiff und Ergebnis neu: der Gast landet in der Lobby, nicht im Menü", async () => {
+  const { A, B } = await match();
+  await B.evaluate(() => {
+    window.__kd.testTrustFix = true; window.__seen = [];
+    setInterval(() => { const s = window.__kd.screen; if (window.__seen.at(-1) !== s) window.__seen.push(s); }, 10);
+  });
+  await kd(A, async () => {
+    const R = await import("/js/app/rbnet.js");
+    const iv = setInterval(() => { if (window.__kd.rb && window.__kd.rb.ended && R.rbRemoteDone()) { clearInterval(iv); location.reload(); } }, 5);
+    R.rbForce(st => { st.s = [1, 0]; st.t = 0.3; });
+  });
+  await B.waitForFunction(() => window.__kd.screen === "lobby" && !window.__kd.netWait, null, { timeout: 25000 });
+  assert.ok(!(await kd(B, () => window.__seen)).includes("home"), "nie im Menü: " + JSON.stringify(await kd(B, () => window.__seen)));
+});
