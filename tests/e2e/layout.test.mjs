@@ -226,10 +226,17 @@ for (const [w, h, touch] of [[568, 320, true], [844, 390, true], [1280, 720, fal
         const hit = s => [...document.querySelectorAll(s)].filter(e => e.checkVisibility()).filter(e => { const r = e.getBoundingClientRect(); return r.left < bar.right && r.right > bar.left && r.top < bar.bottom && r.bottom > bar.top; }).length;
         const b = box("#warmCancel"), at = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
         // Spielstand (render.js hud): 56 Einheiten hoch ab 8 px, höchstens Breite / 1760 px je Einheit
-        return { hud: bar.top - (8 + 56 * innerWidth / 1760), in: bar.left >= 0 && bar.right <= innerWidth, cut: txt.scrollWidth - txt.clientWidth, hit: hit("#btnPause, #btnEmote, .tbtn, .stickhint"), top: at.id, h: b.height };
+        return { hud: bar.top - (8 + 56 * innerWidth / 1760), in: bar.left >= 0 && bar.right <= innerWidth, cut: txt.scrollWidth - txt.clientWidth, hit: hit("#btnPause, #btnEmote, .tbtn, .stickhint"), top: at.id,
+          // antippbare Höhe um die Mitte des Knopfs, sichtbare Fläche der Leiste
+          h: Array.from({ length: 81 }, (_, i) => document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2 + i - 40)).filter(e => e && e.id === "warmCancel").length, area: bar.width * bar.height };
       });
       assert.ok(m.hud >= 0, "unter dem Spielstand: " + JSON.stringify(m)); assert.ok(m.in && m.cut <= 0, lang + " ganz im Bild: " + JSON.stringify(m));
-      assert.equal(m.hit, 0, "frei von den Knöpfen"); assert.equal(m.top, "warmCancel", "Abbrechen ist erreichbar"); assert.ok(m.h >= 32, "groß genug: " + m.h);
+      assert.equal(m.hit, 0, "frei von den Knöpfen"); assert.equal(m.top, "warmCancel", "Abbrechen ist erreichbar"); assert.ok(m.h >= 40, "gut zu treffen: " + m.h);
+      if (h < 520) assert.ok(m.area <= 6000, "klein, der Ball fliegt dahinter: " + m.area);
+      // Pause: „Suche abbrechen“ steht im Menü, die Leiste ist weg und danach wieder da
+      const bar = () => page.evaluate(() => document.querySelector("#warmBar").checkVisibility());
+      await page.keyboard.press("Escape"); assert.deepEqual([await bar(), await page.isVisible("#btnQuit")], [false, true], "Pause");
+      await page.keyboard.press("Escape"); assert.equal(await bar(), true, "weiter");
       assert.deepEqual(errors, []); await ctx.close();
     }
   });

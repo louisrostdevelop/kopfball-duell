@@ -26,7 +26,10 @@ const mmss = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart
 /** Suchzeit im Suchbildschirm und in der Leiste über dem Aufwärmen */
 function tickClock() {
   const time = mmss((Date.now() - App.mm.t0) / 1000);
-  $("srTime").textContent = time; $("warmTxt").textContent = t("warm.bar", { t: time });
+  $("srTime").textContent = time;
+  // „Aufwärmen · Suche läuft 0:12“: der erste Teil steht auf niedrigen Bildschirmen nur im Spielstand (style.css)
+  const bar = t("warm.bar", { t: time }), cut = bar.indexOf(" · ") + 3;
+  $("warmPre").textContent = bar.slice(0, cut); $("warmTime").textContent = bar.slice(cut);
 }
 
 export function searchUI(mm) {
