@@ -273,3 +273,18 @@ async function startWarmup(page) {
   });
   await page.waitForFunction(() => window.__kd.mode === "warm", null, { timeout: 6000 }); await page.waitForTimeout(300);
 }
+
+test("Saison-Pass am Handy quer: Kiste und Name bleiben in der Karte", async () => {
+  for (const [w, h] of [[844, 390], [667, 375]]) for (const lang of ["de", "ru"]) {
+    const { page } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { query: "?lang=" + lang });
+    await page.evaluate(async () => {
+      (await import("/js/app/services.js")).provide({ server: { pending: () => 0, state: () => new Promise(() => {}), shop: () => Promise.resolve([]) } });
+      const tiers = ["bronze", "silver", "gold", "legend"].map((c, n) => ({ points: n * 60, free: { chest: c }, premium: { chest: c } }));
+      (await import("/js/app/account.js")).applyState({ season: { id: 1, endsAt: new Date(Date.now() + 9e8).toISOString(), pass: null, tiers } });
+      (await import("/js/ui/nav.js")).showScreen("pass");
+    });
+    await page.waitForTimeout(200);
+    const over = await page.evaluate(() => [...document.querySelectorAll(".pt-cell")].map(c => { const r = c.getBoundingClientRect(); return Math.max(...[...c.querySelectorAll(".chest, b")].map(e => { const q = e.getBoundingClientRect(); return Math.max(r.left - q.left, q.right - r.right, q.bottom - r.bottom, e.scrollWidth - e.clientWidth - 1); })); }));
+    assert.equal(over.length, 8); assert.ok(over.every(x => x <= 0), `${w} ${lang}: ${over}`);
+  }
+});

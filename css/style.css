@@ -1386,9 +1386,10 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
   .passtop { margin-bottom: 6px; gap: 8px; flex-wrap: nowrap; }
   .pt-info { padding: 6px 10px; } .pt-info b { font-size: 18px; } .pt-info small { font-size: 11px; } .pt-info .hint { display: none; }
   .pt-premium { padding: 6px 10px; } .pt-premium small { display: none; }
-  .ptier { width: 88px; gap: 4px; } .pt-pts { font-size: 14px; padding: 0 8px; border-width: 2px; }
-  .pt-cell { padding: 4px; gap: 2px; border-radius: 12px; border-width: 2px; } .pt-cell .rw-ic { min-height: 0; flex-direction: row; gap: 4px; }
-  .pt-cell .rw-ic b { font-size: 14px; } .pt-cell .rw-ic .gem, .pt-cell .rw-ic .coin { width: 18px; height: 18px; } .pt-cell .rw-ic canvas { max-height: 26px; width: auto !important; }
+  .ptier { gap: 4px; } .pt-pts { font-size: 14px; padding: 0 8px; border-width: 2px; }
+  .pt-cell { padding: 4px; gap: 2px; border-radius: 12px; border-width: 2px; } .pt-cell .rw-ic { min-height: 0; max-width: 100%; flex-direction: row; gap: 4px; }
+  .pt-cell .rw-ic b { font-size: 14px; min-width: 0; overflow-wrap: anywhere; } .pt-cell .rw-ic .gem, .pt-cell .rw-ic .coin { width: 18px; height: 18px; } .pt-cell .rw-ic canvas { max-height: 26px; width: auto !important; }
+  .pt-cell .rw-ic .chest { width: 26px; height: 23px; } .pt-cell .rw-ic .chest + b { font-size: 11px; line-height: 1.05; }
   .pt-cell .btn.small { padding: 2px 6px 4px; font-size: 12px; }
   .pt-premium .btn.small { padding: 4px 8px 6px; }
 }
