@@ -45,7 +45,7 @@ export const mkStats = () => ({ bombs: 0, slides: 0, shots: 0, heads: 0, goals: 
 export function mkPlayer(i, ch) {
   return {
     ...legFields(),
-    i, ch, x: i ? W - Math.round(W * 0.283) : Math.round(W * 0.283), y: G - HR, vx: 0, vy: 0, dir: i ? -1 : 1, onG: true,
+    i, ch, x: i ? W - Math.round(W * 0.283) : Math.round(W * 0.283), y: G - HR, vx: 0, vy: 0, jx: 0, jy: 0, dir: i ? -1 : 1, onG: true,
     lastJ: false, lastS: false,
     ...puFields(),
     meter: 0, full: false, armed: 0, frz: 0, stun: 0, sc: 1, bigT: 0, miniT: 0, fireNext: false, confT: 0, sadT: 0, charmT: 0, djUsed: false, kHitP: false, pushCD: 0, knock: 0,

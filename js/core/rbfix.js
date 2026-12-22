@@ -6,6 +6,7 @@
 import { G, GOAL_W, POWERUPS, W } from "../content/config.js";
 import { maxBall } from "./sim/rules.js";
 import { LATCH_MAX } from "./sim/match.js";
+import { GLIDE } from "./sim/player.js";
 import { PU } from "./sim/tuning.js";
 
 /** so weit dürfen Restzeit und Phasen-Zeit abweichen (die Rechnung läuft höchstens gut eine Sekunde auseinander) */
@@ -53,7 +54,7 @@ export function sameFixed(own, fix) {
 /** Werte im Rahmen dessen, was das Spiel erzeugt (Zeiten, Größen, Lage im Feld)? */
 function inRange(f) {
   if (!f.p.every(q => Object.keys(P_MAX).every(k => q[k] === undefined || within(q[k], P_MAX[k])) && within(q.x, W) && num(q.y) && q.y > -900 && q.y <= G
-    && num(q.vx) && Math.abs(q.vx) <= P_V.x && num(q.vy) && Math.abs(q.vy) <= P_V.y)) return false;
+    && [q.jx, q.jy].every(v => num(v) && Math.abs(v) <= GLIDE.max) && num(q.vx) && Math.abs(q.vx) <= P_V.x && num(q.vy) && Math.abs(q.vy) <= P_V.y)) return false;
   const b = f.b, bv = ballV(f);
   if (!num(b.vx) || !num(b.vy) || Math.abs(b.vx) > bv || Math.abs(b.vy) > bv) return false;
   if (!Object.keys(B_MAX).every(k => b[k] === undefined || within(b[k], B_MAX[k])) || !num(b.x) || b.x < -60 || b.x > W + 60 || !num(b.y) || b.y < -600 || b.y > G + 20) return false;

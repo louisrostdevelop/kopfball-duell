@@ -6,7 +6,7 @@ import { addMeter, ev } from "./base.js";
 import { shoeLeg, shoePush } from "./shoe.js";
 import { brainInput } from "../bot/brain.js";
 import { obsTick } from "./obstacles.js";
-import { movePlayer, playerVsPlayer, tickCosmetics } from "./player.js";
+import { glide, movePlayer, playerVsPlayer, tickCosmetics } from "./player.js";
 import { fieldTimers, magnetStep, powerups } from "./powerups.js";
 import { kickoff } from "./state.js";
 import { handleSuper } from "./supers.js";
@@ -71,6 +71,12 @@ export function tick(st, inp) {
 }
 
 export function step(st, dt, inp) {
+  const P = st.p, was = P.map(p => [p.x, p.y, p.vx, p.vy]);
+  play(st, dt, inp);
+  if (st.p === P) P.forEach((p, i) => glide(p, was[i], dt));   // (nach dem Anstoß stehen neue Spieler am Startplatz)
+}
+
+function play(st, dt, inp) {
   // Neuer Bot: rechnet seine Eingabe selbst im Schritt (deterministisch, auch online im Rollback)
   if (st.bot) inp = st.p.map((p, i) => (st.bot[i] ? brainInput(st, st.bot[i], dt) : inp[i]));
   st.el += dt;
