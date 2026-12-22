@@ -19,10 +19,18 @@ const gauss = B => (rnd(B) + rnd(B) + rnd(B) - 1.5) * 1.41;   // ungefähr Norma
 /** Torwart: so weit (Anteil der Feldbreite, ab der eigenen Wand) geht er höchstens vors Tor, etwa bis zur Strafraumhöhe */
 export const KEEPER_ZONE = 0.25;
 
+/**
+ * Ruhender Ball: so weit (px) darf er sich waagerecht bewegen und gilt noch als ruhend; nach so viel Zeit (t, s) greift der
+ * Bot an, auch wenn der Gegner näher dran steht (sonst gewinnt der Führende durch Stehenbleiben). Liegt er nach kick s
+ * immer noch da (z. B. in der Grube zwischen zwei Blöcken), schießt er auch ohne guten Ausgang, nach bomb s springt er
+ * drauf (smash; so kommt er auch an einem Gegner vorbei, der im Weg steht)
+ */
+export const REST = { r: 110, t: 1, kick: 2.5, bomb: 3.5 };
+
 /** Bot-Zustand für Spieler i (alles einfache Werte: wird mit dem Spielzustand geklont und gehasht). keeper: Rolle Torwart */
 export function makeBrain(i, level, seed, keeper = false) {
   const B = { i, lvl: level, rng: (seed ^ (0x9E3779B9 * (i + 1))) >>> 0, thinkT: 0, wait: 0, jHold: 0, jFull: true, press: 0, kErr: 0, kErrT: 0,
-    sup: 0, slideCD: 0, switches: 0, tx: -1, jit: 0, jcd: 0, mag: 0, magW: 0, magX: 0, magJ: -1, iced: 0, tapT: 0, tapK: 0,
+    sup: 0, slideCD: 0, switches: 0, tx: -1, jit: 0, jcd: 0, mag: 0, magW: 0, magX: 0, magJ: -1, iced: 0, tapT: 0, tapK: 0, still: 0, sx: 0, px: 0, stuck: 0,
     plan: { k: "none", tx: 0, jumpAt: -1, pressAt: -1, jFull: true, v: 0, at: 0, cx: 0, cy: 0, ct: 0 } };
   if (keeper) B.keeper = true;
   return B;
@@ -95,6 +103,9 @@ function simPlan(st, p, F, pl, sp, rest, prof) {
   return null;
 }
 
+/** Ruht der Ball schon länger? (Zähler in brainInput) */
+const resting = B => !B.keeper && B.still > REST.t;
+
 /** Optionen bewerten und einen Plan wählen */
 function think(st, B, p, L, E) {
   const b = st.b, i = B.i, dir = p.dir, r = pr(p), rest = G - footH(p), own = i ? W : 0;
@@ -117,7 +128,8 @@ function think(st, B, p, L, E) {
   }
   // steht der Gegner still neben einem ruhigen Ball, reagiert er nicht sofort: sonst warten beide ewig
   const oIdle = o.onG && Math.abs(o.vx) < 40 && o.lgS === 0 && dhypot(b.vx, b.vy) < 80;
-  const first = q => tOpp + (oIdle ? 0.25 : 0) < q.t - 0.05;
+  const lies = resting(B);
+  const first = q => !lies && tOpp + (oIdle ? 0.25 : 0) < q.t - 0.05;
   // Konter-Risiko: ein Treffer weit vor dem eigenen Tor, der kein sicheres Tor wird, lässt hinten offen. Das zählt nur so
   // weit, wie der Gegner kontern kann: steht er tief in seiner Hälfte (oDeep 1 = vor seinem Tor wie ein Camper, 0 = ab der
   // Mitte), muss er den Ball übers ganze Feld schießen; sonst spielte der Profi gegen einen Camper nur aus der eigenen Hälfte
@@ -191,13 +203,16 @@ function think(st, B, p, L, E) {
     cd.v = 0.6 * cd.v + 0.4 * (sum / n) - (worst <= -0.8 ? 0.5 : 0);
   }
   cands.sort((a, c) => c.v - a.v);
+  // auf einem Block über dem ruhenden Ball: runter zum Ball (die Pläne oben rechnen vom Boden aus)
+  if (lies && p.onG && p.y < rest - 20) { thinkPath = P; return { ...fallback(st, B, p, P, null, false), k: "down", tx: clamp(b.x + (Math.sign(b.x - p.x) || dir) * r, r, W - r) }; }
   let pick = cands[0];
   // schwächere Stufen nehmen öfter eine der nächstbesten Möglichkeiten
   if (cands.length > 1 && rnd(B) > L.best) { const alt = cands.slice(1, 4).filter(c => c.v > 0); if (alt.length) pick = alt[Math.min(alt.length - 1, Math.floor(rnd(B) * alt.length))]; }
   const threat = P.goal === 1 - i;
   thinkPath = P;
-  if (pick && (pick.v > 0.04 || (threat && pick.v > -0.95))) return inZone(B, pick, r);
-  return inZone(B, safeWay(st, B, p, E, P, fallback(st, B, p, P, pick, threat)), r);
+  if (pick && (pick.v > (lies ? -0.3 : 0.04) || (threat && pick.v > -0.95))) return inZone(B, pick, r);
+  const fb = fallback(st, B, p, P, pick, threat);
+  return lies ? fb : inZone(B, safeWay(st, B, p, E, P, fb), r);
 }
 
 /** Plan ohne gewollten Treffer: Tor sichern (zustellen, zurück auf die Torseite, retten) */
@@ -208,6 +223,7 @@ function fallback(st, B, p, P, pick, threat) {
   const home = own + dir * (GOAL_W + r + 30);
   let tx;
   if (behind) tx = b.x - dir * (r + b.r + 30);
+  else if (resting(B)) { const o = st.p[1 - i]; tx = b.x - dir * (r + b.r); if (Math.abs(o.x - tx) < r + pr(o)) tx = b.x - dir * r * 0.3; }   // ruhender Ball: hin, nicht zustellen (steht der Gegner dort, von oben drauf)
   else if (threat) { const q = P.pts.find(z => (z.x - home) * dir < r) || P.pts[P.pts.length - 1]; tx = q.x - dir * r * 0.5; }
   else { tx = home + (b.x - home) * (B.keeper ? 0.15 : 0.4); if ((b.x - tx) * dir < r + b.r + 30) tx = b.x - dir * (r + b.r + 30); }   // Torwart: bleibt nah am Tor
   return { k: behind ? "back" : threat ? "save" : "guard", tx: clamp(tx, r, W - r), t: 0.4, v: pick ? Math.min(0, pick.v) : -0.2, jumpAt: -1, pressAt: -1, cx: b.x, cy: b.y, ct: 0 };
@@ -382,16 +398,34 @@ function magShot(st, b, p) {
   return { ...b, stick: null, vx: dir * dcos(a) * sp, vy: -dsin(a) * sp, spin: p.spinN > 0 ? 1 : 0, lt: p.i };
 }
 
+/** Ball kommt nicht frei (REST.bomb): hinlaufen, über alles im Weg springen, mit der Arschbombe drauf */
+function smash(st, B, p, dt) {
+  const b = st.b, c = {}, r = pr(p);
+  B.stuck = Math.abs(p.x - B.px) < 0.25 ? B.stuck + dt : 0;
+  let tx = b.x - p.dir * 8;
+  // liegt er an einem Block, so weit daneben zielen, dass er an der Kante vorbei nach unten kommt
+  for (const ob of st.obs || []) if (ob.t === "plat" && ob.block && b.y > ob.y && Math.abs(tx - ob.x) < ob.w / 2 + r * 0.8 + 9) tx = ob.x + Math.sign(b.x - ob.x) * (ob.w / 2 + r * 0.8 + 9);
+  const dx = tx - p.x;
+  B.px = p.x; B.plan.k = "none"; B.thinkT = 0;
+  if (Math.abs(dx) > 6) c[dx > 0 ? "r" : "l"] = true;
+  if (p.onG) { if (B.jcd <= 0 && (B.stuck > 0.15 || Math.abs(dx) < r * 2.5)) { B.jHold = 0.36; B.jcd = 0.5; B.stuck = 0; } }
+  else if (Math.abs(b.x - p.x) < r * 0.7 && b.y > p.y + r && p.vy > -200) c.d = true;
+  if (B.jHold > 0) { B.jHold -= dt; c.j = true; }
+  return c;
+}
+
 /** Eingabe des Bots für diesen Physikschritt */
 export function brainInput(st, B, dt) {
   const p = st.p[B.i], b = st.b, L = levelOf(B.lvl), c = {};
-  if (st.ph !== "play") { B.thinkT = 0; B.jHold = 0; B.plan.k = "none"; return c; }
+  if (st.ph !== "play") { B.thinkT = 0; B.jHold = 0; B.plan.k = "none"; B.still = 0; B.sx = b.x; return c; }
   const r = pr(p), dir = p.dir;
+  if (Math.abs(b.x - B.sx) > REST.r) { B.sx = b.x; B.still = 0; } else B.still += dt;
   B.thinkT -= dt; B.wait -= dt; B.press -= dt; B.slideCD -= dt; B.kErrT -= dt; B.sup -= dt; B.jcd -= dt;
   if (iceTap(B, p, L, dt, c)) return c;
   const E = ballEnv(st);
   const mc = magnet(st, B, p, E, dt);
   if (mc) return mc;
+  if (!B.keeper && B.still > REST.bomb && (B.still - REST.bomb) % 4 < 2.5) return smash(st, B, p, dt);   // im Wechsel mit Schüssen
   if (B.thinkT <= 0) {
     B.thinkT = L.think * (0.8 + 0.4 * rnd(B));
     const np = think(st, B, p, L, E), op = B.plan, P = thinkPath; thinkPath = null;
@@ -446,7 +480,7 @@ export function brainInput(st, B, dt) {
   const v = pressNow(st, B, p, L, E);
   if (v !== null) {
     const threat = pl.k === "save" || pl.k === "back";
-    const want = threat ? v > -0.9 : v > 0.05 || (pl.k === "shoe" && v > pl.v - 0.3);
+    const want = (!B.keeper && B.still > REST.kick) || (threat ? v > -0.9 : v > 0.05 || (pl.k === "shoe" && v > pl.v - 0.3));
     if (want && rnd(B) >= L.hes * 0.5) { c.k = true; B.press = tUpOf(p) + SHOE.tDown * 0.6; }
   }
   // Grätsche: flacher Ball kurz vor mir, der Gegner ist dran
