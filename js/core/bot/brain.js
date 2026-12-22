@@ -7,7 +7,7 @@ import { aimAngle, footH, shoeDims, shoeGeoAt, shotH, swingAt, swingVelAt, swing
 import { kickMul, maxBall } from "../sim/rules.js";
 import { MOVE, PU, SHOE } from "../sim/tuning.js";
 import { datan2, dcos, dhypot, dsin, rnd } from "../../content/dmath.js";
-import { ballEnv, ballPath, contact, glide, glideStep, judge, jumpProfile, runSpeed, slipAcc } from "./world.js";
+import { ballEnv, ballPath, contact, glide, glideStep, judge, jumpProfile, runSpeed, slipAcc, superValue } from "./world.js";
 import { levelOf } from "./levels.js";
 
 const DT = 1 / 120;
@@ -30,11 +30,13 @@ export const REST = { r: 110, t: 1, kick: 2.5, bomb: 3.5 };
 /** Ändert der Gegner das Balltempo um mehr als so viel (px/s), ist es eine neue Bahn (Schuss, Kopfball), sonst nur Führen */
 const NEWS = 300;
 
+const NO_PLAN = { k: "none", tx: 0, jumpAt: -1, pressAt: -1, jFull: true, v: 0, at: 0, cx: 0, cy: 0, ct: 0 };
+
 /** Bot-Zustand für Spieler i (alles einfache Werte: wird mit dem Spielzustand geklont und gehasht). keeper: Rolle Torwart */
 export function makeBrain(i, level, seed, keeper = false) {
   const B = { i, lvl: level, rng: (seed ^ (0x9E3779B9 * (i + 1))) >>> 0, thinkT: 0, wait: 0, jHold: 0, jFull: true, press: 0, kErr: 0, kErrT: 0,
-    sup: 0, slideCD: 0, switches: 0, tx: -1, jit: 0, jcd: 0, mag: 0, magW: 0, magX: 0, magJ: -1, iced: 0, tapT: 0, tapK: 0, still: 0, sx: 0, px: 0, stuck: 0, blind: 0, bvx: 0, bvy: 0,
-    plan: { k: "none", tx: 0, jumpAt: -1, pressAt: -1, jFull: true, v: 0, at: 0, cx: 0, cy: 0, ct: 0 } };
+    sup: 0, slideCD: 0, switches: 0, tx: -1, jit: 0, jcd: 0, mag: 0, magW: 0, magX: 0, magJ: -1, iced: 0, tapT: 0, tapK: 0, still: 0, easy: 0, held: 0, sx: 0, px: 0, stuck: 0, blind: 0, bvx: 0, bvy: 0,
+    plan: { ...NO_PLAN } };
   if (keeper) B.keeper = true;
   return B;
 }
@@ -141,7 +143,7 @@ function think(st, B, p, L, E) {
   // Konter-Risiko: ein Treffer weit vor dem eigenen Tor, der kein sicheres Tor wird, lässt hinten offen. Das zählt nur so
   // weit, wie der Gegner kontern kann: steht er tief in seiner Hälfte (oDeep 1 = vor seinem Tor wie ein Camper, 0 = ab der
   // Mitte), muss er den Ball übers ganze Feld schießen; sonst spielte der Profi gegen einen Camper nur aus der eigenen Hälfte
-  const oDeep = clamp(((o.x - own) * dir - W / 2) / (W / 2 - GOAL_W - ro), 0, 1);
+  const oDeep = campDepth(st, i);
   const deep = tx => (1 - oDeep) * clamp(((tx - own) * dir - (GOAL_W + r)) / (W - 2 * GOAL_W), 0, 1);
   // Anstoß (noch niemand am Ball): wer zuerst dran ist, hat ihn. Frühe Treffer zählen viel, Konter-Risiko nicht
   const ko = b.lt === -1;
@@ -212,19 +214,30 @@ function think(st, B, p, L, E) {
   }
   cands.sort((a, c) => c.v - a.v);
   // auf einem Block über dem ruhenden Ball: runter zum Ball (die Pläne oben rechnen vom Boden aus)
-  if (lies && p.onG && p.y < rest - 20) { thinkPath = P; return { ...fallback(st, B, p, P, null, false), k: "down", tx: clamp(b.x + (Math.sign(b.x - p.x) || dir) * r, r, W - r) }; }
+  if (lies && p.onG && p.y < rest - 20) { thinkPath = P; return { ...fallback(st, B, p, P, null, false, L), k: "down", tx: clamp(b.x + (Math.sign(b.x - p.x) || dir) * r, r, W - r) }; }
   let pick = cands[0];
   // schwächere Stufen nehmen öfter eine der nächstbesten Möglichkeiten
   if (cands.length > 1 && rnd(B) > L.best) { const alt = cands.slice(1, 4).filter(c => c.v > 0); if (alt.length) pick = alt[Math.min(alt.length - 1, Math.floor(rnd(B) * alt.length))]; }
   const threat = P.goal === 1 - i;
   thinkPath = P;
-  if (pick && (pick.v > (lies ? -0.3 : 0.04) || (threat && pick.v > -0.95))) return inZone(B, pick, r);
-  const fb = fallback(st, B, p, P, pick, threat);
+  // Anstoß, den der Gegner sicher zuerst erreicht: nicht hineinlaufen, sondern das Tor zustellen
+  if (ko && L.wise && pick && pick.t > tOpp) return inZone(B, fallback(st, B, p, P, null, threat, L), r);
+  if (pick && (pick.v > (lies ? -0.3 : bold(L.go, OPEN.go, oDeep)) || (threat && pick.v > -0.95))) return inZone(B, pick, r);
+  const fb = fallback(st, B, p, P, pick, threat, L);
   return lies ? fb : inZone(B, safeWay(st, B, p, E, P, fb), r);
 }
 
+/** Wie tief steht der Gegner von Spieler i in seiner Hälfte? 0 = ab der Mitte, 1 = vor seinem Tor wie ein Camper */
+function campDepth(st, i) {
+  const o = st.p[1 - i];
+  return clamp((Math.abs(o.x - (i ? W : 0)) - W / 2) / (W / 2 - GOAL_W - pr(o)), 0, 1);
+}
+/** Vorsicht (go, guard) nur, solange der Gegner kontern kann: mauert er vor seinem Tor, gelten diese Werte */
+const OPEN = { go: 0.04, guard: 0.4 };
+const bold = (own, open, depth) => own + (open - own) * depth;
+
 /** Plan ohne gewollten Treffer: Tor sichern (zustellen, zurück auf die Torseite, retten) */
-function fallback(st, B, p, P, pick, threat) {
+function fallback(st, B, p, P, pick, threat, L) {
   const b = st.b, i = B.i, dir = p.dir, r = pr(p), own = i ? W : 0;
   // keine gute Berührung: Tor sichern. Ball zwischen mir und dem eigenen Tor → zurück auf die Torseite
   const behind = (b.x - p.x) * dir < -r * 0.3;
@@ -233,7 +246,7 @@ function fallback(st, B, p, P, pick, threat) {
   if (behind) tx = b.x - dir * (r + b.r + 30);
   else if (resting(B)) { const o = st.p[1 - i]; tx = b.x - dir * (r + b.r); if (Math.abs(o.x - tx) < r + pr(o)) tx = b.x - dir * r * 0.3; }   // ruhender Ball: hin, nicht zustellen (steht der Gegner dort, von oben drauf)
   else if (threat) { const q = P.pts.find(z => (z.x - home) * dir < r) || P.pts[P.pts.length - 1]; tx = q.x - dir * r * 0.5; }
-  else { tx = home + (b.x - home) * (B.keeper ? 0.15 : 0.4); if ((b.x - tx) * dir < r + b.r + 30) tx = b.x - dir * (r + b.r + 30); }   // Torwart: bleibt nah am Tor
+  else { tx = home + (b.x - home) * (B.keeper ? 0.15 : bold(L.guard, OPEN.guard, campDepth(st, i))); if ((b.x - tx) * dir < r + b.r + 30) tx = b.x - dir * (r + b.r + 30); }   // Torwart: bleibt nah am Tor
   return { k: behind ? "back" : threat ? "save" : "guard", tx: clamp(tx, r, W - r), t: 0.4, v: pick ? Math.min(0, pick.v) : -0.2, jumpAt: -1, pressAt: -1, cx: b.x, cy: b.y, ct: 0 };
 }
 
@@ -424,9 +437,43 @@ function smash(st, B, p, dt) {
   return c;
 }
 
+/** Zögert er beim Schuss (L.hes), wartet er so lange (s) bis zum nächsten Versuch */
+const HESITATE = 0.25;
+/** Führt ein Bot mit L.ease so hoch, spielt er locker weiter */
+const EASY_LEAD = 2;
+/**
+ * Nachlassen (L.ease, nur Locker): führt der Bot mit EASY_LEAD Toren, spielt er gemütlich weiter, bis der Gegner
+ * aufgeholt hat: er sieht und zielt ungenauer, denkt und reagiert langsamer. So bleibt ein Spiel gegen einen Anfänger
+ * offen; gegen gleich Starke, die er selten so weit abhängt, ändert es wenig
+ */
+function eased(B, L, lead) {
+  if (!L.ease) return L;
+  if (lead >= EASY_LEAD) B.easy = 1; else if (lead <= 0) B.easy = 0;
+  if (!B.easy) return L;
+  const k = L.ease;
+  return { ...L, react: L.react * k, think: L.think * k, perr: L.perr * k, tjit: L.tjit * k, hes: 1, best: L.best / k, sup: 0 };
+}
+
+/**
+ * Super mit Bedacht (L.wise): so lange (wait, s) wartet er mit vollem Balken höchstens auf eine freie Bahn; in den letzten
+ * Sekunden der Spielzeit (last) nimmt er jede; so oft (every, s) rechnet er nach
+ */
+export const SUPER = { wait: 8, last: 3, every: 0.1 };
+/** Jetzt zünden? Ja, wenn der Gegner die Bahn nicht mehr erreicht, sonst nur aus Not, aus Zeitdruck oder nach langem Warten */
+function superNow(st, B, p, E, dt) {
+  const b = st.b;
+  if (!p.full) { B.held = 0; return false; }
+  B.held += dt;
+  if (B.sup > 0 || b.fx || p.stun > 0 || dhypot(b.x - p.x, b.y - p.y) > pr(p) + b.r + 85) return false;
+  B.sup = SUPER.every;
+  const j = superValue(E, st, p, B.rng);
+  if (j.goal !== B.i) return false;
+  return !j.block || B.plan.k === "save" || B.held > SUPER.wait || (st.t < SUPER.last && !st.gold && !st.rules.win);
+}
+
 /** Eingabe des Bots für diesen Physikschritt */
 export function brainInput(st, B, dt) {
-  const p = st.p[B.i], b = st.b, L = levelOf(B.lvl), c = {};
+  const p = st.p[B.i], b = st.b, L = eased(B, levelOf(B.lvl), st.s[B.i] - st.s[1 - B.i]), c = {};
   if (st.ph !== "play") { B.thinkT = 0; B.jHold = 0; B.plan.k = "none"; B.still = 0; B.sx = b.x; B.blind = 0; B.bvx = b.vx; B.bvy = b.vy; return c; }
   const r = pr(p), dir = p.dir;
   if (Math.abs(b.x - B.sx) > REST.r) { B.sx = b.x; B.still = 0; } else B.still += dt;
@@ -434,6 +481,10 @@ export function brainInput(st, B, dt) {
   const hitNow = b.fx ? b.fxO !== B.i && b.fxT <= dt * 1.5 : b.lt === 1 - B.i && b.tch <= dt * 1.01;
   if (hitNow && dhypot(b.vx - B.bvx, b.vy - B.bvy) > NEWS) { B.blind = L.react; B.thinkT = L.react; B.wait = 0; } else B.blind -= dt;
   B.bvx = b.vx; B.bvy = b.vy;
+  // Meteor und Steinschlag des Gegners: wo sie herunterkommen, sieht auch er erst, wenn sie da sind; bis dahin
+  // bleibt er stehen, danach braucht er seine Reaktionszeit wie bei einem Schuss
+  const sky = b.fxO === 1 - B.i && b.fxP === 0 && (b.fx === "meteor" || b.fx === "stone");
+  if (sky) { B.blind = L.react; B.thinkT = L.react; B.wait = 0; B.plan = { ...NO_PLAN, k: "guard", tx: p.x }; }
   B.thinkT -= dt; B.wait -= dt; B.press -= dt; B.slideCD -= dt; B.kErrT -= dt; B.sup -= dt; B.jcd -= dt;
   if (iceTap(B, p, L, dt, c)) return c;
   const E = ballEnv(st);
@@ -497,7 +548,9 @@ export function brainInput(st, B, dt) {
   if (v !== null) {
     const threat = pl.k === "save" || pl.k === "back";
     const want = (!B.keeper && B.still > REST.kick) || (threat ? v > -0.9 : v > 0.05 || (pl.k === "shoe" && v > pl.v - 0.3));
-    if (want && rnd(B) >= L.hes * 0.5) { c.k = true; B.press = tUpOf(p) + SHOE.tDown * 0.6; }
+    // gezögert: der Moment ist vorbei, erst nach einer kurzen Pause sucht er den nächsten
+    if (want && rnd(B) < L.hes * 0.5) B.press = HESITATE;
+    else if (want) { c.k = true; B.press = tUpOf(p) + SHOE.tDown * 0.6; }
   }
   // Grätsche: flacher Ball kurz vor mir, der Gegner ist dran
   const o = st.p[1 - B.i];
@@ -505,8 +558,9 @@ export function brainInput(st, B, dt) {
     const ahead = (b.x - p.x) * dir, oNear = Math.abs(o.x - b.x) < 130 && (o.x - b.x) * dir > 0;
     if (ahead > r + 30 && ahead < r + 170 && oNear) { B.slideCD = 1.2; if (rnd(B) < L.slide) c.d = true; }
   }
-  // Super: voller Balken, Ball vor mir in der gegnerischen Hälfte
-  if (p.full && B.sup <= 0 && (b.x - p.x) * dir > 0 && dhypot(b.x - p.x, b.y - p.y) < r + b.r + 85 && (b.x - W / 2) * dir > -100) { B.sup = 0.5; if (rnd(B) < L.sup * 0.5) c.s = true; }
+  // Super: mit Bedacht, sonst sobald der Balken voll und der Ball vor mir in der gegnerischen Hälfte ist
+  if (L.wise) { if (superNow(st, B, p, E, dt)) c.s = true; }
+  else if (p.full && B.sup <= 0 && (b.x - p.x) * dir > 0 && dhypot(b.x - p.x, b.y - p.y) < r + b.r + 85 && (b.x - W / 2) * dir > -100) { B.sup = 0.5; if (rnd(B) < L.sup * 0.5) c.s = true; }
   if (p.armed > 0) B.tx = b.x - dir * (r + b.r);
   return c;
 }

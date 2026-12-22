@@ -1,12 +1,12 @@
 // Bot: Blick in die Zukunft mit der echten Physik. Ballbahn ohne Spieler (wie ballPhysics), Berührung mit Kopf und Schuh
 // über die echten Regeln (ballVsPlayer auf einer Kopie), Bewertung, wohin ein Ball danach fliegt.
 // Deterministisch: nur dmath, keine Uhr, kein Zufall; liest den Spielzustand, schreibt nie hinein.
-import { W, G, GOAL_W, BAR_T, HR, POWERUPS, STEP, arenaById, clamp } from "../../content/config.js";
+import { W, G, GOAL_W, BAR_T, HR, POWERUPS, STEP, arenaById, charById, clamp } from "../../content/config.js";
 import { barY, collideCircle, collideRect, pr } from "../sim/base.js";
 import { ballVsPlayer } from "../sim/ball.js";
 import { obsBall } from "../sim/obstacles.js";
 import { gMul, headStats, maxBall, wgt } from "../sim/rules.js";
-import { endFx, fxGravity, stoneRoll, superStep } from "../sim/supers.js";
+import { endFx, fireSuper, fxGravity, stoneRoll, superStep } from "../sim/supers.js";
 import { BG, KICK, MOVE, PU } from "../sim/tuning.js";
 import { movePlayer } from "../sim/player.js";
 import { footH } from "../sim/shoe.js";
@@ -393,3 +393,14 @@ export function judge(E, st, b, i, T = 1.6, t0 = 0) {
   return { v: clamp(0.18 * prog - danger, -0.6, 0.3) + orb, goal: -1, gt: 0, block, orb };
 }
 
+/**
+ * Was brächte der eigene Super genau jetzt? Zündet ihn auf einer Kopie und bewertet seine Bahn wie einen Schuss (judge:
+ * 1 = Tor, an das der Gegner nicht mehr herankommt). rng: eigener Zufall, damit der Bot nicht vorab weiß, welcher der
+ * drei Bälle beim Dreifachball der echte ist
+ */
+export function superValue(E, st, p, rng) {
+  const S = { ...st, b: copyBall(st.b), ev: [], rng, stats: [{ supers: 0 }, { supers: 0 }] };
+  fireSuper(S, p, charById(p.ch).super);
+  const sup = { b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal };
+  return judge({ ...E, sup }, st, S.b, p.i, 2.4);
+}

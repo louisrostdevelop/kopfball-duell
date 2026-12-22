@@ -1,3 +1,0 @@
-import fs from "node:fs"; import { pct } from "./lib.mjs"; const g = {};
-for (const r of JSON.parse(fs.readFileSync("out-career.json"))) { const [t, me] = r.j.tag.split("|"), x = (g[t] ||= {})[me] ||= { n: 0, w: 0, gf: 0, ga: 0, el: 0 }; x.n++; if (r.s[0] > r.s[1]) x.w++; x.gf += r.s[0]; x.ga += r.s[1]; x.el += r.el; }
-for (const [t, r] of Object.entries(g)) console.log(t.padEnd(44), Object.entries(r).map(([m, x]) => `${m === "b1" ? "Spieler = Bot Normal" : "Spieler = einfacher Camper"}: ${pct(x.w / x.n).padStart(7)} (${(x.gf / x.n).toFixed(1)}:${(x.ga / x.n).toFixed(1)}, ${(x.el / x.n).toFixed(0)} s)`).join("  "));

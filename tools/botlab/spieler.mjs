@@ -1,9 +1,54 @@
-// Einfache Tricks, die ein Mensch ohne Können dauerhaft spielen kann (ohne Reaktionszeit unter ~0,2 s, wo es zählt)
+// Einfache Spielweisen als Gegner für den Bot: ein Anfänger und Tricks, die ein Mensch ohne Können dauerhaft spielen kann
+// (ohne Reaktionszeit unter ~0,2 s, wo es zählt). (i, R) => st => Eingabe je Physikschritt; R = Zufall
 import { C, DT } from "./lib.mjs";
 const go = (p, tx, c, z = 12) => { if (tx > p.x + z) c.r = true; else if (tx < p.x - z) c.l = true; return c; };
 // verzögerte Sicht auf den Ball (Reaktion eines Menschen, s)
 const seen = s => { const q = []; return st => { q.push({ x: st.b.x, y: st.b.y, vx: st.b.vx, vy: st.b.vy }); if (q.length > s / DT) q.shift(); return q[0]; }; };
-export const TRICKS = {
+export const SPIELER = {
+  // Anfänger: sieht den Ball 0,3 s verzögert, entscheidet alle 0,15 bis 0,35 s neu, läuft ungenau zum Ball, schießt und
+  // springt nach Gefühl, vergisst oft den Super. Ist der Ball hinter ihm, läuft er zurück und springt über ihn
+  anfaenger: (i, R) => {
+    const see = seen(0.3); let t = 0, tx = 0, kick = 0, jump = 0, sup = 0;
+    return st => {
+      const p = st.p[i], b = see(st), d = p.dir, c = {}, own = i ? C.W : 0;
+      t -= DT; kick -= DT; jump -= DT; sup -= DT;
+      if (t <= 0) {
+        t = 0.15 + R() * 0.2;
+        const ahead = (b.x + b.vx * 0.3 - p.x) * d, high = p.y - b.y, near = Math.hypot(b.x - p.x, b.y - p.y);
+        if (ahead < 0) { tx = b.x - d * 160; if (near < 230 && b.y > p.y - 120) jump = 0.3; }   // hinter ihm: zurück, nicht hineinlaufen
+        else if (high > 200) tx = p.x + (b.x - d * 120 - p.x) * 0.5;                              // hoch in der Luft: abwarten
+        else { tx = b.x - d * (50 + R() * 60); if (near < 190 && R() < 0.7) kick = 0.1; if (high > 70 && near < 220 && R() < 0.5) jump = 0.1 + R() * 0.2; }
+        if ((tx - own) * d < C.GOAL_W + 40) tx = own + d * (C.GOAL_W + 40);                       // nicht ins eigene Tor
+        if (p.full && ahead > 0 && near < 220 && R() < 0.25) sup = 0.1;
+      }
+      go(p, tx, c, 20);
+      if (kick > 0) c.k = true;
+      if (jump > 0) c.j = true;
+      if (sup > 0) c.s = true;
+      return c;
+    };
+  },
+  // tut nichts
+  nichts: () => () => ({}),
+  // mittelguter Spieler: ohne Verzögerung zum Ball, springt und schießt, wenn er nah ist, mit Streuung
+  mittel: (i, R) => {
+    let jt = 0, kt = 0, off = 60, ot = 0, dt = 0;
+    return st => {
+      const p = st.p[i], b = st.b, d = p.dir, c = {}, dx = (b.x - p.x) * d, di = Math.hypot(b.x - p.x, b.y - p.y);
+      ot -= DT; jt -= DT; kt -= DT; dt -= DT;
+      if (ot <= 0) { ot = 0.4; off = 40 + R() * 50; }
+      go(p, b.x - d * off, c);
+      if (jt < -0.3 && b.y < p.y - 60 && Math.abs(b.x - p.x) < 150 && R() < 0.06) jt = 0.2 + R() * 0.2;
+      if (kt < -0.15 && dx > 0 && di < 150 && R() < 0.1) kt = 0.08;
+      if (dt <= 0 && R() < 0.002) { dt = 0.5; c.d = true; }
+      if (jt > 0) c.j = true;
+      if (kt > 0) c.k = true;
+      if (p.full && di < 160 && R() < 0.02) c.s = true;
+      return c;
+    };
+  },
+  // Camper ohne Reaktionszeit: steht vor dem eigenen Tor, springt bei hohen Bällen, schießt weg (wie in bot.test.mjs)
+  camper: i => { let kt = 0, jt = 0; return st => { const p = st.p[i], b = st.b, d = p.dir, c = go(p, (i ? C.W : 0) + d * (C.GOAL_W + 60), {}); kt -= DT; jt -= DT; if (Math.abs(b.x - p.x) < 150 && (b.x - p.x) * d > -5 && kt <= 0) { c.k = true; kt = 0.3; } if (Math.abs(b.x - p.x) < 140 && b.y < p.y - 50 && p.onG && jt <= 0) { c.j = true; jt = 0.5; } return c; }; },
   // nur Schuss hämmern und nach vorne laufen
   vorne_haemmern: i => { let n = 0; return st => { n++; const d = st.p[i].dir; return { l: d < 0, r: d > 0, k: n % 30 < 12 }; }; },
   // vor dem eigenen Tor stehen und Schuss hämmern
