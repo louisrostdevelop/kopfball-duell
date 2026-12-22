@@ -171,10 +171,10 @@ export function onGoal(e) {
   const st = App.st, demo = App.mode === "demo";
   const side = e.i === 0 ? 1 : 0;
   const gx = side ? W - GOAL_W / 2 : GOAL_W / 2;
-  const gfx = e.kind !== "own" && App.cfg && App.cfg.cos && App.cfg.cos[e.i] ? App.cfg.cos[e.i].goalfx : null;
-  if (gfx) fx.burst("goal", gx, Math.min(e.y, G - 60), { col: [COL.p1, COL.p2][e.i], fx: gfx, i: e.i });
-  const gc = gfx && cosById(gfx);
-  if (gc?.fx && !demo) A.sfx(gc.mastery ? "gfx-m-" + gc.head : "gfx-" + gc.fx);
+  // unbekannte Torexplosion (neuer als diese Seite): normales Tor
+  const gc = e.kind !== "own" ? cosById(App.cfg?.cos?.[e.i]?.goalfx) : null, gfx = gc?.kind === "goalfx" ? gc.id : null;
+  if (gfx) fx.burst("goal", gx, Math.min(e.y, G - 60), { col: [COL.p1, COL.p2][e.i], fx: gfx, i: e.i, p: st.p });
+  if (gfx && gc.fx && !demo) A.sfx(gc.mastery ? "gfx-m-" + gc.head : "gfx-" + gc.fx);
   fx.net(side, e.y, 2.2);
   fx.shake(26); fx.hype(1); fx.cheer(e.i);
   App.replay = replayOf(App.rec);

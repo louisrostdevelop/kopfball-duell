@@ -38,14 +38,47 @@ for (const [name, view] of [["Desktop", VIEW.desktop], ["Handy quer", VIEW.phone
   assert.equal(await page.evaluate(() => window.__kd.st.p[0].emo), "emoji:3");
   await click(page, "#btnEmote"); await click(page, "#emoteBar .mute");
   assert.equal((await S(page)).muteOpp, true);
-  // Torexplosion zeichnen (alle Platzhalter-Varianten)
-  await page.evaluate(async () => { const r = await import("/js/ui/render/render.js"); for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) r.fx.burst("goal", 600, 300, { fx: "goalfx:" + n }); });
-  await page.waitForTimeout(400);
   // Alle Figur-Emotes zeichnen (auch das der Meisterschaft)
   for (const id of ["emote:1", "emote:2", "emote:3", "emote:4", "emote:5", "emote:6", "emote:7", "emote:8", "emote:m-kalle"]) {
     await page.evaluate(e => { const p = window.__kd.st.p[0]; p.emo = e; p.emoT = 1.5; }, id);
     await page.waitForTimeout(120);
   }
+  assert.deepEqual(errors, []);
+});
+
+// Echtes Tor von Spieler i mit dieser Torexplosion; own: Eigentor des anderen
+const tor = (page, i, goalfx, o = {}) => page.evaluate(async ([side, id, opt]) => {
+  const g = await import("/js/app/game.js"), R = await import("/js/ui/render/render.js"), M = await import("/js/ui/render/moments.js");
+  g.beginMatch({ mode: "cpu", chars: ["kalle", "nala"], arena: "stadion", dur: 90, rules: opt.rules || {}, golden: false, diff: 1, names: ["Du", "Gegner"], labels: [null, null], cos: [{ goalfx: id }, { goalfx: id }] });
+  const st = window.__kd.st; Object.assign(st, { ph: "play", pt: 0, bot: undefined, obs: [] });
+  Object.assign(st.b, { x: side ? 150 : 1620, y: 520, vx: side ? -900 : 900, vy: 0, lt: opt.own ? 1 - side : side, ltk: "kick" });
+  const warte = async (f, ms) => { const t0 = performance.now(); while (!f() && performance.now() - t0 < ms) await new Promise(ok => { requestAnimationFrame(ok); }); return f(); };
+  await warte(() => M.momentInfo().goal, 3000); const da = R.sceneInfo().map(s => s.fx), kauf = M.momentInfo().goal?.fx;
+  if (opt.kurz) await new Promise(ok => { setTimeout(ok, opt.kurz); }); else await warte(() => st.pt < 2.7, 4000);
+  if (opt.zurueck) { st.ph = "play"; Object.assign(st.b, { x: 880, y: 300, vx: 0, vy: 0 }); await new Promise(ok => { setTimeout(ok, 80); }); }
+  const nach = R.sceneInfo().length; if (opt.ende) await warte(() => st.ph === "end", 6000);
+  return { da, kauf, nach, ph: st.ph };
+}, [i, goalfx, o]);
+
+for (const [name, view] of [["volle Bewegung", { ...VIEW.desktop, reducedMotion: "no-preference" }], ["Weniger Bewegung, Handy, niedrig", VIEW.phone]]) test(`Torexplosionen: jede Zeichnung an beiden Toren, mit der Wiederholung vorbei (${name})`, async () => {
+  const { page, errors } = await openPage(env, view, { save: { emoteTip: true, quality: view === VIEW.phone ? "low" : "high" } });
+  const alle = await page.evaluate(async () => { const { GFX } = await import("/js/ui/render/goalfx.js"); window.__erste = GFX["67"]; return Object.keys(GFX); });
+  for (const [k, fx] of alle.entries()) {
+    // auch Zeichnungen, die (noch) nicht im Katalog stehen: an die Stelle der ersten gesetzt
+    await page.evaluate(async n => { const { GFX } = await import("/js/ui/render/goalfx.js"); GFX["67"] = n === "67" ? window.__erste : GFX[n]; }, fx);
+    for (const i of k % 2 ? [1, 0] : [0, 1]) { const r = await tor(page, i, "goalfx:1", i === k % 2 ? {} : { kurz: 500 }); assert.deepEqual(r.da, ["67"], fx); if (i === k % 2) assert.equal(r.nach, 0, fx + ": weg mit der Wiederholung"); }
+  }
+  assert.deepEqual(errors, []);
+});
+
+test("Torexplosion: unbekannte id, Eigentor, zurückgenommenes Tor, Abpfiff durch Tor", async () => {
+  const { page, errors } = await openPage(env, { ...VIEW.desktop, reducedMotion: "no-preference" }, { save: { emoteTip: true } });
+  for (const id of ["goalfx:999", "shoes:1", "x", null]) assert.deepEqual(await tor(page, 0, id, { kurz: 100 }), { da: [], kauf: false, nach: 0, ph: "goal" }, "normales Tor: " + id);
+  assert.deepEqual(await page.evaluate(async () => (await import("/js/app/cosmetics.js")).cleanCos({ goalfx: "goalfx:999" }).goalfx), null);
+  assert.equal(await page.evaluate(async () => (await import("/js/ui/screens/chests.js")).itemName("goalfx:999")), "Torexplosion");
+  assert.deepEqual((await tor(page, 0, "goalfx:1", { own: true, kurz: 100 })).da, [], "Eigentor");
+  const r = await tor(page, 1, "goalfx:7", { kurz: 200, zurueck: true }); assert.deepEqual(r.da, ["aura"]); assert.equal(r.nach, 0, "Tor zurückgenommen");
+  assert.equal((await tor(page, 0, "goalfx:6", { rules: { win: 1 }, ende: true })).ph, "end");
   assert.deepEqual(errors, []);
 });
 

@@ -20,7 +20,7 @@ const SOUNDS = [
   ["full", "power"], ["arm", "power"], ["launch", "power"], ["zap", "power"], ["freeze", "power"], ["burn", "power"], ["geyser", "power", undefined, 1], ["noclip", "power", undefined, -1],
   ["count", "game", undefined, -3], ["go", "game"], ["whistle1", "game"], ["whistle", "game", undefined, 1], ["win", "game", undefined, 1], ["lose", "game"], ["ohh", "game", undefined, -1],
   ["post", "strong"], ["super", "strong"], ["quake", "strong"], ["goal", "goal", 0.6], ["goal", "goal", 1, 1],
-  ...["67", "crash", "peak", "brainrot", "dank", "ko", "aura", "glitch", "m-kalle"].map(x => ["gfx-" + x, "strong", undefined, -0.5]),
+  ...["67", "crash", "peak", "brainrot", "dank", "ko", "aura", "glitch", "drache", "achterbahn", "tresor", "ente", "katze", "netz", "choreo", "welle", "denkmal", "ufo", "m-kalle"].map(x => ["gfx-" + x, "strong", undefined, -0.5]),
 ];
 const at = 1.5, off = v => (v === undefined ? [] : [v]);
 const jobs = [];

@@ -1,6 +1,6 @@
 // Kisten: Übersicht (ungeöffnete Kisten, Splitter, Garantien, Chancen), Öffnen mit Enthüllung
 import { charById, RARITY } from "../../content/config.js";
-import { CHEST_TIERS, CHESTS, cosById, PITY } from "../../content/cosmetics.js";
+import { CHEST_TIERS, CHESTS, COS_KINDS, cosById, PITY } from "../../content/cosmetics.js";
 import { S } from "../../app/profile.js";
 import { onSync, openChest } from "../../app/account.js";
 import { App } from "../../app/state.js";
@@ -27,15 +27,16 @@ const RANK = { basis: 0, selten: 1, episch: 2, legend: 3 };
 
 /** Platzhalter-Symbol für Kosmetik: einfache Form in der Farbe des Gegenstands */
 export function cosIcon(id, size = 56) {
-  const c = cosById(id), d = document.createElement("span");
+  const c = cosById(id), d = document.createElement("span"), art = id.split(":")[0];
   d.className = "cosic k-" + (c ? c.kind : "x"); d.style.setProperty("--col", c ? c.col : "#ccc"); d.style.setProperty("--s", size + "px");
   if (c && c.kind === "emoji") d.textContent = c.glyph;
   else if (c && (c.kind === "emote" || (c.kind === "goalfx" && c.ic))) d.innerHTML = `<svg viewBox="0 0 48 48"><use href="#cos-${c.kind}"/></svg><b class="eic">${esc(c.ic)}</b>`;
   else if (c && c.skin) d.append(shoeCanvas(c.skin, size));
-  else d.innerHTML = `<svg viewBox="0 0 48 48"><use href="#cos-${c ? c.kind : "shoes"}"/></svg><b>${c ? c.n : ""}</b>`;
+  else d.innerHTML = `<svg viewBox="0 0 48 48"><use href="#cos-${c ? c.kind : art === "emoji" || !COS_KINDS.includes(art) ? "emote" : art}"/></svg><b>${c ? c.n : ""}</b>`;
   return d;
 }
-export const itemName = id => { const [k, x] = id.split(":"); return k === "head" ? charById(x).name : (cosById(id) || { name: id }).name; };
+/** Kosmetik, die diese Fassung noch nicht kennt (Server ist neuer): Name der Art statt der id */
+export const itemName = id => { const [k, x] = id.split(":"); return k === "head" ? charById(x).name : cosById(id)?.name || (COS_KINDS.includes(k) ? t("cos.kind." + k) : id); };
 
 function render() {
   $("chestShards").textContent = num(S.shards || 0);

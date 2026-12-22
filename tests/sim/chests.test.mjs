@@ -23,7 +23,8 @@ test("Inhalte: 38 Gegenstände (10 Schuh-Skins, keine Hüte), IDs eindeutig, Kis
   const { GFX, REACT } = await import("../../js/ui/render/goalfx.js");
   const gx = K.COSMETICS.filter(c => c.kind === "goalfx");
   assert.ok(gx.every(c => GFX[c.fx] && GFX[c.fx].dur > 0 && c.ic) && new Set(gx.map(c => c.fx)).size === gx.length);
-  for (const g of Object.values(GFX)) for (const k of Object.values(g.react || {})) assert.ok(REACT[k], k);
+  for (const g of Object.values(GFX)) for (const k of Object.values(g.react || {})) assert.ok(REACT[[k].flat()[0]], k);
+  for (const [k, g] of Object.entries(GFX)) assert.ok(g.back || g.front, k);
   // Meisterschaft: jeder Kopf hat eine eigene Torexplosion
   const { HEAD_FX } = await import("../../js/ui/render/goalfx.js");
   assert.deepEqual(C.CHARS.filter(c => !HEAD_FX[c.id]).map(c => c.id), [], "jeder Kopf hat ein Motiv");
