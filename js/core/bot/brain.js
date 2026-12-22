@@ -7,7 +7,7 @@ import { aimAngle, footH, shoeDims, shoeGeoAt, shotH, swingAt, swingVelAt, swing
 import { kickMul, maxBall } from "../sim/rules.js";
 import { MOVE, PU, SHOE } from "../sim/tuning.js";
 import { datan2, dcos, dhypot, dsin, rnd } from "../../content/dmath.js";
-import { ballEnv, ballPath, contact, judge, jumpProfile, runSpeed } from "./world.js";
+import { ballEnv, ballPath, contact, glide, glideStep, judge, jumpProfile, runSpeed, slipAcc } from "./world.js";
 import { levelOf } from "./levels.js";
 
 const DT = 1 / 120;
@@ -71,6 +71,7 @@ function shoeAtHeight(h, p) {
 }
 const acosD = x => datan2(Math.sqrt(Math.max(0, 1 - x * x)), x);
 const cbrt3 = x => { if (x <= 0) return 0; let y = x > 0.5 ? x : 0.5; for (let k = 0; k < 12; k++) y -= (y * y * y - x) / (3 * y * y); return y; };
+const G1 = { x: 0, v: 0 }, AIR_GRIP = 4600 / 6400;   // Lauf auf Eis (simPlan); in der Luft greift er weniger
 /** Riesenschuh: so viel weiter reicht der Schuh als normal (Länge der Kapsel), sonst 0 */
 const bootX = p => (p.bootT > 0 ? shoeDims(p).L * (1 - 1 / PU.bootSize) : 0);
 
@@ -79,10 +80,13 @@ const bootX = p => (p.bootT > 0 ? shoeDims(p).L * (1 - 1 / PU.bootSize) : 0);
  * (Schritte DT). Erste echte Berührung von Kopf oder Schuh → Ball danach (echte Regeln), Zeit und Ort; sonst null.
  */
 function simPlan(st, p, F, pl, sp, rest, prof) {
-  const r = pr(p), br = st.b.r, tu = tUpOf(p), far = r * (SHOE.ring + 1.2) + bootX(p);
+  const r = pr(p), br = st.b.r, tu = tUpOf(p), far = r * (SHOE.ring + 1.2) + bootX(p), ice = slipAcc(st);
+  if (ice) { G1.x = p.x; G1.v = p.vx; }
   for (let n = 0; n < F.length; n++) {
     const q = F[n], t = q.t;
-    const dx = pl.tx - p.x, mv = Math.abs(dx) > sp * t, x = p.x + clamp(dx, -sp * t, sp * t), vx = mv ? Math.sign(dx) * sp : 0;
+    const dx = pl.tx - p.x, mv = Math.abs(dx) > sp * t;
+    let x = p.x + clamp(dx, -sp * t, sp * t), vx = mv ? Math.sign(dx) * sp : 0;
+    if (ice) { glideStep(G1, pl.tx, pl.jumpAt >= 0 && t >= pl.jumpAt ? ice * AIR_GRIP : ice, sp, DT); x = G1.x; vx = G1.v; }   // Eis: Anlauf und Bremsweg
     let y = rest, vy = 0, onG = true;
     if (pl.jumpAt >= 0 && t >= pl.jumpAt && prof) { const f = prof[Math.min(prof.length - 1, Math.round((t - pl.jumpAt) / DT))]; if (f && !(f.y >= -0.01 && t - pl.jumpAt > 0.1)) { y = rest + f.y; vy = f.vy; onG = false; } }
     else if (!p.onG) { y = Math.min(rest, p.y + p.vy * t + 1500 * t * t); vy = p.vy; onG = y >= rest; }
@@ -115,7 +119,8 @@ function think(st, B, p, L, E) {
   const P = ballPath(E, nb, 1.5, 1 / 60);
   const prof = p.onG ? jumpProfile(st, p, true) : null;
   const cands = [];
-  const reach = (tx, t) => Math.abs(tx - p.x) / sp <= t + 0.02;
+  const ice = slipAcc(st);
+  const reach = (tx, t) => (ice ? glide((tx > p.x ? 1 : -1) * p.vx, ice, sp, t + 0.02) >= Math.abs(tx - p.x) : Math.abs(tx - p.x) / sp <= t + 0.02);
   // Ist der Gegner vorher am Ball? Dann wird die Bahn bis dahin eine andere: Plan taugt wenig
   const o = st.p[1 - i], ro = pr(o), spo = runSpeed(st, o), restO = G - footH(o);
   // frühester Punkt der Bahn, den sein Kopf oder Schuh erreicht (mit kurzer Reaktion, Sprung kostet Zeit)
@@ -234,12 +239,14 @@ function fallback(st, B, p, P, pick, threat) {
  * ginge danach Richtung eigenes Tor, lieber anhalten, zurückweichen oder drüber springen.
  */
 function safeWay(st, B, p, E, P, plan) {
-  const r = pr(p), sp = runSpeed(st, p), rest = G - footH(p), prof = p.onG ? jumpProfile(st, p, true) : null;
+  const r = pr(p), sp = runSpeed(st, p), rest = G - footH(p), prof = p.onG ? jumpProfile(st, p, true) : null, ice = slipAcc(st);
   const bump = (tx, jump) => {
-    let worst = null;
+    let worst = null, t0 = 0;
+    if (ice) { G1.x = p.x; G1.v = p.vx; }
     for (const q of P.pts) {
       if (q.t > 0.5) break;
-      const x = p.x + clamp(tx - p.x, -sp * q.t, sp * q.t);
+      let x = p.x + clamp(tx - p.x, -sp * q.t, sp * q.t);
+      if (ice) { glideStep(G1, tx, ice, sp, q.t - t0); t0 = q.t; x = G1.x; }
       let y = p.onG ? rest : p.y + p.vy * q.t;
       if (jump && prof) { const f = prof.find(z => z.t >= q.t); y = rest + (f ? f.y : 0); }
       if (dhypot(q.x - x, q.y - y) < r + st.b.r || dhypot(q.x - x, q.y - (y + SHOE.ring * r)) < 14 * SHOE.size * p.sc * (p.bootT > 0 ? PU.bootSize : 1) + st.b.r) {
@@ -266,14 +273,14 @@ function safeWay(st, B, p, E, P, plan) {
  * Liefert den Wert (judge) oder null ohne Treffer.
  */
 function swingValue(st, B, p, E, P, delay) {
-  const b = st.b, N = Math.ceil(tUpOf(p) * 120) + 2;
+  const b = st.b, N = Math.ceil(tUpOf(p) * 120) + 2, ice = slipAcc(st);
   for (let n = 1; n <= N; n++) {
     const t = n * DT, tt = t + delay * DT, q0 = P.pts[clamp(Math.round((tt + B.kErr) / DT) - 1, 0, P.pts.length - 1)];
     if (!q0) return null;
     const q = { ...b, ...q0 };
     // eigener Weg: läuft höchstens bis zum Ziel (dort bremst er), bremst er gerade ab, bleibt er etwa stehen
     const want = B.tx >= 0 ? B.tx - p.x : p.vx * tt, mv = p.vx * tt * want > 0 ? Math.sign(want) * Math.min(Math.abs(p.vx * tt), Math.abs(want)) : 0;
-    const x = p.x + mv, y = p.onG ? p.y : p.y + p.vy * tt, d = swingAt(t, p);
+    const x = p.x + (ice ? p.vx * tt : mv), y = p.onG ? p.y : p.y + p.vy * tt, d = swingAt(t, p);
     const g = shoeGeoAt(p, d, x, y), rx = q.x - g.x, ry = q.y - g.y, s = clamp(rx * g.ux + ry * g.uy, -g.hl, g.hl);
     if (dhypot(q.x - (g.x + g.ux * s), q.y - (g.y + g.uy * s)) < g.rs + b.r) {
       const c = contact(st, q, p, { x, y, vx: p.vx, vy: p.vy, onG: p.onG, lgS: 1, lgD: d, lgV: swingVelAt(t, p) });
@@ -454,7 +461,9 @@ export function brainInput(st, B, dt) {
   // (schwingt der Schuh gerade nach oben, bleibt das Ziel: pressNow hat mit ihm gerechnet, sonst läuft er dem Schuss davon)
   if ((B.wait <= 0 || pl.k === "none") && !(p.lgS === 1 && !p.lgHit)) B.tx = pl.tx;
   const tx = keeperBrake(st, B, p, B.tx < 0 ? p.x : B.tx), dx = tx - p.x, dead = 6 + Math.abs(p.vx) * 0.03;
-  if (dx > dead) c.r = true; else if (dx < -dead) c.l = true;
+  // Eis: rechtzeitig loslassen (ohne Taste bremst er am besten), sonst rutscht er am Ziel vorbei
+  const ice = slipAcc(st), brake = ice && p.vx * dx > 0 && p.vx * p.vx >= 2 * (p.onG ? ice : ice * AIR_GRIP) * MOVE.stopG * Math.abs(dx);
+  if (brake) { /* rollt aus */ } else if (dx > dead) c.r = true; else if (dx < -dead) c.l = true;
   // Block im Weg (Layouts mit Mauer): drüberspringen, sonst bleibt der Bot davor hängen
   if (p.onG && (c.l || c.r) && st.obs && st.obs.length && B.jcd <= 0) {
     const mv = c.r ? 1 : -1;

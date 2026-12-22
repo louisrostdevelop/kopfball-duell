@@ -344,6 +344,24 @@ export function runSpeed(st, p) {
   return MOVE.run * ch.spd * ar.spd * (st.mod === "turbo" ? 1.22 : 1) * st.rules.speed * (p.wingT > 0 ? PU.wingRun : 1) * (p.miniT > 0 ? PU.miniRun : 1) * (p.sadT > 0 ? 0.55 : 1) * magRun(st, p);
 }
 
+/** Rutschiger Boden (Eis-Arena, Regel Eis): Beschleunigung beim Laufen (px/s², wie movePlayer), sonst 0 (er steht sofort) */
+export function slipAcc(st) {
+  const g = arenaById(st.arena).grip * (st.rules.floor === "ice" ? 0.16 : 1);
+  return g < 0.5 ? 6400 * g : 0;
+}
+/** Weg in t Sekunden mit Vollgas: Tempo v zum Ziel hin, Beschleunigung a, Höchsttempo sp */
+export function glide(v, a, sp, t) {
+  const ta = Math.max(0, (sp - v) / a);
+  return t <= ta ? v * t + a * t * t / 2 : v * ta + a * ta * ta / 2 + sp * (t - ta);
+}
+/** Lauf zum Ziel tx um dt weiter (g: { x, v }): Vollgas, rechtzeitig ausrollen (wie brainInput) */
+export function glideStep(g, tx, a, sp, dt) {
+  const d = tx - g.x, s = d > 0 ? 1 : -1, brake = Math.abs(d) < 6 || (g.v * d > 0 && g.v * g.v >= 2 * a * MOVE.stopG * Math.abs(d));
+  if (brake) { const m = a * MOVE.stopG * dt; g.v = Math.abs(g.v) <= m ? 0 : g.v - Math.sign(g.v) * m; }
+  else g.v = clamp(g.v + s * a * dt, -sp, sp);
+  g.x += g.v * dt;
+}
+
 /**
  * Wie gut ist ein Ball, der so weiterfliegt, für Seite i? +1 sicheres Tor, -1 Eigentor. Der Gegner o kann den Ball
  * abfangen, wenn er rechtzeitig unter/an der Bahn ist (Laufen + Sprunghöhe, mit Reaktionszeit). t0: so viele Sekunden
