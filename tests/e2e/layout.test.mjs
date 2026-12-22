@@ -290,7 +290,9 @@ for (const [w, h, touch] of [[1280, 720, false], [844, 390, true], [568, 320, tr
           if (window.__seen.at(-1) !== v.innerText) window.__seen.push(v.innerText);
           const a = v.getBoundingClientRect();
           if (a.left < 0 || a.right > innerWidth) window.__bad.push("ragt hinaus");
-          if (document.body.classList.contains("is-touch") && a.top < innerHeight - 104) window.__bad.push("im Feld " + a.top);
+          // offsetTop: der Platz selbst, ohne das Hereinfliegen (toastIn)
+          const top = v.id === "warmHint" ? v.offsetTop : a.top;
+          if (document.body.classList.contains("is-touch") && top < innerHeight - 104) window.__bad.push("im Feld " + top);
           for (const e of document.querySelectorAll(over)) { const b = e.getBoundingClientRect(); if (e.checkVisibility({ visibilityProperty: true }) && b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top) window.__bad.push("auf " + (e.id || e.className)); }
         }
       }, 60);
