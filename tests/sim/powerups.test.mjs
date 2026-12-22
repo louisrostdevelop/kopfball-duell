@@ -185,6 +185,22 @@ test("Riesenkopf und Mini heben sich auf; Riesenschuh und Mini gelten beide", ()
 });
 
 // ---------- Schutzblase ----------
+test("Schutzblase gegen die steckende Stachelkugel: gilt für den ganzen Super, von beiden Seiten der Kugel; ohne Blase wird gepikst", () => {
+  for (const me of [0, 1]) for (const side of [-1, 1]) for (const safe of [true, false]) {
+    const st = P.newMatch({ chars: ["kaktus", "kaktus"], arena: "stadion", dur: 90, pus: false, golden: false, rules: { obs: "off" }, seed: 3 }), a = st.p[me], d = st.p[1 - me], evs = [];
+    st.ph = "play"; st.pt = 0; a.x = C.W / 2 - a.dir * 100; Object.assign(st.b, { x: C.W / 2 - a.dir * 20, y: 560, vx: 0, vy: 0 });
+    P.fireSuper(st, a, "spike"); st.hs = 0; a.x = me ? C.W - 100 : 100; d.x = C.W / 2 - a.dir * 200;
+    let stuck = false, stun = 0;
+    for (let k = 0; k < 300 && st.ph === "play"; k++) {
+      if (st.b.fxP === 1 && !stuck) { stuck = true; d.x = st.b.x + side * 110; d.vx = 0; if (safe) d.shieldT = 5; }
+      P.step(st, DT, [0, 1].map(i => (i === me || !stuck ? {} : side > 0 ? { l: true } : { r: true })));
+      stun = Math.max(stun, d.stun); evs.push(...st.ev.splice(0).map(e => e.t));
+    }
+    const n = t => evs.filter(e => e === t).length, tag = `Schütze ${me}, Seite ${side}`;
+    assert.ok(stuck, tag);
+    if (safe) assert.deepEqual([n("shield"), n("prick"), stun], [1, 0, 0], tag); else assert.ok(n("prick") >= 1, tag + " ohne Blase");
+  }
+});
 // je negative Wirkung: wirkt sie auf Spieler 0? (Gegner 1 löst sie aus)
 const NEG = {
   mini: [st => U.applyPu(st, 1, "mini", 0, 0), o => o.miniT > 0],

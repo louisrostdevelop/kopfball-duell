@@ -21,7 +21,8 @@ export function touch(st, b, p, kind) {
   if (b.fx && prevOwner !== p.i) {
     // Gegner berührt Spezialschuss
     // Jeder Spezialschuss ist abwehrbar. Wer blockt, zahlt einen kleinen Preis (die Schutzblase fängt ihn einmal ab).
-    const safe = HURT.has(b.fx) && shielded(st, p);
+    // Stachelkugel: die Blase gilt für den ganzen Super (b.fxK = SPARED), nicht nur für den ersten Schritt der Berührung
+    const safe = HURT.has(b.fx) && ((b.fx === "spike" && b.fxK === SPARED) || shielded(st, p));
     if (!safe && b.fx === "fire") { p.vx = -p.dir * 420; p.vy = Math.min(p.vy, -260); p.onG = false; p.stun = Math.max(p.stun, 0.3); ev(st, { t: "burn", i: p.i, x: p.x, y: p.y }); }
     if (!safe && b.fx === "ice") { p.frz = Math.max(p.frz, 1.1); p.frzS = Math.max(p.frzS || 0, 1.1); ev(st, { t: "freeze", i: p.i, x: p.x, y: p.y }); }   // frzS: nicht abtaubar (Eisblock)
     if (!safe) blockFx(st, b, p);
@@ -32,7 +33,7 @@ export function touch(st, b, p, kind) {
     }
     else if (b.fx === "bouncy" && !b.fxDY) { b.fxDY = 1; b.fxTY = b.fxT + 0.3; p.stun = Math.max(p.stun, 0.3); }   // Flummi prallt einmal ab und springt weiter aufs Tor
     else if (b.fx === "bouncy" && b.fxT < b.fxTY) { /* derselbe Zusammenstoß */ }
-    else if (b.fx === "spike" && b.fxP === 1 && (!b.fxK || b.fxT < b.fxK)) { if (!b.fxK) b.fxK = b.fxT + 0.3; }   // steckt fest: wer hineinläuft, wird gepikst, die Kugel bleibt; abwehren geht im Flug
+    else if (b.fx === "spike" && b.fxP === 1 && (!b.fxK || b.fxT < b.fxK)) { if (safe) b.fxK = SPARED; else if (!b.fxK) b.fxK = b.fxT + 0.3; }   // steckt fest: wer hineinläuft, wird gepikst, die Kugel bleibt; abwehren geht im Flug
     else endFx(st);
     // Riesenball und Flummi laufen weiter: bleibt der Super aktiv, gehört der Ball weiter dem Schützen (sonst zählte
     // ein Tor danach als Eigentor des Blockers)
@@ -46,6 +47,7 @@ export function touch(st, b, p, kind) {
 }
 
 // Spezialschüsse mit einem Preis für den Blocker (Feuer, Eis, Meme-Supers): dagegen hilft die Schutzblase
+const SPARED = 9;   // (länger als jeder Super)
 const HURT = new Set(["fire", "ice", "brezel", "sad", "flex", "bassdrop", "aimbot", "stone", "crypto", "rizz", "wool", "spike"]);
 
 // Preis fürs Abwehren der Meme-Supers (jeder bleibt abwehrbar)
