@@ -826,6 +826,7 @@ export default {
   "mm.foundTitle": "⚽ Opponent found!",
   "mm.late": "Result submitted late.",
   "mm.noConnect": "Couldn't connect to the opponent.",
+  "mm.noReward": "No more coins for this today (daily limit, or the same opponent too often).",
   "mm.notCounted": "The online match will not count.",
   "mm.oppGone": "Opponent left.",
   "mm.oppLeftWin": "Opponent left. The server decides in a few minutes whether you get the win.",

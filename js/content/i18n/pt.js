@@ -826,6 +826,7 @@ export default {
   "mm.foundTitle": "⚽ Adversário encontrado!",
   "mm.late": "Resultado enviado com atraso.",
   "mm.noConnect": "Não deu para conectar com o adversário.",
+  "mm.noReward": "Hoje isso não rende mais moedas (limite diário ou o mesmo adversário vezes demais).",
   "mm.notCounted": "A partida online não vai contar.",
   "mm.oppGone": "O adversário saiu.",
   "mm.oppLeftWin": "O adversário saiu. Em alguns minutos o servidor decide se a vitória é sua.",

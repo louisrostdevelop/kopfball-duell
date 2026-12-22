@@ -30,9 +30,9 @@ export function cupLine(coins) {
   rw.insertBefore(d, rw.querySelector(".xpwrap"));
 }
 
-/** Münzen des Spiels und Level-Balken. */
-export function setRewards(lines) {
-  const rw = $("endRewards"); rw.innerHTML = "";
+/** Münzen des Spiels und Level-Balken. pending: noch nicht gebucht (Gegnersuche), blass bis bookRewards() */
+export function setRewards(lines, pending = false) {
+  const rw = $("endRewards"); rw.innerHTML = ""; rw.classList.toggle("pending", pending);
   lines.forEach(([l, c], n) => rw.append(rewardLine(l, c, 0.2 + n * 0.22)));
   if (!lines.length) return;
   const xp = document.createElement("div"); xp.className = "xpwrap rw-line"; xp.style.animationDelay = (0.3 + lines.length * 0.22) + "s";
@@ -45,6 +45,8 @@ function xpBar() {
   xp.firstChild.textContent = t("level.title", { n: S.level });
   xp.querySelector("i").style.width = Math.round(S.xp / xpFor(S.level) * 100) + "%";
 }
+/** Der Server hat gebucht: Münzen gelten, Balken auf dem neuen Stand */
+export function bookRewards() { $("endRewards").classList.remove("pending"); xpBar(); }
 
 /** Meldungen nach dem Spiel gleich zeigen (Endbildschirm oder schon im Menü); ist man schon im nächsten Spiel (Revanche,
  *  auch pausiert), kommen sie danach im Menü */
@@ -69,7 +71,7 @@ export function showEnd(r) {
   const s0 = st.stats[0], s1 = st.stats[1];
   const rows = [[t("stat.shots"), s0.shots, s1.shots], [t("stat.headers"), s0.heads, s1.heads], [t("stat.supers"), s0.supers, s1.supers], [t("stat.pus"), s0.pus, s1.pus], [t("stat.stomps"), s0.stomps, s1.stomps]].filter(row => row[1] + row[2] > 0);
   $("endStats").innerHTML = rows.map(([l, x, y]) => `<span class="st"><span class="v">${esc(x)}</span><span class="lbl">${esc(l)}</span><span class="v r">${esc(y)}</span></span>`).join("");
-  setRewards(r.lines);
+  setRewards(r.lines, r.pending);
   r.achs.forEach((ac, n) => setTimeout(() => { toast(t("ach.toast", { name: ac.name, n: ac.reward }), "i-star", true); A.sfx("levelup"); }, 900 + n * 1200));
   if (r.ups.length) levelNews(r.ups);
   if (r.runInfo === "record") whenFree(700, () => toast(t("end.newRecord"), "i-inf", true));

@@ -827,6 +827,7 @@ export default {
   "mm.foundTitle": "⚽ Gegner gefunden!",
   "mm.late": "Ergebnis nachgereicht.",
   "mm.noConnect": "Verbindung zum Gegner kam nicht zustande.",
+  "mm.noReward": "Dafür gibt es heute keine Münzen mehr (Tageslimit oder zu oft derselbe Gegner).",
   "mm.notCounted": "Das Online-Spiel wird nicht gewertet.",
   "mm.oppGone": "Gegner ist weg.",
   "mm.oppLeftWin": "Gegner ist weg. Ob du den Sieg bekommst, entscheidet der Server in ein paar Minuten.",

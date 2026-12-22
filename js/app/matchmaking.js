@@ -405,7 +405,7 @@ async function verdict(match, res, tries = 15) {
     await sleep(2000);
     try { res = await server.matchStatus(match); if (res.status === "open") res.status = "waiting"; } catch (_) {}
   }
-  server.state().then(applyState).catch(() => {});
+  try { applyState(await server.state()); } catch (_) { /* kommt mit dem nächsten Stand */ }
   return res;
 }
 

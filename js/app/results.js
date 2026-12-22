@@ -14,7 +14,7 @@ import { cleanStats } from "./netcode.js";
 import { $, copyText, shareOrCopy, toast } from "../ui/dom.js";
 import { shareCard } from "../ui/sharecard.js";
 import { trophyModal } from "../ui/modals.js";
-import { cupLine, setRewards, showEnd, whenFree } from "../ui/screens/end.js";
+import { bookRewards, cupLine, levelNews, setRewards, showEnd, whenFree } from "../ui/screens/end.js";
 import { runScreen } from "../ui/screens/run.js";
 import { careerScreen } from "../ui/screens/career.js";
 import { careerKey, recordResult } from "../core/career.js";
@@ -86,6 +86,7 @@ export function matchEnd(key = App.matchKey) {
   if (k) { App.series[k] = App.series[k] || [0, 0]; if (a > b) App.series[k][0]++; else if (b > a) App.series[k][1]++; }
   const win = me >= 0 && st.s[me] > st.s[op];
   const myS = me >= 0 ? cleanStats(st.stats)[me] : null;   // online kam der Startzustand (mit Statistik) vom Gegner: nur Zahlen
+  // Gegnersuche: der Server bucht erst, wenn beide gemeldet haben. Bis dahin zeigt das Ergebnis die Münzen als ausstehend
   const online = App.mode === "guest" || App.mode === "host", srv = serverOn(), wait = srv && online && !!App.mm, friend = online && !App.mm;
   const report = srv && !wait && !(friend && !friendGames()) ? serverMode(App.mode) : null;
   let lines = [];
@@ -132,8 +133,8 @@ export function matchEnd(key = App.matchKey) {
     // Liga-Bonus: mit Server bucht ihn der Server (Meldung kommt mit der Antwort), sonst gleich hier
     if (career.leagueDone && !serverOn()) { add(t("career.bonusLine", { name: CAREER[App.career.li].name }), CAREER[App.career.li].bonus.coins); grantChest(CAREER[App.career.li].chest, "career", CAREER[App.career.li].id); }
   }
-  addCoins(coins + bonus);
-  const ups = addXP(xp);
+  if (!wait) addCoins(coins + bonus);
+  const ups = wait ? [] : addXP(xp);
   S.stats.games++;
   if (win) S.stats.wins++;
   if (myS) ["goals", "headGoals", "pus", "stomps", "supers"].forEach(f => S.stats[f] += myS[f]);
@@ -145,16 +146,20 @@ export function matchEnd(key = App.matchKey) {
   if (!srv || (report && myS)) taskProgress(inc).forEach((task, n) => setTimeout(() => { toast(t("task.done", { text: task.text, n: task.reward }), "i-tasks", true); A.sfx("coin"); }, 600 + n * 1300));
   const achs = me >= 0 ? checkAch({ win, myGoals: myS.goals, conceded: st.s[op], superGoals: myS.superGoals, lastSec: myS.lastSecGoals, longGoals: myS.longGoals, maxDeficit: App.maxDef, cupWon: runInfo === "cup", diff: App.cfg.diff, mode: online ? "online" : ["cup", "career", "endless", "daily"].includes(App.mode) ? "cpu" : App.mode }) : checkAch({});
   save();
-  showEnd({ win, me, lines, ups, achs, runInfo, career });
+  showEnd({ win, me, lines, ups, achs, runInfo, career, pending: wait });
   if (bonus) cupLine(bonus);
   if (App.mm && online) {
-    const mm = App.mm;
+    const mm = App.mm, lv0 = S.level;
     reportResult([a, b], (Date.now() - (App.t0 || Date.now())) / 1000).then(mm.show = res => {   // mm.show: auch für ein nachgereichtes Ergebnis
+      const rise = Array.from({ length: Math.max(0, S.level - lv0) }, (_, n) => lv0 + 1 + n);
+      if (res && res.status === "settled" && rise.length) levelNews(rise);
       if (App.mm !== mm || App.screen !== "end") { if (res && res.status === "settled") refreshTop(); return; }
-      const note = $("endNote"), r = res && res.result;
+      const note = $("endNote"), r = res && res.result, paid = r && r.rewarded ? r.rewarded[mm.role === "host" ? "p1" : "p2"] !== false : true;
+      if (res && res.status === "settled" && paid) bookRewards();
+      else if (!res || !["waiting", "queued", "open"].includes(res.status)) setRewards([]);
       if (res && res.status === "settled" && r) {
         const side = mm.role === "host" ? "p1" : "p2", d = r.mmr ? r.mmr[side] : side === "p1" ? r.mmrDelta : -r.mmrDelta;
-        note.textContent = mm.mode === "ranked" ? ratingText(r, d) : t("mm.booked");
+        note.textContent = mm.mode === "ranked" ? [ratingText(r, d), paid ? "" : t("mm.noReward")].filter(Boolean).join(" ") : t(paid ? "mm.booked" : "mm.noReward");
         if (mm.mode === "ranked" && d) toast(t("mm.rating", { d: (d > 0 ? "+" : "") + d }), "i-crown", d > 0);
       } else if (res && res.status === "disputed") note.textContent = t("mm.disputed");
       else if (res && res.status === "waiting") note.textContent = t("mm.waiting");

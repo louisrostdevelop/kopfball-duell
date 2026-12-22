@@ -987,6 +987,28 @@ const prof = p => p.evaluate(async () => { const { S } = await import("/js/app/p
 const booked = async id => { const r = (await db("select w.coins, p.level, p.xp, pr.achievements from game.players p join game.wallets w on w.player_id = p.id join game.progress pr on pr.player_id = p.id where p.id = $1", [id]))[0]; return { coins: Number(r.coins), level: r.level, xp: r.xp, ach: Object.keys(r.achievements).sort() }; };
 const set = (ids, level, xp) => db("update game.players set level = $2, xp = $3 where id = any($1)", [ids, level, xp]);
 
+test("Casual: das Ergebnis verspricht nichts, was der Server nicht bucht; bis dahin sind die Münzen ausstehend", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("p1", async (A, B) => {
+    for (const p of [A, B]) { await set([await userId(p)], 2, 100); await resync(p); }
+  });
+  await age(m.id, 120);
+  for (const p of [host, guest]) await p.evaluate(() => { window.__kd.t0 = Date.now() - 60000; });
+  const block = r => r.abort();
+  await guest.route("**/rpc/report_match", block);   // der andere meldet erst später
+  const c0 = (await prof(host)).coins;
+  await setState(host, guest, [2, 0], 0.5);
+  assert.ok(await until(() => host.evaluate(() => window.__kd.screen === "end"), 20000));
+  assert.match(await host.textContent("#endRewards"), /\+42/);
+  assert.ok(await host.evaluate(() => document.getElementById("endRewards").classList.contains("pending")), "als ausstehend erkennbar");
+  assert.equal((await prof(host)).coins, c0, "noch nicht im Kontostand");
+  await guest.unroute("**/rpc/report_match", block);
+  assert.ok(await until(() => host.evaluate(() => !document.getElementById("endRewards").classList.contains("pending")), 20000), "gebucht");
+  await host.waitForTimeout(2500);   // früher kam jetzt ein Level-Dialog mit Münzen, die es nie gab
+  assert.deepEqual(await prof(host), await booked(m.p1));
+  assert.deepEqual((await prof(host)).level, 2);
+  assert.match(await host.textContent("#endRewards"), /\+42/);
+});
+
 // Raum über die echten Funktionen öffnen, beitreten, anpfeifen
 async function friendGame(A, B) {
   await A.bringToFront(); await A.evaluate(async () => (await import("/js/app/online.js")).hostGame());

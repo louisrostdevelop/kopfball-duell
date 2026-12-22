@@ -724,6 +724,7 @@ kbd { display: inline-block; font-family: var(--body); font-weight: 900; font-si
 .rewards:empty { display: none; }
 .rw-line { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 17px; animation: scrIn .3s both; }
 .rw-line .coin { width: 26px; height: 26px; }
+.rewards.pending .rw-line:not(.xpwrap) > * { opacity: .4; }
 .rw-line b { font-family: var(--display); font-weight: 400; font-size: 21px; }
 .rw-line span { opacity: .6; }
 .xpwrap { display: flex; align-items: center; gap: 10px; font-weight: 900; }
