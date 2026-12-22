@@ -40,7 +40,7 @@ export default [
   { ignores: ["node_modules/**", "dist/**", "_site/**", "vendor/**", "test-results/**", "supabase/functions/**", "**/*.min.js"] },
   js.configs.recommended,
   {
-    files: ["js/**/*.js", "support/**/*.js", "workers/**/*.js", "sw.js", "tools/sound-lab/**/*.js"],
+    files: ["js/**/*.js", "support/**/*.js", "workers/**/*.js", "sw.js", "tools/sound-lab/**/*.js", "tools/arena-lab/**/*.js"],
     languageOptions: { ecmaVersion: 2023, sourceType: "module", globals: { ...globals.browser } },
     rules: strict,
   },

@@ -69,8 +69,8 @@ export function onEvent(e) {
     case "goal": onGoal(e); break;
     case "super": {
       const sc = SUPERS[e.k].col;
-      fx.burst("super", e.x, e.y, { col: sc }); snd("super"); fx.shake(12); fx.flash(sc, 0.35);
-      if (!demo) fx.callout(SUPERS[e.k].name.toUpperCase(), sc, "", 1.0, 0.6);
+      fx.burst("super", e.x, e.y, { col: sc }); snd("super"); fx.shake(18);
+      if (!demo) fx.super({ i: e.i, k: e.k, x: e.x, y: e.y });
       if (isHuman(e.i)) I.vibrate(60);
       break;
     }
@@ -170,11 +170,11 @@ export function onGoal(e) {
   const side = e.i === 0 ? 1 : 0;
   const gx = side ? W - GOAL_W / 2 : GOAL_W / 2;
   const gfx = e.kind !== "own" && App.cfg && App.cfg.cos && App.cfg.cos[e.i] ? App.cfg.cos[e.i].goalfx : null;
-  fx.burst("goal", gx, Math.min(e.y, G - 60), { col: [COL.p1, COL.p2][e.i], fx: gfx, i: e.i });
+  if (gfx) fx.burst("goal", gx, Math.min(e.y, G - 60), { col: [COL.p1, COL.p2][e.i], fx: gfx, i: e.i });
   const gc = gfx && cosById(gfx);
   if (gc?.fx && !demo) A.sfx(gc.mastery ? "gfx-m-" + gc.head : "gfx-" + gc.fx);
-  fx.net(side, e.y, 1.4);
-  fx.shake(24); fx.flash([COL.p1, COL.p2][e.i], 0.45); fx.hype(1);
+  fx.net(side, e.y, 2.2);
+  fx.shake(26); fx.hype(1); fx.cheer(e.i);
   App.replay = replayOf(App.rec);
   if (!demo) A.sfx("goal", e.gold || e.lastSec || e.kind === "super" || e.long ? 1 : 0.6);
   if (isHuman(e.i)) I.vibrate([60, 40, 120]);
@@ -192,7 +192,9 @@ export function onGoal(e) {
   else if (e.s[0] === e.s[1]) sub = t("goal.equalizer");
   else if (Math.abs(e.s[0] - e.s[1]) === 1 && e.s[e.i] > e.s[1 - e.i]) sub = t("goal.lead");
   else sub = Math.random() < 0.5 ? (App.names[e.i] || "").toUpperCase() : t(PHRASES[Math.floor(Math.random() * PHRASES.length)]);
-  if (!demo) fx.callout(text, [COL.p1, COL.p2][e.i], sub, 1.9, text.length > 9 ? 0.82 : 1);
+  // Tor-Moment mit dem Kopf des Schützen, beim Eigentor mit dem des Unglücksraben
+  const own = e.kind === "own";
+  if (!demo) fx.goal({ i: e.i, x: gx, y: Math.min(e.y, G - 60), text, sub, ch: st.p[own ? 1 - e.i : e.i].ch, mood: own ? "sad" : "happy", gold: !!e.gold || sub === t("goal.hattrick"), fx: !!gfx });
   // Torjubel als Emote. Rollback: nur der Schütze selbst, über seine Eingaben (beide Seiten sehen ihn im selben Takt)
   if (App.rb) { const rb = App.rb, ch = st.p[e.i].ch; if (e.i === rb.me && e.kind !== "own") setTimeout(() => { if (App.rb === rb && !rb.emo) rb.emo = CELEB[ch] || "🔥"; }, 350); }
   else if (e.kind !== "own") { const sc = st.p[e.i]; setTimeout(() => { if (App.st === st) emote(st, e.i, CELEB[sc.ch] || "🔥"); }, 350); }

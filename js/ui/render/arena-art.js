@@ -4,12 +4,13 @@
 // denselben Feldlinien (pitch aus render.js), feste Platzierung statt Zufallsgekritzel, Licht aus einer Richtung.
 import { W, G, COL } from "../../content/config.js";
 import { geyserState } from "../../content/layouts.js";
+import { streu } from "./layers.js";
 
 const TAU = Math.PI * 2, INK = COL.ink;
 const lin = (b, y0, y1, stops) => { const g = b.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
 const rr = (b, x, y, w, h, r) => { b.beginPath(); if (b.roundRect) b.roundRect(x, y, w, h, r); else b.rect(x, y, w, h); };
-/** weicher Lichtfleck */
-function glow(b, x, y, r, col, a = 1) { const g = b.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, "rgba(0,0,0,0)"); b.globalAlpha = a; b.fillStyle = g; b.fillRect(x - r, y - r, r * 2, r * 2); b.globalAlpha = 1; }
+/** weicher Lichtfleck; col als rgba(): läuft in dieselbe Farbe aus, sonst entsteht ein dunkler Hof */
+function glow(b, x, y, r, col, a = 1) { const g = b.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, col.replace(/[\d.]+\)$/, "0)")); b.globalAlpha = a; b.fillStyle = g; b.fillRect(x - r, y - r, r * 2, r * 2); b.globalAlpha = 1; }
 /** Bergkette als Silhouette: h(x) gibt die Höhe über der Grundlinie */
 function ridge(b, R, base, h, fill, rim) {
   b.beginPath(); b.moveTo(R.x0 - 10, base + 40);
@@ -391,7 +392,7 @@ export function makeArenaArt({ srand, FT, front, pitch }) {
   function weather(c, ar, t) {
     if (ar === "vulkan") {
       for (let i = 0; i < 46; i++) {
-        const sx = (i * 137.5) % 1, sp = 40 + (i % 7) * 14, ph = ((i * 71.3) % 1);
+        const [sx, ph] = streu(i + 1), sp = 40 + (i % 7) * 14;
         const x = -200 + sx * (W + 400) + Math.sin(t * 1.3 + i) * 20, y = 700 - ((ph * 760 + t * sp) % 760);
         c.fillStyle = `rgba(255,${140 + (i % 5) * 20},60,${0.35 + 0.4 * Math.abs(Math.sin(t * 3 + i))})`; c.fillRect(x, y, 3, 3);
       }
@@ -400,7 +401,7 @@ export function makeArenaArt({ srand, FT, front, pitch }) {
     if (ar === "tiefsee") {
       c.strokeStyle = "rgba(220,250,255,.45)"; c.lineWidth = 1.5;
       for (let i = 0; i < 34; i++) {
-        const sx = (i * 137.5) % 1, sp = 30 + (i % 6) * 12, ph = (i * 71.3) % 1;
+        const [sx, ph] = streu(i + 1), sp = 30 + (i % 6) * 12;
         const x = -200 + sx * (W + 400) + Math.sin(t * 1.1 + i) * 14, y = 680 - ((ph * 740 + t * sp) % 740), r = 2 + (i % 4);
         c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
       }
