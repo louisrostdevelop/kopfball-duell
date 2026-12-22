@@ -31,8 +31,8 @@ export function warmStatus(time, lost, quiet) {
 /** Je Bild: Super-Leisten nachführen. Liefert die Unterkanten in px für render.js: Tafel und alles, was darunter hängt */
 export function warmFrame(st) {
   st.p.forEach((p, i) => {
-    const m = $("warmSup" + i), full = p.full || p.armed > 0, v = full ? 100 : Math.round(p.meter);
-    if (m._v !== v) { m._v = v; m.style.setProperty("--m", v / 100); m.classList.toggle("full", full); }
+    const m = $("warmSup" + i), full = p.full || p.armed > 0, v = full ? 1 : Math.min(1, Math.round(p.meter) / 100);
+    if (m._v !== v || m._full !== full) { m._v = v; m._full = full; m.style.setProperty("--m", v); m.classList.toggle("full", full); }
   });
   const box = $("toasts"), hint = $("warmHint"), k = [viewStamp(), box.childElementCount, box.textContent, hint.hidden].join(":");
   const bar = $("warmBar");

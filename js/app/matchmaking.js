@@ -121,7 +121,7 @@ export function leaveQueue() {
 }
 
 const roomOf = match => "m" + match.replace(/-/g, "").slice(0, 20);
-const searchEnd = (mm, outcome) => track("search_end", { mode: mm.mode, outcome, wait_s: Math.min(3600, Math.max(0, Math.round((Date.now() - (mm.t0 || Date.now())) / 1000))) });
+const searchEnd = (mm, outcome) => !mm.rejoin && track("search_end", { mode: mm.mode, outcome, wait_s: Math.min(3600, Math.max(0, Math.round((Date.now() - (mm.t0 || Date.now())) / 1000))) });
 
 function matched(r) {
   const mm = App.mm;
@@ -229,10 +229,13 @@ function searchOn(mm, why = null) {
  */
 async function searchAfter(mm, sent) {
   drop();
+  // schon wieder „Suche läuft“ mit Abbrechen, statt der alten Gegnerkarte. rejoin: noch nicht angemeldet (zählt nicht in der Statistik)
+  const next = App.mm = { mode: mm.mode, state: "search", t0: Date.now(), rejoin: true };
+  searchUI(next); $("srOpp").textContent = "";
   const my = gen;
   if (sent) await Promise.race([sent, sleep(4000)]);
   if (my !== gen) return;   // inzwischen abgebrochen
-  findMatch(mm.mode, true).catch(e => fail(errText(e)));
+  findMatch(mm.mode, true).catch(e => { if (App.mm === next) fail(errText(e)); });
 }
 /** Selbst nicht hingeschaut: abbrechen und nicht weitersuchen (der Nächste wartete wieder umsonst). Bescheid bei der Rückkehr */
 function wasAway() {

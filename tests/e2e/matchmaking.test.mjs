@@ -662,8 +662,8 @@ test("Gegnersuche: Name kommt vom Server, nicht vom Gegner; „Will Revanche“ 
 });
 
 const kicked = p => p.evaluate(() => ["host", "guest"].includes(window.__kd.mode) && !!window.__kd.rb);
-// sucht: auf dem Suchbildschirm oder schon beim Aufwärmen
-const searching = p => p.evaluate(() => (window.__kd.screen === "search" || window.__kd.mode === "warm") && window.__kd.mm && window.__kd.mm.state === "search");
+// sucht (beim Server angemeldet): auf dem Suchbildschirm oder schon beim Aufwärmen
+const searching = p => p.evaluate(() => (window.__kd.screen === "search" || window.__kd.mode === "warm") && window.__kd.mm && window.__kd.mm.state === "search" && !window.__kd.mm.rejoin);
 const avoided = async m => (await db("select count(*)::int n from game.mm_avoid where a = least($1::uuid, $2::uuid) and b = greatest($1::uuid, $2::uuid) and until > now()", [m.p1, m.p2]))[0].n;
 
 test("Gegnersuche: gefunden, während der Tab verdeckt ist → Tab-Titel meldet es, Anpfiff erst nach der Rückkehr", { skip: !hasPg && "kein Postgres" }, async () => {
@@ -860,6 +860,30 @@ test("Aufwärmen: Gegner geht vor dem Anpfiff → Suche und Aufwärmen laufen wi
   assert.ok(await until(() => warm(A), 6000), "Aufwärmen wieder da");
   assert.match(await A.innerText("#warmTxt"), /Gegner wird gesucht 0:0/, "neue Suchzeit");
   await A.waitForTimeout(500); assert.equal(await A.isVisible("#warmSay"), false, "große Einblendung nicht noch einmal");
+  assert.deepEqual(errs, []);
+});
+
+test("Gegnersuche: Gegner geht vor dem Anpfiff und das Netz ist langsam → sofort „Suche läuft“ mit Abbrechen, danach nicht mehr angemeldet", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { A, B, ida, errs } = await twoPlayers("w8");
+  const log = calls(A);
+  await A.bringToFront(); await search(A);
+  await setHidden(B, true); await search(B);   // hält die Paarung vor dem Anpfiff an
+  assert.ok(await until(() => A.isVisible("#srThem"), 15000), "Gegnerkarte");
+  let release, joins = 0; const held = new Promise(r => { release = r; });
+  await A.route("**/rpc/queue_join", async r => { joins++; await held; await r.continue(); });
+  await B.close();
+  assert.ok(await until(() => joins > 0, 15000), "meldet sich neu an");
+  const view = () => A.evaluate(() => ({ vis: ["#srThem", "#srCancel", "#scr-search .iconback"].map(s => document.querySelector(s).checkVisibility({ visibilityProperty: true })), state: document.querySelector("#srState").textContent, opp: document.querySelector("#srOpp").textContent }));
+  await until(async () => (await view()).vis[2], 1000);
+  assert.deepEqual(await view(), { vis: [false, true, true], state: "Suche Gegner…", opp: "" });
+  await A.click("#srCancel");
+  assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.mm]), ["home", null]);
+  const leaves = () => log.filter(x => x.fn === "queue_leave").length, n = leaves();
+  release();
+  assert.ok(await until(() => leaves() > n), "die verspätete Anmeldung wird zurückgenommen");
+  assert.ok(await until(async () => await queued(ida) === 0), "ausgetragen");
+  assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.mm]), ["home", null], "bleibt draußen");
+  assert.deepEqual(events(log).map(x => x.kind).filter(k => k.startsWith("search_")), ["search_start", "search_end"], "eine Suche in der Statistik");
   assert.deepEqual(errs, []);
 });
 

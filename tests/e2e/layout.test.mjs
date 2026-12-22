@@ -246,6 +246,20 @@ for (const [w, h, touch] of [[568, 320, true], [667, 375, true], [844, 390, true
   });
 }
 
+test("Aufwärmen: Super-Leiste wird golden, auch wenn sie gerundet schon voll war, und nie breiter als voll", async () => {
+  const { page, errors } = await openPage(env, { viewport: { width: 1280, height: 720 } });
+  await startWarmup(page);
+  const seen = await page.evaluate(async () => {
+    const { warmFrame } = await import("/js/ui/warmhud.js"), el = document.querySelector("#warmSup0");
+    return [[50, false], [99.7, false], [100, true], [100, false], [104, false]].map(([meter, full]) => {
+      warmFrame({ p: [{ meter, full, armed: 0 }, { meter: 0, full: false, armed: 0 }] });
+      return [Number(el.style.getPropertyValue("--m")), el.classList.contains("full")];
+    });
+  });
+  assert.deepEqual(seen, [[0.5, false], [1, false], [1, true], [1, false], [1, false]]);
+  assert.deepEqual(errors, []);
+});
+
 test("Aufwärmen: Tor ohne Stand und Wettkampf-Texte, gleich wieder Anstoß; im Bild kein Spielstand", async () => {
   const { page, errors } = await openPage(env, { viewport: { width: 1280, height: 720 } });
   await page.evaluate(() => { window.__drawn = new Set(); const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (s, ...a) { if (this.canvas.id === "cv") window.__drawn.add(String(s)); return f.call(this, s, ...a); }; });
