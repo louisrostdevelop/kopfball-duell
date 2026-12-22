@@ -40,6 +40,7 @@ const RULES = [
   [/^js\/(content\/layouts|core\/sim\/obstacles)|^js\/ui\/render\/(arena|field)/, ["arenas", "ui"]],
   [/^js\/(core\/chests|ui\/screens\/chests)/, ["chests", "server", "ui"]],
   [/^js\/(ui\/controls|adapters\/input)/, ["controls", "ui"]],
+  [/^js\/(ui\/(emotes|controls|hud|dom)\.js$|app\/(emote-state|game|loop|effects)\.js$|adapters\/input\/|main\.js$)/, ["emotes"]],
   [/^js\/(ui\/(controls|hud|dom)\.js$|adapters\/input\/|app\/(game|loop)\.js$|main\.js$)/, ["pause"]],
   [/^js\/(app\/(results|modes|profile|game|loop)|core\/economy|ui\/(hud|screens\/(run|end)))\.js$/, ["runs"]],   // Endlos, Cup, Challenge, Wertung
   [/^js\/(app\/(recorder|loop|effects)|core\/sim\/match)\.js$/, ["replay"]],

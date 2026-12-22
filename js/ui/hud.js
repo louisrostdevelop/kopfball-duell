@@ -4,6 +4,7 @@ import { autoPause, beginMatch, canFullscreen, fullscreenElement, matchLeft, pau
 import { leaveMatch, matchOver } from "../app/online.js";
 import { App, inGame } from "../app/state.js";
 import { $, modal, onTap } from "./dom.js";
+import { initEmotes } from "./emotes.js";
 import { standalone } from "./install.js";
 import { runScreen } from "./screens/run.js";
 import { careerScreen } from "./screens/career.js";
@@ -36,8 +37,7 @@ export function initHud() {
   const fsIcon = () => document.querySelectorAll(".fsbtn use").forEach(u => u.setAttribute("href", fullscreenElement() ? "#i-shrink" : "#i-expand"));
   document.querySelectorAll(".fsbtn").forEach(b => { b.hidden = !canFullscreen() || standalone(); b.onclick = () => { A.sfx("click"); toggleFullscreen(); }; });
   document.addEventListener("fullscreenchange", fsIcon); document.addEventListener("webkitfullscreenchange", fsIcon);
-  const bar = $("emoteBar");
-  onTap($("btnEmote"), () => { bar.hidden = !bar.hidden; });
+  initEmotes();
   onTap($("netPing"), () => $("netPing").classList.toggle("ms"));
   $("cv").addEventListener("pointerdown", () => { if (inGame() && App.st.ph === "goal" && App.mode !== "guest" && App.st.pt < REPLAY_START) skipGoal(); });
   $("touch").addEventListener("pointerdown", () => { if (inGame() && App.st.ph === "goal" && App.mode !== "guest" && App.st.pt < REPLAY_START - 0.3) skipGoal(); });

@@ -4,12 +4,13 @@ import { emote } from "../core/physics.js";
 import { cosById } from "../content/cosmetics.js";
 import { fx, viewInfo } from "../ui/render/render.js";
 import { reducedMotion } from "../ui/render/powerup-fx.js";
+import { emoteTip } from "../ui/emotes.js";
 import { simT } from "./loop.js";
 import { replayOf } from "./recorder.js";
-import { App, isHuman, vsCpu } from "./state.js";
+import { App, isHuman, myIdx, vsCpu } from "./state.js";
 import { audio as A, input as I } from "./services.js";
 import { t } from "../content/i18n.js";
-import { hushWarm } from "../ui/warmhud.js";
+import { hushWarm, warmHints } from "../ui/warmhud.js";
 
 /** Eigener Klang zur Wirkung beim Einsammeln (dazu der Akkord der Familie) */
 const PU_SND = { boot: "puBoing", head: "puBoing", goal: "puBoing", mini: "puPuff", float: "puFloat", wind: "puWind", time: "puTime" };
@@ -162,6 +163,7 @@ function warmGoal(e) {
   if (isHuman(e.i)) I.vibrate(40);
   fx.callout(t("warm.goal").toUpperCase(), col, "", 0.9, legible(1));
   App.replay = null; st.slow = 0; st.pt = 1;
+  if (e.i === myIdx() && e.kind !== "own") emoteTip(text => warmHints([{ text, icon: "i-smile" }]));   // hier kommen Hinweise nur einzeln
 }
 
 export function onGoal(e) {
@@ -195,8 +197,9 @@ export function onGoal(e) {
   // Tor-Moment mit dem Kopf des Schützen, beim Eigentor mit dem des Unglücksraben
   const own = e.kind === "own";
   if (!demo) fx.goal({ i: e.i, x: gx, y: Math.min(e.y, G - 60), text, sub, ch: st.p[own ? 1 - e.i : e.i].ch, mood: own ? "sad" : "happy", gold: !!e.gold || sub === t("goal.hattrick"), fx: !!gfx });
-  // Torjubel als Emote. Rollback: nur der Schütze selbst, über seine Eingaben (beide Seiten sehen ihn im selben Takt)
-  if (App.rb) { const rb = App.rb, ch = st.p[e.i].ch; if (e.i === rb.me && e.kind !== "own") setTimeout(() => { if (App.rb === rb && !rb.emo) rb.emo = CELEB[ch] || "🔥"; }, 350); }
-  else if (e.kind !== "own") { const sc = st.p[e.i]; setTimeout(() => { if (App.st === st) emote(st, e.i, CELEB[sc.ch] || "🔥"); }, 350); }
+  if (!demo && e.i === myIdx() && e.kind !== "own") emoteTip();
+  // Torjubel als Emote; wer seit dem Tor selbst eins gesendet hat, behält seins. Rollback: nur der Schütze selbst, über seine Eingaben (beide Seiten sehen ihn im selben Takt)
+  if (App.rb) { const rb = App.rb, ch = st.p[e.i].ch, f = rb.goalF; if (e.i === rb.me && e.kind !== "own") setTimeout(() => { if (App.rb === rb && !rb.emo && rb.emoF < f) rb.emo = CELEB[ch] || "🔥"; }, 350); }
+  else if (e.kind !== "own") { const sc = st.p[e.i], at = performance.now(); setTimeout(() => { if (App.st === st && !(e.i === myIdx() && App.emoT >= at)) emote(st, e.i, CELEB[sc.ch] || "🔥"); }, 350); }
   if (vsCpu() && e.i === 0 && Math.random() < 0.6) setTimeout(() => { if (App.st === st) emote(st, 1, ["😤", "😤", "🤡", "GG"][Math.floor(Math.random() * 4)]); }, 1100);
 }

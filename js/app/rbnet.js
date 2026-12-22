@@ -89,6 +89,7 @@ export function startRb({ ep, st, delay, ended = false, from = null }) {
   const fast = m => (Net.sendFast ? Net.sendFast(m) : Net.send(m));
   const rb = {
     me, ep, delay, ended: null, endAt: 0, endF: 0, lastFinal: null, pend: 0, emo: "", skip: false,
+    emoF: -Infinity, goalF: 0,   // Takt des letzten selbst gesendeten Emotes und des letzten Tors (Torjubel, effects.js)
     counts: {},   // endgültige Ereignisse je Art und Spieler (Fehlersuche, Tests)
     off: { b: [0, 0], p: [[0, 0], [0, 0]] },   // Versatz zum weichen Zeichnen nach Korrekturen
     peer: null,
@@ -165,6 +166,7 @@ function finalFrame(rb, evs, after, f) {
   if (after.ph === "ko" || after.ph === "cd") App.rec = [];
   for (const e of evs) {
     const k = e.t + (e.i ?? ""); rb.counts[k] = (rb.counts[k] || 0) + 1;
+    if (e.t === "goal") rb.goalF = f;
     if (e.t === "goal" || e.t === "ko") onEvent(e);
     if (e.t === "end" && !rb.ended) {
       onEvent(e); rb.ended = clone(after); rb.endAt = performance.now(); rb.endF = f;
@@ -181,7 +183,7 @@ function smooth(rb, old, neu) {
 }
 
 /** Emote über die Eingaben schicken (kommt auf beiden Seiten im selben Takt an) */
-export function rbEmote(e) { if (App.rb && okEmote(e)) App.rb.emo = e; }
+export function rbEmote(e) { const rb = App.rb; if (rb && okEmote(e)) { rb.emo = e; rb.emoF = rb.peer.session.frame + rb.delay; } }
 /** Jubel überspringen (nur der Host darf, wie bisher) */
 export function rbSkip() { if (App.rb && App.rb.me === 0) App.rb.skip = true; }
 

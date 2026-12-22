@@ -1,9 +1,9 @@
 // Pause per Taste, Controller-Navigation in Menüs
-import { emoteSlots } from "../app/cosmetics.js";
 import { REPLAY_START } from "../core/physics.js";
-import { pause, sendEmote, skipGoal } from "../app/game.js";
+import { pause, skipGoal } from "../app/game.js";
 import { App, inGame } from "../app/state.js";
 import { $, closeModal, focusFirst, moveFocus } from "./dom.js";
+import { emotesOpen, flickEmote, hideEmotes, pickEmote, tabEmotes } from "./emotes.js";
 import { goBack } from "./nav.js";
 import { pauseSound, pauseSoundOpen } from "./volume.js";
 import { audio as A } from "../app/services.js";
@@ -13,6 +13,7 @@ function chestKey(id) { const b = $(id); if (!b.hidden) b.click(); else if (id =
 
 export function onKey(code) {
   A.unlock();
+  if (code === "Escape" && emotesOpen()) { hideEmotes(); return; }
   if (code === "Escape" || code === "KeyP") {
     if (inGame()) { pause(true); return; }
     if (!$("modal").hidden) { closeModal(); return; }   // auch über der Pause („Spiel verlassen?“)
@@ -20,9 +21,12 @@ export function onKey(code) {
     if (!$("chestOpen").hidden) { chestKey("coDone"); return; }
     if (code === "Escape" && App.screen && !["home", "end"].includes(App.screen)) { goBack(); return; }
   }
-  if (inGame() && /^Digit[1-4]$/.test(code) && App.mode !== "local") sendEmote(emoteSlots()[+code.slice(5) - 1]);
+  if (/^(Digit|Numpad)[1-4]$/.test(code)) pickEmote(+code.slice(-1) - 1);
   if (inGame() && App.st.ph === "goal" && (code === "Space" || code === "Enter") && App.mode !== "guest" && App.st.pt < REPLAY_START) skipGoal();
 }
+
+export function onTab() { A.unlock(); tabEmotes(); }
+export function onStick(dir) { A.unlock(); flickEmote(dir); }
 
 export function onPad(btn) {
   A.unlock();

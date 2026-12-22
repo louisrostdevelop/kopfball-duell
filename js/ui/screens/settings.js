@@ -19,7 +19,7 @@ const ACTIONS = () => [
   ["html.settings.graetscheBombe", [kbd("S"), kbd("↓")], t("html.settings.stick2"), t("html.settings.linksRunter")],
   ["html.settings.schuss", [kbd(t("html.settings.leer")), kbd("Enter")], kbd("X") + kbd("B"), t("ctl.shootBtn")],
   ["html.settings.super", [kbd("E"), kbd(".")], kbd("Y") + kbd("RB"), t("ctl.superBtn")],
-  ["ctl.emotes", [kbd("1") + "–" + kbd("4"), "–"], "–", t("ctl.emoteBtn")],
+  ["ctl.emotes", [kbd("Tab") + kbd("1") + "–" + kbd("4"), "–"], t("ctl.emotePad"), t("ctl.emoteBtn")],
 ];
 
 /** Links auf die Infoseiten (data-info = Seitenart): Seite oder Abschnitt in der Spielsprache, sonst die englische mit Hinweis */

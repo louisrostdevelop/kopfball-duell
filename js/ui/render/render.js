@@ -659,6 +659,10 @@ function drawPlayerBase(p) {
 let matchCos = [{}, {}], muted = [false, false];
 export function setMatchCos(cos, mute = [false, false]) { matchCos = [cos?.[0] || {}, cos?.[1] || {}]; muted = mute; }
 export const setMuted = m => { muted = m; };
+/** Sprechblase von Spieler i erst nach ms zeichnen: so lange fliegt das Emote aus der Leiste zu ihm (ui/emotes.js) */
+const bubbleFrom = [0, 0];
+export function holdBubble(i, ms) { bubbleFrom[i] = performance.now() + ms; }
+export const bubbleAt = p => ({ x: p.x + p.dir * pr(p) * 0.7, y: p.y - pr(p) - 62 });
 // Figur-Emotes (nach Meme-Trends, schlichte Grafik): Bewegung des Kopfes (dx, dy, rot, sc, dir) und Zeichnungen
 // dahinter (back), auf dem Gesicht (face, gleiche Koordinaten wie der Kopf) und davor (front). e = ein/aus geblendet 0..1
 function shades(x, y, r, dir) {
@@ -868,7 +872,7 @@ function drawPlayer(st, p, t, label) {
     ctx.lineWidth = fs / 3; ctx.strokeText(label.t, p.x, my + 2); ctx.fillText(label.t, p.x, my + 2);
     ctx.restore();
   }
-  if (p.emo && p.emoT > 0 && !muted[p.i]) {
+  if (p.emo && p.emoT > 0 && !muted[p.i] && performance.now() >= bubbleFrom[p.i]) {
     const a = Math.min(1, p.emoT * 3), pop = 1 + Math.max(0, p.emoT - 1.9) * 2;
     const ex = p.x + p.dir * r * 0.7, ey = p.y - r - 62;
     const ec = cosById(p.emo), txt = ec?.kind === "emote" ? ec.label : null;

@@ -26,5 +26,6 @@
  * @property {(on: boolean) => void} setVibration
  * @property {boolean} isTouch
  * @property {boolean} usedPad
+ * @property {"touch"|"keys"|"pad"} lastInput   zuletzt benutzte Eingabe
  */
 export {};

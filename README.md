@@ -25,7 +25,7 @@ ohne Anmeldung.
 | Spieler 2 (lokal) | ← / → | ↑ | ↓ | Enter | . oder Shift rechts |
 | Controller | Stick / Steuerkreuz | A | Stick oder Kreuz runter | X / B | Y / RB |
 
-Emotes: Tasten 1 bis 6. Pause: Esc, P oder Start.
+Emotes: Tab, dann 1 bis 4 (oder gleich 1 bis 4); Controller: rechter Stick. Pause: Esc, P oder Start.
 
 ## Lokal starten
 

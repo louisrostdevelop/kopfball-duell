@@ -738,8 +738,43 @@ kbd { display: inline-block; font-family: var(--body); font-weight: 900; font-si
 .gbtn svg { width: 22px; height: 22px; }
 #btnPause { right: calc(10px + var(--sr)); }
 #btnEmote { left: calc(10px + var(--sl)); }
-#emoteBar { position: absolute; top: calc(62px + var(--st)); left: calc(10px + var(--sl)); display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
-#emoteBar button { width: 48px; height: 48px; border-radius: 14px; background: var(--cream); color: var(--ink); border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); font-size: 22px; font-family: var(--display); }
+#btnEmote kbd { position: absolute; bottom: -9px; left: 50%; margin: 0; transform: translateX(-50%); color: var(--ink); font-size: 11px; line-height: 1; padding: 1px 4px 2px; }
+.is-touch:not(.by-keys) #btnEmote kbd { display: none; }
+
+/* Emote-Leiste unten in der Mitte (js/ui/emotes.js setzt --eb nach der Fensterhöhe). Immer gerendert, nur unsichtbar:
+   beim Öffnen ändern sich allein transform und opacity, jederzeit umkehrbar */
+#emoteBar { position: absolute; bottom: calc(4px + var(--sb)); left: 0; right: 0; width: max-content; margin: 0 auto; display: flex; align-items: center; gap: 7px; padding: 3px 5px 8px 7px; border-radius: 16px; background: rgb(8 14 50 / 82%); touch-action: none; visibility: hidden; opacity: 0;
+  transform: translateY(14px) scale(.92); will-change: transform, opacity; transition: transform 90ms ease-in, opacity 90ms ease-in, visibility 0s 90ms; }
+#emoteBar.open { visibility: visible; opacity: 1; transform: none; pointer-events: auto; transition: transform 150ms cubic-bezier(.3, 1.5, .6, 1), opacity 130ms ease-out, visibility 0s; }
+
+/* gesendet: bleibt etwas länger sichtbar, damit man das Eindrücken sieht (Kurve statt Verzögerung: die ließ beim ersten Mal Bilder aus) */
+#emoteBar.sent { transition: transform 90ms ease-in, opacity 160ms cubic-bezier(.85, 0, .9, .4), visibility 0s 160ms; }
+
+/* Ball oder Figur darunter: weich durchsichtig (auch gleich beim Öffnen) */
+#emoteBar.under.open { opacity: .35; }
+
+/* am Handy zwischen den Daumen: links vom Super-Knopf */
+.is-touch #emoteBar { left: auto; right: max(calc(50% - 130px), calc(206px + var(--sr))); margin: 0; gap: 5px; padding-left: 5px; }
+#emoteBar button { position: relative; flex: none; width: var(--eb, 48px); height: var(--eb, 48px); border-radius: 13px; background: var(--cream); color: var(--ink); border: 3px solid var(--ink); display: grid; place-items: center; will-change: transform, opacity; transition: transform 70ms ease-out, opacity 120ms; }
+#emoteBar canvas { width: 100%; height: 100%; grid-area: 1 / 1; }
+#emoteBar button i { position: absolute; left: -6px; top: -6px; min-width: 20px; padding: 3px 4px; border-radius: 7px; background: var(--ink); color: var(--cream); font-size: calc(var(--eb, 48px) * .26); font-style: normal; font-weight: 900; line-height: 1; text-align: center; }
+#emoteBar .dir, #emoteBar.pad .key, .is-touch:not(.by-keys) #emoteBar .key { opacity: 0; }
+#emoteBar.pad .dir { opacity: 1; }
+#emoteBar .last { background: var(--yellow); }
+#emoteBar .pick { background: var(--yellow); transform: scale(.84); }
+#emoteBar.locked button:not(.mute, .pick) { opacity: .45; }
+#emoteBar .mute { width: calc(var(--eb, 48px) * .75); background: none; border-color: transparent; color: #fff; }
+#emoteBar .mute svg { width: 22px; height: 22px; }
+#btnPauseMute[aria-pressed="true"] svg { opacity: .45; }
+#emoteBar .mute[aria-pressed="true"]::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--red); transform: rotate(45deg); }
+#emoteBar .lockbar { position: absolute; left: 9px; right: 9px; bottom: 2px; height: 4px; }
+#emoteBar .lockbar i { display: block; height: 100%; border-radius: 2px; background: var(--yellow); scale: 0 1; transform-origin: left; }
+#emoteFly { position: absolute; left: 0; top: 0; width: var(--eb, 48px); height: var(--eb, 48px); opacity: 0; will-change: transform, opacity; }
+
+@media (prefers-reduced-motion: reduce) {
+  #emoteBar, #emoteBar.open { transform: none; transition: opacity 80ms !important; }
+  #emoteBar .pick { transform: none; }
+}
 
 /* ---------- Touch-Steuerung (im Streifen unter dem Feld) ---------- */
 .touch { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
@@ -751,6 +786,7 @@ kbd { display: inline-block; font-family: var(--body); font-weight: 900; font-si
 .stickhint .sh-pad { width: 74px; height: 74px; border-radius: 50%; border: 3px dashed rgb(255 255 255 / 45%); display: grid; place-items: center; font-size: 22px; opacity: .8; }
 .stickhint small { display: block; opacity: .7; font-size: 13px; }
 .stickhint.gone { opacity: 0; }
+.touch.emotes .stickhint { opacity: 0; transition-duration: .12s; }
 
 /* unsichtbare Tastenzone: jeder Finger zählt für die nächste Taste */
 .tzone { position: absolute; pointer-events: auto; touch-action: none; }
@@ -1225,9 +1261,12 @@ body[data-scr="end"] #toasts { top: calc(8px + var(--st)); }
   .endcard .row .btn svg { width: 16px; height: 16px; }
 
   /* Pause */
-  .pausecard { --rpt: calc(var(--rf) * .55 + 24px); padding: var(--rpt) 16px 12px; gap: 8px; }
+  .pausecard { --rpt: calc(var(--rf) * .55 + 24px); width: min(480px, 92vw); padding: var(--rpt) 16px 12px; gap: 8px; }
   .pausecard .btn { padding: 7px 14px 9px; font-size: 16px; }
   .pausepage { gap: 8px; }
+  #pauseMain { flex-flow: row wrap; }
+  #pauseMain .btn { flex: 1 1 45%; width: auto; }
+  #pauseMain #pauseWarm, #pauseMain #btnResume, #pauseMain #btnQuit { flex-basis: 100%; }
 
   /* Lobby: Einladung schmal, Auswahl als Wischreihen */
   .lobbygrid { grid-template-columns: 196px 1fr; gap: 10px; }
@@ -1777,6 +1816,7 @@ body.warm #toasts { top: calc(var(--wb, 60px) + var(--wi, 0px) + var(--wh, 0px) 
 /* Handy: im Streifen unter dem Feld zwischen Daumen und Super-Knopf; solange schweigt der feste Text dort */
 .is-touch #warmHint { inset: auto calc(212px + var(--sr)) calc(18px + var(--sb)) calc(max(112px, 22vw) + var(--sl)); translate: none; width: auto; justify-content: center; padding: 6px 12px 8px; font-size: 14px; line-height: 1.2; }
 .hinting .stickhint > span:last-child { visibility: hidden; }
+.is-touch:has(#emoteBar.open) #warmHint { opacity: 0; }   /* dort liegt dann die Emote-Leiste */
 #pauseWarm { margin: 0; text-align: center; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
 .pausecard:has(#pauseWarm:not([hidden])) { --rf: 26px; }
 #mmLive { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
