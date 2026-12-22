@@ -1,6 +1,7 @@
 // Lautstärke: Kurve der Regler, stumm und zurück, Übernahme der alten Schalter
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { AREAS, cleanVolume, dragVolume, shownVolume, volumeGain, volumeGains } from "../../js/core/volume.js";
 import { defaultProfile, migrateProfile } from "../../js/core/economy.js";
 import { areaOf } from "../../js/adapters/audio/webaudio.js";
@@ -26,6 +27,25 @@ test("gespeicherte Regler gehen vor die alten Schalter und überstehen das Laden
   const q = migrateProfile(JSON.parse(JSON.stringify(p)));
   assert.deepEqual(shown(q), { all: 100, music: 0, game: 40, crowd: 0, menu: 0 });
   assert.equal(shownVolume(migrateProfile({ sfx: false, vol: { ...q.vol } }).vol.game), 40, "Schalter eines alten Stands zählt nicht mehr");
+});
+
+test("Rückweg auf eine ältere Fassung: Speichern schreibt die alten Schalter passend mit, geladen zählt nur vol", async () => {
+  const P = await import("../../js/app/profile.js");
+  let data = { sfx: false, music: true };
+  await P.initProfile({ load: async () => data, save: p => { data = JSON.parse(JSON.stringify(p)); } });
+  const old = (...off) => { for (const a of AREAS) P.S.vol[a] = { v: 60, off: off.includes(a) }; P.save(); return [data.sfx, data.music]; };
+  P.save(); assert.deepEqual([data.sfx, data.music], [false, true], "übernommene Schalter bleiben");
+  assert.deepEqual(old(), [true, true]);
+  assert.deepEqual(old("music"), [true, false]);
+  assert.deepEqual(old("game", "crowd", "menu"), [false, true]);
+  assert.deepEqual(old("menu"), [true, true], "ein Teil noch zu hören");
+  assert.deepEqual(old("all"), [false, false]);
+  assert.deepEqual(shown(migrateProfile({ ...data, vol: cleanVolume({ game: { v: 40 } }) })), { all: 100, music: 100, game: 40, crowd: 100, menu: 100 }, "alte Schalter zählen nicht neben vol");
+});
+
+test("Gegner gefunden: eigener Ton im Bereich Spiel, stumme Klicks verschlucken ihn nicht", () => {
+  const kind = /A\.alert\("([^"]+)"\)/.exec(readFileSync(new URL("../../js/app/matchmaking.js", import.meta.url), "utf8"))[1];
+  assert.equal(areaOf(kind), "game", kind);
 });
 
 test("kaputte Werte werden Standard", () => {

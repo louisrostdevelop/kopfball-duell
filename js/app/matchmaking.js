@@ -109,7 +109,7 @@ function matched(r) {
   const my = gen, room = roomOf(r.match);
   /** noch diese Paarung, noch kein Anpfiff */
   const open = () => my === gen && App.mm === mm && !mm.kicked && !mm.started;
-  A.alert("levelup");
+  A.alert("found");
   timer = setTimeout(() => { if (open() && mm.state === "connect") noConnect(mm); }, CONNECT_MS);
   const onClose = lostFor(mm);
   App.netLost = onClose;   // Wächter in online.js: Gegenseite friert ein, ohne dass die Verbindung schließt

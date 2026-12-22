@@ -25,7 +25,7 @@ export const areaOf = kind => (/^(click|focus|coin|levelup|shards|chest-)/.test(
 /** Regler-Knoten eines Bereichs vor dst (je Weg einer: direkt, Hall) */
 function fader(area, dst) { const g = ac.createGain(); g.gain.value = levels[area]; g.connect(dst); (faders[area] ||= []).push(g); return g; }
 // Diese Sounds ducken die Musik kurz
-const DUCK = new Set(["goal", "super", "win", "lose", "levelup", "chest-legend", "chest-head", "chest-open"]);
+const DUCK = new Set(["goal", "super", "win", "lose", "levelup", "found", "chest-legend", "chest-head", "chest-open"]);
 
 // Seite im Hintergrund (anderer Tab, App gewechselt, Handy gesperrt): Ton komplett anhalten, sonst laufen z. B.
 // Website und installierte App gleichzeitig. Zurück im Vordergrund geht es weiter.
@@ -150,7 +150,7 @@ async function loadFiles() {
   } catch (_) { /* keine Liste: alles bleibt erzeugt */ }
 }
 // Kategorie einer Datei für den Pegel (wie die erzeugten Sounds)
-const fileCat = name => (/^(click|coin|tick|count|chest-item|shards)$/.test(name) ? "ui" : /^(goal|win|lose|levelup|chest-|super$|gfx-)/.test(name) ? "big" : /^(kick|hammer|chip|head|bounce|wallhit|bumper|swing|jump|land|slide|pound|stomp|squash|bump|pop)$/.test(name) ? "body" : "fx");
+const fileCat = name => (/^(click|coin|tick|count|chest-item|shards)$/.test(name) ? "ui" : /^(goal|win|lose|levelup|found|chest-|super$|gfx-)/.test(name) ? "big" : /^(kick|hammer|chip|head|bounce|wallhit|bumper|swing|jump|land|slide|pound|stomp|squash|bump|pop)$/.test(name) ? "body" : "fx");
 // dB je Aufnahme: gleicht Varianten an und setzt jeden Ton auf seine Stufe der Leiter (tools/sound-lab/measure.mjs)
 const FILE_TRIM = { crowd: 8, slide_1: -10, slide_2: -8, bounce_1: -9.5, bounce_2: -10, bounce_3: -9.5, kick_1: -9, kick_2: -7.5, kick_3: -9, kick_4: -7.5, hammer_1: -10, hammer_2: -7.5, head_1: -9, head_2: -9, head_3: -8.5, wallhit_1: -9.5, wallhit_2: -8, whistle1: -9, whistle: -6.5, ohh: -9, post_1: -11, post_2: -11, roar: -2.5, roar_2: -1.5, roar_3: -2.5, roar_4: -4, roar_5: -2.5, replay_1: -6, replay_2: -6, replay_3: -2.5, replay_4: -3.5, replay_5: -3.5 };
 /** Pegelfaktor einer Aufnahme (Dateiname ohne Endung) */

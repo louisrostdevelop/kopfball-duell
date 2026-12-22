@@ -32,7 +32,7 @@ export function migrateProfile(d) {
   // Statistik nur als Zahlen (ein manipulierter Gegner konnte Text unterschieben, der dann im Profil landete)
   for (const k of Object.keys(p.stats)) p.stats[k] = statNum(p.stats[k]);
   p.endlessBest = statNum(p.endlessBest);
-  p.vol = cleanVolume(d.vol, d); delete p.sfx; delete p.music;   // Schalter von früher
+  p.vol = cleanVolume(d.vol, d);   // die alten Schalter sfx und music zählen nur ohne vol
   p.rules = cleanRules(p.rules, p.dur);
   p.myPresets = (p.myPresets || []).map(x => ({ ...x, rules: cleanRules(x.rules) }));
   return p;

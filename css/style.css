@@ -1244,6 +1244,13 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
   .modalcard:has(.briefav) .bigic { display: none; }
 }
 
+/* sehr flach (z. B. 568x320): Ton in Pause und Einstellungen ohne Scrollen */
+@media (max-height: 359px) and (orientation: landscape) {
+  .volmute, .volrow input { height: 32px; }
+  #scr-pause { padding-top: calc(18px + var(--st)); }
+  .pausecard { --rf: 22px; --rpt: calc(var(--rf) * .55 + 20px); padding-bottom: 10px; }
+}
+
 @media (max-height: 520px) and (orientation: landscape) {
   .vsav { width: 52px; height: 52px; overflow: hidden; }
   .vsav canvas { width: 100% !important; height: 100% !important; }

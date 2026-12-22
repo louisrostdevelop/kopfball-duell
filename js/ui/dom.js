@@ -117,6 +117,8 @@ export function moveFocus(scr, [dx, dy]) {
     if (cur.value !== v) for (const e of ["input", "change"]) cur.dispatchEvent(new Event(e, { bubbles: true }));
     return;
   }
+  const slider = dx > 0 && cur.closest(".volrow")?.querySelector("input");
+  if (slider) { slider.focus(); A.sfx("focus"); return; }   // Stummknopf: rechts liegt immer der eigene Regler
   const r0 = cur.getBoundingClientRect(), c0 = [r0.left + r0.width / 2, r0.top + r0.height / 2];
   let best = null, bd = 1e9;
   for (const e of items) {

@@ -130,6 +130,12 @@ test("Pegel je Bereich: der Regler ändert nur seinen Bereich, 50 % klingt halb 
     for (const x of Object.keys(SOUND)) await drag(page, "setVol", x, 100);
     await page.waitForTimeout(3300);
   }
+  // Gegner gefunden: klingt wie das Level-Up, auch wenn die Menü-Töne stumm sind
+  const up = await level("levelup"); await page.waitForTimeout(900);
+  await drag(page, "setVol", "menu", 0); await page.waitForTimeout(300);
+  const found = await level("found"); await page.waitForTimeout(900);
+  assert.ok(Math.abs(found - up) < 1, `Gegner gefunden: gleicher Pegel, Menü stumm (${up} → ${found})`);
+  await drag(page, "setVol", "menu", 100); await page.waitForTimeout(1500);
   await drag(page, "setVol", "all", 50); await page.waitForTimeout(1000);
   const v = (await page.evaluate(() => window.__kdAudio())).vol;
   assert.ok(Math.abs(20 * Math.log10(v.all[0]) + 10) < 0.1, "Gesamt 50 % = -10 dB");
@@ -172,6 +178,42 @@ test("Pausemenü: Ton mit einem Tipp, wirkt beim Ziehen, Weg zurück, bleibt nac
   assert.deepEqual(errors, []);
 });
 
+test("Langsam auf 0 gezogen: das Symbol holt den Wert vor dem Ziehen zurück", async () => {
+  const { page, errors } = await openPage(env, VIEW.phone, { save: { vol: { game: { v: 80, off: false } } } });
+  await click(page, "#btnSettings", 200); await click(page, "#setTabs [data-tab=sound]", 200);
+  const val = a => page.inputValue(`#setVol-${a}`), mute = a => click(page, `#setVol [data-area=${a}] .volmute`, 50);
+  const r = await page.locator("#setVol-game").boundingBox(), y = r.y + r.height / 2, at = v => r.x + 15 + (r.width - 30) * v / 100;
+  // Maus, zwischendurch länger still gehalten als jede Tastenfolge
+  await page.mouse.move(at(80), y); await page.mouse.down();
+  for (const v of [60, 30, 10]) { await page.mouse.move(at(v), y, { steps: 3 }); await page.waitForTimeout(900); }
+  await page.mouse.move(r.x - 5, y); await page.mouse.up(); await page.waitForTimeout(50);
+  assert.equal(await val("game"), "0"); await mute("game"); assert.equal(await val("game"), "80", "Maus");
+  // Finger
+  const cdp = await page.context().newCDPSession(page), F = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(x => ({ x, y })) });
+  await F("touchStart", [at(80)]);
+  for (const v of [70, 60, 30, 10]) { await F("touchMove", [at(v)]); await page.waitForTimeout(900); }
+  await F("touchMove", [r.x + 2]); await F("touchEnd", []); await page.waitForTimeout(50);
+  assert.equal(await val("game"), "0"); await mute("game"); assert.equal(await val("game"), "80", "Finger");
+  // nächster Zug zählt neu
+  await page.mouse.move(at(80), y); await page.mouse.down(); await page.mouse.move(at(50), y, { steps: 3 }); await page.mouse.up();
+  await page.mouse.down(); await page.mouse.move(r.x - 5, y, { steps: 3 }); await page.mouse.up();
+  await mute("game"); assert.equal(await val("game"), "50", "neuer Zug, neuer Ausgangswert");
+  assert.deepEqual(errors, []);
+});
+
+test("Controller in den Einstellungen: vom Stummknopf nach rechts immer auf den Regler derselben Zeile", async () => {
+  for (const [w, h] of [[1280, 720], [1920, 1080], [780, 360], [390, 844]]) {
+    const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h } });
+    await click(page, "#btnSettings", 200); await click(page, "#setTabs [data-tab=sound]", 200);
+    const got = await page.evaluate(async areas => {
+      const { onPad } = await import("/js/ui/controls.js");
+      return areas.map(a => { document.querySelector(`#setVol [data-area=${a}] .volmute`).focus(); onPad(15); return document.activeElement.id || document.activeElement.textContent; });
+    }, AREAS);
+    assert.deepEqual(got, AREAS.map(a => "setVol-" + a), `${w}x${h}`);
+    assert.deepEqual(errors, []); await ctx.close();
+  }
+});
+
 test("Regler mit Tastatur und Controller", async () => {
   const PAD = `window.__pad = null; navigator.getGamepads = () => [window.__pad];`;
   const { page, errors } = await openPage(env, VIEW.desktop, { init: [PAD] });
@@ -200,12 +242,14 @@ test("Regler passen: jede Sprache, hochkant, quer und Desktop, nichts abgeschnit
     const bad = host => page.evaluate(id => {
       const out = [], scr = document.getElementById(id).closest(".screen");
       if (scr.scrollWidth > scr.clientWidth) out.push("zu breit");
-      if (innerWidth > innerHeight && innerHeight >= 360 && scr.scrollHeight - scr.clientHeight > 6) out.push(`${scr.scrollHeight - scr.clientHeight}px zu hoch`);
+      if (innerWidth > innerHeight && scr.scrollHeight - scr.clientHeight > (innerHeight < 360 ? 0 : 6)) out.push(`${scr.scrollHeight - scr.clientHeight}px zu hoch`);
       for (const e of document.querySelectorAll(`#${id} label, #${id} label small, #${id} output, #setTabs button, #scr-pause .btn`)) {
         if (!e.offsetParent) continue; const r = e.getBoundingClientRect();
         if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline" || r.right > innerWidth || r.left < 0) out.push(e.textContent);
       }
-      for (const e of document.querySelectorAll(`#${id} input, #${id} .volmute`)) { const r = e.getBoundingClientRect(); if (r.height < 40 || r.width < (e.type === "range" ? 140 : 40)) out.push(`${e.className || e.id}: ${r.width}x${r.height}`); }
+      for (const e of document.querySelectorAll(`#${id} input, #${id} .volmute`)) { const r = e.getBoundingClientRect(); if (r.height < (innerWidth > innerHeight && innerHeight < 360 ? 32 : 40) || r.width < (e.type === "range" ? 140 : 40)) out.push(`${e.className || e.id}: ${r.width}x${r.height}`); }
+      const back = document.getElementById("btnPauseSoundBack"), b = back.getBoundingClientRect();
+      if (back.offsetParent && innerWidth > innerHeight && (b.height < 32 || b.bottom > innerHeight)) out.push(`Zurück: ${b.height} hoch, bis ${b.bottom}`);
       return out;
     }, host);
     await page.evaluate(() => { document.querySelector("#btnSettings").click(); document.querySelector("#setTabs [data-tab=sound]").click(); }); await page.waitForTimeout(150);

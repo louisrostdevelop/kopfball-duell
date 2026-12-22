@@ -6,7 +6,7 @@ import { t } from "../content/i18n.js";
 import { $, svg } from "./dom.js";
 
 const ICON = { all: "i-sound", music: "i-music", game: "i-ball", crowd: "i-users", menu: "i-gear" };
-const HOLD = 800, SAMPLE = 140;   // ms: so lange zählen Schritte als ein Zug; Beispielton erst nach dem letzten Tastendruck
+const HOLD = 800, SAMPLE = 140;   // ms: so lange zählen Schritte mit Tasten als ein Zug; Beispielton erst nach dem letzten Tastendruck
 let sample = 0;
 
 /** Gespeicherte Lautstärke an das Mischpult geben */
@@ -58,12 +58,17 @@ export function volumeRows(host) {
   }).join("");
   host.querySelectorAll(".volrow").forEach(row => {
     const a = row.dataset.area, r = row.querySelector("input");
-    let from = S.vol[a].v, last = 0;
+    let from = S.vol[a].v, last = 0, held = false;   // held: Maus oder Finger liegt auf dem Regler
     const play = () => { clearTimeout(sample); sample = setTimeout(() => { if (shownVolume(S.vol[a])) A.preview(a); }, SAMPLE); };
     const set = x => { S.vol[a] = x; applyVolume(); paintAll(host); };
     swipeGuard(r, () => S.vol[a]);
+    r.onpointerdown = () => {
+      from = S.vol[a].v; held = true;
+      const up = () => { held = false; last = performance.now(); for (const n of ["pointerup", "pointercancel"]) removeEventListener(n, up); };
+      for (const n of ["pointerup", "pointercancel"]) addEventListener(n, up);
+    };
     r.oninput = () => {
-      if (performance.now() - last > HOLD) from = S.vol[a].v;
+      if (!held && performance.now() - last > HOLD) from = S.vol[a].v;
       last = performance.now();
       set(dragVolume(+r.value, from));
     };

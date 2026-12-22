@@ -5,6 +5,7 @@ import { ACHIEVEMENTS, ARENAS, arenaById, arenaFree, BALLS, CHARS, rarityOf, SHO
 import { COSMETICS, cosById, COS_PRICE, LEVEL_SURE_HEAD, levelChest, MASTERY, masteryReward, SHARDS } from "../content/cosmetics.js";
 import { rollChest } from "../core/chests.js";
 import { defaultProfile, migrateProfile, xpFor, today, yesterday, dailyBonus, dailyTaskList, taskText, challengeFor, dealFor, earnedAchievements, weekOf, weeklyList, weeklyText } from "../core/economy.js";
+import { oldSwitches } from "../core/volume.js";
 
 /** @type {import("../ports/storage.js").ProfileStore | null} */
 let store = null;
@@ -23,7 +24,7 @@ export async function initProfile(profileStore) {
 }
 export function save() {
   if (!store) return;
-  S.updatedAt = Date.now();
+  S.updatedAt = Date.now(); Object.assign(S, oldSwitches(S.vol));
   try { const r = store.save(S); if (r && r.catch) r.catch(() => {}); } catch (_) {}
 }
 export async function reset() { S = defaultProfile(); S.updatedAt = Date.now(); if (store) await store.save(S); }

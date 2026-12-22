@@ -5,7 +5,7 @@
 
 let ac = null, bus = null, noiseBuf = null, level = 1;
 // Pegel-Abgleich je Sound in dB, gemessen am Ausgang des Mischpults: node tools/sound-lab/measure.mjs (Leiter steht dort)
-const TRIM = { hammer: -5, chip: 1.5, head: 0.5, bounce: 2.5, post: 0.5, wallhit: 8.5, bumper: 0, swing: 12.5, jump: 10.5, land: 1, slide: 12.5, bomb: 6, pound: -4.5, stomp: 2, bump: 2.5, pop: 8.5, full: -0.5, arm: 7.5, super: -5, launch: -2.5, zap: 10, freeze: 0.5, burn: 7.5, quake: -8.5, tick: 9.5, focus: 9.5, emote: 15.5, puSpawn: 13, pu: 0, "pu-atk": 0.5, "pu-def": 0.5, "pu-mov": 0.5, "pu-chaos": 7, "pu-gold": 0, puPop: 8.5, puBoing: 3, puPuff: 14.5, piep: 9.5, puWing: 10, crack: 10, shatter: 2.5, portal: 6, magnet: 6, puFloat: 1, puWind: 8, puTime: -5, count: 12.5, go: 9, whistle: -1.5, whistle1: -2.5, goal: 7, ohh: 15.5, win: 9, lose: 11, click: 13, coin: 8, levelup: 4.5, "chest-shake": 15.5, "chest-open": -8, "chest-selten": 6, "chest-episch": 7, "chest-legend": 0, "chest-head": -8.5, "chest-item": 9, shards: 7, kick: -5, grind: 18.5, squash: -3, geyser: -7.5, noclip: 4 };
+const TRIM = { hammer: -5, chip: 1.5, head: 0.5, bounce: 2.5, post: 0.5, wallhit: 8.5, bumper: 0, swing: 12.5, jump: 10.5, land: 1, slide: 12.5, bomb: 6, pound: -4.5, stomp: 2, bump: 2.5, pop: 8.5, full: -0.5, arm: 7.5, super: -5, launch: -2.5, zap: 10, freeze: 0.5, burn: 7.5, quake: -8.5, tick: 9.5, focus: 9.5, emote: 15.5, puSpawn: 13, pu: 0, "pu-atk": 0.5, "pu-def": 0.5, "pu-mov": 0.5, "pu-chaos": 7, "pu-gold": 0, puPop: 8.5, puBoing: 3, puPuff: 14.5, piep: 9.5, puWing: 10, crack: 10, shatter: 2.5, portal: 6, magnet: 6, puFloat: 1, puWind: 8, puTime: -5, count: 12.5, go: 9, whistle: -1.5, whistle1: -2.5, goal: 7, ohh: 15.5, win: 9, lose: 11, click: 13, coin: 8, levelup: 4.5, found: 4.5, "chest-shake": 15.5, "chest-open": -8, "chest-selten": 6, "chest-episch": 7, "chest-legend": 0, "chest-head": -8.5, "chest-item": 9, shards: 7, kick: -5, grind: 18.5, squash: -3, geyser: -7.5, noclip: 4 };
 /** Verbindet die Bausteine mit dem Mischpult aus webaudio.js. bus: { ui, body, fx, big, verb, music, musVerb } */
 export function initSynth(ctx, buses, noise) { ac = ctx; bus = buses; noiseBuf = noise; }
 
@@ -311,7 +311,7 @@ function recipe(kind, v) {
     // ----- Menü und Fortschritt -----
     case "click": fm(0, { f: 1100 * spread(0.06), ratio: 3.1, index: 1.4, idxD: 0.01, vol: 0.16, d: 0.045, cat: "ui" }); return true;
     case "coin": bell(0, C.B4 + 12, 0.09, { d: 0.15 }); bell(0.07, C.E6, 0.1, { d: 0.45 }); return true;
-    case "levelup":
+    case "levelup": case "found":   // found: Gegner gefunden, gleicher Klang im Bereich „Spiel“
       [C.C5, C.E5, C.G5, C.C6, C.E6].forEach((m, i) => mallet(i * 0.07, m, 0.13, { d: 0.45 }));
       [C.C4, C.G4, C.E5].forEach(m => brass(0.3, m, 0.05, 0.6, { cat: "ui" })); sparkle(0.35, 4, 0.04);
       return true;

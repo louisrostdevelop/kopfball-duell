@@ -12,7 +12,7 @@ export const LADDER = { tap: -31, step: -30, reward: -26, ball: -25, power: -25,
 // [Name, Stufe, Stärke wie im Spiel, Abweichung vom Zielwert der Stufe]
 const SOUNDS = [
   ["click", "tap"], ["tick", "tap"], ["chest-shake", "tap"], ["chest-item", "tap"], ["emote", "tap", undefined, 2], ["coin", "tap", undefined, 3], ["shards", "tap", undefined, 3],
-  ["levelup", "reward"], ["chest-open", "reward"], ["chest-selten", "reward"], ["chest-episch", "reward", undefined, 1], ["chest-legend", "reward", undefined, 2.5], ["chest-head", "reward", undefined, 3],
+  ["levelup", "reward"], ["found", "reward"], ["chest-open", "reward"], ["chest-selten", "reward"], ["chest-episch", "reward", undefined, 1], ["chest-legend", "reward", undefined, 2.5], ["chest-head", "reward", undefined, 3],
   ["jump", "step", undefined, -1], ["land", "step", undefined, -1], ["swing", "step", undefined, -1], ["pop", "step"], ["slide", "step", undefined, 1], ["bomb", "step", undefined, 1],
   ["bounce", "step", 400], ["bounce", "step", 1000, 4], ["chip", "ball", 1, -1], ["kick", "ball", 1], ["kick", "ball", 1.5, 1.5], ["hammer", "ball", 1.7, 4], ["head", "ball", 1], ["wallhit", "ball", undefined, -1],
   ["bumper", "ball", 0.8], ["grind", "ball", 1, -3], ["bump", "ball", 1], ["bump", "ball", 1.6, 1], ["stomp", "ball"], ["squash", "ball", 0.8, 1], ["pound", "ball", 0.6, 1],

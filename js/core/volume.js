@@ -17,6 +17,13 @@ export function cleanVolume(vol, { sfx = true, music = true } = {}) {
   }));
 }
 
+/** Die alten Schalter passend zu den Reglern, für den Rückweg auf eine ältere Fassung. Sie kennt nur an und aus: Effekte sind
+ *  aus, wenn Spiel, Publikum und Menü alle stumm sind; „Gesamt“ stumm schaltet beide aus. */
+export const oldSwitches = vol => {
+  const on = a => !vol.all.off && !vol[a].off;
+  return { sfx: on("game") || on("crowd") || on("menu"), music: on("music") };
+};
+
 /** Was der Regler zeigt: stumm = 0 */
 export const shownVolume = x => (x.off ? 0 : x.v);
 /** Pegelfaktoren aller Bereiche für das Mischpult */
