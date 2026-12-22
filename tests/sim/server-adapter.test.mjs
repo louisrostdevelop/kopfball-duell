@@ -209,3 +209,14 @@ test("matchAbort mit Grund; Server noch ohne Grund (404) -> einmal ohne", async 
   assert.equal((await supabaseServer(old, mem()).matchAbort("m1", "ping")).status, "void");
   assert.deepEqual(old.calls.map(x => x.args), [{ match: "m1", why: "ping" }, { match: "m1" }]);
 });
+
+test("Zwei Konten im selben Browser: jedes schickt nur seine eigenen Spielmeldungen; vor der Anmeldung Gespieltes geht mit", async () => {
+  const st = mem(), down = () => { throw new ServerError("offline", 0); };
+  const on = (id, fn) => { const c = fake(fn); c.user = () => (id ? { id } : null); return { c, s: supabaseServer(c, st) }; };
+  await assert.rejects(on(null, down).s.reportMatch({ n: 0 }));
+  await assert.rejects(on("a", down).s.reportMatch({ n: 1 })); await assert.rejects(on("b", down).s.reportMatch({ n: 2 }));
+  const a = on("a", () => ({ ok: true })), b = on("b", () => ({ ok: true }));
+  assert.equal(b.s.pending(), 2);
+  await a.s.flush(); assert.deepEqual(a.c.calls.map(x => x.args.r.n), [0, 1]);
+  await b.s.flush(); assert.deepEqual(b.c.calls.map(x => x.args.r.n), [2]);
+});

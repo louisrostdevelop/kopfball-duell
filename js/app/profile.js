@@ -2,7 +2,7 @@
 // Wo gespeichert wird, entscheidet der eingesteckte ProfileStore (siehe ports/storage.js):
 // heute der Browser-Speicher, später zusätzlich ein Server. Die Regeln selbst liegen in core/economy.js.
 import { ACHIEVEMENTS, ARENAS, arenaById, arenaFree, BALLS, CHARS, rarityOf, SHOP_LEVEL } from "../content/config.js";
-import { COSMETICS, cosById, COS_PRICE, LEVEL_SURE_HEAD, levelChest, MASTERY, masteryReward, SHARDS } from "../content/cosmetics.js";
+import { COSMETICS, cosById, COS_PRICE, LEVEL_SURE_HEAD, levelChest, levelCoins, MASTERY, masteryReward, SHARDS } from "../content/cosmetics.js";
 import { rollChest } from "../core/chests.js";
 import { defaultProfile, migrateProfile, xpFor, today, yesterday, dailyBonus, dailyTaskList, taskText, challengeFor, dealFor, earnedAchievements, weekOf, weeklyList, weeklyText } from "../core/economy.js";
 import { oldSwitches } from "../core/volume.js";
@@ -32,7 +32,7 @@ export async function reset() { S = defaultProfile(); S.updatedAt = Date.now(); 
 export { xpFor };
 export function addXP(n) {
   S.xp += n; const ups = [];
-  while (S.xp >= xpFor(S.level)) { S.xp -= xpFor(S.level); S.level++; ups.push(S.level); }
+  while (S.xp >= xpFor(S.level)) { S.xp -= xpFor(S.level); S.level++; S.coins += levelCoins(S.level); ups.push(S.level); }
   // Kiste je Level-Up; mit Server vergibt der Server (kommt mit dem nächsten Zustand)
   if (!hooks.serverChests) for (const l of ups) grantChest(levelChest(l), "level", String(l), LEVEL_SURE_HEAD[l]);
   return ups;
@@ -145,6 +145,7 @@ export function dailyCheck() {
 
 // Erfolge prüfen; ctx enthält die Fakten des Spiels
 export function checkAch(ctx) {
+  if (hooks.serverChests) return [];   // mit Server vergibt der Server (account.js onNews)
   const got = [];
   for (const id of earnedAchievements(ctx, S, ACHIEVEMENTS)) {
     if (S.ach[id]) continue;
@@ -155,7 +156,7 @@ export function checkAch(ctx) {
   save();
   return got;
 }
-export function achProgress(a) { if (S.ach[a.id]) return 1; if (a.stat) return Math.min(1, (S.stats[a.stat] || 0) / a.goal); return 0; }
+export function achProgress(a) { if (S.ach[a.id]) return 1; const st = (hooks.serverChests && S.srvStats) || S.stats; if (a.stat) return Math.min(1, (st[a.stat] || 0) / a.goal); return 0; }
 
 // Tagesaufgaben
 export function tasks() {
@@ -163,14 +164,14 @@ export function tasks() {
   if (!S.tasks || S.tasks.date !== d) { S.tasks = { date: d, list: dailyTaskList(d) }; save(); }
   return S.tasks.list.map(t => ({ ...t, text: taskText(t) }));
 }
-// inc: { wins, goals, ... } -> gibt neu erledigte Aufgaben zurück
+// inc: { wins, goals, ... } -> gibt neu erledigte Aufgaben zurück. Mit Server nur der Fortschritt: er zahlt und meldet
 export function taskProgress(inc) {
   tasks();
   const done = [];
   S.tasks.list.forEach(t => {
     if (t.done || !inc[t.id]) return;
     t.prog = Math.min(t.n, t.prog + inc[t.id]);
-    if (t.prog >= t.n) { t.done = true; addCoins(t.reward); done.push({ ...t, text: taskText(t) }); }
+    if (t.prog >= t.n) { t.done = true; if (hooks.serverChests) return; addCoins(t.reward); done.push({ ...t, text: taskText(t) }); }
   });
   if (done.length && S.tasks.list.every(t => t.done)) grantChest("bronze", "tasks", S.tasks.date);
   save();

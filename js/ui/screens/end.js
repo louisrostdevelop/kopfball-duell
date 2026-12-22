@@ -30,6 +30,31 @@ export function cupLine(coins) {
   rw.insertBefore(d, rw.querySelector(".xpwrap"));
 }
 
+/** Münzen des Spiels und Level-Balken. */
+export function setRewards(lines) {
+  const rw = $("endRewards"); rw.innerHTML = "";
+  lines.forEach(([l, c], n) => rw.append(rewardLine(l, c, 0.2 + n * 0.22)));
+  if (!lines.length) return;
+  const xp = document.createElement("div"); xp.className = "xpwrap rw-line"; xp.style.animationDelay = (0.3 + lines.length * 0.22) + "s";
+  xp.innerHTML = '<span></span><span class="xpbar"><i style="width:0%"></i></span>'; rw.append(xp);
+  xp.firstChild.textContent = t("level.title", { n: S.level });
+  setTimeout(xpBar, 50);
+}
+function xpBar() {
+  const xp = $("endRewards").querySelector(".xpwrap"); if (!xp) return;
+  xp.firstChild.textContent = t("level.title", { n: S.level });
+  xp.querySelector("i").style.width = Math.round(S.xp / xpFor(S.level) * 100) + "%";
+}
+
+/** Meldungen nach dem Spiel gleich zeigen (Endbildschirm oder schon im Menü); ist man schon im nächsten Spiel (Revanche,
+ *  auch pausiert), kommen sie danach im Menü */
+export const whenFree = (ms, fn) => setTimeout(() => { if (App.screen !== null && App.screen !== "pause") fn(); else (App.afterMatch ||= []).push(fn); }, ms);
+/** Neue Level: Dialog und freigeschaltete Arenen */
+export function levelNews(ups) {
+  whenFree(1500, () => levelModal(ups[ups.length - 1]));
+  ARENAS.filter(x => x.level && ups.includes(x.level)).forEach((ar, n) => whenFree(2600 + n * 1200, () => toast(t("arena.unlocked", { name: ar.name }), "i-stadium", true)));
+}
+
 export function showEnd(r) {
   const st = App.st, [a, b] = st.s, me = r.me;
   prepareShare();
@@ -44,23 +69,12 @@ export function showEnd(r) {
   const s0 = st.stats[0], s1 = st.stats[1];
   const rows = [[t("stat.shots"), s0.shots, s1.shots], [t("stat.headers"), s0.heads, s1.heads], [t("stat.supers"), s0.supers, s1.supers], [t("stat.pus"), s0.pus, s1.pus], [t("stat.stomps"), s0.stomps, s1.stomps]].filter(row => row[1] + row[2] > 0);
   $("endStats").innerHTML = rows.map(([l, x, y]) => `<span class="st"><span class="v">${esc(x)}</span><span class="lbl">${esc(l)}</span><span class="v r">${esc(y)}</span></span>`).join("");
-  const rw = $("endRewards"); rw.innerHTML = "";
-  r.lines.forEach(([l, c], n) => rw.append(rewardLine(l, c, 0.2 + n * 0.22)));
-  if (r.lines.length) {
-    const xp = document.createElement("div"); xp.className = "xpwrap rw-line"; xp.style.animationDelay = (0.3 + r.lines.length * 0.22) + "s";
-    xp.innerHTML = `<span>${t("level.title", { n: S.level })}</span><span class="xpbar"><i style="width:0%"></i></span>`; rw.append(xp);
-    setTimeout(() => { const i = xp.querySelector("i"); if (i) i.style.width = Math.round(S.xp / xpFor(S.level) * 100) + "%"; }, 50);
-  }
+  setRewards(r.lines);
   r.achs.forEach((ac, n) => setTimeout(() => { toast(t("ach.toast", { name: ac.name, n: ac.reward }), "i-star", true); A.sfx("levelup"); }, 900 + n * 1200));
-  // Meldungen nach dem Spiel gleich zeigen (Endbildschirm oder schon im Menü); ist man schon im nächsten Spiel (Revanche,
-  // auch pausiert), kommen sie danach im Menü
-  const onEnd = (ms, fn) => setTimeout(() => { if (App.screen !== null && App.screen !== "pause") fn(); else (App.afterMatch ||= []).push(fn); }, ms);
-  if (r.ups.length) onEnd(1500, () => levelModal(r.ups[r.ups.length - 1]));
-  // Arena ab diesem Level frei
-  ARENAS.filter(x => x.level && r.ups.includes(x.level)).forEach((ar, n) => onEnd(2600 + n * 1200, () => toast(t("arena.unlocked", { name: ar.name }), "i-stadium", true)));
-  if (r.runInfo === "record") onEnd(700, () => toast(t("end.newRecord"), "i-inf", true));
-  if (r.career && r.career.gained) onEnd(700, () => toast(t("career.newStars", { n: r.career.gained }), "i-star", true));
-  if (r.career && r.career.leagueDone) onEnd(1900, () => toast(r.career.unlocked >= 0 ? t("career.unlocked", { name: CAREER[r.career.unlocked].name }) : t("career.allDone"), "i-trophy", true));
+  if (r.ups.length) levelNews(r.ups);
+  if (r.runInfo === "record") whenFree(700, () => toast(t("end.newRecord"), "i-inf", true));
+  if (r.career && r.career.gained) whenFree(700, () => toast(t("career.newStars", { n: r.career.gained }), "i-star", true));
+  if (r.career && r.career.leagueDone) whenFree(1900, () => toast(r.career.unlocked >= 0 ? t("career.unlocked", { name: CAREER[r.career.unlocked].name }) : t("career.allDone"), "i-trophy", true));
   const again = $("btnEndAgain"), note = $("endNote"), menu = $("btnEndMenu");
   note.textContent = ""; again.hidden = false; again.disabled = false; again.className = "btn yellow big";
   menu.textContent = t("end.menu");

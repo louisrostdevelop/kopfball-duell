@@ -19,9 +19,13 @@ const key = () => (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() 
 
 /** @returns {import("../../ports/server.js").GameServer} */
 export function supabaseServer(client, storage = safeStorage()) {
-  const load = () => { try { return JSON.parse(storage.getItem(PENDING) || "[]"); } catch (_) { return []; } };
-  const store = l => { try { storage.setItem(PENDING, JSON.stringify(l.slice(-MAX_PENDING))); } catch (_) {} };
-  const drop = k => store(load().filter(x => x.k !== k));
+  // PENDING: vor der Anmeldung gespielt (oder aus einer alten Version), sonst je Konto ein eigener Eintrag (wie box unten)
+  const boxes = () => (uid() ? [PENDING, PENDING + "-" + uid()] : [PENDING]);
+  const read = b => { try { return JSON.parse(storage.getItem(b) || "[]"); } catch (_) { return []; } };
+  const write = (b, l) => { try { storage.setItem(b, JSON.stringify(l.slice(-MAX_PENDING))); } catch (_) {} };
+  const load = () => boxes().flatMap(read);
+  const add = job => { const b = boxes().pop(); write(b, [...read(b), job]); };
+  const drop = k => boxes().forEach(b => { const l = read(b); if (l.some(x => x.k === k)) write(b, l.filter(x => x.k !== k)); });
   // Server sagt nein: nicht wiederholen. Zu viele Anfragen (429) ist kein Nein, nur ein „später“.
   const rpc = (fn, args, o) => { const info = { n: ++reqNo, read: fn === "me" }; return client.rpc(fn, args, o).then(r => stamp(r, info)); };
   const final = e => e && e.status >= 400 && e.status < 500 && e.status !== 429 && !["rate_limited", "over_request_rate_limit"].includes(e.code);
@@ -83,7 +87,7 @@ export function supabaseServer(client, storage = safeStorage()) {
     state: () => rpc("me"),
     reportMatch(r) {
       const job = { k: key(), r };
-      store([...load(), job]);
+      add(job);
       return new Promise((ok, no) => { fresh.set(job.k, { job, ok, no }); drain(); });
     },
     pending: () => load().length,

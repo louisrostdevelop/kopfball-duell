@@ -982,3 +982,47 @@ test("Name, Freunde und Bestenliste", { skip: !hasPg && "kein Postgres" }, async
   assert.match(await A.textContent("#boardMe"), /Noch kein Ranked-Spiel/);
   assert.deepEqual(a.errors.filter(e => !/status of 400/.test(e)), []);
 });
+
+const prof = p => p.evaluate(async () => { const { S } = await import("/js/app/profile.js"); return { coins: S.coins, level: S.level, xp: S.xp, ach: Object.keys(S.ach).sort() }; });
+const booked = async id => { const r = (await db("select w.coins, p.level, p.xp, pr.achievements from game.players p join game.wallets w on w.player_id = p.id join game.progress pr on pr.player_id = p.id where p.id = $1", [id]))[0]; return { coins: Number(r.coins), level: r.level, xp: r.xp, ach: Object.keys(r.achievements).sort() }; };
+const set = (ids, level, xp) => db("update game.players set level = $2, xp = $3 where id = any($1)", [ids, level, xp]);
+
+// Raum über die echten Funktionen öffnen, beitreten, anpfeifen
+async function friendGame(A, B) {
+  await A.bringToFront(); await A.evaluate(async () => (await import("/js/app/online.js")).hostGame());
+  const code = await until(async () => { const c = (await A.textContent("#lobbyCode")).trim(); return /^[A-Z0-9]{4}$/.test(c) && c; });
+  await B.bringToFront(); await B.evaluate(async c => (await import("/js/app/online.js")).tryJoin(c), code);
+  assert.ok(await until(() => A.evaluate(() => !!window.__kd.opp), 15000), "Gast da");
+  await A.evaluate(async () => (await import("/js/app/online.js")).hostStart());
+  assert.ok(await until(() => B.evaluate(() => window.__kd.mode === "guest" && window.__kd.rb && window.__kd.rb.peer.frame > 60), 30000), "im Spiel");
+  for (const p of [A, B]) await p.evaluate(() => { window.__kd.t0 = Date.now() - 60000; });
+  await trust(A, B);
+  await A.evaluate(async () => (await import("/js/app/rbnet.js")).rbForce(st => { st.s = [2, 0]; st.stats[0].goals = 2; st.t = 0.5; }));
+  for (const p of [A, B]) assert.ok(await until(() => p.evaluate(() => window.__kd.screen === "end"), 20000), "Ergebnis");
+}
+
+test("Mit Freunden: das Ergebnis wird gebucht wie angezeigt, auch wenn das Netz beim Melden weg ist", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { A, B, ida, idb, errs } = await twoPlayers("p2");
+  await set([ida, idb], 1, 80);
+  for (const p of [A, B]) await resync(p);
+  const block = r => r.abort();
+  await B.route("**/rpc/*", block);
+  const b0 = (await prof(B)).coins;
+  await friendGame(A, B);
+  assert.match(await A.textContent("#endRewards"), /\+42/); assert.match(await B.textContent("#endRewards"), /\+15/);
+  const paid = id => until(async () => (await db("select delta from game.ledger where player_id = $1 and reason = 'match_friend'", [id]))[0]);
+  assert.equal((await paid(ida))?.delta, 42);
+  await A.waitForTimeout(2500);
+  const a1 = await prof(A);
+  assert.deepEqual(a1, await booked(ida)); assert.deepEqual([a1.level, a1.xp], [2, 0]);
+  assert.ok(a1.ach.includes("online"), "Erfolge: " + a1.ach);
+  // Gast ohne Netz: Anzeige steht, das Spiel wartet; mit Netz kommt es an
+  const b1 = await prof(B); assert.deepEqual([b1.coins, b1.level], [b0 + 15 + 35, 2]);
+  await B.unroute("**/rpc/*", block);
+  await B.evaluate(() => { window.dispatchEvent(new Event("online")); });
+  assert.equal((await paid(idb))?.delta, 15, "nachgereicht");
+  assert.ok(await until(async () => JSON.stringify(await prof(B)) === JSON.stringify(await booked(idb))), JSON.stringify([await prof(B), await booked(idb)]));
+  assert.ok((await prof(B)).coins >= b1.coins, "nichts verschwindet");
+  assert.equal((await db("select count(*)::int n from game.ratings where player_id = any($1)", [[ida, idb]]))[0].n, 0, "keine Wertung");
+  assert.deepEqual(errs.filter(e => !/status of 400|Failed to load|ERR_FAILED/.test(e)), []);
+});

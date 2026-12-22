@@ -10,12 +10,13 @@ const acc = await import("../../js/app/account.js");
 
 const defer = () => { let r, j; const p = new Promise((a, b) => { r = a; j = b; }); return { p, r, j }; };
 const tick = () => new Promise(r => { setTimeout(r, 5); });
+let waiting = 0;   // Spielmeldungen, die noch nicht durch sind
 const calls = { buy: [], state: [], importLocal: [] };
 const server = {
   buy: () => { const d = defer(); calls.buy.push(d); return d.p; },
   state: () => { const d = defer(); calls.state.push(d); return d.p; },
   importLocal: () => { const d = defer(); calls.importLocal.push(d); return d.p; },
-  pending: () => 0,
+  pending: () => waiting,
 };
 svc.provide({ server, auth: { user: () => ({ guest: true }), onChange() {}, init: async () => {} } });
 acc.initAccount();
@@ -136,4 +137,36 @@ test("offener Tab am Saisonwechsel: voller Stand einmal je Saison, verteilt nach
   assert.equal(calls.state.length, 3, "nächster Wechsel wieder");
   calls.state[2].r(st({ season: null }, true)); await flush(); await go(60 * day);
   assert.equal(calls.state.length, 3, "keine Saison: nichts zu holen");
+});
+
+test("Wartet noch ein Spiel, nimmt ein Stand ohne dieses Spiel nichts zurück; danach gilt der Server", () => {
+  reset(); S.serverSynced = true; waiting = 1; S.coins = 300; S.level = 2; S.xp = 10;
+  acc.applyState(st({ coins: 258, level: 1, xp: 90 }));
+  assert.deepEqual([S.coins, S.level, S.xp], [300, 2, 10]);
+  waiting = 0; acc.applyState(st({ coins: 258, level: 1, xp: 90 }));
+  assert.deepEqual([S.coins, S.level, S.xp], [258, 1, 90]);
+});
+
+test("Aufgaben und Erfolge kommen vom Server: angezeigt wird genau das, gemeldet nur Neues", () => {
+  reset(); S.serverSynced = true;
+  const news = []; acc.onNews(x => news.push(x));
+  const day = [{ id: "online", n: 1, prog: 0, done: false, reward: 70 }, { id: "wins", n: 2, prog: 1, done: false, reward: 65 }];
+  acc.applyState(st({ id: "a", level: 2, xp: 0, tasks: day, achievements: { firstwin: "x" }, stats: { goals: 5 } }));
+  news.length = 0;
+  assert.deepEqual(prof.tasks().map(x => [x.id, x.prog]), [["online", 0], ["wins", 1]]);
+  const c0 = S.coins;
+  assert.deepEqual(prof.taskProgress({ online: 1 }), [], "zahlt und meldet der Server");
+  assert.deepEqual(prof.checkAch({ win: true, conceded: 0, mode: "online" }), []); assert.equal(S.coins, c0);
+  acc.applyState(st({ id: "a", level: 3, xp: 5, tasks: [{ ...day[0], prog: 1, done: true }, day[1]], achievements: { firstwin: "x", online: "y" } }));
+  assert.equal(news.length, 1);
+  assert.deepEqual([news[0].tasks.map(x => x.id), news[0].achs], [["online"], ["online"]]);
+  acc.applyState(st({ id: "a", level: 3, xp: 5, tasks: [{ ...day[0], prog: 1, done: true }, day[1]], achievements: { firstwin: "x", online: "y" } }));
+  acc.applyState(st({ id: "b", level: 9, xp: 5, achievements: { cup: "y" } }));
+  assert.equal(news.length, 1, "nichts Neues bzw. anderes Konto");
+});
+
+test("Freunde-Spiele: ein Server, der sie nicht bucht, wird erkannt", () => {
+  assert.equal(acc.serverMode("host"), "friend"); assert.equal(acc.serverMode("guest"), "friend");
+  acc.applyState(st({ items: ["head:kalle"] }, true)); assert.equal(acc.friendGames(), false);
+  acc.applyState(st({ items: ["head:kalle"], friendGames: true }, true)); assert.equal(acc.friendGames(), true);
 });

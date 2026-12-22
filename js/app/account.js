@@ -3,12 +3,13 @@
 // Ohne Server passiert hier nichts, das Spiel läuft lokal wie bisher.
 import { applyChestItems, buyCosLocal, craftLocal, openChestLocal, S, save, setHooks } from "./profile.js";
 import { PAYMENTS } from "../content/config.js";
-import { cosOffer, today, weekOf } from "../core/economy.js";
+import { capCoins, cosOffer, TASKS, today, weekOf } from "../core/economy.js";
 import { OWN_KINDS } from "../content/cosmetics.js";
 import { auth, has, server } from "./services.js";
 import { t, lang } from "../content/i18n.js";
 import { CAREER } from "../content/career.js";
 import { toast } from "../ui/dom.js";
+import { refused } from "./netcode.js";
 
 const KINDS = { chars: "head", balls: "ball", arenas: "arena" };
 export const itemId = (kind, id) => KINDS[kind] + ":" + id;
@@ -16,6 +17,9 @@ export const online = () => has("server");
 let last = null;
 let netDown = false;   // letzter Server-Aufruf kam nicht durch (offline)
 const listeners = [];
+const newsFns = [];
+/** Vom Server neu gebucht, was das Spiel nicht vorhersagt: { tasks, weekly, achs } (Aufgaben, Erfolge) */
+export const onNews = fn => { newsFns.push(fn); };
 /** Wird nach jedem neuen Server-Stand aufgerufen (Anzeige auffrischen) */
 export const onSync = fn => { listeners.push(fn); };
 /** Server gerade erreichbar? (Käufe gehen nur dann) */
@@ -35,6 +39,36 @@ const setNet = down => { netDown = down; setStatus(); };
 // Karriere: höchste Sterne aus beiden Ständen (solange noch Offline-Spiele unterwegs sind)
 const maxMerge = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b || {})) o[k] = Math.max(o[k] || 0, v); return o; };
 
+let friendsOk = null;   // bucht der Server Freunde-Spiele? null = noch kein Stand
+export const friendGames = () => friendsOk !== false;
+let capDay = "";        // Tag, für den last.cpuCoinsToday gilt
+/** Münzen, die der Server für ein Spiel gegen den Computer oder mit Freunden heute noch bucht (Tagesdeckel) */
+export const coinsToday = coins => (online() ? capCoins(coins, capDay === today() && last ? last.cpuCoinsToday || 0 : 0) : coins);
+/** Gemeldetes Spiel vormerken, bis der nächste Stand kommt */
+export function countCoins(coins) { if (last) { last.cpuCoinsToday = (capDay === today() ? last.cpuCoinsToday || 0 : 0) + coins; capDay = today(); } }
+/** Warten noch Spielmeldungen, fehlen sie im Server-Stand: was das Ergebnis schon zeigt, bleibt bis zum Abgleich stehen */
+const waitingReports = () => !!(server.pending && server.pending() > 0);
+/** Was st gegenüber dem letzten Stand neu gebucht hat (null beim ersten und bei einem anderen Konto) */
+function newsOf(st) {
+  if (!last || (st.id && last.id && st.id !== last.id)) return null;
+  const fresh = (now, was) => { const had = new Set((was || []).filter(x => x.done).map(x => x.id)); return (Array.isArray(now) ? now : []).filter(x => x.done && !had.has(x.id)); };
+  const wk = st.weekly && last.weekly && st.weekly.week === last.weekly.week;
+  return { tasks: fresh(st.tasks, last.tasks).filter(knownTask), weekly: wk ? fresh(st.weekly.list, last.weekly.list) : [], achs: st.achievements && last.achievements ? Object.keys(st.achievements).filter(id => !(id in last.achievements)) : [] };
+}
+const knownTask = x => TASKS.some(k => k.id === x.id);
+function tell(n) {
+  if (!n || !(n.tasks.length + n.weekly.length + n.achs.length)) return;
+  newsFns.forEach(fn => { try { fn(n); } catch (_) { /* Anzeige */ } });
+}
+/** Erfolge aus der Antwort auf eine Spielmeldung (der kurze Stand enthält sie nicht) */
+function gotAchs(ids) {
+  const had = (last && last.achievements) || {}, achs = (ids || []).filter(id => !(id in had) && !S.ach[id]);
+  if (!achs.length) return;
+  for (const id of achs) S.ach[id] = Date.now();
+  if (last) last.achievements = { ...had, ...Object.fromEntries(achs.map(id => [id, true])) };
+  save(); tell({ tasks: [], weekly: [], achs });
+}
+
 let stateSeq = 0;      // zählt übernommene Server-Stände (Kauf-Rückdrehen nur, wenn seitdem keiner kam)
 let importing = null;  // Übernahme des alten lokalen Spielstands läuft
 let importDropped = false;   // währenddessen kam ein Stand (nicht übernommen): danach nachholen
@@ -53,6 +87,7 @@ function refetchSoon() {
 export function applyState(st) {
   if (!st) return;
   setNet(false);
+  if (Array.isArray(st.items)) friendsOk = friendsOk || st.friendGames === true;
   // ältere Anfrage als der zuletzt übernommene Stand: verwerfen; hat sie etwas geändert, frischen Stand holen
   const rq = st[REQ];
   if (rq && rq.n < appliedReq) { if (!rq.read) refetchSoon(); return; }
@@ -77,9 +112,17 @@ function apply(st) {
   const rq = st[REQ];
   if (rq && rq.n > appliedReq) appliedReq = rq.n;
   stateSeq++;
+  const held = waitingReports(), fresh = newsOf(st);
   last = { ...(last || {}), ...st };
+  if (typeof st.cpuCoinsToday === "number") capDay = today();
   setStatus();
-  for (const k of ["coins", "gems", "level", "xp"]) if (typeof st[k] === "number") S[k] = st[k];
+  if (typeof st.gems === "number") S.gems = st.gems;
+  if (typeof st.coins === "number") S.coins = held ? Math.max(S.coins, st.coins) : st.coins;
+  if (typeof st.level === "number" && !(held && (S.level > st.level || (S.level === st.level && S.xp > st.xp)))) { S.level = st.level; if (typeof st.xp === "number") S.xp = st.xp; }
+  if (!held && Array.isArray(st.tasks) && st.tasks.length) S.tasks = { date: today(), list: st.tasks.filter(knownTask).map(({ id, n, prog, done, reward }) => ({ id, n, prog, done, reward })) };
+  if (!held && typeof st.challengeDone === "boolean" && st.challengeDone !== (S.chDone === today())) S.chDone = st.challengeDone ? today() : "";
+  if (st.achievements && typeof st.achievements === "object") S.ach = { ...st.achievements };
+  if (st.stats && typeof st.stats === "object") S.srvStats = { ...st.stats };
   if (Array.isArray(st.items)) for (const [kind, pre] of Object.entries(KINDS)) {
     const mine = st.items.filter(i => i.startsWith(pre + ":")).map(i => i.slice(pre.length + 1));
     S[kind] = mine;
@@ -106,6 +149,7 @@ function apply(st) {
   save();
   watchSeason();
   listeners.forEach(fn => { try { fn(); } catch (_) { /* Anzeige */ } });
+  tell(fresh);
 }
 export const serverState = () => last;
 /** Bringt ein Cup-Sieg jetzt den Tagesbonus? Mit Server nur, wenn er ihn zahlt (cupClosed) und erreichbar ist */
@@ -215,18 +259,22 @@ export async function claimDaily() {
   catch (_) { return null; }
 }
 
-/** Spiel gegen den Computer oder zu zweit melden. Gibt die Server-Antwort zurück (oder null, wenn offline). */
+/** Spiel gegen den Computer, zu zweit oder mit Freunden melden. Gibt die Server-Antwort zurück (oder null, wenn offline). */
 export async function reportMatch(r) {
   if (!online() || !r.mode) return null;
   const waiting = server.pending && server.pending() > 0;
   const sent = server.reportMatch(r);
   if (waiting) syncPending();   // die wartenden gehen vorher raus: ihre Liga-Boni und Absagen melden
-  try { const res = await sent; applyState(res.state); return res; }
-  catch (e) { if (!(e && e.status)) setNet(true); return null; }   // bleibt gespeichert und geht später raus (syncPending)
+  try { const res = await sent; applyState(res.state); gotAchs(res.achievements); return res; }
+  catch (e) {
+    if (!(e && e.status)) setNet(true);
+    else if (refused(e)) server.state().then(applyState).catch(() => {});   // abgelehnt: Anzeige wieder wie auf dem Server
+    return null;
+  }   // bleibt gespeichert und geht später raus (syncPending)
 }
 
-/** Lokaler Modus -> Server-Modus. Online-Spiele laufen über die Warteschlange und werden dort gewertet. */
-export const serverMode = mode => ({ cpu: "cpu", cup: "cpu", career: "career", endless: "endless", daily: "daily", local: "local", train: "train" })[mode] || null;
+/** Lokaler Modus -> Server-Modus. Spiele der Gegnersuche meldet matchmaking.js. */
+export const serverMode = mode => ({ cpu: "cpu", cup: "cpu", career: "career", endless: "endless", daily: "daily", local: "local", train: "train", host: "friend", guest: "friend" })[mode] || null;
 
 // ---------- Juwelen und Echtgeld ----------
 /** Kopf mit Juwelen kaufen. Gibt true zurück, wenn der Server gebucht hat. */
