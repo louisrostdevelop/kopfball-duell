@@ -3,7 +3,7 @@
 // Ohne Server passiert hier nichts, das Spiel läuft lokal wie bisher.
 import { applyChestItems, buyCosLocal, craftLocal, openChestLocal, S, save, setHooks } from "./profile.js";
 import { PAYMENTS } from "../content/config.js";
-import { cosOffer, weekOf } from "../core/economy.js";
+import { cosOffer, today, weekOf } from "../core/economy.js";
 import { OWN_KINDS } from "../content/cosmetics.js";
 import { auth, has, server } from "./services.js";
 import { t, lang } from "../content/i18n.js";
@@ -108,6 +108,8 @@ function apply(st) {
   listeners.forEach(fn => { try { fn(); } catch (_) { /* Anzeige */ } });
 }
 export const serverState = () => last;
+/** Bringt ein Cup-Sieg jetzt den Tagesbonus? Mit Server nur, wenn er ihn zahlt (cupClosed) und erreichbar ist */
+export const cupBonusOpen = () => (online() ? reachable() && !!last && last.cupClosed !== undefined && !(last.cupClosed >= today()) : S.cupDay !== today());
 
 const SEASON_DELAY = 5000 + Math.random() * 60000;   // je Tab anders: am Saisonwechsel fragen nicht alle gleichzeitig
 const MAX_TIMEOUT = 2 ** 31 - 1;   // längere Wartezeiten (über 24,8 Tage) liefen in setTimeout sofort ab
@@ -216,7 +218,10 @@ export async function claimDaily() {
 /** Spiel gegen den Computer oder zu zweit melden. Gibt die Server-Antwort zurück (oder null, wenn offline). */
 export async function reportMatch(r) {
   if (!online() || !r.mode) return null;
-  try { const res = await server.reportMatch(r); applyState(res.state); return res; }
+  const waiting = server.pending && server.pending() > 0;
+  const sent = server.reportMatch(r);
+  if (waiting) syncPending();   // die wartenden gehen vorher raus: ihre Liga-Boni und Absagen melden
+  try { const res = await sent; applyState(res.state); return res; }
   catch (e) { if (!(e && e.status)) setNet(true); return null; }   // bleibt gespeichert und geht später raus (syncPending)
 }
 

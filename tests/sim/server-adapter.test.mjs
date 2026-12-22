@@ -91,3 +91,50 @@ test("Anfrage-Nummern: beim Absenden vergeben, am Ergebnis und an seinem Stand v
   assert.ok(d.state[REQ].n < me[REQ].n, "Tagesbonus hat die kleinere Nummer");
   assert.equal(me[REQ].read, true); assert.equal(d.state[REQ].read, false);
 });
+
+// Der Server zählt Endlos und Cup in der Reihenfolge, in der die Meldungen ankommen
+test("Meldung scheitert kurz am Netz: die nächste schickt sie zuerst, zehn Endlos-Siege bleiben zehn", async () => {
+  const seen = []; let streak = 0, best = 0, down = false;
+  const c = { rpc: async (name, { r }) => {
+    if (down) throw new ServerError("offline", 0);
+    seen.push(r.run); streak = Math.min(streak, r.run) + 1; best = Math.max(best, streak);   // wie api.report_cpu_match
+    return { run: r.run, state: {} };
+  } };
+  const srv = supabaseServer(c, mem());
+  for (let run = 0; run < 10; run++) {
+    down = run === 4;
+    const p = srv.reportMatch({ mode: "endless", won: true, run });
+    if (down) await assert.rejects(p, e => e.status === 0); else assert.equal((await p).run, run, "Antwort gehört zur eigenen Meldung");
+    assert.equal(srv.pending(), down ? 1 : 0);
+  }
+  assert.deepEqual(seen, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]); assert.equal(best, 10);
+});
+
+test("Wartende und neue Meldungen laufen nie gleichzeitig; flush nebenbei zählt nur die wartenden", async () => {
+  const st = mem(), seen = []; let busy = 0;
+  st.setItem("kopfball-duell-pending", JSON.stringify([{ k: "alt-1", r: { n: 1 } }, { k: "alt-2", r: { n: 2 } }, { k: "alt-3", r: { n: 3 } }]));
+  const c = { rpc: async (name, { r }) => {
+    assert.equal(++busy, 1, "nur eine unterwegs"); await new Promise(ok => { setTimeout(ok, 2); }); busy--;
+    seen.push(r.n); if (r.n === 2) throw new ServerError("implausible", 400);
+    return { n: r.n };
+  } };
+  const srv = supabaseServer(c, st), out = srv.flush(), a = srv.reportMatch({ n: 4 }), b = srv.reportMatch({ n: 5 });
+  assert.deepEqual([(await a).n, (await b).n], [4, 5]);
+  assert.deepEqual(seen, [1, 2, 3, 4, 5]);
+  const o = await out;
+  assert.deepEqual([o.sent, o.rejected, o.left, o.results.map(x => x.n)], [2, 1, 0, [1, 3]]);
+  assert.deepEqual((await srv.flush()).sent, 0, "nichts mehr übrig");
+});
+
+test("Netz weg bei einer wartenden Meldung: die neue wartet dahinter", async () => {
+  const st = mem(), c = fake(() => { throw new ServerError("offline", 0); }), srv = supabaseServer(c, st);
+  await assert.rejects(srv.reportMatch({ n: 1 })); await assert.rejects(srv.reportMatch({ n: 2 }));
+  assert.deepEqual(c.calls.map(x => x.args.r.n), [1, 1], "Nr. 2 geht nicht an Nr. 1 vorbei");
+  assert.deepEqual(JSON.parse(st.getItem("kopfball-duell-pending")).map(x => x.r.n), [1, 2]);
+});
+
+test("Browser-Speicher voll: neue Meldungen gehen trotzdem raus", async () => {
+  const c = fake(a => ({ n: a.r.n })), srv = supabaseServer(c, { ...mem(), setItem() { throw new Error("quota"); } });
+  assert.equal((await srv.reportMatch({ n: 1 })).n, 1); assert.equal((await srv.reportMatch({ n: 2 })).n, 2);
+  assert.equal(c.calls.length, 2);
+});

@@ -8,7 +8,7 @@
 /**
  * @typedef {Object} GameServer
  * @property {() => Promise<ServerState>} state                        voller Zustand (beim Start)
- * @property {(r: object) => Promise<{ coins: number, state: object }>} reportMatch   Spiel gegen den Computer melden
+ * @property {(r: object) => Promise<{ coins: number, state: object }>} reportMatch   Spiel gegen den Computer melden (nach allen noch wartenden Meldungen)
  * @property {(item: string, currency: "coins"|"gems") => Promise<{ state: object }>} buy
  * @property {() => Promise<{ amount: number, streak: number, state?: object }|null>} claimDaily   null = heute schon abgeholt
  * @property {(profile: object) => Promise<object>} importLocal        einmalig: lokalen Spielstand übernehmen

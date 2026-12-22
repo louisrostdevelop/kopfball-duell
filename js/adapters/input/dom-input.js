@@ -5,6 +5,11 @@ const touch = [{}, {}];
 const tap = [{}, {}];
 const kbTap = new Set();
 const pads = [{}, {}];
+// Seit dem Weiterspielen noch gehaltene Aktionstasten: zählen erst wieder nach dem Loslassen (dropActions)
+const mutedKeys = new Set(), mutedPad = [{}, {}];
+const ACTS = ["j", "d", "k", "s"];
+// Controller (Platz in der Browser-Liste) -> Zeit der letzten Bewegung; Verlust zählt nur, wenn gerade damit gespielt wurde
+const padMoved = new Map(), PAD_IN_USE_MS = 30000;
 let layout = "none", root = null, hooks = {};
 const padPrev = [];
 export let isTouch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
@@ -25,8 +30,8 @@ export function initInput(h) {
     keys.add(e.code);
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code) && hooks.inGame && hooks.inGame()) e.preventDefault();
   });
-  window.addEventListener("keyup", e => keys.delete(e.code));
-  window.addEventListener("blur", () => { keys.clear(); clearTouch(); });
+  window.addEventListener("keyup", e => { keys.delete(e.code); mutedKeys.delete(e.code); });
+  window.addEventListener("blur", () => { keys.clear(); mutedKeys.clear(); clearTouch(); });
   window.addEventListener("touchstart", () => { if (!isTouch) { isTouch = true; document.body.classList.add("is-touch"); setLayout(layout, true); } }, { passive: true });
   if (isTouch) document.body.classList.add("is-touch");
   document.addEventListener("contextmenu", e => { if (hooks.inGame && hooks.inGame()) e.preventDefault(); });
@@ -41,11 +46,18 @@ const K = [
   { l: ["KeyA"], r: ["KeyD"], j: ["KeyW"], d: ["KeyS"], k: ["Space"], s: ["KeyE", "ShiftLeft"] },
   { l: ["ArrowLeft"], r: ["ArrowRight"], j: ["ArrowUp"], d: ["ArrowDown"], k: ["Enter", "NumpadEnter"], s: ["ShiftRight", "Period", "Numpad0", "Slash"] },
 ];
-const anyKey = list => list.some(c => keys.has(c));
+const anyKey = list => list.some(c => keys.has(c) && !mutedKeys.has(c));
 const anyTap = list => list.some(c => kbTap.has(c));
 function kb(set) { const m = K[set]; return { l: anyKey(m.l), r: anyKey(m.r), j: anyKey(m.j) || anyTap(m.j), d: anyKey(m.d) || anyTap(m.d), k: anyKey(m.k) || anyTap(m.k), s: anyKey(m.s) || anyTap(m.s) }; }
 function tch(i) { const t = touch[i], q = tap[i], o = { l: !!t.l, r: !!t.r, j: !!(t.j || q.j), d: !!(t.d || q.d), k: !!(t.k || q.k), s: !!(t.s || q.s) }; tap[i] = {}; return o; }
 const or = (...a) => ({ l: a.some(x => x.l), r: a.some(x => x.r), j: a.some(x => x.j), d: a.some(x => x.d), k: a.some(x => x.k), s: a.some(x => x.s) });
+
+/** Beim Weiterspielen: Aktionen aus der Pause verwerfen, auch die Taste, die „Weiter“ gedrückt hat. Laufen bleibt. */
+export function dropActions() {
+  kbTap.clear(); tap[0] = {}; tap[1] = {};
+  K.forEach(m => ACTS.forEach(a => m[a].forEach(c => { if (keys.has(c)) mutedKeys.add(c); })));
+  pads.forEach((o, i) => ACTS.forEach(a => { if (o[a]) mutedPad[i][a] = true; o[a] = false; }));
+}
 
 // mode: "single" (ein Mensch, alle Tasten), "local" (zwei Menschen)
 export function getInput(i, mode) {
@@ -58,15 +70,25 @@ export function getInput(i, mode) {
 // ---------- Controller ----------
 export function pollPads() {
   const list = navigator.getGamepads ? navigator.getGamepads() : [];
-  const got = [];
-  for (const g of list) if (g && g.connected) got.push(g);
+  const got = [], t = performance.now();
+  [...list].forEach((g, n) => {
+    if (!g || !g.connected) return;
+    got.push(g);
+    if (g.buttons.some(b => b.pressed) || g.axes.slice(0, 2).some(v => Math.abs(v) > 0.35)) padMoved.set(n, t);
+  });
+  for (const [n, at] of padMoved) {
+    if (list[n] && list[n].connected) continue;
+    padMoved.delete(n);
+    if (t - at < PAD_IN_USE_MS && hooks.onPadLost) hooks.onPadLost();
+  }
   [0, 1].forEach(i => {
     const g = got[i], o = pads[i];
-    if (!g) { o.l = o.r = o.j = o.d = o.k = o.s = false; return; }
+    if (!g) { o.l = o.r = o.j = o.d = o.k = o.s = false; mutedPad[i] = {}; return; }
     const b = n => !!(g.buttons[n] && (g.buttons[n].pressed || g.buttons[n].value > 0.5));
     const ax = g.axes[0] || 0, ay = g.axes[1] || 0;
     o.l = ax < -0.35 || b(14); o.r = ax > 0.35 || b(15);
     o.j = b(0) || b(12) || ay < -0.7; o.d = b(13) || ay > 0.75; o.k = b(2) || b(1) || b(7); o.s = b(3) || b(5) || b(6) || b(4);
+    for (const a of ACTS) if (mutedPad[i][a]) { if (o[a]) o[a] = false; else mutedPad[i][a] = false; }
     const prev = padPrev[i] || [];
     const now = g.buttons.map((_, n) => b(n));
     if (now.some((v, n) => v && !prev[n])) { usedPad = true; hooks.onPadButton && now.forEach((v, n) => { if (v && !prev[n]) hooks.onPadButton(n, i); }); }

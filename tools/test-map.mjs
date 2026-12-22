@@ -38,6 +38,9 @@ const RULES = [
   [/^js\/(content\/layouts|core\/sim\/obstacles)|^js\/ui\/render\/(arena|field)/, ["arenas", "ui"]],
   [/^js\/(core\/chests|ui\/screens\/chests)/, ["chests", "server", "ui"]],
   [/^js\/(ui\/controls|adapters\/input)/, ["controls", "ui"]],
+  [/^js\/(ui\/(controls|hud|dom)\.js$|adapters\/input\/|app\/(game|loop)\.js$|main\.js$)/, ["pause"]],
+  [/^js\/(app\/(results|modes|profile|game|loop)|core\/economy|ui\/(hud|screens\/(run|end)))\.js$/, ["runs"]],   // Endlos, Cup, Challenge, Wertung
+  [/^js\/(app\/(recorder|loop|effects)|core\/sim\/match)\.js$/, ["replay"]],
   [/^js\/(adapters\/audio\/|ui\/screens\/settings\.js$|main\.js$)/, ["audio"]],   // Ton-Schalter
   [/^js\/(ui\/install\.js$|adapters\/platform\/|ports\/platform\.js$|main\.js$)/, ["install", "update"]],   // Plattform: Installieren, neue Version
   [/^(index\.html$|js\/main\.js$|js\/adapters\/platform\/|js\/ports\/platform\.js$)/, ["extension"]],   // Spiel als Erweiterungsseite: Meta-CSP, Captcha, Links, Updates

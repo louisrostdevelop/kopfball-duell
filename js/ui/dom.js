@@ -43,6 +43,17 @@ export function seg(el, opts, cur, on) {
   });
 }
 
+/** Knopf während des Spiels: reagiert auch auf einen zweiten Finger (dafür erzeugt der Browser keinen Klick) und behält
+ *  den Fokus nicht, sonst löst Enter (Schuss) ihn erneut aus */
+export function onTap(el, fn) {
+  el.onclick = () => { fn(); el.blur(); };
+  el.addEventListener("touchend", e => {
+    const f = e.changedTouches[0], r = el.getBoundingClientRect();
+    if (e.cancelable) e.preventDefault();   // kein zusätzlicher Klick
+    if (f.clientX >= r.left && f.clientX <= r.right && f.clientY >= r.top && f.clientY <= r.bottom) el.click();
+  });
+}
+
 export function toggle(el, v, on) {
   el.setAttribute("aria-pressed", v ? "true" : "false");
   el.onclick = () => { const nv = el.getAttribute("aria-pressed") !== "true"; el.setAttribute("aria-pressed", nv ? "true" : "false"); A.sfx("click"); on(nv); };

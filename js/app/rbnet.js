@@ -11,6 +11,7 @@ import { createPeer } from "../core/rbpeer.js";
 import { BITS, clone, packInput } from "../core/rollback.js";
 import { CELEB, onEvent } from "./effects.js";
 import { validEmote } from "./cosmetics.js";
+import { recordFrame } from "./recorder.js";
 import { App } from "./state.js";
 import { sessionRole, touchSession } from "./session.js";
 import { input as I, net as Net } from "./services.js";
@@ -113,7 +114,7 @@ function finalFrame(rb, evs, after, f) {
   if (!after) return;
   rb.lastFinal = after;
   const me = rb.me; App.maxDef = Math.max(App.maxDef, after.s[1 - me] - after.s[me]);   // höchster Rückstand (Erfolg „Comeback“)
-  if (after.ph === "play") { App.rec.push(snapFor(after)); if (App.rec.length > 200) App.rec.shift(); }
+  recordFrame(App.rec, after);
   if (after.ph === "ko" || after.ph === "cd") App.rec = [];
   for (const e of evs) {
     const k = e.t + (e.i ?? ""); rb.counts[k] = (rb.counts[k] || 0) + 1;
@@ -125,12 +126,6 @@ function finalFrame(rb, evs, after, f) {
     }
   }
 }
-// wie loop.js snap(): nur was die Wiederholung zeichnet (mit den Feldwirkungen der Power-ups)
-const snapFor = st => ({ obsP: (st.obs || []).map(o => ({ x: o.x, y: o.y })), arena: st.arena, s: st.s, t: st.t, ph: st.ph, gold: st.gold, mod: st.mod, rules: st.rules,
-  wind: { ...st.wind }, wall: [...st.wall], wallHp: [...st.wallHp], bigGoal: [...st.bigGoal], clone: st.clone.map(c => ({ ...c })), slow2: [...st.slow2],
-  floatT: st.floatT, portal: st.portal && { ...st.portal }, pu: st.pu.map(u => ({ ...u })),
-  b: { ...st.b, stick: st.b.stick && { ...st.b.stick } }, p: st.p.map(p => ({ ...p })) });
-
 // Korrektur nach falscher Vorhersage: Sprung nicht sofort zeigen, sondern in ~80 ms weich nachziehen
 function smooth(rb, old, neu) {
   const add = (o, dx, dy) => { if (Math.abs(dx) < 160 && Math.abs(dy) < 160) { o[0] += dx; o[1] += dy; } };

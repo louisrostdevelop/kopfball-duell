@@ -119,7 +119,14 @@ test("Statistik der Spiele gegen den Computer: Abpfiff, Revanche, Neustart, Men�
   await expectCounts(id, { start: 4, done: 2, quit: 2 }, "e) Abpfiff, sofort Menü: done:true");
   await page.waitForTimeout(700);
   assert.equal(await page.evaluate(() => window.__kd.screen), "home", "e) bleibt im Menü");
-  assert.equal(await page.evaluate(async () => (await import("/js/app/profile.js")).S.coins), coins, "e) Belohnung wie bisher: verlassen vor der Wertung bucht nichts");
+  assert.ok(await page.evaluate(async () => (await import("/js/app/profile.js")).S.coins) > coins, "e) Belohnung gibt es trotzdem");
+  // Level-Up und seine Kiste kommen dann im Menü: abwarten und schließen
+  await page.waitForTimeout(1500);
+  for (let i = 0; i < 4; i++) {
+    if (await page.locator("#modal").isVisible()) await page.click("#modalOk");
+    else if (await page.locator("#chestOpen").isVisible()) { await page.locator("#coDone").waitFor({ state: "visible" }); await page.click("#coDone"); }
+    await page.waitForTimeout(500);
+  }
 
   // e2) Abpfiff und sofort Neu starten: altes zu Ende gespielt, neues begonnen
   await kickoff(page);

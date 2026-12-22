@@ -17,6 +17,7 @@
  * @typedef {Object} InputSource
  * @property {(hooks: object) => void} initInput
  * @property {(player: number, mode: "single"|"local") => Controls} getInput
+ * @property {() => void} dropActions   beim Weiterspielen: Sprung, Grätsche, Schuss und Super aus der Pause verwerfen
  * @property {() => void} pollPads
  * @property {(kind: "none"|"single"|"split") => void} setLayout
  * @property {(st: object) => void} touchHud
