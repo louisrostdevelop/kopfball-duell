@@ -85,3 +85,20 @@ test("Tages-Challenge über Mitternacht zählt für den Tag, an dem sie begann",
   assert.equal(await page.evaluate(async () => (await import("/js/app/profile.js")).challenge().done), false, "die neue Challenge ist noch offen");
   assert.deepEqual(errors, []);
 });
+
+test("Kurz nach dem Abpfiff beendet oder neu gestartet: das Spiel zählt", async () => {
+  const { page, errors } = await openPage(env, VIEW.desktop, { save: SAVE });
+  const leave = async btn => { await whistle(page, 3, 0); await page.evaluate(id => { document.getElementById("btnPause").click(); document.getElementById(id).click(); }, btn); await page.waitForTimeout(1200); };
+  await quickMatch(page);
+  await leave("btnRestart");
+  assert.deepEqual([(await saved(page)).stats.games, (await saved(page)).stats.wins], [1, 1], "Neu starten");
+  assert.equal(await page.evaluate(() => window.__kd.screen), null, "neues Spiel läuft");
+  await leave("btnQuit");
+  assert.deepEqual([(await saved(page)).stats.games, (await saved(page)).stats.wins], [2, 2], "Beenden");
+  assert.equal(await page.evaluate(() => window.__kd.screen), "home");
+  await open(page, "cup"); await click(page, "#btnRunNext", 300);
+  await leave("btnQuit");
+  assert.equal((await saved(page)).stats.games, 3, "Cup verlassen");
+  assert.deepEqual(await page.evaluate(() => [window.__kd.screen, window.__kd.run.round, window.__kd.run.done]), ["run", 1, true], "Runde gewonnen, Cup beendet");
+  assert.deepEqual(errors, []);
+});

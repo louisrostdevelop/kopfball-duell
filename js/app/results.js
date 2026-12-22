@@ -47,13 +47,14 @@ export function seriesText() {
 }
 
 /**
- * Online-Spiel ist endgültig abgepfiffen, die Wertung aber noch nicht gelaufen (loop.js wartet 900 ms aufs Ergebnis):
- * jetzt werten, bevor das Spiel verlassen wird (Gegenseite weg, Lobby, Revanche, Menü). Sonst ginge das Ergebnis
- * verloren oder würde in der Gegnersuche als Aufgabe gemeldet.
+ * Spiel ist abgepfiffen (online: endgültig), die Wertung aber noch nicht gelaufen (loop.js wartet 900 ms aufs Ergebnis):
+ * jetzt werten, bevor das Spiel verlassen wird (Gegenseite weg, Lobby, Revanche, Neustart, Menü). Sonst ginge das
+ * Ergebnis verloren oder würde in der Gegnersuche als Aufgabe gemeldet.
  */
 export function settlePending() {
   const p = App.endPend;
-  if (!p || (App.mode !== "host" && App.mode !== "guest") || (App.rb || App.st) !== p.s0 || !netEnded()) return;
+  if (!p || p.mode !== App.mode || (App.rb || App.st) !== p.s0) return;
+  if ((App.mode === "host" || App.mode === "guest") && !netEnded()) return;
   App.endPend = null;
   matchEnd(p.key);
 }
