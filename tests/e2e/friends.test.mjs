@@ -83,7 +83,8 @@ test("merken, bestätigen, neu laden, online sehen, einladen, annehmen, spielen,
   await sees(B, "#endFriend", /Bilanz gegen Tim\s*0 : 1/); await sees(A, "#endFriend", /Bilanz gegen Оля\s*1 : 0/);
 
   // neu laden: alles noch da
-  await B.click("#btnEndMenu"); await A.click("#btnEndMenu"); await A.click("#btnLobbyLeave");
+  // Geht der Gast, ist der Gastgeber von selbst in der Lobby (sein Knopf auf dem Ergebnis ist dann weg)
+  await B.click("#btnEndMenu"); await sees(A, "#scr-lobby", /Lobby/); await A.click("#btnLobbyLeave");
   for (const p of [A, B]) { await p.reload(); await p.waitForSelector("#loading.done", { state: "attached" }); await ready(p); await calm(p); }
   await setName(A, "Tim"); await setName(B, "Оля");
   await A.click("#navFriends");
