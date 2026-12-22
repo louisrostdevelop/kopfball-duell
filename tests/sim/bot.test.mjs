@@ -124,6 +124,16 @@ test("Torwart (Training, Stufe Mittel): wehrt Schüsse ab, bleibt vor dem eigene
   assert.equal(hashState(st), hashState(c), "Klon rechnet gleich weiter");
 });
 
+test("Eingewickelt (Strickmuster): Bot plant und drückt keinen Sprung, danach springt er wieder", () => {
+  let tied = 0, after = 0, plans = 0;
+  for (let s = 0; s < 40; s++) {
+    const st = match({ seed: s }), p = st.p[1]; st.ph = "play"; st.pt = 0; st.p[0].x = 100; p.x = C.W - 300; p.yarnT = 1.3;
+    Object.assign(st.b, { x: C.W - 900, y: 420, vx: 900, vy: -500 + s * 9, lt: 0, ltk: "kick" });
+    for (let k = 0; k < 360 && st.ph === "play"; k++) { const y = p.yarnT > 0; run(st, 1); if (y && p.lastJ) tied++; if (y && st.bot[1].plan.jumpAt >= 0) plans++; if (!y && p.lastJ) after++; }
+  }
+  assert.deepEqual([tied, plans], [0, 0], "Schritte mit Sprungtaste, mit Sprungplan"); assert.ok(after > 0, "danach springt er");
+});
+
 test("Power-ups: Bot tippt sich aus dem Eisblock (Profi schneller als Leicht), fängt mit dem Magnetschuh und schießt", async () => {
   const U = await import("../../js/core/sim/powerups.js");
   const mk = (lv, seed) => { const st = match({ bots: [null, lv], pus: true, seed }); st.ph = "play"; st.pt = 0; st.puT = 999; return st; };

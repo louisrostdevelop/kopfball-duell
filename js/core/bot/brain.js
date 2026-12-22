@@ -112,6 +112,8 @@ function simPlan(st, p, F, pl, sp, rest, prof) {
   return null;
 }
 
+/** Eingewickelt (Super Strickmuster)? Dann kann er nicht springen (movePlayer) */
+const tied = p => p.yarnT > 0;
 /** Ruht der Ball schon länger? (Zähler in brainInput) */
 const resting = B => !B.keeper && B.still > REST.t;
 
@@ -122,7 +124,7 @@ function think(st, B, p, L, E) {
   // Wahrnehmung: Tempo des Balls mit Schätzfehler (wächst mit der Vorausschau)
   const nb = { ...b, vx: b.vx + gauss(B) * L.perr, vy: b.vy + gauss(B) * L.perr * 0.6 };
   const P = ballPath(E, nb, 1.5, 1 / 60);
-  const prof = p.onG ? jumpProfile(st, p, true) : null;
+  const prof = p.onG && !tied(p) ? jumpProfile(st, p, true) : null;   // eingewickelt: keine Sprungpläne
   const cands = [];
   const ice = slipAcc(st);
   const reach = (tx, t) => (ice ? glide((tx > p.x ? 1 : -1) * p.vx, ice, sp, t + 0.02) >= Math.abs(tx - p.x) : Math.abs(tx - p.x) / sp <= t + 0.02);
@@ -255,7 +257,7 @@ function fallback(st, B, p, P, pick, threat, L) {
  * ginge danach Richtung eigenes Tor, lieber anhalten, zurückweichen oder drüber springen.
  */
 function safeWay(st, B, p, E, P, plan) {
-  const r = pr(p), sp = runSpeed(st, p), rest = G - footH(p), prof = p.onG ? jumpProfile(st, p, true) : null, ice = slipAcc(st);
+  const r = pr(p), sp = runSpeed(st, p), rest = G - footH(p), prof = p.onG && !tied(p) ? jumpProfile(st, p, true) : null, ice = slipAcc(st);
   const bump = (tx, jump) => {
     let worst = null, t0 = 0;
     if (ice) { G1.x = p.x; G1.v = p.vx; }
@@ -277,7 +279,7 @@ function safeWay(st, B, p, E, P, plan) {
   if (v0 === null || v0 > -0.3) return plan;
   let best = { tx: plan.tx, jump: false, v: v0 };
   for (const [tx, jump] of [[p.x, false], [p.x - p.dir * 90, false], [plan.tx, true], [p.x, true]]) {
-    if (jump && !p.onG) continue;
+    if (jump && !prof) continue;
     const v = bump(tx, jump), vv = v === null ? 0.05 : v;
     if (vv > best.v + 0.05) best = { tx, jump, v: vv };
   }
@@ -386,6 +388,7 @@ function magnet(st, B, p, E, dt) {
     const need = q.y - g.y;   // Kopfhöhe relativ zum Stand, bei der die Schuhmitte auf Höhe des Balls ist
     let js = -1, hy = 0, hvy = 0;
     if (need > -(g.hl + g.rs + b.r)) js = -1;
+    else if (tied(p)) continue;
     else {
       const f = prof.find(z => z.vy <= 60 && Math.abs(z.y - need) < 14 && z.t <= q.t - 0.02);
       if (!f) continue;
@@ -436,7 +439,7 @@ function smash(st, B, p, dt) {
   if (Math.abs(dx) > 6) c[dx > 0 ? "r" : "l"] = true;
   if (p.onG) { if (B.jcd <= 0 && (B.stuck > 0.15 || Math.abs(dx) < r * 2.5)) { B.jHold = 0.36; B.jcd = 0.5; B.stuck = 0; } }
   else if (Math.abs(b.x - p.x) < r * 0.95 && b.y > p.y + r && p.vy > -200) c.d = true;
-  if (B.jHold > 0) { B.jHold -= dt; c.j = true; }
+  if (B.jHold > 0 && !tied(p)) { B.jHold -= dt; c.j = true; }
   return c;
 }
 
@@ -485,6 +488,8 @@ export function brainInput(st, B, dt) {
   if (sky) { B.blind = L.react; B.thinkT = L.react; B.wait = 0; B.plan = { ...NO_PLAN, k: "guard", tx: p.x }; }
   B.thinkT -= dt; B.wait -= dt; B.press -= dt; B.slideCD -= dt; B.kErrT -= dt; B.sup -= dt; B.jcd -= dt;
   if (iceTap(B, p, L, dt, c)) return c;
+  // eben eingewickelt: laufenden Sprung und geplanten Sprung verwerfen, der nächste Plan kommt ohne aus
+  if (tied(p)) { B.jHold = 0; if (B.plan.jumpAt >= 0) { B.plan.k = "none"; B.plan.jumpAt = -1; B.plan.pressAt = -1; } if (B.magJ >= 0) { B.mag = 0; B.magJ = -1; } }
   const E = ballEnv(st);
   const mc = magnet(st, B, p, E, dt);
   if (mc) return mc;
@@ -537,7 +542,7 @@ export function brainInput(st, B, dt) {
     if (left > -0.02 && left < 0.7 && dhypot(b.x - pl.cx, b.y - pl.cy) < dhypot(b.vx, b.vy) * left + 140) B.jHold = pl.jFull ? 0.36 : 0.02;
     pl.jumpAt = -1;
   }
-  if (B.jHold > 0) { B.jHold -= dt; c.j = true; }
+  if (B.jHold > 0 && !tied(p)) { B.jHold -= dt; c.j = true; }
   // Schwung: im richtigen Moment, wenn der Treffer etwas bringt
   if (B.kErrT <= 0) { B.kErrT = 0.3; B.kErr = gauss(B) * L.tjit; }
   // Schuss in der Luft: Schwung zum geplanten Zeitpunkt (die Flugbahn kennt nur der Plan)
