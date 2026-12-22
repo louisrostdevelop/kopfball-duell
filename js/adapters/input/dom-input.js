@@ -16,6 +16,11 @@ let layout = "none", root = null, hooks = {};
 const padPrev = [], padFlick = [flick(), flick()];
 export let isTouch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
 export let usedPad = false;
+/** Zuletzt benutzt: "touch", "keys" oder "pad" (Tastenhinweise der Emotes, style.css .by-keys) */
+export let lastInput = isTouch ? "touch" : "keys";
+function used(kind) { if (kind !== lastInput) { lastInput = kind; document.body.classList.toggle("by-keys", kind === "keys"); } }
+// Tasten einer echten Tastatur: Lautstärke und Bildschirmtastatur am Handy zählen nicht
+const REAL_KEY = /^(Key[A-Z]|Digit\d|Numpad\w+|Arrow\w+|Shift\w+|Space|Enter|Tab|Escape)$/;
 
 // Beschriftungen kommen aus der Oberfläche (Sprache); ohne Angabe deutsch
 const LABELS = { super: "SUPER", slide: "GRÄTSCHE", bomb: "BOMBE", jump: "SPRUNG", shoot: "SCHUSS", hint: "Hier ziehen zum Laufen", hintSub: "Hoch = Sprung · Runter = Grätsche, in der Luft Bombe" };
@@ -30,19 +35,22 @@ export function initInput(h) {
     const at = e.target;
     // in Feldern gehören die Tasten dem Feld; auf einem Regler nur die Pfeile, Escape und P gelten weiter
     if (at && (at.tagName === "TEXTAREA" || (at.tagName === "INPUT" && !(at.type === "range" && ["Escape", "KeyP"].includes(e.code))))) return;
+    if (REAL_KEY.test(e.code)) used("keys");
     // Tab im Spiel: Emotes statt Fokuswechsel (Umschalt ist Super und stört nicht). Strg, Alt, Meta gehören Browser und System
     if (e.code === "Tab") {
       if (!hooks.grabTab || !hooks.grabTab() || e.ctrlKey || e.altKey || e.metaKey) return;
       e.preventDefault(); if (!e.repeat) hooks.onTab();
       return;
     }
+    // Emote-Ziffern: mit Strg, Alt, Meta gehören sie dem Browser, auch wenn die Ziffer danach noch gehalten wird
+    if (/^(Digit|Numpad)[1-4]$/.test(e.code) && (e.repeat || e.ctrlKey || e.altKey || e.metaKey)) return;
     if (!keys.has(e.code)) { hooks.onKey && hooks.onKey(e.code); kbTap.add(e.code); }
     keys.add(e.code);
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code) && hooks.inGame && hooks.inGame()) e.preventDefault();
   });
   window.addEventListener("keyup", e => { keys.delete(e.code); mutedKeys.delete(e.code); });
   window.addEventListener("blur", () => { keys.clear(); mutedKeys.clear(); clearTouch(); });
-  window.addEventListener("touchstart", () => { if (!isTouch) { isTouch = true; document.body.classList.add("is-touch"); setLayout(layout, true); } }, { passive: true });
+  window.addEventListener("touchstart", () => { used("touch"); if (!isTouch) { isTouch = true; document.body.classList.add("is-touch"); setLayout(layout, true); } }, { passive: true });
   if (isTouch) document.body.classList.add("is-touch");
   document.addEventListener("contextmenu", e => { if (hooks.inGame && hooks.inGame()) e.preventDefault(); });
 }
@@ -101,14 +109,14 @@ export function pollPads() {
     for (const a of ACTS) if (mutedPad[i][a]) { if (o[a]) o[a] = false; else mutedPad[i][a] = false; }
     const prev = padPrev[i] || [];
     const now = g.buttons.map((_, n) => b(n));
-    if (now.some((v, n) => v && !prev[n])) { usedPad = true; hooks.onPadButton && now.forEach((v, n) => { if (v && !prev[n]) hooks.onPadButton(n, i); }); }
+    if (now.some((v, n) => v && !prev[n])) { usedPad = true; used("pad"); hooks.onPadButton && now.forEach((v, n) => { if (v && !prev[n]) hooks.onPadButton(n, i); }); }
     if (Math.abs(ax) > 0.6 && !(prev.ax)) hooks.onPadButton && hooks.onPadButton(ax < 0 ? 14 : 15, i);
     if (Math.abs(ay) > 0.6 && !(prev.ay)) hooks.onPadButton && hooks.onPadButton(ay < 0 ? 12 : 13, i);
     now.ax = Math.abs(ax) > 0.6; now.ay = Math.abs(ay) > 0.6;
     padPrev[i] = now;
     // rechter Stick: nur bei bekannter Belegung, sonst liegen dort bei manchen Controllern die Trigger
     const dir = g.mapping === "standard" ? padFlick[i](g.axes[2] || 0, g.axes[3] || 0) : -1;
-    if (dir >= 0) { usedPad = true; if (hooks.onStick) hooks.onStick(dir, i); }
+    if (dir >= 0) { usedPad = true; used("pad"); if (hooks.onStick) hooks.onStick(dir, i); }
   });
 }
 

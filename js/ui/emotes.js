@@ -15,7 +15,7 @@ import { bubbleAt, holdBubble, setMuted, viewInfo, viewStamp } from "./render/re
 const ARROWS = ["↑", "→", "↓", "←"], GLYPH = 64, FLY_MS = 180;
 const st = emoteState(), gate = coverGate();
 const btns = [];
-let size = 48, area = { l: 0, r: 0, t: 0 }, slots = [], bar, fly, fill, fillAnim = null, locked = false, view = -1, finger = null, pressed = false;
+let size = 48, area = { l: 0, r: 0, t: 0 }, slots = [], bar, fly, fill, fillAnim = null, locked = false, view = -1, finger = null, pressed = false, onMute = false;
 
 /** Tab gehört dem Spiel: es läuft, und nichts liegt darüber, das den Fokuswechsel braucht */
 export const playing = () => inGame() && !App.netWait && $("modal").hidden && $("chestOpen").hidden && $("rotate").hidden;
@@ -137,7 +137,7 @@ export function tickEmotes() {
 export function emoteTip() {
   if (S.emoteTip) return;
   S.emoteTip = true; save();
-  toast(t(I.usedPad ? "hud.emoteTipPad" : I.isTouch ? "hud.emoteTipTouch" : "hud.emoteTip"), "i-smile");
+  toast(t({ pad: "hud.emoteTipPad", touch: "hud.emoteTipTouch", keys: "hud.emoteTip" }[I.lastInput]), "i-smile");
 }
 
 function paintMute() {
@@ -153,6 +153,7 @@ function toggleMute() {
 
 export function initEmotes() {
   bar = $("emoteBar"); fly = $("emoteFly"); fill = bar.querySelector(".lockbar i");
+  const mute = bar.querySelector(".mute");
   const act = b => {
     if (!st.open) return;
     const n = btns.indexOf(b);
@@ -164,21 +165,27 @@ export function initEmotes() {
     const b = document.createElement("button"); b.type = "button"; b.tabIndex = -1;
     const key = document.createElement("i"), dir = document.createElement("i"), cv = document.createElement("canvas");
     key.className = "key"; key.textContent = String(n + 1); dir.className = "dir"; dir.textContent = ARROWS[n];
-    b.append(cv, key, dir); bar.insertBefore(b, bar.querySelector(".mute")); btns.push(b);
+    b.append(cv, key, dir); bar.insertBefore(b, mute); btns.push(b);
   }
-  // Schon das Aufsetzen zählt; ein zweiter Finger gilt erst, wenn der erste weg ist. Der Klick danach zählt nicht noch
-  // einmal, ein Klick ohne Zeiger (Screenreader) schon.
+  // Bei Emotes zählt schon das Aufsetzen, bei „Gegner stumm“ erst das Loslassen auf dem Knopf; ein zweiter Finger gilt
+  // erst, wenn der erste weg ist. Der Klick danach zählt nicht noch einmal, ein Klick ohne Zeiger (Screenreader) schon.
   bar.addEventListener("pointerdown", e => {
     if (finger !== null || e.button > 0) return;
     finger = e.pointerId;
     const b = e.target.closest("button"); if (!b) return;
-    pressed = true; act(b);
+    pressed = true; onMute = b === mute && st.open;
+    if (onMute) st.show(performance.now()); else act(b);   // die Frist beginnt neu, damit die Leiste vor dem Loslassen nicht zugeht
   });
-  const up = e => { if (e.pointerId === finger) finger = null; };
+  const up = e => {
+    if (e.pointerId !== finger) return;
+    const r = mute.getBoundingClientRect(), hit = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (onMute && hit && e.type === "pointerup") act(mute);
+    finger = null; onMute = false;
+  };
   window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
   bar.addEventListener("mousedown", e => e.preventDefault());   // Fokus bleibt beim Spiel
   bar.addEventListener("click", e => { const b = e.target.closest("button"); if (pressed || !b) { pressed = false; return; } act(b); });
-  window.addEventListener("blur", () => { finger = null; hideEmotes(); });
+  window.addEventListener("blur", () => { finger = null; onMute = false; hideEmotes(); });
   onTap($("btnEmote"), () => { if (st.open) hideEmotes(); else if (allowed()) show(); });
   $("btnPauseMute").onclick = () => { A.sfx("click"); toggleMute(); };
 }

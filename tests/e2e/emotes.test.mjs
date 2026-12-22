@@ -1,7 +1,8 @@
 // Emote-Leiste im echten Browser: Tab, Ziffern, Maus, Finger, rechter Stick und alle Fälle, in denen sie zugeht
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { start, openPage, quickMatch, logEvents, takeEvents, center, VIEW, closeAll } from "./lib.mjs";
+import { fileURLToPath } from "node:url";
+import { start, openPage, pickMode, quickMatch, logEvents, takeEvents, center, VIEW, closeAll } from "./lib.mjs";
 
 let env;
 before(async () => { env = await start(); });
@@ -16,6 +17,8 @@ const sent = (page, wait = 120) => takeEvents(page, /^emote0$/, wait).then(l => 
 const emo = page => page.evaluate(() => window.__kd.st.p[0].emo);
 const unlock = page => page.evaluate(() => { window.__kd.emoT = 0; });
 const me = page => page.evaluate(() => { const p = window.__kd.st.p[0]; return { x: p.x, vx: p.vx }; });
+/** Eigenes Tor: Ball fliegt sofort ins rechte Tor */
+const score = async page => { await page.evaluate(() => { const s = window.__kd.st; Object.assign(s.p[1], { x: 900 }); Object.assign(s.p[0], { x: 300 }); Object.assign(s.b, { x: 1650, y: 560, vx: 900, vy: 0 }); s.b.last = 0; }); await page.waitForFunction(() => window.__kd.st.ph === "goal"); };
 /** Spiel gegen den Computer; hold: Ball und Gegner weit weg, damit kein Tor fällt */
 async function play(view = VIEW.desktop, opts = {}, hold = true) {
   const o = await openPage(env, view, opts);
@@ -84,7 +87,7 @@ test("Fokus: im Spiel wählt Tab keinen Knopf, in Pause und Menü schon; Escape 
 
 test("Tor: Leiste bleibt; Leertaste überspringt nur den Jubel; Hinweis nur beim ersten eigenen Tor", async () => {
   const { page, errors } = await play(VIEW.desktop, {}, false), K = page.keyboard;
-  const goal = async () => { await page.evaluate(() => { const s = window.__kd.st; Object.assign(s.p[1], { x: 900 }); Object.assign(s.p[0], { x: 300 }); Object.assign(s.b, { x: 1650, y: 560, vx: 900, vy: 0 }); s.b.last = 0; }); await page.waitForFunction(() => window.__kd.st.ph === "goal"); };
+  const goal = () => score(page);
   const tips = () => page.locator("#toasts .toast", { hasText: "Tab: Emote" }).count();
   await K.press("Tab"); await goal(); await page.waitForTimeout(80);
   assert.equal(await isOpen(page), true, "Tor schließt nicht"); assert.equal(await tips(), 1, "Hinweis");
@@ -93,6 +96,79 @@ test("Tor: Leiste bleibt; Leertaste überspringt nur den Jubel; Hinweis nur beim
   await K.press("Digit3"); assert.equal(await emo(page), "😤");
   await page.waitForFunction(() => window.__kd.st.ph === "play"); await page.waitForTimeout(3300); await goal(); await page.waitForTimeout(100);
   assert.equal(await tips(), 0, "kein zweites Mal");
+  assert.deepEqual(errors, []);
+});
+
+test("Torjubel: ein nach dem Tor selbst gesendetes Emote bleibt stehen, sonst jubelt die Figur", async () => {
+  const { page, errors } = await play(VIEW.desktop, {}, false);
+  await page.keyboard.press("Digit3"); await score(page); await page.waitForTimeout(600);
+  assert.notEqual(await emo(page), "😤", "vor dem Tor gesendet: Jubel kommt");
+  await page.waitForFunction(() => window.__kd.st.ph === "play"); await unlock(page); await takeEvents(page, /^$/, 0);
+  await score(page); await page.keyboard.press("Digit1");
+  assert.equal(await sent(page, 700), 1, "nur das eigene"); assert.equal(await emo(page), "😂");
+  assert.deepEqual(errors, []);
+});
+
+test("Torjubel online: eigenes Emote bleibt bei beiden stehen, ohne eigenes kommt der Jubel, gleicher Zustand", async () => {
+  const init = [{ path: fileURLToPath(new URL("./mockpeer.js", import.meta.url)) }, { content: "window.__mockNet = { lat: 80, jit: 20 };" }];
+  for (const own of [true, false]) {
+    const { page: A, ctx, errors } = await openPage(env, VIEW.desktop, { init });
+    await A.click("#modeCard"); await A.waitForTimeout(200); await pickMode(A, "online"); await A.click("#btnPlay"); await A.waitForTimeout(200);
+    await A.click("#btnHost"); await A.waitForTimeout(500);
+    const B = await ctx.newPage(); B.on("pageerror", e => errors.push("Gast: " + e.message));
+    await B.goto(env.url + "/index.html?join=" + (await A.textContent("#lobbyCode")).trim()); await B.waitForTimeout(2500);
+    if (await B.locator("#modalOk").isVisible()) await B.click("#modalOk");
+    // Tor gleich nach dem Start; gesendet wird im ersten Bild, das es zeigt (da ist es noch nicht endgültig)
+    await A.evaluate(async send => {
+      const g = await import("/js/app/game.js");
+      window.__kd.testPatch = st => { st.ph = "play"; st.pt = 0; Object.assign(st.b, { x: st.p[1].x + 110, y: 560, vx: 700, vy: 0 }); };
+      const id = setInterval(() => { const k = window.__kd; if (!k.rb || k.st.ph !== "goal") return; clearInterval(id); window.__early = !k.rb.goalF; if (send) window.__ok = g.sendEmote("😂"); }, 4);
+    }, own);
+    await A.click("#btnLobbyStart");
+    await Promise.all([A, B].map(p => p.waitForFunction(() => window.__kd.rb && window.__kd.rb.goalF > 0, null, { timeout: 15000 })));
+    if (own) assert.deepEqual(await A.evaluate(() => [window.__early, window.__ok]), [true, true], "vor dem endgültigen Tor gesendet");
+    await A.waitForTimeout(1200);
+    const look = p => p.evaluate(() => { const k = window.__kd; return { emo: k.st.p[0].emo, n: k.rb.counts.emote0 }; });
+    const [a, b] = [await look(A), await look(B)];
+    assert.deepEqual(a, b, "beide sehen dasselbe"); assert.equal(a.n, 1, "genau ein Emote"); assert.equal(a.emo === "😂", own, a.emo);
+    const top = p => p.evaluate(() => window.__kd.rb.peer.session.sync), f = Math.min(await top(A), await top(B)) - 1;
+    const hash = p => p.evaluate(async x => (await import("/js/core/rollback.js")).hashState(window.__kd.rb.peer.session.stateAt(x)), f);
+    assert.equal(await hash(A), await hash(B), "gleicher Zustand bei Takt " + f);
+    assert.deepEqual(errors.filter(e => !e.includes("TUNNEL")), []); await ctx.close();
+  }
+});
+
+test("Strg, Alt und Meta mit Ziffer senden nichts, auch nicht beim Loslassen der Zusatztaste", async () => {
+  const { page, errors } = await play(), K = page.keyboard;
+  for (const mod of ["Control", "Alt", "Meta"]) for (const key of ["Digit1", "Numpad2"]) {
+    await K.down(mod); await K.down(key); await K.up(mod); await K.down(key);   // zweites down: Wiederholung beim Halten
+    await K.up(key); assert.equal(await sent(page, 40), 0, `${mod}+${key}`);
+  }
+  await K.press("Digit1"); assert.equal(await sent(page), 1, "danach geht die Ziffer sofort");
+  assert.deepEqual(errors, []);
+});
+
+test("Touch-Laptop: Tastenhinweise nach der zuletzt benutzten Eingabe, die Leiste bleibt, wo sie ist", async () => {
+  const { page, errors } = await play({ ...VIEW.desktop, hasTouch: true }), K = page.keyboard;
+  const look = async () => { await page.waitForTimeout(50); return page.evaluate(() => { const b = document.querySelector("#emoteBar"); return { key: getComputedStyle(b.querySelector(".key")).opacity, tab: getComputedStyle(document.querySelector("#btnEmote kbd")).display !== "none", box: [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight] }; }); };
+  await page.touchscreen.tap(300, 300); const t = await look(); assert.ok(t.key === "0" && !t.tab, "Finger");
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { code: "AudioVolumeUp" }))); assert.deepEqual(await look(), t, "Lautstärke am Handy zählt nicht");
+  await K.press("Tab"); const k = await look(); assert.ok(k.key === "1" && k.tab, "Tastatur"); assert.deepEqual(k.box, t.box);
+  await page.evaluate(async () => (await import("/js/ui/emotes.js")).emoteTip()); assert.equal(await page.locator("#toasts .toast", { hasText: "Tab: Emote" }).count(), 1, "Hinweis nennt Tab");
+  await page.touchscreen.tap(300, 300); assert.deepEqual(await look(), t, "wieder Finger");
+  assert.deepEqual(errors, []);
+});
+
+test("Gegner stumm: erst beim Loslassen auf dem Knopf, weggezogen passiert nichts", async () => {
+  const { page, errors } = await play(), M = page.mouse;
+  const off = () => page.getAttribute("#emoteBar .mute", "aria-pressed");
+  await page.keyboard.press("Tab"); await page.waitForTimeout(200);
+  const mute = await center(page, "#emoteBar .mute"), one = await center(page, "#emoteBar button:nth-child(1)");
+  await M.move(...mute); await M.down(); assert.equal(await off(), "false", "aufgesetzt"); await M.move(...one); await M.up();
+  assert.equal(await off(), "false", "weggezogen"); assert.equal(await sent(page), 0); assert.equal(await isOpen(page), true);
+  await M.move(...mute); await M.down(); await M.up(); await page.waitForTimeout(50); assert.equal(await off(), "true", "genau einmal"); assert.equal(await isOpen(page), true);
+  await page.evaluate(() => document.querySelector("#emoteBar .mute").click()); await page.waitForTimeout(50); assert.equal(await off(), "false", "Klick ohne Zeiger");
+  await M.move(...one); await M.down(); assert.equal(await sent(page), 1, "Emote beim Aufsetzen"); await M.up();
   assert.deepEqual(errors, []);
 });
 

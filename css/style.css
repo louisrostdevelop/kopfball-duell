@@ -738,7 +738,7 @@ kbd { display: inline-block; font-family: var(--body); font-weight: 900; font-si
 #btnPause { right: calc(10px + var(--sr)); }
 #btnEmote { left: calc(10px + var(--sl)); }
 #btnEmote kbd { position: absolute; bottom: -9px; left: 50%; margin: 0; transform: translateX(-50%); color: var(--ink); font-size: 11px; line-height: 1; padding: 1px 4px 2px; }
-.is-touch #btnEmote kbd { display: none; }
+.is-touch:not(.by-keys) #btnEmote kbd { display: none; }
 
 /* Emote-Leiste unten in der Mitte (js/ui/emotes.js setzt --eb nach der Fensterhöhe). Immer gerendert, nur unsichtbar:
    beim Öffnen ändern sich allein transform und opacity, jederzeit umkehrbar */
@@ -757,7 +757,7 @@ kbd { display: inline-block; font-family: var(--body); font-weight: 900; font-si
 #emoteBar button { position: relative; flex: none; width: var(--eb, 48px); height: var(--eb, 48px); border-radius: 13px; background: var(--cream); color: var(--ink); border: 3px solid var(--ink); display: grid; place-items: center; will-change: transform, opacity; transition: transform 70ms ease-out, opacity 120ms; }
 #emoteBar canvas { width: 100%; height: 100%; grid-area: 1 / 1; }
 #emoteBar button i { position: absolute; left: -6px; top: -6px; min-width: 20px; padding: 3px 4px; border-radius: 7px; background: var(--ink); color: var(--cream); font-size: calc(var(--eb, 48px) * .26); font-style: normal; font-weight: 900; line-height: 1; text-align: center; }
-#emoteBar .dir, #emoteBar.pad .key, .is-touch #emoteBar .key { opacity: 0; }
+#emoteBar .dir, #emoteBar.pad .key, .is-touch:not(.by-keys) #emoteBar .key { opacity: 0; }
 #emoteBar.pad .dir { opacity: 1; }
 #emoteBar .last { background: var(--yellow); }
 #emoteBar .pick { background: var(--yellow); transform: scale(.84); }
