@@ -7,7 +7,7 @@ import { initProfile, dailyCheck, S } from "./app/profile.js";
 import { autoPause, canFullscreen, startDemo, updateBand } from "./app/game.js";
 import { loop } from "./app/loop.js";
 import { giveUpWaiting, resumeFriends, sessionHide, tryJoin } from "./app/online.js";
-import { leaveQueue, resendResults, resumeMatch } from "./app/matchmaking.js";
+import { leaveLate, leaveQueue, resendResults, resumeMatch } from "./app/matchmaking.js";
 import { holdWarmup } from "./app/warmup.js";
 import { clearSession, sessionRole, takeResumable } from "./app/session.js";
 import { App, inGame } from "./app/state.js";
@@ -132,6 +132,7 @@ async function boot() {
   const connect = () => {
     initAccount();
     if (!serverOn()) return;
+    leaveLate();
     reportOrigin(from);
     synced = syncOnStart().catch(() => null);
     // Relay-Zugangsdaten für Online-Spiele schon jetzt holen (wer per Einladungslink kommt, verbindet gleich) und

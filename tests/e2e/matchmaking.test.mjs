@@ -836,6 +836,40 @@ test("Aufwärmen: verdeckt wartet es bzw. pausiert, neu geladen kein altes Spiel
   assert.ok(await until(async () => await queued(ida) === 0), "beim Schließen ausgetragen");
 });
 
+// ---------- Neuladen ----------
+const loaded = p => p.waitForSelector("#loading.done", { state: "attached" });
+
+test("Neu laden während der Suche: der Eintrag ist gleich weg, wer danach sucht, hängt nicht an ihm fest", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { A, B, ida, errs } = await twoPlayers("n1");
+  await A.bringToFront(); await search(A);
+  assert.ok(await until(async () => await queued(ida) === 1), "in der Schlange");
+  await A.waitForTimeout(1200);
+  await A.reload(); await loaded(A);
+  assert.ok(await until(async () => await queued(ida) === 0, 3000), "nach dem Neuladen ausgetragen");
+  // auch wer mit dem alten Eintrag noch gepaart wird, sucht gleich weiter
+  await search(A); await B.bringToFront(); await A.waitForTimeout(1200);
+  await A.reload({ waitUntil: "commit" }); await search(B);
+  await loaded(A);
+  assert.ok(await until(() => searching(B), 6000), "B sucht");
+  await B.waitForTimeout(3500);
+  assert.ok(await searching(B), "und bleibt dabei: " + JSON.stringify(await B.evaluate(() => window.__kd.mm && window.__kd.mm.state)));
+  assert.deepEqual(errs, []);
+});
+
+test("Neu laden während der Suche und gleich wieder suchen: beide finden sich und spielen", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { A, B, ida, idb } = await twoPlayers("n2");
+  await A.bringToFront(); await search(A); await A.waitForTimeout(1200);
+  // ohne den Merker des Browsers: der Server allein muss die alte Paarung auflösen (alte Seite, gesperrter Speicher)
+  await A.addInitScript(() => { sessionStorage.removeItem("headstars-left-queue"); });
+  await A.reload(); await loaded(A);
+  await search(B);
+  const m = await until(async () => (await db("select id from game.matches where p1 = $1 and p2 = $2", [ida, idb]))[0], 6000);
+  assert.ok(m, "B hängt am alten Eintrag");
+  await A.bringToFront(); await search(A);
+  assert.equal((await status(m.id)).status, "void", "alte Paarung aufgelöst");
+  assert.ok(await until(async () => await kicked(A) && await kicked(B), 20000), "beide im Spiel: " + JSON.stringify(await Promise.all([A, B].map(p => p.evaluate(() => window.__kd.mm && window.__kd.mm.state)))));
+});
+
 test("Name, Freunde und Bestenliste", { skip: !hasPg && "kein Postgres" }, async () => {
   const q = `?backend=${be.url.replace("127.0.0.1", "localhost")}&key=dev`;
   const a = await openPage(env, VIEW, { query: q });

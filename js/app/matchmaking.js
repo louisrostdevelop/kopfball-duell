@@ -56,9 +56,22 @@ export async function findMatch(mode, auto = false) {   // auto: läuft von selb
   if (!auto) misses = 0;
   dropQuiet(); stop(); Net.close(); App.netBye = false;
   const mine = gen;
+// Beim Neuladen verwirft der Browser die Abmeldung, die leaveQueue noch abschickt (beim Schließen kommt sie an). Der Merker
+// bleibt im Tab, der nächste Start holt sie nach
+const LEFT = "headstars-left-queue";
+let leaving = null;
+/** Nach dem Start: Abmeldung von der letzten Suche nachholen (vor einer neuen Suche, siehe findMatch) */
+export function leaveLate() {
+  try { if (!sessionStorage.getItem(LEFT)) return; sessionStorage.removeItem(LEFT); } catch (_) { return; }
+  leaving = server.queueLeave().catch(() => {}).finally(() => { leaving = null; });
+}
   joining = true;
   // Relay-Zugangsdaten vor der Suche: nach dem Paaren wird sofort verbunden
-  try { await ensureRelay(); await server.queueJoin(mode, "head:" + S.char, myCos(), VERSION); } finally { joining = false; }
+  try {
+    await ensureRelay();
+    if (leaving) await Promise.race([leaving, sleep(4000)]);
+    await server.queueJoin(mode, "head:" + S.char, myCos(), VERSION);
+  } finally { joining = false; }
   // während der Anmeldung abgebrochen (oder neu gestartet): wieder austragen statt weiterzusuchen
   if (mine !== gen) { server.queueLeave().catch(() => {}); return; }
   App.mm = { mode, state: "search", t0: Date.now() };
@@ -93,7 +106,9 @@ export async function cancelSearch() {
 /** Seite wird geschlossen: austragen, solange nicht angepfiffen ist (der andere sucht dann sofort weiter) */
 export function leaveQueue() {
   const mm = App.mm;
-  if (joining || (mm && (mm.state === "search" || (mm.match && !mm.kicked && !mm.started)))) server.queueLeave({ closing: true }).catch(() => {});
+  if (!(joining || (mm && (mm.state === "search" || (mm.match && !mm.kicked && !mm.started))))) return;
+  try { sessionStorage.setItem(LEFT, "1"); } catch (_) { /* gesperrt: der Server vergisst nach 10 s */ }
+  server.queueLeave({ closing: true }).catch(() => {});
 }
 
 const roomOf = match => "m" + match.replace(/-/g, "").slice(0, 20);
