@@ -44,6 +44,8 @@ const react = [null, null]; // Kopf-Reaktion je Spieler { kind, t }
 export function initRender(canvas) {
   cv = canvas; ctx = cv.getContext("2d", { alpha: false });
   resize();
+  // Der Browser hat den Bildspeicher verworfen und neu angelegt: Hintergrund, Ebenen und Standbild neu zeichnen
+  cv.addEventListener("contextrestored", () => { bgKey = ""; bgCanvas = null; freeLayers(); viewN++; });
   window.addEventListener("resize", resize);
   window.addEventListener("orientationchange", () => setTimeout(resize, 200));
 }
@@ -253,10 +255,12 @@ const srand = () => { seedN = (seedN * 16807) % 2147483647; return seedN / 21474
 const persp = x => W / 2 + (x - W / 2) * 0.82; // x an der hinteren Feldkante
 const VY = G - (G - FT) / 0.18;                  // Fluchtpunkt von Boden, Feldlinien und Toren
 
+/** false: Fenster ohne Fläche (eingeklappt), es gibt nichts zu zeichnen */
 function buildBg(arena) {
   if (W !== lastW) { lastW = W; resize(); } // Feldbreite hat sich geändert: Kamera neu ausrichten
+  if (!(base.s > 0)) return false;
   const key = arena + "|" + W + "|" + cw + "x" + ch + "|" + dpr + "|" + base.s + "|" + base.oy + "|" + lang() + (document.fonts ? document.fonts.status : "");   // Sprache, Schrift: Ebenen mit Text
-  if (key === bgKey && bgCanvas) return;
+  if (key === bgKey && bgCanvas) return true;
   bgKey = key;
   const pad = 60;
   bgCanvas = bgCanvas || document.createElement("canvas");
@@ -282,6 +286,7 @@ function buildBg(arena) {
     seedN = 777; paintCrowd(x, crowdRect, cr);
     crowdCanvas = c;
   }
+  return true;
 }
 
 /** Kulisse von Stadion und Strand ruhend mit in den Hintergrund (Grafik „Schnell“, Vorschaubilder) */
@@ -1358,11 +1363,11 @@ function momentView(V, under) {
 export function render(st, t, opts) {
   const dt = opts.dt || 1 / 60;
   if (!opts.still) setBaked(false);
-  buildBg(st.arena);
+  if (!buildBg(st.arena)) return;
   tickParts(dt);
   PX.puTick(opts.frozen ? 0 : dt, opts.replay && opts.replay.length > 2 ? null : st, !!(opts.replay && opts.replay.length > 2));
   crowdHype = Math.max(0, crowdHype - dt * 0.35);
-  if (cheer.t < JUBEL) cheer.t += dt;
+  if (cheer.t < JUBEL && !opts.frozen) cheer.t += dt;
   let view = st, rep = null;
   if (opts.replay && opts.replay.length > 2) {
     const idx = clamp(Math.floor(opts.replayFrac * (opts.replay.length - 1)), 0, opts.replay.length - 1);
@@ -1377,13 +1382,13 @@ export function render(st, t, opts) {
     tz = clamp((H * 0.62) / (bot - top), 1, 1.5); tx = view.b.x; ty = (top + bot) / 2;
   } else if (st.ph === "goal" && st.pt > 3.0 && !reducedMotion()) { tz = 1.1; tx = st.b.x; ty = Math.min(st.b.y, G - 160); }
   const k = Math.min(1, dt * (rep ? 6 : 3));
-  cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   cam.punch = Math.max(0, cam.punch - dt * 0.5);
   cam.shake *= Math.max(0, 1 - dt * 11);
   cam.sx = (Math.random() - 0.5) * cam.shake; cam.sy = (Math.random() - 0.5) * cam.shake;
   MO.tickMoments(opts.frozen ? 0 : dt, st, !!rep);
-  const view0 = { x0: -base.ox / base.s, x1: (cw - base.ox) / base.s, y0: -base.oy / base.s, y1: (ch - base.oy) / base.s }, mc = MO.momentCam(view, view0, reducedMotion());
+  const view0 = { x0: -base.ox / base.s, x1: (cw - base.ox) / base.s, y0: -base.oy / base.s, y1: (ch - base.oy) / base.s }, mc = MO.momentCam(view, view0, reducedMotion(), cam);
   if (mc) Object.assign(cam, mc);
+  else { cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; }
   const z = cam.z + cam.punch;
   const s = base.s * z;
   const ox0 = base.ox + W / 2 * base.s, oy0 = base.oy + H / 2 * base.s;
@@ -1417,7 +1422,7 @@ export function render(st, t, opts) {
   view.p.forEach(p => drawPlayerBase(p));
   drawBallShadow(view.b);
   const path = ballPath(view.b, t, rep);
-  drawSuperTrail(ctx, view.b, path, t, quality === "high");
+  drawSuperTrail(ctx, view.b, path, t, quality === "high", reducedMotion());
   const labels = opts.labels || [];
   view.p.forEach(p => drawPlayer(view, p, t, rep ? null : labels[p.i]));
   drawParts(false);

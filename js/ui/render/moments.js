@@ -4,7 +4,7 @@
 //   momentBehind hinter Toren, Spielern und Ball: Abdunkeln, Strahlen, Zackenstern, Blick-Einblendung des Supers
 //   momentFront  vor den Spielern, hinter gekauften Torexplosionen: Druckwelle, Konfetti, Band mit dem Schützen
 // Bei „Weniger Bewegung“: keine Kamerafahrt, kein Blitz, nichts fliegt; die Einblendungen blenden nur auf und ab.
-import { W, G, COL, SUPERS, charById } from "../../content/config.js";
+import { W, H, G, COL, SUPERS, charById } from "../../content/config.js";
 import { displayFont } from "../../content/i18n.js";
 import { REPLAY_START } from "../../core/physics.js";
 import { drawHead } from "./art.js";
@@ -13,18 +13,19 @@ import { back, blit, box, clamp, eo, glow, layer, rng, shape, smooth } from "./l
 
 const TEAM = [COL.p1, COL.p2];
 const TOR_BAND = 0.24, SUPER_DAUER = 0.76;
-let tor = null;                    // { t, i, x, y, text, sub, ch, mood, gold, fx, aus }
-const sup = [null, null];          // je Spieler { t, i, k, x, y, n Super-Zählung beim Start, aus }
+let tor = null;                    // { t, i, x, y, text, sub, ch, mood, gold, fx, aus, von }
+const sup = [null, null];          // je Spieler { t, i, k, x, y, n Super-Zählung beim Start, aus 0..1 ausgeblendet, weg zurückgenommen, alt vom anderen Super abgelöst, von }
 let neu = 0;                       // Spieler mit dem neuesten Super
 
 /** Tor von Spieler i. ch: Kopf im Band (beim Eigentor der Unglücksrabe), fx: gekaufte Torexplosion läuft */
 export function startGoal(o) { tor = { t: 0, aus: 0, ...o }; sup[0] = sup[1] = null; }
-/** Super von Spieler i. Online kann derselbe Schuss nach einer Korrektur noch einmal gemeldet werden */
+/** Super von Spieler i. Online kann derselbe Schuss nach einer Korrektur noch einmal gemeldet werden: Doppel, außer die
+ *  Korrektur hatte ihn schon zurückgenommen */
 export function startSuper(o) {
   const m = sup[o.i];
-  if (tor || (m && m.k === o.k && m.t < 0.6)) return;
+  if (tor || (m && m.k === o.k && m.t < 0.6 && !m.weg)) return;
   sup[o.i] = { t: 0, aus: 0, ...o }; neu = o.i;
-  const andere = sup[1 - o.i]; if (andere) andere.aus = Math.max(andere.aus, 0.01);
+  const andere = sup[1 - o.i]; if (andere) andere.alt = true;
 }
 export function clearMoments() { tor = sup[0] = sup[1] = null; }
 /** Für Tests: was gerade läuft */
@@ -41,27 +42,40 @@ export function tickMoments(dt, st, replay) {
   }
   for (const i of [0, 1]) {
     const m = sup[i]; if (!m) continue;
-    m.t += dt; if (m.aus) m.aus += dt / 0.12;
-    // Super gab es nach einer Korrektur doch nicht (seine Zählung geht zurück): Einblendung geht gleich wieder
-    if (st.stats) m.n ??= st.stats[i].supers;
-    if (!m.aus && st.stats && st.stats[i].supers < m.n) m.aus = 0.01;
+    m.t += dt;
+    // Super gab es nach einer Korrektur doch nicht (seine Zählung geht zurück): Einblendung geht gleich wieder. Löst er
+    // wenige Takte später doch aus, kommt sie zurück (rbpeer.js meldet ihn bis 2 Takte Abstand nicht noch einmal)
+    if (st.stats) { m.n ??= st.stats[i].supers; m.weg = st.stats[i].supers < m.n; }
+    m.aus = clamp(m.aus + (m.weg || m.alt ? dt : -dt) / 0.12, 0, 1);
     if (m.t > SUPER_DAUER || m.aus >= 1 || replay) sup[i] = null;
   }
 }
 
-/** Kameraziel des laufenden Moments { z, x, y } oder null. V: sichtbarer Ausschnitt ohne Zoom */
-export function momentCam(st, V, calm) {
+/** Weicher Übergang, wenn der Moment beginnt, während die Kamera noch nah dran ist (zweiter Super, Tor kurz nach Super) */
+function blende(m, cam, ziel) {
+  if (m.von === undefined) m.von = cam && cam.z > 1.001 ? { z: cam.z, x: cam.x, y: cam.y } : null;
+  const v = m.von, k = v ? smooth(m.t / 0.2) : 1; if (k >= 1) return ziel;
+  return { z: v.z + (ziel.z - v.z) * k, x: v.x + (ziel.x - v.x) * k, y: v.y + (ziel.y - v.y) * k };
+}
+/** Kameraziel des laufenden Moments { z, x, y } oder null. V: sichtbarer Ausschnitt ohne Zoom, cam: Kamera im vorigen Bild */
+export function momentCam(st, V, calm, cam = null) {
   if (calm) return null;
   if (tor && tor.t < 0.95) {
     const { t, x, y } = tor, zu = smooth((t - 0.55) / 0.4);
-    return { z: t < 0.55 ? 1 + 0.42 * smooth(t / 0.07) - 0.1 * smooth((t - 0.1) / 0.45) : 1.32 - 0.24 * zu, x: x + (W / 2 - x) * zu, y: y - 60 };
+    return blende(tor, cam, { z: t < 0.55 ? 1 + 0.42 * smooth(t / 0.07) - 0.1 * smooth((t - 0.1) / 0.45) : 1.32 - 0.24 * zu, x: x + (W / 2 - x) * zu, y: y - 60 });
   }
   const m = sup[neu]; if (!m || m.t > 0.68) return null;
-  const p = st.p[m.i], k = smooth(m.t / 0.1) * (1 - smooth((m.t - 0.34) / 0.3)) * (1 - clamp(m.aus, 0, 1)), w = V.x1 - V.x0;
-  // Nur so nah heran, dass beide Spieler und der Ball ganz im Bild bleiben
-  const xs = [st.p[0].x, st.p[1].x, clamp(st.b.x, V.x0, V.x1)], a = Math.max(V.x0, Math.min(...xs) - 90), b = Math.min(V.x1, Math.max(...xs) + 90);
-  const z = 1 + (clamp(w / (b - a), 1, 1.16) - 1) * k, halb = w / z / 2;
-  return { z, x: clamp(p.x + (W / 2 - p.x) * (1 - k), b - halb, a + halb), y: p.y - 40 };
+  const p = st.p[m.i], b = st.b, w = V.x1 - V.x0, h = V.y1 - V.y0, punch = cam?.punch || 0;
+  // Nur so nah heran, dass beide Spieler und der Ball ganz im Bild bleiben; ist der Ball darüber, bleibt der obere
+  // Bildrand stehen (dort sitzt sein Hinweispfeil)
+  const xs = [st.p[0].x, st.p[1].x, clamp(b.x, V.x0, V.x1)], ys = [st.p[0].y, st.p[1].y, b.y];
+  const x0 = Math.max(V.x0, Math.min(...xs) - 90), x1 = Math.min(V.x1, Math.max(...xs) + 90), y0 = Math.max(V.y0, Math.min(...ys) - 90), y1 = Math.min(V.y1, Math.max(...ys) + 90);
+  const nah = clamp(Math.min(w / (x1 - x0), h / (y1 - y0)) - punch, 1, 1.16);
+  const vor = (m.von === undefined ? cam && cam.z > 1.001 : m.von) ? 1 : smooth(m.t / 0.1);   // schon nah dran: nicht erst wieder heraus
+  const k = vor * (1 - smooth((m.t - 0.34) / 0.3)) * (1 - m.aus);
+  const c = blende(m, cam, { z: 1 + (nah - 1) * k, x: p.x + (W / 2 - p.x) * (1 - k), y: p.y - 40 }), z = Math.min(c.z, nah), q = z + punch;
+  // die Kamera zoomt um W/2, H/2 (render.js): Abstand von dort zu den vier Bildrändern
+  return { z, x: clamp(c.x, x1 - (V.x1 - W / 2) / q, x0 + (W / 2 - V.x0) / q), y: clamp(c.y, y1 - (V.y1 - H / 2) / q, y0 + (H / 2 - V.y0) / q) };
 }
 
 // ---------- Bausteine ----------
@@ -102,7 +116,7 @@ export function momentBehind(c, st, S) {
   }
   const m = sup[neu], alt = sup[1 - neu]; if (!m && !alt) return;
   if (m) {
-    const t = m.t, p = st.p[m.i], d = clamp(t / 0.06, 0, 1) * clamp(1 - (t - 0.36) / 0.4, 0, 1) * 0.72 * (1 - clamp(m.aus, 0, 1));
+    const t = m.t, p = st.p[m.i], d = clamp(t / 0.06, 0, 1) * clamp(1 - (t - 0.36) / 0.4, 0, 1) * 0.72 * (1 - m.aus);
     if (d > 0) {
       dunkel(d);
       if (!calm) linien(c, p.x, p.y, 150 + t * 60, d * 0.85, SUPERS[m.k].col, 5, t * 0.3 * (m.i ? -1 : 1), hi ? 44 : 22);
@@ -114,7 +128,7 @@ export function momentBehind(c, st, S) {
 
 /** Blick-Einblendung: Schrägstreifen in der Farbe des Spielers mit entschlossenem Blick und Namen des Supers */
 function blick(c, st, m, S) {
-  const { w, h, calm } = S, s = mass(S), t = m.t, d = m.i ? -1 : 1, ab = Math.max(smooth((t - 0.54) / 0.2), clamp(m.aus, 0, 1)), an = calm ? 1 : eo(t / 0.12);
+  const { w, h, calm } = S, s = mass(S), t = m.t, d = m.i ? -1 : 1, ab = Math.max(smooth((t - 0.54) / 0.2), m.aus), an = calm ? 1 : eo(t / 0.12);
   const hoch = 150 * s * (calm ? 1 : an * (1 - ab)), y = Math.max(h * 0.245, S.top + 84 * s + 0.035 * w); if (hoch < 2) return;
   c.save(); if (calm) c.globalAlpha = Math.min(1, t / 0.1) * (1 - ab);
   c.save(); c.translate(w / 2, y); c.transform(1, -0.07 * d, 0, 1, 0, 0);

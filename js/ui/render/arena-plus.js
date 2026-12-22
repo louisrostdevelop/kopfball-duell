@@ -93,11 +93,11 @@ function fahne(c, x, y, i, t, k) {
   shape(c, q => { q.moveTo(0, -122); for (let j = 1; j <= 6; j++) q.lineTo(d * j * 17, -122 + f(j / 6)); for (let j = 6; j >= 0; j--) q.lineTo(d * j * 17, -64 + f(j / 6)); q.closePath(); }, TEAM[i], INK, 4);
   c.fillStyle = "rgba(255,255,255,.92)"; c.beginPath(); star(d * 51, -93 + f(0.5), 9, 20)(c); c.fill(); c.restore();
 }
-function rauch(c, xs, g, rgb) {
-  const a = clamp(g * 3, 0, 1) * jubel(g);
+function rauch(c, xs, g, rgb, calm) {
+  const a = clamp(g * 3, 0, 1) * jubel(g), z = calm ? 0 : g;   // weniger Bewegung: Schwaden stehen, blenden nur auf und ab
   for (const [k, x] of xs.entries()) {
     glow(c, x, 262, 50, "255,250,220", a);
-    for (let j = 0; j < 6; j++) { const ph = (g * 0.62 + j / 6 + k * 0.1) % 1; c.fillStyle = `rgba(${rgb},${0.5 * a * (1 - ph)})`; c.beginPath(); c.arc(x + Math.sin(j * 2.1 + g * 1.4) * 26 * ph + ph * 26, 256 - ph * 190, 18 + ph * 46, 0, TAU); c.fill(); }
+    for (let j = 0; j < 6; j++) { const ph = (z * 0.62 + j / 6 + k * 0.1) % 1; c.fillStyle = `rgba(${rgb},${0.5 * a * (1 - ph)})`; c.beginPath(); c.arc(x + Math.sin(j * 2.1 + z * 1.4) * 26 * ph + ph * 26, 256 - ph * 190, 18 + ph * 46, 0, TAU); c.fill(); }
   }
 }
 // Videowürfel: Köpfe und Spielstand, beim Tor der Jubelnde
@@ -210,7 +210,7 @@ const stadion = ({ pitch, fieldLines, front }) => ({
     }
     blit(c, layer("st-kegel", x0, 102, x1, FT - 40, b => inside(b, z => z.rect(x0, 102, x1 - x0, FT - 142), () => kegel(b)), 0.5));
     for (const [x, y, k] of FAHNEN) fahne(c, M + at(x), y, k, calm ? 0.6 : t, on && i === k && !calm ? 1.7 : 1);
-    if (on) rauch(c, rauchX(i), g, RGB[i]);
+    if (on) rauch(c, rauchX(i), g, RGB[i], calm);
     if (st) wuerfel(c, s);
     band(c, s, FT - 40, 38, true);
     if (on) scheinwerfer(c, g, i, calm);

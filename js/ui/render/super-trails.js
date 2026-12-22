@@ -238,8 +238,9 @@ const SPUR = {
 /** Für die Prüfung: jeder Super hat seine eigene Spur */
 export const TRAIL_KINDS = Object.keys(SPUR);
 
-/** Spur hinter Spielern und Ball. pts: Bahn (neuester Punkt zuerst: x, y, r, fx, id, age, a), b: Ball, t: Zeit, hi: Grafik hoch */
-export function drawSuperTrail(c, b, pts, t, hi) {
+/** Spur hinter Spielern und Ball. pts: Bahn (neuester Punkt zuerst: x, y, r, fx, id, age, a), b: Ball, t: Zeit, hi: Grafik hoch, calm: weniger Bewegung */
+export function drawSuperTrail(c, b, pts, t, hi, calm = false) {
+  if (calm) t *= 0.15;   // Flattern und Funken (bis 14 je Sekunde) bleiben so unter 3 Hz
   const kind = b.fx || (pts.find(p => p.fx) || {}).fx, f = SPUR[kind]; if (!f) return;
   // Nur das Stück mit diesem Super; nach dem Ende (Tor, Parade) läuft der Rest aus
   const own = pts.filter(p => p.fx === kind); if (!own.length) return;
