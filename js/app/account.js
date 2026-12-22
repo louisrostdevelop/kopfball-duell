@@ -104,9 +104,27 @@ function apply(st) {
   if (st.career && typeof st.career === "object") S.career = server.pending && server.pending() ? maxMerge(st.career, S.career) : { ...st.career };
   S.serverSynced = true;   // ab jetzt gilt der Server, lokaler Stand wird nie wieder übernommen
   save();
+  watchSeason();
   listeners.forEach(fn => { try { fn(); } catch (_) { /* Anzeige */ } });
 }
 export const serverState = () => last;
+
+const SEASON_DELAY = 5000 + Math.random() * 60000;   // je Tab anders: am Saisonwechsel fragen nicht alle gleichzeitig
+const MAX_TIMEOUT = 2 ** 31 - 1;   // längere Wartezeiten (über 24,8 Tage) liefen in setTimeout sofort ab
+let seasonT = 0, seasonDone = null;
+/** Offener Tab am Saisonwechsel: ist die gezeigte Saison vorbei, den vollen Stand neu holen (einmal je Saison).
+ *  Scheitert der Abruf, holt ihn der nächste Anlass nach (wieder online, Tab wieder sichtbar, neuer Stand). */
+function watchSeason() {
+  clearTimeout(seasonT);
+  const s = last && last.season;
+  if (!s || !s.endsAt || s.id === seasonDone) return;
+  const wait = new Date(s.endsAt).getTime() + SEASON_DELAY - Date.now();
+  seasonT = setTimeout(() => {
+    if (wait > MAX_TIMEOUT) { watchSeason(); return; }
+    seasonDone = s.id;
+    server.state().then(applyState).catch(() => { seasonDone = null; setNet(true); });
+  }, Math.min(Math.max(wait, 0), MAX_TIMEOUT));
+}
 
 /** Einstecken (main.js, nach provide): Käufe und Tagesbonus laufen dann über den Server */
 export function initAccount() {
@@ -115,11 +133,11 @@ export function initAccount() {
   setStatus();
   // Saison für neue Arenen (Pass zuerst, danach Shop): 0 = Stand noch nicht geladen, null = keine Saison
   setHooks({ buy: confirmBuy, canBuy, serverDaily: true, serverChests: true, season: () => (last ? (last.season ? last.season.id : null) : 0) });
-  globalThis.addEventListener?.("online", () => { setNet(false); syncPending(); });
+  globalThis.addEventListener?.("online", () => { setNet(false); syncPending(); watchSeason(); });
   // Gast -> Konto (Code eingegeben oder woanders per Link bestätigt): Stand neu holen, schaltet Ranked und Co. frei
   let wasGuest = !auth.user() || auth.user().guest;
   auth.onChange(u => { if (wasGuest && u && !u.guest) server.state().then(applyState).catch(() => {}); wasGuest = !u || u.guest; });
-  globalThis.document?.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { retryState(); syncPending(); } });
+  globalThis.document?.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { if (netDown) retryState(); else watchSeason(); syncPending(); } });
 }
 
 let retrying = null;

@@ -106,7 +106,7 @@ export const masteryReward = (head, stage) => masteryId(MASTERY[stage - 1].item,
 
 // ---------- Rahmen aus Erfolgen, Pass und Liga: nicht aus Kisten, nicht herstellbar ----------
 // style = Zeichnung in js/ui/render/frames.js. src: ach = Siege-Erfolge (ACHIEVEMENTS.item), pass = Pass-Stufe
-// (supabase/ops/new-season.sql), league = Ranked-Saisonende nach Liga (game.maintenance)
+// (game.new_season), league = Ranked-Saisonende nach Liga (game.maintenance)
 export const LEAGUE_IDS = ["bronze", "silver", "gold", "platinum", "diamond", "legend"];
 const LEAGUE_COL = ["#c47a3f", "#c9d2e3", "#ffcb2b", "#9ef0ea", "#8cc2ff", "#b98cff"];
 export const FRAMES = [
