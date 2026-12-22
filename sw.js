@@ -32,7 +32,7 @@ const CORE = [
   "js/ui/render/arena-plus.js", "js/ui/render/art.js", "js/ui/render/balls.js", "js/ui/render/chest-art.js",
   "js/ui/render/classic-heads.js", "js/ui/render/frames.js", "js/ui/render/goalfx.js",
   "js/ui/render/juggle-art.js", "js/ui/render/layers.js", "js/ui/render/meme-heads.js",
-  "js/ui/render/modeart.js", "js/ui/render/paint.js", "js/ui/render/powerup-art.js",
+  "js/ui/render/modeart.js", "js/ui/render/moments.js", "js/ui/render/paint.js", "js/ui/render/powerup-art.js",
   "js/ui/render/powerup-fx.js", "js/ui/render/render.js", "js/ui/render/shoes.js", "js/ui/screens/account.js",
   "js/ui/screens/achievements.js", "js/ui/screens/board.js", "js/ui/screens/career.js",
   "js/ui/screens/chests.js", "js/ui/screens/end.js", "js/ui/screens/home.js", "js/ui/screens/locker.js",

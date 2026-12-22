@@ -6,7 +6,8 @@ import { cosById } from "../../content/cosmetics.js";
 import { GFX, REACT, REACT_DUR } from "./goalfx.js";
 import { makeArenaArt } from "./arena-art.js";
 import { JUBEL, makeArenaPlus } from "./arena-plus.js";
-import { freeLayers, paintDirect, setLayerScale, streu } from "./layers.js";
+import * as MO from "./moments.js";
+import { blit, freeLayers, layer as ebene, paintDirect, setLayerScale, streu } from "./layers.js";
 import { barY, shoePos, shoeGeo, pr, superTarget, SHOE } from "../../core/physics.js";
 import { displayFont, lang, t as trn } from "../../content/i18n.js";
 import { drawBadge, reducedMotion } from "./powerup-art.js";
@@ -77,11 +78,13 @@ const visTop = () => Math.max(-40, -base.oy / base.s);
 
 // ---------- Effekte-API ----------
 export const fx = {
-  shake(a) { cam.shake = Math.min(26, cam.shake + a); },
-  flash(col = "#fff", a = 0.6) { cam.flash = a; cam.flashCol = col; },
+  shake(a) { if (!reducedMotion()) cam.shake = Math.min(26, cam.shake + a); },
+  flash(col = "#fff", a = 0.6) { if (reducedMotion()) return; cam.flash = a; cam.flashCol = col; },
   punch(z) { cam.punch = Math.max(cam.punch, z); },
   callout(text, col = COL.gold, sub = "", dur = 1.6, size = 1) { callouts.push({ text, col, sub, t: 0, dur, size }); if (callouts.length > 3) callouts.shift(); },
   hype(v) { crowdHype = Math.max(crowdHype, v); },
+  /** Tor-Moment (moments.js) */
+  goal(o) { MO.startGoal(o); },
   /** Die Kulisse feiert ein Tor von Spieler i */
   cheer(i) { cheer.t = 0; cheer.i = i; },
   net(side, y, p) { netHit[side] = { t: 0, y, p }; },
@@ -90,7 +93,7 @@ export const fx = {
   ballHit(ang, p) { ballSq.t = 0; ballSq.ang = ang; ballSq.p = clamp(p, 0.2, 1); },
   swoosh(x, y, dir, pow) { swoosh.push({ x, y, dir, pow, t: 0 }); },
   clearTrail() { trail.length = 0; },
-  clear() { parts.length = 0; callouts.length = 0; trail.length = 0; swoosh.length = 0; scenes.length = 0; cheer.t = 9; react[0] = react[1] = null; PX.puClear(); },
+  clear() { parts.length = 0; callouts.length = 0; trail.length = 0; swoosh.length = 0; scenes.length = 0; cheer.t = 9; MO.clearMoments(); react[0] = react[1] = null; PX.puClear(); },
   /** Power-up-Ereignis (powerup-fx.js): Einsammeln, Zerplatzen, Risse, Splitter …; o.tint: Rand in Familienfarbe */
   pu(e, st, o) { PX.puEvent(e, st, o); },
   burst(type, x, y, o = {}) { burst(type, x, y, o); },
@@ -607,14 +610,19 @@ function goalFrontDraw(st, side, t, g, big) {
 // Zwischenbild eines ruhenden Tors (hinten bzw. vorne, je Seite): Netz und Rohre sind gut 100 Striche je Tor und Bild.
 // Nur bei ruhender Kamera (Zoom 1, Wackeln unter einem halben Pixel): dann liegt das Tor in Gerätepixeln fest, das Bild
 // wird mit derselben Abbildung gezeichnet (Nachkommaanteil der Lage eingerechnet) und ganzzahlig aufkopiert, also
-// pixelgleich bis auf Rundung. Sonst (Torjubel-Zoom, Wiederholung, Wackeln) zeichnet das Tor direkt.
-let camRest = false, camA = 1, camE = 0, camF = 0, camW = 0, camKey = "";
+// pixelgleich bis auf Rundung. Getroffene Tore und die Wiederholung zeichnet das Tor direkt.
+let camRest = false, camLive = false, camA = 1, camE = 0, camF = 0, camW = 0, camKey = "";
 const goalCache = [null, null, null, null];
 function goalSprite(layer, side, by, still, draw) {
-  if (!still || !camRest) return false;
+  if (!still || (!camRest && !camLive)) return false;
   const x0 = side ? W - GOAL_W - 44 : -14, x1 = side ? W + 14 : GOAL_W + 44, y0 = by - 74, y1 = G + 14;
   const key = by + "|" + camKey;
   let c = goalCache[layer * 2 + side];
+  // Wackeln und Kamerafahrt im Spiel: dasselbe Bild in Weltkoordinaten (fährt und wackelt mit, spart zwei Drittel der Striche)
+  if (!camRest) {
+    if (!c || c.key !== key) return false;
+    ctx.drawImage(c.cv, (c.px - camE) / camA, (c.py - camF) / camA, c.cv.width / camA, c.cv.height / camA); return true;
+  }
   if (!c || c.key !== key) {
     const px = Math.floor(camA * x0 + camE), py = Math.floor(camA * y0 + camF);
     const cv2 = (c && c.cv) || document.createElement("canvas");
@@ -857,7 +865,10 @@ function drawPlayer(st, p, t, label) {
     ctx.fillStyle = "#fff"; ctx.fillRect(-p.dir * 6 - 6, 17, 16, 6);
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = INK;
     if (txt && /^\p{Extended_Pictographic}/u.test(txt)) ctx.font = "30px system-ui, 'Apple Color Emoji', 'Segoe UI Emoji'";
-    ctx.fillText(txt || (ec ? ec.glyph : p.emo), 0, 0);
+    const glyph = ec ? ec.glyph : p.emo;
+    // Einzelnes Emoji als Bild: Farbschrift bei fahrender Kamera jedes Bild in neuer Größe zu rastern ist teuer
+    if (!txt && glyph.length <= 4 && !/^[ -~]+$/.test(glyph)) blit(ctx, ebene("emo-" + glyph, -24, -24, 24, 24, c2 => { c2.font = ctx.font; c2.textAlign = "center"; c2.textBaseline = "middle"; c2.fillStyle = INK; c2.fillText(glyph, 0, 0); }, 1.4));
+    else ctx.fillText(txt || glyph, 0, 0);
     ctx.restore();
   }
 }
@@ -1374,6 +1385,11 @@ function vigBlit(img) {
 }
 
 // ---------- Haupt-Zeichnung ----------
+/** Angaben für die großen Einblendungen (moments.js) */
+function momentView(V, under) {
+  return { V, w: cw, h: ch, k: Math.min(1, Math.min(cw / 1280, ch / 600) / base.s), top: (hudY() + 56 + under) * base.s + base.oy, eng: under > 0, hi: quality === "high", calm: reducedMotion(),
+    screen(fn) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); fn(); ctx.restore(); } };
+}
 // opts: { names, labels [{t,a}|null], ballSkin, dt, replay, replayFrac, series, modName, noHud, canSkip }
 export function render(st, t, opts) {
   const dt = opts.dt || 1 / 60;
@@ -1395,16 +1411,19 @@ export function render(st, t, opts) {
   if (rep) {
     const top = Math.min(view.b.y, view.p[0].y - 90, view.p[1].y - 90) - 70, bot = G + 50;
     tz = clamp((H * 0.62) / (bot - top), 1, 1.5); tx = view.b.x; ty = (top + bot) / 2;
-  } else if (st.ph === "goal" && st.pt > 3.0) { tz = 1.1; tx = st.b.x; ty = Math.min(st.b.y, G - 160); }
+  } else if (st.ph === "goal" && st.pt > 3.0 && !reducedMotion()) { tz = 1.1; tx = st.b.x; ty = Math.min(st.b.y, G - 160); }
   const k = Math.min(1, dt * (rep ? 6 : 3));
   cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   cam.punch = Math.max(0, cam.punch - dt * 0.5);
   cam.shake *= Math.max(0, 1 - dt * 11);
   cam.sx = (Math.random() - 0.5) * cam.shake; cam.sy = (Math.random() - 0.5) * cam.shake;
+  MO.tickMoments(opts.frozen ? 0 : dt, st, !!rep);
+  const view0 = { x0: -base.ox / base.s, x1: (cw - base.ox) / base.s, y0: -base.oy / base.s, y1: (ch - base.oy) / base.s }, mc = MO.momentCam(view, view0, reducedMotion());
+  if (mc) Object.assign(cam, mc);
   const z = cam.z + cam.punch;
   const s = base.s * z;
   const ox0 = base.ox + W / 2 * base.s, oy0 = base.oy + H / 2 * base.s;
-  const X1a = -base.ox / base.s, X1b = (cw - base.ox) / base.s, Y1a = -base.oy / base.s, Y1b = (ch - base.oy) / base.s;
+  const { x0: X1a, x1: X1b, y0: Y1a, y1: Y1b } = view0;
   const cx = z > 1.001 ? clamp(cam.x, X1a + ox0 / s, X1b - (cw - ox0) / s) : W / 2;
   const cy = z > 1.001 ? clamp(cam.y, Y1a + oy0 / s, Y1b - (ch - oy0) / s) : H / 2;
   const ox = ox0 - cx * s + cam.sx, oy = oy0 - cy * s + cam.sy;
@@ -1417,10 +1436,14 @@ export function render(st, t, opts) {
   ctx.restore();
   ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
   // Kamera in Ruhe? Dann dürfen ruhende Tore aus dem Zwischenbild kommen (goalSprite)
-  camRest = !rep && Math.abs(z - 1) < 1e-5 && !cam.sx && !cam.sy;   // jedes Wackeln: direkt zeichnen, sonst wackeln die Tore nicht mit
+  camRest = !rep && Math.abs(z - 1) < 1e-5 && !cam.sx && !cam.sy;
+  camLive = !rep;   // Wiederholung (lange und nah): Tore scharf und direkt
   if (camA !== dpr * base.s || camE !== dpr * base.ox || camF !== dpr * base.oy || camW !== W) { camA = dpr * base.s; camE = dpr * base.ox; camF = dpr * base.oy; camW = W; camKey = camA + "|" + camE + "|" + camF + "|" + W; }
   scenery(st, t, dt, X1a, X1b, Y1a);
   if (!opts.still) PX.drawPuSky(ctx, view, t, { x0: X1a, x1: X1b, y0: Y1a }, FT);
+  const under = opts.warm ? 48 / base.s : 0;   // Aufwärmen: Platz für die Leiste mit der Suchzeit (#warmBar)
+  const ms = MO.momentOn() && !opts.still ? momentView(view0, under) : null;
+  if (ms) MO.momentBehind(ctx, view, ms);
   goalBack(view, 0, t); goalBack(view, 1, t);
   drawObstacles(st, view, t);
   if (opts.still) { goalFront(view, 0, t); goalFront(view, 1, t); setBaked(!!opts.blur && bakeBlur()); return; }
@@ -1439,10 +1462,10 @@ export function render(st, t, opts) {
   goalFront(view, 0, t); goalFront(view, 1, t);
   PX.drawPuWorldTop(ctx, view, t);
   ctx.globalCompositeOperation = "lighter"; drawParts(true); ctx.globalCompositeOperation = "source-over";
+  if (ms) MO.momentFront(ctx, ms);
   drawScenes("front");
   // Overlays in Basiskoordinaten
   ctx.setTransform(dpr * base.s, 0, 0, dpr * base.s, dpr * base.ox, dpr * base.oy);
-  const under = opts.warm ? 48 / base.s : 0;   // Aufwärmen: Platz für die Leiste mit der Suchzeit (#warmBar)
   if (!opts.noHud && !rep) { hud(st, t, opts.names || ["", ""], opts); PX.drawPuBanner(ctx, hudY() + 56 + 44 + under); }
   if ((st.ph === "cd" || st.ph === "ko") && !opts.noHud) {
     const n = st.ph === "ko" ? "" : st.pt > 2 ? "3" : st.pt > 1 ? "2" : st.pt > 0.25 ? "1" : "";
