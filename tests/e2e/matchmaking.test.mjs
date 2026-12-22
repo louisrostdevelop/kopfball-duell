@@ -589,11 +589,24 @@ test("Gegnersuche: Abbruch kommt erst beim dritten Versuch durch → die Suche l
   });
   assert.ok(await until(() => sent.length > 0, 25000), "Gast bricht ab");
   assert.ok(await until(() => searching(guest), 2000), "sucht weiter, obwohl der Abbruch noch nicht ankam");
-  assert.equal((await status(m.id)).status, "open");
-  assert.ok(await isVoid(m.id), JSON.stringify(await status(m.id)));
+  // das neue Anmelden macht das alte Spiel schon ungültig (20261225120000_rejoin.sql), auch ohne den Abbruch
+  assert.equal((await status(m.id)).status, "void"); assert.ok(sent.length < 3, "Abbruch noch unterwegs: " + sent.length);
   await guest.waitForTimeout(6000);   // länger als der größte Abstand der Versuche
   assert.deepEqual(sent, Array(3).fill({ match: m.id, why: "gone" }), "nur die nötigen Versuche, mit Grund (der Host trennt nach 8 s ohne Eingaben)");
   assert.ok(await searching(guest), "die neue Suche bleibt unberührt");
+});
+
+test("Gegnersuche: keine Verbindung und der Abbruch ist langsam → erst abbrechen, dann suchen, sonst liefen die zwei sofort wieder ineinander", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("x7", async (A, B) => {
+    for (const p of [A, B]) {
+      await p.route("**/rpc/match_abort", async r => { await new Promise(ok => { setTimeout(ok, 1000); }); await r.continue(); });
+      await p.evaluate(async () => { const sv = await import("/js/app/services.js"), peer = await import("/js/adapters/net/peerjs.js"); sv.provide({ net: { ...peer, host() {}, join() {} } }); });
+    }
+  });
+  assert.ok(await until(async () => (await status(m.id)).status === "void", 35000), "abgebrochen");
+  for (const p of [host, guest]) assert.ok(await until(() => searching(p), 8000), "sucht weiter");
+  assert.equal(await avoided(m), 1, "die zwei werden eine Minute nicht gepaart");
+  assert.equal((await db("select count(*)::int n from game.matches where p1 in ($1, $2)", [m.p1, m.p2]))[0].n, 1, "nicht gleich wieder gepaart");
 });
 
 test("Ranked: Verbindung zu schlecht und der Abbruch kommt nicht gleich durch → wird wiederholt, beide suchen weiter", { skip: !hasPg && "kein Postgres" }, async () => {
@@ -808,20 +821,6 @@ test("Aufwärmen: Gegner kommt mitten im Spiel bzw. in der Pause → Gegnerkarte
   }
 });
 
-test("Aufwärmen: Gegner geht vor dem Anpfiff → Suche und Aufwärmen laufen wieder", { skip: !hasPg && "kein Postgres" }, async () => {
-  const { A, B, errs } = await twoPlayers("w4");
-  await A.bringToFront(); await search(A);
-  assert.ok(await until(() => warm(A), 6000));
-  await setHidden(B, true); await search(B);   // hält die Paarung vor dem Anpfiff an
-  assert.ok(await until(() => A.evaluate(() => window.__kd.screen === "search" && window.__kd.mm.state !== "search" && window.__kd.mode === "demo"), 10000), "gefunden");
-  await B.close();
-  assert.ok(await until(() => searching(A), 9000), "sucht weiter");
-  assert.match(await toasts(A), /Suche läuft weiter/);
-  assert.ok(await until(() => warm(A), 6000), "Aufwärmen wieder da");
-  assert.match(await A.innerText("#warmTxt"), /Suche läuft 0:0/, "neue Suchzeit");
-  assert.deepEqual(errs, []);
-});
-
 test("Aufwärmen und Ton: Regler in der Pause neben „Suche abbrechen“, beim Fund kommt der Hinweiston und das Publikum verstummt", { skip: !hasPg && "kein Postgres" }, async () => {
   const { A, B, errs } = await twoPlayers("w6");
   await A.bringToFront(); await A.mouse.click(5, 5);   // Ton freigeben
@@ -844,6 +843,20 @@ test("Aufwärmen und Ton: Regler in der Pause neben „Suche abbrechen“, beim 
   assert.ok(await until(async () => await kicked(A) && await kicked(B), 20000), "Anpfiff");
   await A.keyboard.press("Escape");
   assert.ok(await A.locator("#pauseMain").isVisible() && !(await A.locator("#pauseSound").isVisible()), "Pause beginnt wieder mit den Knöpfen");
+  assert.deepEqual(errs, []);
+});
+
+test("Aufwärmen: Gegner geht vor dem Anpfiff → Suche und Aufwärmen laufen wieder", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { A, B, errs } = await twoPlayers("w4");
+  await A.bringToFront(); await search(A);
+  assert.ok(await until(() => warm(A), 6000));
+  await setHidden(B, true); await search(B);   // hält die Paarung vor dem Anpfiff an
+  assert.ok(await until(() => A.evaluate(() => window.__kd.screen === "search" && window.__kd.mm.state !== "search" && window.__kd.mode === "demo"), 10000), "gefunden");
+  await B.close();
+  assert.ok(await until(() => searching(A), 9000), "sucht weiter");
+  assert.match(await toasts(A), /Suche läuft weiter/);
+  assert.ok(await until(() => warm(A), 6000), "Aufwärmen wieder da");
+  assert.match(await A.innerText("#warmTxt"), /Suche läuft 0:0/, "neue Suchzeit");
   assert.deepEqual(errs, []);
 });
 
@@ -934,19 +947,6 @@ test("Ranked: mehrmals und gleichzeitig neu geladen → dasselbe Spiel geht ohne
   }
 });
 
-test("Ranked: genau beim Abpfiff neu geladen → das Ergebnis zählt trotzdem, niemand entkommt einer Niederlage", { skip: !hasPg && "kein Postgres" }, async () => {
-  // wer lädt neu, wie lange nach seinem Abpfiff (ms). Bis 0,9 s danach ist das Ergebnis noch nicht gemeldet
-  for (const [tag, who, ms] of [["e1", ["host", "guest"], 0], ["e2", ["host", "guest"], 400], ["e3", ["guest"], 0], ["e4", ["host"], 0]]) {
-    const { host, guest, m } = await pairUp(tag, async (A, B) => { for (const p of [A, B]) { await p.addInitScript(TWO); await p.reload(); await loaded(p); } }, "ranked");
-    await age(m.id, 120);
-    await setState(host, guest, [2, 1], 2.5);
-    for (const [role, p] of [["host", host], ["guest", guest]]) await p.evaluate(([go, wait]) => {
-      setTimeout(() => { window.__kd.testTrustFix = false; }, 1000);
-      const look = () => { if (window.__kd.rb && window.__kd.rb.ended) setTimeout(() => location.reload(), wait); else setTimeout(look, 2); };
-      if (go) look();
-    }, [who.includes(role), ms]);
-    const r = await until(async () => { const x = await status(m.id); return x.status !== "open" && x; }, 25000) || await status(m.id);
-    assert.equal(r.status, "settled", `${who} nach ${ms} ms: ` + JSON.stringify(r));
 test("Ranked: Absturz gleich nach dem Anpfiff → das Spiel geht weiter, statt ungültig zu werden", { skip: !hasPg && "kein Postgres" }, async () => {
   // nur die erste Sicherung kommt in den Speicher, danach steht die Seite (wie abgestürzt) und schließt nichts sauber
   const CRASH = { content: `(() => { const raf = window.requestAnimationFrame, set = Storage.prototype.setItem;
@@ -966,6 +966,19 @@ test("Ranked: Absturz gleich nach dem Anpfiff → das Spiel geht weiter, statt u
   }
 });
 
+test("Ranked: genau beim Abpfiff neu geladen → das Ergebnis zählt trotzdem, niemand entkommt einer Niederlage", { skip: !hasPg && "kein Postgres" }, async () => {
+  // wer lädt neu, wie lange nach seinem Abpfiff (ms). Bis 0,9 s danach ist das Ergebnis noch nicht gemeldet
+  for (const [tag, who, ms] of [["e1", ["host", "guest"], 0], ["e2", ["host", "guest"], 400], ["e3", ["guest"], 0], ["e4", ["host"], 0]]) {
+    const { host, guest, m } = await pairUp(tag, async (A, B) => { for (const p of [A, B]) { await p.addInitScript(TWO); await p.reload(); await loaded(p); } }, "ranked");
+    await age(m.id, 120);
+    await setState(host, guest, [2, 1], 2.5);
+    for (const [role, p] of [["host", host], ["guest", guest]]) await p.evaluate(([go, wait]) => {
+      setTimeout(() => { window.__kd.testTrustFix = false; }, 1000);
+      const look = () => { if (window.__kd.rb && window.__kd.rb.ended) setTimeout(() => location.reload(), wait); else setTimeout(look, 2); };
+      if (go) look();
+    }, [who.includes(role), ms]);
+    const r = await until(async () => { const x = await status(m.id); return x.status !== "open" && x; }, 25000) || await status(m.id);
+    assert.equal(r.status, "settled", `${who} nach ${ms} ms: ` + JSON.stringify(r));
     assert.deepEqual([r.report1.score, r.report2.score], [[2, 1], [2, 1]]);
     assert.deepEqual(await ratings(m), [1016, 984]);
     await closeAll(env);
