@@ -145,6 +145,16 @@ test("„Gegner weg“: eigenes Netz weg → verworfen; Server gestört → nach
   answer = off; assert.deepEqual([await srv.flushOnline(), srv.pendingOnline()], [[], 0], "dann selbst offline: verworfen");
 });
 
+test("„Gegner weg“ kurz nach dem Anpfiff: wartet, bis der Server es annimmt, auch über ein Neuladen", async () => {
+  const gone = { score: [0, 0], duration: 10, forfeit: true }, st = mem(), sent = [];
+  const c = { ...fake(() => { sent.push(Date.now()); return { status: "waiting" }; }), user: () => ({ id: "ich" }) }, srv = supabaseServer(c, st), from = Date.now() + 120;
+  const p = srv.reportOnline("m1", gone, { from });
+  assert.deepEqual(await srv.flushOnline(), [], "noch nicht");
+  const neu = supabaseServer(c, st);   // Seite neu geladen
+  assert.equal(neu.pendingOnline(), 1, "gemerkt"); assert.deepEqual(await neu.flushOnline(), []); assert.deepEqual(sent, []);
+  await p; assert.equal(sent.length, 1); assert.ok(sent[0] >= from - 2); assert.equal(srv.pendingOnline(), 0);
+});
+
 // Der Server zählt Endlos und Cup in der Reihenfolge, in der die Meldungen ankommen
 test("Meldung scheitert kurz am Netz: die nächste schickt sie zuerst, zehn Endlos-Siege bleiben zehn", async () => {
   const seen = []; let streak = 0, best = 0, down = false;

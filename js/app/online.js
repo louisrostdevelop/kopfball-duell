@@ -3,7 +3,7 @@ import { charById, clamp, HEAD_MAX_LEVEL } from "../content/config.js";
 import { matchLen } from "../core/physics.js";
 import { mmArena, sameMoment, sameStart, sameState, seedFrom, startCfg } from "../core/rbstart.js";
 import { owns, S } from "./profile.js";
-import { beginMatch, headLevel, quitToMenu, resolveObs, startDemo, updateBand } from "./game.js";
+import { beginMatch, headLevel, pause, quitToMenu, resolveObs, startDemo, updateBand } from "./game.js";
 import { cleanCos, myCos } from "./cosmetics.js";
 import { App, inGame, VERSION } from "./state.js";
 import { $, esc, modal, toast } from "../ui/dom.js";
@@ -549,7 +549,8 @@ export function hostData(d) {
     }
     case "pick": if (App.opp) { App.opp.ch = charById(d.ch).id; if (d.lv) App.opp.lv = d.lv; if (d.cos) App.opp.cos = cleanCos(d.cos); lobbyUI("host"); } break;
     case "ping": Net.send({ t: "pong", c: d.c }); break;
-    case "bye": App.netBye = true; if (d.reason && App.mmBye) App.mmBye(d.reason); break;   // Gegnersuche: Grund (ungültig, Start abgelehnt)
+    case "bye": bye(d); break;
+    case "lobby": peerLeft(); break;
     case "pong": pong(d.c); break;
     case "rbok": rbOk(d); break;
     case "rematch":
@@ -686,12 +687,25 @@ export function guestData(d) {
       saveSession("guest", { phase: "play", gone: 0, code: App.roomCode, tok: token(), mid: App.mid, opp: App.opp, mm: mmInfo(), t0: App.t0, st: App.mm ? rbBestState() : null, ...(App.mm ? { cfg: mine, key: App.matchKey, saves: keepSave() } : {}) });
       break;
     }
-    case "lobby": if (!App.mm) backToLobby(); break;
+    case "lobby": if (App.mm) peerLeft(); else backToLobby(); break;
     case "ping": Net.send({ t: "pong", c: d.c }); break;
     case "pong": pong(d.c); break;
-    case "bye": App.netBye = true; if (d.reason && App.mmBye) App.mmBye(d.reason); break;   // Gegnersuche: Grund (ungültig, Start abgelehnt)
+    case "bye": bye(d); break;
     case "rbok": rbOk(d); break;
   }
+}
+/** Gegenseite geht. Mit Grund nur in der Gegnersuche (ungültig, Start abgelehnt) */
+function bye(d) { App.netBye = true; if (d.reason && App.mmBye) App.mmBye(d.reason); peerLeft(); }
+/**
+ * Gegnersuche: die Gegenseite hat das Spiel verlassen. Ihr Schließen kommt je nach Netz erst nach Sekunden an, und ältere
+ * Seiten lassen die Verbindung als Gastgeber offen („lobby“): deshalb hier trennen. Kurz warten: war das Spiel gerade aus,
+ * rechnet diese Seite noch bis zum Abpfiff
+ */
+function peerLeft() {
+  const mm = App.mm;
+  if (!mm) return;
+  App.netBye = true;
+  setTimeout(() => { if (App.mm === mm && App.netBye && Net.isOpen()) Net.drop(); }, 400);
 }
 /** Gegenseite hat endgültig abgepfiffen (Rollback): hier muss niemand mehr auf sie warten */
 function rbOk(d) { if (App.rb && App.rb.ended && d.mid === App.mid) App.rb.remoteDone = true; }
@@ -717,6 +731,9 @@ export function backToLobby() {
  */
 export function leaveMatch() {
   if (App.netWait) { giveUpWaiting(); return; }   // wie „Verlassen“ in der Warte-Leiste
+  // Schon abgepfiffen, das Ergebnis kommt erst nach 0,9 s (loop.js): zeigen statt gehen, sonst meldete die Gegenseite eine
+  // Aufgabe, wo es ein Ergebnis gibt
+  if (App.st.ph === "end" || netEnded()) { pause(false); settlePending(); return; }
   if (App.mode === "host" && !App.mm) { Net.send({ t: "lobby" }); backToLobby(); return; }
   quitToMenu();
 }

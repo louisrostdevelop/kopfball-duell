@@ -1153,3 +1153,34 @@ for (const [tag, mode] of [["e1", "ranked"], ["e2", "casual"]]) {
     assert.deepEqual(errs, []);
   });
 }
+
+/** Der Server nimmt „Gegner weg“ erst 10 s nach dem Anpfiff an: wer im Countdown geht, verliert trotzdem */
+for (const [tag, who] of [["e3", "host"], ["e4", "guest"]]) {
+  test(`Ranked: ${who} geht im Countdown → der andere erfährt es sofort, und wer ging, verliert`, { skip: !hasPg && "kein Postgres" }, async () => {
+    const { host, guest, m } = await pairUp(tag, null, "ranked"), p = who === "host" ? host : guest, other = p === host ? guest : host;
+    await quitMatch(p);
+    assert.ok(await until(() => other.evaluate(() => window.__kd.screen !== null && window.__kd.screen !== "pause"), 3000), "kein Warten auf die Verbindung");
+    assert.ok(await until(async () => (await status(m.id))[who === "host" ? "report2" : "report1"], 15000), "Meldung kommt an: " + JSON.stringify(await status(m.id)));
+    await lateSettle(m.id);
+    assert.equal((await status(m.id)).status, "settled"); assert.deepEqual(await ratings(m), who === "host" ? [984, 1016] : [1016, 984]);
+  });
+}
+
+test("Gegnersuche: ältere Seite verlässt als Host das Spiel („lobby“, Verbindung bleibt offen) → der Gast wartet nicht", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("e5");
+  await age(m.id, 60); await guest.evaluate(() => { window.__kd.t0 = Date.now() - 60000; });
+  await host.evaluate(async () => { (await import("/js/app/services.js")).net.send({ t: "lobby" }); });
+  assert.ok(await until(async () => (await status(m.id)).report2, 3000), "Gast meldet „Gegner weg“");
+});
+
+test("Ranked: „Verlassen“ genau beim Abpfiff → das Ergebnis zählt für beide, keine Aufgabe", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("e6", null, "ranked");
+  await age(m.id, 120);
+  for (const p of [host, guest]) await p.evaluate(() => { window.__kd.t0 = Date.now() - 60000; });
+  await guest.bringToFront(); await guest.click("#btnPause");
+  await guest.evaluate(() => { const f = () => { if (window.__kd.st.ph === "end") document.getElementById("btnQuit").click(); else setTimeout(f, 4); }; f(); });
+  await setState(host, guest, [0, 2], 0.5);
+  assert.ok(await until(async () => (await status(m.id)).status === "settled", 20000), JSON.stringify(await status(m.id)));
+  assert.deepEqual(await ratings(m), [984, 1016]);
+  assert.equal(await guest.evaluate(() => window.__kd.screen), "end", "sieht das Ergebnis");
+});

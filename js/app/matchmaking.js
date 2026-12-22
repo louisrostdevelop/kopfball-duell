@@ -11,7 +11,7 @@ import { abortMatch, connOpened, hello, netEnded, hostData, guestData, hostStart
 import { clearSession } from "./session.js";
 import { awayMs, flagTitle, hidden, onPresence, unflagTitle, whenVisible } from "./presence.js";
 import { mmArena } from "../core/rbstart.js";
-import { insist, NET_CHECK, netTooBad, pingStats, refused } from "./netcode.js";
+import { FORFEIT_MS, insist, NET_CHECK, netTooBad, pingStats, refused } from "./netcode.js";
 import { App, inGame, VERSION } from "./state.js";
 import { $, toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
@@ -400,7 +400,10 @@ export async function reportResult(score, duration, forfeit = false) {
   const mm = App.mm; if (!mm || !mm.match || mm.reported) return null;
   mm.reported = true;
   let res;
-  try { res = await server.reportOnline(mm.match, { score, duration: Math.max(10, Math.min(900, Math.round(duration))), ...(forfeit ? { forfeit: true } : {}) }, { mode: mm.mode, role: mm.role }); }
+  const from = forfeit ? (App.t0 || 0) + FORFEIT_MS : 0;   // so früh nimmt der Server „Gegner weg“ noch nicht an
+  const send = () => server.reportOnline(mm.match, { score, duration: Math.max(10, Math.min(900, Math.round(duration))), ...(forfeit ? { forfeit: true } : {}) }, { mode: mm.mode, role: mm.role, ...(from > Date.now() ? { from } : {}) });
+  // zu früh, weil der Anpfiff verspätet beim Server ankam: noch einmal
+  try { res = await send().catch(async e => { if (!forfeit || e.code !== "implausible") throw e; await sleep(5000); return send(); }); }
   catch (e) { if (refused(e)) return { status: "error", error: e }; if (forfeit && !(e && e.status)) return { status: "offline" }; resendResults(); return { status: "queued" }; }
   return verdict(mm.match, res, forfeit ? 25 : 15);   // „Gegner weg“ meldet die andere Seite oft erst nach ihrer vollen Wartezeit
 }

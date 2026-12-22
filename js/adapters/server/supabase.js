@@ -42,6 +42,7 @@ export function supabaseServer(client, storage = safeStorage()) {
   const uid = () => { const u = client.user && client.user(); return (u && u.id) || null; };
   const sending = new Set();   // gerade unterwegs: nicht doppelt schicken
   const waiting = () => readOnline().filter(x => x.u === uid() && !sending.has(x.match));   // nur die dieses Kontos
+  const early = job => Math.max(0, ((job.info && job.info.from) || 0) - Date.now());   // info.from: vorher lehnt der Server ab
   // „Gegner weg“ (forfeit) wartet nie auf besseres Netz: scheitert das Senden am eigenen, war man selbst weg, und es zählt,
   // was die Gegenseite meldet. Gemerkt wird es nur, wenn der Server erreichbar war (gestört, zu viele Anfragen).
   async function sendOnline(job) {
@@ -129,11 +130,16 @@ export function supabaseServer(client, storage = safeStorage()) {
     },
     matchStarted: match => rpc("match_started", { match }),
     // erst merken, dann schicken: kommt es nicht durch, geht es mit flushOnline später raus (auch nach einem Neuladen)
-    reportOnline(match, r, info = {}) { const job = { match, r, info, u: uid(), t: Date.now() }; if (!r.forfeit) writeOnline([...readOnline(), job]); return sendOnline(job); },
+    async reportOnline(match, r, info = {}) {
+      const job = { match, r, info, u: uid(), t: Date.now() }, ms = early(job);
+      if (!r.forfeit || ms) writeOnline([...readOnline(), job]);
+      if (ms) { sending.add(match); await new Promise(ok => { setTimeout(ok, ms); }); }
+      return sendOnline(job);
+    },
     pendingOnline: () => waiting().length,
     async flushOnline() {
       const out = [];
-      for (const job of waiting()) {
+      for (const job of waiting().filter(x => !early(x))) {
         const { match, info, t } = job;
         try { out.push({ match, info, t, res: await sendOnline(job) }); }
         catch (e) { if (!final(e)) break; out.push({ match, info, t, res: { status: "error" } }); }
