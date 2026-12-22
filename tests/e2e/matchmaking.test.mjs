@@ -395,6 +395,27 @@ test("Gegnersuche: Host startet die App neu, der Gast prüft den Stand und spiel
   assert.deepEqual(errs.filter(e => !/status of 400/.test(e)), []);
 });
 
+const toasts = p => p.textContent("#toasts");
+const age = (id, s) => db("update game.matches set created_at = created_at - make_interval(secs => $2), p1_started_at = p1_started_at - make_interval(secs => $2), p2_started_at = p2_started_at - make_interval(secs => $2) where id = $1", [id, s]);
+
+test("Gegnersuche: nur die Spielverbindung reißt ab, beide melden „Gegner weg“ → ungültig, der Hinweis verspricht keinen Sieg", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("k1");
+  await age(m.id, 60);
+  await Promise.all([host, guest].map(p => p.evaluate(async () => {
+    const sv = await import("/js/app/services.js"), peer = await import("/js/adapters/net/peerjs.js");
+    sv.provide({ net: { ...peer, join() {}, host() {} } }); peer.drop();   // Direktverbindung gesperrt, Server erreichbar
+  })));
+  for (const p of [host, guest]) {
+    assert.ok(await until(() => p.evaluate(() => !document.getElementById("netWaitBox").hidden)), "wartet auf den Gegner");
+    await p.evaluate(() => document.getElementById("netWaitLeave").click());
+    assert.match(await toasts(p), /entscheidet der Server/);
+    assert.doesNotMatch(await toasts(p), /gutgeschrieben/);
+  }
+  assert.ok(await until(async () => /nicht gewertet/.test(await toasts(guest)) || /nicht gewertet/.test(await toasts(host))), "Ausgang wird gezeigt");
+  const r = await status(m.id);
+  assert.deepEqual([r.status, r.report1.forfeit, r.report2.forfeit], ["void", true, true]);
+});
+
 test("Name, Freunde und Bestenliste", { skip: !hasPg && "kein Postgres" }, async () => {
   const q = `?backend=${be.url.replace("127.0.0.1", "localhost")}&key=dev`;
   const a = await openPage(env, VIEW, { query: q });

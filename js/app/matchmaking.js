@@ -195,8 +195,10 @@ function lostFor(mm) {
     App.netLost = null; clearSession();
     settlePending();   // schon endgültig abgepfiffen: normal werten statt Aufgabe
     if (inGame() || App.screen === "pause") {
-      // Gegner mitten im Spiel weg: als Aufgabe melden. Meldet er nichts, gewinnt man nach ein paar Minuten.
-      const st = rbBestState(); reportResult([st.s[0], st.s[1]], (Date.now() - (App.t0 || Date.now())) / 1000, true);   // Rollback: endgültiger Stand
+      // Gegner mitten im Spiel weg: als Aufgabe melden. Meldet er nichts, gewinnt man nach ein paar Minuten; meldet er
+      // das auch, ist das Spiel ungültig. Mehr verspricht der Hinweis nicht.
+      const st = rbBestState(); reportResult([st.s[0], st.s[1]], (Date.now() - (App.t0 || Date.now())) / 1000, true)   // Rollback: endgültiger Stand
+        .then(res => { if (res && NOT_RATED.includes(res.status)) toast(t("mm.notCounted"), "i-close"); });
       track("abort", { mode: mm.mode, reason: "opp_gone" });
       toast(t("mm.oppLeftWin"), "i-close"); quitToMenu();
     }
@@ -242,6 +244,7 @@ function fail(msg) {
   App.stack = []; showScreen("home", true); toast(msg, "i-close");   // Suche gestartet wird aus der Modus-Wahl auf der Startseite
 }
 
+const NOT_RATED = ["void", "disputed"];
 /** Ergebnis melden (beide Seiten). Wartet, bis der Server gewertet hat, und gibt das Ergebnis zurück. */
 export async function reportResult(score, duration, forfeit = false) {
   const mm = App.mm; if (!mm || !mm.match || mm.reported) return null;
@@ -249,7 +252,7 @@ export async function reportResult(score, duration, forfeit = false) {
   let res;
   try { res = await server.reportOnline(mm.match, { score, duration: Math.max(10, Math.min(900, Math.round(duration))), ...(forfeit ? { forfeit: true } : {}) }); }
   catch (e) { return { status: "error", error: e }; }
-  for (let i = 0; res.status === "waiting" && i < 15; i++) {
+  for (let i = 0; res.status === "waiting" && i < (forfeit ? 25 : 15); i++) {   // „Gegner weg“ meldet die andere Seite oft erst nach ihrer vollen Wartezeit
     await new Promise(r => { setTimeout(r, 2000); });
     try { res = await server.matchStatus(mm.match); if (res.status === "open") res.status = "waiting"; } catch (_) {}
   }
