@@ -5,10 +5,11 @@ import { TRAIL, drawBallTrail } from "./balls.js";
 import { cosById } from "../../content/cosmetics.js";
 import { GFX, REACT, REACT_DUR } from "./goalfx.js";
 import { makeArenaArt } from "./arena-art.js";
-import { streu } from "./layers.js";
+import { JUBEL, makeArenaPlus } from "./arena-plus.js";
+import { freeLayers, paintDirect, setLayerScale, streu } from "./layers.js";
 import { barY, shoePos, shoeGeo, pr, superTarget, SHOE } from "../../core/physics.js";
-import { displayFont, t as trn } from "../../content/i18n.js";
-import { drawBadge } from "./powerup-art.js";
+import { displayFont, lang, t as trn } from "../../content/i18n.js";
+import { drawBadge, reducedMotion } from "./powerup-art.js";
 import * as PX from "./powerup-fx.js";
 
 const TAU = Math.PI * 2;
@@ -33,6 +34,7 @@ const headSq = [0, 0];
 const swoosh = [];
 const ballSq = { t: 9, ang: 0, p: 0 };
 let crowdHype = 0;
+const cheer = { t: 9, i: 0 };   // Jubel der Kulisse: Zeit seit dem Tor, Seite
 const flashes = [];
 const scenes = []; // laufende Torexplosionen (goalfx.js)
 const react = [null, null]; // Kopf-Reaktion je Spieler { kind, t }
@@ -80,13 +82,15 @@ export const fx = {
   punch(z) { cam.punch = Math.max(cam.punch, z); },
   callout(text, col = COL.gold, sub = "", dur = 1.6, size = 1) { callouts.push({ text, col, sub, t: 0, dur, size }); if (callouts.length > 3) callouts.shift(); },
   hype(v) { crowdHype = Math.max(crowdHype, v); },
+  /** Die Kulisse feiert ein Tor von Spieler i */
+  cheer(i) { cheer.t = 0; cheer.i = i; },
   net(side, y, p) { netHit[side] = { t: 0, y, p }; },
   bar(side) { barWob[side] = 0; },
   squash(i) { headSq[i] = 0.18; },
   ballHit(ang, p) { ballSq.t = 0; ballSq.ang = ang; ballSq.p = clamp(p, 0.2, 1); },
   swoosh(x, y, dir, pow) { swoosh.push({ x, y, dir, pow, t: 0 }); },
   clearTrail() { trail.length = 0; },
-  clear() { parts.length = 0; callouts.length = 0; trail.length = 0; swoosh.length = 0; scenes.length = 0; react[0] = react[1] = null; PX.puClear(); },
+  clear() { parts.length = 0; callouts.length = 0; trail.length = 0; swoosh.length = 0; scenes.length = 0; cheer.t = 9; react[0] = react[1] = null; PX.puClear(); },
   /** Power-up-Ereignis (powerup-fx.js): Einsammeln, Zerplatzen, Risse, Splitter …; o.tint: Rand in Familienfarbe */
   pu(e, st, o) { PX.puEvent(e, st, o); },
   burst(type, x, y, o = {}) { burst(type, x, y, o); },
@@ -204,7 +208,7 @@ function tickParts(dt) {
   for (let i = scenes.length - 1; i >= 0; i--) { scenes[i].t += dt; if (scenes[i].t > scenes[i].dur) scenes.splice(i, 1); }
   for (let i = 0; i < 2; i++) if (react[i] && (react[i].t += dt) > REACT_DUR) react[i] = null;
   for (let i = swoosh.length - 1; i >= 0; i--) { swoosh[i].t += dt; if (swoosh[i].t > 0.16) swoosh.splice(i, 1); }
-  for (let i = 0; i < 2; i++) { headSq[i] = Math.max(0, headSq[i] - dt); barWob[i] += dt; }
+  for (let i = 0; i < 2; i++) { headSq[i] = Math.max(0, headSq[i] - dt); barWob[i] += dt; netHit[i].t += dt; }
   ballSq.t += dt;
 }
 function drawParts(addPass) {
@@ -246,7 +250,7 @@ const VY = G - (G - FT) / 0.18;                  // Fluchtpunkt von Boden, Feldl
 
 function buildBg(arena) {
   if (W !== lastW) { lastW = W; resize(); } // Feldbreite hat sich geändert: Kamera neu ausrichten
-  const key = arena + "|" + W + "|" + cw + "x" + ch + "|" + dpr + "|" + base.s + "|" + base.oy;
+  const key = arena + "|" + W + "|" + cw + "x" + ch + "|" + dpr + "|" + base.s + "|" + base.oy + "|" + lang() + (document.fonts ? document.fonts.status : "");   // Sprache, Schrift: Ebenen mit Text
   if (key === bgKey && bgCanvas) return;
   bgKey = key;
   const pad = 60;
@@ -258,7 +262,9 @@ function buildBg(arena) {
   b.setTransform(dpr * base.s, 0, 0, dpr * base.s, (base.ox + pad) * dpr, (base.oy + pad) * dpr);
   const R = { x0: (-base.ox - pad) / base.s, x1: (cw - base.ox + pad) / base.s, y0: (-base.oy - pad) / base.s, y1: (ch - base.oy + pad) / base.s };
   seedN = 12345;
+  setLayerScale(dpr * base.s); freeLayers();   // Zwischenbilder der vorigen Arena oder Größe sofort freigeben
   ARENA_BG[arena](b, R);
+  if (quality !== "high") stillLife(b, arena, R);
   // Publikum als eigene Ebene (hüpft bei Toren als Ganzes)
   crowdCanvas = null; crowdRect = null;
   const cr = CROWD[arena];
@@ -271,6 +277,11 @@ function buildBg(arena) {
     seedN = 777; paintCrowd(x, crowdRect, cr);
     crowdCanvas = c;
   }
+}
+
+/** Kulisse von Stadion und Strand ruhend mit in den Hintergrund (Grafik „Schnell“, Vorschaubilder) */
+function stillLife(b, arena, R, st = null) {
+  if (PLUS[arena]) paintDirect(() => { b.save(); PLUS[arena].mid(b, { st, t: 2, x0: R.x0, x1: R.x1, y0: R.y0, goalT: 9, goalI: 0, calm: true, still: true }); b.restore(); });
 }
 
 function paintCrowd(b, R, cr) {
@@ -297,13 +308,9 @@ function paintCrowd(b, R, cr) {
 
 const SKIN = ["#e9b98f", "#c98b5e", "#8d5a3b", "#f3d2b3", "#a86f4a"];
 const CROWD = {
-  stadion: { top: 104, bot: FT - 52, rows: 7, gaps: 0.06, base: "#2a3d6e", alt: "#d9dfef", skin: SKIN },
   eis: { top: 112, bot: FT - 52, rows: 6, gaps: 0.1, base: "#24485e", alt: "#e9f7ff", skin: SKIN },
 };
 
-function grassTex(b, R, dark, n = 900) {
-  for (let i = 0; i < n; i++) { const x = R.x0 + srand() * (R.x1 - R.x0), y = FT + Math.pow(srand(), 0.7) * (R.y1 - FT); b.fillStyle = srand() > 0.5 ? dark : "rgba(255,255,255,.05)"; b.fillRect(x, y, 2 + srand() * 3, 1.5); }
-}
 function pitch(b, R, c1, c2, lines = "rgba(255,255,255,.6)") {
   // Mähstreifen in Perspektive
   // Boden läuft vorne bis zum Bildrand durch (das Feld geht unter dem Bild weiter)
@@ -380,25 +387,6 @@ function standsBlock(b, R, top, c1, c2) {
   b.fillStyle = "#08102a"; b.fillRect(R.x0, FT - 40, R.x1 - R.x0, 40);
 }
 
-function bgStadion(b, R) {
-  const sky = b.createLinearGradient(0, R.y0, 0, FT);
-  sky.addColorStop(0, "#040817"); sky.addColorStop(0.5, "#0c1d48"); sky.addColorStop(1, "#1a3270");
-  b.fillStyle = sky; b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0);
-  for (let i = 0; i < 70; i++) { b.fillStyle = `rgba(255,255,255,${0.15 + srand() * 0.4})`; b.fillRect(R.x0 + srand() * (R.x1 - R.x0), R.y0 + srand() * (90 - R.y0), 2, 2); }
-  // Dach
-  b.fillStyle = "#060c22"; b.beginPath(); b.moveTo(R.x0, 96); b.quadraticCurveTo(W / 2, 60, R.x1, 96); b.lineTo(R.x1, 128); b.quadraticCurveTo(W / 2, 98, R.x0, 128); b.fill();
-  b.fillStyle = "rgba(255,255,255,.08)"; for (let x = R.x0; x < R.x1; x += 60) b.fillRect(x, 108, 30, 3);
-  standsBlock(b, R, 96, "#14234f", "#1d3166");
-  // Flutlichtmasten
-  [-30, W + 30].forEach(x => {
-    b.fillStyle = "#060c22"; b.fillRect(x - 6, -60, 12, 180);
-    b.fillStyle = "#14204a"; b.fillRect(x - 74, -150, 148, 86);
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { b.fillStyle = "#fffbe0"; b.beginPath(); b.arc(x - 54 + i * 36, -128 + j * 40, 12, 0, TAU); b.fill(); }
-  });
-  pitch(b, R, "#25a552", "#1f964a");
-  grassTex(b, R, "rgba(0,40,10,.12)");
-  front(b, R, "#1d8a44", "#0a1433", "rgba(34,211,238,.35)", true);
-}
 function bgStrand(b, R) {
   const sky = b.createLinearGradient(0, R.y0, 0, FT);
   sky.addColorStop(0, "#2d1760"); sky.addColorStop(0.45, "#ff5f8f"); sky.addColorStop(0.85, "#ffb35c"); sky.addColorStop(1, "#ffd27a");
@@ -496,24 +484,25 @@ function bgMond(b, R) {
   front(b, R, "#8a8c99", "#1d1e28", "rgba(255,255,255,.25)");
 }
 const ART = makeArenaArt({ srand, FT, front, pitch });   // Vulkan, Skatepark, Tiefsee, Backrooms
-const ARENA_BG = { stadion: bgStadion, strand: bgStrand, neon: bgNeon, eis: bgEis, mond: bgMond, ...ART.bg };
+const PLUS = makeArenaPlus({ pitch, fieldLines, front }); // Stadion mit eigenem Leben hinter dem Feld
+const ARENA_BG = { stadion: PLUS.stadion.bg, strand: bgStrand, neon: bgNeon, eis: bgEis, mond: bgMond, ...ART.bg };
 
-function drawCrowd(t) {
+function drawCrowd(ar, t, dt) {
   if (!crowdCanvas) return;
-  const hype = crowdHype;
+  const hype = crowdHype, cr = CROWD[ar], calm = reducedMotion();
   // ganze Tribüne hüpft leicht im Takt
-  const j = quality === "high" ? -Math.abs(Math.sin(t * (4 + hype * 8))) * (0.6 + hype * 5) : 0;
+  const j = quality === "high" && !calm ? -Math.abs(Math.sin(t * (4 + hype * 8))) * (0.6 + hype * 5) : 0;
   ctx.drawImage(crowdCanvas, crowdRect.x0, crowdRect.y0 + j, crowdRect.x1 - crowdRect.x0, crowdRect.y1 - crowdRect.y0);
   if (hype > 0.3 && quality === "high") {
     // Arme hoch: helle Punkte zucken über die Tribüne
     ctx.fillStyle = `rgba(255,255,255,${hype * 0.25})`;
-    for (let i = 0; i < 40; i++) { const x = ((i * 97.3 + t * 40) % (W + 200)) - 100, y = CROWD.stadion.top + ((i * 37) % (CROWD.stadion.bot - CROWD.stadion.top)); ctx.fillRect(x, y - Math.abs(Math.sin(t * 9 + i)) * 6, 3, 8); }
+    for (let i = 0; i < 40; i++) { const x = ((i * 97.3 + t * 40) % (W + 200)) - 100, y = cr.top + ((i * 37) % (cr.bot - cr.top)); ctx.fillRect(x, y - Math.abs(Math.sin(t * 9 + i)) * 6, 3, 8); }
   }
   // Kamerablitze
-  if (Math.random() < 0.05 + hype * 0.5) flashes.push({ x: rand(-200, W + 200), y: rand(crowdRect.y0 + 20, crowdRect.y1 - 10), t: 0.1 });
+  if (!calm && Math.random() < (0.05 + hype * 0.5) * dt * 60) flashes.push({ x: rand(-200, W + 200), y: rand(crowdRect.y0 + 20, crowdRect.y1 - 10), t: 0.1 });
   ctx.globalCompositeOperation = "lighter";
   for (let i = flashes.length - 1; i >= 0; i--) {
-    const f = flashes[i]; f.t -= 1 / 60; if (f.t <= 0) { flashes.splice(i, 1); continue; }
+    const f = flashes[i]; f.t -= dt; if (f.t <= 0) { flashes.splice(i, 1); continue; }
     const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 18); g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = g; ctx.fillRect(f.x - 18, f.y - 18, 36, 36);
   }
@@ -521,28 +510,19 @@ function drawCrowd(t) {
 }
 
 function boards(st, t) {
-  if (!["stadion", "eis"].includes(st.arena)) return;
+  if (st.arena !== "eis") return;
   const y = FT - 38, h = 28;
   ctx.save(); ctx.beginPath(); ctx.rect(-900, y, W + 1800, h); ctx.clip();
-  ctx.fillStyle = st.arena === "eis" ? "#0b2533" : "#08102a"; ctx.fillRect(-900, y, W + 1800, h);
+  ctx.fillStyle = "#0b2533"; ctx.fillRect(-900, y, W + 1800, h);
   ctx.font = `17px ${displayFont()}`; ctx.textBaseline = "middle"; ctx.textAlign = "left";
   const msg = "HEADSTARS  •  ", /* i18n-ok: Marke */ sp = ctx.measureText(msg).width + 24, off = (t * 50) % sp;
-  ctx.fillStyle = st.arena === "eis" ? "rgba(140,220,255,.7)" : "rgba(160,190,255,.55)";
+  ctx.fillStyle = "rgba(140,220,255,.7)";
   for (let i = -9; i < 18; i++) ctx.fillText(msg, i * sp - off, y + h / 2 + 1);
   ctx.restore();
 }
 
 function lights(st, t) {
   if (quality !== "high") return;
-  if (st.arena === "stadion") {
-    ctx.globalCompositeOperation = "lighter";
-    [[-30, -110], [W + 30, -110]].forEach(([x, y], n) => {
-      ctx.save(); ctx.translate(x, y); ctx.rotate(n ? 0.6 : -0.6);
-      const g = ctx.createLinearGradient(0, 0, 0, 820); g.addColorStop(0, "rgba(255,250,220,.16)"); g.addColorStop(1, "rgba(255,250,220,0)");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-60, 0); ctx.lineTo(60, 0); ctx.lineTo(280, 820); ctx.lineTo(-280, 820); ctx.fill(); ctx.restore();
-    });
-    ctx.globalCompositeOperation = "source-over";
-  }
   if (st.arena === "neon") {
     ctx.globalCompositeOperation = "lighter";
     const g = ctx.createLinearGradient(0, FT - 60, 0, G); g.addColorStop(0, "rgba(255,79,216,0)"); g.addColorStop(1, `rgba(255,79,216,${0.07 + Math.sin(t * 2) * 0.03})`);
@@ -553,6 +533,15 @@ function lights(st, t) {
     ctx.fillStyle = "rgba(255,240,200,.5)";
     for (let i = 0; i < 6; i++) { const x = W / 2 + Math.sin(t * 0.8 + i * 2) * 330, y = 316 + i * 11; ctx.fillRect(x, y, 20 + i * 4, 2); }
   }
+}
+
+/** Leben hinter dem Feld: Stadion mit eigener Kulisse, sonst Publikum, Bande und Licht */
+function scenery(st, t, dt, x0, x1, y0) {
+  const plus = PLUS[st.arena];
+  if (!plus) { drawCrowd(st.arena, t, dt); boards(st, t); lights(st, t); return; }
+  ctx.save();
+  plus[quality === "high" ? "mid" : "lite"](ctx, { st, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), top: hudY() + 56 });
+  ctx.restore();
 }
 
 // ---------- Tore ----------
@@ -606,7 +595,6 @@ function goalGeom(st, side) {
 }
 function goalBack(st, side, t) {
   const g = goalGeom(st, side);
-  netHit[side].t += 1 / 60;
   // ruhig (kein Netzeinschlag, kein Riesentor): aus dem Zwischenbild
   if (goalSprite(0, side, g.by, netHit[side].t > 1.4 && !(st.bigGoal[side] > 0), () => goalBackDraw(st, side, t, g))) return;
   goalBackDraw(st, side, t, g);
@@ -1433,6 +1421,7 @@ export function render(st, t, opts) {
   tickParts(dt);
   PX.puTick(opts.frozen ? 0 : dt, opts.replay && opts.replay.length > 2 ? null : st, !!(opts.replay && opts.replay.length > 2));
   crowdHype = Math.max(0, crowdHype - dt * 0.35);
+  if (cheer.t < JUBEL) cheer.t += dt;
   let view = st, rep = null;
   if (opts.replay && opts.replay.length > 2) {
     const idx = clamp(Math.floor(opts.replayFrac * (opts.replay.length - 1)), 0, opts.replay.length - 1);
@@ -1440,7 +1429,7 @@ export function render(st, t, opts) {
     rep = opts.replay.slice(from, idx + 1).map((s, j) => ({ x: s.b.x, y: s.b.y, r: s.b.r, fx: s.b.fx, sp: Math.hypot(s.b.vx, s.b.vy), id: from + j }));
   }
   // Standbild hinter den Menüs: nur Arena und Tore, ohne Spieler, Ball und Effekte, Kamera in Ruhe
-  if (opts.still) { cam.z = 1; cam.x = W / 2; cam.y = H / 2; cam.punch = 0; cam.shake = 0; }
+  if (opts.still) { cam.z = 1; cam.x = W / 2; cam.y = H / 2; cam.punch = 0; cam.shake = 0; cheer.t = 9; }
   let tz = 1, tx = W / 2, ty = H / 2;
   if (rep) {
     const top = Math.min(view.b.y, view.p[0].y - 90, view.p[1].y - 90) - 70, bot = G + 50;
@@ -1469,9 +1458,7 @@ export function render(st, t, opts) {
   // Kamera in Ruhe? Dann dürfen ruhende Tore aus dem Zwischenbild kommen (goalSprite)
   camRest = !rep && Math.abs(z - 1) < 1e-5 && !cam.sx && !cam.sy;   // jedes Wackeln: direkt zeichnen, sonst wackeln die Tore nicht mit
   if (camA !== dpr * base.s || camE !== dpr * base.ox || camF !== dpr * base.oy || camW !== W) { camA = dpr * base.s; camE = dpr * base.ox; camF = dpr * base.oy; camW = W; camKey = camA + "|" + camE + "|" + camF + "|" + W; }
-  drawCrowd(t);
-  boards(st, t);
-  lights(st, t);
+  scenery(st, t, dt, X1a, X1b, Y1a);
   if (!opts.still) PX.drawPuSky(ctx, view, t, { x0: X1a, x1: X1b, y0: Y1a }, FT);
   goalBack(view, 0, t); goalBack(view, 1, t);
   drawObstacles(st, view, t);
@@ -1547,6 +1534,7 @@ export function arenaThumb(arena, w, h) {
   ARENA_BG[arena](b, R);
   const cr = CROWD[arena];
   if (cr) { seedN = 777; paintCrowd(b, R, cr); }
+  stillLife(b, arena, R, { s: [0, 0], p: [{ ch: "kalle" }, { ch: "nala" }] });
   // Tore wie im Spiel, vereinfacht: vorderer und hinterer Rahmen
   b.lineCap = "round"; b.lineJoin = "round";
   for (const side of [0, 1]) {

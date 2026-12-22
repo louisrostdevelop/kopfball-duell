@@ -154,7 +154,7 @@ export function onGoal(e) {
   const gc = gfx && cosById(gfx);
   if (gc?.fx && !demo) A.sfx(gc.mastery ? "gfx-m-" + gc.head : "gfx-" + gc.fx);
   fx.net(side, e.y, 1.4);
-  fx.shake(24); fx.flash([COL.p1, COL.p2][e.i], 0.45); fx.hype(1);
+  fx.shake(24); fx.flash([COL.p1, COL.p2][e.i], 0.45); fx.hype(1); fx.cheer(e.i);
   App.replay = replayOf(App.rec);
   if (!demo) A.sfx("goal", e.gold || e.lastSec || e.kind === "super" || e.long ? 1 : 0.6);
   if (isHuman(e.i)) I.vibrate([60, 40, 120]);
