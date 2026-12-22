@@ -56,11 +56,12 @@ const clear = () => { if (timer) timer(); timer = null; };
 const stop = () => { clear(); gen++; endWarmup(); try { sessionStorage.removeItem(LEFT); } catch (_) { /* gesperrt */ } };
 
 /** Suche starten. Wirft bei Fehlern (z. B. Ranked ohne Konto) eine Meldung für die Oberfläche. */
-let joining = "";   // Modus, solange die Anmeldung läuft
+let joining = "", joinGen = -1, joinRun = null;   // Modus, solange die Anmeldung läuft; zu welcher Suche sie gehört; fertig, wenn sie durch ist
 // Beim Neuladen verwirft der Browser die Abmeldung, die leaveQueue noch abschickt (beim Schließen kommt sie an). Der Merker
 // bleibt im Tab (Modus und Zeit), der nächste Start holt sie nach und bietet an weiterzusuchen
 const LEFT = "headstars-left-queue";
 let leaving = null;
+function signOff() { const p = leaving = server.queueLeave().catch(() => {}).finally(() => { if (leaving === p) leaving = null; }); return p; }
 const LEFT_MS = 10 * 60 * 1000;   // danach (Tab später wiederhergestellt) nicht mehr davon anfangen
 /**
  * Nach dem Start: Abmeldung von der letzten Suche nachholen (vor einer neuen Suche, siehe findMatch). Liefert den Modus der
@@ -69,25 +70,37 @@ const LEFT_MS = 10 * 60 * 1000;   // danach (Tab später wiederhergestellt) nich
 export function leaveLate() {
   let left;
   try { left = sessionStorage.getItem(LEFT); if (!left) return ""; sessionStorage.removeItem(LEFT); } catch (_) { return ""; }
-  leaving = server.queueLeave().catch(() => {}).finally(() => { leaving = null; });
+  signOff();
   const [mode, at] = left.split(" ");
   return MIN_LEVEL[mode] && Date.now() - at < LEFT_MS ? mode : "";
 }
 export async function findMatch(mode, auto = false) {   // auto: läuft von selbst weiter
-  if (joining) return;   // Doppeltipp: nur eine Anmeldung
+  if (joining && joinGen === gen) return;   // Doppeltipp: nur eine Anmeldung
   if (!auto) misses = 0;
   dropModal("searchended");
   dropQuiet(); stop(); Net.close(); App.netBye = false;
-  const mine = gen;
-  joining = mode;
+  const mine = gen, before = joining ? joinRun : null;
+  // Eine abgebrochene Anmeldung oder Abmeldung hängt noch: die neue muss dahinter (sonst träfe die alte sie), die Suche ist
+  // aber sofort zu sehen und abzubrechen. rejoin: noch nicht angemeldet (zählt nicht in der Statistik)
+  const early = (before || leaving) && !(App.mm && App.mm.state === "search") ? App.mm = { mode, state: "search", t0: Date.now(), rejoin: true } : null;
+  if (early) { searchUI(early); showScreen("search"); $("srOpp").textContent = ""; }
+  let done; joinRun = new Promise(ok => { done = ok; });
+  joining = mode; joinGen = mine;
   // Relay-Zugangsdaten vor der Suche: nach dem Paaren wird sofort verbunden
   try {
-    await ensureRelay();
-    if (leaving) await Promise.race([leaving, sleep(4000)]);
-    await server.queueJoin(mode, "head:" + S.char, myCos(), VERSION);
-  } finally { joining = ""; }
+    if (before) await before;
+    if (mine === gen) {
+      await ensureRelay();
+      if (leaving) await Promise.race([leaving, sleep(4000)]);
+      await server.queueJoin(mode, "head:" + S.char, myCos(), VERSION);
+    }
+  } catch (e) {
+    if (early && App.mm === early) { App.mm = null; App.stack = []; showScreen("home", true); }
+    throw e;
+  } finally { if (joinGen === mine) joining = ""; done(); }
   // während der Anmeldung abgebrochen (oder neu gestartet): wieder austragen statt weiterzusuchen
-  if (mine !== gen) { server.queueLeave().catch(() => {}); return; }
+  // (wartet schon die nächste Anmeldung, ersetzt sie den Eintrag)
+  if (mine !== gen) { if (!joining) signOff(); return; }
   App.mm = { mode, state: "search", t0: Date.now() };
   track("search_start", { mode });
   searchUI(App.mm); showScreen("search");
@@ -117,7 +130,7 @@ export async function findMatch(mode, auto = false) {   // auto: läuft von selb
 
 export async function cancelSearch() {
   const was = App.mm; stop(); App.mm = null; Net.close();
-  if (was && was.state === "search") { searchEnd(was, "cancel"); await server.queueLeave().catch(() => {}); }
+  if (was && was.state === "search") { searchEnd(was, "cancel"); await signOff(); }
 }
 
 /** Seite wird geschlossen: austragen, solange nicht angepfiffen ist (der andere sucht dann sofort weiter) */
@@ -129,7 +142,7 @@ export function leaveQueue() {
 }
 
 const roomOf = match => "m" + match.replace(/-/g, "").slice(0, 20);
-const searchEnd = (mm, outcome) => track("search_end", { mode: mm.mode, outcome, wait_s: Math.min(3600, Math.max(0, Math.round((Date.now() - (mm.t0 || Date.now())) / 1000))) });
+const searchEnd = (mm, outcome) => !mm.rejoin && track("search_end", { mode: mm.mode, outcome, wait_s: Math.min(3600, Math.max(0, Math.round((Date.now() - (mm.t0 || Date.now())) / 1000))) });
 
 function matched(r) {
   const mm = App.mm;

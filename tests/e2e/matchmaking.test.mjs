@@ -1301,3 +1301,26 @@ test("Neu geladen während der Suche: Hinweis, „Weitersuchen“ sucht im selbe
   assert.equal(await asked(), false);
   assert.deepEqual(errs, []);
 });
+
+test("Suche abgebrochen, während die Anmeldung hängt, und neu gesucht: sofort zu sehen, genau ein Eintrag, auch der zweite Abbruch wirkt", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { A, ida, errs } = await twoPlayers("e14", "ranked");
+  await A.bringToFront();
+  let held = [];
+  await A.route("**/rpc/queue_join", r => { if (held) held.push(r); else r.continue(); });
+  const go = async mode => { await A.evaluate(m => { import("/js/app/matchmaking.js").then(x => x.findMatch(m)); }, mode); };
+  const cancel = () => A.evaluate(async () => { (await import("/js/app/matchmaking.js")).cancelSearch(); (await import("/js/ui/nav.js")).showScreen("home", true); });
+  const release = () => { const l = held; held = null; l.forEach(r => r.continue()); };
+  await go("ranked"); assert.ok(await until(() => held.length === 1)); await cancel();
+  await go("casual");
+  assert.ok(await until(() => searching(A), 1000), "neue Suche ist da"); assert.equal(await A.isVisible("#srCancel"), true);
+  release();
+  const mode = async () => (await db("select mode from game.match_queue where player_id = $1", [ida])).map(x => x.mode).join();
+  assert.ok(await until(async () => await mode() === "casual"), "angemeldet: " + await mode());
+  await A.waitForTimeout(2500); assert.equal(await mode(), "casual", "und bleibt es"); assert.ok(await searching(A));
+  // noch einmal hängend, diesmal auch die neue Suche abbrechen: kein Eintrag bleibt
+  await cancel(); assert.ok(await until(async () => await mode() === ""));
+  held = []; await go("ranked"); assert.ok(await until(() => held.length === 1)); await cancel(); await go("casual"); assert.ok(await until(() => searching(A), 1000)); await cancel();
+  release(); await A.waitForTimeout(2000);
+  assert.equal(await mode(), ""); assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.mm]), ["home", null]);
+  assert.deepEqual(errs, []);
+});
