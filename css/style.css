@@ -2185,6 +2185,7 @@ body.warm #toasts { top: calc(var(--wb, 60px) + var(--wi, 0px) + var(--wh, 0px) 
 
 /* Aufwärmen: unter der Tafel, Hinweise rücken darunter (--wb, --wi: warmhud.js) */
 body.warm #inviteBar { top: calc(var(--wb, 60px) + 8px); }
+body.warm:has(#scr-pause:not([hidden])) #inviteBar { top: calc(10px + var(--st)); }   /* in der Pause ist die Tafel weg */
 
 @media (max-width: 480px) and (orientation: portrait) {
   #inviteBar { width: calc(100vw - 20px); flex-wrap: wrap; justify-content: center; }

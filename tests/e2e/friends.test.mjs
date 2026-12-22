@@ -177,6 +177,53 @@ test("annehmen, während die Suche sich anmeldet oder gerade paart: niemand blei
   assert.deepEqual(errors, []);
 });
 
+test("annehmen bei der neuen Suche hinter einer hängenden Anmeldung und beim Hinweis „Weitersuchen“", skip, async () => {
+  await fresh();
+  const { A, B, errors } = await two();
+  await befriend(); await db("update game.players set level = 3");
+  // erste Anmeldung hängt, abgebrochen, gleich neu gesucht: die Suche ist schon zu sehen
+  await slow(B, "queue_join", 2500); await search(B); await B.waitForTimeout(200);
+  await B.evaluate(async () => { (await import("/js/app/matchmaking.js")).cancelSearch(); }); await search(B); await B.waitForFunction(() => window.__kd.mm && window.__kd.mm.rejoin);
+  await invite(A, "Оля"); await sees(B, "#ivTxt", /Tim lädt dich ein/); await B.click("#ivYes");
+  await sees(B, "#lobbyFriend", /Tim und du seid Freunde/); await B.waitForTimeout(5500);
+  assert.deepEqual(await kd(B), { screen: "lobby", mode: "demo", mm: null }); assert.equal(await queued(), 0, "beide Anmeldungen ausgetragen");
+  await B.click("#btnLobbyLeave"); await A.click("#btnLobbyLeave"); await B.unroute("**/rpc/queue_join");
+  // neu geladen während der Suche: die Einladung liegt über dem Hinweis, er geht mit dem Annehmen zu
+  await search(B); await B.waitForFunction(() => window.__kd.mm && !window.__kd.mm.rejoin);
+  await B.reload(); await B.waitForSelector("#loading.done", { state: "attached" }); await ready(B);
+  await sees(B, "#modalCard", /Suche beendet[^]*Weitersuchen/);
+  await setName(B, "Оля");
+  await invite(A, "Оля"); await sees(B, "#ivTxt", /Tim lädt dich ein/); await B.click("#ivYes");
+  await sees(B, "#lobbyFriend", /Tim und du seid Freunde/); await B.waitForTimeout(500);
+  assert.equal(await B.isVisible("#modal"), false); assert.deepEqual(await kd(B), { screen: "lobby", mode: "demo", mm: null }); assert.equal(await queued(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("Einladung beim Fund: verschwindet mit „Gegner gefunden“ und stört das Spiel nicht; auf der Karte „Gegner hat verlassen“ annehmen", skip, async () => {
+  await fresh();
+  const { A, B, errors, ctx } = await two(), C = await third(ctx);
+  await befriend(); await db("update game.players set level = 3");
+  await search(B); await B.bringToFront(); await B.waitForFunction(() => window.__kd.mode === "warm", null, { timeout: 12000 });
+  await invite(A, "Оля"); await sees(B, "#ivTxt", /Tim lädt dich ein/);
+  await B.evaluate(() => { window.__iv = []; setInterval(() => { const k = window.__kd; if (k.mm && k.mm.match && k.screen !== "end") window.__iv.push([Date.now(), document.querySelector("#inviteBar").checkVisibility()]); }, 50); });
+  await search(C); await B.waitForFunction(() => window.__kd.mm && window.__kd.mm.match, null, { timeout: 15000 });
+  const id = (await F(B)).friends.find(x => x.name === "Tim").id;
+  await B.evaluate(async x => (await import("/js/app/friends.js")).acceptInvite(x), id);   // Tipp genau jetzt: das Spiel geht vor
+  await B.waitForFunction(() => window.__kd.rb && window.__kd.rb.peer.frame > 60, null, { timeout: 20000 });
+  const iv = await B.evaluate(() => window.__iv);
+  assert.deepEqual(iv.filter(([t, on]) => on && t - iv[0][0] > 1100), [], "höchstens bis zum nächsten Takt zu sehen");
+  assert.equal((await F(B)).inv.length, 1, "sie bleibt für danach");
+  // Gegner geht: die Karte steht, die Einladung ist wieder da
+  await db("update game.matches set created_at = now() - interval '60 seconds', p1_started_at = now() - interval '55 seconds', p2_started_at = now() - interval '55 seconds'");
+  for (const p of [B, C]) await p.evaluate(() => { window.__kd.t0 = Date.now() - 60000; });
+  await C.evaluate(async () => (await import("/js/app/online.js")).leaveMatch());
+  await sees(B, "#endTitle", /Gegner hat verlassen/i); await sees(B, "#ivTxt", /Tim lädt dich ein/, 3000);
+  await B.click("#ivYes"); await sees(B, "#lobbyFriend", /Tim und du seid Freunde/); await sees(A, "#lobbyFriend", /Оля und du seid Freunde/);
+  await B.waitForTimeout(1500); assert.deepEqual(await kd(B), { screen: "lobby", mode: "demo", mm: null }); assert.equal(await queued(), 0);
+  assert.equal((await db("select count(*)::int n from game.matches where report1 is not null or report2 is not null"))[0].n, 1, "der Abgang ist gemeldet");
+  assert.deepEqual(errors, []);
+});
+
 test("Einladung ist beim Annehmen schon weg: die Suche läuft weiter", skip, async () => {
   await fresh();
   const { A, B, errors } = await two();

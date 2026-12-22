@@ -246,6 +246,55 @@ for (const [w, h, touch] of [[568, 320, true], [667, 375, true], [844, 390, true
   });
 }
 
+// Einladung von einem Freund beim Aufwärmen: unter der Tafel, Hinweise darunter, nichts verdeckt; in der Pause über dem Menü
+for (const [w, h, touch] of [[568, 320, true], [844, 390, true], [1280, 720, false]]) {
+  test(`Aufwärmen ${w}x${h}: Einladung, Hinweise und Emote-Leiste liegen nicht aufeinander`, async () => {
+    for (const lang of ["de", "ru"]) {
+      const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch }, { save: { lang } });
+      await startWarmup(page);
+      const invite = on => page.evaluate(async x => { const f = await import("/js/app/friends.js"); f.F.inv = x ? [{ id: "a1b2c3d4e5f6", name: "Maximiliane12", head: "yuki", until: Date.now() + 60000 }] : []; f.F.out = { st: "sending" }; f.endInvite(); }, on);
+      /** Paare, die sich überdecken; was nicht ganz im Bild ist */
+      const hits = list => page.evaluate(l => {
+        const e = l.flatMap(q => [...document.querySelectorAll(q)]).filter(x => x.checkVisibility({ opacityProperty: true })).map(x => [x.id || x.className, x.getBoundingClientRect()]), out = [];
+        e.forEach(([n, a], i) => { if (a.left < 0 || a.right > innerWidth || a.top < 0 || a.bottom > innerHeight) out.push(n + " ragt hinaus"); e.slice(i + 1).forEach(([m, b]) => { if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) out.push(n + " auf " + m); }); });
+        return out;
+      }, list);
+      await page.waitForFunction(() => document.querySelector("#warmSay").hidden, null, { timeout: 5000 });
+      await invite(true);
+      await page.evaluate(async () => { (await import("/js/ui/warmhud.js")).warmHints([{ text: (await import("/js/content/i18n.js")).t("warm.quietFriend"), icon: "i-users" }]); });
+      await page.locator("#warmHint").waitFor({ state: "visible" }); await page.waitForTimeout(500);
+      const all = ["#warmBar", "#inviteBar", "#warmHint", "#btnPause", "#btnEmote", ".tbtn"];
+      assert.deepEqual(await hits(all), [], lang + " Einladung und Hinweis");
+      await page.evaluate(async () => (await import("/js/ui/dom.js")).toast("Hinweis")); await page.waitForTimeout(500);
+      assert.deepEqual(await hits([...all, "#toasts .toast"]), [], lang + " dazu eine Meldung");
+      assert.equal(await page.evaluate(() => { const r = document.querySelector("#ivYes").getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).id; }), "ivYes");
+      // Emote-Leiste: am Handy macht der Hinweis im Streifen Platz
+      await page.keyboard.press("Tab"); await page.waitForTimeout(300);
+      assert.deepEqual(await hits([...all, "#emoteBar"]), [], lang + " Emote-Leiste offen");
+      await page.keyboard.press("Escape"); assert.equal(await page.evaluate(() => window.__kd.screen), null, "Escape schließt zuerst nur die Leiste");
+      await page.keyboard.press("Escape"); await page.waitForTimeout(100);
+      assert.deepEqual(await hits(["#inviteBar", "#btnResume", "#btnPauseSound", "#btnPauseMute", "#btnQuit"]), [], lang + " Pause");
+      await page.keyboard.press("Escape"); await invite(false); await page.waitForTimeout(100);
+      assert.equal(await page.evaluate(() => document.body.style.getPropertyValue("--wi")), "0px", "Platz wieder frei");
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+  });
+}
+
+test("Aufwärmen im Stadion: Videowürfel ohne Spielstand, Einblendungen unter der Tafel", async () => {
+  const { page, errors } = await openPage(env, { viewport: { width: 1280, height: 720 }, reducedMotion: "no-preference" });
+  await page.evaluate(() => { window.__drawn = []; const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (s, ...a) { window.__drawn.push(String(s)); return f.call(this, s, ...a); }; });
+  await startWarmup(page);
+  await page.evaluate(() => { const s = window.__kd.st; window.__drawn = []; s.arena = "stadion"; s.s = [3, 1]; }); await page.waitForTimeout(300);
+  const drawn = await page.evaluate(() => window.__drawn);
+  assert.ok(drawn.includes("VS"), "Würfel ist da"); assert.deepEqual(drawn.filter(x => /^\d+:\d+$|^\d$/.test(x)), []);
+  const [top, bar] = await page.evaluate(async () => {
+    const { warmFrame } = await import("/js/ui/warmhud.js"), r = warmFrame(window.__kd.st); return [r.under, document.querySelector("#warmBar").getBoundingClientRect().bottom];
+  });
+  assert.ok(top >= bar - 1, `Einblendungen beginnen unter der Tafel: ${top} ${bar}`);
+  assert.deepEqual(errors, []);
+});
+
 test("Aufwärmen: Super-Leiste wird golden, auch wenn sie gerundet schon voll war, und nie breiter als voll", async () => {
   const { page, errors } = await openPage(env, { viewport: { width: 1280, height: 720 } });
   await startWarmup(page);
