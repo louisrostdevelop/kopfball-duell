@@ -112,3 +112,28 @@ test("zwei abgelehnte Käufe: Server-Stand dazwischen -> der zweite wird nicht n
   assert.equal(S.coins, 85, "auch wenn der nächste Abruf scheitert");
   assert.ok(!S.chars.includes("nala") && !S.chars.includes("flummi"));
 });
+
+test("offener Tab am Saisonwechsel: voller Stand einmal je Saison, verteilt nach dem Ende, nach Fehlschlag später nochmal", async tt => {
+  reset(); S.serverSynced = true;
+  const flush = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
+  const day = 864e5, t0 = Date.parse("2027-01-01T00:00:00Z"), season = (id, end) => ({ id, endsAt: new Date(end).toISOString(), tiers: [] });
+  tt.mock.timers.enable({ apis: ["setTimeout", "Date"], now: t0 });
+  const go = async ms => { tt.mock.timers.tick(ms); await flush(); };
+  acc.applyState(st({ season: season(1, t0 + 28 * day) }, true));
+  await go(25 * day); assert.equal(calls.state.length, 0, "28 Tage passen nicht in einen setTimeout: trotzdem nicht zu früh");
+  await go(3 * day + 4999); assert.equal(calls.state.length, 0, "nicht alle genau um Mitternacht");
+  await go(60001); assert.equal(calls.state.length, 1, "spätestens nach 65 s");
+  acc.applyState(st({ coins: 5 })); await go(day);
+  assert.equal(calls.state.length, 1, "läuft schon: nicht nochmal");
+  calls.state[0].j(err("offline", 0)); await flush(); await go(day);
+  assert.equal(calls.state.length, 1, "gescheitert: keine Schleife");
+  acc.applyState(st({ coins: 6 })); await go(0);
+  assert.equal(calls.state.length, 2, "Server wieder da: nachgeholt");
+  calls.state[1].r(st({ season: season(1, t0 + 28 * day) }, true)); await flush();
+  acc.applyState(st({ coins: 7 })); await go(day);
+  assert.equal(calls.state.length, 2, "immer noch die alte Saison (Uhr geht vor): einmal je Saison genügt");
+  acc.applyState(st({ season: season(2, t0 + 56 * day) }, true)); await go(27 * day);
+  assert.equal(calls.state.length, 3, "nächster Wechsel wieder");
+  calls.state[2].r(st({ season: null }, true)); await flush(); await go(60 * day);
+  assert.equal(calls.state.length, 3, "keine Saison: nichts zu holen");
+});

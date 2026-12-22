@@ -112,7 +112,7 @@ test("Saison-Pass abholen, Kopf aufwerten, Casual/Ranked in der Modus-Auswahl", 
   // Tagesbonus auch im Client angekommen (sonst kreuzt seine Antwort den Abruf unten)
   const dbCoins = async () => Number((await db("select coins from game.wallets where player_id = $1", [id]))[0].coins);
   await until(async () => (await S(page)).coins === await dbCoins());
-  await db("select game.book($1, 'coins', 3000, 't'), game.book($1, 'gems', 600, 't'), game.add_pass_points($1, 130)", [id]);
+  await db("select game.book($1, 'coins', 3000, 't'), game.book($1, 'gems', 600, 't'), game.add_pass_points($1, 140)", [id]);
   await db("update game.heads set xp = 100 where player_id = $1 and head_id = 'head:kalle'", [id]);
   await page.evaluate(async () => { const a = await import("/js/app/account.js"); const s = await import("/js/app/services.js"); a.applyState(await s.server.state()); });
   await page.waitForTimeout(700); if (await page.locator("#modal").isVisible()) await click(page, "#modalOk");
@@ -144,6 +144,10 @@ test("Saison-Pass abholen, Kopf aufwerten, Casual/Ranked in der Modus-Auswahl", 
   assert.ok((await db("select premium from game.pass_progress where player_id = $1", [id]))[0].premium, "Premium gekauft");
   await click(page, ".ptier:nth-child(1) .pt-cell.prem .btn.yellow", 600);
   assert.equal((await db("select claimed_premium from game.pass_progress where player_id = $1", [id]))[0].claimed_premium, "1");
+  // Saisonwechsel bei offenem Pass: der neue Stand erscheint ohne Neuöffnen
+  const passState = season => page.evaluate(async s => { const a = await import("/js/app/account.js"), v = await import("/js/app/services.js"); a.applyState(s ? { season: s } : await v.server.state()); return document.getElementById("passTop").textContent; }, season);
+  assert.match(await passState({ id: 77, endsAt: new Date(Date.now() + 28 * 864e5).toISOString(), tiers: [{ points: 0, free: { coins: 50 } }], pass: null }), /77.*28/s);
+  assert.doesNotMatch(await passState(null), /77/);
 
   // Kopf aufwerten: Kalle hat 100 Kopf-XP = genug für Level 2 (kostet 200 Münzen)
   await click(page, "#scr-pass [data-back]"); await click(page, "#scr-tasks [data-back]");

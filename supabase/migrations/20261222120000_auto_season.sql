@@ -1,5 +1,5 @@
 -- =====================================================================================
--- Es läuft immer eine Saison: game.maintenance() legt die nächste 7 Tage vor dem Ende der letzten an.
+-- Es läuft immer eine Saison: der Auftrag kopfball-season (ganz unten) legt die nächste 7 Tage vor dem Ende der letzten an.
 -- Einzige Stelle mit den Pass-Stufen; supabase/ops/new-season.sql, deploy.sh, restore.sh und seed.sql rufen sie auf.
 -- =====================================================================================
 
@@ -36,11 +36,10 @@ begin
 end $$;
 revoke execute on function game.new_season(boolean) from public;
 
--- Wie 20261112130000_retention.sql, dazu: nächste Saison anlegen, Ranked-Spiele ohne Saison verfallen, Saisonende wartet
--- auf laufende Ranked-Spiele
+-- Wie 20261112130000_retention.sql, dazu: Ranked-Spiele ohne Saison verfallen, Saisonende wartet auf laufende Ranked-Spiele
 create or replace function game.maintenance() returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare a integer; b integer := 0; c integer; d integer; e integer; f integer; g integer; h integer; ev integer; se integer; ns integer; m record; rep jsonb; side integer;
+declare a integer; b integer := 0; c integer; d integer; e integer; f integer; g integer; h integer; ev integer; se integer; m record; rep jsonb; side integer;
 begin
   -- Warteschlange: wer seit 30 s nicht mehr fragt, ist weg
   delete from game.match_queue where seen_at < now() - interval '30 seconds' and match_id is null;
@@ -128,9 +127,10 @@ begin
   get diagnostics e = row_count;
   -- Saisonende: Ranked-Kiste nach erreichter Liga (wer mindestens 5 Spiele gegen mindestens 5 verschiedene Gegner hatte:
   -- hochgespielte Zweitkonten bringen so wenig), einmal pro Saison. Erst wenn kein Spiel der Saison mehr läuft
-  -- (zählt noch für ihre Wertung; verfällt oben spätestens nach 30 Minuten)
+  -- (zählt noch für ihre Wertung; verfällt oben spätestens nach 30 Minuten), und frühestens eine Minute nach dem Ende:
+  -- eine Paarung genau zum Saisonende ist dann sicher gespeichert und wird hier gesehen
   f := 0;
-  for se in select s.id from game.seasons s where s.ends_at < now() and s.rewarded_at is null
+  for se in select s.id from game.seasons s where s.ends_at < now() - interval '1 minute' and s.rewarded_at is null
               and not exists (select 1 from game.matches x where x.season_id = s.id and x.status = 'open') order by s.id loop
     insert into game.chests (player_id, tier, source, ref)
     select r.player_id, case when r.mmr >= 1700 then 'legend' when r.mmr >= 1250 then 'gold' when r.mmr >= 1100 then 'silver' else 'bronze' end, 'season', se::text
@@ -143,6 +143,13 @@ begin
       from game.ratings r where r.season_id = se and r.games >= 5 and game.season_opponents(r.player_id, se) >= 5;
     update game.seasons set rewarded_at = now() where id = se;
   end loop;
-  ns := game.new_season(true);
-  return jsonb_build_object('queue', a, 'oneSided', b, 'void', c, 'requests', d, 'guests', e, 'seasonChests', f, 'oldMatches', h, 'oldEvents', ev, 'newSeason', ns);
+  return jsonb_build_object('queue', a, 'oneSided', b, 'void', c, 'requests', d, 'guests', e, 'seasonChests', f, 'oldMatches', h, 'oldEvents', ev);
+end $$;
+
+-- Eigener Auftrag neben kopfball-maintenance: ein Fehler im einen hält den anderen nicht auf und steht in
+-- cron.job_run_details. Gleicher Name ersetzt den bisherigen Auftrag.
+do $$ begin
+  if to_regclass('cron.job') is not null then
+    perform cron.schedule('kopfball-season', '*/10 * * * *', 'select game.new_season(true)');
+  end if;
 end $$;

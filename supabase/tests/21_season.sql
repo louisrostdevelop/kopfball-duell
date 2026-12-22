@@ -1,4 +1,4 @@
--- Es läuft immer eine Saison (20261222120000_auto_season.sql): die Wartung legt die nächste rechtzeitig an.
+-- Es läuft immer eine Saison (20261222120000_auto_season.sql): der Auftrag kopfball-season legt die nächste rechtzeitig an.
 begin;
 create function pg_temp.login(u uuid) returns void language plpgsql as $$
 begin perform set_config('request.jwt.claim.sub', u::text, true); execute 'set local role authenticated'; end $$;
@@ -50,22 +50,21 @@ end $$;
 
 -- ---------- 2. Rechtzeitig, nahtlos, nur einmal ----------
 do $$
-declare r jsonb;
 begin
   perform pg_temp.only_season(interval '7 days 1 minute');
-  assert game.maintenance()->'newSeason' = 'null', 'noch nicht fällig';
+  assert game.new_season(true) is null, 'noch nicht fällig';
   update game.seasons set ends_at = now() + interval '7 days';
-  assert (game.maintenance()->>'newSeason')::int = 2, 'fällig';
-  assert game.maintenance()->'newSeason' = 'null', 'nur einmal';
+  assert game.new_season(true) = 2, 'fällig';
+  assert game.new_season(true) is null, 'nur einmal';
   assert (select starts_at from game.seasons where id = 2) = now() + interval '7 days' and game.current_season() = 1, 'schließt an, alte läuft weiter';
-  -- genau zum Ende der alten läuft die neue, ganz ohne Wartungslauf
+  -- genau zum Ende der alten läuft die neue, ganz ohne weiteren Lauf
   update game.seasons set starts_at = starts_at - interval '7 days', ends_at = ends_at - interval '7 days';
   assert game.current_season() = 2, 'Übergang ohne Lücke';
 end $$;
 
 -- ---------- 3. Cron fiel 17 Tage aus ----------
 do $$
-declare u uuid := pg_temp.player(); v uuid := pg_temp.player(); w uuid := pg_temp.player(); m uuid; r jsonb;
+declare u uuid := pg_temp.player(); v uuid := pg_temp.player(); w uuid := pg_temp.player(); m uuid;
 begin
   perform pg_temp.only_season(interval '-17 days');
   perform pg_temp.four_games(u);
@@ -75,12 +74,13 @@ begin
   insert into game.matches (mode, season_id, p1, p2, heads, created_at, p1_started_at, p2_started_at, report1) values ('ranked', null, v, w,
     '{"p1":{"head":"head:kalle","level":1},"p2":{"head":"head:kalle","level":1}}', now() - interval '20 minutes', now() - interval '20 minutes', now() - interval '20 minutes',
     jsonb_build_object('score', '[3,1]'::jsonb, 'duration', 90, 'forfeit', false, 'at', now() - interval '10 minutes')) returning id into m;
-  r := game.maintenance();
-  assert (r->>'newSeason')::int = 2 and game.current_season() = 2, 'neue Saison läuft sofort: ' || r::text;
+  assert game.new_season(true) = 2, 'fällig';
+  assert game.current_season() = 2, 'neue Saison läuft sofort';
+  perform game.maintenance();
   assert (select starts_at = now() and ends_at = now() + interval '28 days' from game.seasons where id = 2), 'beginnt jetzt, nicht in der Vergangenheit';
   assert (select status from game.matches where id = m) = 'void', 'Spiel ohne Saison verfällt';
   assert pg_temp.chests(u) = 1, 'Belohnung der alten Saison';
-  perform game.maintenance();
+  perform game.maintenance(); perform game.new_season(true);
   assert pg_temp.chests(u) = 1 and (select count(*) from game.seasons) = 2, 'zweiter Lauf ändert nichts';
 end $$;
 
@@ -90,9 +90,9 @@ declare s game.seasons;
 begin
   perform pg_temp.only_season(interval '1 day');
   insert into game.seasons (id, starts_at, ends_at, pass) values (2, now() + interval '1 day', now() + interval '11 days', '[{"points":0,"free":{"coins":1}}]') returning * into s;
-  assert game.maintenance()->'newSeason' = 'null', 'nichts zusätzlich';
+  assert game.new_season(true) is null, 'nichts zusätzlich';
   update game.seasons set starts_at = starts_at - interval '5 days', ends_at = ends_at - interval '5 days';
-  assert (game.maintenance()->>'newSeason')::int = 3, 'nach der vorgeplanten geht es weiter';
+  assert game.new_season(true) = 3, 'nach der vorgeplanten geht es weiter';
   assert (select pass = s.pass and ends_at = s.ends_at - interval '5 days' from game.seasons where id = 2), 'vorgeplante unverändert';
   assert (select starts_at from game.seasons where id = 3) = (select ends_at from game.seasons where id = 2), 'schließt an die vorgeplante an';
 end $$;
@@ -102,13 +102,13 @@ do $$
 declare a uuid := pg_temp.player(); b uuid := pg_temp.player(); mb jsonb; m uuid; r jsonb;
 begin
   perform pg_temp.only_season(interval '1 day');
-  perform game.maintenance();
+  perform game.new_season(true);
   perform pg_temp.four_games(a); perform pg_temp.four_games(b);
   perform pg_temp.login(a); perform api.queue_join('ranked', 'head:kalle'); perform pg_temp.logout();
   perform pg_temp.login(b); perform api.queue_join('ranked', 'head:kalle'); mb := api.queue_poll(); m := (mb->>'match')::uuid; perform api.match_started(m); perform pg_temp.logout();
   perform pg_temp.login(a); perform api.match_started(m); perform pg_temp.logout();
   update game.matches set created_at = now() - interval '3 minutes', p1_started_at = now() - interval '3 minutes', p2_started_at = now() - interval '3 minutes' where id = m;
-  update game.seasons set starts_at = starts_at - interval '1 day 1 minute', ends_at = ends_at - interval '1 day 1 minute';
+  update game.seasons set starts_at = starts_at - interval '1 day 2 minutes', ends_at = ends_at - interval '1 day 2 minutes';
   assert game.current_season() = 2, 'neue Saison läuft';
 
   perform game.maintenance();
@@ -130,5 +130,54 @@ begin
   insert into game.matches (mode, season_id, p1, p2, created_at) values ('ranked', 1, a, pg_temp.player(), now() - interval '61 minutes');
   perform game.maintenance();
   assert (select rewarded_at from game.seasons where id = 1) is not null, 'abgerechnet';
+end $$;
+
+-- Strittige Spiele und solche beim Prüfdienst (bis zu 24 h offen) auch nicht
+do $$
+declare u uuid := pg_temp.player();
+begin
+  perform pg_temp.only_season(interval '-1 hour');
+  perform pg_temp.four_games(u);
+  insert into game.matches (mode, season_id, p1, p2, status, settled_at) values ('ranked', 1, u, pg_temp.player(), 'settled', now());
+  update game.ratings set games = 5 where player_id = u;
+  insert into game.matches (mode, season_id, p1, p2, status, created_at)
+    select 'ranked', 1, u, pg_temp.player(), x, now() - interval '61 minutes' from unnest(array['disputed', 'review']) x;
+  perform game.maintenance();
+  assert (select rewarded_at from game.seasons where id = 1) is not null and pg_temp.chests(u) = 1, 'abgerechnet trotz strittiger Spiele';
+  assert (select count(*) from game.matches where season_id = 1 and status in ('disputed', 'review')) = 2, 'Prüfung läuft weiter';
+end $$;
+
+-- ---------- 6. Abrechnung frühestens eine Minute nach Saisonende (Paarung genau um Mitternacht) ----------
+do $$
+begin
+  perform pg_temp.only_season(interval '-59 seconds');
+  perform game.maintenance();
+  assert (select rewarded_at from game.seasons where id = 1) is null, 'noch nicht abgerechnet';
+  update game.seasons set ends_at = now() - interval '61 seconds' where id = 1;
+  perform game.maintenance();
+  assert (select rewarded_at from game.seasons where id = 1) is not null, 'nach einer Minute abgerechnet';
+end $$;
+
+-- ---------- 7. Saison-Anlage und Wartung reißen sich nicht gegenseitig mit (zwei Aufträge) ----------
+create function pg_temp.broken() returns trigger language plpgsql as $$ begin raise exception 'kaputt'; end $$;
+do $$
+declare season_job text := (select command from cron.job where jobname = 'kopfball-season'); failed boolean := false;
+begin
+  assert season_job is not null, 'eigener Auftrag';
+  -- Saison-Anlage kaputt: Fehler kommt im Auftrag an (Log), die Wartung läuft und rechnet ab
+  perform pg_temp.only_season(interval '-1 hour');
+  create trigger broken before insert on game.seasons for each row execute function pg_temp.broken();
+  begin execute season_job; exception when raise_exception then failed := true; end;
+  assert failed, 'Fehler nicht verschluckt';
+  perform game.maintenance();
+  assert (select rewarded_at from game.seasons where id = 1) is not null, 'Wartung läuft trotzdem';
+  drop trigger broken on game.seasons;
+  -- Wartung kaputt: die nächste Saison kommt trotzdem
+  create trigger broken before delete on game.match_queue for each statement execute function pg_temp.broken();
+  failed := false;
+  begin perform game.maintenance(); exception when raise_exception then failed := true; end;
+  assert failed, 'Wartung bricht ab';
+  execute season_job;
+  assert game.current_season() = 2, 'Saison trotzdem angelegt';
 end $$;
 rollback;

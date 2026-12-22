@@ -24,3 +24,10 @@ create or replace function auth.role() returns text language sql stable as $$
 $$;
 grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid(), auth.role() to anon, authenticated, service_role;
+-- pg_cron: merkt sich nur die Aufträge (führt nichts aus)
+create schema if not exists cron;
+create table if not exists cron.job (jobid bigint generated always as identity primary key, jobname text unique, schedule text not null, command text not null);
+create or replace function cron.schedule(name text, sched text, cmd text) returns bigint language sql as $$
+  insert into cron.job (jobname, schedule, command) values (name, sched, cmd)
+  on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning jobid
+$$;

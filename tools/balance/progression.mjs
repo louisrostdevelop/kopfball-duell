@@ -1,9 +1,9 @@
 // Fortschritt simulieren, nach den Server-Regeln:
 //   node tools/balance/progression.mjs [Tage=540] [Läufe=60]
 // Nimmt die echten Inhalte (js/content), das echte Kisten-Würfeln (js/core/chests.js), die Server-Einstellungen aus
-// supabase/migrations/20261105120000_foundation.sql und die Pass-Vorlage aus supabase/ops/new-season.sql.
+// supabase/migrations/20261105120000_foundation.sql und die Pass-Stufen aus der neuesten Migration mit game.new_season.
 // Spielertypen siehe TYPES. Ausgabe: Meilensteine (Median über alle Läufe), Verlauf je Monat, Freischaltungen pro Woche.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -15,7 +15,9 @@ const { rollChest } = await import("../../js/core/chests.js");
 
 // ---------- Server-Einstellungen und Pass aus den SQL-Dateien ----------
 const CFG = Object.fromEntries([...readFileSync(ROOT + "supabase/migrations/20261105120000_foundation.sql", "utf8").matchAll(/\('([a-z_]+)', '([^']*)'\)/g)].map(([, k, v]) => [k, JSON.parse(v)]));
-const PASS = JSON.parse(readFileSync(ROOT + "supabase/ops/new-season.sql", "utf8").match(/'(\[\{"points"[\s\S]*?\])'/)[1]);
+const MIG = ROOT + "supabase/migrations/";
+const NEW_SEASON = readdirSync(MIG).sort().map(f => readFileSync(MIG + f, "utf8")).filter(s => s.includes("function game.new_season(")).pop();
+const PASS = JSON.parse(NEW_SEASON.match(/'(\[\{"points"[\s\S]*?\])'/)[1]);
 const SEASON_DAYS = 28;
 
 // ---------- Spielertypen ----------
