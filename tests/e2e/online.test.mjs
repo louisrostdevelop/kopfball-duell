@@ -182,3 +182,16 @@ test("Online: der Gast verlässt das Spiel nach Rückfrage, der Gastgeber ist gl
   await A.waitForFunction(() => window.__kd.screen === "lobby", null, { timeout: 3000 });
   assert.equal(await B.evaluate(() => window.__kd.screen), "home");
 });
+
+test("Online: vor dem Anpfiff ist auf beiden Geräten die eigene Figur etwa 1,5 s groß markiert, danach nicht mehr", async () => {
+  const { A, B } = await friendMatch();
+  for (const p of [A, B]) await p.evaluate(() => { window.__mark = 0; let was = performance.now(); const f = now => { if (window.__kd.mark) window.__mark += now - was; was = now; requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  await A.evaluate(async () => (await import("/js/app/online.js")).hostStart());
+  for (const p of [A, B]) {
+    await p.waitForFunction(() => window.__mark > 0, null, { timeout: 8000 });
+    await p.waitForFunction(() => window.__kd.st.ph === "play", null, { timeout: 8000 });
+    const ms = await p.evaluate(() => window.__mark); assert.ok(ms > 900 && ms < 2300, Math.round(ms) + " ms");
+    assert.equal(await p.evaluate(() => window.__kd.mark), false);
+  }
+  assert.deepEqual([await A.evaluate(() => window.__kd.labels[0]), await B.evaluate(() => window.__kd.labels[1])], ["DU", "DU"]);
+});

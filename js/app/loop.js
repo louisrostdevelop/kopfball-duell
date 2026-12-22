@@ -24,6 +24,7 @@ if (typeof location !== "undefined" && /[?&]perf(=|&|$)/.test(location.search)) 
 // Ein Fehler in einem Frame (z. B. beim Zeichnen) darf das Spiel nicht einfrieren: nächsten Frame immer anmelden,
 // den Fehler einmal pro Meldung in die Konsole schreiben
 const seenErr = new Set();
+const MARK_S = 1.5;
 export function loop(now) {
   requestAnimationFrame(loop);
   if (PH) PH.begin(now);
@@ -63,6 +64,9 @@ function frame(now) {
   if (App.mode !== "demo" && !App.rb) { const me = myIdx(); if (me >= 0) App.maxDef = Math.max(App.maxDef, st.s[1 - me] - st.s[me]); }   // Rollback: rbnet.js (endgültig)
   const la = st.ph === "cd" ? 1 : st.ph === "play" && App.goT >= 0 ? clamp(1 - (simT - App.goT - 1.5) / 0.6, 0, 1) : 0;
   const labels = (App.labels || []).map(lb => (lb ? { t: lb, a: la } : null));
+  // Online steht man mal links, mal rechts: die eigene Figur in den letzten 1,5 s vor dem ersten Anpfiff groß markieren
+  App.mark = (App.mode === "host" || App.mode === "guest") && st.ph === "cd" && !st.gold && st.s[0] + st.s[1] === 0 && st.pt < MARK_S;
+  if (App.mark) for (const lb of labels) if (lb) lb.mark = true;
   if (PH) PH.drawStart();
   if (App.mode === "demo") {
     // Standbild nur zeichnen, wenn es neu ist oder sich die Größe geändert hat

@@ -807,6 +807,15 @@ function emoteAnim(p, r, t) {
   const k = 2.2 - p.emoT, e = Math.min(1, k * 5, p.emoT * 4);
   return f(p, r, k, e, t);
 }
+/** Kurz vor dem Anpfiff: großer Pfeil über der eigenen Figur, auch auf dem Handy gut zu sehen */
+function startMark(p, text, t) {
+  const fs = Math.max(34, 20 / base.s), y = p.y - pr(p) - 22 + Math.sin(t * 9) * 5, h = fs * 0.5;
+  ctx.save(); ctx.fillStyle = TEAM[p.i]; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.lineWidth = fs * 0.14;
+  ctx.beginPath(); ctx.moveTo(p.x - h * 1.1, y - h); ctx.lineTo(p.x + h * 1.1, y - h); ctx.lineTo(p.x, y); ctx.closePath(); ctx.stroke(); ctx.fill();
+  ctx.font = `${fs}px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineWidth = fs * 0.26;
+  ctx.strokeText(text, p.x, y - h - fs * 0.22); ctx.fillText(text, p.x, y - h - fs * 0.22);
+  ctx.restore();
+}
 function drawPlayer(st, p, t, label) {
   const c = charById(p.ch), r = pr(p), col = TEAM[p.i];
   const s = shoePos(p);
@@ -1481,7 +1490,7 @@ export function render(st, t, opts) {
   view.p.forEach(p => drawPlayerBase(p));
   drawBallShadow(view.b);
   const labels = opts.labels || [];
-  view.p.forEach(p => drawPlayer(view, p, t, rep ? null : labels[p.i]));
+  view.p.forEach(p => { const lb = rep ? null : labels[p.i]; drawPlayer(view, p, t, lb && lb.mark ? null : lb); if (lb && lb.mark) startMark(p, lb.t, t); });
   drawParts(false);
   weather(view, t);
   drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep);
