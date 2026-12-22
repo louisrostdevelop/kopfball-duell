@@ -101,18 +101,3 @@ test("Tasten aus der Pause wirken nicht im Spiel", async () => {
   await page.keyboard.up("KeyD");
   assert.deepEqual(errors, []);
 });
-
-test("Einführung: wartet hochkant auf „Handy drehen“ und in der Pause, gilt erst danach als gesehen", async () => {
-  const { page, errors } = await openPage(env, { ...VIEW.portrait }, { save: { tutorial: false }, init: [() => { Element.prototype.requestFullscreen = Element.prototype.webkitRequestFullscreen = undefined; }] });
-  const seen = () => page.evaluate(async () => (await import("/js/app/profile.js")).S.tutorial), toasts = () => page.locator("#toasts .toast").allInnerTexts();
-  await page.evaluate(() => { document.querySelector("#btnPlay").click(); document.querySelector("#btnKickoff").click(); });
-  await page.locator("#rotate").waitFor({ state: "visible" }); await page.waitForTimeout(2200);
-  assert.deepEqual(await toasts(), [], "hinter „Handy drehen“ kommt nichts"); assert.equal(await seen(), false);
-  await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(900);
-  assert.equal((await toasts()).length, 1, "gedreht: erster Hinweis");
-  await page.evaluate(async () => (await import("/js/app/game.js")).pause(true)); await page.waitForTimeout(4000);
-  assert.deepEqual(await toasts(), [], "Pause: keine neuen Hinweise"); assert.equal(await seen(), false);
-  await page.evaluate(async () => (await import("/js/app/game.js")).pause(false));
-  await page.waitForFunction(async () => (await import("/js/app/profile.js")).S.tutorial, null, { timeout: 9000 });
-  assert.deepEqual(errors, []);
-});

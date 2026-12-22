@@ -18,6 +18,8 @@ import { softCut } from "../ui/warmhud.js";
 import { audio as A, input as I, net as Net } from "./services.js";
 import { t } from "../content/i18n.js";
 import { matchEnded, matchStarted } from "./track.js";
+import { coachOver, startCoach } from "./first.js";
+import { FIRST } from "../core/bot/levels.js";
 
 export function startDemo() {
   const pool = CHARS.map(c => c.id);
@@ -32,7 +34,7 @@ export function startDemo() {
   I.setLayout("none");
 }
 
-// cfg: { mode, chars, arena, dur, rules, mod, golden, diff, names, labels, ball, keeper, train }
+// cfg: { mode, chars, arena, dur, rules, mod, golden, diff, names, labels, ball, keeper, train, first (geführtes erstes Spiel) }
 export function resolveObs(cfg) {
   if (cfg.rules && cfg.rules.obs === "rnd") {
     const n = layoutsFor(cfg.arena).length;
@@ -52,7 +54,7 @@ export function beginMatch(cfg, { resume = false } = {}) {
   App.netBye = false;   // ein „bye“ der vorigen Verbindung gilt nicht für dieses Spiel
   const orig = cfg; cfg = resolveObs(cfg);
   // Computer-Gegner: rechnet im Physikschritt (im Training als Torwart)
-  if (CPU_MODES.includes(cfg.mode)) cfg = { ...cfg, bots: [null, cfg.keeper ? { level: cfg.diff ?? 1, keeper: true } : cfg.diff ?? 1] };
+  if (CPU_MODES.includes(cfg.mode)) cfg = { ...cfg, bots: [null, cfg.keeper ? { level: cfg.diff ?? 1, keeper: true } : cfg.first ? FIRST : cfg.diff ?? 1] };
   // Gegen den Computer zählt nur das eigene Level, zu zweit beide; online bringt der Host die Level mit
   if (!cfg.levels && cfg.mode !== "guest" && cfg.mode !== "host") cfg = { ...cfg, levels: [headLevel(cfg.chars[0]), cfg.mode === "local" ? headLevel(cfg.chars[1]) : 1] };
   // Kosmetik: eigene aus der Ausrüstung, online bringt der Host beide mit, der Computer trägt nichts
@@ -78,15 +80,16 @@ export function beginMatch(cfg, { resume = false } = {}) {
   $("btnEmote").hidden = cfg.mode === "local";
   document.body.classList.add("ingame");
   A.crowd(0.3); A.prepareMatch();
-  if (cfg.mode !== "warm") A.sfx("count");   // Aufwärmen: ohne Countdown
+  if (cfg.mode !== "warm" && !cfg.first) A.sfx("count");   // beide ohne Countdown
   if (I.isTouch) goFullscreen();
-  // Aufwärmen: eigene Stelle (warmup.js). Gegnersuche: nicht mitten im echten Spiel, sondern vorher auf der Gegnerkarte (search.js)
-  if (!S.tutorial && cfg.mode !== "warm" && !App.mm) tutorial();
+  startCoach();
+  if (!S.tutorial && cfg.mode === "local") tutorial();
 }
 
 export const tutorialLines = () => (I.isTouch
   ? [t("tut.touch.0"), t("tut.touch.1"), t("tut.touch.2"), t("tut.touch.3")]
   : [t("tut.keys.0"), t("tut.keys.1"), t("tut.keys.2"), t("tut.keys.3")]);
+/** Zu zweit an einem Gerät: die Steuerung als kurze Texte nacheinander (sonst: first.js) */
 export function tutorial() {
   const lines = tutorialLines();
   // Nur, solange man das Spiel auch sieht: „Handy drehen“ und Pause halten die Hinweise an, ein beendetes Spiel bricht sie ab.
@@ -132,7 +135,7 @@ export function updateBand() {
 export function skipGoal() { if (App.rb) rbSkip(); else skipCelebration(App.st); }
 
 /** Spiel verlassen (Menü, Karriere, Pokal-Übersicht): schon abgepfiffen noch werten, sonst als abgebrochen melden */
-export function matchLeft() { settlePending(); matchEnded(false); }
+export function matchLeft() { settlePending(); coachOver(false); matchEnded(false); }
 
 export function quitToMenu() {
   matchLeft();

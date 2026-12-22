@@ -5,7 +5,7 @@ import { matchLen } from "../../core/physics.js";
 import { arenaInShop, buy, owns, S, save, seasonNow, shopLevel } from "../../app/profile.js";
 import { arenaThumb, layoutPreview } from "../render/render.js";
 import { beginMatch } from "../../app/game.js";
-import { cpuNames } from "../../app/modes.js";
+import { quickMatch } from "../../app/modes.js";
 import { App } from "../../app/state.js";
 import { $, seg, svg, toast } from "../dom.js";
 import { showScreen, registerScreen } from "../nav.js";
@@ -75,12 +75,9 @@ export function renderArenas() {
 
 export function kickoffFromSetup() {
   A.sfx("click");
+  if (setupCtx.mode === "cpu") { quickMatch(); return; }
   const base = { arena: S.arena, dur: matchLen(S.rules).dur, rules: { ...S.rules }, golden: true, ball: S.ball };
-  if (setupCtx.mode === "cpu") {
-    const pool = CHARS.filter(c => c.id !== S.char);
-    const opp = pool[Math.floor(Math.random() * pool.length)].id;
-    beginMatch({ ...base, mode: "cpu", chars: [S.char, opp], diff: S.diff, names: cpuNames(opp), labels: [t("hud.you"), null] });
-  } else if (setupCtx.mode === "local") {
+  if (setupCtx.mode === "local") {
     beginMatch({ ...base, mode: "local", chars: [App.local2[0], App.local2[1]], diff: 1, names: [t("local.p1"), t("local.p2")], labels: ["P1", "P2"] });
   } else if (setupCtx.mode === "train") {
     const pool = CHARS.filter(c => c.id !== S.char);

@@ -327,35 +327,6 @@ test("Aufwärmen: Tor ohne Stand und Wettkampf-Texte, gleich wieder Anstoß; im 
   assert.deepEqual(errors, []);
 });
 
-for (const [w, h, touch] of [[1280, 720, false], [844, 390, true], [568, 320, true]]) {
-  test(`Aufwärmen ${w}x${h}, erstes Spiel: ein Hinweis nach dem anderen, frei von allem anderen`, async () => {
-    const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch }, { save: { tutorial: false } });
-    await page.evaluate(() => {
-      window.__seen = []; window.__bad = [];
-      setInterval(() => {
-        const vis = [...document.querySelectorAll("#toasts .toast, #warmHint")].filter(e => e.checkVisibility()), over = "#warmBar, #btnPause, #btnEmote, .tbtn, .stickhint > *, #warmSay > *";
-        if (vis.length > 1) window.__bad.push("mehrere: " + vis.length);
-        for (const v of vis) {
-          if (window.__seen.at(-1) !== v.innerText) window.__seen.push(v.innerText);
-          const a = v.getBoundingClientRect();
-          if (a.left < 0 || a.right > innerWidth) window.__bad.push("ragt hinaus");
-          // offsetTop: der Platz selbst, ohne das Hereinfliegen (toastIn)
-          const top = v.id === "warmHint" ? v.offsetTop : a.top;
-          if (document.body.classList.contains("is-touch") && top < innerHeight - 104) window.__bad.push("im Feld " + top);
-          for (const e of document.querySelectorAll(over)) { const b = e.getBoundingClientRect(); if (e.checkVisibility({ visibilityProperty: true }) && b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top) window.__bad.push("auf " + (e.id || e.className)); }
-        }
-      }, 60);
-    });
-    await startWarmup(page);
-    for (let i = 0; i < 60 && !await page.evaluate(async () => (await import("/js/app/profile.js")).S.tutorial); i++) await page.waitForTimeout(500);
-    await page.waitForTimeout(200);
-    assert.equal(await page.evaluate(() => window.__seen.length), 4); assert.deepEqual(await page.evaluate(() => [...new Set(window.__bad)]), []);
-    // Pause: der Hinweis liegt nicht auf dem Menü
-    await page.keyboard.press("Escape"); assert.equal(await page.locator("#warmHint").isVisible(), false);
-    assert.deepEqual(errors, []);
-  });
-}
-
 test("Aufwärmen: Fund aus jeder Lage hinterlässt nichts, Standbild sperrt nichts; vor dem Start keine Einblendung", async () => {
   const { page, errors } = await openPage(env, { viewport: { width: 1280, height: 720 } });
   const left = () => page.evaluate(() => ({ vis: ["#warmBar", "#warmFrame", "#warmSay", "#warmHint", "#scr-pause", "#pauseWarm", "#gameBtns"].filter(s => document.querySelector(s)?.checkVisibility()), cls: document.body.classList.contains("warm") || document.body.classList.contains("ingame"), mode: window.__kd.mode, scr: window.__kd.screen, paused: window.__kd.paused, title: document.querySelector("#pauseTitle").textContent }));
@@ -433,7 +404,7 @@ test("Gegnersuche ohne Aufwärmen, erstes Spiel: Steuerung steht auf der Gegnerk
   assert.ok(await page.evaluate(() => { const r = document.querySelector("#srOpp").getBoundingClientRect(); return r.bottom <= innerHeight && r.right <= document.querySelector("#srThem").getBoundingClientRect().left; }), "passt auf die Karte");
   await page.evaluate(async () => { const { beginMatch } = await import("/js/app/game.js"); beginMatch({ mode: "cpu", chars: ["kalle", "yuki"], arena: "stadion", dur: 60, rules: {}, names: ["Du", "Mia"], labels: ["DU", null] }); });
   await page.waitForFunction(() => window.__kd.st.ph === "play"); await page.waitForTimeout(1500);
-  assert.equal(await page.locator("#toasts .toast").count(), 0, "keine Hinweise im echten Spiel");
+  assert.deepEqual([await page.locator("#toasts .toast").count(), await page.isVisible("#coach")], [0, false], "keine Hinweise im echten Spiel");
   const fr = await page.evaluate(() => window.__frames.map(l => [l.includes("VS"), l.some(x => /^[123]$/.test(x))]));
   assert.ok(fr.some(x => x[0]) && fr.some(x => x[1]), "beides war zu sehen"); assert.equal(fr.filter(x => x[0] && x[1]).length, 0, "nie übereinander");
   await page.evaluate(() => { window.__kd.mm = null; }); assert.deepEqual(errors, []);

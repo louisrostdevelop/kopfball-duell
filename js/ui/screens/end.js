@@ -12,6 +12,7 @@ import { CAREER } from "../../content/career.js";
 import { ARENAS } from "../../content/config.js";
 import { rematchHint } from "../../app/online.js";
 import { endFriends } from "./friends.js";
+import { toNextHead } from "../../core/first.js";
 
 function rewardLine(label, coins, delay) {
   const d = document.createElement("div");
@@ -88,8 +89,10 @@ export function showEnd(r) {
     case "host": again.textContent = t("end.rematch"); menu.textContent = t("end.lobby"); break;
     case "daily": again.textContent = t("end.again"); break;
     case "career": again.textContent = t("ui.next"); break;
-    default: again.textContent = t("end.rematch");
+    default: again.textContent = t(App.cfg.first && r.win ? "end.nextMatch" : "end.rematch");
   }
+  const goal = App.mode === "cpu" && toNextHead(S.level, S.xp);   // auf Level 1: was als Nächstes kommt
+  if (goal) note.textContent = t(goal.any ? "end.headGame" : goal.n > 1 ? "end.headWins" : "end.headWin", { n: goal.n });
   if (App.mm) { again.textContent = t("end.nextOpp"); menu.textContent = t("end.menu"); note.textContent = t(App.mm.mode === "ranked" ? "end.bookingRating" : "end.bookingResult"); }
   if (r.left) note.textContent = t(App.mm.mode === "ranked" ? "end.leftRanked" : "end.leftCasual");
   $("btnEndShare").hidden = !!r.left;   // noch kein Ergebnis zum Teilen

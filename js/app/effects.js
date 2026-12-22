@@ -11,6 +11,7 @@ import { App, isHuman, myIdx, vsCpu } from "./state.js";
 import { audio as A, input as I } from "./services.js";
 import { t } from "../content/i18n.js";
 import { hushWarm, warmHints } from "../ui/warmhud.js";
+import { coachOn } from "./first.js";
 
 /** Eigener Klang zur Wirkung beim Einsammeln (dazu der Akkord der Familie) */
 const PU_SND = { boot: "puBoing", head: "puBoing", goal: "puBoing", mini: "puPuff", float: "puFloat", wind: "puWind", time: "puTime" };
@@ -23,6 +24,7 @@ export const CELEB = { kalle: "🔥", yuki: "❄️", bolt: "⚡", rocco: "🚀"
 export function onEvent(e) {
   const demo = App.mode === "demo", st = App.st;
   const snd = (k, v) => { if (!demo) A.sfx(k, v); };
+  coachOn(e);
   switch (e.t) {
     case "go": if (st.s[0] + st.s[1] === 0 && App.goT < 0) App.goT = simT; snd(st.gold ? "whistle1" : "go"); if (!demo && st.s[0] + st.s[1] === 0 && !st.gold) snd("whistle1");
       // erster Anpfiff nach dem Aufwärmen: ab hier ist es ernst

@@ -23,6 +23,7 @@ import { openOnline } from "./online.js";
 import { t as tx } from "../../content/i18n.js";
 import { canInstall, installAsk } from "../install.js";
 import { canFullscreen } from "../../app/game.js";
+import { firstDue } from "../../app/first.js";
 
 export let showcaseT = 0;
 /** Jonglieren auf der Bühne (Antippen = Kopfball) */
@@ -230,6 +231,12 @@ function friendsBtn() {
   if (n) $("navFriends").setAttribute("aria-label", tx("fr.openCount", { n })); else $("navFriends").removeAttribute("aria-label");
 }
 
+/** Aufgeschobene Tagesbelohnung (zurückgeholtes Online-Spiel, erstes Spiel): sobald man danach wieder im Menü ist */
+export function laterAtHome() {
+  if (!App.dailyLater || App.screen !== "home" || App.mode !== "demo" || App.netWait || firstDue()) return;
+  const f = App.dailyLater; App.dailyLater = null; f();
+}
+
 // Knöpfe verdrahten und bei der Navigation anmelden (einmal beim Start)
 export function initHome() {
   checkAdmin();
@@ -237,8 +244,7 @@ export function initHome() {
   registerScreen("home", { show: () => {
     homeScreen();
     checkAdmin();
-    // Tagesbelohnung nach einem zurückgeholten Online-Spiel: sobald man wieder im Menü ist, egal auf welchem Weg
-    if (App.dailyLater && App.mode === "demo" && !App.netWait) { const f = App.dailyLater; App.dailyLater = null; f(); }
+    laterAtHome();
     // Meldungen, die nach dem letzten Spiel nicht mehr auf den Endbildschirm passten (Revanche sofort gestartet)
     if (App.afterMatch && App.afterMatch.length && App.mode === "demo") { const l = App.afterMatch; App.afterMatch = null; l.forEach((f, n) => setTimeout(f, 400 + n * 900)); }
   } });

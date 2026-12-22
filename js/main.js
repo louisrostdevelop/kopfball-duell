@@ -20,7 +20,7 @@ import { captchaBlockedModal, dailyModal, foreignLinkModal, linkErrorModal } fro
 import { canInstall, initInstall, install, standalone } from "./ui/install.js";
 import { initNav, showScreen } from "./ui/nav.js";
 import { initHud } from "./ui/hud.js";
-import { homeScreen, initHome, refreshTop } from "./ui/screens/home.js";
+import { homeScreen, initHome, laterAtHome, refreshTop } from "./ui/screens/home.js";
 import { initModes } from "./ui/screens/modes.js";
 import { initSelect } from "./ui/screens/select.js";
 import { initSetup } from "./ui/screens/setup.js";
@@ -59,6 +59,7 @@ import { awaitPurchase, claimDaily, initAccount, onSync, online as serverOn, syn
 import { ensureRelay } from "./app/relay.js";
 import { reportOrigin } from "./app/track.js";
 import { awaitConsent, consentGiven } from "./app/consent.js";
+import { firstDue } from "./app/first.js";
 
 // bekannte Fehler im Link aus der Mail, sonst Text von Supabase (nur eigene Schlüssel: error_code=constructor o. ä.;
 // hasOwnProperty statt Object.hasOwn, das fehlt in Safari vor 15.4)
@@ -199,6 +200,7 @@ async function boot() {
     };
     if (back) { App.dailyLater = daily; if (synced) synced.then(() => homeScreen()); }
     else if (asking) afterConsent.push(() => { App.dailyLater = daily; });   // gibt nur der Server, sonst käme sie doppelt
+    else if (firstDue()) { App.dailyLater = daily; if (synced) synced.then(() => { homeScreen(); laterAtHome(); }); }   // nichts vor dem ersten Spiel
     else daily();
     if (searched && !back && !invite) searchEnded(searched);
     // Rückkehr aus der Mail. Was man lesen muss, kommt als Dialog (bei einem zurückgeholten Online-Spiel erst danach):

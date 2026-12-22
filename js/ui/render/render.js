@@ -1462,7 +1462,7 @@ export function render(st, t, opts) {
   if ((st.ph === "cd" || st.ph === "ko") && !opts.noHud && !opts.warm) {
     // am Spielbeginn stehen erst die Namen da (vsIntro), dann zählt es ab 2
     const intro = st.ph === "cd" && !st.gold && st.s[0] + st.s[1] === 0, n = st.ph === "ko" ? "" : intro && st.pt > 1.9 ? "" : st.pt > 2 ? "3" : st.pt > 1 ? "2" : st.pt > 0.25 ? "1" : "";
-    const lab = st.ph === "ko" ? trn("hud.go") : st.gold && st.pt > 0.25 ? trn("hud.golden") : n;
+    const lab = st.ph === "ko" ? (st.s[0] + st.s[1] ? trn("hud.go") : "") : st.gold && st.pt > 0.25 ? trn("hud.golden") : n;
     if (lab) {
       const f = st.ph === "ko" ? 1 : (st.pt % 1);
       ctx.save(); ctx.translate(W / 2, visTop() + 220); const sc = 0.8 + f * 0.45; ctx.scale(sc, sc); ctx.transform(1, 0, -0.15, 1, 0, 0);

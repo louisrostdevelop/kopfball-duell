@@ -133,9 +133,9 @@ export function tickEmotes() {
   if (locked !== emoteLock() > 0) setLock(emoteLock());
 }
 
-/** Erstes eigenes Tor: einmal sagen, wie man Emotes sendet. say: zeigt den Hinweis */
+/** Erstes eigenes Tor: einmal sagen, wie man Emotes sendet; solange die Hinweise zur Steuerung laufen, noch nicht. say: zeigt ihn */
 export function emoteTip(say = text => toast(text, "i-smile")) {
-  if (S.emoteTip) return;
+  if (S.emoteTip || !S.tutorial) return;
   S.emoteTip = true; save();
   say(t({ pad: "hud.emoteTipPad", touch: "hud.emoteTipTouch", keys: "hud.emoteTip" }[I.lastInput]));
 }

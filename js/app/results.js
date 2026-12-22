@@ -5,7 +5,8 @@ import { cosById } from "../content/cosmetics.js";
 
 import { fx } from "../ui/render/render.js";
 import { beginMatch, quitToMenu } from "./game.js";
-import { endlessOpp } from "./modes.js";
+import { endlessOpp, quickMatch } from "./modes.js";
+import { coachOver } from "./first.js";
 import { backToLobby, hostStart, netEnded } from "./online.js";
 import { afterRemote, netState, rbBestState, stopRb } from "./rbnet.js";
 import { sessionRole, touchSession } from "./session.js";
@@ -82,6 +83,7 @@ export function matchEnd(key = App.matchKey) {
     App.endedKey = key;
     if (key && sessionRole()) touchSession({ endedKey: key });   // auch über einen Neustart: nie doppelt buchen
   }
+  coachOver(true);
   matchEnded(true);
   if (App.mode === "host" || App.mode === "guest") friendGameOver(key, st.s[me], st.s[op]);
   const [a, b] = st.s, k = seriesKey();
@@ -159,7 +161,7 @@ export function matchEnd(key = App.matchKey) {
     const facts = myS ? [myS.goals >= 3 && "hattrick", myS.superGoals > 0 && "supergoal", myS.lastSecGoals > 0 && "lastsec", myS.longGoals > 0 && "longshot", win && App.maxDef >= 2 && "comeback", runInfo === "cup" && "cup"].filter(Boolean) : [];
     reportMatch({
       mode, won: win, ...(App.mode === "career" && App.career ? { stage: careerKey(App.career.li, App.career.gi) } : {}), ...(App.mode === "endless" ? { run: runWins } : {}), ...(App.mode === "daily" ? { day: App.cfg.day } : {}), goals: myS ? myS.goals : 0, conceded: me >= 0 ? st.s[op] : 0,
-      duration: Math.round(Math.min(900, (Date.now() - (App.t0 || Date.now())) / 1000)), head: "head:" + (me >= 0 ? st.p[me].ch : S.char), diff: friend ? 1 : App.cfg.diff ?? 1,
+      duration: Math.round(Math.min(900, Math.max(App.cfg.first ? 15 : 0, (Date.now() - (App.t0 || Date.now())) / 1000))), head: "head:" + (me >= 0 ? st.p[me].ch : S.char), diff: friend ? 1 : App.cfg.diff ?? 1,
       stats: myS ? { headGoals: myS.headGoals, pus: myS.pus, stomps: myS.stomps, supers: myS.supers } : {}, facts, cup: App.mode === "cup",
     }).then(res => {
       if (endlessFinal) submitEndless(endlessFinal);   // nach der Meldung: der Server zählt die Siege
@@ -238,6 +240,7 @@ export function endAgain() {
   if (App.mode === "cup" || App.mode === "endless") { if (App.run && App.run.done && App.run.kind === "cup" && App.run.round >= 3) trophyModal(); runScreen(); return; }
   if (App.mode === "guest") { Net.send({ t: "rematch" }); $("endNote").textContent = t("end.rematchSent"); $("btnEndAgain").disabled = true; return; }
   if (App.mode === "host") { afterRemote(hostStart); return; }
+  if (App.lastCfg.first && App.st.s[0] > App.st.s[1]) { quickMatch(); return; }   // geführtes erstes Spiel gewonnen: ohne Umweg weiter
   beginMatch({ ...App.lastCfg, chars: [...App.lastCfg.chars] });
 }
 
