@@ -88,6 +88,11 @@ let watchedAt = 0;   // letztes Bild des Wächters (watchNet)
  * App.netLost setzt, wer die Verbindung aufbaut (Freunde: hostLost/guestLost, Gegnersuche: matchmaking.js).
  */
 export const NET_WARN = 4000, NET_DROP = 8000, NET_LOST = 15000, RECONNECT_MS = 35000;
+/**
+ * Lobby und Ergebnis: so lange wartet der Gast auf den Gastgeber. Länger als im Spiel, es läuft nichts, und wer am Handy
+ * den Einladungslink verschickt, ist eine Weile in einer anderen App
+ */
+const LOBBY_WAIT_MS = 120000;
 /** Zurück aus dem Hintergrund: so lange mindestens Zeit zum Wiederverbinden, auch wenn die Wartezeit schon um ist */
 const BACK_MS = 10000;
 /** So lange wartet die Gegenseite ab dem Verstecken (sie trennt nach NET_DROP), mit etwas Reserve */
@@ -103,6 +108,7 @@ export function watchNet(now) {
   // Eingaben: diese Zeit zählt nicht als ihr Schweigen. Ab NET_DROP hat sie selbst getrennt, dann wie bisher neu verbinden.
   const idle = now - watchedAt; watchedAt = now;
   if (idle > 1000 && idle < NET_DROP && App.lastRx) App.lastRx = Math.min(now, App.lastRx + idle);
+  watchLink(now, idle);
   if ((App.mode !== "host" && App.mode !== "guest") || !App.st || netEnded() || !App.lastRx || App.netWait) return;
   const gap = now - App.lastRx;
   if (gap > NET_WARN && !App.lagWarn) { App.lagWarn = true; toast(t("net.lagging"), "i-close"); }
@@ -112,6 +118,20 @@ export function watchNet(now) {
   // erst die Verbindung trennen (löst Wiederverbinden aus), wenn das nicht hilft: Abbruch
   if (gap > NET_DROP && Net.drop && !App.dropTried) { App.dropTried = true; Net.drop(); return; }
   if (gap > NET_LOST && App.netLost) { const f = App.netLost; App.netLost = null; App.lastRx = 0; Net.close(); f(); }
+}
+
+const LINK_PING = 2000;
+let linkRx = 0, linkPing = 0;   // Lobby und Ergebnis: letzte Nachricht der Gegenseite (0 = wird nicht überwacht), letzter Ping
+/**
+ * Freunde, Lobby und Ergebnis: alle 2 s ein Ping. Kommt NET_DROP ms lang gar nichts, ist die andere Seite weg, ohne dass
+ * die Verbindung schließt (Absturz, Netz weg): trennen, der Gast tritt dann wieder bei, der Host hält den Raum offen. Ein
+ * verdeckter Tab beantwortet Pings weiter und gilt als da. Stand diese Seite selbst (verdeckt, gesperrt), zählt neu.
+ */
+function watchLink(now, idle) {
+  if (App.mm || App.netWait || liveOnline() || !Net.isOpen()) { linkRx = 0; return; }
+  if (!linkRx || idle > 1000) linkRx = now;
+  if (now - linkPing > LINK_PING) { linkPing = now; Net.send({ t: "ping", c: performance.now() }); }
+  if (now - linkRx > NET_DROP) { linkRx = 0; Net.drop(); }
 }
 
 // ---------- Wiederverbinden ----------
@@ -133,7 +153,7 @@ export function netDropped(lost) {
   const endPending = !rbRemoteDone();
   if (!lobbyGuest && !liveOnline() && !endPending) { lost(); return; }
   const lobby = lobbyGuest && !endPending;
-  waitFor(lost, { lobby });
+  waitFor(lost, { lobby, ms: lobby ? LOBBY_WAIT_MS : RECONNECT_MS });
   if (App.mode === "guest" || lobbyGuest) rejoin();
 }
 /**
@@ -142,9 +162,9 @@ export function netDropped(lost) {
  * NET_DROP); late: so lange, dass die andere nicht mehr wartet. Dann ist nicht sie weg, sondern diese Seite war es:
  * lost("away") meldet keine Aufgabe des Gegners.
  */
-export function waitFor(lost, { lobby = false } = {}) {
+export function waitFor(lost, { lobby = false, ms = RECONNECT_MS } = {}) {
   const now = performance.now(), mine = !lobby && awayMs() > NET_DROP - 2000, late = mine && awayMs() > OUT_MS;
-  App.netWait = { until: now + (late ? BACK_MS : RECONNECT_MS), lost, lobby, mine, late, seen: now };
+  App.netWait = { until: now + (late ? BACK_MS : ms), lost, lobby, mine, late, seen: now };
 }
 /** „Verlassen“ in der Warte-Leiste: nicht weiter warten, wie nach Ablauf der Zeit */
 export function giveUpWaiting() { const w = App.netWait; if (!w) return; App.netWait = null; Net.close(); clearSession(); w.lost(w.late ? "away" : true); }
@@ -406,6 +426,7 @@ export function pingHud(dt) {
 function heard(d) {
   const rb = App.rb && !App.rb.ended ? App.rb : null, top = rb ? rb.peer.session.remoteTop : 0;
   const mine = rbMessage(d), now = performance.now();
+  if (linkRx) linkRx = now;
   if (rb) App.lastRx = lifeSign(App.lastRx, now, rb.peer.session.remoteTop - top);
   else if (d.t !== "ping" && d.t !== "pong") App.lastRx = now;
   return mine;
