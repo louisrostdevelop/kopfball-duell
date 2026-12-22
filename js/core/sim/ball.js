@@ -192,12 +192,17 @@ export function ballVsPlayer(st, b, p, dt) {
   if (b.stick && b.stick.i === p.i) return;
   const x = b.x, y = b.y, vx = b.vx, vy = b.vy, held = !!b.stick;
   const shot = st.s ? shotAt(b, p) : null;   // (ohne st.s: Vorausrechnung des Bots)
+  // derselbe Kontakt geht über mehrere Schritte: die Wertung aus dem ersten gilt weiter
+  const same = b.lt === p.i && !!b.shk && b.tch < CONTACT;
   hitPlayer(st, b, p, dt);   // hält der Gegner den Ball, fängt p ihn hier nicht (magnetCatch), er löst sich nur
   if (b.x === x && b.y === y && b.vx === vx && b.vy === vy) return;
   b.tch = 0;
   if (held) unstick(st);
-  if (st.s && b.lt === p.i) { b.shk = shot && !b.fx && !b.stick && goesIn(st, shot.b, 1 - p.i) ? shot.k : ""; b.shx = b.shk ? shot.x : 0; }
+  if (st.s && b.lt === p.i && !(same && !b.fx && !b.stick)) { b.shk = shot && !b.fx && !b.stick && goesIn(st, shot.b, 1 - p.i) ? shot.k : ""; b.shx = b.shk ? shot.x : 0; }
 }
+
+/** Berührungen mit kleinerem Abstand (s) gelten als ein Kontakt */
+const CONTACT = 0.02;
 
 /**
  * Abgefälschter Schuss: Berührt p einen Ball, der ohnehin in sein Tor ginge, bleibt es das Tor des Schützen, mit dessen
@@ -212,7 +217,7 @@ function shotAt(b, p) {
 /** Fliegt der Ball ohne weitere Berührung ins Tor, für das Spieler i trifft? */
 function goesIn(st, b, i) {
   const E = ballEnv(st);
-  E.sup = { b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal };   // Flugphasen jedes Supers
+  E.sup = { run: true, b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal };   // Flugphasen jedes Supers
   return ballPath(E, b, 3, STEP).goal === i;
 }
 

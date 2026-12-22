@@ -46,6 +46,9 @@ function phasedStep(E, b, dt, t, f) {
   S.b = b; superStep(S, b, dt); S.ev.length = 0;
   const vx = b.vx, vy = b.vy, gs = ballMove(E, b, dt, t, f);
   if (!b.fx) return gs;
+  // Flummi und Riesenball laufen nach dem Aufprall weiter. Nur für die Eigentor-Regel (ball.js goesIn) genau gerechnet: der
+  // Bot schätzt sie wie bisher vorsichtiger, darauf sind Stufen und Köpfe eingestellt
+  if (S.run && (b.fx === "bouncy" || b.fx === "giant")) return gs;
   const floor = b.y + b.r >= G - 1e-6, top = b.y - b.r <= -260 + 1e-6;   // (die Decke beendet keinen Super)
   if (floor && b.fx === "stone" && b.fxP === 2) stoneRoll(S, b);
   else if (floor ? b.fx !== "stone" || b.fxP !== 3 : !top && (Math.abs(b.vx - vx) > 40 || Math.abs(b.vy - vy) > 60) && !atPost(E, b)) endFx(S);   // abgeprallt

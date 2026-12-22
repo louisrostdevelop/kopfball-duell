@@ -93,3 +93,40 @@ test("jeder Super, den der Verteidiger noch streift, bleibt ein Super-Tor", () =
   }
   assert.ok(n >= 6, `genug Fälle (${n})`);
 });
+
+test("Vorhersage für die Wertung kennt Flummi und Riesenball: laufen nach dem Aufprall am Boden weiter ins Tor", async () => {
+  const { ballEnv, ballPath } = await import("../../js/core/bot/world.js");
+  for (const kind of ["bouncy", "giant"]) for (const side of [0, 1]) for (let x = 300; x < 1500; x += 100) {
+    const st = scene(side), p = st.p[side]; p.x = X(side, x - 60); Object.assign(st.b, { x: X(side, x), y: 560, vx: 0, vy: 0 });
+    fireSuper(st, p, kind);
+    const E = ballEnv(st); E.sup = { run: true, b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal };
+    const want = ballPath(E, st.b, 3, STEP).goal;
+    st.p[1 - side].x = X(side, 60);
+    const { goal } = play(st, () => { st.p[1 - side].x = X(side, 60); return [HOLD, HOLD]; }, 3);
+    assert.equal(want, goal ? goal.i : -1, `${kind}, Seite ${side}, x ${x}`);
+  }
+});
+
+test("Schüsse aufs Tor gegen einen zappelnden Verteidiger: nach einem einzigen Kontakt nie ein Eigentor", () => {
+  let goals = 0; const own = [];
+  let a = 7; const R = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
+  for (let n = 0; n < 500; n++) {
+    const side = n % 2, st = scene(side), d = st.p[1 - side];
+    st.p[side].x = X(side, 200); d.x = X(side, W - GOAL_W - 40 - R() * 260);
+    Object.assign(st.b, { x: X(side, W - 700), y: 420 + R() * 180, vx: (1100 + R() * 900) * D(side), vy: -300 + R() * 350, lt: side, ltk: "kick", ltx: X(side, 600) });
+    // ohne Verteidiger drin?
+    const free = scene(side); Object.assign(free.b, st.b); free.p[side].x = X(side, 200);
+    if (!play(free, () => { Object.assign(free.p[1 - side], { x: X(side, 60), y: G - 54 }); return [HOLD, HOLD]; }).goal) continue;
+    let c = {}, contacts = 0, gap = 1, e = null;
+    for (let k = 0; k < 3 / STEP && st.ph === "play"; k++) {
+      if (k % 15 === 0) c = { l: R() < 0.4, r: R() < 0.4, j: R() < 0.4, k: R() < 0.4 };
+      step(st, STEP, side ? [c, HOLD] : [HOLD, c]);
+      if (st.b.tch === 0) { if (gap > 2) contacts++; gap = 0; } else gap++;
+      e = st.ev.splice(0).find(q => q.t === "goal") || e;
+    }
+    if (!e || e.i !== side || contacts !== 1) continue;
+    goals++; if (e.kind === "own") own.push(n);
+  }
+  assert.ok(goals >= 10, `genug Fälle (${goals})`);
+  assert.deepEqual(own, []);
+});
