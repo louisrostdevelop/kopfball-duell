@@ -5,6 +5,7 @@
 // ungültig (rbpeer.js strict, app/matchmaking.js).
 import { G, GOAL_W, POWERUPS, W } from "../content/config.js";
 import { maxBall } from "./sim/rules.js";
+import { LATCH_MAX } from "./sim/match.js";
 import { PU } from "./sim/tuning.js";
 
 /** so weit dürfen Restzeit und Phasen-Zeit abweichen (die Rechnung läuft höchstens gut eine Sekunde auseinander) */
@@ -65,6 +66,7 @@ function inRange(f) {
   const pair = (a, ok) => Array.isArray(a) && a.length === 2 && a.every(ok);
   if (!pair(f.wallHp, v => within(v, PU.wallHp)) || !pair(f.slow2, v => within(v, D("time"))) || !pair(f.clone, c => c && typeof c === "object" && within(c.t, D("clone")) && within(c.hp, PU.cloneHp))) return false;
   if (!pair(f.wallCD, v => within(v, PU.hitCD)) || !pair(f.cloneCD, v => within(v, PU.hitCD))) return false;   // Sperrzeiten der Treffer
+  if (!pair(f.latch, v => Number.isInteger(v) && v >= 0 && v <= LATCH_MAX)) return false;   // gemerkte Tasten
   if (!Array.isArray(f.puBag) || f.puBag.length > 16 || !f.puBag.every(isPu)) return false;
   const pt = f.portal;
   if (pt !== null && !(pt && typeof pt === "object" && within(pt.t, D("portal")) && (pt.i === 0 || pt.i === 1) && [pt.ax, pt.bx].every(v => within(v, W)) && [pt.ay, pt.by].every(v => within(v, G)))) return false;

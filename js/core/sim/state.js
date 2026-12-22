@@ -18,7 +18,7 @@ export function newMatch(o) {
     s: [0, 0],
     p: [mkPlayer(0, o.chars[0]), mkPlayer(1, o.chars[1])],
     b: null, puT: 0, puId: 1, puBag: [], puN: 0, puGold: 0, jam: 0,
-    ev: [], hs: 0, slow: 0,
+    ev: [], hs: 0, slow: 0, latch: [0, 0],
     stats: [mkStats(), mkStats()],
     lastGoal: null, trail: 0, seq: 0,
     rng: (o.seed === undefined ? newSeed() : o.seed) >>> 0,   // Zufall der Physik (deterministisch, siehe dmath.js)

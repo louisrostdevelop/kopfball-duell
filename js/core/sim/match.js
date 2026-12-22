@@ -13,22 +13,38 @@ import { handleSuper } from "./supers.js";
 import { slideTrip, slideTripHit } from "./tricks.js";
 import { dhypot } from "../../content/dmath.js";
 
-const TAPS = ["j", "d", "k", "s"];
-// Echtzeit-Fortschritt inkl. Hit-Stop und Zeitlupe; onStep läuft nach jedem Physikschritt
+// Kurze Drücke merken (st.latch: Bits je Spieler), bis ein Physikschritt sie gesehen hat: im Hit-Stop rechnet keiner und in
+// der Zeitlupe nicht jeder Takt. Liegt im Zustand, damit online beide Seiten dasselbe rechnen
+const TAPS = { j: 1, d: 2, k: 4, s: 8 };
+export const LATCH_MAX = 15;
+function latch(st, inp) { for (let i = 0; i < 2; i++) for (const a in TAPS) if (inp[i] && inp[i][a]) st.latch[i] |= TAPS[a]; }
+/** Eingaben für den ersten Schritt danach: gedrückt oder gemerkt; der Merker ist damit verbraucht */
+function unlatch(st, inp) {
+  const use = inp.map((c, i) => { const o = { ...c }; for (const a in TAPS) if (st.latch[i] & TAPS[a]) o[a] = true; return o; });
+  st.latch = [0, 0];
+  return use;
+}
+
+const SLOW = 0.28;   // Tempo in der Zeitlupe
+/**
+ * Echtzeit-Fortschritt inkl. Hit-Stop und Zeitlupe; onStep läuft nach jedem Physikschritt. Beginnt oder endet beides
+ * mitten im Bild, zählt der Rest des Bildes schon anders: so dauert es bei jeder Bildrate gleich lang.
+ */
 export function advance(st, dt, inp, acc, onStep) {
-  // Kurze Drücke merken, bis ein Physikschritt sie gesehen hat (im Hit-Stop rechnet keiner)
-  if (!st.latch) st.latch = [{}, {}];
-  inp.forEach((c, i) => { for (const a of TAPS) if (c && c[a]) st.latch[i][a] = true; });
-  if (st.hs > 0) { st.hs -= dt; return acc; }
-  if (st.slow > 0) { st.slow -= dt; dt *= 0.28; }
-  acc += dt;
+  latch(st, inp);
   let n = 0;
-  while (acc >= STEP && n < 12) {
-    const use = n === 0 ? inp.map((c, i) => ({ ...(c || {}), ...st.latch[i] })) : inp;
-    step(st, STEP, use); acc -= STEP; n++;
+  while (dt > 0) {
+    if (st.hs > 0) { const u = Math.min(st.hs, dt); st.hs -= u; dt -= u; continue; }
+    const slow = st.slow > 0, k = slow ? SLOW : 1, need = Math.max(0, (STEP - acc) / k);
+    // bis zum nächsten Schritt, zum Ende der Zeitlupe oder zum Ende des Bildes
+    const u = Math.min(need, dt, slow ? st.slow : dt);
+    if (slow) st.slow -= u;
+    dt -= u;
+    if (u < need) { acc += u * k; continue; }
+    if (n === 12) return 0;   // langer Hänger: nicht endlos nachrechnen
+    acc = 0;
+    step(st, STEP, n === 0 ? unlatch(st, inp) : inp); n++;
     if (onStep) onStep(st);
-    if (n === 1) st.latch = [{}, {}];
-    if (st.hs > 0) { acc = 0; break; }
   }
   return acc;
 }
@@ -37,17 +53,19 @@ export function advance(st, dt, inp, acc, onStep) {
  * Ein fester Takt (1/60 s) für Online-Spiele mit Rollback: dieselben Eingaben ergeben auf jedem Gerät exakt denselben
  * Zustand. Wie advance(), aber ohne echte Zeit: Hit-Stop und Zeitlupe zählen in Takten, der Schritt-Rest liegt als
  * ganze Zahl im Zustand (st.tq, in 1/100 Schritten), damit sich keine Rundung aufsummiert.
- * inp: Eingaben beider Spieler für diesen Takt (kurze Drücke sammelt der Aufrufer bis zum Takt).
+ * inp: Eingaben beider Spieler für diesen Takt (kurze Drücke sammelt der Aufrufer bis zum Takt; rechnet der Takt keinen
+ * Schritt, merkt st.latch sie).
  */
 export const TICK = 1 / 60;
-const TICK_Q = Math.round(TICK / STEP * 100), SLOW_Q = Math.round(TICK / STEP * 28);   // 200 bzw. 56 Hundertstel-Schritte
+const TICK_Q = Math.round(TICK / STEP * 100), SLOW_Q = Math.round(TICK / STEP * 100 * SLOW);   // 200 bzw. 56 Hundertstel-Schritte
 export function tick(st, inp) {
+  latch(st, inp);
   if (st.hs > 0) { st.hs -= TICK; return; }
   let q = TICK_Q;
   if (st.slow > 0) { st.slow -= TICK; q = SLOW_Q; }
   st.tq = (st.tq || 0) + q;
-  while (st.tq >= 100) {
-    step(st, STEP, inp); st.tq -= 100;
+  for (let n = 0; st.tq >= 100; n++) {
+    step(st, STEP, n === 0 ? unlatch(st, inp) : inp); st.tq -= 100;
     if (st.hs > 0) { st.tq = 0; break; }
   }
 }
