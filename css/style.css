@@ -1859,10 +1859,16 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 720px) {
   .cardgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
-  /* Regeln: fünf Längen in einer Zeile, Breite nach Text („3 Tore“ braucht mehr als „60 s“) */
-  .rule:has(.seg button:nth-child(5)) h4 { width: 46px; }
-  .rule .seg:has(button:nth-child(5)) { gap: 3px; }
-  .rule .seg button:nth-last-child(n+5), .rule .seg button:nth-last-child(n+5) ~ button { flex: 1 1 auto; font-size: 11.5px; }
+  /* Regeln: Name über der Auswahl, sonst sind die Stufen in den längeren Sprachen abgeschnitten */
+  .rule { flex-direction: column; align-items: stretch; gap: 2px; padding: 3px 6px 5px; }
+  .rule h4 { width: auto; padding-left: 4px; font-size: 12px; }
+  .rule .seg { flex: none; }
+  .rule .seg button { padding-block: 4px; }
+}
+
+/* Regeln am Handy: Breite der Stufen nach Text („Super bouncy“ braucht mehr als „Low“) */
+@media (max-height: 520px) and (orientation: landscape), (max-width: 520px) and (orientation: portrait) {
+  .rule .seg button { flex: 1 1 auto; }
 }
 
 /* Dialoge und Endbildschirm: langes Band und drei Knöpfe passen auch hochkant */

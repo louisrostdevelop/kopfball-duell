@@ -157,6 +157,25 @@ for (const [w, h] of [[568, 320], [667, 375], [844, 390]]) for (const lang of ["
   });
 }
 
+// Regeln am Handy: jede Stufe ganz lesbar, die Spieldauer bricht nicht zwischen Zahl und Einheit um
+for (const [w, h] of [[320, 568], [390, 844], [568, 320], [667, 375], [844, 390]]) {
+  test(`Regeln ${w}x${h}: nichts abgeschnitten (alle Sprachen)`, async () => {
+    for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) {
+      const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { save: { lang } });
+      await page.evaluate(() => document.querySelector("#btnPlay").click());
+      const lines = await page.evaluate(() => { const n = document.querySelector("#rulesSum").firstChild, i = n.data.search(/\d/), r = document.createRange(); r.setStart(n, i); r.setEnd(n, n.length); return r.getClientRects().length; });
+      assert.equal(lines, 1, lang + ": Spieldauer in einer Zeile");
+      await page.evaluate(() => document.querySelector("#rulesSum").closest("button").click());
+      for (const tab of ["#rtCore", "#btnRulesMore"]) {
+        await page.evaluate(s => document.querySelector(s).click(), tab);
+        const cut = await page.evaluate(() => [...document.querySelectorAll(".rule .seg button")].filter(b => b.offsetParent && (b.scrollWidth > b.clientWidth || b.getBoundingClientRect().right > b.closest(".rule").getBoundingClientRect().right)).map(b => b.textContent));
+        assert.deepEqual(cut, [], lang + " " + tab);
+      }
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+  });
+}
+
 test("Köpfe: Beschreibung jedes Spezialschusses ganz lesbar (hochkant, quer, Desktop)", async () => {
   for (const [w, h] of [[320, 568], [667, 375], [1366, 768]]) for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) {
     const { page, ctx } = await openPage(env, { viewport: { width: w, height: h } }, { save: { lang } });
