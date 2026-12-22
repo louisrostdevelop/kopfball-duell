@@ -44,6 +44,14 @@ export function cleanRules(r, dur) {
 }
 
 export { xpForLevel as xpFor } from "../content/cosmetics.js";   // wächst bis Level 50, dann gleich
+/**
+ * Aufwärmen in der Gegnersuche: Stärke des Computers (0 Locker … 3 Legende). Zuletzt gewählte Stufe, höchstens eine neben
+ * der, die zum Level passt (nie umgestellt: Standard 1)
+ */
+export function warmupDiff(level, last) {
+  const fit = level < 5 ? 0 : level < 12 ? 1 : level < 25 ? 2 : 3;
+  return Math.max(0, fit - 1, Math.min(3, fit + 1, last ?? 1));
+}
 export const today = () => new Date().toISOString().slice(0, 10);
 export const yesterday = () => new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 export const dailyBonus = streak => 20 + streak * 15;   // wie api.claim_daily

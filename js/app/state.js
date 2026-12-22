@@ -19,7 +19,7 @@ export const App = {
 };
 
 /** Modi gegen den Computer, alle Modi mit laufendem Spiel */
-export const CPU_MODES = ["cpu", "cup", "career", "endless", "daily", "train"];
+export const CPU_MODES = ["cpu", "cup", "career", "endless", "daily", "train", "warm"];   // warm: Aufwärmen in der Gegnersuche (warmup.js)
 export const PLAY_MODES = [...CPU_MODES, "local", "host", "guest"];
 
 export const inGame = () => PLAY_MODES.includes(App.mode) && App.screen === null;

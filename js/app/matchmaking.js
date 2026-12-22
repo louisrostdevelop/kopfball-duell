@@ -13,8 +13,9 @@ import { awayMs, flagTitle, hidden, onPresence, unflagTitle, whenVisible } from 
 import { mmArena } from "../core/rbstart.js";
 import { insist, NET_CHECK, netTooBad, pingStats, refused } from "./netcode.js";
 import { App, inGame, VERSION } from "./state.js";
-import { toast } from "../ui/dom.js";
+import { $, toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
+import { endWarmup, planWarmup } from "./warmup.js";
 import { searchActivity, searchUI } from "../ui/screens/search.js";
 import { activity } from "./activity.js";
 import { audio as A, has, net as Net, server } from "./services.js";
@@ -46,8 +47,7 @@ const ERR = {
 export const errText = e => t(e && ERR[e.code] ? "err.mm." + e.code : "err.tryAgain");
 
 let timer = null, gen = 0, misses = 0;
-const stop = () => { clearTimeout(timer); timer = null; gen++; };
-const $hideCpu = () => { const b = document.getElementById("srCpu"); if (b) b.hidden = true; const o = document.getElementById("srOpp"); if (o) o.textContent = ""; };
+const stop = () => { clearTimeout(timer); timer = null; gen++; endWarmup(); };
 
 /** Suche starten. Wirft bei Fehlern (z. B. Ranked ohne Konto) eine Meldung für die Oberfläche. */
 let joining = false;
@@ -64,7 +64,8 @@ export async function findMatch(mode, auto = false) {   // auto: läuft von selb
   App.mm = { mode, state: "search", t0: Date.now() };
   track("search_start", { mode });
   searchUI(App.mm); showScreen("search");
-  $hideCpu();
+  $("srOpp").textContent = "";
+  planWarmup(App.mm);
   activity(0).then(searchActivity);
   const my = gen;
   const tick = async () => {
@@ -102,6 +103,7 @@ function matched(r) {
   const mm = App.mm;
   searchEnd(mm, "matched");
   Object.assign(mm, { state: "connect", match: r.match, role: r.role, opp: r.opponent || {}, heads: r.heads, connT: Date.now() });
+  endWarmup();
   searchUI(mm);
   App.opp = null; App.mid = 0;   // neue Paarung: Spielnummer neu (ein „Weiter“ vom Host gilt nur für ein hier schon begonnenes Spiel)
   // Gleiche Bedingungen für alle: Standardregeln, 90 s, bei Gleichstand Golden Goal. Arena aus der Spiel-ID.

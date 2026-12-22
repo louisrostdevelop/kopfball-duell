@@ -1284,7 +1284,7 @@ function hud(st, t, names, opts) {
   ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.font = `22px ${displayFont()}`; ctx.fillText("–", cx, y + 23);
   let tt;
   if (st.gold) { tt = trn("hud.golden"); ctx.fillStyle = Math.sin(t * 6) > 0 ? COL.gold : "#fff"; ctx.font = `11px ${displayFont()}`; }
-  else if (st.train) { tt = trn("mode.train.name").toUpperCase(); ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.font = `13px ${displayFont()}`; }
+  else if (st.train) { tt = trn(opts.warm ? "warm.title" : "mode.train.name").toUpperCase(); ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.font = `13px ${displayFont()}`; }
   else if (st.rules && st.rules.win) { tt = trn("home.upTo", { n: st.rules.win }).toUpperCase(); ctx.fillStyle = COL.gold; ctx.font = `15px ${displayFont()}`; }
   else { const sec = Math.ceil(st.t); tt = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); ctx.fillStyle = sec <= 10 && st.ph === "play" ? (Math.sin(t * 10) > 0 ? "#ff6a6a" : "#fff") : "rgba(255,255,255,.85)"; ctx.font = `15px ${displayFont()}`; }
   ctx.fillText(tt, cx, y + 44);
@@ -1292,14 +1292,14 @@ function hud(st, t, names, opts) {
   ctx.restore();
 }
 
-function drawCallouts(dt) {
+function drawCallouts(dt, under) {
   for (let i = callouts.length - 1; i >= 0; i--) {
     const c = callouts[i]; c.t += dt;
     if (c.t > c.dur) { callouts.splice(i, 1); continue; }
     const k = c.t / c.dur;
     const pop = c.t < 0.16 ? 0.4 + (c.t / 0.16) * 0.8 : c.t < 0.28 ? 1.2 - (c.t - 0.16) / 0.12 * 0.2 : 1;
     const a = k > 0.8 ? (1 - k) / 0.2 : 1;
-    const y = visTop() + 190;
+    const y = visTop() + 190 + under;
     ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, y); ctx.scale(pop * c.size, pop * c.size); ctx.transform(1, 0, -0.18, 1, 0, 0);
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
     ctx.font = `88px ${displayFont()}`;
@@ -1493,7 +1493,8 @@ export function render(st, t, opts) {
   drawScenes("front");
   // Overlays in Basiskoordinaten
   ctx.setTransform(dpr * base.s, 0, 0, dpr * base.s, dpr * base.ox, dpr * base.oy);
-  if (!opts.noHud && !rep) { hud(st, t, opts.names || ["", ""], opts); PX.drawPuBanner(ctx, hudY() + 56 + 44); }
+  const under = opts.warm ? 48 / base.s : 0;   // Aufwärmen: Platz für die Leiste mit der Suchzeit (#warmBar)
+  if (!opts.noHud && !rep) { hud(st, t, opts.names || ["", ""], opts); PX.drawPuBanner(ctx, hudY() + 56 + 44 + under); }
   if ((st.ph === "cd" || st.ph === "ko") && !opts.noHud) {
     const n = st.ph === "ko" ? "" : st.pt > 2 ? "3" : st.pt > 1 ? "2" : st.pt > 0.25 ? "1" : "";
     const lab = st.ph === "ko" ? trn("hud.go") : st.gold && st.pt > 0.25 ? trn("hud.golden") : n;
@@ -1507,7 +1508,7 @@ export function render(st, t, opts) {
       ctx.restore();
     }
   }
-  if (!rep) drawCallouts(dt);
+  if (!rep) drawCallouts(dt, under);
   if (st.ph === "cd" && !st.gold && st.s[0] + st.s[1] === 0 && st.pt > 0.9 && !opts.noHud) vsIntro(st, opts.names || ["", ""], 3 - st.pt);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (rep) {

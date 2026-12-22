@@ -1258,7 +1258,6 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
 .sr-mid { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .sr-mid b { font-family: var(--display); font-weight: 400; font-size: 28px; text-shadow: var(--o-sm); }
 .sr-mid small { font-weight: 800; font-size: 14px; opacity: .75; text-align: center; text-wrap: balance; max-width: 320px; }
-.srcpu { align-self: center; color: #fff; opacity: .85; font-size: 14px; }
 .sr-ring { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; border: 6px solid rgb(255 255 255 / 20%); border-top-color: var(--yellow); animation: srspin 1s linear infinite; }
 .sr-ring span { animation: srspin 1s linear infinite reverse; font-family: var(--display); font-size: 24px; text-shadow: var(--o-sm); }
 #scr-search.found .sr-ring { border-color: var(--green); animation: none; } #scr-search.found .sr-ring span { animation: none; }
@@ -1545,6 +1544,14 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
 
 @media (max-width: 700px) and (orientation: portrait) { .lockerwrap { flex-direction: column; } .lockerside { flex-direction: row; } }
 #scr-search.found .searchwrap { flex-direction: row; gap: 40px; }
+
+/* Handy hochkant: Status oben, darunter beide Spieler nebeneinander (in einer Reihe ragen sie aus dem Bild) */
+@media (max-width: 600px) and (orientation: portrait) {
+  #scr-search.found .searchwrap { flex-wrap: wrap; align-content: center; gap: 28px 12px; }
+  #scr-search.found .sr-mid { order: -1; flex: 0 0 100%; }
+  #scr-search.found .sr-me { flex: 1 1 0; min-width: 0; }
+}
+
 .sr-them small { font-weight: 800; opacity: .8; }
 .weekchest { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-weight: 800; }
 .weekchest em { margin-left: auto; font-style: normal; opacity: .6; font-size: 13px; }
@@ -1653,6 +1660,16 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
 @keyframes nwspin { to { transform: rotate(360deg); } }
 
 @media (max-height: 520px) and (orientation: landscape) { #netWaitBox { top: calc(52px + var(--st)); padding: 5px 6px 5px 12px; } #netWaitBox b { font-size: 13px; } }
+
+/* Aufwärmen während der Gegnersuche: Leiste unter dem Spielstand (der wächst mit der Breite) mit Suchzeit und „Abbrechen“ */
+#warmBar { position: fixed; top: calc(max(72px, 3.2vw + 20px) + var(--st)); left: 50%; transform: translateX(-50%); z-index: 23; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 5px 6px 5px 14px; border-radius: 18px; background: rgb(8 14 50 / 70%); color: #fff; pointer-events: none; }
+#warmBar[hidden] { display: none; }
+#warmBar b { font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+#warmBar .btn { flex: none; pointer-events: auto; }
+#rotate:not([hidden]) ~ #warmBar { z-index: 91; }
+body.warm #toasts { top: calc(max(72px, 3.2vw + 20px) + 64px + var(--st)); }
+
+@media (max-height: 520px) and (orientation: landscape) { #warmBar { top: calc(50px + var(--st)); } body.warm #toasts { top: calc(106px + var(--st)); } }
 
 /* Kosmetik-Tab: Hinweis als Kachel im Raster (gleiche Höhe wie die Karten, nichts springt) */
 .sitem.sinfo { justify-content: center; gap: 10px; padding: 16px 12px; background: rgb(8 14 50 / 55%); border-color: rgb(255 255 255 / 18%); box-shadow: none; color: #fff; }

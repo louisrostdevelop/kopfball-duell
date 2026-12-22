@@ -25,6 +25,7 @@ let diff = null;   // Stärke des Computergegners (0 Locker … 3 Legende); null
 export function matchStarted(mode, resume = false) {
   if (resume) return;
   if (open) matchEnded(false);   // ohne Abpfiff neu begonnen (Neustart, Revanche nach Abbruch)
+  if (mode === "warm") return;   // Aufwärmen in der Gegnersuche ist kein Spiel
   open = statMode(mode);
   side = myIdx(); t0 = Date.now();
   diff = vsCpu() && App.mode !== "train" && App.cfg ? clamp(App.cfg.diff ?? 1, 0, 3) : null;

@@ -1,7 +1,7 @@
 // Profil, Wirtschaftsregeln und Speicher-Adapter (ohne Browser, mit Speicher im Arbeitsspeicher)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { migrateProfile, cleanRules, dailyTaskList, challengeFor, dealFor, xpFor, defaultProfile } from "../../js/core/economy.js";
+import { migrateProfile, cleanRules, dailyTaskList, challengeFor, dealFor, xpFor, defaultProfile, warmupDiff } from "../../js/core/economy.js";
 import { syncedProfileStore } from "../../js/adapters/storage/synced.js";
 import { localProfileStore } from "../../js/adapters/storage/local.js";
 import { guestAuth } from "../../js/adapters/auth/guest.js";
@@ -25,6 +25,12 @@ test("Tagesaufgaben und Challenge sind für alle gleich (fester Zufall pro Tag)"
 test("Angebot nur für Dinge, die man noch nicht hat, mit 30 % Rabatt", () => {
   const p = defaultProfile(), d = dealFor("2026-11-05", p);
   assert.ok(d && !p[d.kind].includes(d.id)); assert.ok(d.price < d.old);
+});
+test("Aufwärmen: Stufe des Computers nach Level, zuletzt gewählte höchstens eine daneben", () => {
+  assert.deepEqual([1, 4, 5, 12, 25, 60].map(l => warmupDiff(l, undefined)), [1, 1, 1, 1, 2, 2], "nie umgestellt");
+  assert.deepEqual([0, 1, 2, 3].map(d => warmupDiff(2, d)), [0, 1, 1, 1], "Anfänger");
+  assert.deepEqual([0, 1, 2, 3].map(d => warmupDiff(15, d)), [1, 1, 2, 3], "geübt");
+  assert.deepEqual([0, 1, 2, 3].map(d => warmupDiff(40, d)), [2, 2, 2, 3], "Profi");
 });
 test("Level-Kurve", () => { assert.equal(xpFor(1), 120); assert.equal(xpFor(3), 240); });
 

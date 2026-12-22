@@ -214,3 +214,54 @@ test("Shop quer: ein neuer Reiter beginnt vorn", async () => {
   assert.equal(await page.evaluate(() => document.querySelector("#shopGrid").scrollLeft), 0);
   assert.deepEqual(errors, []);
 });
+
+// Aufwärmen während der Gegnersuche: Leiste mit Suchzeit und „Abbrechen“ ganz im Bild, frei von Spielstand und Knöpfen
+for (const [w, h, touch] of [[568, 320, true], [844, 390, true], [1280, 720, false], [2560, 1440, false]]) {
+  test(`Aufwärmen ${w}x${h}: Leiste verdeckt weder Spielstand noch Steuerung`, async () => {
+    for (const lang of ["de", "es", "ru"]) {
+      const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch }, { save: { lang } });
+      await startWarmup(page);
+      const m = await page.evaluate(() => {
+        const box = s => document.querySelector(s).getBoundingClientRect(), bar = box("#warmBar"), txt = document.querySelector("#warmTxt");
+        const hit = s => [...document.querySelectorAll(s)].filter(e => e.checkVisibility()).filter(e => { const r = e.getBoundingClientRect(); return r.left < bar.right && r.right > bar.left && r.top < bar.bottom && r.bottom > bar.top; }).length;
+        const b = box("#warmCancel"), at = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+        // Spielstand (render.js hud): 56 Einheiten hoch ab 8 px, höchstens Breite / 1760 px je Einheit
+        return { hud: bar.top - (8 + 56 * innerWidth / 1760), in: bar.left >= 0 && bar.right <= innerWidth, cut: txt.scrollWidth - txt.clientWidth, hit: hit("#btnPause, #btnEmote, .tbtn, .stickhint"), top: at.id, h: b.height };
+      });
+      assert.ok(m.hud >= 0, "unter dem Spielstand: " + JSON.stringify(m)); assert.ok(m.in && m.cut <= 0, lang + " ganz im Bild: " + JSON.stringify(m));
+      assert.equal(m.hit, 0, "frei von den Knöpfen"); assert.equal(m.top, "warmCancel", "Abbrechen ist erreichbar"); assert.ok(m.h >= 32, "groß genug: " + m.h);
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+  });
+}
+
+test("Aufwärmen hochkant: „Handy drehen“ hält das Spiel an, Suchzeit und Abbrechen bleiben; Gegnerkarte passt ins Bild", async () => {
+  const { page, errors } = await openPage(env, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, { init: [() => { Element.prototype.requestFullscreen = Element.prototype.webkitRequestFullscreen = undefined; }] });
+  await startWarmup(page);
+  await page.locator("#rotate").waitFor({ state: "visible" });
+  const el = await page.evaluate(() => window.__kd.st.el); await page.waitForTimeout(600);
+  assert.equal(await page.evaluate(() => window.__kd.st.el), el, "Spiel steht");
+  await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(600);
+  assert.ok(await page.evaluate(() => window.__kd.st.el) > el, "gedreht: läuft");
+  await page.setViewportSize({ width: 390, height: 844 }); await page.locator("#rotate").waitFor({ state: "visible" });
+  await page.evaluate(async () => (await import("/js/app/services.js")).provide({ server: { queueLeave: async () => ({}) } }));
+  await page.tap("#warmCancel", { timeout: 3000 });
+  assert.deepEqual(await page.evaluate(() => [window.__kd.screen, window.__kd.mm, window.__kd.mode]), ["home", null, "demo"]);
+  await page.evaluate(async () => {
+    const { App } = await import("/js/app/state.js"), { searchUI } = await import("/js/ui/screens/search.js"), { showScreen } = await import("/js/ui/nav.js");
+    App.mm = { state: "connect", mode: "ranked", t0: Date.now(), role: "host", opp: { name: "Maximiliane12", level: 33, mmr: 1800 }, heads: { p2: { head: "head:yuki", level: 10 } } }; searchUI(App.mm); showScreen("search");
+  });
+  const out = await page.evaluate(() => [...document.querySelectorAll("#scr-search .sr-me, #scr-search .sr-me b, #scr-search .sr-me canvas, #srState")].filter(e => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).length);
+  assert.equal(out, 0, "beide Spieler ganz im Bild");
+  await page.evaluate(() => { window.__kd.mm = null; });
+  assert.deepEqual(errors, []);
+});
+
+/** Suche ohne Server vorspielen und auf das Aufwärmen warten */
+async function startWarmup(page) {
+  await page.evaluate(async () => {
+    const { App } = await import("/js/app/state.js"), { searchUI } = await import("/js/ui/screens/search.js"), { showScreen } = await import("/js/ui/nav.js"), { planWarmup } = await import("/js/app/warmup.js");
+    App.mm = { state: "search", mode: "casual", t0: Date.now() - 754000 }; searchUI(App.mm); showScreen("search"); planWarmup(App.mm);
+  });
+  await page.waitForFunction(() => window.__kd.mode === "warm", null, { timeout: 6000 }); await page.waitForTimeout(300);
+}

@@ -168,9 +168,8 @@ async function network(p, on) {
   await cdp.send("Network.enable");
   await cdp.send("Network.emulateNetworkConditions", { offline: !on, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 }
-// Zwei frische Konten (as=tag), mode (Ranked: verknüpft und eingestuft) gepaart, beide im Spiel und beim Server angepfiffen. prep(A, B): vor der Suche;
-// der manipulierte Start (h2) und Paarungen ohne Anpfiff (x1 bis x6) kommen dann nicht ins Spiel
-async function pairUp(tag, prep = null, mode = "casual") {
+// Zwei Seiten mit frischen Konten (as=tag), Level 6; Ranked: verknüpft und eingestuft
+async function twoPlayers(tag, mode = "casual") {
   const q = `?backend=${be.url.replace("127.0.0.1", "localhost")}&key=dev`;
   const a = await openPage(env, VIEW, { init: [DEAD, MOCK], query: q });
   const A = a.page; A.__key = "kopfball-duell-session-dev-" + tag + "1";
@@ -187,8 +186,14 @@ async function pairUp(tag, prep = null, mode = "casual") {
     await db("insert into game.ratings (player_id, season_id, mmr, games, wins) select x, 1, 1000, 10, 5 from unnest(array[$1, $2]::uuid[]) x", [ida, idb]);   // schon eingestuft
   }
   for (const p of [A, B]) await resync(p);
-  if (prep) await prep(A, B);
   await db("delete from game.match_queue");   // wer in einem früheren Test noch suchte, ist weg
+  return { a, A, B, ida, idb, errs, q };
+}
+// Beide gepaart, im Spiel und beim Server angepfiffen. prep(A, B): vor der Suche; der manipulierte Start (h2) und
+// Paarungen ohne Anpfiff (x1 bis x6) kommen dann nicht ins Spiel
+async function pairUp(tag, prep = null, mode = "casual") {
+  const { a, A, B, ida, idb, errs, q } = await twoPlayers(tag, mode);
+  if (prep) await prep(A, B);
   for (const p of [A, B]) { await p.bringToFront(); await p.evaluate(async md => (await import("/js/app/matchmaking.js")).findMatch(md), mode); }
   const m = await until(async () => (await db("select id, p1, p2 from game.matches where p1 in ($1, $2) order by created_at desc limit 1", [ida, idb]))[0], 15000);
   assert.ok(m, "gepaart");
@@ -640,7 +645,8 @@ test("Gegnersuche: Name kommt vom Server, nicht vom Gegner; „Will Revanche“ 
 });
 
 const kicked = p => p.evaluate(() => ["host", "guest"].includes(window.__kd.mode) && !!window.__kd.rb);
-const searching = p => p.evaluate(() => window.__kd.screen === "search" && window.__kd.mm && window.__kd.mm.state === "search");
+// sucht: auf dem Suchbildschirm oder schon beim Aufwärmen
+const searching = p => p.evaluate(() => (window.__kd.screen === "search" || window.__kd.mode === "warm") && window.__kd.mm && window.__kd.mm.state === "search");
 const avoided = async m => (await db("select count(*)::int n from game.mm_avoid where a = least($1::uuid, $2::uuid) and b = greatest($1::uuid, $2::uuid) and until > now()", [m.p1, m.p2]))[0].n;
 
 test("Gegnersuche: gefunden, während der Tab verdeckt ist → Tab-Titel meldet es, Anpfiff erst nach der Rückkehr", { skip: !hasPg && "kein Postgres" }, async () => {
@@ -713,6 +719,121 @@ test("Gegnersuche: selbst lange verdeckt und die Gegenseite wartet nicht mehr �
   assert.match(await toasts(guest), /leider vorbei/);
   const r = await status(m.id);
   assert.deepEqual([r.status, r.report1.forfeit, r.report2], ["open", true, null], "die Meldung des Wartenden gilt");
+});
+
+// ---------- Aufwärmen während der Suche (js/app/warmup.js) ----------
+const search = (p, mode = "casual") => p.evaluate(async m => (await import("/js/app/matchmaking.js")).findMatch(m), mode);
+const warm = p => p.evaluate(() => window.__kd.mode === "warm" && window.__kd.screen === null);
+const queued = async id => (await db("select count(*)::int n from game.match_queue where player_id = $1", [id]))[0].n;
+/** Serveraufrufe einer Seite mitschreiben: { fn, body } */
+const calls = p => { const l = []; p.on("request", r => { const m = /\/rpc\/(\w+)/.exec(r.url()); if (m) l.push({ fn: m[1], body: r.postDataJSON() }); }); return l; };
+const events = l => l.filter(x => x.fn === "track").map(x => x.body);
+/** Tor für Seite 0 erzwingen */
+const shoot = p => p.evaluate(async () => { const { G, W } = await import("/js/content/config.js"); Object.assign(window.__kd.st.b, { x: W - 60, y: G - 60, vx: 900, vy: 0 }); });
+
+test("Aufwärmen: startet nach 3 s, Tore ohne Folgen, Pause hält nur das Spiel an, Abbrechen trägt aus", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { A, ida, errs } = await twoPlayers("w1", "ranked");
+  const own = () => A.evaluate(async () => { const { S } = await import("/js/app/profile.js"); const { coins, xp, level, gems, stats, ach, weekly, tasks, daily, heads, mode } = S; return JSON.stringify({ coins, xp, level, gems, stats, ach, weekly, tasks, daily, heads, mode }); });
+  const progress = async () => JSON.stringify([await db("select p.level, p.xp, w.coins, w.gems from game.players p join game.wallets w on w.player_id = p.id where p.id = $1", [ida]), await db("select * from game.progress where player_id = $1", [ida])]);
+  await A.bringToFront();
+  const mine = await own(), server = await progress(), log = calls(A);
+  await search(A, "ranked");
+  await A.waitForTimeout(2000);
+  assert.deepEqual(await A.evaluate(() => [window.__kd.mode === "warm", window.__kd.screen]), [false, "search"], "erst der Suchbildschirm");
+  assert.ok(await until(() => warm(A), 3000), "nach etwa 3 s Aufwärmen");
+  assert.match(await A.locator("#warmBar").innerText(), /Aufwärmen · Suche läuft 0:0[2-6]\s+Abbrechen/);
+  // Tor: zählt auf der Anzeige, es geht weiter; keine Uhr, kein Sieger
+  await until(() => A.evaluate(() => window.__kd.st.ph === "play"));
+  const t = await A.evaluate(() => window.__kd.st.t);
+  await A.evaluate(() => { window.__kd.st.s = [20, 0]; });
+  await shoot(A);
+  assert.ok(await until(() => A.evaluate(() => window.__kd.st.s[0] === 21)), "Tor");
+  assert.ok(await until(() => A.evaluate(() => window.__kd.st.ph === "play"), 9000), "danach geht es weiter");
+  assert.equal(await A.evaluate(() => window.__kd.st.t), t, "die Uhr steht");
+  // Pause: Spiel steht, Suche läuft
+  await A.keyboard.press("Escape");
+  assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.paused, document.querySelector("#btnRestart").hidden]), ["pause", true, true]);
+  assert.equal(await A.innerText("#btnQuit"), "Suche abbrechen");
+  const at = await A.evaluate(() => window.__kd.st.el), polls = log.filter(x => x.fn === "queue_poll").length, bar = await A.innerText("#warmTxt");
+  await A.waitForTimeout(4500);
+  assert.equal(await A.evaluate(() => window.__kd.st.el), at, "Spiel steht");
+  assert.ok(log.filter(x => x.fn === "queue_poll").length >= polls + 2, "Suche fragt weiter: " + [...new Set(log.map(x => x.fn))]);
+  assert.notEqual(await A.innerText("#warmTxt"), bar, "Suchzeit läuft");
+  assert.equal(await queued(ida), 1);
+  await A.keyboard.press("Escape");
+  assert.ok(await warm(A), "weiter");
+  // Abbrechen in der Leiste: zurück ins Menü, aus der Warteschlange
+  await A.click("#warmCancel");
+  assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.mm, window.__kd.mode, document.querySelector("#warmBar").hidden, document.body.className.includes("warm")]), ["home", null, "demo", true, false]);
+  assert.ok(await until(async () => await queued(ida) === 0), "ausgetragen");
+  // Belohnung, Aufgaben, Statistik, Wertung: nichts
+  await A.waitForTimeout(500);
+  assert.equal(await own(), mine); assert.equal(await progress(), server);
+  assert.deepEqual(events(log).map(x => x.kind).filter(k => k.startsWith("match_")), [], "kein Spiel in der Statistik");
+  assert.deepEqual(log.filter(x => /report|claim/.test(x.fn)), [], "nichts gemeldet");
+  await A.waitForTimeout(3500);
+  assert.equal(await A.evaluate(() => window.__kd.mode), "demo", "startet nach dem Abbrechen nicht nach");
+  // Abbrechen im Pausenmenü
+  await search(A, "ranked"); assert.ok(await until(() => warm(A), 6000));
+  await A.click("#btnPause"); await A.click("#btnQuit");
+  assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.mm, window.__kd.mode]), ["home", null, "demo"]);
+  assert.ok(await until(async () => await queued(ida) === 0), "ausgetragen");
+  assert.deepEqual(errs, []);
+});
+
+test("Aufwärmen: Gegner kommt mitten im Spiel bzw. in der Pause → Gegnerkarte, dann der echte Anpfiff bei 0:0", { skip: !hasPg && "kein Postgres" }, async () => {
+  for (const [tag, paused] of [["w2", false], ["w3", true]]) {
+    const { A, B, errs } = await twoPlayers(tag);
+    const log = calls(A);
+    // jeden Wechsel mitschreiben: Meldung, solange der Suchbildschirm steht
+    await A.evaluate(() => { window.__seen = []; setInterval(() => { const k = window.__kd, x = [k.mode, k.screen, k.mm && k.mm.state, k.screen === "search" ? document.querySelector("#srState").textContent : ""].join("|"); if (window.__seen.at(-1) !== x) window.__seen.push(x); }, 20); });
+    await A.bringToFront(); await search(A);
+    assert.ok(await until(() => warm(A), 6000), "A wärmt sich auf");
+    await A.evaluate(() => { window.__kd.st.s = [3, 1]; });
+    if (paused) await A.keyboard.press("Escape");
+    await B.bringToFront(); await search(B);
+    assert.ok(await until(async () => await kicked(A) && await kicked(B), 20000), "Anpfiff: " + JSON.stringify(await A.evaluate(() => window.__seen)));
+    const seen = await A.evaluate(() => window.__seen);
+    assert.ok(seen.includes("demo|search|connect|Gegner gefunden! Verbinde…"), "Gegner gefunden, Aufwärmen vorbei: " + JSON.stringify(seen));
+    assert.ok(!seen.some(x => /^warm\|.*\|(connect|check|play)\|/.test(x)), "kein Bild Aufwärmen nach dem Fund: " + JSON.stringify(seen));
+    assert.deepEqual(await A.evaluate(() => [window.__kd.st.s, window.__kd.paused, window.__kd.screen, document.querySelector("#warmBar").hidden, document.body.classList.contains("warm"), document.querySelector("#btnPause").checkVisibility()]), [[0, 0], false, null, true, false, true]);
+    assert.ok(await until(() => A.evaluate(() => window.__kd.rb.peer.frame > 60)), "es läuft");
+    assert.equal(events(log).filter(x => x.kind === "match_start").length, 1, "nur das echte Spiel zählt");
+    assert.deepEqual(errs, []);
+    await closeAll(env);
+  }
+});
+
+test("Aufwärmen: Gegner geht vor dem Anpfiff → Suche und Aufwärmen laufen wieder", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { A, B, errs } = await twoPlayers("w4");
+  await A.bringToFront(); await search(A);
+  assert.ok(await until(() => warm(A), 6000));
+  await setHidden(B, true); await search(B);   // hält die Paarung vor dem Anpfiff an
+  assert.ok(await until(() => A.evaluate(() => window.__kd.screen === "search" && window.__kd.mm.state !== "search" && window.__kd.mode === "demo"), 10000), "gefunden");
+  await B.close();
+  assert.ok(await until(() => searching(A), 9000), "sucht weiter");
+  assert.match(await toasts(A), /Suche läuft weiter/);
+  assert.ok(await until(() => warm(A), 6000), "Aufwärmen wieder da");
+  assert.match(await A.innerText("#warmTxt"), /Suche läuft 0:0/, "neue Suchzeit");
+  assert.deepEqual(errs, []);
+});
+
+test("Aufwärmen: verdeckt wartet es bzw. pausiert, neu geladen kein altes Spiel", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { A, ida } = await twoPlayers("w5");
+  await A.bringToFront(); await search(A); await setHidden(A, true);
+  await A.waitForTimeout(4500);
+  assert.equal(await A.evaluate(() => window.__kd.mode), "demo", "verdeckt: kein Aufwärmen");
+  assert.equal(await queued(ida), 1, "Suche läuft");
+  await setHidden(A, false);
+  assert.ok(await until(() => warm(A), 2000), "zurück: los");
+  await setHidden(A, true);
+  assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.mm.state]), ["pause", "search"]);
+  await setHidden(A, false);
+  await A.reload(); await A.waitForSelector("#loading.done", { state: "attached" }); await A.waitForTimeout(500);
+  assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.mode, window.__kd.mm]), ["home", "demo", null]);
+  await search(A); assert.ok(await until(() => warm(A), 6000));
+  await A.close({ runBeforeUnload: false });
+  assert.ok(await until(async () => await queued(ida) === 0), "beim Schließen ausgetragen");
 });
 
 test("Name, Freunde und Bestenliste", { skip: !hasPg && "kein Postgres" }, async () => {
