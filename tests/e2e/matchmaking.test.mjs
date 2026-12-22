@@ -157,8 +157,9 @@ test("Manipulierter Start: Gast lehnt ab, Spiel beim Server ungültig, nichts h�
   assert.deepEqual(errs.filter(e => !/status of 400/.test(e)), []);
 });
 
-// Zwei frische Konten (as=tag), Casual gepaart, beide im Spiel und beim Server angepfiffen
-async function pairUp(tag) {
+// Zwei frische Konten (as=tag), Casual gepaart, beide im Spiel und beim Server angepfiffen. prep(A, B): vor der Suche;
+// der manipulierte Start (h2) kommt dann nicht ins Spiel
+async function pairUp(tag, prep = null) {
   const q = `?backend=${be.url.replace("127.0.0.1", "localhost")}&key=dev`;
   const a = await openPage(env, VIEW, { init: [MOCK], query: q });
   const A = a.page; A.__key = "kopfball-duell-session-dev-" + tag + "1";
@@ -171,10 +172,12 @@ async function pairUp(tag) {
   await closeModal(A); await closeModal(B);
   await db("update game.players set level = 6 where id in ($1, $2)", [ida, idb]);
   for (const p of [A, B]) await resync(p);
+  if (prep) await prep(A, B);
   for (const p of [A, B]) { await p.bringToFront(); await p.evaluate(async () => (await import("/js/app/matchmaking.js")).findMatch("casual")); }
   const m = await until(async () => (await db("select id, p1, p2 from game.matches where p1 in ($1, $2) order by created_at desc limit 1", [ida, idb]))[0], 15000);
   assert.ok(m, "gepaart");
   const host = m.p1 === ida ? A : B, guest = host === A ? B : A;
+  if (tag === "h2") return { a, host, guest, m, errs, q };
   assert.ok(await until(() => guest.evaluate(() => window.__kd.mode === "guest" && window.__kd.rb && window.__kd.rb.peer.frame > 60), 30000), "im Spiel");
   assert.ok(await until(async () => { const r = (await db("select p1_started_at, p2_started_at from game.matches where id = $1", [m.id]))[0]; return r.p1_started_at && r.p2_started_at; }), "beide angepfiffen");
   return { a, host, guest, m, errs, q };
@@ -427,6 +430,18 @@ test("Gegnersuche: Gegner friert das Spiel ein (Pakete ohne Eingaben) → gilt a
   const r = await until(async () => { const x = await status(m.id); return x.report1 && x; }, 30000);
   assert.ok(r && r.report1.forfeit, "Host meldet „Gegner weg“: " + JSON.stringify(await status(m.id)));
   assert.equal(await host.evaluate(() => window.__kd.mode), "demo");
+});
+
+test("Gegnersuche: Host behauptet den Anpfiff, pfeift aber nie an → Gast bricht rechtzeitig ab und verliert nichts", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { guest, m } = await pairUp("h2", async (A, B) => {
+    for (const p of [A, B]) await p.evaluate(async () => {
+      const sv = await import("/js/app/services.js"), peer = await import("/js/adapters/net/peerjs.js");
+      sv.provide({ net: { ...peer, send: d => { if (d.t !== "start") peer.send(d); } } });
+    });
+  });
+  assert.ok(await until(async () => (await db("select p1_started_at from game.matches where id = $1", [m.id]))[0].p1_started_at), "Host meldet den Anpfiff");
+  assert.ok(await until(() => guest.evaluate(() => !window.__kd.mm && window.__kd.screen === "home"), 20000), "Gast gibt auf");
+  assert.ok(await isVoid(m.id), JSON.stringify(await status(m.id)));
 });
 
 test("Name, Freunde und Bestenliste", { skip: !hasPg && "kein Postgres" }, async () => {

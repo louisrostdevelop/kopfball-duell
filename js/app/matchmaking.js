@@ -7,10 +7,10 @@ import { applyState } from "./account.js";
 import { quitToMenu } from "./game.js";
 import { rbBestState } from "./rbnet.js";
 import { settlePending } from "./results.js";
-import { connOpened, hello, netEnded, hostData, guestData, hostStart, knock, netDropped, restoreGuest, restoreHostGame } from "./online.js";
+import { abortMatch, connOpened, hello, netEnded, hostData, guestData, hostStart, knock, netDropped, restoreGuest, restoreHostGame } from "./online.js";
 import { clearSession } from "./session.js";
 import { mmArena } from "../core/rbstart.js";
-import { NET_CHECK, netTooBad, pingStats } from "./netcode.js";
+import { insist, NET_CHECK, netTooBad, pingStats } from "./netcode.js";
 import { App, inGame, VERSION } from "./state.js";
 import { toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
@@ -21,7 +21,9 @@ import { ensureRelay } from "./relay.js";
 import { t } from "../content/i18n.js";
 import { netFailed, netOpened, track } from "./track.js";
 
-const POLL_MS = 2000, CONNECT_MS = 25000;
+// CHECK_MS: vom Verbinden bis zum Anpfiff (Verbindungs-Check höchstens gut 3 s). Zusammen unter den 45 s, in denen der
+// Server einen Abbruch noch annimmt (api.match_abort)
+const POLL_MS = 2000, CONNECT_MS = 25000, CHECK_MS = 12000;
 // wie auf dem Server (game.config: casual_min_level, ranked_min_level)
 export const MIN_LEVEL = { casual: 2, ranked: 5 };
 export const LEAGUES = [[2000, "legend"], [1700, "diamond"], [1450, "platinum"], [1250, "gold"], [1100, "silver"], [0, "bronze"]];
@@ -106,7 +108,9 @@ function matched(r) {
       onConn: () => Net.send(hello({ lv: 1 })),   // Level kommt vom Server
       onData: d => {
         guestData(d);
-        if (d.t === "welcome" && App.mm && App.mm.state === "connect") { App.mm.state = "check"; clearTimeout(timer); netOpened(App.mm.mode); searchUI(App.mm); }
+        if (d.t === "welcome" && App.mm && App.mm.state === "connect") { App.mm.state = "check"; clearTimeout(timer); netOpened(App.mm.mode); searchUI(App.mm);
+          // verbunden, aber der Host pfeift nicht an: abbrechen, statt ewig zu warten (und beim Server als Schweigender zu gelten)
+          timer = setTimeout(() => { if (my === gen && App.mm === mm && !mm.kicked) fail(t("mm.noConnect")); }, CHECK_MS); }
         // Anpfiff beim Server melden nur, wenn hier wirklich die Sitzung dieses Starts läuft (ungültiger Start: badStart)
         if (d.t === "start" && !d.resume && App.mm && App.rb && d.rb && App.rb.ep === d.rb.ep) started(App.mm);
         // Ergebnis des Verbindungs-Checks nur während des Checks (später würde es eine Suche neu starten oder den Zustand zurücksetzen)
@@ -141,7 +145,7 @@ async function checkThenStart(my) {
   const mm = App.mm; setTimeout(() => { if (my === gen && App.mm === mm) { started(mm); hostStart(); } }, 400);
 }
 // Anpfiff an den Server melden (beide Seiten): danach kann keiner das Spiel mehr per Abbruch ungültig machen
-const started = mm => { if (mm.match && server.matchStarted) server.matchStarted(mm.match).catch(() => {}); };
+function started(mm) { mm.started = true; if (mm.match && server.matchStarted) insist(() => server.matchStarted(mm.match)); }
 const sleep = ms => new Promise(r => { setTimeout(r, ms); });
 
 async function requeue(ms) {
@@ -214,6 +218,7 @@ export function resumeMatch(s) {
   App.mm = { ...s.mm, state: "play", kicked: true, ownSaves: s.role === "guest" && Array.isArray(s.saves) ? s.saves : null };
   const gone = lostFor(App.mm);
   App.mmVoid = voidFor(App.mm); App.mmBye = byeFor(App.mm);
+  started(App.mm);   // die Meldung vor dem Neustart kann verloren sein; doppelt schadet nicht
   // Kommt die Verbindung nach dem eigenen Neustart nicht mehr zustande, war man selbst weg: keine Aufgabe des
   // Gegners melden (das tut seine Seite). Erst nach der Rückkehr gilt wieder der normale Abbruch.
   const onClose = self => {
@@ -232,13 +237,13 @@ export function resumeMatch(s) {
 
 function fail(msg) {
   const mm = App.mm;
+  // Kein eigener Anpfiff: Spiel beim Server abbrechen, sonst gilt man dort als Schweigender und kann verlieren. Nach dem
+  // eigenen Anpfiff nicht mehr (der Server lehnt es dann ohnehin ab).
+  if (mm && !mm.kicked && !mm.started) abortMatch();
   stop(); Net.close(); App.mm = null;
   // Statistik: Suche endet mit Fehler, Verbindung kam nicht zustande
   if (mm && mm.state === "search") searchEnd(mm, "error");
   else if (mm && mm.state === "connect") netFailed(mm.mode);
-  // Verbindung kam vor dem Anpfiff nicht zustande: Spiel beim Server abbrechen, sonst bleibt es offen, bis die Wartung
-  // es aufräumt. Nach dem eigenen Anpfiff nicht mehr (der Server lehnt es dann ohnehin ab).
-  if (mm && mm.match && !mm.kicked && (mm.state === "connect" || mm.state === "check") && server.matchAbort) server.matchAbort(mm.match).catch(() => {});
   if (inGame()) quitToMenu();
   App.opp = null;
   App.stack = []; showScreen("home", true); toast(msg, "i-close");   // Suche gestartet wird aus der Modus-Wahl auf der Startseite

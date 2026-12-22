@@ -1,5 +1,5 @@
 // Netz-Hilfen für Online-Spiele: Statistik säubern, Ping auswerten, Verbindungs-Check nach dem Paaren.
-// Dazu Lebenszeichen der Gegenseite.
+// Dazu Lebenszeichen der Gegenseite und Meldungen an den Server mit Wiederholung.
 // (Gerechnet wird mit Rollback: core/rollback.js, core/rbpeer.js, app/rbnet.js)
 
 import { mkStats } from "../core/physics.js";
@@ -31,3 +31,14 @@ export const netTooBad = st => !st || st.ms + st.jitter > NET_CHECK.badMs;
  */
 export const LIFE_MS = 100;
 export const lifeSign = (last, now, inputs) => (inputs > 0 ? Math.min(now, (last || now) + inputs * LIFE_MS) : last);
+
+/** Der Server hat endgültig nein gesagt (Netz weg, gestört oder zu viele Anfragen: später nochmal) */
+export const refused = e => !!e && e.status >= 400 && e.status < 500 && e.status !== 429 && !["rate_limited", "over_request_rate_limit"].includes(e.code);
+/** Kurze Meldung an den Server (Anpfiff, Abbruch) über einen kurzen Netzausfall hinweg wiederholen; scheitert still */
+export async function insist(fn, waits = [1000, 2000, 4000, 8000, 15000]) {
+  for (const ms of [...waits, 0]) {
+    try { return await fn(); } catch (e) { if (refused(e) || !ms) return null; }
+    await new Promise(r => { setTimeout(r, ms); });
+  }
+  return null;
+}

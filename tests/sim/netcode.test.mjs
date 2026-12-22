@@ -1,7 +1,7 @@
 // Netz-Hilfen: Ping-Auswertung, Grenze für den Verbindungs-Check, Statistik aus fremden Zuständen säubern
 import { test } from "node:test";
 import assert from "node:assert/strict";
-const { cleanStats, lifeSign, pingStats, pingBars, netTooBad, NET_CHECK } = await import("../../js/app/netcode.js");
+const { cleanStats, insist, lifeSign, pingStats, pingBars, netTooBad, NET_CHECK } = await import("../../js/app/netcode.js");
 const P = await import("../../js/core/physics.js");
 
 test("Ping: Median und Schwankung, Balken, Grenze für den Verbindungs-Check", () => {
@@ -36,4 +36,13 @@ test("Lebenszeichen: nur neue Eingaben zählen; eingefroren oder tröpfelnd gilt
   assert.ok(silence(10000, now => (now < 5000 ? 0 : 2)) < 5100, "5 s Aussetzer: lebt weiter");
   let last = 0; for (let now = 5000; now <= 7000; now += 33) last = lifeSign(last, now, 2);
   assert.equal(7000 - last < 100, true, "danach in 2 s wieder aufgeholt");
+});
+
+test("Kurze Meldung (Anpfiff, Abbruch): über einen Netzausfall wiederholen, ein Nein des Servers gilt", async () => {
+  const run = async errs => { let n = 0; const r = await insist(async () => { const e = errs[n++]; if (e) throw e; return "ok"; }, [1, 1, 1]); return [r, n]; };
+  const net = { status: 0, code: "offline" };
+  assert.deepEqual(await run([net, { status: 503 }, null]), ["ok", 3]);
+  assert.deepEqual(await run([{ status: 400, code: "rate_limited" }, null]), ["ok", 2]);
+  assert.deepEqual(await run([{ status: 400, code: "too_late" }, null]), [null, 1]);
+  assert.deepEqual(await run([net, net, net, net, net]), [null, 4], "hört auf");
 });

@@ -52,7 +52,7 @@ begin
   assert (select status from game.matches where id = m) = 'open', 'läuft weiter';
 
   -- ohne eigenen Anpfiff, aber zu lange her: zu spät
-  update game.matches set p2_started_at = null, created_at = now() - interval '5 minutes' where id = m;
+  update game.matches set p2_started_at = null, created_at = now() - interval '5 minutes', p2_seen_at = now() - interval '5 minutes' where id = m;
   perform pg_temp.login((select p2 from game.matches where id = m));
   perform pg_temp.expect_error(format('select api.match_abort(%L)', m), 'too_late');
   perform pg_temp.logout();

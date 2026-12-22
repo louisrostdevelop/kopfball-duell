@@ -11,7 +11,7 @@ import { showScreen } from "../ui/nav.js";
 import { lobbyUI, makeQR, netNote } from "../ui/screens/online.js";
 import { audio as A, net as Net, platform, server } from "./services.js";
 import { ensureRelay, relayReady } from "./relay.js";
-import { lifeSign, pingBars, pingStats } from "./netcode.js";
+import { insist, lifeSign, pingBars, pingStats } from "./netcode.js";
 import { t } from "../content/i18n.js";
 import { clearSession, markClosing, saveSession, sessionRole, touchSession } from "./session.js";
 import { settlePending } from "./results.js";
@@ -290,8 +290,10 @@ function resumeFrom(d) {
 }
 /** Gegnersuche nach dem eigenen Anpfiff: Unerwartetes vom Host macht das Spiel ungültig (beide melden „desync“) */
 function mmVoid() { if (App.mmVoid) App.mmVoid(); else badStart(); }
+/** Gegnersuche, vor dem eigenen Anpfiff: Spiel beim Server abbrechen. Muss ankommen, sonst zählt es als verloren */
+export function abortMatch() { const id = App.mm && App.mm.match; if (id && server.matchAbort) insist(() => server.matchAbort(id)); }
 function badStart() {
-  if (App.mm && App.mm.match && server.matchAbort) server.matchAbort(App.mm.match).catch(() => {});   // sonst hängt das Spiel beim Server
+  abortMatch();   // sonst hängt das Spiel beim Server
   if (App.mm) track("abort", { mode: App.mm.mode, reason: "void" });
   App.netWait = null; App.mm = null; App.netLost = null; App.resumePending = false; clearSession();
   Net.send({ t: "bye", reason: "badstart" }); Net.close(250);   // Grund an den Host (sonst wartet er aufs Wiederverbinden)
@@ -499,7 +501,7 @@ export function guestData(d) {
       if (App.mm && App.mm.kicked) break;   // Gegnersuche: nur vor dem Anpfiff (mitten im Spiel unerwartet: ignoriert)
       if (d.v !== VERSION) {
         // Gegnersuche: Spiel beim Server abbrechen (noch vor dem Anpfiff), sonst hängt es dort bis zur Wartung
-        if (App.mm && App.mm.match && server.matchAbort) server.matchAbort(App.mm.match).catch(() => {});
+        abortMatch();
         App.netWait = null; App.mm = null; App.netLost = null; App.resumePending = false; clearSession(); Net.close(); showScreen("online"); netNote(t("net.versionMismatch"), true); break;
       }
       App.netWait = null; App.resumePending = false;   // nach einem Neustart: wieder in der Lobby
