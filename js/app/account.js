@@ -47,6 +47,7 @@ export const coinsToday = coins => (online() ? capCoins(coins, capDay === today(
 /** Gemeldetes Spiel vormerken, bis der nächste Stand kommt */
 export function countCoins(coins) { if (last) { last.cpuCoinsToday = (capDay === today() ? last.cpuCoinsToday || 0 : 0) + coins; capDay = today(); } }
 /** Warten noch Spielmeldungen, fehlen sie im Server-Stand: was das Ergebnis schon zeigt, bleibt bis zum Abgleich stehen */
+export const unsent = () => waitingReports();
 const waitingReports = () => !!(server.pending && server.pending() > 0);
 /** Was st gegenüber dem letzten Stand neu gebucht hat (null beim ersten und bei einem anderen Konto) */
 function newsOf(st) {
@@ -343,10 +344,11 @@ const bit = (mask, i) => Math.floor((mask || 0) / 2 ** i) % 2 === 1;
 export function passView() {
   const s = last && last.season; if (!s || !Array.isArray(s.tiers)) return null;
   const pp = s.pass || { points: 0, premium: false, free: 0, premiumClaimed: 0 };
-  const tiers = s.tiers.map((x, i) => ({ i, points: x.points, free: x.free, premium: x.premium, reached: pp.points >= x.points,
+  // Vor dem ersten gewerteten Spiel hat der Server keinen Eintrag und lehnt auch die Stufe mit 0 Punkten ab (not_reached)
+  const tiers = s.tiers.map((x, i) => ({ i, points: x.points, free: x.free, premium: x.premium, reached: !!s.pass && pp.points >= x.points,
     freeClaimed: bit(pp.free, i), premiumClaimed: bit(pp.premiumClaimed, i) }));
   const claimable = tiers.filter(x => x.reached && (!x.freeClaimed || (pp.premium && !x.premiumClaimed))).length;
-  return { season: s.id, endsAt: s.endsAt, points: pp.points || 0, premium: !!pp.premium, tiers, claimable };
+  return { season: s.id, endsAt: s.endsAt, started: !!s.pass, points: pp.points || 0, premium: !!pp.premium, tiers, claimable };
 }
 export async function claimPass(tier, premium) { applyState(await server.claimPass(tier, premium)); }
 export async function buyPassWithGems() { applyState(await server.buyPassWithGems()); }

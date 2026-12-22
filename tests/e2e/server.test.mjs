@@ -139,6 +139,7 @@ test("Saison-Pass abholen, Kopf aufwerten, Casual/Ranked in der Modus-Auswahl", 
   await click(page, "#navTasks", 300);
   assert.equal(await page.textContent("#passBadge"), "3");
   await click(page, "#btnPass", 400);
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll("#passTrack .rw-ic")].filter(e => !e.children.length).length), 0, "jede Stufe zeigt ihre Belohnung, auch Rahmen");
   await click(page, ".ptier:nth-child(1) .pt-cell.free .btn.yellow", 600);
   assert.equal((await db("select claimed_free from game.pass_progress where player_id = $1", [id]))[0].claimed_free, "1");
   assert.equal(await page.locator(".pt-premium .btn.green").count(), 0, "Premium nicht für Euro");
@@ -154,7 +155,9 @@ test("Saison-Pass abholen, Kopf aufwerten, Casual/Ranked in der Modus-Auswahl", 
   // Kopf aufwerten: Kalle hat 100 Kopf-XP = genug für Level 2 (kostet 200 Münzen)
   await click(page, "#scr-pass [data-back]"); await click(page, "#scr-tasks [data-back]");
   await click(page, "#navHeads", 400);
-  await click(page, "#ciLevel .btn", 800);
+  await click(page, "#ciLevel .btn", 300);
+  assert.equal((await db("select level from game.heads where player_id = $1 and head_id = 'head:kalle'", [id]))[0].level, 1, "erst fragen");
+  await page.click("#modalOk"); await page.waitForTimeout(800);
   assert.equal((await db("select level from game.heads where player_id = $1 and head_id = 'head:kalle'", [id]))[0].level, 2);
   assert.match(await page.textContent("#ciLevel"), /Level 2/);
   // Spiel mit Level 2: Kopf-Level im Spiel
@@ -202,7 +205,7 @@ test("Offline spielen: Meldung wartet, Kaufen gesperrt, beim Wiederverbinden gew
   assert.match(await page.textContent("#btnCareerGo"), /Kalle/, "Spiel 5 ist dran");
   await click(page, "#btnCareerGo", 400); await win();
   assert.ok(await until(async () => (await db("select 1 from game.ledger where player_id = $1 and reason = 'career_league'", [id])).length, 8000), "Liga-Bonus gebucht");
-  assert.ok(await until(async () => /Kreisliga geschafft: \+200/.test(await page.textContent("#toasts")) || null, 4000), "Bonus angezeigt");
+  assert.ok(await until(async () => /\+200\s*Liga-Bonus Kreisliga/.test(await page.textContent("#endRewards")) || null, 4000), "Bonus angezeigt");
   assert.deepEqual(errors.filter(e => !/status of 400|Failed to load resource|ERR_INTERNET_DISCONNECTED|Failed to fetch/.test(e)), []);
 });
 
