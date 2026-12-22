@@ -76,7 +76,7 @@ export function beginMatch(cfg, { resume = false } = {}) {
   $("emoteBar").hidden = true;
   document.body.classList.add("ingame");
   A.crowd(0.3); A.prepareMatch();
-  A.sfx("count");
+  if (cfg.mode !== "warm") A.sfx("count");   // Aufwärmen: ohne Countdown
   if (I.isTouch) goFullscreen();
   if (!S.tutorial) tutorial();
 }
@@ -151,8 +151,8 @@ export function pause(on) {
   const online = App.mode === "host" || App.mode === "guest";
   App.paused = on && !online;
   if (on) {
-    $("btnRestart").hidden = online || ["cup", "career", "endless", "daily"].includes(App.mode);
-    $("btnQuit").textContent = t(online ? "pause.leave" : App.mode === "train" ? "pause.endTraining" : App.mode === "cup" ? "pause.quitCup" : App.mode === "career" ? "pause.quitCareer" : "pause.quit");
+    $("btnRestart").hidden = online || ["cup", "career", "endless", "daily", "warm"].includes(App.mode);
+    $("btnQuit").textContent = t(online ? "pause.leave" : App.mode === "train" ? "pause.endTraining" : App.mode === "warm" ? "warm.cancel" : App.mode === "cup" ? "pause.quitCup" : App.mode === "career" ? "pause.quitCareer" : "pause.quit");
     $$(".screen").forEach(s => s.hidden = s.id !== "scr-pause"); App.screen = "pause"; $("touch").hidden = true;
     pauseSound(false, false);   // immer mit den Knöpfen anfangen
     A.crowd(0);

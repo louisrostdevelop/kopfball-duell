@@ -1,11 +1,11 @@
 // Gegnersuche (Casual / Ranked): Wartezeit, Gegner gefunden, Verbindungsaufbau
 import { avatarCanvas } from "../render/art.js";
-import { $ } from "../dom.js";
+import { $, onTap } from "../dom.js";
 import { goBack, registerScreen } from "../nav.js";
 import { S } from "../../app/profile.js";
 import { App } from "../../app/state.js";
 import { cancelSearch, league } from "../../app/matchmaking.js";
-import { startMode } from "../../app/modes.js";
+import { endWarmup } from "../../app/warmup.js";
 import { serverState } from "../../app/account.js";
 import { cleanCos } from "../../app/cosmetics.js";
 import { cosById } from "../../content/cosmetics.js";
@@ -23,6 +23,15 @@ function juggleCanvas() {
 }
 const mmss = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 
+/** Suchzeit im Suchbildschirm und in der Leiste über dem Aufwärmen */
+function tickClock() {
+  const time = mmss((Date.now() - App.mm.t0) / 1000);
+  $("srTime").textContent = time;
+  // „Aufwärmen · Suche läuft 0:12“: der erste Teil steht auf niedrigen Bildschirmen nur im Spielstand (style.css)
+  const bar = t("warm.bar", { t: time }), cut = bar.indexOf(" · ") + 3;
+  $("warmPre").textContent = bar.slice(0, cut); $("warmTime").textContent = bar.slice(cut);
+}
+
 export function searchUI(mm) {
   if (!mm) return;
   $("srTitle").textContent = t(mm.mode === "ranked" ? "mode.ranked.name" : "mode.casual.name");
@@ -35,7 +44,8 @@ export function searchUI(mm) {
   if (mm.state === "search") {
     st.textContent = t("search.searching");
     $("scr-search").classList.remove("found");
-    clearInterval(clock); clock = setInterval(() => { if (App.mm && App.mm.state === "search") $("srTime").textContent = mmss((Date.now() - App.mm.t0) / 1000); else clearInterval(clock); }, 250);
+    clearInterval(clock); clock = setInterval(() => { if (App.mm && App.mm.state === "search") tickClock(); else clearInterval(clock); }, 250);
+    tickClock();
   } else {
     clearInterval(clock);
     $("scr-search").classList.add("found");
@@ -51,7 +61,7 @@ export function searchUI(mm) {
     $("srOppInfo").textContent = [t("level.title", { n: o.level || 1 }), t("search.headLevel", { n: h.level || 1 }), mm.mode === "ranked" && o.mmr ? league(o.mmr) + " " + o.mmr : ""].filter(Boolean).join(" · ");
     card.hidden = false;
   }
-  if (mm.state === "search") $("srThem").hidden = true; else $("srCpu").hidden = true;
+  if (mm.state === "search") $("srThem").hidden = true;
   $("srCancel").hidden = mm.state !== "search";
 }
 
@@ -67,17 +77,19 @@ export function drawSearchJuggle(dt) {
   searchStage.draw(x, dt, { cx: w / 2, headY: h - r * 1.2, r, w, char: S.char, ball: S.ball, t: stageT });
 }
 
-/** Aktivität während der Suche: wie viele außer mir suchen. Ist niemand da, nach einer Weile anbieten, solange gegen den Computer zu spielen. */
+/** Aktivität während der Suche: wie viele außer mir suchen. */
 export function searchActivity(a) {
   const mm = App.mm; if (!a || !mm || mm.state !== "search") return;
-  const others = Math.max(0, (a[mm.mode] || 0) - 1), alone = others === 0;
-  $("srOpp").textContent = !alone ? t(others === 1 ? "act.others1" : "act.others", { n: others })
+  const others = Math.max(0, (a[mm.mode] || 0) - 1);
+  $("srOpp").textContent = others ? t(others === 1 ? "act.others1" : "act.others", { n: others })
     : a.playing > 0 ? t("act.aloneBusy", { n: a.playing }) : t("act.alone");
-  $("srCpu").hidden = !(alone && Date.now() - mm.t0 > 20000);
 }
 
+/** Suche aus dem Aufwärmen heraus abbrechen (Leiste, Pause) */
+export function leaveWarmup() { endWarmup(); goBack(); }
+
 export function initSearch() {
-  $("srCpu").onclick = async () => { await cancelSearch(); startMode("quick"); };
   registerScreen("search", { back: () => { if (App.mm && App.mm.state !== "search") return true; cancelSearch(); return false; } });
   $("srCancel").onclick = goBack;
+  onTap($("warmCancel"), leaveWarmup);
 }

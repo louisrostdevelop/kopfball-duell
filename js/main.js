@@ -7,7 +7,8 @@ import { initProfile, dailyCheck, S } from "./app/profile.js";
 import { autoPause, canFullscreen, startDemo, updateBand } from "./app/game.js";
 import { loop } from "./app/loop.js";
 import { giveUpWaiting, resumeFriends, sessionHide, tryJoin } from "./app/online.js";
-import { leaveQueue, resendResults, resumeMatch } from "./app/matchmaking.js";
+import { leaveLate, leaveQueue, resendResults, resumeMatch } from "./app/matchmaking.js";
+import { holdWarmup } from "./app/warmup.js";
 import { clearSession, sessionRole, takeResumable } from "./app/session.js";
 import { App, inGame } from "./app/state.js";
 import { initRender, resize, setQuality } from "./ui/render/render.js";
@@ -97,7 +98,7 @@ async function boot() {
     blockedSaid = true;
     if (inGame()) toast(t("acc.captchaBlocked.text"), "i-close"); else captchaBlockedModal();
   };
-  const captcha = be && be.captchaSiteKey ? platform.captcha(be.captchaSiteKey, { allowInteraction: () => !inGame(), onBlocked: captchaBlocked }) : null;
+  const captcha = be && be.captchaSiteKey ? platform.captcha(be.captchaSiteKey, { allowInteraction: () => { holdWarmup(); return !inGame(); }, onBlocked: captchaBlocked }) : null;
   const client = be && createClient({ ...be, captcha, sessionKey: be.sessionKey });
   if (client) {
     // anderer Tab oder die App im selben Browser hat das Konto gewechselt oder sich abgemeldet: neu laden, sobald es nicht stört
@@ -132,6 +133,7 @@ async function boot() {
   const connect = () => {
     initAccount();
     if (!serverOn()) return;
+    leaveLate();
     reportOrigin(from);
     synced = syncOnStart().catch(() => null);
     // Relay-Zugangsdaten für Online-Spiele schon jetzt holen (wer per Einladungslink kommt, verbindet gleich) und

@@ -26,7 +26,7 @@ const RULES = [
   // Spiellogik und Netzcode: alles, was spielt
   [/^js\/core\/(sim\/|bot\/|physics|rollback|rbpeer|rbgame)|^js\/content\/(dmath|config|tuning)/, [...NET, ...PLAY]],
   [/^js\/app\/(online|rbnet|netcode|session|game|loop|results|state)\.js$/, [...NET, "offline", "ui"]],   // state.js: Online-Protokoll (VERSION)
-  [/^js\/app\/(matchmaking|activity)\.js$/, ["matchmaking", "server", "modes", "ui"]],
+  [/^js\/app\/(matchmaking|activity|warmup)\.js$/, ["matchmaking", "server", "modes", "ui"]],
   [/^js\/(app\/(account|services)|adapters\/|ports\/)/, ["server", "matchmaking", "menus", "ui", "admin", "captcha"]],
   [/^(captcha\.html$|js\/bridge\/|js\/adapters\/captcha-wait\.js$)/, ["captcha", "extension"]],   // Captcha-Brücke für die Erweiterung (origins.js: Dev-ID)
   [/^js\/app\/track\.js$/, ["server", "admin", "track"]],

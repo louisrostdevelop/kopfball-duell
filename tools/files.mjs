@@ -20,7 +20,7 @@ const GAME = ["index.html", "manifest.webmanifest", "LICENSE", "js", "css", "fon
  *  Cloudflare: fremder Code ist im Chrome Web Store verboten, den Import in js/main.js nimmt tools/extension-code.mjs heraus. */
 const WEB_ONLY = [...pageDirs(), "landing", "css/landing.css", "js/landing-src.js", "404.html", "og.jpg",
   "admin.html", "js/admin", "css/admin.css", "captcha.html", "js/bridge", "legal", "support",
-  "js/adapters/platform/web.js", "js/adapters/server/turnstile.js", "sw.js", "CNAME", "robots.txt", "sitemap.xml"];
+  "js/adapters/platform/web.js", "js/adapters/platform/ticker-worker.js", "js/adapters/server/turnstile.js", "sw.js", "CNAME", "robots.txt", "sitemap.xml"];
 
 /** Alle Dateien der Webseite (headstars.app), sortiert */
 export function siteFiles() {
