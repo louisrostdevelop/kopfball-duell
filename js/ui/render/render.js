@@ -387,41 +387,6 @@ function standsBlock(b, R, top, c1, c2) {
   b.fillStyle = "#08102a"; b.fillRect(R.x0, FT - 40, R.x1 - R.x0, 40);
 }
 
-function bgStrand(b, R) {
-  const sky = b.createLinearGradient(0, R.y0, 0, FT);
-  sky.addColorStop(0, "#2d1760"); sky.addColorStop(0.45, "#ff5f8f"); sky.addColorStop(0.85, "#ffb35c"); sky.addColorStop(1, "#ffd27a");
-  b.fillStyle = sky; b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0);
-  const sy = 300;
-  const sg = b.createRadialGradient(W / 2, sy, 10, W / 2, sy, 300); sg.addColorStop(0, "rgba(255,240,160,.85)"); sg.addColorStop(1, "rgba(255,200,120,0)");
-  b.fillStyle = sg; b.fillRect(W / 2 - 300, 0, 600, sy + 10);
-  b.fillStyle = "#ffe98a"; b.beginPath(); b.arc(W / 2, sy, 120, Math.PI, TAU); b.fill();
-  // Streifen nur innerhalb der Sonne, nach unten breiter (Retro-Sonnenuntergang)
-  b.save(); b.beginPath(); b.arc(W / 2, sy, 120, Math.PI, TAU); b.closePath(); b.clip();
-  b.fillStyle = "rgba(255,120,150,.6)"; for (let i = 0; i < 5; i++) b.fillRect(W / 2 - 130, sy - 70 + i * 15, 260, 4 + i);
-  b.restore();
-  const sea = b.createLinearGradient(0, sy, 0, FT); sea.addColorStop(0, "#5e3fa0"); sea.addColorStop(1, "#2a7fc0");
-  b.fillStyle = sea; b.fillRect(R.x0, sy, R.x1 - R.x0, FT - sy);
-  b.strokeStyle = "rgba(255,220,150,.5)"; b.lineWidth = 3;
-  for (let i = 0; i < 6; i++) { const y = sy + 14 + i * 12, w = 30 + i * 14; for (let k = 0; k < 6; k++) { const x = W / 2 + (srand() - 0.5) * (220 + i * 120); b.beginPath(); b.moveTo(x - w / 2, y); b.lineTo(x + w / 2, y); b.stroke(); } }
-  [[-70, 1, 1], [90, 1, 0.8], [W - 90, -1, 0.8], [W + 70, -1, 1]].forEach(([x, d, s]) => palm(b, x, FT + 6, d, s));
-  // Strandbesucher
-  for (let i = 0; i < 22; i++) { const x = R.x0 + srand() * (R.x1 - R.x0); if (Math.abs(x - W / 2) < 140) continue; const c = srand() > 0.5 ? COL.p1 : COL.p2; b.fillStyle = shade(c, -0.2); b.fillRect(x - 5, FT - 22, 10, 14); b.fillStyle = SKIN[i % SKIN.length]; b.beginPath(); b.arc(x, FT - 27, 5, 0, TAU); b.fill(); }
-  const sand = b.createLinearGradient(0, FT, 0, G); sand.addColorStop(0, "#d9a45f"); sand.addColorStop(1, "#f3cf8e");
-  b.fillStyle = sand; b.fillRect(R.x0, FT - 8, R.x1 - R.x0, G - FT + 8);
-  for (let i = 0; i < 500; i++) { b.fillStyle = srand() > 0.5 ? "rgba(150,100,40,.18)" : "rgba(255,255,255,.22)"; b.fillRect(R.x0 + srand() * (R.x1 - R.x0), FT + srand() * (G - FT), 3, 2); }
-  b.strokeStyle = "rgba(255,255,255,.75)"; b.lineWidth = 4; b.setLineDash([18, 12]);
-  b.beginPath(); b.moveTo(W / 2, FT + 10); b.lineTo(W / 2, G); b.stroke(); b.setLineDash([]);
-  b.beginPath(); b.moveTo(persp(-20), FT + 14); b.lineTo(persp(W + 20), FT + 14); b.strokeStyle = "rgba(255,255,255,.55)"; b.stroke();
-  front(b, R, "#e8bd78", "#3a1d52", "rgba(255,111,165,.4)");
-}
-function palm(b, x, y, d, s) {
-  b.save(); b.translate(x, y); b.scale(s, s);
-  b.strokeStyle = "#2a1236"; b.lineWidth = 16; b.lineCap = "round";
-  b.beginPath(); b.moveTo(0, 0); b.quadraticCurveTo(d * 40, -150, d * 20, -300); b.stroke();
-  b.fillStyle = "#2a1236";
-  for (let k = 0; k < 6; k++) { const a = -Math.PI / 2 + (k - 2.5) * 0.55; b.beginPath(); b.moveTo(d * 20, -300); b.quadraticCurveTo(d * 20 + Math.cos(a) * 90, -300 + Math.sin(a) * 90 - 30, d * 20 + Math.cos(a) * 160, -300 + Math.sin(a) * 160 + 40); b.quadraticCurveTo(d * 20 + Math.cos(a) * 80, -300 + Math.sin(a) * 60, d * 20, -300); b.fill(); }
-  b.restore();
-}
 function bgNeon(b, R) {
   const sky = b.createLinearGradient(0, R.y0, 0, FT);
   sky.addColorStop(0, "#06011a"); sky.addColorStop(0.6, "#250a49"); sky.addColorStop(1, "#4c1068");
@@ -484,8 +449,8 @@ function bgMond(b, R) {
   front(b, R, "#8a8c99", "#1d1e28", "rgba(255,255,255,.25)");
 }
 const ART = makeArenaArt({ srand, FT, front, pitch });   // Vulkan, Skatepark, Tiefsee, Backrooms
-const PLUS = makeArenaPlus({ pitch, fieldLines, front }); // Stadion mit eigenem Leben hinter dem Feld
-const ARENA_BG = { stadion: PLUS.stadion.bg, strand: bgStrand, neon: bgNeon, eis: bgEis, mond: bgMond, ...ART.bg };
+const PLUS = makeArenaPlus({ pitch, fieldLines, front }); // Stadion und Strand mit eigenem Leben hinter dem Feld
+const ARENA_BG = { stadion: PLUS.stadion.bg, strand: PLUS.strand.bg, neon: bgNeon, eis: bgEis, mond: bgMond, ...ART.bg };
 
 function drawCrowd(ar, t, dt) {
   if (!crowdCanvas) return;
@@ -529,13 +494,9 @@ function lights(st, t) {
     ctx.fillStyle = g; ctx.fillRect(-900, FT - 60, W + 1800, G - FT + 60);
     ctx.globalCompositeOperation = "source-over";
   }
-  if (st.arena === "strand") {
-    ctx.fillStyle = "rgba(255,240,200,.5)";
-    for (let i = 0; i < 6; i++) { const x = W / 2 + Math.sin(t * 0.8 + i * 2) * 330, y = 316 + i * 11; ctx.fillRect(x, y, 20 + i * 4, 2); }
-  }
 }
 
-/** Leben hinter dem Feld: Stadion mit eigener Kulisse, sonst Publikum, Bande und Licht */
+/** Leben hinter dem Feld: Stadion und Strand mit eigener Kulisse, sonst Publikum, Bande und Licht */
 function scenery(st, t, dt, x0, x1, y0) {
   const plus = PLUS[st.arena];
   if (!plus) { drawCrowd(st.arena, t, dt); boards(st, t); lights(st, t); return; }
