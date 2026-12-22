@@ -171,7 +171,7 @@ function ballMove(E, b, dt, t, f) {
     if (imp > 140) b.vx *= E.roll; else b.vx *= 1 - (1 - E.roll) * KICK.rollFric * bdt;
     if (Math.abs(b.vy) < 70) b.vy = 0;
   }
-  if (E.obs) { E.obs.el = E.st.el + t; obsBall(E.obs, b, dt); E.obs.ev.length = 0; }
+  if (E.obs) { E.obs.el = E.st.el + t; obsBall(E.obs, b, dt, bdt); E.obs.ev.length = 0; }
   if (b.y - b.r < -260) { b.y = -260 + b.r; b.vy = Math.abs(b.vy) * E.wb; b.spin = 0; }
   if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx) * E.wb; b.spin = 0; }
   if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * E.wb; b.spin = 0; }

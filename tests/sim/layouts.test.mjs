@@ -167,6 +167,14 @@ test("Bot: seine Ballvorhersage kennt Fahrtwind, Wackelpudding und Pendelstein (
   }
 });
 
+test("Fahrtwind in der Zeitblase: schiebt halb so stark, auch in der Vorausrechnung des Bots", async () => {
+  const { ballEnv, ballPath } = await import("../../js/core/bot/world.js");
+  const go = slow => { const st = setup("zug", 0); st.obs[0].dir = 1; st.el = 3; st.slow2 = [slow, slow]; Object.assign(st.b, { x: W / 2, y: 200, vx: 0, vy: 0, spin: 0 }); const way = ballPath(ballEnv(st), st.b, 0.2, DT).pts; free(st, 24); return { v: st.b.vx, bot: way[23].vx }; };
+  const n = go(0), s = go(5);
+  assert.ok(Math.abs(s.v / n.v - 0.5) < 0.01, `Zeitblase ${s.v.toFixed(1)}, sonst ${n.v.toFixed(1)}`);
+  assert.ok(Math.abs(s.bot - s.v) < 1e-6 && Math.abs(n.bot - n.v) < 1e-6, `Bot ${s.bot.toFixed(1)}, Spiel ${s.v.toFixed(1)}`);
+});
+
 test("Fairness: gespiegeltes Spiel läuft in den neuen Arenen genau gespiegelt (keine Seite im Vorteil)", () => {
   let rs = 5; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
   for (const ar of ["zug", "tisch", "tempel"]) for (let li = 0; li < 3; li++) {

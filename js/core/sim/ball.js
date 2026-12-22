@@ -91,7 +91,7 @@ export function ballPhysics(st, dt, postGoal) {
     if ((b.fx === "meteor" || b.fx === "stone") && b.fxP === 2) { meteorImpact(st, b); if (b.fx === "stone") stoneRoll(st, b); }
     if (b.fx && !["bouncy", "giant"].includes(b.fx) && !(b.fx === "stone" && b.fxP === 3) && !(b.fx === "spike" && b.fxP === 1)) endFx(st);
   }
-  if (st.obs && st.obs.length) obsBall(st, b, dt);
+  if (st.obs && st.obs.length) obsBall(st, b, dt, bdt);
   // Decke & Wände (Effet: jede Berührung löscht ihn)
   const wb = clamp(0.7 * (st.rules.bounce || 1), 0.45, 0.95);
   if (b.y - b.r < -260) { b.y = -260 + b.r; b.vy = Math.abs(b.vy) * wb; b.spin = 0; }

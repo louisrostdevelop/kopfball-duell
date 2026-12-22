@@ -95,10 +95,10 @@ export function obsPlayer(st, p, dt, rest) {
 
 /**
  * Alles, was die Arena mit dem Ball macht. Fahrtwind zuerst: er schiebt nur, Effet und Magnetschuh bleiben. Jede
- * Berührung danach löscht den Effet
+ * Berührung danach löscht den Effet. bdt: Zeit des Balls (in der Zeitblase halb so schnell), gilt für den Fahrtwind
  */
-export function obsBall(st, b, dt) {
-  if (!b.fx && !b.stick) for (const o of st.obs) if (o.t === "wind" && b.y < o.top) b.vx += windAt(o, st.el) * o.acc * Math.min(1, (o.top - b.y) / WIND_SOFT) * dt;
+export function obsBall(st, b, dt, bdt = dt) {
+  if (!b.fx && !b.stick) for (const o of st.obs) if (o.t === "wind" && b.y < o.top) b.vx += windAt(o, st.el) * o.acc * Math.min(1, (o.top - b.y) / WIND_SOFT) * bdt;
   const vx = b.vx, vy = b.vy;
   hitObs(st, b, dt);
   if (b.vx !== vx || b.vy !== vy) b.spin = 0;
