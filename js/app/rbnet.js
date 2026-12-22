@@ -120,17 +120,18 @@ const thaw = s => JSON.parse(s, (_k, x) => (x && typeof x === "object" && "$" in
 /**
  * Laufende Sitzung zum Sichern, wenn die Seite zugeht: ein Stand (Takt b) und die Eingaben beider Seiten ab da, auch die
  * noch unbestätigten. Damit setzt restoreRb genau diese Sitzung fort: niemand dreht etwas zurück, und keine Seite kann eine
- * schon geschickte Eingabe ändern
+ * schon geschickte Eingabe ändern. Auch nach dem eigenen Abpfiff (end: sein Takt): der Gegenseite fehlen vielleicht noch
+ * Eingaben bis dahin
  */
 export function rbRun() {
   const rb = App.rb;
-  if (!rb || rb.ended) return null;
+  if (!rb || rb.quiet) return null;
   const s = rb.peer.session, f = s.sync, own = [], opp = [];
   let b = f;
   while (b > f - RUN_TICKS && s.stateAt(b - 1)) b--;
   for (let x = b; x <= s.localTop; x++) own.push(s.inputsAt(x)[rb.me]);
   for (let x = b; x <= s.remoteTop; x++) opp.push(s.inputsAt(x)[1 - rb.me]);
-  return freeze({ ep: rb.ep, me: rb.me, delay: rb.delay, b, f, to: s.frame, st: s.stateAt(b), h: hashState(s.stateAt(f)), own, opp });
+  return freeze({ ep: rb.ep, me: rb.me, delay: rb.delay, end: rb.ended ? rb.endF : null, b, f, to: s.frame, st: s.stateAt(b), h: hashState(s.stateAt(f)), own, opp });
 }
 /** Sitzung nach dem Neuladen fortsetzen (nach beginMatch). false: geht nicht, dann gilt der Weg über die gesicherten Stände */
 export function restoreRb(run) {
@@ -149,7 +150,8 @@ export function restoreRb(run) {
     const ok = s.frame === x.to && s.localTop === x.b + x.own.length - 1 && s.remoteTop === x.b + x.opp.length - 1 && s.sync >= x.f && hashState(s.stateAt(x.f)) === x.h;
     if (!ok) return fail();
     rb.mute = false; rb.seen = x.f; rb.lastFinal = s.stateAt(x.f); rb.off = { b: [0, 0], p: [[0, 0], [0, 0]] };
-    App.st = rb.peer.state();
+    if (Number.isInteger(x.end)) { rb.ended = clone(s.stateAt(x.end + 1) || s.stateAt(x.f)); rb.endF = x.end; rb.endAt = performance.now(); }
+    App.st = rb.ended || rb.peer.state();
     return true;
   } catch (_) { return fail(); }   // kaputt gesichert
 }
