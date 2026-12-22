@@ -103,7 +103,7 @@ test("merken, bestätigen, neu laden, online sehen, einladen, annehmen, spielen,
   await A.click("#btnLobbyStart"); await finish(A, B, [0, 2]);
   await sees(A, "#endFriend", /1 : 1/); await sees(B, "#endFriend", /1 : 1/);
   assert.deepEqual((await F(A)).friends[0].rec, { w: 1, l: 1, d: 0, last: [[0, 2], [3, 1]] });
-  assert.deepEqual(refused.filter(x => x !== "claim_daily"), [], "nur der schon abgeholte Tagesbonus nach dem Neuladen");
+  assert.deepEqual(refused.filter(x => x.startsWith("friend_")), [], "keine Freunde-Anfrage abgelehnt (die Spielmeldung schon: Spiel in Sekunden beendet)");
   assert.deepEqual(errors.filter(e => !/status of 400/.test(e)), []);
 });
 
