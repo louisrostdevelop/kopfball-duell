@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 
 /** Online-Tests: zwei Tabs, nachgespieltes Netz, Zeitabhängigkeiten. Laufen nacheinander (gegenseitig zu empfindlich). */
-export const NET = ["online", "resume", "rollback", "rbresume", "matchmaking", "server", "admin", "track"];
+export const NET = ["online", "resume", "rollback", "rbresume", "matchmaking", "server", "admin", "track", "friends"];
 /** Oberfläche: läuft bei jeder Änderung an Oberfläche, Texten oder Ablauf mit (deckt jeden Modus einmal ab) */
 const UI = ["ui", "layout", "menus", "modes", "i18n"];
 const PLAY = ["offline", "controls", "career", "shoe", "bot", "powerups", "ui"];
@@ -26,6 +26,7 @@ const RULES = [
   // Spiellogik und Netzcode: alles, was spielt
   [/^js\/core\/(sim\/|bot\/|physics|rollback|rbpeer|rbgame)|^js\/content\/(dmath|config|tuning)/, [...NET, ...PLAY]],
   [/^js\/app\/(online|rbnet|netcode|session|game|loop|results|state)\.js$/, [...NET, "offline", "ui"]],   // state.js: Online-Protokoll (VERSION)
+  [/^js\/(app|ui\/screens)\/(friends|online)\.js$|^supabase\/migrations\/\d+_friend/, ["friends"]],
   [/^js\/app\/(matchmaking|activity|warmup)\.js$/, ["matchmaking", "server", "modes", "ui"]],
   [/^js\/ui\/warmhud\.js$/, ["matchmaking", "layout", "ui"]],   // Aufwärmen: Tafel, Einblendungen, Fund
   [/^js\/(app\/(account|services)|adapters\/|ports\/)/, ["server", "matchmaking", "menus", "ui", "admin", "captcha"]],

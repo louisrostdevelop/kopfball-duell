@@ -11,6 +11,7 @@ import { t } from "../../content/i18n.js";
 import { CAREER } from "../../content/career.js";
 import { ARENAS } from "../../content/config.js";
 import { rematchHint } from "../../app/online.js";
+import { endFriends } from "./friends.js";
 
 function rewardLine(label, coins, delay) {
   const d = document.createElement("div");
@@ -93,6 +94,7 @@ export function showEnd(r) {
   if (r.left) note.textContent = t(App.mm.mode === "ranked" ? "end.leftRanked" : "end.leftCasual");
   $("btnEndShare").hidden = !!r.left;   // noch kein Ergebnis zum Teilen
   showScreen("end");
+  endFriends();
   rematchHint();
 }
 

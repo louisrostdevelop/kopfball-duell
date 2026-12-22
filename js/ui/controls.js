@@ -28,18 +28,18 @@ export function onPad(btn) {
   A.unlock();
   if (btn === 9) { if (inGame()) pause(true); else if (App.screen === "pause" && $("modal").hidden) pause(false); return; }
   if (inGame()) { if (btn === 0 && App.st.ph === "goal" && App.mode !== "guest" && App.st.pt < REPLAY_START) skipGoal(); return; }
-  const dirs = { 12: [0, -1], 13: [0, 1], 14: [-1, 0], 15: [1, 0] };
+  const ways = { 12: [0, -1], 13: [0, 1], 14: [-1, 0], 15: [1, 0] }, focus = document.activeElement, bar = $("inviteBar");
   if (!$("modal").hidden) {
-    const a = document.activeElement, card = $("modalCard");
-    if (btn === 0) (a && a.tagName === "BUTTON" && card.contains(a) ? a : $("modalOk")).click();
+    const card = $("modalCard");
+    if (btn === 0) (focus && focus.tagName === "BUTTON" && card.contains(focus) ? focus : $("modalOk")).click();
     if (btn === 1) closeModal();
-    if (dirs[btn]) moveFocus(card, dirs[btn]);   // zum zweiten Knopf
+    if (ways[btn]) moveFocus(card, ways[btn]);   // zum zweiten Knopf
     return;
   }
   if (!$("chestOpen").hidden) { if (btn === 0) chestKey("coNext"); if (btn === 1) chestKey("coDone"); return; }
   const scr = App.screen && $("scr-" + App.screen);
   if (!scr) return;
   if (btn === 1) { const b = scr.querySelector("[data-back], #btnLobbyLeave"); if (b) b.click(); else if (App.screen === "pause") { if (pauseSoundOpen()) pauseSound(false, true); else pause(false); } return; }
-  if (btn === 0) { const a = document.activeElement; if (a && a.type === "range") a.closest(".volrow").querySelector(".volmute").click(); else if (a && scr.contains(a)) a.click(); else focusFirst(scr); return; }
-  if (dirs[btn]) moveFocus(scr, dirs[btn]);
+  if (btn === 0) { const a = focus; if (!bar.hidden && bar.contains(a)) a.click(); else if (a && a.type === "range") a.closest(".volrow").querySelector(".volmute").click(); else if (a && scr.contains(a)) a.click(); else focusFirst(scr); return; }
+  if (ways[btn]) moveFocus(scr, ways[btn], bar);   // die Einladung liegt über dem Bildschirm und gehört dazu
 }

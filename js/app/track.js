@@ -89,7 +89,7 @@ export function origin(loc = location, referrer = document.referrer) {
   const q = new URLSearchParams(loc.search);
   const src = loc.protocol === "chrome-extension:" ? EXT : (q.get("src") || "").toLowerCase();
   let ref = "direct";
-  if (q.get("join") || /^#[A-Za-z0-9]{4}$/.test(loc.hash || "")) ref = "invite";
+  if (q.get("join") || q.get("friend") || /^#[A-Za-z0-9]{4}$/.test(loc.hash || "")) ref = "invite";
   else if (referrer) {
     let host = "";
     try { host = new URL(referrer).hostname.toLowerCase(); } catch (_) { /* kaputt: wie andere */ }

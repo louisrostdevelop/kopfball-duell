@@ -7,13 +7,14 @@ import { sendNetCfg, hostGame, tryJoin, hostStart } from "../../app/online.js";
 import { headLevel } from "../../app/game.js";
 import { clearSession } from "../../app/session.js";
 import { App } from "../../app/state.js";
-import { $, seg, shareOrCopy, copyText } from "../dom.js";
+import { $, $$, seg, shareOrCopy, copyText } from "../dom.js";
 import { showScreen, registerScreen, swapScreen, goBack } from "../nav.js";
 import { rulesSummary, rulesScreen } from "./rules.js";
 import { obsChoices } from "./setup.js";
 import { selectScreen } from "./select.js";
 import { audio as A, net as Net } from "../../app/services.js";
 import { t } from "../../content/i18n.js";
+import { lobbyFriends } from "./friends.js";
 
 // Mit Freunden spielen: nur Raum erstellen oder per Code beitreten (Casual/Ranked starten direkt aus der Modus-Wahl)
 export function openOnline() { netNote(""); showScreen("online"); }
@@ -24,6 +25,7 @@ export function lobbyUI(role) {
   $("btnLobbyStart").hidden = !host;
   $("btnLobbyStart").disabled = !App.opp;
   $("lobbyOpts").classList.toggle("locked", !host);
+  $("scr-lobby").classList.toggle("full", host && !!App.opp);
   const me = { name: S.name || t("ui.you"), ch: S.char, cos: myCos() };
   const left = host ? me : App.opp, right = host ? App.opp : me;
   const put = (n, p, you) => {
@@ -38,6 +40,10 @@ export function lobbyUI(role) {
   seg($("segLobbyArena"), ARENAS.map(a => ({ v: a.id, t: a.name, dis: host && !owns("arenas", a.id) })), c.arena, v => { App.netCfg.arena = v; sendNetCfg(); });
   seg($("segLobbyObs"), obsChoices(c.arena), (c.rules && c.rules.obs) ?? "off", v => { App.netCfg.rules = App.netCfg.rules || {}; if (v === "off") delete App.netCfg.rules.obs; else App.netCfg.rules.obs = v; sendNetCfg(); });
   $("lobbyRulesSum").textContent = rulesSummary(c.rules);
+  // Gast, noch nicht verbunden: was er jetzt einstellt, käme nie an
+  const early = !host && !App.opp;
+  $("btnLobbyHead").disabled = early; $$("button", $("lobbyOpts")).forEach(b => { b.disabled = early || (b.disabled && b.id !== "btnLobbyRules"); });
+  lobbyFriends(true);
 }
 
 export function makeQR(link) {

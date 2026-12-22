@@ -64,6 +64,7 @@ export function toast(text, icon, gold) {
   el.innerHTML = (icon ? svg(icon) : "") + `<span>${esc(text)}</span>`;
   $("toasts").append(el); setTimeout(() => el.remove(), 3300);
   while ($("toasts").children.length > 3) $("toasts").firstChild.remove();
+  return el;
 }
 
 /** Lange Titel im Band schreibt style.css auf schmalen Bildschirmen kleiner */
@@ -113,10 +114,11 @@ export const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": 
 
 export function focusFirst(scr) { const f = scr.querySelector(".btn-play, .btn:not(:disabled), button:not(:disabled)"); if (f) f.focus(); }
 
-export function moveFocus(scr, [dx, dy]) {
-  const items = $$("button:not(:disabled), input", scr).filter(e => e.offsetParent !== null);
+/** over: Leiste über dem Bildschirm, deren Knöpfe mit dazugehören */
+export function moveFocus(scr, [dx, dy], over = null) {
+  const items = [scr, over].flatMap(e => (e && !e.hidden ? $$("button:not(:disabled), input", e) : [])).filter(e => e.offsetParent !== null);
   const cur = document.activeElement;
-  if (!cur || !scr.contains(cur)) { focusFirst(scr); return; }
+  if (!cur || !(scr.contains(cur) || (over && over.contains(cur)))) { focusFirst(over && !over.hidden ? over : scr); return; }
   if (cur.type === "range" && dx) {   // Regler: links und rechts verstellen
     const v = cur.value; if (dx > 0) cur.stepUp(); else cur.stepDown();
     if (cur.value !== v) for (const e of ["input", "change"]) cur.dispatchEvent(new Event(e, { bubbles: true }));

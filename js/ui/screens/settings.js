@@ -1,11 +1,12 @@
 // Einstellungen in Tabs: Allgemein, Ton (Regler: ui/volume.js), Steuerung (Tabelle fürs Gerät), Info (Rechtliches, Infoseiten)
 import { S, save } from "../../app/profile.js";
 import { setQuality } from "../render/render.js";
-import { $, applyI18n, seg, toggle } from "../dom.js";
+import { $, applyI18n, seg, toast, toggle } from "../dom.js";
 import { audio as A, input as I } from "../../app/services.js";
 import { registerScreen } from "../nav.js";
 import { volumeRows } from "../volume.js";
 import { refreshTop } from "./home.js";
+import { F, setVisible } from "../../app/friends.js";
 import { detectLang, LANG_NAMES, LANG_SHORT, lang, setLang, siteHref, t } from "../../content/i18n.js";
 import { INFO_DEFAULT, INFO_PAGES } from "../../content/info-pages.js";
 
@@ -54,6 +55,8 @@ export function settingsScreen() {
     applyI18n(); refreshTop(); settingsScreen();   // feste Texte sofort, Bildschirme beim nächsten Anzeigen
   });
   seg($("segQual"), [{ v: "high", t: t("set.qHigh") }, { v: "low", t: t("set.qLow") }], S.quality, v => { S.quality = v; setQuality(v); save(); });
+  $("rowVisible").hidden = !F.me;
+  if (F.me) toggle($("tglVisible"), F.me.visible, v => setVisible(v).catch(() => { toast(t("fr.offline"), "i-close"); settingsScreen(); }));
   infoLinks();
   showTab(tab);
 }

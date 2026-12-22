@@ -18,6 +18,8 @@ import { dailyBriefing } from "./run.js";
 import { setShopTab } from "./shop.js";
 import { availableModes, modeInfo } from "./modes.js";
 import { accountState } from "./profile.js";
+import { friendsOn, onFriends, openCount } from "../../app/friends.js";
+import { openOnline } from "./online.js";
 import { t as tx } from "../../content/i18n.js";
 import { canInstall, installAsk } from "../install.js";
 import { canFullscreen } from "../../app/game.js";
@@ -126,6 +128,7 @@ export function refreshTop(anim = false) {
   $("xpFill").style.width = Math.round(S.xp / xpFor(S.level) * 100) + "%";
   $("xpTxt").textContent = S.xp + "/" + xpFor(S.level);
   $("starNum").textContent = Object.keys(S.ach).length;
+  friendsBtn();
   tasks();   // Tagesaufgaben für heute anlegen, falls neu
   // Zahl = was man wirklich abholen kann (Aufgaben werden automatisch gutgeschrieben, nur Pass-Stufen warten)
   const tb = $("taskBadge"); const pv = serverOn() && passView(); const n = pv ? pv.claimable : 0; tb.hidden = !n; tb.textContent = n;
@@ -219,6 +222,14 @@ function checkAdmin(u = auth.user()) {
   server.amAdmin().then(ok => { if (adminFor === id) b.hidden = ok !== true; }, () => { if (adminFor === id) adminFor = null; });
 }
 
+// Freunde nur, wenn der Server sie kennt. Der Knopf steht dann an der Stelle der Erfolge (die gibt es auch oben am Stern und im Profil)
+function friendsBtn() {
+  const n = openCount(), b = $("friendBadge");
+  $("navFriends").hidden = !friendsOn(); $("navAch").hidden = friendsOn();
+  b.hidden = !n; b.textContent = n;
+  if (n) $("navFriends").setAttribute("aria-label", tx("fr.openCount", { n })); else $("navFriends").removeAttribute("aria-label");
+}
+
 // Knöpfe verdrahten und bei der Navigation anmelden (einmal beim Start)
 export function initHome() {
   checkAdmin();
@@ -240,6 +251,8 @@ export function initHome() {
   $("hsTasks").onclick = () => { A.sfx("click"); showScreen("tasks"); };
   $("navShop").onclick = () => { A.sfx("click"); showScreen("shop"); };
   $("navTasks").onclick = () => { A.sfx("click"); showScreen("tasks"); };
+  onFriends(friendsBtn);
+  $("navFriends").onclick = () => { A.sfx("click"); openOnline(); };
   $("navAch").onclick = () => { A.sfx("click"); showScreen("ach"); };
   $("navChests").onclick = () => { A.sfx("click"); showScreen("chests"); };
   $("homeStars").onclick = () => { A.sfx("click"); showScreen("ach"); };

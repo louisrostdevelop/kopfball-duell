@@ -50,6 +50,7 @@
 <link rel="modulepreload" href="js/app/consent.js">
 <link rel="modulepreload" href="js/app/cosmetics.js">
 <link rel="modulepreload" href="js/app/effects.js">
+<link rel="modulepreload" href="js/app/friends.js">
 <link rel="modulepreload" href="js/app/game.js">
 <link rel="modulepreload" href="js/app/loop.js">
 <link rel="modulepreload" href="js/app/matchmaking.js">
@@ -138,6 +139,7 @@
 <link rel="modulepreload" href="js/ui/screens/career.js">
 <link rel="modulepreload" href="js/ui/screens/chests.js">
 <link rel="modulepreload" href="js/ui/screens/end.js">
+<link rel="modulepreload" href="js/ui/screens/friends.js">
 <link rel="modulepreload" href="js/ui/screens/home.js">
 <link rel="modulepreload" href="js/ui/screens/locker.js">
 <link rel="modulepreload" href="js/ui/screens/modes.js">
@@ -243,6 +245,7 @@
       <button class="navbtn blue" id="navHeads"><svg><use href="#i-swap"/></svg><span data-i18n="html.home.koepfe">Köpfe</span></button>
       <button class="navbtn green" id="navTasks"><svg><use href="#i-tasks"/></svg><span data-i18n="html.home.aufgaben">Aufgaben</span><i class="badge" id="taskBadge" hidden></i></button>
       <button class="navbtn purple" id="navChests"><svg><use href="#i-chest"/></svg><span data-i18n="html.home.kisten">Kisten</span><i class="badge" id="chestBadge" hidden></i></button>
+      <button class="navbtn gold" id="navFriends" hidden><svg><use href="#i-users"/></svg><span data-i18n="fr.title">Freunde</span><i class="badge" id="friendBadge" hidden></i></button>
       <button class="navbtn gold" id="navAch"><svg><use href="#i-trophy"/></svg><span data-i18n="html.home.erfolge">Erfolge</span></button>
     </nav>
 
@@ -347,8 +350,21 @@
 
   <!-- Online -->
   <section class="screen" id="scr-online" hidden>
-    <header class="bar"><button class="iconback" data-back aria-label="Zurück" data-i18n-attr="aria-label:html.attr.zurueck"><svg><use href="#i-back"/></svg></button><h2 data-i18n="html.online.online">Online</h2></header>
-    <div class="onlinegrid">
+    <header class="bar"><button class="iconback" data-back aria-label="Zurück" data-i18n-attr="aria-label:html.attr.zurueck"><svg><use href="#i-back"/></svg></button><h2 data-i18n="mode.online.name">Mit Freunden</h2></header>
+    <div class="onlinegrid" id="onlineGrid">
+      <div class="panel friends" id="frPanel" hidden>
+        <h4 data-i18n="fr.title">Freunde</h4>
+        <p class="hint err" id="frStale" role="status" hidden></p>
+        <ul class="frlist" id="frList"></ul>
+        <form class="fradd" id="frAdd">
+          <input id="frName" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Name suchen" aria-label="Name suchen" data-i18n-attr="placeholder:fr.byName;aria-label:fr.byName">
+          <button class="btn small ghost" type="submit" data-i18n="fr.add">Hinzufügen</button>
+          <button class="btn small purple" type="button" id="frLink"><svg><use href="#i-share"/></svg><span data-i18n="fr.link">Freundes-Link</span></button>
+        </form>
+        <p class="hint" id="frMsg" role="status" hidden></p>
+        <p class="hint frown" id="frOwn" hidden><span></span> <button class="linkbtn" data-i18n="board.setName">Namen festlegen</button></p>
+        <button class="linkbtn" id="frBlocked" hidden></button>
+      </div>
       <div class="panel">
         <h4 data-i18n="html.online.einladen">Freund einladen</h4>
         <button class="btn purple big" id="btnHost"><svg><use href="#i-plus"/></svg><span data-i18n="html.online.raumErstellen">Raum erstellen</span></button>
@@ -395,7 +411,7 @@
           <div class="vs" data-i18n="html.lobby.vs">VS</div>
           <div class="vsp p2"><div class="vsav" id="vsAv1"><span class="wait">?</span></div><b id="vsName1"></b><small id="vsCh1"></small></div>
         </div>
-        <p class="hint center" id="lobbyNote"></p>
+        <div class="lobbyinfo"><p class="hint center" id="lobbyNote"></p><div class="frslot" id="lobbyFriend" hidden></div></div>
         <div class="lobbyopts" id="lobbyOpts">
           <div class="opt"><h4 data-i18n="html.lobby.arena">Arena</h4><div class="seg wrap" id="segLobbyArena"></div></div>
           <div class="opt"><h4 data-i18n="html.lobby.hindernisse">Hindernisse</h4><div class="seg wrap" id="segLobbyObs"></div></div>
@@ -523,6 +539,7 @@
       <div class="panel">
         <div class="setrow"><svg><use href="#i-globe"/></svg><span data-i18n="set.language">Sprache</span><div class="seg" id="segLang"></div></div>
         <div class="setrow"><svg><use href="#i-vib"/></svg><span data-i18n="html.settings.vibration">Vibration</span><button class="toggle" id="tglVib" aria-label="Vibration" data-i18n-attr="aria-label:html.attr.vibration"></button></div>
+        <div class="setrow" id="rowVisible" hidden><svg><use href="#i-users"/></svg><span><span data-i18n="fr.visible">Online-Status zeigen</span><small class="sethint" data-i18n="fr.visibleHint">Freunde sehen, ob du da bist.</small></span><button class="toggle" id="tglVisible" aria-label="Online-Status zeigen" data-i18n-attr="aria-label:fr.visible"></button></div>
         <div class="setrow"><svg><use href="#i-stadium"/></svg><span data-i18n="html.settings.grafik">Grafik</span><div class="seg" id="segQual"></div></div>
         <div class="setrow" id="rowFull"><svg><use href="#i-expand"/></svg><span data-i18n="html.settings.vollbild">Vollbild</span><button class="btn small ghost" id="btnFull" data-i18n="html.settings.umschalten">Umschalten</button></div>
         <div class="setrow" id="rowInstall" hidden><svg><use href="#i-download"/></svg><span><span data-i18n="install.title">App installieren</span><small class="sethint" id="installFsHint" hidden data-i18n="install.fsHint">Auf dem iPhone geht Vollbild nur als App.</small></span><button class="btn small yellow" id="btnInstall2" data-i18n="install.btn">Installieren</button></div>
@@ -563,6 +580,7 @@
       </div>
       <div class="endstats" id="endStats"></div>
       <div class="rewards" id="endRewards"></div>
+      <div class="frslot" id="endFriend" hidden></div>
       <p class="hint center" id="endNote"></p>
       <div class="row">
         <button class="btn ghost" id="btnEndMenu"></button>
@@ -616,6 +634,8 @@
 <div id="warmHint" class="toast" role="status" hidden></div>
 <div id="warmFound" aria-hidden="true" hidden></div>
 <div id="mmLive" role="status"></div>
+<!-- Einladung von einem Freund: über jedem Menü und beim Aufwärmen -->
+<div id="inviteBar" role="group" aria-labelledby="ivTxt" hidden><span class="fr-av" id="ivAv"></span><b id="ivTxt" role="alert"></b><button class="btn small green" id="ivYes" data-i18n="fr.accept">Annehmen</button><button class="btn small ghost" id="ivNo" data-i18n="ui.later">Später</button></div>
 <div id="loading"><img class="ld-word" src="icons/wordmark.webp" width="600" height="200" alt="Headstars" data-i18n-attr="alt:brand.name"><div class="ld-play"><svg class="ld-ball" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="ldc"><circle cx="50" cy="50" r="44"/></clipPath></defs><circle cx="50" cy="50" r="44" fill="#fff"/><g fill="#15112e" clip-path="url(#ldc)"><polygon points="50.0,35.0 64.3,45.4 58.8,62.1 41.2,62.1 35.7,45.4"/><polygon points="50.0,25.0 37.6,16.0 42.4,1.5 57.6,1.5 62.4,16.0"/><polygon points="73.8,42.3 78.5,27.7 93.8,27.7 98.5,42.3 86.1,51.3"/><polygon points="64.7,70.2 80.0,70.2 84.7,84.8 72.3,93.7 60.0,84.8"/><polygon points="35.3,70.2 40.0,84.8 27.7,93.7 15.3,84.8 20.0,70.2"/><polygon points="26.2,42.3 13.9,51.3 1.5,42.3 6.2,27.7 21.5,27.7"/></g><circle cx="50" cy="50" r="44" fill="none" stroke="#15112e" stroke-width="7"/><path d="M28 30 q8 -10 20 -12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/></svg><i class="ld-shadow"></i></div></div>
 
 <script type="module" src="js/main.js?v=24"></script>

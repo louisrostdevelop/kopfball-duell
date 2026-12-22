@@ -33,6 +33,13 @@ test("queueJoin ohne Version: kein client_version im Aufruf", async () => {
   assert.deepEqual(c.calls[0].args, { queue_mode: "casual", head: "head:kalle", cos: null });
 });
 
+test("Freunde: ein Nein, das der Server mitzählt ({ error }), kommt als Fehler mit Code an", async () => {
+  const c = fake(a => (a.friend_name === "nie" ? { error: "unknown_player" } : { status: "pending" })), s = supabaseServer(c, mem());
+  await assert.rejects(s.friend("request", { friend_name: "nie" }), e => e.code === "unknown_player" && e.status === 400);
+  await assert.rejects(s.friendRequest("nie"), e => e.code === "unknown_player");
+  assert.deepEqual(await s.friend("request", { friend_name: "da" }), { status: "pending" });
+});
+
 // Spielmeldungen: Störungen beim Token-Erneuern (429, 401 vom Gateway, 400 mit unbekanntem Code) sind kein endgültiges
 // Nein des Servers. Die Meldung bleibt in der Warteschlange und geht später raus.
 test("Warteschlange bleibt bei Fehlern beim Erneuern und bei 429 erhalten", async () => {

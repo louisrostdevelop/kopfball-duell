@@ -228,6 +228,16 @@ export function rbView(st) {
 /** Abgepfiffen und hat die Gegenseite alle eigenen Eingaben bis zum Abpfiff? (dann kann sie auch abpfeifen) */
 export function rbRemoteDone() { const rb = App.rb; return !rb || !rb.ended || rb.remoteDone || rb.peer.acked >= rb.endF; }
 
+/** Ohne Verbindung oder nach 3 s wartet man umsonst */
+const waitedOut = t0 => rbRemoteDone() || !Net.isOpen() || performance.now() - t0 > 3000;
+/** vor dem Gehen: „bin durch“ (falls verloren) */
+const sayDone = () => { if (App.rb && App.rb.ended) Net.send({ t: "rbok", mid: App.mid }); };
+/** Wie afterRemote, aber unabhängig davon, ob schon jemand geht („Nächster Gegner“) */
+export async function remoteReady() {
+  const t0 = performance.now();
+  while (!waitedOut(t0)) await new Promise(r => { setTimeout(r, 100); });
+  sayDone();
+}
 /** Nach dem eigenen Abpfiff gehen (Lobby, Menü, Revanche, nächster Gegner): kurz warten, bis die Gegenseite alles hat */
 export function afterRemote(fn) {
   const key = App.matchKey, t0 = performance.now();
@@ -236,9 +246,8 @@ export function afterRemote(fn) {
   const go = () => {
     // Verbindung weg (die Warte-Leiste regelt das) oder inzwischen ein anderes Spiel/ein anderer Bildschirm: nichts tun
     if (App.netWait || App.matchKey !== key || App.screen !== "end") { App.leaving = null; return; }
-    if (rbRemoteDone() || !Net.isOpen() || performance.now() - t0 > 3000) {   // (ohne Verbindung wartet man umsonst)
-      if (App.rb && App.rb.ended) Net.send({ t: "rbok", mid: App.mid });   // vor dem Gehen: „bin durch“ (falls verloren)
-      fn();   // (App.leaving bleibt bis zum nächsten Spiel)
+    if (waitedOut(t0)) {
+      sayDone(); fn();   // (App.leaving bleibt bis zum nächsten Spiel)
     } else setTimeout(go, 100);
   };
   go();
