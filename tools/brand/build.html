@@ -7,7 +7,6 @@
 html, body { margin: 0; background: transparent; }
 .t { position: relative; overflow: hidden; }
 .t > canvas, .t > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-#round { border-radius: 22%; }
 #og { width: 1200px; height: 630px; background: radial-gradient(60% 80% at 50% 38%, #4f7ee8 0%, #2c4fb0 30%, #1b2b6b 65%, #100c33 100%); font-family: Nunito, sans-serif; }
 #og .bokeh { position: absolute; inset: 0; filter: blur(8px); }
 #og .bokeh i { position: absolute; border-radius: 50%; background: #cfe0ff; }
@@ -21,9 +20,6 @@ html, body { margin: 0; background: transparent; }
 #og .tag { position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; color: #fff8e8; font: 900 30px Nunito; text-shadow: 0 3px 0 #15112e; }
 #og .tag b { color: #ffc21f; }
 </style></head><body>
-<div class="t" id="square" style="width:512px;height:512px"></div>
-<div class="t" id="round" style="width:512px;height:512px"></div>
-<div class="t" id="maskable" style="width:512px;height:512px"></div>
 <div class="t" id="word" style="width:900px;height:300px"></div>
 <div class="t" id="og"><div class="bokeh"></div><div class="beam"></div><div class="word"></div><div class="h h0"></div><div class="h h1"></div><div class="ball"></div>
   <div class="tag">1 vs 1 header football · play a friend by link · <b>headstars.app</b></div></div>
@@ -33,7 +29,7 @@ import { avatarCanvas, drawBall } from "../../js/ui/render/art.js";
 import { iconCanvas } from "./icon.js";
 const $ = id => document.getElementById(id);
 await document.fonts.load("150px 'Lilita One'"); await document.fonts.load("900 30px Nunito");
-$("square").append(iconCanvas(1024)); $("round").append(iconCanvas(1024)); $("maskable").append(iconCanvas(1024, { safe: 0.8 }));
+window.icon = (px, o) => iconCanvas(px, o).toDataURL("image/png").split(",")[1];
 $("word").innerHTML = wordmarkSvg({ id: "w1" });
 const og = $("og");
 og.querySelector(".bokeh").innerHTML = [[80, 90, 50, .25], [1080, 70, 64, .22], [980, 230, 26, .3], [190, 260, 22, .25], [1150, 360, 40, .15], [40, 400, 44, .14], [640, 40, 30, .12]]
