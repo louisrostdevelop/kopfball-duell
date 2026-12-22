@@ -427,7 +427,7 @@ export default {
   "career.newStars": p => pl(p.n, "новая звезда", "новые звезды", "новых звёзд"),
   "career.next": "Следующий матч: {name}",
   "career.play": "Начать",
-  "career.secs": "{n} сек",
+  "career.secs": "{n}\u00a0сек",
   "career.stars": "Звёзды: {n}/{max}",
   "career.starsHelp": "Победа = 1 звезда, с разницей в 2 гола = 2, всухую = 3",
   "career.unlocked": "Новая лига: {name}",

@@ -427,7 +427,7 @@ export default {
   "career.newStars": p => pl(p.n, "нова зірка", "нові зірки", "нових зірок"),
   "career.next": "Наступний матч: {name}",
   "career.play": "Старт",
-  "career.secs": "{n} с",
+  "career.secs": "{n}\u00a0с",
   "career.stars": "Зірки: {n}/{max}",
   "career.starsHelp": "Перемога = 1 зірка, з різницею у 2 голи = 2, на нуль = 3",
   "career.unlocked": "Нова ліга: {name}",

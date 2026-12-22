@@ -427,7 +427,7 @@ export default {
   "career.newStars": p => (p.n === 1 ? "1 neuer Stern" : `${p.n} neue Sterne`),
   "career.next": "Nächstes Spiel: {name}",
   "career.play": "Anpfiff",
-  "career.secs": "{n} Sek.",
+  "career.secs": "{n}\u00a0Sek.",
   "career.stars": "{n}/{max} Sterne",
   "career.starsHelp": "Sieg = 1 Stern, mit 2 Toren Abstand = 2, zu null = 3",
   "career.unlocked": "Neue Liga: {name}",

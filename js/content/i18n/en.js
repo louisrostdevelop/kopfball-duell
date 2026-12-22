@@ -426,7 +426,7 @@ export default {
   "career.newStars": p => (p.n === 1 ? "1 new star" : `${p.n} new stars`),
   "career.next": "Next match: {name}",
   "career.play": "Kick off",
-  "career.secs": "{n} sec",
+  "career.secs": "{n}\u00a0sec",
   "career.stars": "{n}/{max} stars",
   "career.starsHelp": "Win = 1 star, by 2 goals = 2, to nil = 3",
   "career.unlocked": "New league: {name}",
