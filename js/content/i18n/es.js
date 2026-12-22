@@ -666,7 +666,6 @@ export default {
   "goal.own": "¡AUTOGOL!",
   "goal.slide": "¡GOL DE BARRIDA!",
   "goal.super": "¡SÚPER GOL!",
-  "head.base": "Stats base",
   "head.bonus": "+{p} tiro · súper {p} más rápido",
   "head.coinsMissing": "Faltan {n} monedas",
   "head.jump": "Salto",

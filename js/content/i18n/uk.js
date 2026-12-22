@@ -667,7 +667,6 @@ export default {
   "goal.own": "АВТОГОЛ!",
   "goal.slide": "ГОЛ З ПІДКАТУ!",
   "goal.super": "СУПЕРГОЛ!",
-  "head.base": "Базові показники",
   "head.bonus": "+{p} удар · супер на {p} швидше",
   "head.coinsMissing": "Бракує монет: {n}",
   "head.jump": "Стрибок",

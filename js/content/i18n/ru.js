@@ -667,7 +667,6 @@ export default {
   "goal.own": "АВТОГОЛ!",
   "goal.slide": "ГОЛ С ПОДКАТА!",
   "goal.super": "СУПЕРГОЛ!",
-  "head.base": "Базовые значения",
   "head.bonus": "+{p} удар · суперудар на {p} быстрее",
   "head.coinsMissing": p => `Ещё ${pl(p.n, "монета", "монеты", "монет")}`,
   "head.jump": "Прыжок",

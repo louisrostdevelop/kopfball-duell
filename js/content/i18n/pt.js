@@ -666,7 +666,6 @@ export default {
   "goal.own": "GOL CONTRA!",
   "goal.slide": "GOL DE CARRINHO!",
   "goal.super": "SUPERGOL!",
-  "head.base": "Atributos base",
   "head.bonus": "+{p} chute · super {p} mais rápido",
   "head.coinsMissing": "Faltam {n} moedas",
   "head.jump": "Pulo",

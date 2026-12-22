@@ -666,7 +666,6 @@ export default {
   "goal.own": "OWN GOAL!",
   "goal.slide": "SLIDE GOAL!",
   "goal.super": "SUPER GOAL!",
-  "head.base": "Base stats",
   "head.bonus": "+{p} shot · super {p} faster",
   "head.coinsMissing": "{n} more coins",
   "head.jump": "Jump",

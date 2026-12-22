@@ -2394,3 +2394,8 @@ body.replay .touch * { pointer-events: none; }
   #scr-profile .pstat b { font-size: 15px; line-height: 1.15; }
   #scr-profile .pstat span { font-size: 10px; }
 }
+
+@media (min-height: 521px) and (max-height: 760px) and (orientation: landscape) {
+  .headlv { padding-block: 7px; gap: 5px; }
+  .mastery { padding-block: 5px; }
+}

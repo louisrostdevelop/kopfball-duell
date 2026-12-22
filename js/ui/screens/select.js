@@ -79,7 +79,7 @@ function levelBox(c, locked) {
   const box = $("ciLevel"); box.hidden = !serverOn() || locked || !(S.heads && S.heads[c.id]); if (box.hidden) return;
   const lv = headLevel(c.id), cost = upgradeCost(c.id, HEAD_MAX_LEVEL), b = headBonus(lv);
   const h = S.heads[c.id];
-  box.innerHTML = `<div class="hl-top"><b>${t("level.title", { n: lv })}</b><small>${t("head.ofMax", { n: HEAD_MAX_LEVEL })}</small><span class="grow"></span><em>${b ? t("head.bonus", { p: pct(b) }) : t("head.base")}</em></div>`
+  box.innerHTML = `<div class="hl-top"><b>${t("level.title", { n: lv })}</b><small>${t("head.ofMax", { n: HEAD_MAX_LEVEL })}</small><span class="grow"></span>${b ? `<em>${t("head.bonus", { p: pct(b) })}</em>` : ""}</div>`
     + (cost ? `<span class="hl-bar"><i style="width:${Math.min(100, Math.round(h.xp / cost.need * 100))}%"></i><em>${t("head.xp", { a: Math.min(h.xp, cost.need), b: cost.need })}</em></span>` : `<p class="hint">${t("head.max")}</p>`);
   if (!cost) return;
   const btn = document.createElement("button");
