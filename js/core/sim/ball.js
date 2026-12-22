@@ -89,7 +89,7 @@ export function ballPhysics(st, dt, postGoal) {
     if (Math.abs(b.vy) < 70) b.vy = 0;
     if (imp > 220) ev(st, { t: "bounce", x: b.x, y: G, v: imp });
     if ((b.fx === "meteor" || b.fx === "stone") && b.fxP === 2) { meteorImpact(st, b); if (b.fx === "stone") stoneRoll(st, b); }
-    if (b.fx && !["bouncy", "giant"].includes(b.fx) && !(b.fx === "stone" && b.fxP === 3)) endFx(st);
+    if (b.fx && !["bouncy", "giant"].includes(b.fx) && !(b.fx === "stone" && b.fxP === 3) && !(b.fx === "spike" && b.fxP === 1)) endFx(st);
   }
   if (st.obs && st.obs.length) obsBall(st, b, dt);
   // Decke & Wände (Effet: jede Berührung löscht ihn)

@@ -36,7 +36,7 @@ export function ballEnv(st) {
 
 // Supers, deren Bahn nicht nur aus Tempo und Schwerkraft folgt (steigen, warten, dann aufs Tor): die Vorhersage rechnet
 // ihre Flugphasen mit superStep nach
-const PHASED = new Set(["meteor", "stone", "crypto", "tornado"]);
+const PHASED = new Set(["meteor", "stone", "crypto", "tornado", "wool", "spike"]);
 /**
  * Ein Schritt eines solchen Supers: erst die Flugphase, dann die Bewegung wie sonst. Boden, Wand, Latte, Torwand und
  * Doppelgänger beenden ihn wie in ballPhysics (Steinschlag rollt nach dem Einschlag weiter)
@@ -51,6 +51,7 @@ function phasedStep(E, b, dt, t, f) {
   if (S.run && (b.fx === "bouncy" || b.fx === "giant")) return gs;
   const floor = b.y + b.r >= G - 1e-6, top = b.y - b.r <= -260 + 1e-6;   // (die Decke beendet keinen Super)
   if (floor && b.fx === "stone" && b.fxP === 2) stoneRoll(S, b);
+  else if (b.fx === "spike" && b.fxP === 1) { /* steckt im Boden */ }
   else if (floor ? b.fx !== "stone" || b.fxP !== 3 : !top && (Math.abs(b.vx - vx) > 40 || Math.abs(b.vy - vy) > 60) && !atPost(E, b)) endFx(S);   // abgeprallt
   return gs;
 }
@@ -326,7 +327,7 @@ export function jumpProfile(st, p, full) {
   let prof = jumpCache.get(k);
   if (prof) return prof;
   const S = { arena: st.arena, rules: st.rules, mod: st.mod, lv: st.lv, stats: [{ slides: 0, bombs: 0 }, { slides: 0, bombs: 0 }], ev: [], obs: null, b: { x: 0 }, p: [], bigGoal: [0, 0], wall: [0, 0] };
-  const rest = G - footH(p), q = { ...p, x: W / 2, y: rest, vx: 0, vy: 0, onG: true, coy: 0, jHeld: false, lastJ: false, slide: 0, bomb: 0, frz: 0, stun: 0, knock: 0, confT: 0, charmT: 0, sadT: 0, dBuf: 0, lastD: false, slideCD: 1,
+  const rest = G - footH(p), q = { ...p, x: W / 2, y: rest, vx: 0, vy: 0, onG: true, coy: 0, jHeld: false, lastJ: false, slide: 0, bomb: 0, frz: 0, stun: 0, knock: 0, confT: 0, charmT: 0, sadT: 0, yarnT: 0, dBuf: 0, lastD: false, slideCD: 1,
     // nur, was im Schlüssel steht: sonst hinge das gemerkte Profil davon ab, welcher Zustand es zuerst berechnet hat
     sc: +p.sc.toFixed(4), wingT: p.wingT > 0 ? 9 : 0, bigT: p.bigT > 0 ? 9 : 0, miniT: p.miniT > 0 ? 9 : 0, djUsed: true, iceB: false, keyM: 0 };
   prof = [];

@@ -43,7 +43,7 @@ export function movePlayer(st, p, c, dt, frozenPhase) {
   const ar = arenaById(st.arena), ch = headStats(st, p);
   // Timer
   p.hc = Math.max(0, p.hc - dt); p.sc2 = Math.max(0, p.sc2 - dt); p.pushCD = Math.max(0, p.pushCD - dt); p.knock = Math.max(0, p.knock - dt);
-  ["bigT", "miniT", "confT", "sadT", "charmT"].forEach(k => { if (p[k] > 0) p[k] = Math.max(0, p[k] - dt); });
+  ["bigT", "miniT", "confT", "sadT", "charmT", "yarnT"].forEach(k => { if (p[k] > 0) p[k] = Math.max(0, p[k] - dt); });
   puTimers(st, p, dt);
   iceTaps(st, p, c);   // Eisblock: Tasten hämmern taut ab
   if (p.frz > 0) p.frz = Math.max(0, p.frz - dt);
@@ -107,12 +107,12 @@ export function movePlayer(st, p, c, dt, frozenPhase) {
   }
   // Springen: halten = voller Sprung, kurz tippen = halber
   const gm0 = gMul(st), jv = -pv(1010) * ch.jmp * (p.wingT > 0 ? PU.wingJump : 1) * Math.min(Math.sqrt(Math.sqrt(gm0)), Math.sqrt(1.5 * gm0)); // weniger Schwerkraft = höhere Sprünge (max. 1,5-fach)
-  const jPress = !!c.j && !p.lastJ;
-  if (!locked && c.j && (p.onG || p.coy > 0) && !p.bomb && p.vy >= -50) {
+  const jPress = !!c.j && !p.lastJ, tied = p.yarnT > 0;   // eingewickelt (Super Strickmuster): kein Sprung
+  if (!locked && !tied && c.j && (p.onG || p.coy > 0) && !p.bomb && p.vy >= -50) {
     if (p.slide > 0) endSlide(p);
     p.vy = jv * (p.onJel > 0 ? JELLY_JUMP : 1); p.onG = false; p.coy = 0; p.jHeld = true; p.jRel = false; p.jT = 0;
     ev(st, { t: "jump", i: p.i, x: p.x, y: p.y + footH(p) });
-  } else if (!locked && jPress && !p.onG && p.wingT > 0 && !p.djUsed && !p.bomb) {
+  } else if (!locked && !tied && jPress && !p.onG && p.wingT > 0 && !p.djUsed && !p.bomb) {
     p.vy = jv * 0.85; p.djUsed = true; p.jHeld = true; p.jRel = false; p.jT = 0;
     ev(st, { t: "jump", i: p.i, x: p.x, y: p.y + footH(p), dbl: true });
   }

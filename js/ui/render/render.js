@@ -7,7 +7,7 @@ import { GFX, REACT, REACT_DUR } from "./goalfx.js";
 import { makeArenaArt } from "./arena-art.js";
 import { JUBEL, makeArenaPlus } from "./arena-plus.js";
 import { makeArenaWelten, WELTEN_STYLE } from "./arena-welten.js";
-import { drawSuperTrail } from "./super-trails.js";
+import { BALL_KLEID, drawSuperTrail } from "./super-trails.js";
 import * as MO from "./moments.js";
 import { blit, box, ell, freeLayers, layer as ebene, paintDirect, setLayerScale, shape, streu } from "./layers.js";
 import { barY, shoePos, shoeGeo, pr, shownAt, superTarget, SHOE } from "../../core/physics.js";
@@ -848,6 +848,7 @@ function drawPlayer(st, p, t, label) {
   PX.drawPuPlayer(ctx, st, p, t);
   if (ea?.front) { ctx.save(); ctx.translate(dx, dy); ea.front(ctx); ctx.restore(); }
   if (p.frz > 0) drawIce(p, r, s, t);
+  if (p.yarnT > 0) drawYarn(p, r, t);
   if (p.sadT > 0) drawCloud(p.x, p.y - r * 1.45, r * 0.42, t);
   if (p.charmT > 0) {
     const ex = p.x + p.dir * r * 0.14;
@@ -1037,6 +1038,7 @@ function drawBallFx(st, b, t, skin, replay, path) {
   } else if (sp > 800) stretch = { ang: Math.atan2(b.vy, b.vx), k: 1 + Math.min(0.22, (sp - 800) / 3500) };
   drawBall(ctx, skin, b.x, b.y, b.r, b.a, b.alpha ?? 1, stretch, bst);
   if (b.fx === "stone" || b.fx === "crypto" || b.fx === "flex") ballSkinFx(b);
+  if (BALL_KLEID[b.fx]) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.fx === "spike" && b.fxP === 1 ? 0.2 : b.x * 0.02); BALL_KLEID[b.fx](ctx, b.r * 1.12); ctx.restore(); }
 }
 // ---------- Hindernisse (Stil passend zur Arena) ----------
 const OBS_STYLE = {
@@ -1548,6 +1550,14 @@ function heartShape(x, y, s) {
   ctx.beginPath(); ctx.moveTo(x, y + s * 0.35);
   ctx.bezierCurveTo(x - s * 1.1, y - s * 0.35, x - s * 0.45, y - s, x, y - s * 0.42);
   ctx.bezierCurveTo(x + s * 0.45, y - s, x + s * 1.1, y - s * 0.35, x, y + s * 0.35);
+}
+/** Eingewickelt (Super Strickmuster): Wollfaden um den Kopf, lockert sich kurz vor dem Ende */
+function drawYarn(p, r, t) {
+  const k = Math.min(1, p.yarnT / 0.3); ctx.save(); ctx.lineCap = "round"; ctx.globalAlpha = k;
+  for (const [y, a] of [[0.2, 0.12], [0.5, -0.1], [0.76, 0.08]]) for (const [lw, col] of [[r * 0.2, INK], [r * 0.12, "#ff5c9a"], [r * 0.03, "#ffc2da"]]) {
+    const w = r * Math.sqrt(1 - y * y) * (1.04 + (1 - k) * 0.3); ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.beginPath(); ctx.ellipse(p.x, p.y + y * r, w, r * 0.14, a, 0.1 + Math.sin(t * 5) * 0.04, Math.PI - 0.1); ctx.stroke();
+  }
+  ctx.restore();
 }
 /** Regenwolke (Sad-Ball und traurige Spieler) */
 function drawCloud(x, y, s, t) {

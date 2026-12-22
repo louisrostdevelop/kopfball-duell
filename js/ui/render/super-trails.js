@@ -1,4 +1,4 @@
-// Spuren der 22 Supers: jede mit eigener Form, passend zur Wirkung. Reine Zeichnung aus der Bahn des Balls, ohne eigenen
+// Spuren der 24 Supers: jede mit eigener Form, passend zur Wirkung. Reine Zeichnung aus der Bahn des Balls, ohne eigenen
 // Zufall und ohne Teilchen: Wiederholung, 60 und 144 Hz und Korrekturen online zeigen dasselbe.
 // Die Teile bleiben an ihrem Ort in der Welt liegen (Punkt-Nummer id) und vergehen mit ihrem Alter.
 import { G } from "../../content/config.js";
@@ -233,6 +233,35 @@ const SPUR = {
       gedreht(c, x, y, z * 2 - 1 + k * 2, () => { c.lineCap = "round"; for (const [lw, col] of [[14, INK], [7.5, "#c9752c"]]) { c.lineWidth = lw; c.strokeStyle = col; c.beginPath(); c.moveTo(-13, 13); c.bezierCurveTo(20, -4, 24, -22, 9, -19); c.quadraticCurveTo(0, -16, 0, -6); c.quadraticCurveTo(0, -16, -9, -19); c.bezierCurveTo(-24, -22, -20, -4, 13, 13); c.stroke(); } });
     });
     kern(c, o, "#fff0cf");
+  },
+  // Strickmuster: der Faden zeichnet die Maschen nach, der Ball ist das Wollknäuel mit zwei Nadeln
+  wool(c, o) {
+    strich(c, o.B, 13, INK, 0, 1); strich(c, o.B, 7, "#ff5c9a", 0, 1); strich(c, o.B, 2.5, "#ffc2da", 0, 1);
+    if (!o.an) return;
+    const r = o.r * 1.3;
+    for (const s of [-1, 1]) gedreht(c, o.x, o.y, s * 0.6 + o.x * 0.01, () => { shape(c, box(-3.5, -r * 1.75, 7, r * 3.5, 3), "#e9d2a8", INK, 3.5); shape(c, ell(0, -r * 1.75, 7), "#22b8d6", INK, 3.5); });
+  },
+  // Stachelkugel: grüner Ball mit Stacheln; steckt er, bebt er und zeigt mit einem Ring, wann er losschießt
+  spike(c, o) {
+    stuecke(c, o.B, 4, (p, k, z) => gedreht(c, p.x + p.nx * (z - 0.5) * 60, p.y + p.ny * (z - 0.5) * 60 + k * 30, z * 6 + k * 4, () => shape(c, poly([[-4, 12], [0, -16], [4, 12]]), p.id % 8 ? "#fffbe0" : "#ff6fae", INK, 3)));
+    if (!o.an) return;
+    const fest = o.b.fxP === 1, r = o.r * 1.15, x = o.x + (fest ? Math.sin(o.t * 46) * 2.5 : 0), rest = fest ? clamp((o.b.fxTY - o.b.fxT) / 0.3, 0, 1) : 0;
+    if (fest) { c.lineCap = "round"; for (const [lw, col] of [[12, INK], [6.5, "#ffe14d"]]) { c.lineWidth = lw; c.strokeStyle = col; c.beginPath(); c.arc(x, o.y, r + 26, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - rest)); c.stroke(); } }
+    gedreht(c, x, o.y, fest ? 0.2 : o.x * 0.02, () => {
+      for (let k = 0; k < 10; k++) { c.save(); c.rotate(k * TAU / 10); shape(c, poly([[-6, -r * 0.85], [0, -r * 1.55], [6, -r * 0.85]]), "#fffbe0", INK, 4); c.restore(); }
+    });
+  },
+};
+/** Ball als Wollknäuel oder Stachelkugel, um den Ursprung gezeichnet (render.js legt ihn über den normalen Ball) */
+export const BALL_KLEID = {
+  wool(c, r) {
+    shape(c, ell(0, 0, r), "#ff5c9a", INK, 4.5); c.lineCap = "round"; c.lineWidth = 3.2;
+    for (const [a, col] of [[0, "#ff9cc4"], [1.05, "#d93a78"], [2.1, "#ffc2da"]]) { c.save(); c.rotate(a); c.strokeStyle = col; c.beginPath(); for (const d of [-0.45, 0, 0.45]) { c.moveTo(-r * 0.7, d * r * 0.8); c.quadraticCurveTo(0, d * r * 1.3 - 5, r * 0.7, d * r * 0.8); } c.stroke(); c.restore(); }
+  },
+  spike(c, r) {
+    shape(c, ell(0, 0, r), "#3fb562", INK, 4.5); c.lineWidth = 3; c.strokeStyle = "#2a8748";
+    for (const k of [0.36, 0.74]) { c.beginPath(); c.ellipse(0, 0, r * k, r * 0.92, 0, 0, TAU); c.stroke(); }
+    c.fillStyle = "rgba(255,255,255,.5)"; c.beginPath(); c.ellipse(-r * 0.42, -r * 0.45, r * 0.24, r * 0.13, -0.7, 0, TAU); c.fill();
   },
 };
 /** Für die Prüfung: jeder Super hat seine eigene Spur */

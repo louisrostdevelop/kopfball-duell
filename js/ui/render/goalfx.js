@@ -352,6 +352,8 @@ export const HEAD_FX = {
   sigma: { mode: "rise", hero: "😎", items: ["😎", "🖤"], col: "#b8c0d8" },
   chad: { mode: "burst", hero: "💎", items: ["💎", "✨"], col: "#2f80ed" },
   brezel: { mode: "rain", hero: "🥨", items: ["🥨"], col: "#e63946" },
+  oma: { mode: "rain", hero: "🧶", items: ["🧶", "🍪"], col: "#ff5c9a" },
+  kaktus: { mode: "burst", hero: "🌵", items: ["🌵", "🌸"], col: "#3fb562" },
 };
 const HFX_DEFAULT = { mode: "burst", hero: "⭐", items: ["⭐"], col: COL.gold };
 const hfx = s => HEAD_FX[s.head] || HFX_DEFAULT;

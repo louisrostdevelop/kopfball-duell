@@ -17,7 +17,7 @@ const PT_MAX = { cd: 3, ko: 1, goal: 3.7 };
 // (POWERUPS[k].dur) und PU, damit eine neue Dauer nicht als Betrug gilt
 const D = k => POWERUPS[k].dur;
 const P_MAX = { frz: Math.max(1.5, D("ice")) + 0.1, frzS: 1.1, stun: 1, knock: 0.45, pushCD: 0.6, slideCD: 0.6, slide: 0.31, tripCD: 1.25, bombRec: 0.11, stompImm: 2.1, sc2: 0.8,
-  bigT: D("head"), miniT: D("mini"), fireT: D("fire"), bootT: D("boot"), spinT: D("spin"), spinN: PU.spinN, wingT: D("wings"), magT: D("magnet"), shieldT: D("bubble"), confT: 3.5, sadT: 1.5, charmT: 0.6, armed: 4, emoT: 2.2, land: 0.3, hc: 0.12, bonkT: 0.3, coy: 0.08,
+  bigT: D("head"), miniT: D("mini"), fireT: D("fire"), bootT: D("boot"), spinT: D("spin"), spinN: PU.spinN, wingT: D("wings"), magT: D("magnet"), shieldT: D("bubble"), confT: 3.5, sadT: 1.5, charmT: 0.6, yarnT: 1.3, armed: 4, emoT: 2.2, land: 0.3, hc: 0.12, bonkT: 0.3, coy: 0.08,
   dBuf: 0.16, meter: 100, sc: 2.5 };
 const B_MAX = { ghost: 0.3, held: 0.05, nhT: 0.22, grow: 2, fxT: 4, r: 130, alpha: 1, spin: 1, magCD: PU.magLock, tch: 1 };
 const S_MAX = { hs: 0.15, slow: 0.9, puT: 11, jam: 2, lie: LIE.t + 1, floatT: D("float") };

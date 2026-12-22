@@ -18,7 +18,7 @@ const PU_SND = { boot: "puBoing", head: "puBoing", goal: "puBoing", mini: "puPuf
 export const PHRASES = [0, 1, 2, 3, 4, 5, 6, 7].map(i => "fx.phrase." + i);   // Schlüssel, übersetzt beim Anzeigen
 
 export const CELEB = { kalle: "🔥", yuki: "❄️", bolt: "⚡", rocco: "🚀", nala: "🍌", flummi: "🎈", phantom: "👻", tank: "💪", tina: "🌪️", magnus: "🧲", max: "☄️", kaiser: "👑",
-  emo: "🖤", rapper: "💸", raver: "🎧", gamer: "🎮", npc: "💬", moai: "🗿", crypto: "📈", sigma: "😎", chad: "💎", brezel: "🥨" };
+  emo: "🖤", rapper: "💸", raver: "🎧", gamer: "🎮", npc: "💬", moai: "🗿", crypto: "📈", sigma: "😎", chad: "💎", brezel: "🥨", oma: "🧶", kaktus: "🌵" };
 
 export function onEvent(e) {
   const demo = App.mode === "demo", st = App.st;
@@ -103,6 +103,9 @@ export function onEvent(e) {
     case "sad": snd("freeze"); fx.burst("text", e.x, e.y - 70, { text: t("fx.sad"), col: "#7fd0ff", size: 24 }); break;
     case "blind": snd("zap"); fx.burst("pu", e.x, e.y, { col: "#ffe14d" }); fx.burst("text", e.x, e.y - 70, { text: t("fx.blind"), col: "#ffe14d", size: 24 }); break;
     case "bass": snd("quake"); fx.shake(10); fx.burst("text", e.x, e.y - 70, { text: t("fx.bass"), col: "#5effc8", size: 24 }); break;
+    case "yarn": snd("puPuff"); fx.burst("text", e.x, e.y - 70, { text: t("fx.yarn"), col: "#ff8fbb", size: 24 }); break;
+    case "prick": snd("bump", 1.2); fx.burst("text", e.x, e.y - 70, { text: t("fx.prick"), col: "#7fe08f", size: 26 }); break;
+    case "stuck": snd("pound", 0.5); fx.burst("dust", e.x, e.y, { n: 8 }); break;
     case "lag": snd("tick"); fx.burst("text", e.x, e.y - 70, { text: t("fx.lag"), col: "#ff3d6e", size: 26 }); break;
     case "rug": snd("bump", 1.2); fx.burst("dust", e.x, G, { n: 10 }); fx.burst("text", e.x, e.y - 70, { text: t("fx.rug"), col: "#ff3d6e", size: 24 }); break;
     case "charm": snd("emote"); fx.burst("text", e.x, e.y - 70, { text: t("fx.charm"), col: "#ff4f9a", size: 24 }); break;

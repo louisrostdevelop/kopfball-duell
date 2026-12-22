@@ -8,8 +8,8 @@ const C = await import("../../js/content/config.js");
 const DT = 1 / 120;
 
 // Super -> Zustand, den der Abwehrende danach hat (null: nur Abwehr, kein Preis)
-const BLOCK = { sad: "sadT", flex: "confT", bassdrop: "knock", aimbot: "stun", copypaste: null, stone: "stun", crypto: "stun", ghosting: null, rizz: "charmT", brezel: "stun" };
-const MEME = ["emo", "rapper", "raver", "gamer", "npc", "moai", "crypto", "sigma", "chad", "brezel"];
+const BLOCK = { sad: "sadT", flex: "confT", bassdrop: "knock", aimbot: "stun", copypaste: null, stone: "stun", crypto: "stun", ghosting: null, rizz: "charmT", brezel: "stun", wool: "yarnT", spike: "stun" };
+const MEME = ["emo", "rapper", "raver", "gamer", "npc", "moai", "crypto", "sigma", "chad", "brezel", "oma", "kaktus"];
 
 function setup(ch, defX) {
   const st = P.newMatch({ chars: [ch, "yuki"], arena: "stadion", dur: 90, pus: false, golden: false, rules: {} });
@@ -25,6 +25,16 @@ function run(st, secs, each) {
     st.ev.length = 0;
   }
 }
+
+test("Strickmuster: wer abwehrt, kann kurz nicht springen; Stachelkugel: steckt vor dem Tor, wer hineinläuft, wird gepikst und sie schießt trotzdem", () => {
+  const st = setup("oma", 150), d = st.p[1]; d.yarnT = 1.3;
+  for (let k = 0; k < 60; k++) P.step(st, DT, [{}, { j: true }]); assert.ok(d.onG, "eingewickelt: bleibt am Boden");
+  for (let k = 0; k < 110; k++) P.step(st, DT, [{}, { j: true }]); assert.ok(!d.onG, "danach springt er wieder");
+  const q = setup("kaktus", 150), v = q.p[1]; P.fireSuper(q, q.p[0], "spike"); let stuck = 0, prick = 0, goal = 0, was = null;
+  run(q, 4, (s, evs) => { for (const e of evs) { if (e.t === "stuck") { stuck++; was = s.b.x; v.x = s.b.x - 50; v.y = s.b.y - 40; } if (e.t === "prick") prick++; if (e.t === "goal") goal++; } return !goal; });
+  assert.ok(stuck === 1 && was > C.W * 0.7 && was < C.W - C.GOAL_W, "steckt vor dem Tor: " + was);
+  assert.ok(prick >= 1 && goal === 1, `gepikst ${prick}, Tor ${goal}`);
+});
 
 test("jeder Meme-Kopf hat einen eigenen Super mit Farbe", () => {
   const supers = MEME.map(id => C.charById(id).super);

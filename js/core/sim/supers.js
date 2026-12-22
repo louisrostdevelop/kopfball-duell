@@ -32,6 +32,7 @@ export function touch(st, b, p, kind) {
     }
     else if (b.fx === "bouncy" && !b.fxDY) { b.fxDY = 1; b.fxTY = b.fxT + 0.3; p.stun = Math.max(p.stun, 0.3); }   // Flummi prallt einmal ab und springt weiter aufs Tor
     else if (b.fx === "bouncy" && b.fxT < b.fxTY) { /* derselbe Zusammenstoß */ }
+    else if (b.fx === "spike" && b.fxP === 1 && (!b.fxK || b.fxT < b.fxK)) { if (!b.fxK) b.fxK = b.fxT + 0.3; }   // steckt fest: wer hineinläuft, wird gepikst, die Kugel bleibt; abwehren geht im Flug
     else endFx(st);
     // Riesenball und Flummi laufen weiter: bleibt der Super aktiv, gehört der Ball weiter dem Schützen (sonst zählte
     // ein Tor danach als Eigentor des Blockers)
@@ -45,7 +46,7 @@ export function touch(st, b, p, kind) {
 }
 
 // Spezialschüsse mit einem Preis für den Blocker (Feuer, Eis, Meme-Supers): dagegen hilft die Schutzblase
-const HURT = new Set(["fire", "ice", "brezel", "sad", "flex", "bassdrop", "aimbot", "stone", "crypto", "rizz"]);
+const HURT = new Set(["fire", "ice", "brezel", "sad", "flex", "bassdrop", "aimbot", "stone", "crypto", "rizz", "wool", "spike"]);
 
 // Preis fürs Abwehren der Meme-Supers (jeder bleibt abwehrbar)
 function blockFx(st, b, p) {
@@ -58,11 +59,16 @@ function blockFx(st, b, p) {
     case "aimbot": p.stun = Math.max(p.stun, 0.5); ev(st, { t: "lag", i: p.i, x: p.x, y: p.y }); break;
     case "stone": p.vx = away * 420; p.stun = Math.max(p.stun, 0.35); ev(st, { t: "bonk", i: p.i, x: p.x, y: p.y }); break;
     case "crypto": p.vx = away * 320; p.stun = Math.max(p.stun, 0.45); ev(st, { t: "rug", i: p.i, x: p.x, y: p.y }); break;
+    case "wool": p.yarnT = Math.max(p.yarnT || 0, 1.3); ev(st, { t: "yarn", i: p.i, x: p.x, y: p.y }); break;
+    case "spike": p.vx = away * 340; p.vy = Math.min(p.vy, -pv(520)); p.onG = false; p.knock = Math.max(p.knock, 0.3); p.stun = Math.max(p.stun, 0.35); ev(st, { t: "prick", i: p.i, x: p.x, y: p.y }); break;
     case "rizz": p.charmT = Math.max(p.charmT || 0, 0.6); ev(st, { t: "charm", i: p.i, x: p.x, y: p.y }); break;
   }
 }
 
 // ---------- Spezialschüsse ----------
+// Strickmuster: Vorlauf, Kreistempo, Dauer einer Masche, Zahl der Maschen, Schuss. Stachelkugel: Abstand zum Tor, Flugzeit,
+// Fallbeschleunigung im Bogen, Zeit im Boden, Schuss
+const WOOL = { run: 520, turn: 800, loop: 0.55, n: 2, shot: 1550 }, SPIKE = { gap: 190, fly: 0.6, g: 2600, stick: 0.3, shot: 1900 };
 export function target(st, i, hi, b = null) {
   const side = i ? 0 : 1;
   const x = side ? W - GOAL_W * 0.45 : GOAL_W * 0.45;
@@ -91,7 +97,7 @@ export function fxGravity(b) {
     case "fire": case "thunder": case "rocket": case "ghost": case "tornado": case "magnet": case "clone": return 0;
     case "meteor": return 0;
     case "flex": return b.fxP === 1 ? 2.2 : 0;   // Flex: flach heran, dann ein Hüpfer über den Verteidiger
-    case "bassdrop": case "aimbot": case "copypaste": case "crypto": case "ghosting": case "rizz": case "brezel": return 0;
+    case "bassdrop": case "aimbot": case "copypaste": case "crypto": case "ghosting": case "rizz": case "brezel": case "wool": case "spike": return 0;
     case "stone": return b.fxP === 3 ? 1 : 0;
     case "ice": case "sad": return 0.25;
     case "banana": return 0;
@@ -128,6 +134,12 @@ export function fireSuper(st, p, kind) {
     case "ghosting": aim(b, t.x, t.y, 1250); break;
     case "rizz": aim(b, t.x, t.y - 60, 1000); break; // verliebt erst beim Abwehren (wie jeder Super: erst abwehrbar, dann Preis)
     case "brezel": b.vx = p.dir * 900; b.vy = -220; b.fxDX = p.dir; break;
+    // Maschen steigen, wenn der Ball tief startet, und sinken, wenn er hoch startet (fxBY: Tempo dafür)
+    case "wool": b.fxBY = b.y > 500 ? -110 : b.y < 400 ? 70 : 0; b.vx = (p.i ? -1 : 1) * WOOL.run; b.vy = b.fxBY; break;
+    case "spike": { // Bogen zu einem Punkt vor dem Tor, aus der Nähe kurz vor den Schützen
+      const side = p.i ? -1 : 1, gl = p.i ? GOAL_W : W - GOAL_W, far = (gl - b.x) * side - SPIKE.gap, d = far > 120 ? far : clamp(far, 0, 60);
+      b.fxDX = side * d / SPIKE.fly; b.fxDY = (G - b.r - 14 - b.y) / SPIKE.fly - SPIKE.g * SPIKE.fly / 2; b.vx = b.fxDX; b.vy = b.fxDY; break;
+    }
   }
   st.hs = 0.12; st.slow = 0.25;
   ev(st, { t: "super", i: p.i, k: kind, x: b.x, y: b.y });
@@ -236,6 +248,23 @@ export function superStep(st, b, dt) {
         if (b.fxBX >= Math.PI * 2) { b.fxP = 2; aim(b, t.x, t.y, 1450); ev(st, { t: "launch", x: b.x, y: b.y }); }
       }
       if (b.fxT > 2.4) endFx(st); break;
+    case "wool":
+      if (b.fxP === 0) {
+        const side = b.fxO ? -1 : 1, a = 2 * Math.PI * b.fxT / WOOL.loop;
+        b.vx = side * (WOOL.run + WOOL.turn * dcos(a)); b.vy = b.fxBY - WOOL.turn * dsin(a);
+        if (b.fxT >= WOOL.loop * WOOL.n || (t.x - b.x) * side < 330) { b.fxP = 1; aim(b, t.x, t.y, WOOL.shot); ev(st, { t: "launch", x: b.x, y: b.y }); }
+      }
+      if (b.fxT > 2.6) endFx(st); break;
+    case "spike":
+      if (b.fxP === 0) {
+        b.vx = b.fxDX; b.vy = b.fxDY + SPIKE.g * b.fxT;
+        if (b.vy > 0 && b.y + b.r > G - 18) { b.fxP = 1; b.fxTY = b.fxT + SPIKE.stick; b.fxTX = b.x; ev(st, { t: "stuck", x: b.x, y: G }); }
+      }
+      if (b.fxP === 1) {
+        b.x = b.fxTX; b.y = G - b.r - 2; b.vx = 0; b.vy = 0;   // sitzt fest, auch wenn jemand dagegenläuft
+        if (b.fxT > b.fxTY) { b.fxP = 2; aim(b, t.x, t.y, SPIKE.shot); ev(st, { t: "launch", x: b.x, y: b.y }); }
+      }
+      if (b.fxT > 2.6) endFx(st); break;
     case "clone": case "copypaste": {
       b.fxBX += b.fxDX * dt; b.fxBY += b.fxDY * dt;
       const amp = 75 * dsin(Math.min(1, b.fxT / 0.35) * Math.PI / 2);
