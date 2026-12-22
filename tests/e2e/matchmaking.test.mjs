@@ -908,6 +908,25 @@ test("Ranked: mehrmals und gleichzeitig neu geladen → dasselbe Spiel geht ohne
   }
 });
 
+test("Ranked: genau beim Abpfiff neu geladen → das Ergebnis zählt trotzdem, niemand entkommt einer Niederlage", { skip: !hasPg && "kein Postgres" }, async () => {
+  // wer lädt neu, wie lange nach seinem Abpfiff (ms). Bis 0,9 s danach ist das Ergebnis noch nicht gemeldet
+  for (const [tag, who, ms] of [["e1", ["host", "guest"], 0], ["e2", ["host", "guest"], 400], ["e3", ["guest"], 0], ["e4", ["host"], 0]]) {
+    const { host, guest, m } = await pairUp(tag, async (A, B) => { for (const p of [A, B]) { await p.addInitScript(TWO); await p.reload(); await loaded(p); } }, "ranked");
+    await age(m.id, 120);
+    await setState(host, guest, [2, 1], 2.5);
+    for (const [role, p] of [["host", host], ["guest", guest]]) await p.evaluate(([go, wait]) => {
+      setTimeout(() => { window.__kd.testTrustFix = false; }, 1000);
+      const look = () => { if (window.__kd.rb && window.__kd.rb.ended) setTimeout(() => location.reload(), wait); else setTimeout(look, 2); };
+      if (go) look();
+    }, [who.includes(role), ms]);
+    const r = await until(async () => { const x = await status(m.id); return x.status !== "open" && x; }, 25000) || await status(m.id);
+    assert.equal(r.status, "settled", `${who} nach ${ms} ms: ` + JSON.stringify(r));
+    assert.deepEqual([r.report1.score, r.report2.score], [[2, 1], [2, 1]]);
+    assert.deepEqual(await ratings(m), [1016, 984]);
+    await closeAll(env);
+  }
+});
+
 test("Ranked: Absturz oder kaputte Sicherung → weiter ab einem gesicherten Stand, den beide exakt haben", { skip: !hasPg && "kein Postgres" }, async () => {
   for (const [tag, role, what] of [["n4", "guest", "Absturz"], ["n7", "host", "kaputt"], ["n8", "guest", "kaputt"]]) {
     const { a, host, guest, m } = await pairUp(tag, null, "ranked");
