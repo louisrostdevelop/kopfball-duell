@@ -32,12 +32,19 @@ function infoLinks() {
   });
 }
 
+/** Tabelle für ein Gerät (keys, pad, touch); two: auch die Tasten von Spieler 2 */
+export function controlRows(kind, two = true) {
+  const head = kind === "keys" && two ? `<tr><th></th><th>${t("html.settings.spieler1")}</th><th>${t("html.settings.spieler2")}</th></tr>` : "";
+  return head + ACTIONS().map(([k, keys, pad, touch]) =>
+    `<tr><th scope="row">${t(k)}</th>${kind === "keys" ? `<td>${keys[0]}</td>${two ? `<td>${keys[1]}</td>` : ""}` : `<td>${kind === "pad" ? pad : touch}</td>`}</tr>`).join("");
+}
+/** Womit gerade gespielt wird */
+export const controlKind = () => I.lastInput;
+
 function controls() {
   ctl ??= document.body.classList.contains("is-touch") ? "touch" : "keys";
   seg($("segCtl"), [{ v: "keys", t: t("ctl.keyboard") }, { v: "pad", t: t("html.settings.controller") }, { v: "touch", t: t("html.settings.touch") }], ctl, v => { ctl = v; controls(); });
-  const head = ctl === "keys" ? `<tr><th></th><th>${t("html.settings.spieler1")}</th><th>${t("html.settings.spieler2")}</th></tr>` : "";
-  $("ctlTable").innerHTML = head + ACTIONS().map(([k, keys, pad, touch]) =>
-    `<tr><th scope="row">${t(k)}</th>${ctl === "keys" ? `<td>${keys[0]}</td><td>${keys[1]}</td>` : `<td>${ctl === "pad" ? pad : touch}</td>`}</tr>`).join("");
+  $("ctlTable").innerHTML = controlRows(ctl);
 }
 
 function showTab(v) {

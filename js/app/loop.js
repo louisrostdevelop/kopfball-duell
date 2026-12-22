@@ -58,6 +58,7 @@ function frame(now) {
   takeEvents(st);
   let replay = null, frac = 0;
   if (st.ph === "goal" && App.replay && st.pt < REPLAY_START && st.pt > REPLAY_END) { replay = App.replay; frac = (REPLAY_START - st.pt) / (REPLAY_START - REPLAY_END); }
+  document.body.classList.toggle("replay", !!replay && App.mode !== "demo");   // Spielknöpfe weg: sie lägen auf „Tippen zum Überspringen“
   // Menü-Musik: einzige Stelle, die sie ein- und ausschaltet. An auf jedem Bildschirm außer Spiel, Pause und Ergebnis, egal auf
   // welchem Weg man dorthin kam (App.mode kann im Menü noch das letzte Spiel sein, z. B. bei „Nächster Gegner“)
   A.music(App.mode === "demo" || ![null, "pause", "end"].includes(App.screen), "menu");

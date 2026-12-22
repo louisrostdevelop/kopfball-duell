@@ -24,7 +24,7 @@ export function levelModal(lvl) {
 }
 
 // Kiste des Level-Ups öffnen. Mit Server kommt sie mit der Spielmeldung, also kurz warten
-async function openLevelChest(lvl) {
+export async function openLevelChest(lvl) {
   for (let i = 0; i < 20; i++) {
     const c = S.chests.find(x => x.source === "level" && x.ref === String(lvl)) || S.chests.find(x => x.source === "level");
     if (c) { openChestOverlay(c); return; }

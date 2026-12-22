@@ -1,58 +1,60 @@
 // Endbildschirm
-import { S, xpFor } from "../../app/profile.js";
 import { avatarCanvas } from "../render/art.js";
 import { App } from "../../app/state.js";
-import { $, esc, longTitle, toast } from "../dom.js";
-import { levelModal } from "../modals.js";
+import { $, esc, longTitle, svg, toast } from "../dom.js";
+import { levelModal, openLevelChest } from "../modals.js";
+import { chestEl } from "./chests.js";
 import { showScreen } from "../nav.js";
 import { audio as A } from "../../app/services.js";
 import { endAgain, endMenu, prepareShare, shareResult } from "../../app/results.js";
 import { t } from "../../content/i18n.js";
-import { CAREER } from "../../content/career.js";
 import { ARENAS } from "../../content/config.js";
 import { rematchHint } from "../../app/online.js";
 import { endFriends } from "./friends.js";
 
-function rewardLine(label, coins, delay) {
-  const d = document.createElement("div");
-  d.className = "rw-line"; d.style.animationDelay = delay + "s";
-  d.innerHTML = `<span class="coin"></span><b>+${coins}</b><span>${esc(label)}</span>`;
-  setTimeout(() => A.sfx("coin"), delay * 1000);
-  return d;
-}
+const el = (cls, html = "") => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; return d; };
+const bar = (a, b) => `<span class="xpbar"><i style="width:${Math.round(Math.min(1, a / b) * 100)}%"></i></span>`;
+/** Fortschritt: Text, Balken, Zahl (a/b) */
+const progRow = (cls, icon, text, a, b) => el("rw-prog " + cls, `${icon ? svg(icon) : ""}<span>${text}</span>${bar(a, b)}<em>${a >= b ? "✓" : `${a}/${b}`}</em>`);
 
-/** Zeile „Pokal“ zeigen oder wegnehmen (0) */
-export function cupLine(coins) {
-  const rw = $("endRewards"), old = rw.querySelector("[data-cup]");
-  if (!coins) { if (old) old.remove(); return; }
-  if (old) return;
-  const d = rewardLine(t("rw.trophy"), coins, 0.2 + rw.querySelectorAll(".rw-line:not(.xpwrap)").length * 0.22);
-  d.dataset.cup = "";
-  rw.insertBefore(d, rw.querySelector(".xpwrap"));
+let sounds = [], seen = new Set();
+/**
+ * Abrechnung zeichnen (results.js billView): Summe mit Kisten und Juwelen, woher die Münzen kommen, dann Level, Pass und
+ * Aufgaben. Kommt mehrmals: nach dem Abpfiff und wenn der Server gebucht hat; schon Gezeigtes erscheint dann ohne Bewegung
+ */
+export function setRewards(v) {
+  const rw = $("endRewards"); rw.innerHTML = ""; rw.className = "rewards";
+  sounds.forEach(clearTimeout); sounds = [];
+  if (!v || !(v.lines.length || v.items.length)) return;
+  rw.classList.toggle("pending", !!v.pending);
+  const sum = v.lines.reduce((n, l) => n + l.coins, 0), top = el("rw-sum", sum ? `<span class="coin"></span><strong>+${sum}</strong>` : "");
+  if (v.gems) top.insertAdjacentHTML("beforeend", `<span class="gem"></span><strong>+${v.gems}</strong>`);
+  for (const tier of new Set(v.chests)) {
+    const n = v.chests.filter(x => x === tier).length, c = el("rw-chest"); c.title = t("chest." + tier);
+    c.append(chestEl(tier, 30)); if (n > 1) c.insertAdjacentHTML("beforeend", `<strong>×${n}</strong>`);
+    top.append(c);
+  }
+  const src = el("rw-src"); let n = 0;
+  const show = d => { const key = d.textContent; if (!seen.has(key)) { const s = 0.1 + n++ * 0.12; d.style.animationDelay = s + "s"; sounds.push(setTimeout(() => A.sfx("coin"), s * 1000)); } else d.classList.add("still"); seen.add(key); src.append(d); };
+  for (const l of v.lines) { const d = el("rw-line" + (l.wide || l.text.length > 16 ? " wide" : ""), `<b>+${l.coins}</b><span>${l.icon ? svg(l.icon) : ""}${esc(l.text)}</span>`); if (l.cup) d.dataset.cup = ""; show(d); }
+  if (v.headXp) show(el("rw-line", `<span>${svg("i-user")}${t("rw.headXp", { n: v.headXp })}</span>`));
+  if (v.items.length) show(el("rw-line wide new", `<span>${svg("i-gift")}${esc(t("rw.new", { list: v.items.join(", ") }))}</span>`));
+  const up = v.levels.length > 0 && !v.pending, lv = progRow("xpwrap" + (up ? " up" : ""), "", t("level.title", { n: v.level.n }), v.level.xp, v.level.need);
+  if (up && v.levelChest) {
+    const b = document.createElement("button"); b.className = "btn small yellow"; b.id = "btnEndChest"; b.innerHTML = svg("i-chest") + t("level.openChest");
+    b.onclick = () => { A.sfx("click"); b.remove(); openLevelChest(v.level.n); };
+    lv.append(b);
+  } else { const c = chestEl(v.level.chest, 26); c.title = t("chest." + v.level.chest); lv.append(c); }
+  rw.append(top, src, lv);
+  if (v.pass) rw.append(progRow("passrow", "i-crown", t("html.pass.saisonPass") + (v.pass.gain ? ` <b>+${v.pass.gain}</b>` : ""), v.pass.points, v.pass.next));
+  for (const x of v.tasks) rw.append(progRow("taskrow" + (x.done ? " done" : ""), "i-tasks", esc(x.text), x.prog, x.n));
+  if (up && !seen.has("up")) { seen.add("up"); A.sfx("levelup"); }
 }
-
-/** Münzen des Spiels und Level-Balken. pending: noch nicht gebucht (Gegnersuche), blass bis bookRewards() */
-export function setRewards(lines, pending = false) {
-  const rw = $("endRewards"); rw.innerHTML = ""; rw.classList.toggle("pending", pending);
-  lines.forEach(([l, c], n) => rw.append(rewardLine(l, c, 0.2 + n * 0.22)));
-  if (!lines.length) return;
-  const xp = document.createElement("div"); xp.className = "xpwrap rw-line"; xp.style.animationDelay = (0.3 + lines.length * 0.22) + "s";
-  xp.innerHTML = '<span></span><span class="xpbar"><i style="width:0%"></i></span>'; rw.append(xp);
-  xp.firstChild.textContent = t("level.title", { n: S.level });
-  setTimeout(xpBar, 50);
-}
-function xpBar() {
-  const xp = $("endRewards").querySelector(".xpwrap"); if (!xp) return;
-  xp.firstChild.textContent = t("level.title", { n: S.level });
-  xp.querySelector("i").style.width = Math.round(S.xp / xpFor(S.level) * 100) + "%";
-}
-/** Der Server hat gebucht: Münzen gelten, Balken auf dem neuen Stand */
-export function bookRewards() { $("endRewards").classList.remove("pending"); xpBar(); }
 
 /** Meldungen nach dem Spiel gleich zeigen (Endbildschirm oder schon im Menü); ist man schon im nächsten Spiel (Revanche,
  *  auch pausiert), kommen sie danach im Menü */
 export const whenFree = (ms, fn) => setTimeout(() => { if (App.screen !== null && App.screen !== "pause") fn(); else (App.afterMatch ||= []).push(fn); }, ms);
-/** Neue Level: Dialog und freigeschaltete Arenen */
+/** Neue Level, wenn die Ergebniskarte sie nicht mehr zeigt: Dialog und freigeschaltete Arenen */
 export function levelNews(ups) {
   whenFree(1500, () => levelModal(ups[ups.length - 1]));
   ARENAS.filter(x => x.level && ups.includes(x.level)).forEach((ar, n) => whenFree(2600 + n * 1200, () => toast(t("arena.unlocked", { name: ar.name }), "i-stadium", true)));
@@ -73,12 +75,7 @@ export function showEnd(r) {
   const s0 = st.stats[0], s1 = st.stats[1];
   const rows = [[t("stat.shots"), s0.shots, s1.shots], [t("stat.headers"), s0.heads, s1.heads], [t("stat.supers"), s0.supers, s1.supers], [t("stat.pus"), s0.pus, s1.pus], [t("stat.stomps"), s0.stomps, s1.stomps]].filter(row => row[1] + row[2] > 0);
   $("endStats").innerHTML = rows.map(([l, x, y]) => `<span class="st"><span class="v">${esc(x)}</span><span class="lbl">${esc(l)}</span><span class="v r">${esc(y)}</span></span>`).join("");
-  setRewards(r.lines, r.pending);
-  r.achs.forEach((ac, n) => setTimeout(() => { toast(t("ach.toast", { name: ac.name, n: ac.reward }), "i-star", true); A.sfx("levelup"); }, 900 + n * 1200));
-  if (r.ups.length) levelNews(r.ups);
-  if (r.runInfo === "record") whenFree(700, () => toast(t("end.newRecord"), "i-inf", true));
-  if (r.career && r.career.gained) whenFree(700, () => toast(t("career.newStars", { n: r.career.gained }), "i-star", true));
-  if (r.career && r.career.leagueDone) whenFree(1900, () => toast(r.career.unlocked >= 0 ? t("career.unlocked", { name: CAREER[r.career.unlocked].name }) : t("career.allDone"), "i-trophy", true));
+  seen = new Set(); setRewards(r.rewards);
   const again = $("btnEndAgain"), note = $("endNote"), menu = $("btnEndMenu");
   note.textContent = ""; again.hidden = false; again.disabled = false; again.className = "btn yellow big";
   menu.textContent = t("end.menu");

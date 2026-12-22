@@ -34,7 +34,7 @@ import { initShop } from "./ui/screens/shop.js";
 import { initTasks } from "./ui/screens/tasks.js";
 import { initAchievements } from "./ui/screens/achievements.js";
 import { initSettings } from "./ui/screens/settings.js";
-import { applyVolume, initPauseSound } from "./ui/volume.js";
+import { applyVolume, initPausePages } from "./ui/volume.js";
 import { initProfileScreen } from "./ui/screens/profile.js";
 import { initEnd } from "./ui/screens/end.js";
 import { initSearch, searchEnded } from "./ui/screens/search.js";
@@ -162,7 +162,7 @@ async function boot() {
   setQuality(S.quality);
   applyVolume(); domInput.setVibration(S.vib);
   domInput.initInput({ label: k => t("touch." + k), inGame: () => inGame(), onKey, onTab, grabTab: playing, onPadButton: onPad, onStick, onPadLost: autoPause, onTouch: () => { webAudio.unlock(); updateBand(); } });
-  [initNav, initHome, initModes, initSelect, initSetup, initRules, initRun, initCareer, initChests, initLocker, initOnline, initShop, initTasks, initAchievements, initSettings, initProfileScreen, initEnd, initSearch, initPass, initBoard, initHud, initPauseSound, initFriendsUI, initFriends].forEach(f => f());
+  [initNav, initHome, initModes, initSelect, initSetup, initRules, initRun, initCareer, initChests, initLocker, initOnline, initShop, initTasks, initAchievements, initSettings, initProfileScreen, initEnd, initSearch, initPass, initBoard, initHud, initPausePages, initFriendsUI, initFriends].forEach(f => f());
 
   // 3. Los geht's
   startDemo();
