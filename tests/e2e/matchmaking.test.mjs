@@ -412,13 +412,20 @@ test("Gegnersuche: Host startet die App neu, der Gast prüft den Stand und spiel
   // ab hier prüfen beide wie im echten Spiel
   for (const p of [host, guest]) await p.evaluate(() => { window.__kd.testTrustFix = false; });
   await guest.waitForTimeout(2000);
-  const ep0 = await guest.evaluate(() => window.__kd.rb.ep);
   const url = host.url(), ctx = host.context();
   await host.close();
   const h2 = await ctx.newPage(); h2.on("pageerror", e => errs.push("Host neu: " + e.message)); await h2.goto(url);
-  const ok = await until(() => guest.evaluate(e => window.__kd.mode === "guest" && !window.__kd.netWait && window.__kd.rb && window.__kd.rb.ep !== e && window.__kd.rb.peer.frame > 30, ep0), 40000);
-  assert.ok(ok, "neue Sitzung angenommen: " + JSON.stringify(await guest.evaluate(() => [!!window.__kd.mm, window.__kd.mode, window.__kd.screen])));
-  assert.deepEqual(await guest.evaluate(() => window.__kd.st.s), [1, 1], "Stand erhalten");
+  // Dieselbe Sitzung geht weiter, wenn der Browser das Schließen noch meldet (sauber gesichert), sonst eine neue ab dem
+  // gesicherten Stand. Wichtig ist, dass beide in derselben weiterspielen
+  const ok = await until(async () => {
+    const [h, g] = [await session(h2), await session(guest)];
+    if (!h || !g || h.ep !== g.ep) return false;
+    await guest.waitForTimeout(1000);
+    const g1 = await session(guest);
+    return !!g1 && g1.ep === g.ep && g1.sync > g.sync + 20;
+  }, 40000);
+  assert.ok(ok, "spielt weiter: " + JSON.stringify(await guest.evaluate(() => [!!window.__kd.mm, window.__kd.mode, window.__kd.screen])));
+  for (const p of [h2, guest]) assert.deepEqual(await p.evaluate(() => window.__kd.st.s), [1, 1], "Stand auf beiden Seiten erhalten");
   assert.equal((await status(m.id)).status, "open", "Spiel läuft weiter");
   assert.deepEqual(errs.filter(e => !/status of 400/.test(e)), []);
 });
