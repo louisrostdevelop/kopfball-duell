@@ -213,12 +213,12 @@ test("Korrektur vom Host unter Freunden: ehrliche nimmt der Gast an (geprüft), 
 
 test("Korrektur unter Freunden: ehrliche Abweichungen verschiedener Größe und Netze werden nie abgelehnt", () => {
   let n = 0;
-  for (const [seed, lat, amt] of [[1, 20, 0.5], [2, 80, 40], [3, 150, 200], [4, 80, -200], [5, 120, 600], [6, 40, 5], [7, 150, 40], [8, 20, 300]]) {
-    const res = simulate({ secs: 25, lat, jit: lat / 2, loss: 0.05, seed, bugAt: 300 + seed * 53, bugAmt: amt, rules: { goal: 1.3 }, check: (own, fix, rec) => fixOk(own, fix, rec) });
-    assert.equal(res.badFix[1], 0, `Seed ${seed} (${lat} ms, ${amt} px): abgelehnt`);
+  for (const [seed, lat, amt] of [[1, 20, 0.5], [2, 80, 40], [3, 150, 200], [4, 80, -200], [5, 120, 600], [6, 40, 5], [7, 150, 40], [8, 20, 300]]) for (const [arena, obs] of [["stadion", "off"], ["tempel", seed % 3]]) {
+    const res = simulate({ secs: 25, lat, jit: lat / 2, loss: 0.05, seed, bugAt: 300 + seed * 53, bugAmt: amt, arena, rules: { goal: 1.3, obs }, check: (own, fix, rec) => fixOk(own, fix, rec) });
+    assert.equal(res.badFix[1], 0, `${arena} Seed ${seed} (${lat} ms, ${amt} px): abgelehnt`);
     n += res.peers[1].metrics.resyncs;
   }
-  assert.ok(n >= 6, `Korrekturen angenommen: ${n}`);
+  assert.ok(n >= 12, `Korrekturen angenommen: ${n}`);
 });
 
 test("Gegnersuche (strict): eine Abweichung macht das Spiel auf beiden Seiten ungültig, keine Korrektur", () => {

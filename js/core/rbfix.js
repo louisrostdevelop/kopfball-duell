@@ -39,7 +39,8 @@ function finite(o, depth = 0, key = "") {
 const P_V = { x: 2500, y: 3500 };
 const ballV = f => Math.max(maxBall(f), 2300) * 1.6;
 const json = v => JSON.stringify(v === undefined ? null : v);
-// Hindernisse: alles bis auf die Lage (die folgt aus der Spielzeit), das Aufleuchten und die Merker im Takt
+// Hindernisse: alles bis auf die Lage (die folgt aus der Spielzeit), das Aufleuchten und die Merker im Takt. Der Schwung des
+// Pendelsteins (SWING) kann bei einem Resync abweichen, ihn prüfen swingRange und swingOk
 const SWING = { hold: 0, a0: 0, tk: 0, t0: 0, sg: 0 };
 const obsKey = o => json(o && typeof o === "object" ? { ...o, x: 0, y: 0, vx: 0, vy: 0, hitT: 0, ...SWING } : o);
 
@@ -51,6 +52,36 @@ export function sameFixed(own, fix) {
   const bots = st => (st.bot == null ? "" : Array.isArray(st.bot) ? st.bot.map(x => !!x).join() : "?");   // Bot je Seite: nur, wo schon einer ist
   if (bots(own) !== bots(fix)) return false;
   return Array.isArray(fix.p) && fix.p.length === 2 && fix.p.every((q, i) => q && typeof q === "object" && q.ch === own.p[i].ch);
+}
+
+// Wartezeit vor dem Anstoß (match.js), in der der Pendelstein hält: nach einem Tor, vor der Verlängerung
+const KO = { ko: 1, cd: 2.2 }, waits = s => s.ph === "ko" || s.ph === "cd";
+/** Pendelstein für sich genommen möglich? Merker, Ausschlag und Zeiten, wie obsTick sie setzt */
+function swingRange(f, o) {
+  if (!o || typeof o !== "object") return false;
+  if (o.t !== "pend") return Object.keys(SWING).every(k => o[k] === undefined);
+  if ((o.hold !== 0 && o.hold !== 1) || (o.sg !== 1 && o.sg !== -1) || !num(o.a0) || !(Math.abs(o.a0) <= o.amp + 1e-9)) return false;
+  const past = (v, min) => num(v) && v >= min && v <= f.el + 1e-9;
+  if (!past(o.tk, -1) || !past(o.t0, 0) || (!o.hold && o.t0 < o.tk)) return false;
+  // hält genau vor dem Anstoß; einen Schritt Verzug gibt es nur direkt am Phasenwechsel
+  if (o.hold) return waits(f) || f.ph === "play";
+  return !waits(f) || f.pt === KO[f.ph];
+}
+/**
+ * Schwung passt zum eigenen Stand (o eigener, q fremder Stein)? Seite, Beginn des Haltens und des Schwungs sind gleich
+ * (Zeiten bis auf dt), außer ein Anstoß liegt zwischen beiden Ständen: dann muss er gerade erst gewesen sein
+ */
+function swingOk(own, fix, o, q, dt) {
+  if (q.t !== "pend") return true;
+  const before = (s, z) => s.ph === "goal" || (waits(s) && !z.hold);   // der nächste Schwung steht noch aus
+  const kick = before(own, o) !== before(fix, q) || !!own.gold !== !!fix.gold;
+  const near = (a, b) => Math.abs(a - b) <= dt, fresh = (s, t, more) => s.el - t <= dt + more;
+  if (q.sg !== o.sg && !(o.solo && kick)) return false;
+  if ((q.sg !== o.sg || !near(q.tk, o.tk)) && !(kick && (fresh(fix, q.tk, KO.cd) || fresh(own, o.tk, KO.cd)))) return false;
+  // Beginn des Schwungs: hält der Stein noch, beginnt er erst (im Spiel im nächsten Schritt)
+  const start = (s, z) => (!z.hold ? z.t0 : s.ph === "play" ? s.el : null), a = start(own, o), b = start(fix, q);
+  if (b === null || near(b, a ?? o.t0)) return true;
+  return ((a === null || kick) && fresh(fix, b, 0)) || (kick && a !== null && fresh(own, a, 0));
 }
 
 /** Werte im Rahmen dessen, was das Spiel erzeugt (Zeiten, Größen, Lage im Feld)? */
@@ -65,6 +96,7 @@ function inRange(f) {
   if (!Array.isArray(f.bigGoal) || f.bigGoal.length !== 2 || !f.bigGoal.every(v => within(v, D("goal")))) return false;
   if (!f.wind || typeof f.wind !== "object" || !within(f.wind.t, D("wind"))) return false;
   if (!Array.isArray(f.pu) || f.pu.length > 4 || !f.pu.every(u => u && within(u.t, PU.life) && within(u.x, W) && isPu(u.k))) return false;
+  if (!Array.isArray(f.obs ?? []) || !(f.obs ?? []).every(o => swingRange(f, o))) return false;
   // Power-ups: Feldwirkungen, Topf, Magnet
   const pair = (a, ok) => Array.isArray(a) && a.length === 2 && a.every(ok);
   if (!pair(f.wallHp, v => within(v, PU.wallHp)) || !pair(f.slow2, v => within(v, D("time"))) || !pair(f.clone, c => c && typeof c === "object" && within(c.t, D("clone")) && within(c.hp, PU.cloneHp))) return false;
@@ -128,6 +160,7 @@ export function fixOk(own, fix, recent = [], o = {}) {
   // Hindernisse genau gleich bis auf die Lage
   const oo = own.obs || [], fo = fix.obs || [];
   if (!Array.isArray(fo) || fo.length !== oo.length || !fo.every((x, i) => obsKey(x) === obsKey(oo[i]))) return no("hindernisse");
+  if (!fo.every((x, i) => swingOk(own, fix, oo[i], x, o.el ?? FIX_DT))) return no("pendel");
   // Spielstand: höchstens ein Tor anders, nie auf beiden Seiten. Dazu: nur bei einem Tor in den letzten Takten
   // (Gast hatte es, Host nicht) bzw. mit dem Ball am oder hinter der Torlinie (Host hatte es, Gast nicht)
   const ds = [0, 1].map(i => fix.s[i] - own.s[i]);
