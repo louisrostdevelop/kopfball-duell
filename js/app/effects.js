@@ -2,13 +2,14 @@
 import { clamp, COL, G, GOAL_W, POWERUPS, SUPERS, W } from "../content/config.js";
 import { emote } from "../core/physics.js";
 import { cosById } from "../content/cosmetics.js";
-import { fx } from "../ui/render/render.js";
+import { fx, viewInfo } from "../ui/render/render.js";
 import { reducedMotion } from "../ui/render/powerup-fx.js";
 import { simT } from "./loop.js";
 import { replayOf } from "./recorder.js";
 import { App, isHuman, vsCpu } from "./state.js";
 import { audio as A, input as I } from "./services.js";
 import { t } from "../content/i18n.js";
+import { hushWarm } from "../ui/warmhud.js";
 
 /** Eigener Klang zur Wirkung beim Einsammeln (dazu der Akkord der Familie) */
 const PU_SND = { boot: "puBoing", head: "puBoing", goal: "puBoing", mini: "puPuff", float: "puFloat", wind: "puWind", time: "puTime" };
@@ -22,7 +23,10 @@ export function onEvent(e) {
   const demo = App.mode === "demo", st = App.st;
   const snd = (k, v) => { if (!demo) A.sfx(k, v); };
   switch (e.t) {
-    case "go": if (st.s[0] + st.s[1] === 0 && App.goT < 0) App.goT = simT; snd(st.gold ? "whistle1" : "go"); if (!demo && st.s[0] + st.s[1] === 0 && !st.gold) snd("whistle1"); break;
+    case "go": if (st.s[0] + st.s[1] === 0 && App.goT < 0) App.goT = simT; snd(st.gold ? "whistle1" : "go"); if (!demo && st.s[0] + st.s[1] === 0 && !st.gold) snd("whistle1");
+      // erster Anpfiff nach dem Aufwärmen: ab hier ist es ernst
+      if (App.rb && App.mm && App.mm.warmed) { App.mm.warmed = false; fx.callout(t("warm.now").toUpperCase(), COL.gold, "", 1.3, legible(0.75)); }
+      break;
     case "jump": {
       fx.burst("dust", e.x, e.y, { n: e.dbl ? 10 : 4 }); snd("jump");
       if (e.dbl) { fx.pu(e, st); snd("puWing"); }   // Doppelsprung mit Flügelschuhen: Federn
@@ -145,7 +149,23 @@ export function onEvent(e) {
   }
 }
 
+/** Größe einer Einblendung (1 = 88 Einheiten): auf kleinen Bildschirmen mindestens 32 px hoch */
+const legible = size => Math.max(size, 32 / (88 * viewInfo().s));
+
+/** Tor beim Aufwärmen: kurz und locker, ohne Stand, Wiederholung und Wettkampf-Texte, gleich wieder Anstoß */
+function warmGoal(e) {
+  const st = App.st, side = e.i === 0 ? 1 : 0, col = [COL.p1, COL.p2][e.i];
+  hushWarm();
+  fx.burst("goal", side ? W - GOAL_W / 2 : GOAL_W / 2, Math.min(e.y, G - 60), { col, fx: null, i: e.i });
+  fx.net(side, e.y, 1.4); fx.shake(8); fx.hype(0.4);
+  A.sfx("goal", 0.3);
+  if (isHuman(e.i)) I.vibrate(40);
+  fx.callout(t("warm.goal").toUpperCase(), col, "", 0.9, legible(1));
+  App.replay = null; st.slow = 0; st.pt = 1;
+}
+
 export function onGoal(e) {
+  if (App.mode === "warm") { warmGoal(e); return; }
   const st = App.st, demo = App.mode === "demo";
   const side = e.i === 0 ? 1 : 0;
   const gx = side ? W - GOAL_W / 2 : GOAL_W / 2;

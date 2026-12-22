@@ -807,6 +807,15 @@ function emoteAnim(p, r, t) {
   const k = 2.2 - p.emoT, e = Math.min(1, k * 5, p.emoT * 4);
   return f(p, r, k, e, t);
 }
+/** Kurz vor dem Anpfiff: großer Pfeil über der eigenen Figur, auch auf dem Handy gut zu sehen */
+function startMark(p, text, t) {
+  const fs = Math.max(34, 20 / base.s), y = p.y - pr(p) - 22 + Math.sin(t * 9) * 5, h = fs * 0.5;
+  ctx.save(); ctx.fillStyle = TEAM[p.i]; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.lineWidth = fs * 0.14;
+  ctx.beginPath(); ctx.moveTo(p.x - h * 1.1, y - h); ctx.lineTo(p.x + h * 1.1, y - h); ctx.lineTo(p.x, y); ctx.closePath(); ctx.stroke(); ctx.fill();
+  ctx.font = `${fs}px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineWidth = fs * 0.26;
+  ctx.strokeText(text, p.x, y - h - fs * 0.22); ctx.fillText(text, p.x, y - h - fs * 0.22);
+  ctx.restore();
+}
 function drawPlayer(st, p, t, label) {
   const c = charById(p.ch), r = pr(p), col = TEAM[p.i];
   const s = shoePos(p);
@@ -886,12 +895,12 @@ function drawPlayer(st, p, t, label) {
   PX.drawPuBadges(ctx, st, p, t);
   // Marker nur am Anfang (main blendet ihn aus)
   if (label && label.a > 0) {
-    const my = p.y - r - 30 - (p.stun > 0 ? 14 : 0);
+    const fs = label.big ? Math.max(20, 11 / base.s) : 15, my = p.y - r - (label.big ? 44 : 30) - (p.stun > 0 ? 14 : 0);   // big: auch auf kleinen Bildschirmen lesbar
     ctx.save(); ctx.globalAlpha = label.a;
     ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineJoin = "round";
     ctx.beginPath(); ctx.moveTo(p.x - 9, my + 6); ctx.lineTo(p.x + 9, my + 6); ctx.lineTo(p.x, my + 16); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.font = `15px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-    ctx.lineWidth = 5; ctx.strokeText(label.t, p.x, my + 2); ctx.fillText(label.t, p.x, my + 2);
+    ctx.font = `${fs}px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    ctx.lineWidth = fs / 3; ctx.strokeText(label.t, p.x, my + 2); ctx.fillText(label.t, p.x, my + 2);
     ctx.restore();
   }
   if (p.emo && p.emoT > 0 && !muted[p.i]) {
@@ -1212,6 +1221,27 @@ function avatar(chId, size, mood) {
 /** Oberkante des HUD in Basiskoordinaten: mittig auf Höhe von Pause- und Emote-Knopf (46 px, 8 px vom Rand) */
 const hudY = () => (safeTop + Math.max(8, 31 - 56 * base.s / 2) - base.oy) / base.s;
 function pill(x, y, w, h, r, fill) { roundRect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); }
+/** Aktive Power-ups als Abzeichen unter der Leiste (eigene, fremde und Feldwirkungen dieser Seite) */
+function badges(st, p, i, t, by, maxB) {
+  const cx = W / 2, Wd = 600, d = i ? 1 : -1;
+  const buffs = [];
+  const on = (k, v) => { if (v > 0) buffs.push([k, v]); };
+  on("fire", p.fireT > 0 ? p.fireT : p.fireNext ? 10 : 0); on("boot", p.bootT); on("spin", p.spinT); on("wings", p.wingT);
+  on("head", p.bigT); on("magnet", p.magT); on("bubble", p.shieldT); on("mini", p.miniT); on("ice", PX.iceLeft(p));
+  on("wall", st.wall[i]); on("goal", st.bigGoal[i]); on("clone", st.clone ? st.clone[i].t : 0); on("time", st.slow2 ? st.slow2[i] : 0);
+  on("float", st.floatT || 0); on("portal", st.portal && st.portal.i === i ? st.portal.t : 0);
+  if (st.wind && st.wind.t > 0 && st.wind.dir === p.dir) on("wind", st.wind.t);
+  // höchstens maxB Abzeichen je Seite; mehr: die ersten und ein „+n“
+  const show = buffs.length > maxB ? buffs.slice(0, maxB - 1) : buffs;
+  ctx.globalAlpha = PX.puEndFade();
+  show.forEach(([k, v], n) => drawBadge(ctx, k, cx + d * (Wd / 2 - 24 - n * 36), by, 13, v / (POWERUPS[k].dur || 1), t, v < 1));
+  if (show.length < buffs.length) {
+    const bx = cx + d * (Wd / 2 - 24 - show.length * 36);
+    ctx.beginPath(); ctx.arc(bx, by, 13, 0, TAU); ctx.fillStyle = "rgba(8,14,40,.88)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.stroke();
+    ctx.font = `13px ${displayFont()}`; ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.fillText("+" + (buffs.length - show.length), bx, by + 1);
+  }
+  ctx.globalAlpha = 1;
+}
 function hud(st, t, names, opts) {
   // Oben am Bildschirm angedockt, mittig auf Höhe von Pause- und Emote-Knopf (46 px, 8 px vom Rand), nie enger als 8 px
   const cx = W / 2, Wd = 600, Hh = 56;
@@ -1256,24 +1286,7 @@ function hud(st, t, names, opts) {
       ctx.fillText(p.armed > 0 ? trn("hud.ready") : trn("hud.super"), mx + mw / 2, bY + bh / 2 + 1);
     }
     }
-    // aktive Power-ups als Abzeichen unter der Leiste (eigene, fremde und Feldwirkungen dieser Seite)
-    const buffs = [];
-    const on = (k, v) => { if (v > 0) buffs.push([k, v]); };
-    on("fire", p.fireT > 0 ? p.fireT : p.fireNext ? 10 : 0); on("boot", p.bootT); on("spin", p.spinT); on("wings", p.wingT);
-    on("head", p.bigT); on("magnet", p.magT); on("bubble", p.shieldT); on("mini", p.miniT); on("ice", PX.iceLeft(p));
-    on("wall", st.wall[i]); on("goal", st.bigGoal[i]); on("clone", st.clone ? st.clone[i].t : 0); on("time", st.slow2 ? st.slow2[i] : 0);
-    on("float", st.floatT || 0); on("portal", st.portal && st.portal.i === i ? st.portal.t : 0);
-    if (st.wind && st.wind.t > 0 && st.wind.dir === p.dir) on("wind", st.wind.t);
-    // höchstens maxB Abzeichen je Seite; mehr: die ersten und ein „+n“
-    const show = buffs.length > maxB ? buffs.slice(0, maxB - 1) : buffs, by = y + Hh + 21;
-    ctx.globalAlpha = PX.puEndFade();
-    show.forEach(([k, v], n) => drawBadge(ctx, k, cx + d * (Wd / 2 - 24 - n * 36), by, 13, v / (POWERUPS[k].dur || 1), t, v < 1));
-    if (show.length < buffs.length) {
-      const bx = cx + d * (Wd / 2 - 24 - show.length * 36);
-      ctx.beginPath(); ctx.arc(bx, by, 13, 0, TAU); ctx.fillStyle = "rgba(8,14,40,.88)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.stroke();
-      ctx.font = `13px ${displayFont()}`; ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.fillText("+" + (buffs.length - show.length), bx, by + 1);
-    }
-    ctx.globalAlpha = 1;
+    badges(st, p, i, t, y + Hh + 21, maxB);
   });
   // Spielstand und Zeit
   ctx.textAlign = "center";
@@ -1284,7 +1297,7 @@ function hud(st, t, names, opts) {
   ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.font = `22px ${displayFont()}`; ctx.fillText("–", cx, y + 23);
   let tt;
   if (st.gold) { tt = trn("hud.golden"); ctx.fillStyle = Math.sin(t * 6) > 0 ? COL.gold : "#fff"; ctx.font = `11px ${displayFont()}`; }
-  else if (st.train) { tt = trn(opts.warm ? "warm.title" : "mode.train.name").toUpperCase(); ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.font = `13px ${displayFont()}`; }
+  else if (st.train) { tt = trn("mode.train.name").toUpperCase(); ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.font = `13px ${displayFont()}`; }
   else if (st.rules && st.rules.win) { tt = trn("home.upTo", { n: st.rules.win }).toUpperCase(); ctx.fillStyle = COL.gold; ctx.font = `15px ${displayFont()}`; }
   else { const sec = Math.ceil(st.t); tt = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); ctx.fillStyle = sec <= 10 && st.ph === "play" ? (Math.sin(t * 10) > 0 ? "#ff6a6a" : "#fff") : "rgba(255,255,255,.85)"; ctx.font = `15px ${displayFont()}`; }
   ctx.fillText(tt, cx, y + 44);
@@ -1314,10 +1327,10 @@ function drawCallouts(dt, under) {
 
 function vsIntro(st, names, e) {
   const slide = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
-  const out = clamp((e - 1.6) / 0.5, 0, 1);
+  const out = clamp((e - 0.8) / 0.3, 0, 1);
   const y = visTop() + 170;
   [0, 1].forEach(i => {
-    const k = slide(e / 0.4) - out * 1.3, d = i ? 1 : -1;
+    const k = slide(e / 0.3) - out * 1.3, d = i ? 1 : -1;
     const x = W / 2 + d * (250 + (1 - k) * 900);
     ctx.save(); ctx.globalAlpha = clamp(1 - out, 0, 1);
     ctx.save(); ctx.translate(x, y); ctx.transform(1, 0, -0.18, 1, 0, 0);
@@ -1330,7 +1343,7 @@ function vsIntro(st, names, e) {
     ctx.drawImage(avatar(st.p[i].ch, 90, ""), x + (i ? 70 : -190), y - 64, 116, 116);
     ctx.restore();
   });
-  const vk = clamp((e - 0.3) / 0.25, 0, 1) * (1 - out);
+  const vk = clamp((e - 0.2) / 0.2, 0, 1) * (1 - out);
   if (vk > 0) {
     ctx.save(); ctx.translate(W / 2, y + 4); ctx.scale(0.6 + vk * 0.4, 0.6 + vk * 0.4); ctx.globalAlpha = vk;
     ctx.font = `76px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
@@ -1481,7 +1494,7 @@ export function render(st, t, opts) {
   view.p.forEach(p => drawPlayerBase(p));
   drawBallShadow(view.b);
   const labels = opts.labels || [];
-  view.p.forEach(p => drawPlayer(view, p, t, rep ? null : labels[p.i]));
+  view.p.forEach(p => { const lb = rep ? null : labels[p.i]; drawPlayer(view, p, t, lb && lb.mark ? null : lb); if (lb && lb.mark) startMark(p, lb.t, t); });
   drawParts(false);
   weather(view, t);
   drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep);
@@ -1493,10 +1506,15 @@ export function render(st, t, opts) {
   drawScenes("front");
   // Overlays in Basiskoordinaten
   ctx.setTransform(dpr * base.s, 0, 0, dpr * base.s, dpr * base.ox, dpr * base.oy);
-  const under = opts.warm ? 48 / base.s : 0;   // Aufwärmen: Platz für die Leiste mit der Suchzeit (#warmBar)
-  if (!opts.noHud && !rep) { hud(st, t, opts.names || ["", ""], opts); PX.drawPuBanner(ctx, hudY() + 56 + 44 + under); }
-  if ((st.ph === "cd" || st.ph === "ko") && !opts.noHud) {
-    const n = st.ph === "ko" ? "" : st.pt > 2 ? "3" : st.pt > 1 ? "2" : st.pt > 0.25 ? "1" : "";
+  // Aufwärmen: statt des Spielstands steht dort die Tafel mit der Suche (ui/warmhud.js), Einblendungen rücken darunter
+  const below = px => (px - base.oy) / base.s, under = opts.warm ? Math.max(0, below(opts.warm.under) - hudY() - 56) : 0;
+  if (!opts.noHud && !rep) {
+    if (opts.warm) { ctx.save(); ctx.textBaseline = "middle"; st.p.forEach((p, i) => badges(st, p, i, t, below(opts.warm.bar) + 21, 5)); ctx.restore(); } else hud(st, t, opts.names || ["", ""], opts);
+    PX.drawPuBanner(ctx, hudY() + 56 + 44 + under);
+  }
+  if ((st.ph === "cd" || st.ph === "ko") && !opts.noHud && !opts.warm) {
+    // am Spielbeginn stehen erst die Namen da (vsIntro), dann zählt es ab 2
+    const intro = st.ph === "cd" && !st.gold && st.s[0] + st.s[1] === 0, n = st.ph === "ko" ? "" : intro && st.pt > 1.9 ? "" : st.pt > 2 ? "3" : st.pt > 1 ? "2" : st.pt > 0.25 ? "1" : "";
     const lab = st.ph === "ko" ? trn("hud.go") : st.gold && st.pt > 0.25 ? trn("hud.golden") : n;
     if (lab) {
       const f = st.ph === "ko" ? 1 : (st.pt % 1);
@@ -1509,7 +1527,7 @@ export function render(st, t, opts) {
     }
   }
   if (!rep) drawCallouts(dt, under);
-  if (st.ph === "cd" && !st.gold && st.s[0] + st.s[1] === 0 && st.pt > 0.9 && !opts.noHud) vsIntro(st, opts.names || ["", ""], 3 - st.pt);
+  if (st.ph === "cd" && !st.gold && st.s[0] + st.s[1] === 0 && st.pt > 1.9 && !opts.noHud) vsIntro(st, opts.names || ["", ""], 3 - st.pt);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (rep) {
     const bar = Math.min(cw, ch) * 0.07;

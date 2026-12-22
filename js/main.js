@@ -7,7 +7,7 @@ import { initProfile, dailyCheck, S } from "./app/profile.js";
 import { autoPause, canFullscreen, startDemo, updateBand } from "./app/game.js";
 import { loop } from "./app/loop.js";
 import { giveUpWaiting, resumeFriends, sessionHide, tryJoin } from "./app/online.js";
-import { leaveLate, leaveQueue, resendResults, resumeMatch } from "./app/matchmaking.js";
+import { leaveLate, leaveQueue, resendResults, resumeMatch, watchOpen } from "./app/matchmaking.js";
 import { holdWarmup } from "./app/warmup.js";
 import { clearSession, sessionRole, takeResumable } from "./app/session.js";
 import { App, inGame } from "./app/state.js";
@@ -36,7 +36,7 @@ import { initSettings } from "./ui/screens/settings.js";
 import { applyVolume, initPauseSound } from "./ui/volume.js";
 import { initProfileScreen } from "./ui/screens/profile.js";
 import { initEnd } from "./ui/screens/end.js";
-import { initSearch } from "./ui/screens/search.js";
+import { initSearch, searchEnded } from "./ui/screens/search.js";
 import { initPass } from "./ui/screens/pass.js";
 import { initBoard } from "./ui/screens/board.js";
 // Adapter
@@ -127,13 +127,13 @@ async function boot() {
   if (langQ.has("lang")) { langQ.delete("lang"); history.replaceState(null, "", location.pathname + (langQ.toString() ? "?" + langQ : "") + location.hash); }
   applyI18n();
   onSync(() => refreshTop(true));
-  onSync(resendResults); window.addEventListener("online", () => { resendResults(); });
+  onSync(resendResults); onSync(() => watchOpen(2000)); window.addEventListener("online", () => { resendResults(); });
   const from = location.href;   // Herkunft für die Statistik, vor dem Aufräumen der Adresse
-  let synced = null;
+  let synced = null, searched = "";   // searched: Modus einer Suche, die das Neuladen beendet hat
   const connect = () => {
     initAccount();
     if (!serverOn()) return;
-    leaveLate();
+    searched = leaveLate();
     reportOrigin(from);
     synced = syncOnStart().catch(() => null);
     // Relay-Zugangsdaten für Online-Spiele schon jetzt holen (wer per Einladungslink kommt, verbindet gleich) und
@@ -197,6 +197,7 @@ async function boot() {
     if (back) { App.dailyLater = daily; if (synced) synced.then(() => homeScreen()); }
     else if (asking) afterConsent.push(() => { App.dailyLater = daily; });   // gibt nur der Server, sonst käme sie doppelt
     else daily();
+    if (searched && !back && !invite) searchEnded(searched);
     // Rückkehr aus der Mail. Was man lesen muss, kommt als Dialog (bei einem zurückgeholten Online-Spiel erst danach):
     // fremder Link (in einem anderen Browser angefordert, z. B. in der installierten App; Link und Code sind verbraucht),
     // abgelaufener Link. Schon mit dem Konto angemeldet: nur kurz Bescheid, nichts zu tun.

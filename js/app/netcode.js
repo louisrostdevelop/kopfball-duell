@@ -37,6 +37,12 @@ export const ABORT_MS = 44000;
 /** Abstände der Abbruch-Versuche: reichen auch bei einem frühen Abbruch bis ans Ende der Frist */
 export const ABORT_WAITS = [1000, 2000, 4000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000];
 
+/**
+ * „Gegner weg“ nimmt der Server erst 10 s nach dem Anpfiff an (api.report_match, forfeit_unstarted), mit 2 s Reserve.
+ * Wer davor geht, soll der Niederlage nicht entkommen: die Meldung wartet so lange
+ */
+export const FORFEIT_MS = 12000;
+
 /** Der Server hat endgültig nein gesagt (Netz weg, gestört oder zu viele Anfragen: später nochmal) */
 export const refused = e => !!e && e.status >= 400 && e.status < 500 && e.status !== 429 && !["rate_limited", "over_request_rate_limit"].includes(e.code);
 /**
