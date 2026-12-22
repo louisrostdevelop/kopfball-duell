@@ -142,9 +142,12 @@ function watchLink(now, idle) {
 // wieder bei und weist sich mit seinem Sitzungs-Merker aus. Der Host setzt die Rollback-Sitzung fort (rb.keep) oder
 // schickt einen neuen Start ab seinem letzten sicheren Stand. Kommt keiner zurück, gilt der bisherige Abbruch (lost).
 const token = () => App.netTok || (App.netTok = Math.random().toString(36).slice(2, 12));
-/** Name der Gegenseite: in der Gegnersuche vom Server (den eigenen könnte sie frei erfinden), unter Freunden ihr eigener */
-const peerName = (d, or) => String((App.mm && App.mm.opp && App.mm.opp.name) || d.name || or).slice(0, 12);
-export function hello(extra = {}) { return { t: "hello", name: S.name || t("ui.guest"), ch: S.char, lv: headLevel(S.char), cos: myCos(), v: VERSION, tok: token(), ...extra }; }
+/** Name der Gegenseite: in der Gegnersuche vom Server (den eigenen könnte sie frei erfinden), unter Freunden ihr eigener.
+ *  Ohne Namen ein neutraler Ersatz in der Sprache dieses Geräts (or) */
+const peerName = (d, or) => String(App.mm ? (App.mm.opp && App.mm.opp.name) || t("search.opponent") : d.name || or).slice(0, 12);
+/** Die eigene Figur: auf jedem Gerät der eigene Name oder „Du“ */
+const myName = () => S.name || t("ui.you");
+export function hello(extra = {}) { return { t: "hello", name: S.name, ch: S.char, lv: headLevel(S.char), cos: myCos(), v: VERSION, tok: token(), ...extra }; }
 export function netDropped(lost) {
   if (App.netWait) return;
   if (App.netBye) { App.netBye = false; lost(); return; }   // hat sich verabschiedet: nicht warten
@@ -291,6 +294,7 @@ export function sessionHide(closing) {
   if (closing && Net.role()) { Net.close(); return true; }
   return false;
 }
+const guestNames = () => [App.opp ? App.opp.name : t(App.mm ? "search.opponent" : "ui.host"), myName()];
 /**
  * Gegnersuche, Gast: stimmen die Bedingungen des Hosts? (Standardregeln, Arena aus der Spiel-ID, Level und Köpfe vom
  * Server, Spieldauer) Liefert die Bedingungen für den eigenen Anpfiff (nur Geprüftes, Seed aus der Spiel-ID, Kosmetik
@@ -312,7 +316,7 @@ function mmCfg(c) {
   // „welcome“ und der eigenen Anmeldung, Ball-Skin nur als Text (unbekannte zeichnet die Anzeige als Standardball)
   const seed = seedFrom(mm.match);
   const cos = sv && sv.p1 ? [cleanCos(sv.p1.cos), cleanCos(sv.p2 && sv.p2.cos)] : [0, 1].map(i => cleanCos(Array.isArray(c.cos) && c.cos[i]));
-  const names = [App.opp ? App.opp.name : t("ui.host"), S.name || t("ui.guest")];
+  const names = guestNames();
   return { ...startCfg(c, seed), cos, names, ball: typeof c.ball === "string" ? c.ball.slice(0, 24) : undefined };
 }
 /** Anpfiff: Bedingungen prüfen, dann den Rollback-Startzustand selbst nachbauen und exakt vergleichen; { cfg, st } oder null */
@@ -530,7 +534,7 @@ export function hostData(d) {
       if (d.v !== VERSION) toast(t("net.oldVersionGuest"), "i-close");
       if (!App.mm) netOpened("friends");   // Gegnersuche: matchmaking.js
       App.opp = { name: peerName(d, t("ui.guest")), ch: charById(d.ch).id, lv: d.lv, cos: cleanCos(d.cos), tok: String(d.tok || "") };
-      Net.send({ t: "welcome", name: S.name || t("ui.host"), ch: S.char, cos: myCos(), cfg: App.netCfg, v: VERSION });
+      Net.send({ t: "welcome", name: S.name, ch: S.char, cos: myCos(), cfg: App.netCfg, v: VERSION });
       Net.send({ t: "ping", c: performance.now() });   // Laufzeit schon vor dem Anpfiff kennen (Eingabeverzögerung beim Rollback)
       lobbyUI("host"); A.sfx("coin"); toast(t("lobby.joined", { name: App.opp.name }), "i-users");
       break;
@@ -557,13 +561,13 @@ export function hostStart() {
   const sv = App.mm && App.mm.heads, lv = sv && sv.p1 ? [sv.p1.level || 1, (sv.p2 && sv.p2.level) || 1] : [headLevel(S.char), Math.max(1, Math.min(HEAD_MAX_LEVEL, App.opp.lv | 0 || 1))];
   // Kosmetik: bei der Gegnersuche vom Server geprüft, unter Freunden was jeder mitbringt
   const cos = sv && sv.p1 ? [cleanCos(sv.p1.cos), cleanCos(sv.p2 && sv.p2.cos)] : [myCos(), App.opp.cos || {}];
-  const cfg = { mode: "host", levels: lv, cos, chars: [S.char, App.opp.ch], arena: c.arena, dur: matchLen(c.rules).dur, rules: c.rules, mod: null, fair: !!(App.mm && App.mm.mode === "ranked"), golden: true, names: [S.name || t("ui.you"), App.opp.name], labels: [t("hud.you"), null], ball: S.ball };
+  const cfg = { mode: "host", levels: lv, cos, chars: [S.char, App.opp.ch], arena: c.arena, dur: matchLen(c.rules).dur, rules: c.rules, mod: null, fair: !!(App.mm && App.mm.mode === "ranked"), golden: true, names: [myName(), App.opp.name], labels: [t("hud.you"), null], ball: S.ball };
   // Gegnersuche: Zufall aus der Spiel-ID (der Gast baut den Start damit nach, mmStart); sonst frei
   if (App.mm && App.mm.match) cfg.seed = seedFrom(App.mm.match);
   App.mid++;
   App.matchKey = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);   // eindeutig je Spiel (auch über Neustarts)
   const fixed = resolveObs(cfg);
-  App.guestCfg = { ...fixed, mode: "guest", labels: [null, t("hud.you")] };
+  App.guestCfg = { ...fixed, mode: "guest", names: [S.name || t("ui.host"), App.opp.name], labels: [null, t("hud.you")] };
   beginMatch(fixed); App.dropTried = false; App.rbSaves = [];
   if (!App.mm) track("lobby", { action: "started" });
   // Rollback: beide rechnen ab genau diesem Startzustand (der Gast bekommt ihn mit)
@@ -663,7 +667,7 @@ export function guestData(d) {
       if (App.mm) App.mm.kicked = true;
       if (!d.resume) App.rbSaves = [];   // neues Spiel: alte Sicherungen gelten nicht
       App.matchKey = typeof d.key === "string" ? d.key.slice(0, 24) : "";
-      const mine = { ...cfg, mode: "guest", labels: [null, t("hud.you")] };
+      const mine = { ...cfg, mode: "guest", names: guestNames(), labels: [null, t("hud.you")] };
       App.mid = d.mid; App.pings = []; beginMatch(mine, { resume: !!d.resume });
       // vom Host vorgegebener Startzustand und Verzögerung
       startRb({ ep: d.rb.ep, st: ok.st, delay: clamp(d.rb.d | 0, 0, 8), ended: d.rb.ended === true });

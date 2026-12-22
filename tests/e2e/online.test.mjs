@@ -140,3 +140,20 @@ test("Online: Gast kommt nicht zurück", async () => {
   assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.netWait]), ["lobby", null]);
   assert.deepEqual(a.errors.filter(e => !e.includes("TUNNEL")), []);
 });
+
+test("Online: Namen aus der eigenen Sicht: „Du“ bin immer ich", async () => {
+  const { A, B } = await friendMatch();
+  const names = p => p.evaluate(() => window.__kd.names);
+  assert.deepEqual(await names(A), ["Du", "Gast"]);
+  assert.deepEqual(await names(B), ["Gastgeber", "Du"]);
+  await force(A, B, [2, 3], 0.5);
+  for (const p of [A, B]) await p.waitForFunction(() => window.__kd.screen === "end", null, { timeout: 20000 });
+  assert.deepEqual([await B.textContent("#endN0"), await B.textContent("#endN1")], ["Gastgeber", "Du"]);
+  // mit Namen: beide sehen beide
+  for (const [p, n] of [[A, "Mara"], [B, "Tim"]]) await p.evaluate(async x => { (await import("/js/app/profile.js")).S.name = x; }, n);
+  await B.evaluate(async () => { (await import("/js/app/services.js")).net.send((await import("/js/app/online.js")).hello()); });
+  await A.waitForFunction(() => window.__kd.opp && window.__kd.opp.name === "Tim");
+  await A.evaluate(async () => (await import("/js/app/online.js")).hostStart());
+  await B.waitForFunction(() => window.__kd.screen === null && window.__kd.names[0] === "Mara", null, { timeout: 10000 });
+  assert.deepEqual([await names(A), await names(B)], [["Mara", "Tim"], ["Mara", "Tim"]]);
+});
