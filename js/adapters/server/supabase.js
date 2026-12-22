@@ -36,13 +36,16 @@ export function supabaseServer(client, storage = safeStorage()) {
   const uid = () => { const u = client.user && client.user(); return (u && u.id) || null; };
   const sending = new Set();   // gerade unterwegs: nicht doppelt schicken
   const waiting = () => readOnline().filter(x => x.u === uid() && !sending.has(x.match));   // nur die dieses Kontos
+  // „Gegner weg“ (forfeit) wartet nie auf besseres Netz: scheitert das Senden am eigenen, war man selbst weg, und es zählt,
+  // was die Gegenseite meldet. Gemerkt wird es nur, wenn der Server erreichbar war (gestört, zu viele Anfragen).
   async function sendOnline(job) {
-    const done = () => writeOnline(readOnline().filter(x => x.match !== job.match || x.u !== job.u));
+    const others = () => readOnline().filter(x => x.match !== job.match || x.u !== job.u), done = () => writeOnline(others());
     sending.add(job.match);
     try { const r = await rpc("report_match", { match: job.match, r: job.r }); done(); return r; }
     catch (e) {
       if (e && e.code === "already_reported") { done(); return { status: "waiting" }; }   // kam doch an, nur die Antwort ging verloren
-      if (final(e)) done();
+      if (final(e) || (job.r.forfeit && !(e && e.status))) done();
+      else if (job.r.forfeit) writeOnline([...others(), job]);
       throw e;
     } finally { sending.delete(job.match); }
   }
@@ -114,13 +117,14 @@ export function supabaseServer(client, storage = safeStorage()) {
     matchAbort: match => rpc("match_abort", { match }),
     matchStarted: match => rpc("match_started", { match }),
     // erst merken, dann schicken: kommt es nicht durch, geht es mit flushOnline später raus (auch nach einem Neuladen)
-    reportOnline(match, r, info = {}) { const job = { match, r, info, u: uid(), t: Date.now() }; writeOnline([...readOnline(), job]); return sendOnline(job); },
+    reportOnline(match, r, info = {}) { const job = { match, r, info, u: uid(), t: Date.now() }; if (!r.forfeit) writeOnline([...readOnline(), job]); return sendOnline(job); },
     pendingOnline: () => waiting().length,
     async flushOnline() {
       const out = [];
       for (const job of waiting()) {
-        try { out.push({ match: job.match, info: job.info, res: await sendOnline(job) }); }
-        catch (e) { if (!final(e)) break; out.push({ match: job.match, info: job.info, res: { status: "error" } }); }
+        const { match, info, t } = job;
+        try { out.push({ match, info, t, res: await sendOnline(job) }); }
+        catch (e) { if (!final(e)) break; out.push({ match, info, t, res: { status: "error" } }); }
       }
       return out;
     },

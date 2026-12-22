@@ -840,6 +840,7 @@ export default {
   "mm.queued": "Keine Verbindung. Das Ergebnis wird nachgereicht.",
   "mm.rating": "Wertung {d}",
   "mm.reportFailed": "Ergebnis konnte nicht gemeldet werden.",
+  "mm.selfOffline": "Du warst offline. Gewertet wird, was dein Gegner meldet.",
   "mm.unranked": "ohne Wertung",
   "mm.waiting": "Der Gegner hat noch nicht gemeldet. Wird später gewertet.",
   "mm.wins": "{w}/{g} Siege",

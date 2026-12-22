@@ -1,5 +1,5 @@
--- Fehlender Anpfiff (20261223130000_kickoff.sql): schützt nicht vor der Niederlage, zählt für die Ranked-Pause; wer nie
--- verbunden war, verliert nichts
+-- Fehlender Anpfiff (20261223130000_kickoff.sql): schützt nicht vor der Niederlage und zählt dann für die Ranked-Pause;
+-- wer nie verbunden war und abbricht, verliert nichts und bekommt keine Pause
 begin;
 create function pg_temp.login(u uuid) returns void language plpgsql as $$
 begin perform set_config('request.jwt.claim.sub', u::text, true); execute 'set local role authenticated'; end $$;
@@ -58,7 +58,7 @@ end $$;
 do $g$ begin execute format('grant execute on all functions in schema %I to public', pg_my_temp_schema()::regnamespace); end $g$;
 
 do $$
-declare a uuid; b uuid; m uuid; r jsonb; c uuid; won jsonb := '{"score":[3,0],"duration":80,"forfeit":true}'; norm jsonb := '{"score":[3,0],"duration":80}';
+declare a uuid; b uuid; m uuid; r jsonb; c uuid; won jsonb := '{"score":[3,0],"duration":80,"forfeit":true}'; norm jsonb := '{"score":[3,0],"duration":80}'; opps uuid[];
 begin
   -- Gast meldet seinen Anpfiff nie und geht beim 3:0: verloren, ob „Gegner weg“ oder normales Ergebnis gemeldet wird
   foreach r in array array[won, norm] loop
@@ -104,14 +104,34 @@ begin
   perform pg_temp.start(a, m); perform pg_temp.pass_time(m, 100); perform pg_temp.report(a, m, norm); r := pg_temp.report(b, m, norm);
   assert r->>'status' = 'settled' and game.match_strike((select x from game.matches x where id = m), 2) is null, 'beide melden: normal gewertet';
 
-  -- Häufung: jedes Mal rechtzeitig (30 s) abgebrochen, sobald es schlecht läuft; Pause nach 5 gegen verschiedene Gegner
+  -- Drei Konten behaupten nur den Anpfiff und verbinden nie: der Ehrliche bricht jedes Mal rechtzeitig ab, keine Pause.
+  -- Auch dann nicht, wenn sie dazu ein Ergebnis melden
+  c := pg_temp.player(); opps := array[pg_temp.player(), pg_temp.player(), pg_temp.player()];
+  for i in 1..12 loop
+    a := opps[i % 3 + 1]; m := pg_temp.pair(a, c);
+    perform pg_temp.start(a, m); perform pg_temp.pass_time(m, 30);
+    if i > 6 then r := pg_temp.report(a, m, '{"score":[3,0],"duration":25,"forfeit":true}'); assert r->>'status' = 'waiting', r::text; end if;
+    r := pg_temp.abort(c, m); assert r->>'status' = 'void', r::text;
+    assert game.match_strike((select x from game.matches x where id = m), 2) is null, 'rechtzeitiger Abbruch: kein Eintrag';
+    assert pg_temp.can_rank(c), 'keine Pause nach Abbruch ' || i;
+  end loop;
+  assert pg_temp.mmr(c) = 1000, 'und nichts verloren';
+
+  -- Häufung: Anpfiff nie gemeldet, nicht abgebrochen und so verloren; Pause nach 5 gegen verschiedene Gegner
   c := pg_temp.player();
   for i in 1..5 loop
     assert pg_temp.can_rank(c), 'noch keine Pause vor Spiel ' || i;
     a := pg_temp.player(); m := pg_temp.pair(a, c);
-    perform pg_temp.start(a, m); perform pg_temp.pass_time(m, 30); r := pg_temp.abort(c, m); assert r->>'status' = 'void', r::text;
+    perform pg_temp.start(a, m); perform pg_temp.pass_time(m, 90); perform pg_temp.report(a, m, won);
+    perform pg_temp.pass_time(m, 300); perform game.maintenance();
+    assert pg_temp.st(m) = 'settled' and game.match_strike((select x from game.matches x where id = m), 2) = 'kickoff', 'gewertet und gezählt';
   end loop;
-  assert not pg_temp.can_rank(c), 'fünf fehlende Anpfiffe: Pause';
+  assert not pg_temp.can_rank(c), 'fünfmal ohne Anpfiff verloren: Pause';
   assert pg_temp.can_rank(a), 'sein Gegner nicht';
+
+  -- Abbruch-Frist: bis 45 s nach dem Abholen (ABORT_MS in js/app/netcode.js), danach nicht mehr
+  a := pg_temp.player(); b := pg_temp.player(); m := pg_temp.pair(a, b);
+  perform pg_temp.start(a, m); perform pg_temp.pass_time(m, 44);
+  r := pg_temp.abort(b, m); assert r->>'status' = 'void', 'Abbruch nach 44 s: ' || r::text;
 end $$;
 rollback;

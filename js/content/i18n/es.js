@@ -839,6 +839,7 @@ export default {
   "mm.queued": "Sin conexión. El resultado se enviará después.",
   "mm.rating": "Puntuación {d}",
   "mm.reportFailed": "No se pudo reportar el resultado.",
+  "mm.selfOffline": "Estabas sin conexión. Vale el resultado que envíe tu rival.",
   "mm.unranked": "sin ranking",
   "mm.waiting": "Tu rival todavía no reporta. Se evaluará más tarde.",
   "mm.wins": "{w}/{g} victorias",

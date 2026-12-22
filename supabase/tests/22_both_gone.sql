@@ -57,6 +57,7 @@ do $g$ begin execute format('grant execute on all functions in schema %I to publ
 
 do $$
 declare a uuid; b uuid; m uuid; r jsonb; honest uuid; cutter uuid; gone10 jsonb := '{"score":[1,0],"duration":40,"forfeit":true}'; gone01 jsonb := '{"score":[0,1],"duration":40,"forfeit":true}';
+  gone00 jsonb := '{"score":[0,0],"duration":40,"forfeit":true}'; k integer; opps uuid[];
 begin
   -- Führender (Host, 1:0) kappt nur die Spielverbindung, beide melden „Gegner weg“ mit gleichem Stand
   a := pg_temp.player(); b := pg_temp.player(); m := pg_temp.pair(a, b);
@@ -95,6 +96,7 @@ begin
   end loop;
   assert not pg_temp.can_rank(cutter), 'fünfmal im Rückstand gekappt: Pause';
   assert game.match_strike((select x from game.matches x where id = m), 2) is null, 'der Führende zählt nicht';
+  assert pg_temp.can_rank(b), 'sein Gegner darf weitersuchen';
   -- meldet er sich selbst als führend, passen die Meldungen nicht: zählt trotzdem
   assert game.match_strike((select x from game.matches x where id = m), 1) = 'gone';
   update game.matches set report1 = '{"score":[3,0],"forfeit":true}' where id = m;
@@ -107,9 +109,28 @@ begin
     select honest, pg_temp.player(), 'ranked', 'void', g, g, now(), now() from (select case when i <= 8 then gone10 else gone01 end) x (g);
   end loop;
   assert pg_temp.can_rank(honest), 'schlechtes Netz: keine Pause';
-  honest := pg_temp.player(); b := pg_temp.player();
-  insert into game.matches (p1, p2, mode, status, report1, report2, p1_started_at, p2_started_at) select honest, b, 'ranked', 'void', gone01, gone01, now(), now() from generate_series(1, 10);
-  assert pg_temp.can_rank(honest), 'immer derselbe Gegner: keine Pause';
+  -- Gleichstand hat keiner verloren: Abrisse beim 0:0 zählen für niemanden, auch nicht gegen lauter verschiedene Gegner
+  honest := pg_temp.player();
+  for i in 1..10 loop
+    b := pg_temp.player(); m := pg_temp.pair(honest, b);
+    perform pg_temp.start(honest, m); perform pg_temp.start(b, m); perform pg_temp.pass_time(m, 60);
+    perform pg_temp.report(honest, m, gone00); perform pg_temp.report(b, m, gone00);
+    assert pg_temp.st(m) = 'void';
+  end loop;
+  assert pg_temp.can_rank(honest), 'zehn Abrisse beim 0:0: keine Pause';
+  assert game.match_strike((select x from game.matches x where id = m), 1) is null and game.match_strike((select x from game.matches x where id = m), 2) is null, 'Gleichstand zählt für keinen';
+  -- einen Gleichstand nur zu behaupten hilft nicht: nach der anderen Meldung lag er zurück
+  update game.matches set report1 = '{"score":[1,1],"forfeit":true}', report2 = gone01 where id = m;
+  assert game.match_strike((select x from game.matches x where id = m), 1) = 'gone', 'erfundener Gleichstand schützt nicht';
+
+  -- nur ein oder zwei Gegner: Pause erst ab 8 Spielen am Tag, dann aber doch
+  foreach k in array array[1, 2] loop
+    honest := pg_temp.player(); opps := array[pg_temp.player(), pg_temp.player()];
+    insert into game.matches (p1, p2, mode, status, report1, report2, p1_started_at, p2_started_at) select honest, opps[i % k + 1], 'ranked', 'void', gone01, gone01, now(), now() from generate_series(1, 7) i;
+    assert pg_temp.can_rank(honest), 'sieben gegen ' || k || ': keine Pause';
+    insert into game.matches (p1, p2, mode, status, report1, report2, p1_started_at, p2_started_at) values (honest, opps[1], 'ranked', 'void', gone01, gone01, now(), now());
+    assert not pg_temp.can_rank(honest), 'acht gegen ' || k || ': Pause';
+  end loop;
 
   -- alle Wege zusammen: 2-mal nicht synchron, 2-mal gekappt, 1-mal strittig
   cutter := pg_temp.player();

@@ -21,9 +21,11 @@ import { ensureRelay } from "./relay.js";
 import { t } from "../content/i18n.js";
 import { netFailed, netOpened, track } from "./track.js";
 
-// CHECK_MS: vom Verbinden bis zum Anpfiff (Verbindungs-Check höchstens gut 3 s). Zusammen unter den 45 s, in denen der
-// Server einen Abbruch noch annimmt (api.match_abort)
+// CHECK_MS: vom Verbinden bis zum Anpfiff (Verbindungs-Check höchstens gut 3 s). Zusammen unter der Frist, in
+// der der Server einen Abbruch noch annimmt (ABORT_MS)
 const POLL_MS = 2000, CONNECT_MS = 25000, CHECK_MS = 12000;
+// So lange nach dem Spiel darf ein nachgereichtes Ergebnis noch „nicht gewertet“ melden (später fehlt der Bezug)
+const LATE_MS = 5 * 60 * 1000;
 // wie auf dem Server (game.config: casual_min_level, ranked_min_level)
 export const MIN_LEVEL = { casual: 2, ranked: 5 };
 export const LEAGUES = [[2000, "legend"], [1700, "diamond"], [1450, "platinum"], [1250, "gold"], [1100, "silver"], [0, "bronze"]];
@@ -202,7 +204,7 @@ function lostFor(mm) {
       // Gegner mitten im Spiel weg: als Aufgabe melden. Meldet er nichts, gewinnt man nach ein paar Minuten; meldet er
       // das auch, ist das Spiel ungültig. Mehr verspricht der Hinweis nicht.
       const st = rbBestState(); reportResult([st.s[0], st.s[1]], (Date.now() - (App.t0 || Date.now())) / 1000, true)   // Rollback: endgültiger Stand
-        .then(res => { if (res && NOT_RATED.includes(res.status)) toast(t("mm.notCounted"), "i-close"); });
+        .then(res => { if (res && (res.status === "offline" || NOT_RATED.includes(res.status))) toast(t(res.status === "offline" ? "mm.selfOffline" : "mm.notCounted"), "i-close"); });
       track("abort", { mode: mm.mode, reason: "opp_gone" });
       toast(t("mm.oppLeftWin"), "i-close"); quitToMenu();
     }
@@ -252,14 +254,15 @@ function fail(msg) {
 const NOT_RATED = ["void", "disputed"];
 /**
  * Ergebnis melden (beide Seiten). Wartet, bis der Server gewertet hat, und gibt das Ergebnis zurück. Netz weg:
- * { status: "queued" }, die Meldung bleibt im Browser liegen und geht später raus (resendResults).
+ * { status: "queued" }, die Meldung bleibt im Browser liegen und geht später raus (resendResults). „Gegner weg“ (forfeit)
+ * bei eigenem Netzausfall: { status: "offline" }, verworfen. Man war selbst weg, es zählt die Meldung der Gegenseite.
  */
 export async function reportResult(score, duration, forfeit = false) {
   const mm = App.mm; if (!mm || !mm.match || mm.reported) return null;
   mm.reported = true;
   let res;
   try { res = await server.reportOnline(mm.match, { score, duration: Math.max(10, Math.min(900, Math.round(duration))), ...(forfeit ? { forfeit: true } : {}) }, { mode: mm.mode, role: mm.role }); }
-  catch (e) { if (refused(e)) return { status: "error", error: e }; resendResults(); return { status: "queued" }; }
+  catch (e) { if (refused(e)) return { status: "error", error: e }; if (forfeit && !(e && e.status)) return { status: "offline" }; resendResults(); return { status: "queued" }; }
   return verdict(mm.match, res, forfeit ? 25 : 15);   // „Gegner weg“ meldet die andere Seite oft erst nach ihrer vollen Wartezeit
 }
 /** Wartet auf die Wertung (alle 2 s nachfragen), wenn die andere Seite noch nicht gemeldet hat */
@@ -284,12 +287,12 @@ export async function resendResults() {
   if (server.pendingOnline()) resendT = setTimeout(resendResults, Math.min(60000, 2000 * 2 ** resendN++)); else resendN = 0;
 }
 /** Nachgereicht: auf dem Ergebnis-Bildschirm dieses Spiels dort zeigen, sonst als Hinweis */
-async function late({ match, info, res }) {
+async function late({ match, info, t: at, res }) {
   res = await verdict(match, res);
   if (info.quiet) return;
   const mm = App.mm;
   if (mm && mm.match === match && mm.show && App.screen === "end") { mm.show(res); return; }
-  if (res.status === "error" || NOT_RATED.includes(res.status)) { toast(t(res.status === "error" ? "mm.reportFailed" : "mm.notCounted"), "i-close"); return; }
+  if (res.status === "error" || NOT_RATED.includes(res.status)) { if (Date.now() - at < LATE_MS) toast(t(res.status === "error" ? "mm.reportFailed" : "mm.notCounted"), "i-close"); return; }
   const d = info.mode === "ranked" && res.result && res.result.mmr ? res.result.mmr[info.role === "host" ? "p1" : "p2"] : null;
   toast(t("mm.late") + (d === null ? "" : " " + t("mm.rating", { d: (d >= 0 ? "+" : "") + d })), "i-crown", d > 0);
 }

@@ -11,7 +11,7 @@ import { showScreen } from "../ui/nav.js";
 import { lobbyUI, makeQR, netNote } from "../ui/screens/online.js";
 import { audio as A, net as Net, platform, server } from "./services.js";
 import { ensureRelay, relayReady } from "./relay.js";
-import { insist, lifeSign, pingBars, pingStats } from "./netcode.js";
+import { ABORT_MS, ABORT_WAITS, insist, lifeSign, pingBars, pingStats } from "./netcode.js";
 import { t } from "../content/i18n.js";
 import { clearSession, markClosing, saveSession, sessionRole, touchSession } from "./session.js";
 import { settlePending } from "./results.js";
@@ -292,8 +292,8 @@ function resumeFrom(d) {
 }
 /** Gegnersuche nach dem eigenen Anpfiff: Unerwartetes vom Host macht das Spiel ungültig (beide melden „desync“) */
 function mmVoid() { if (App.mmVoid) App.mmVoid(); else badStart(); }
-/** Gegnersuche, vor dem eigenen Anpfiff: Spiel beim Server abbrechen. Muss ankommen, sonst zählt es als verloren */
-export function abortMatch() { const id = App.mm && App.mm.match; if (id && server.matchAbort) insist(() => server.matchAbort(id)); }
+/** Gegnersuche, vor dem eigenen Anpfiff: Spiel beim Server abbrechen. Muss in der Frist ankommen, sonst zählt es als verloren */
+export function abortMatch() { const mm = App.mm, id = mm && mm.match; if (id && server.matchAbort) insist(() => server.matchAbort(id), ABORT_WAITS, (mm.connT || Date.now()) + ABORT_MS); }
 function badStart() {
   abortMatch();   // sonst hängt das Spiel beim Server
   if (App.mm) track("abort", { mode: App.mm.mode, reason: "void" });

@@ -2,8 +2,8 @@
 -- Gegnersuche: beide melden „Gegner weg“ (nur die Direktverbindung ist abgerissen, den Server erreichen beide).
 --  - Das Spiel ist ungültig (void). Bisher galt der Zwischenstand als Endergebnis: wer führte und die Verbindung
 --    kappte, gewann vorzeitig.
---  - Damit jetzt nicht der Verlierer kappt: Ranked-Pause bei Häufung (game.ranked_pause). Gezählt wird nur, wer nicht
---    führte: wer führt, hat vom ungültigen Spiel nichts. Das schont Spieler mit schlechtem Netz.
+--  - Damit jetzt nicht der Verlierer kappt: Ranked-Pause bei Häufung (game.ranked_pause). Gezählt wird nur, wer
+--    zurücklag: bei Führung oder Gleichstand hat niemand etwas davon. Das schont Spieler mit schlechtem Netz.
 --  - „Gegner weg“ gilt ab 10 s nach dem ersten gemeldeten Anpfiff (bisher: dem späteren von beiden). So kann die
 --    Gegenseite die Meldung nicht mehr mit einem nachgeschobenen Anpfiff ungültig machen.
 -- =====================================================================================
@@ -14,7 +14,7 @@ revoke all on function game.gone_of(jsonb) from public, anon, authenticated;
 
 -- Zählt dieses Spiel für die Ranked-Pause von Seite side (1 = p1, 2 = p2)? Grund oder null:
 --  desync   nicht synchron (game.desync_game), für jeden, der angepfiffen oder gemeldet hat
---  gone     beide „Gegner weg“, für jeden, der nicht nach beiden Meldungen führte
+--  gone     beide „Gegner weg“, für jeden, der nach mindestens einer der beiden Meldungen zurücklag
 --  dispute  beide haben gemeldet, die Ergebnisse passen nicht zusammen
 create or replace function game.match_strike(mt game.matches, side integer) returns text
 language sql stable set search_path = '' as $$
@@ -23,7 +23,7 @@ language sql stable set search_path = '' as $$
     when game.desync_game(mt.report1, mt.report2, mt.status) then case when (case side when 1 then coalesce(mt.p1_started_at::text, mt.report1::text) else coalesce(mt.p2_started_at::text, mt.report2::text) end) is not null then 'desync' end
     when mt.report1 is null or mt.report2 is null then null
     when game.gone_of(mt.report1) and game.gone_of(mt.report2) then
-      case when (select bool_and((s->>(side - 1))::integer > (s->>(2 - side))::integer) from unnest(array[mt.report1->'score', mt.report2->'score']) s) then null else 'gone' end
+      case when (select bool_and((s->>(side - 1))::integer >= (s->>(2 - side))::integer) from unnest(array[mt.report1->'score', mt.report2->'score']) s) then null else 'gone' end
     when mt.status in ('disputed', 'void') then 'dispute' end
 $$;
 revoke all on function game.match_strike(game.matches, integer) from public, anon, authenticated;

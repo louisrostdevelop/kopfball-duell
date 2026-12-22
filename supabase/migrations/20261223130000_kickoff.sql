@@ -7,7 +7,9 @@
 --    45 s nach dem Abholen, auch wenn die Gegenseite schon einen Anpfiff oder ein Ergebnis behauptet). Wer die Paarung
 --    nie abgeholt hat (App zu, während er suchte), ist von vornherein außen vor.
 --  - Abbruch nach dem Anpfiff der Gegenseite geht nur noch in diesen 45 s; danach zählt das Spiel.
---  - Fehlende Anpfiffe zählen für die Ranked-Pause (game.match_strike: kickoff), auch bei rechtzeitigem Abbruch.
+--  - Verliert eine schweigende Seite so, zählt das für die Ranked-Pause (game.match_strike: kickoff). Ein rechtzeitiger
+--    Abbruch zählt nicht: dass angepfiffen wurde, behauptet dann nur die Gegenseite, und wer wirklich nie verbunden
+--    war, darf davon keine Sperre bekommen.
 -- Rest, der bleibt: Wer die Paarung abholt und noch vor dem Verbinden ganz verschwindet (Akku leer), kann gegen einen
 -- veränderten Client verlieren. Gegen einen ehrlichen nicht, der pfeift dann nie an.
 -- =====================================================================================
@@ -26,18 +28,18 @@ $$;
 revoke all on function game.silent_lost(game.matches) from public, anon, authenticated;
 
 -- Wie 20261223120000_both_gone.sql, dazu:
---  kickoff  Paarung abgeholt, die Gegenseite hat angepfiffen, von hier kam weder Anpfiff noch Ergebnis
+--  kickoff  einseitig gewertet (game.silent_lost): Paarung abgeholt, die Gegenseite hat angepfiffen und gemeldet,
+--           von hier kam weder Anpfiff noch Ergebnis noch ein Abbruch
 create or replace function game.match_strike(mt game.matches, side integer) returns text
 language sql stable set search_path = '' as $$
   select case
-    when mt.status = 'open' then null
-    when case side when 1 then mt.p1_started_at is null and mt.report1 is null and mt.p1_seen_at is not null and mt.p2_started_at is not null
+    when mt.status = 'settled' and case side when 1 then mt.p1_started_at is null and mt.report1 is null and mt.p1_seen_at is not null and mt.p2_started_at is not null
                    else mt.p2_started_at is null and mt.report2 is null and mt.p2_seen_at is not null and mt.p1_started_at is not null end then 'kickoff'
     when mt.status not in ('void', 'disputed', 'review') then null
     when game.desync_game(mt.report1, mt.report2, mt.status) then case when (case side when 1 then coalesce(mt.p1_started_at::text, mt.report1::text) else coalesce(mt.p2_started_at::text, mt.report2::text) end) is not null then 'desync' end
     when mt.report1 is null or mt.report2 is null then null
     when game.gone_of(mt.report1) and game.gone_of(mt.report2) then
-      case when (select bool_and((s->>(side - 1))::integer > (s->>(2 - side))::integer) from unnest(array[mt.report1->'score', mt.report2->'score']) s) then null else 'gone' end
+      case when (select bool_and((s->>(side - 1))::integer >= (s->>(2 - side))::integer) from unnest(array[mt.report1->'score', mt.report2->'score']) s) then null else 'gone' end
     when mt.status in ('disputed', 'void') then 'dispute' end
 $$;
 
@@ -57,7 +59,8 @@ begin
     perform game.fail('too_late');
   end if;
   -- Hat die Gegenseite schon angepfiffen: 45 s ab dem Abholen der Paarung (js/app/matchmaking.js bricht spätestens nach
-  -- 25 s Verbinden + 12 s Prüfen ab). Sonst wie bisher 60 s ab der Paarung.
+  -- 25 s Verbinden + 12 s Prüfen ab und wiederholt es höchstens bis zu dieser Frist: ABORT_MS in js/app/netcode.js, beide
+  -- zusammen ändern). Sonst wie bisher 60 s ab der Paarung.
   kicked := (case when one then mt.p2_started_at else mt.p1_started_at end) is not null;
   since := case when kicked then coalesce(case when one then mt.p1_seen_at else mt.p2_seen_at end, mt.created_at) else mt.created_at end;
   if since < now() - (case when kicked then interval '45 seconds' else interval '60 seconds' end) then perform game.fail('too_late'); end if;

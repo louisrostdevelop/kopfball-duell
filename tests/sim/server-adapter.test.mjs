@@ -102,7 +102,8 @@ test("Online-Ergebnis: Netz weg → gemerkt, auch nach einem Neuladen, dann nach
   assert.equal(srv.pendingOnline(), 1);
   assert.deepEqual([await srv.flushOnline(), srv.pendingOnline()], [[], 1], "weiter offline: bleibt");
   net = true;
-  assert.deepEqual(await srv.flushOnline(), [{ match: "m1", info, res: { status: "settled", result: { winner: 1 } } }]);
+  const [late] = await srv.flushOnline(); assert.ok(Math.abs(Date.now() - late.t) < 5000, "Zeitpunkt des Spiels"); delete late.t;
+  assert.deepEqual(late, { match: "m1", info, res: { status: "settled", result: { winner: 1 } } });
   assert.deepEqual(c.calls.at(-1), { name: "report_match", args: { match: "m1", r } });
   assert.equal(srv.pendingOnline(), 0);
 });
@@ -127,6 +128,21 @@ test("Online-Ergebnis: nur die Antwort ging verloren, Nein des Servers, fremdes 
   answer = () => ({ status: "waiting" });
   await srv.reportOnline("m3", { score: [1, 0], duration: 90 });
   assert.equal(srv.pendingOnline(), 0, "angekommen: nichts gemerkt");
+});
+
+test("„Gegner weg“: eigenes Netz weg → verworfen; Server gestört → nachgereicht, aber nicht über einen Netzausfall", async () => {
+  const gone = { score: [0, 3], duration: 60, forfeit: true }, off = () => { throw new ServerError("offline", 0); }, busy = () => { throw new ServerError("http_503", 503); };
+  let answer = off; const st = mem(), c = { ...fake(() => answer()), user: () => ({ id: "ich" }) }, srv = supabaseServer(c, st);
+  await assert.rejects(srv.reportOnline("m1", gone), e => e.status === 0);
+  assert.equal(srv.pendingOnline(), 0, "selbst offline: nichts gemerkt");
+  // Seite geht zu, während gesendet wird: auch dann liegt nichts bereit
+  answer = () => new Promise(() => {}); srv.reportOnline("m2", gone);
+  assert.equal(supabaseServer(c, st).pendingOnline(), 0, "unterwegs: nicht gemerkt");
+  answer = busy; await assert.rejects(srv.reportOnline("m3", gone));
+  assert.equal(srv.pendingOnline(), 1, "Server gestört: später nochmal");
+  answer = () => ({ status: "waiting" }); assert.equal((await srv.flushOnline()).length, 1); assert.equal(srv.pendingOnline(), 0);
+  answer = busy; await assert.rejects(srv.reportOnline("m4", gone));
+  answer = off; assert.deepEqual([await srv.flushOnline(), srv.pendingOnline()], [[], 0], "dann selbst offline: verworfen");
 });
 
 // Der Server zählt Endlos und Cup in der Reihenfolge, in der die Meldungen ankommen
