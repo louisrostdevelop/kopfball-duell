@@ -125,17 +125,19 @@ for (const [w, h] of [[320, 568], [360, 560], [360, 640], [390, 844], [568, 320]
 }
 
 // Kopfzeile mit Server (Juwelen, Gast), langem Namen, vielen Münzen und „App installieren“: Einstellungen bleiben im Bild
-for (const [w, h] of [[320, 568], [360, 640], [390, 844], [568, 320], [640, 360], [667, 375], [780, 360], [844, 390], [932, 430], [1024, 600]]) {
-  test(`Kopfzeile ${w}x${h}: alle Knöpfe im Bild, nichts überdeckt`, async () => {
-    const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { save: { coins: 123456, name: "MMMMMMMMMMMM", level: 42 } });
+for (const [w, h] of [[320, 568], [360, 640], [390, 844], [568, 320], [640, 360], [667, 375], [780, 360], [844, 390], [932, 430], [1024, 600]]) for (const lang of ["de", "ru"]) {
+  test(`Kopfzeile ${w}x${h} ${lang}: alle Knöpfe im Bild, nichts überdeckt`, async () => {
+    const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { save: { coins: 123456, name: "MMMMMMMMMMMM", level: 42, lang } });
     for (const install of [false, true]) {
       const m = await page.evaluate(i => {
         const id = x => document.getElementById(x);
         id("homeGems").hidden = false; id("homeGems").querySelector("b").textContent = "1250"; id("pfGuest").hidden = false; id("btnInstall").hidden = !i;
         const r = [...document.querySelectorAll(".hud-top > :not(.grow)")].filter(e => e.offsetParent).map(e => e.getBoundingClientRect());
-        return { end: id("btnSettings").getBoundingClientRect().right, over: r.slice(1).filter((b, k) => b.left < r[k].right - 1).length };
+        const av = document.querySelector(".hud-top .pf-avw").getBoundingClientRect();   // ragt sonst aus einem geschrumpften Profilknopf
+        return { end: id("btnSettings").getBoundingClientRect().right, av: [av.left, r[1].left - av.right], over: r.slice(1).filter((b, k) => b.left < r[k].right - 1).length };
       }, install);
       assert.ok(m.end <= w, `Einstellungen enden bei ${m.end} von ${w}`); assert.equal(m.over, 0);
+      assert.ok(m.av[0] >= 0 && m.av[1] >= 0, "Profilbild: links bei " + m.av[0] + ", Abstand zum nächsten Knopf " + m.av[1]);
     }
     assert.deepEqual(errors, []);
   });

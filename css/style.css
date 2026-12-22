@@ -1831,6 +1831,10 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
   .home .hud-top .shopbtn { height: 34px; min-width: 34px; }
   .home .hud-top .chip { padding-inline: 3px 6px; gap: 3px; font-size: 14px; }
   .home .hud-top .chip b { min-width: 1em; }
+
+  /* Profilbild behält seinen Platz; dafür stehen Installieren und Vollbild hier nur in den Einstellungen */
+  .home .profile { min-width: 40px; }
+  .home #btnInstall, .home #btnFullHome { display: none; }
 }
 
 /* Titel kürzt erst, wenn rechts wirklich kein Platz mehr ist */
