@@ -96,7 +96,7 @@ function flyFrom(b) {
   holdBubble(i, FLY_MS);
   fly.animate([
     { transform: `translate(${x}px, ${y}px) scale(1)`, opacity: 1 },
-    { transform: `translate(${tx}px, ${ty}px) scale(${58 * v.s / size})`, opacity: 1 },
+    { transform: `translate(${tx}px, ${ty}px) scale(${58 * at.k * v.s / size})`, opacity: 1 },
   ], { duration: FLY_MS, easing: "cubic-bezier(.3, 0, .5, 1)" });
 }
 

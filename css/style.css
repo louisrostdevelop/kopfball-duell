@@ -1776,6 +1776,16 @@ body[data-scr="end"] #toasts { top: calc(8px + var(--st)); }
 
 @media (max-height: 520px) and (orientation: landscape) { #netWaitBox { top: calc(52px + var(--st)); padding: 5px 6px 5px 12px; } #netWaitBox b { font-size: 13px; } #netWaitBox small { font-size: 12px; } }
 
+/* Gegner hat das Pausemenü offen: kleines Schild unter seiner Seite der Anzeigetafel */
+#oppMenu { position: fixed; top: calc(66px + var(--st)); z-index: 21; display: flex; align-items: center; gap: 6px; max-width: calc(50vw - 84px); padding: 3px 12px 4px 9px; border-radius: 999px; background: rgb(8 14 50 / 72%); color: #fff; font-size: 14px; font-weight: 900; pointer-events: none; }
+#oppMenu[hidden] { display: none; }
+#oppMenu[data-side="0"] { right: calc(50% + 72px); }
+#oppMenu[data-side="1"] { left: calc(50% + 72px); }
+#oppMenu svg { flex: none; width: 13px; height: 13px; }
+#oppMenu span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-height: 520px) and (orientation: landscape) { #oppMenu { top: calc(58px + var(--st)); font-size: 13px; } }
+
 /* Aufwärmen während der Gegnersuche (js/ui/warmhud.js): eine Tafel statt des Spielstands, ein Rahmen ums ganze Bild. Neongelb
    wie ein Trainingsleibchen kommt sonst nirgends im Spiel vor */
 #warmBar { position: fixed; top: calc(8px + var(--st)); left: 50%; transform: translateX(-50%); z-index: 23; display: flex; align-items: center; gap: .7em; max-width: calc(100vw - 24px); padding: .4em .7em; border-radius: 1.1em; border: 3px solid var(--bib); background: rgb(8 14 50 / 92%); color: #fff; font-size: clamp(14px, 1.15vw, 24px); line-height: 1.15; pointer-events: none; }
@@ -2225,4 +2235,34 @@ body.warm:has(#scr-pause:not([hidden])) #inviteBar { top: calc(10px + var(--st))
   .frslot .btn.small::before { content: ""; position: absolute; inset: -7px -4px; }
   .fr-score b { font-size: 32px; }
   .frmodal .fr-big canvas { width: 56px !important; height: 56px !important; }
+}
+
+/* Handy quer: Lobby und Ergebnis passen auch mit „Als Freund merken“ ins Bild. Reicht es nicht, bleiben die Knöpfe unten stehen */
+@media (max-height: 520px) and (orientation: landscape) {
+  #scr-lobby .vsp { display: grid; grid-template-columns: auto minmax(0, auto); justify-content: center; column-gap: 8px; text-align: left; }
+  #scr-lobby .vsav { grid-row: 1 / 3; }
+  #scr-lobby .vsp b { align-self: end; }
+  #scr-lobby .vsp :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #scr-lobby .vs { font-size: 36px; }
+  #scr-lobby.full .invite { display: none; }   /* wie hochkant: der Raum ist voll, Code und QR-Code braucht niemand mehr */
+  #scr-lobby.full .lobbygrid { grid-template-columns: minmax(0, 680px); justify-content: center; }
+
+  .endcard:has(#endFriend:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .endcard:has(#endFriend:not([hidden])) > * { grid-column: 1 / -1; }
+  .endcard:has(#endFriend:not([hidden])) .rewards:not(:empty) { grid-column: 1; }
+  .endcard .rewards:not(:empty) + #endFriend { grid-column: 2; align-items: center; max-width: 200px; }
+  #endNote:empty { display: none; }
+
+  #scr-end .endcard > .row, #scr-lobby .versus > .row { position: sticky; bottom: 0; z-index: 1; }
+  #scr-end .endcard > .row { background: var(--cream2); }
+}
+
+@media (max-height: 359px) and (orientation: landscape) {
+  #scr-lobby .versus > .row { background: var(--cream2); box-shadow: 0 7px 0 var(--cream2); }
+  #scr-end { padding-top: calc(10px + var(--st)); }
+  #scr-end .endcard { --rpt: 26px; gap: 4px; padding-bottom: 8px; }
+  #scr-end .es { flex-direction: row; justify-content: center; }
+  #scr-end .es.p2 { flex-direction: row-reverse; }
+  #scr-end .es > div { flex: none; width: 36px; height: 36px; }
+  #scr-end .es > div canvas { width: 34px !important; height: 34px !important; }
 }

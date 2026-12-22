@@ -216,3 +216,44 @@ for (const [who, hostV, guestV] of [["Gast alt", 0, -1], ["Gast neu", -1, 0]]) t
   await A.waitForFunction(() => !!window.__kd.opp, null, { timeout: 8000 });
   await C.waitForFunction(() => window.__kd.screen === "lobby", null, { timeout: 8000 });
 });
+
+test("Online: öffnet einer die Pause, liest der andere es, bis er zurück ist; das Spiel rechnet unverändert weiter", async () => {
+  const { a, A, B } = await friendMatch();
+  const chip = p => p.locator("#oppMenu"), text = (p, re) => p.waitForFunction(r => { const e = document.getElementById("oppMenu"); return !e.hidden && new RegExp(r).test(e.innerText); }, re, { timeout: 4000 });
+  const away = p => p.waitForFunction(() => document.getElementById("oppMenu").hidden, null, { timeout: 4000 });
+  const pause = (p, on) => p.evaluate(async x => (await import("/js/app/game.js")).pause(x), on);
+  await pause(B, true); await text(A, "Gast ist im Menü"); assert.equal(await chip(B).isVisible(), false, "nicht bei dem, der selbst im Menü ist");
+  // Verbindung reißt dabei ab: danach steht es wieder da
+  await B.evaluate(() => window.__mockDrop()); await A.waitForFunction(() => window.__kd.netWait); await A.waitForFunction(() => !window.__kd.netWait, null, { timeout: 8000 }); await text(A, "Gast ist im Menü");
+  await pause(B, false); await away(A);
+  await pause(A, true); await text(B, "Gastgeber ist im Menü"); await pause(A, false); await away(B);
+  // im Menü geblieben bis zum Abpfiff: weg, auch bei der Revanche
+  await pause(B, true); await text(A, "Gast"); await force(A, B, [2, 1], 0.5);
+  for (const p of [A, B]) await p.waitForFunction(() => window.__kd.screen === "end", null, { timeout: 20000 });
+  await away(A); await A.evaluate(async () => (await import("/js/app/online.js")).hostStart());
+  await A.waitForFunction(() => window.__kd.rb && window.__kd.rb.peer.frame > 30, null, { timeout: 8000 }); await away(A);
+  assert.equal(await A.evaluate(() => window.__kd.rb.peer.metrics.resyncs + window.__kd.rb.peer.metrics.badFixes), 0);
+  assert.deepEqual(a.errors.filter(e => !e.includes("TUNNEL")), []);
+});
+
+test("Online: beendet einer das laufende Spiel, liest der andere, wer es war", async () => {
+  const { A, B } = await friendMatch();
+  const toast = (p, re) => p.waitForFunction(r => new RegExp(r).test(document.getElementById("toasts").innerText), re, { timeout: 5000 });
+  await A.evaluate(async () => (await import("/js/app/online.js")).leaveMatch());
+  await toast(B, "Gastgeber hat das Spiel beendet"); assert.equal(await B.evaluate(() => window.__kd.screen), "lobby");
+  await A.evaluate(async () => (await import("/js/app/online.js")).hostStart()); await B.waitForFunction(() => window.__kd.rb, null, { timeout: 8000 });
+  await B.evaluate(async () => (await import("/js/app/online.js")).leaveMatch());
+  await toast(A, "Gast hat das Spiel beendet"); assert.doesNotMatch(await A.textContent("#toasts"), /Verbindung verloren/);
+});
+
+test("Lobby verlassen: Code und „Verbinde mit …“ sind weg; ohne Namen steht dort „Du“", async () => {
+  const { A, B } = await friendMatch();
+  await A.evaluate(async () => (await import("/js/app/online.js")).leaveMatch()); await B.waitForFunction(() => window.__kd.screen === "lobby");
+  assert.deepEqual([await A.textContent("#vsName0"), await B.textContent("#vsName1"), await B.textContent("#vsName0")], ["Du", "Du", "Gastgeber"]);
+  await B.click("#btnLobbyLeave");
+  assert.equal(await B.inputValue("#codeIn"), ""); assert.match(await B.textContent("#netNote"), /Link geschickt/);
+  // noch beim Verbinden gegangen
+  await B.evaluate(async () => { (await import("/js/ui/screens/online.js")).lobbyUI("guest"); (await import("/js/ui/nav.js")).showScreen("lobby"); (await import("/js/app/online.js")).tryJoin("zzzz"); });
+  assert.match(await B.textContent("#netNote"), /Verbinde mit ZZZZ/);
+  await B.click("#btnLobbyLeave"); assert.match(await B.textContent("#netNote"), /Link geschickt/);
+});

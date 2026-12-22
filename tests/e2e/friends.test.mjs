@@ -107,6 +107,38 @@ test("merken, bestätigen, neu laden, online sehen, einladen, annehmen, spielen,
   assert.deepEqual(errors.filter(e => !/status of 400/.test(e)), []);
 });
 
+test("ohne Namen: überall „Gast 616A“ wie in der Liste; neuer Freund steht sofort da", skip, async () => {
+  await fresh();
+  const { A, B, errors } = await two(); await setName(A, ""); await setName(B, "");
+  const tag = async p => "Gast " + (await F(p)).me.id.slice(-4).toUpperCase(), a = await tag(A), b = await tag(B);
+  await A.click("#navFriends"); await A.click("#btnHost"); await A.waitForFunction(() => /^[A-Z0-9]{4}$/.test(document.getElementById("lobbyCode").textContent));
+  await B.click("#navFriends"); await B.fill("#codeIn", await A.textContent("#lobbyCode")); await B.click("#btnJoin");
+  await sees(A, "#vsName1", new RegExp(`^${b}$`)); await sees(B, "#vsName0", new RegExp(`^${a}$`));
+  assert.deepEqual([await A.textContent("#vsName0"), await B.textContent("#vsName1")], ["Du", "Du"]);
+  await sees(A, "#toasts", new RegExp(`${b} ist da`)); await sees(B, "#lobbyNote", new RegExp(`Warte, bis ${a} anpfeift`));
+  await A.click("#btnLobbyStart"); await finish(A, B, [1, 0]);
+  assert.deepEqual([await A.evaluate(() => window.__kd.names), await B.evaluate(() => window.__kd.names)], [["Du", b], [a, "Du"]]);
+  await A.click("#endFriend button"); await sees(B, "#endFriend button", new RegExp(`${a} als Freund bestätigen`));
+  // B bestätigt und geht zur Liste, während der Server für die nächste Abfrage lange braucht
+  await B.waitForTimeout(1000); await slow(B, "friend_sync", 4000);
+  await B.click("#endFriend button"); await sees(B, "#toasts", new RegExp(`${a} und du seid jetzt Freunde`)); await sees(B, "#endFriend", new RegExp(a));
+  await A.click("#btnEndMenu"); await B.waitForFunction(() => window.__kd.screen === "lobby"); await B.click("#btnLobbyLeave");
+  await sees(B, "#frList li", new RegExp(`${a}\\s*online[^]*Einladen`), 1000);
+  await B.unroute("**/rpc/friend_sync"); await A.click("#btnLobbyLeave"); await sees(A, "#frList li", new RegExp(`${b}\\s*online`), 1000);
+  assert.deepEqual(errors.filter(e => !/status of 400/.test(e)), []);
+});
+
+test("Einladen: der Bildschirm sagt es sofort, zweimal tippen lädt nur einmal ein", skip, async () => {
+  await fresh();
+  const { A, B, errors } = await two(); await befriend(); let n = 0;
+  await A.route("**/rpc/friend_invite", async r => { n++; await new Promise(ok => { setTimeout(ok, 2000); }); await r.continue().catch(() => {}); });
+  await A.click("#navFriends"); await sees(A, "#frList li", /Einladen/);
+  const b = await A.locator("#frList [data-act=invite]").boundingBox();
+  await A.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2);
+  await sees(A, "#lobbyNote", /Lade Оля ein/, 500); await sees(A, "#lobbyNote", /Оля ist eingeladen/); await sees(B, "#ivTxt", /Tim lädt dich ein/);
+  assert.equal(n, 1); assert.deepEqual(errors, []);
+});
+
 test("Einladung mitten im Spiel wartet bis zum Ende; „Später“ und Ablauf sieht der Einladende", skip, async () => {
   await fresh();
   const { A, B, errors } = await two();

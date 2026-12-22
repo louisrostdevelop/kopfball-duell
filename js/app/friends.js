@@ -6,7 +6,7 @@ import { S } from "./profile.js";
 import { online as serverOn, onSync, reachable } from "./account.js";
 import { remoteReady } from "./rbnet.js";
 import { quitToMenu } from "./game.js";
-import { hostGame, tryJoin } from "./online.js";
+import { hostGame, tagOpp, tryJoin } from "./online.js";
 import { searchAgain, stopSearch } from "./matchmaking.js";
 import { refused } from "./netcode.js";
 import { clearSession } from "./session.js";
@@ -60,7 +60,7 @@ export function syncFriends(list = false) {
   if (off || !serverOn()) return Promise.resolve();
   if (running) { again = again || list; return running; }
   clearTimeout(timer);
-  running = ask(list).finally(() => { running = null; if (again) { again = false; syncFriends(true); } });
+  running = ask(list).finally(() => { running = null; if (again) { again = false; return syncFriends(true); } });   // wer wartet, bekommt den Stand danach
   return running;
 }
 async function ask(list) {
@@ -87,6 +87,7 @@ function take(r) {
   F.on = r.on || 0; F.req = r.req || 0;
   F.inv = (r.inv || []).map(x => ({ ...x, until: now + x.left * 1000 }));
   if (r.friends) {
+    keepNew(r.friends);
     const asked = F.asked, first = !F.loaded, had = new Set(F.friends.map(x => x.id));
     sig = r.sig;
     Object.assign(F, { me: r.me, friends: r.friends, in: r.in || [], asked: r.asked || [], blocked: r.blocked || [], loaded: true });
@@ -101,6 +102,14 @@ function take(r) {
   }
   takeOut(r.out);
 }
+let made = null;   // gerade befreundet: { row, until }
+/** Neuer Freund sofort in die Liste; eine Antwort, die noch von vorher ist, nimmt ihn nicht wieder heraus */
+function addNew(x) {
+  if (friendOf(x.id)) return;
+  made = { row: { st: "on", ...x }, until: Date.now() + 5000 };
+  F.friends = [...F.friends, made.row]; F.asked = F.asked.filter(y => y.id !== x.id); F.in = F.in.filter(y => y.id !== x.id);
+}
+function keepNew(list) { if (made && made.until > Date.now() && !list.some(x => x.id === made.row.id)) list.push(made.row); else made = null; }
 /** Steht die Anfrage schon auf dem Bildschirm? Dann ohne Hinweis */
 const onView = id => App.screen === "online" || (["end", "lobby"].includes(App.screen) && !!peer && peer.id === id);
 let barred = new Set();
@@ -207,13 +216,15 @@ export function peerSaid(d) {
   if (d.t === "hello") { peer = null; sayHi(); return false; }   // neuer Gast (oder derselbe nach einem Neustart)
   if (d.t !== "fr") return false;
   if (!fits() || typeof d.c !== "string" || !/^[0-9a-f]{12}$/.test(d.c) || (F.me && d.c === F.me.id)) return true;
-  peer = { id: d.c, room: App.roomCode };
+  peer = { id: d.c, room: App.roomCode }; tagOpp();
   if (!d.r) sayHi({ r: 1 });
   // gebremst: die Gegenseite darf hier nicht beliebig viele Abfragen auslösen
   if (d.p && F.ok && !poked) { poked = setTimeout(() => { poked = 0; }, 1500); syncFriends(true); } else if (d.p && F.ok) pokedAgain();
   emit();
   return true;
 }
+/** Kennung der Gegenseite in diesem Raum, sonst null */
+export const peerId = () => (peer && peer.room === App.roomCode && fits() ? peer.id : null);
 let poked = 0, waiting = 0;
 function pokedAgain() { waiting ||= setTimeout(() => { waiting = 0; syncFriends(true); }, 1500); }
 const poke = () => sayHi({ r: 1, p: 1 });
@@ -234,9 +245,10 @@ export async function askFriend(id, name) {
   try {
     const r = await call("ask", { friend: id, label: name || null });
     // gleich zeigen, die Liste kommt hinterher
+    const from = F.in.find(x => x.id === id);
     if (r.status !== "accepted" && !F.asked.some(x => x.id === id)) F.asked.unshift({ id, name });
     F.in = F.in.filter(x => x.id !== id);
-    if (r.status === "accepted") { F.asked = F.asked.filter(x => x.id !== id); toast(t("fr.nowFriends", { name: name || t("fr.guest", { id: id.slice(-4).toUpperCase() }) }), "i-users", true); A.sfx("coin"); }
+    if (r.status === "accepted") { addNew({ id, name: from ? from.name : App.opp && App.opp.anon ? null : name, head: from ? from.head : App.opp && App.opp.ch }); emit(); toast(t("fr.nowFriends", { name: name || t("fr.guest", { id: id.slice(-4).toUpperCase() }) }), "i-users", true); A.sfx("coin"); }
     if (peer && peer.id === id) poke();
     await syncFriends(true);
     return true;
@@ -248,7 +260,7 @@ export async function askByName(name) {
 }
 /** how: remove, decline, block, unblock */
 export async function dropFriend(id, how) {
-  try { await call("drop", { friend: id, how }); if (how === "block") myLink = null; await syncFriends(true); return true; } catch (e) { toast(errText(e), "i-close"); return false; }
+  try { await call("drop", { friend: id, how }); made = null; if (how === "block") myLink = null; await syncFriends(true); return true; } catch (e) { toast(errText(e), "i-close"); return false; }
 }
 let myLink = null;   // { link, at }; Blockieren macht ihn ungültig
 /** Der eigene Link, wenn er schon da ist (eine Stunde lang) */

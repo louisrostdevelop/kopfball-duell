@@ -622,6 +622,8 @@
 </main>
 
 <div id="toasts" role="status" aria-live="polite"></div>
+<!-- Online: der Gegner hat das Pausemenü offen (js/app/online.js menuHud) -->
+<div id="oppMenu" role="status" hidden><svg aria-hidden="true"><use href="#i-pause"/></svg><span id="oppMenuTxt"></span></div>
 <!-- Warten auf die Gegenseite (Verbindung weg oder App neu gestartet) -->
 <div id="netWaitShade" hidden></div>
 <div id="netWaitBox" hidden><span class="nw-spin"></span><span class="nw-txt"><b id="netWaitTxt"></b><small id="netWaitSub"></small></span><button class="btn small ghost" id="netWaitLeave" data-i18n="net.leave">Verlassen</button></div>

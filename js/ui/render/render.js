@@ -663,7 +663,13 @@ export const setMuted = m => { muted = m; };
 /** Sprechblase von Spieler i erst nach ms zeichnen: so lange fliegt das Emote aus der Leiste zu ihm (ui/emotes.js) */
 const bubbleFrom = [0, 0];
 export function holdBubble(i, ms) { bubbleFrom[i] = performance.now() + ms; }
-export const bubbleAt = p => ({ x: p.x + p.dir * pr(p) * 0.7, y: p.y - pr(p) - 62 });
+const BUBBLE_PX = 40;   // Mindesthöhe am Handy
+/** Mitte und Maßstab der Sprechblase (Breite w). Am Handy größer: sie wächst von der Spitze aus nach oben und bleibt im Bild */
+export function bubbleAt(p, w = 68) {
+  const k = band > 0 ? Math.max(1, BUBBLE_PX / (48 * base.s)) : 1, half = w / 2 * k + 6;
+  const x = p.x + p.dir * (pr(p) * 0.7 + 16 * (k - 1)), y = p.y - pr(p) - 62 - 36 * (k - 1);
+  return k === 1 ? { x, y, k } : { x: clamp(x, half - base.ox / base.s, (cw - base.ox) / base.s - half), y: Math.max(y, visTop() + 26 * k + 6), k };
+}
 // Figur-Emotes (nach Meme-Trends, schlichte Grafik): Bewegung des Kopfes (dx, dy, rot, sc, dir) und Zeichnungen
 // dahinter (back), auf dem Gesicht (face, gleiche Koordinaten wie der Kopf) und davor (front). e = ein/aus geblendet 0..1
 function shades(x, y, r, dir) {
@@ -874,25 +880,28 @@ function drawPlayer(st, p, t, label) {
     ctx.lineWidth = fs / 3; ctx.strokeText(label.t, p.x, my + 2); ctx.fillText(label.t, p.x, my + 2);
     ctx.restore();
   }
-  if (p.emo && p.emoT > 0 && !muted[p.i] && performance.now() >= bubbleFrom[p.i]) {
-    const a = Math.min(1, p.emoT * 3), pop = 1 + Math.max(0, p.emoT - 1.9) * 2;
-    const ex = p.x + p.dir * r * 0.7, ey = p.y - r - 62;
-    const ec = cosById(p.emo), txt = ec?.kind === "emote" ? ec.label : null;
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(ex, ey); ctx.scale(pop, pop);
-    ctx.font = txt || p.emo.length > 2 ? `22px ${displayFont()}` : "30px system-ui, 'Apple Color Emoji', 'Segoe UI Emoji'";
-    const bw = txt ? Math.max(68, ctx.measureText(txt).width + 28) : 68;
-    ctx.fillStyle = "#fff"; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineJoin = "round";
-    roundRect(-bw / 2, -26, bw, 48, 18); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-p.dir * 4, 21); ctx.lineTo(-p.dir * 16, 36); ctx.lineTo(p.dir * 8, 21); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#fff"; ctx.fillRect(-p.dir * 6 - 6, 17, 16, 6);
-    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = INK;
-    if (txt && /^\p{Extended_Pictographic}/u.test(txt)) ctx.font = "30px system-ui, 'Apple Color Emoji', 'Segoe UI Emoji'";
-    const glyph = ec ? ec.glyph : p.emo;
-    // Einzelnes Emoji als Bild: Farbschrift bei fahrender Kamera jedes Bild in neuer Größe zu rastern ist teuer
-    if (!txt && glyph.length <= 4 && !/^[ -~]+$/.test(glyph)) blit(ctx, ebene("emo-" + glyph, -24, -24, 24, 24, c2 => { c2.font = ctx.font; c2.textAlign = "center"; c2.textBaseline = "middle"; c2.fillStyle = INK; c2.fillText(glyph, 0, 0); }, 1.4));
-    else ctx.fillText(txt || glyph, 0, 0);
-    ctx.restore();
-  }
+}
+/** Sprechblase, vor den Figuren gezeichnet: so verdeckt sie nie eine Figur oder den Ball */
+function drawBubble(p) {
+  if (!p.emo || !(p.emoT > 0) || muted[p.i] || performance.now() < bubbleFrom[p.i]) return;
+  const a = Math.min(1, p.emoT * 3), pop = 1 + Math.max(0, p.emoT - 1.9) * 2;
+  const ec = cosById(p.emo), txt = ec?.kind === "emote" ? ec.label : null;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.font = txt || p.emo.length > 2 ? `22px ${displayFont()}` : "30px system-ui, 'Apple Color Emoji', 'Segoe UI Emoji'";
+  const bw = txt ? Math.max(68, ctx.measureText(txt).width + 28) : 68;
+  const { x, y, k } = bubbleAt(p, bw);
+  ctx.translate(x, y); ctx.scale(pop * k, pop * k);
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineJoin = "round";
+  roundRect(-bw / 2, -26, bw, 48, 18); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-p.dir * 4, 21); ctx.lineTo(-p.dir * 16, 36); ctx.lineTo(p.dir * 8, 21); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.fillRect(-p.dir * 6 - 6, 17, 16, 6);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = INK;
+  if (txt && /^\p{Extended_Pictographic}/u.test(txt)) ctx.font = "30px system-ui, 'Apple Color Emoji', 'Segoe UI Emoji'";
+  const glyph = ec ? ec.glyph : p.emo;
+  // Einzelnes Emoji als Bild: Farbschrift bei fahrender Kamera jedes Bild in neuer Größe zu rastern ist teuer
+  if (!txt && glyph.length <= 4 && !/^[ -~]+$/.test(glyph)) blit(ctx, ebene("emo-" + glyph, -24, -24, 24, 24, c2 => { c2.font = ctx.font; c2.textAlign = "center"; c2.textBaseline = "middle"; c2.fillStyle = INK; c2.fillText(glyph, 0, 0); }, 1.4 * k));
+  else ctx.fillText(txt || glyph, 0, 0);
+  ctx.restore();
 }
 // Eisschale um Kopf und Fuß: Kristall-Facetten, Glanz, Eiszapfen, Risse kurz vorm Auftauen
 const ICE_CRACK = [[[0.1, -1.2], [0.25, -0.5], [0.05, 0]], [[1.1, 0.1], [0.45, 0.2], [0.2, 0.55]], [[-1.1, 0.5], [-0.5, 0.25], [-0.3, -0.3]]];
@@ -1461,6 +1470,7 @@ export function render(st, t, opts) {
   const path = ballPath(view.b, t, rep);
   drawSuperTrail(ctx, view.b, path, t, quality === "high", reducedMotion());
   const labels = opts.labels || [];
+  view.p.forEach(drawBubble);
   view.p.forEach(p => { const lb = rep ? null : labels[p.i]; drawPlayer(view, p, t, lb && lb.mark ? null : lb); if (lb && lb.mark) startMark(p, lb.t, t); });
   drawParts(false);
   weather(view, st, t, X1a, X1b);

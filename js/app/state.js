@@ -7,7 +7,7 @@ export const App = {
   names: ["", ""], labels: [null, null], ball: "klassik", goT: -1,
   rec: [], replay: null, maxDef: 0, screen: "home", stack: [],
   run: null, local2: null, series: {}, lastCfg: null, jug: { i: -1, n: 0 },
-  opp: null, pingT: 0, rtt: 0, pings: [], pingUi: 0, netCfg: null, mid: 0, lastRx: 0, lagWarn: false, netLost: null, netWait: null, netBye: false, dropTried: false, roomCode: "", joinH: null, netTok: "", guestCfg: null,
+  opp: null, pingT: 0, rtt: 0, pings: [], pingUi: 0, netCfg: null, mid: 0, lastRx: 0, lagWarn: false, netLost: null, netWait: null, netBye: false, oppMenu: false, dropTried: false, roomCode: "", joinH: null, netTok: "", guestCfg: null,
   career: null,   // laufendes Karriere-Spiel: { li, gi }
   modeTab: "",   // zuletzt offener Reiter der Modus-Wahl ("on" / "off")
   dailyLater: null,

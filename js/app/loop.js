@@ -4,7 +4,7 @@ import { advance, REPLAY_END, REPLAY_START } from "../core/physics.js";
 import { S, save } from "./profile.js";
 import { render, setQuality, viewStamp } from "../ui/render/render.js";
 import { onEvent } from "./effects.js";
-import { netWaitTick, pingHud, pingTick, sessionTick, watchNet } from "./online.js";
+import { menuHud, netWaitTick, pingHud, pingTick, sessionTick, watchNet } from "./online.js";
 import { rbFrame, rbView } from "./rbnet.js";
 import { recordStep } from "./recorder.js";
 import { matchEnd, seriesText } from "./results.js";
@@ -53,7 +53,7 @@ function frame(now) {
   else if (App.mode === "demo") { /* Menü: kein Spiel im Hintergrund, nur ein Standbild der Arena */ }
   else if (!App.paused && !rotated) App.acc = advance(st, dt, gatherInputs(), App.acc, App.mode === "warm" ? undefined : s => recordStep(App.rec, s));   // Wiederholung aufnehmen (Rollback: rbnet.js), beim Aufwärmen gibt es keine
   if (PH) PH.simEnd();
-  pingHud(dt);
+  pingHud(dt); menuHud();
   sessionTick(dt);
   takeEvents(st);
   let replay = null, frac = 0;

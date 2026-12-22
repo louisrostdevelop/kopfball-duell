@@ -8,7 +8,7 @@ import { headLevel } from "../../app/game.js";
 import { clearSession } from "../../app/session.js";
 import { App } from "../../app/state.js";
 import { $, $$, seg, shareOrCopy, copyText } from "../dom.js";
-import { showScreen, registerScreen, swapScreen, goBack } from "../nav.js";
+import { showScreen, registerScreen, goBack } from "../nav.js";
 import { rulesSummary, rulesScreen } from "./rules.js";
 import { obsChoices } from "./setup.js";
 import { selectScreen } from "./select.js";
@@ -26,14 +26,14 @@ export function lobbyUI(role) {
   $("btnLobbyStart").disabled = !App.opp;
   $("lobbyOpts").classList.toggle("locked", !host);
   $("scr-lobby").classList.toggle("full", host && !!App.opp);
-  const me = { name: S.name || t("ui.you"), ch: S.char, cos: myCos() };
+  const me = { name: S.name ? S.name + " " + t("lobby.youTag") : t("ui.you"), ch: S.char, cos: myCos() };
   const left = host ? me : App.opp, right = host ? App.opp : me;
-  const put = (n, p, you) => {
+  const put = (n, p) => {
     const av = $("vsAv" + n); av.innerHTML = "";
-    if (p) { av.append(avatarCanvas(p.ch, 110, { dir: n ? -1 : 1 })); $("vsName" + n).textContent = p.name + (you ? " " + t("lobby.youTag") : ""); $("vsCh" + n).textContent = charById(p.ch).name + " · " + SUPERS[charById(p.ch).super].name; }
+    if (p) { av.append(avatarCanvas(p.ch, 110, { dir: n ? -1 : 1 })); $("vsName" + n).textContent = p.name; $("vsCh" + n).textContent = charById(p.ch).name + " · " + SUPERS[charById(p.ch).super].name; }
     else { av.innerHTML = '<span class="wait">?</span>'; $("vsName" + n).textContent = t("lobby.waiting"); $("vsCh" + n).textContent = ""; }
   };
-  put(0, left, host); put(1, right, !host);
+  put(0, left); put(1, right);
   if (!host) $("lobbyNote").textContent = App.opp ? t("lobby.waitFor", { name: App.opp.name }) : t("lobby.connecting");
   else if (App.opp) $("lobbyNote").textContent = t("lobby.ready", { name: App.opp.name });
   const c = App.netCfg || { arena: S.arena, rules: {} };
@@ -54,12 +54,15 @@ export function makeQR(link) {
 
 export function netNote(text, err) { const n = $("netNote"); n.textContent = text || t("net.hint"); n.classList.toggle("err", !!err); }
 
+/** Beitritt geklappt oder abgebrochen: Code und „Verbinde mit …“ gelten nicht mehr */
+export function joinDone() { $("codeIn").value = ""; netNote(""); }
+
 export function saveName(v) { v = String(v || "").trim().slice(0, 12); if (v) { S.name = v; save(); } }
 
 // Knöpfe verdrahten und bei der Navigation anmelden (einmal beim Start)
 export function initOnline() {
   registerScreen("lobby", {
-    back: () => { Net.send({ t: "bye" }); Net.close(250); clearSession(); App.stack = ["home"]; swapScreen("online"); return true; },   // bewusst raus: die andere Seite wartet nicht, kein Zurückverbinden
+    back: () => { Net.send({ t: "bye" }); Net.close(250); clearSession(); joinDone(); showScreen("online", true); App.stack = ["home"]; return true; },   // bewusst raus: die andere Seite wartet nicht, kein Zurückverbinden
     resume: () => lobbyUI(Net.role() === "host" ? "host" : "guest"),
   });
   $("btnHost").onclick = () => { A.sfx("click"); hostGame(); };
