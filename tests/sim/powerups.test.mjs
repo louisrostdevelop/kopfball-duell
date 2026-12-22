@@ -44,6 +44,12 @@ function spawns(st, n) {
 const sorted = a => [...a].sort();
 
 // ---------- Lebenszyklus ----------
+test("Jedes Layout jeder Arena bekommt Kugeln, auch gespiegelte Paare (Ranked) und in allen Feldgrößen", () => {
+  for (const fair of [false, true]) for (const [field] of C.RULE_OPTS.find(o => o.k === "field").opts) for (const { id } of C.ARENAS) for (let li = 0; li < 3; li++) {
+    const st = P.newMatch({ chars: ["kalle", "yuki"], arena: id, dur: 90, pus: true, golden: false, rules: { obs: li, field }, seed: 40 + li, fair }), n = spawns(st, 60).filter(a => a.length).length;
+    assert.ok(n >= 54, `${id} ${li}, Feld ${field}${fair ? ", Ranked" : ""}: ${n} von 60`);
+  }
+});
 test("Kugel: Ankündigung (t < 0) nicht einsammelbar, danach an den letzten Berührer; pu mit to und fam, Hit-Stop", () => {
   const st = setup();
   st.pu = [{ id: 99, k: "boot", x: 900, y: 300, t: -PU.warn }];

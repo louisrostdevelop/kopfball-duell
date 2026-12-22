@@ -44,8 +44,8 @@ export function powerups(st, dt) {
   }
 }
 
-// Platz frei von Hindernissen?
-const free = (st, x, y) => !(st.obs || []).some(o => o.t === "wind" ? false : ["pend", "jelly"].includes(o.t) ? nearObs(o, x, y, 45) : o.t === "plat" ? x > o.x - o.w / 2 - 50 && x < o.x + o.w / 2 + 50 && y > o.y - 50 && y < o.y + o.h + 50 : dhypot(x - o.x, y - o.y) < o.r + 60);
+// Platz frei von Hindernissen? Beim Pendelstein zählt nur, wo er gerade hängt: seine Bahn deckt fast die ganze Fläche ab
+const free = (st, x, y) => !(st.obs || []).some(o => o.t === "wind" ? false : o.t === "jelly" ? nearObs(o, x, y, 45) : o.t === "plat" ? x > o.x - o.w / 2 - 50 && x < o.x + o.w / 2 + 50 && y > o.y - 50 && y < o.y + o.h + 50 : dhypot(x - o.x, y - o.y) < o.r + 60);
 
 /**
  * Nächste Kugel: das PU.goldFirst-te Erscheinen und danach jedes PU.gold-te golden (5., 15., 25. …; das erste ist
