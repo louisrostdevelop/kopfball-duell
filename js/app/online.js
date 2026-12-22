@@ -337,9 +337,10 @@ function resumeFrom(d) {
 /** Gegnersuche nach dem eigenen Anpfiff: Unerwartetes vom Host macht das Spiel ungültig (beide melden „desync“) */
 function mmVoid() { if (App.mmVoid) App.mmVoid(); else badStart(); }
 /** Gegnersuche, vor dem eigenen Anpfiff: Spiel beim Server abbrechen. Muss ankommen, sonst zählt es als verloren */
-export function abortMatch() { const id = App.mm && App.mm.match; if (id && server.matchAbort) insist(() => server.matchAbort(id)); }
+/** why: Grund (ports/server.js matchAbort), entscheidet, ob die zwei eine Weile nicht mehr gepaart werden */
+export function abortMatch(why) { const id = App.mm && App.mm.match; if (id && server.matchAbort) insist(() => server.matchAbort(id, why)); }
 function badStart() {
-  abortMatch();   // sonst hängt das Spiel beim Server
+  abortMatch("start");   // sonst hängt das Spiel beim Server
   if (App.mm) track("abort", { mode: App.mm.mode, reason: "void" });
   App.netWait = null; App.mm = null; App.netLost = null; App.resumePending = false; clearSession();
   Net.send({ t: "bye", reason: "badstart" }); Net.close(250);   // Grund an den Host (sonst wartet er aufs Wiederverbinden)
@@ -559,7 +560,7 @@ export function guestData(d) {
       if (App.mm && App.mm.kicked) break;   // Gegnersuche: nur vor dem Anpfiff (mitten im Spiel unerwartet: ignoriert)
       if (d.v !== VERSION) {
         // Gegnersuche: Spiel beim Server abbrechen (noch vor dem Anpfiff), sonst hängt es dort bis zur Wartung
-        abortMatch();
+        abortMatch("start");
         App.netWait = null; App.mm = null; App.netLost = null; App.resumePending = false; clearSession(); Net.close(); showScreen("online"); netNote(t("net.versionMismatch"), true); break;
       }
       App.netWait = null; App.resumePending = false;   // nach einem Neustart: wieder in der Lobby

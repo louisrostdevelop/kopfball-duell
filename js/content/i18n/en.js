@@ -839,6 +839,7 @@ export default {
   "mm.queued": "No connection. The result will be sent later.",
   "mm.rating": "Rating {d}",
   "mm.reportFailed": "Result couldn't be reported.",
+  "mm.searchOn": "Opponent left, still searching.",
   "mm.unranked": "unranked",
   "mm.waiting": "Your opponent hasn't reported yet. It will be rated later.",
   "mm.wins": "{w}/{g} wins",

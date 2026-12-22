@@ -86,13 +86,13 @@ export function createClient({ url, anonKey, storage = safeStorage(), fetch: f =
   // Ablauf nach der eigenen Uhr (expires_in), nicht nach expires_at des Servers: geht die Geräteuhr falsch, stimmt es trotzdem
   const fromAuth = d => ({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Math.floor(now()) + (Number(d.expires_in) || 3600), user: d.user });
 
-  async function call(path, { method = "POST", body, token, headers = {}, timeout = 12000 } = {}) {
+  async function call(path, { method = "POST", body, token, headers = {}, timeout = 12000, keepalive = false } = {}) {
     const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
     const t = ctl && setTimeout(() => ctl.abort(), timeout);
     let res;
     try {
       res = await f(url + path, {
-        method, signal: ctl && ctl.signal,
+        method, signal: ctl && ctl.signal, ...(keepalive ? { keepalive } : {}),
         headers: { apikey: anonKey, Authorization: "Bearer " + (token || anonKey), "Content-Type": "application/json", ...headers },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
@@ -178,9 +178,10 @@ export function createClient({ url, anonKey, storage = safeStorage(), fetch: f =
     : new ServerError("offline", 0, e && e.code, e && e.errorCode));
   const sessionFor = () => ensureSession().catch(e => { throw transient(e); });
   /** Server-Funktion im Schema api aufrufen. Bei abgelaufenem Token einmal erneuern und wiederholen. */
-  async function rpc(fn, args = {}) {
+  // keepalive: Anfrage überlebt das Schließen der Seite
+  async function rpc(fn, args = {}, { keepalive = false } = {}) {
     const s = await sessionFor();
-    const go = tok => call("/rest/v1/rpc/" + fn, { body: args, token: tok, headers: { "Content-Profile": schema, "Accept-Profile": schema } });
+    const go = tok => call("/rest/v1/rpc/" + fn, { body: args, token: tok, keepalive, headers: { "Content-Profile": schema, "Accept-Profile": schema } });
     try { return await go(s.access_token); } catch (e) {
       if (e.status !== 401) throw e;
       const s2 = await refresh().then(x => x || ensureSession()).catch(err => { throw transient(err); });   // kein neuer Gast bei Störungen

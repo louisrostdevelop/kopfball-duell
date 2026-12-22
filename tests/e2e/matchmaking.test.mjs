@@ -441,7 +441,7 @@ test("Gegnersuche: Host behauptet den Anpfiff, pfeift aber nie an → Gast brich
     });
   });
   assert.ok(await until(async () => (await db("select p1_started_at from game.matches where id = $1", [m.id]))[0].p1_started_at), "Host meldet den Anpfiff");
-  assert.ok(await until(() => guest.evaluate(() => !window.__kd.mm && window.__kd.screen === "home"), 20000), "Gast gibt auf");
+  assert.ok(await until(() => guest.evaluate(id => window.__kd.mm && window.__kd.mm.state === "search" && window.__kd.mm.match !== id, m.id), 20000), "Gast gibt auf und sucht weiter");
   assert.ok(await isVoid(m.id), JSON.stringify(await status(m.id)));
 });
 
@@ -481,6 +481,20 @@ test("Gegnersuche: Name kommt vom Server, nicht vom Gegner; „Will Revanche“ 
   assert.equal((await status(m.id)).status, "open");
 });
 
+const searching = p => p.evaluate(() => window.__kd.screen === "search" && window.__kd.mm && window.__kd.mm.state === "search");
+const avoided = async m => (await db("select count(*)::int n from game.mm_avoid where a = least($1::uuid, $2::uuid) and b = greatest($1::uuid, $2::uuid) and until > now()", [m.p1, m.p2]))[0].n;
+
+test("Gegnersuche: Gegner schließt die Seite genau beim Paaren → der andere sucht gleich weiter, keine Sperre", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("x4", async (A, B) => {   // nie begrüßen: hält die Paarung vor dem Anpfiff an
+    for (const p of [A, B]) await p.evaluate(async () => { const sv = await import("/js/app/services.js"), peer = await import("/js/adapters/net/peerjs.js"); sv.provide({ net: { ...peer, send() {} } }); });
+  });
+  const t0 = Date.now();
+  await host.close();
+  assert.ok(await until(() => searching(guest), 9000), "sucht weiter: " + JSON.stringify(await guest.evaluate(() => [window.__kd.screen, window.__kd.mm && window.__kd.mm.state])));
+  assert.ok(Date.now() - t0 < 9000, "nicht erst nach 25 s");
+  assert.match(await toasts(guest), /Suche läuft weiter/);
+  assert.deepEqual([(await status(m.id)).status, await avoided(m)], ["void", 0]);
+});
 
 test("Gegnersuche: Vermittlungsserver beim Paaren kurz weg → wird überbrückt, das Spiel kommt zustande", { skip: !hasPg && "kein Postgres" }, async () => {
   const { host, guest } = await pairUp("b8", async (A, B) => {

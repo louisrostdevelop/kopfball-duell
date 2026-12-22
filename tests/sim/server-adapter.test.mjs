@@ -185,3 +185,11 @@ test("Online-Ergebnis: zwei Konten im selben Browser überschreiben sich nicht",
   await assert.rejects(supabaseServer(c("b"), stale).reportOnline("m1", { score: [1, 0], duration: 90 }));
   assert.equal(a.pendingOnline(), 1);
 });
+
+test("matchAbort mit Grund; Server noch ohne Grund (404) -> einmal ohne", async () => {
+  const c = fake(() => ({ status: "void" })), old = fake(a => { if ("why" in a) throw new ServerError("no function", 404); return { status: "void" }; });
+  await supabaseServer(c, mem()).matchAbort("m1", "away");
+  assert.deepEqual(c.calls.map(x => x.args), [{ match: "m1", why: "away" }]);
+  assert.equal((await supabaseServer(old, mem()).matchAbort("m1", "ping")).status, "void");
+  assert.deepEqual(old.calls.map(x => x.args), [{ match: "m1", why: "ping" }, { match: "m1" }]);
+});

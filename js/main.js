@@ -7,7 +7,7 @@ import { initProfile, dailyCheck, S } from "./app/profile.js";
 import { autoPause, canFullscreen, startDemo, updateBand } from "./app/game.js";
 import { loop } from "./app/loop.js";
 import { giveUpWaiting, resumeFriends, sessionHide, tryJoin } from "./app/online.js";
-import { resendResults, resumeMatch } from "./app/matchmaking.js";
+import { leaveQueue, resendResults, resumeMatch } from "./app/matchmaking.js";
 import { clearSession, sessionRole, takeResumable } from "./app/session.js";
 import { App, inGame } from "./app/state.js";
 import { initRender, resize, setQuality } from "./ui/render/render.js";
@@ -163,7 +163,7 @@ async function boot() {
   showScreen("home", true);
   requestAnimationFrame(loop);
   let netClosed = false;
-  window.addEventListener("pagehide", () => { netClosed = sessionHide(true); });
+  window.addEventListener("pagehide", () => { leaveQueue(); netClosed = sessionHide(true); });
   // aus dem Zurück-Speicher des Browsers wiederhergestellt: Verbindung ist weg, Neustart setzt das Online-Spiel fort
   // (auch ohne Sitzung, z. B. mitten in der Gegnersuche: sonst hängt die Seite ohne Verbindung)
   window.addEventListener("pageshow", e => { if (e.persisted && (sessionRole() || netClosed)) location.reload(); });
