@@ -90,7 +90,8 @@ export function matchEnd(key = App.matchKey) {
     case "local": add(t("rw.local"), 12); break;
   }
   // Wie api.report_cpu_match: Tore zählen gegen den Computer und zu zweit, online gibt es nur Sieg/Niederlage (game.settle)
-  if (myS && myS.goals && !["host", "guest"].includes(App.mode)) add(t("rw.goals", { n: myS.goals }), myS.goals * 5);
+  // Münzen für jedes Tor auf der Anzeige; Eigentore des Gegners zählen sonst nirgends als eigene (myS.goals ist ohne sie)
+  if (me >= 0 && st.s[me] && !["host", "guest"].includes(App.mode)) add(t("rw.goals", { n: st.s[me] }), st.s[me] * 5);
   if (win && st.s[op] === 0 && !["host", "guest"].includes(App.mode)) add(t("rw.cleanSheet"), 12);
   // Läufe
   let runInfo = null, bonus = 0;
@@ -150,9 +151,9 @@ export function matchEnd(key = App.matchKey) {
     const mode = serverMode(App.mode);
     const facts = myS ? [myS.goals >= 3 && "hattrick", myS.superGoals > 0 && "supergoal", myS.lastSecGoals > 0 && "lastsec", myS.longGoals > 0 && "longshot", win && App.maxDef >= 2 && "comeback", runInfo === "cup" && "cup"].filter(Boolean) : [];
     reportMatch({
-      mode, won: win, ...(App.mode === "career" && App.career ? { stage: careerKey(App.career.li, App.career.gi) } : {}), ...(App.mode === "endless" ? { run: runWins } : {}), ...(App.mode === "daily" ? { day: App.cfg.day } : {}), goals: myS ? myS.goals : 0, conceded: me >= 0 ? st.s[op] : 0,
+      mode, won: win, ...(App.mode === "career" && App.career ? { stage: careerKey(App.career.li, App.career.gi) } : {}), ...(App.mode === "endless" ? { run: runWins } : {}), ...(App.mode === "daily" ? { day: App.cfg.day } : {}), goals: me >= 0 ? st.s[me] : 0, conceded: me >= 0 ? st.s[op] : 0,
       duration: Math.round(Math.min(900, (Date.now() - (App.t0 || Date.now())) / 1000)), head: "head:" + (me >= 0 ? st.p[me].ch : S.char), diff: App.cfg.diff ?? 1,
-      stats: myS ? { headGoals: myS.headGoals, pus: myS.pus, stomps: myS.stomps, supers: myS.supers } : {}, facts, cup: App.mode === "cup",
+      stats: myS ? { headGoals: myS.headGoals, pus: myS.pus, stomps: myS.stomps, supers: myS.supers, gifted: Math.max(0, st.s[me] - myS.goals) } : {}, facts, cup: App.mode === "cup",
     }).then(res => {
       if (endlessFinal) submitEndless(endlessFinal);   // nach der Meldung: der Server zählt die Siege
       if (!res) return;

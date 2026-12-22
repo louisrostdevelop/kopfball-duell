@@ -102,7 +102,7 @@ export function fxGravity(b) {
 export function fireSuper(st, p, kind) {
   const b = st.b, t = target(st, p.i, false, b);
   b.fx = kind; b.fxT = 0; b.fxO = p.i; b.fxP = 0; b.fxK = 0; b.fxDY = 0;   // Merker vom letzten Super nicht mitschleppen
-  b.alpha = 1; b.lt = p.i; b.ltk = "super"; b.ltx = p.x; b.spin = 0; unstick(st);   // kein Effet, Magnet lässt los; der Schuss gehört dem Schützen (Tor zählt als Super, nicht als Eigentor)
+  b.alpha = 1; b.lt = p.i; b.ltk = "super"; b.ltx = p.x; b.shk = ""; b.spin = 0; unstick(st);   // kein Effet, Magnet lässt los; der Schuss gehört dem Schützen (Tor zählt als Super, nicht als Eigentor)
   // Ball vor den Fuß holen, damit er nicht im Kopf steckt
   if (dhypot(b.x - p.x, b.y - p.y) < pr(p) + b.r + 4) { b.x = p.x + p.dir * (pr(p) + b.r + 6); }
   st.stats[p.i].supers++;

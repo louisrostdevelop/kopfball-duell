@@ -55,7 +55,7 @@ export function mkPlayer(i, ch) {
 }
 
 export function mkBall(st) {
-  return { x: W / 2, y: 265, vx: rrange(st, -40, 40), vy: 0, r: baseBR(st), a: 0, av: 0, fx: "", fxT: 0, fxO: -1, fxP: 0, fxK: 0, fxBX: 0, fxBY: 0, fxDX: 0, fxDY: 0, alpha: 1, grow: 1, lt: -1, ltk: "", ltx: 0, held: 0, spin: 0, stick: null, magCD: 0, tch: 1 };
+  return { x: W / 2, y: 265, vx: rrange(st, -40, 40), vy: 0, r: baseBR(st), a: 0, av: 0, fx: "", fxT: 0, fxO: -1, fxP: 0, fxK: 0, fxBX: 0, fxBY: 0, fxDX: 0, fxDY: 0, alpha: 1, grow: 1, lt: -1, ltk: "", ltx: 0, shk: "", shx: 0, held: 0, spin: 0, stick: null, magCD: 0, tch: 1 };
 }
 
 export function kickoff(st) {

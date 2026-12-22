@@ -1,5 +1,5 @@
 // Ball: Flug, Boden, Wände, Latten, Tor-Erkennung, Kopf und Fuß
-import { W, G, GOAL_W, BAR_T, HR, SR, arenaById, clamp } from "../../content/config.js";
+import { W, G, GOAL_W, BAR_T, HR, SR, STEP, arenaById, clamp } from "../../content/config.js";
 import { addMeter, barY, collideCircle, collideRect, ev, pr, shoePos, unstick } from "./base.js";
 import { goal } from "./goal.js";
 import { obsBall } from "./obstacles.js";
@@ -9,6 +9,7 @@ import { bombBall, slideBall } from "./tricks.js";
 import { pinBall } from "./powerups.js";
 import { magnetReady, shoeBall, touchesBall } from "./shoe.js";
 import { BG, KICK, PU, bv, pv } from "./tuning.js";
+import { ballEnv, ballPath } from "../bot/world.js";
 import { dexp, dhypot, rnd, rrange } from "../../content/dmath.js";
 
 // Ball klemmt zwischen beiden Spielern: nach kurzer Zeit springt er fair nach oben raus
@@ -183,10 +184,29 @@ function cloneBall(st, b, side, postGoal) {
 export function ballVsPlayer(st, b, p, dt) {
   if (b.stick && b.stick.i === p.i) return;
   const x = b.x, y = b.y, vx = b.vx, vy = b.vy, held = !!b.stick;
+  const shot = st.s ? shotAt(b, p) : null;   // (ohne st.s: Vorausrechnung des Bots)
   hitPlayer(st, b, p, dt);   // hält der Gegner den Ball, fängt p ihn hier nicht (magnetCatch), er löst sich nur
   if (b.x === x && b.y === y && b.vx === vx && b.vy === vy) return;
   b.tch = 0;
   if (held) unstick(st);
+  if (st.s && b.lt === p.i) { b.shk = shot && !b.fx && !b.stick && goesIn(st, shot.b, 1 - p.i) ? shot.k : ""; b.shx = b.shk ? shot.x : 0; }
+}
+
+/**
+ * Abgefälschter Schuss: Berührt p einen Ball, der ohnehin in sein Tor ginge, bleibt es das Tor des Schützen, mit dessen
+ * Wertung (b.shk Trefferart, b.shx Ort des Schusses; goal.js). Sonst ist es ab dieser Berührung ein Eigentor.
+ * Liefert den Ball vor der Berührung, wenn er auf das Tor von p zufliegt und auf einen Schuss des Gegners zurückgeht
+ */
+function shotAt(b, p) {
+  const k = b.lt === 1 - p.i ? b.ltk : b.lt === p.i ? b.shk : "";
+  if (!k || (!b.fx && b.vx * (p.i ? 1 : -1) <= 0) || dhypot(b.x - p.x, b.y - p.y) > pr(p) * 4 + b.r) return null;
+  return { b: { ...b }, k, x: b.lt === p.i ? b.shx : b.ltx };
+}
+/** Fliegt der Ball ohne weitere Berührung ins Tor, für das Spieler i trifft? */
+function goesIn(st, b, i) {
+  const E = ballEnv(st);
+  E.sup = { b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal };   // Flugphasen jedes Supers
+  return ballPath(E, b, 3, STEP).goal === i;
 }
 
 function hitPlayer(st, b, p, _dt) {

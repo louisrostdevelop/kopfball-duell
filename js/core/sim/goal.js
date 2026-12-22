@@ -7,13 +7,15 @@ import { endFx } from "./supers.js";
 export function goal(st, i) {
   const b = st.b, other = 1 - i;
   st.s[i]++;
-  const own = b.lt === other;
-  const kind = own ? "own" : b.ltk === "super" || b.fx ? "super" : b.ltk === "head" ? "head" : b.ltk === "bomb" ? "bomb" : b.ltk === "slide" ? "slide" : "kick";
-  const long = !own && b.lt === i && (i === 0 ? b.ltx < W / 2 - 40 : b.ltx > W / 2 + 40);
+  // abgefälscht (b.shk, ball.js): der Ball wäre auch ohne die Berührung drin gewesen, das Tor gehört dem Schützen
+  const deflected = b.lt === other && !!b.shk, own = b.lt === other && !deflected;
+  const k = deflected ? b.shk : b.ltk, x = deflected ? b.shx : b.ltx;
+  const kind = own ? "own" : k === "super" || b.fx ? "super" : ["head", "bomb", "slide"].includes(k) ? k : "kick";
+  const long = !own && b.lt >= 0 && (i === 0 ? x < W / 2 - 40 : x > W / 2 + 40);
   const lastSec = !st.gold && st.t < 3;
   const S = st.stats[i];
-  S.goals++;
-  if (own) st.stats[other].ownGoals++;
+  // geschenkte Tore zählen für den Spielstand, aber nicht als eigene (Hattrick, Aufgaben)
+  if (own) st.stats[other].ownGoals++; else S.goals++;
   if (kind === "head") S.headGoals++;
   if (kind === "super") S.superGoals++;
   if (long) S.longGoals++;
