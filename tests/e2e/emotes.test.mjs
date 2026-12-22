@@ -117,6 +117,7 @@ test("Handy: nur der erste Finger auf der Leiste zählt, der Lauf-Daumen läuft 
   await F("touchStart", [[sx, sy, 1]]); await F("touchMove", [thumb]); await page.waitForTimeout(80);
   const [ex, ey] = await center(page, "#btnEmote");
   await F("touchStart", [thumb, [ex, ey, 2]]); await F("touchEnd", [[ex, ey, 2]]); await page.waitForTimeout(200); assert.equal(await isOpen(page), true);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".stickhint")).opacity), "0", "Lauf-Hinweis weg, solange sie offen ist");
   const mute = await center(page, "#emoteBar .mute"), one = await center(page, "#emoteBar button:nth-child(1)");
   await F("touchStart", [thumb, [...mute, 2]]); await F("touchStart", [thumb, [...mute, 2], [...one, 3]]); await page.waitForTimeout(60);
   assert.equal(await sent(page), 0, "zweiter Finger zählt nicht"); assert.equal(await isOpen(page), true);
@@ -173,6 +174,20 @@ test("Zu zweit tut Tab nichts; Training und Aufwärmen wie gegen den Computer", 
   await page.keyboard.press("Tab"); assert.equal(await isOpen(page), true);
   await page.evaluate(async () => { (await import("/js/app/warmup.js")).endWarmup(); }); await page.waitForTimeout(80);
   assert.equal(await isOpen(page), false);
+  assert.deepEqual(errors, []);
+});
+
+test("Desktop: große Kacheln, voll deckend; durchsichtig nur, solange Figur oder Ball darunter ist", async () => {
+  const { page, errors } = await play({ viewport: { width: 1280, height: 720 }, locale: "de-DE" });
+  const look = () => page.evaluate(() => { const b = document.querySelector("#emoteBar"); return { op: +getComputedStyle(b).opacity, tile: b.firstChild.offsetWidth }; });
+  const put = async (who, x) => { await page.evaluate(([w, v]) => { clearInterval(window.__put); window.__put = setInterval(() => { const s = window.__kd.st; if (w === "b") Object.assign(s.b, { x: v, y: 616, vx: 0, vy: 0 }); else s.p[0].x = v; }, 4); }, [who, x]); await page.waitForTimeout(30); };
+  await put("p", 300); await page.keyboard.press("Tab"); await page.waitForTimeout(250);
+  assert.deepEqual(await look(), { op: 1, tile: 56 });
+  await put("p", 880); await page.waitForTimeout(250); assert.equal((await look()).op, 0.35, "Figur darunter");
+  await put("p", 300); await page.waitForTimeout(500); assert.equal((await look()).op, 1, "danach wieder voll");
+  await page.evaluate(() => clearInterval(window.__hold)); await page.keyboard.press("Escape"); await page.keyboard.press("Tab");
+  await put("b", 880); await page.waitForTimeout(250); assert.equal((await look()).op, 0.35, "Ball darunter");
+  await page.setViewportSize({ width: 1920, height: 1080 }); await page.waitForTimeout(100); assert.equal((await look()).tile, 84, "wächst mit der Höhe");
   assert.deepEqual(errors, []);
 });
 

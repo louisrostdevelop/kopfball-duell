@@ -1,21 +1,21 @@
 // Emote-Leiste unten im Rasen: Tab, Knopf, Maus, Finger und rechter Stick. Die Elemente entstehen einmal beim Start und
 // werden zum Anpfiff nur neu beschriftet; geöffnet wird über eine Klasse (style.css, nur transform und opacity).
-import { G } from "../content/config.js";
+import { FOOT, HR, SR } from "../content/config.js";
 import { cosById } from "../content/cosmetics.js";
 import { displayFont, t } from "../content/i18n.js";
-import { emoteState } from "../app/emote-state.js";
+import { coverGate, emoteState } from "../app/emote-state.js";
 import { EMOTE_GAP, emoteLock, sendEmote } from "../app/game.js";
 import { S, save } from "../app/profile.js";
 import { audio as A, input as I } from "../app/services.js";
 import { App, inGame, myIdx } from "../app/state.js";
 import { $, onTap, toast } from "./dom.js";
 import { reducedMotion } from "./render/powerup-fx.js";
-import { setMuted, viewInfo, viewStamp } from "./render/render.js";
+import { bubbleAt, holdBubble, setMuted, viewInfo, viewStamp } from "./render/render.js";
 
-const ARROWS = ["↑", "→", "↓", "←"], GLYPH = 44, FLY_MS = 200, FEET = 30;
-const st = emoteState();
+const ARROWS = ["↑", "→", "↓", "←"], GLYPH = 64, FLY_MS = 180;
+const st = emoteState(), gate = coverGate();
 const btns = [];
-let slots = [], bar, fly, fill, fillAnim = null, locked = false, view = -1, finger = null, pressed = false;
+let size = 48, area = { l: 0, r: 0, t: 0 }, slots = [], bar, fly, fill, fillAnim = null, locked = false, view = -1, finger = null, pressed = false;
 
 /** Tab gehört dem Spiel: es läuft, und nichts liegt darüber, das den Fokuswechsel braucht */
 export const playing = () => inGame() && !App.netWait && $("modal").hidden && $("chestOpen").hidden && $("rotate").hidden;
@@ -46,11 +46,20 @@ export function setEmotes(list) {
   paintMute();
 }
 
-/** Größe nach dem freien Rasen unter den Füßen der Figuren; reicht er nicht, klein und halb durchsichtig */
+/** Größe nach der Fensterhöhe (Handy: fest, der Streifen unter dem Feld ist gleich hoch) und Lage in Feldkoordinaten */
 function place() {
-  const v = viewInfo(), size = v.ch - (v.oy + (G + FEET) * v.s) - 14;
-  bar.style.setProperty("--eb", Math.round(Math.max(34, Math.min(I.isTouch ? 48 : 56, size))) + "px");
-  bar.classList.toggle("tight", size < 36);
+  const v = viewInfo();
+  size = I.isTouch ? 48 : Math.round(Math.max(48, Math.min(96, v.ch * 56 / 720)));
+  $("gameBtns").style.setProperty("--eb", size + "px");
+  const x = bar.offsetLeft, y = bar.offsetTop;
+  area = { l: (x - v.ox) / v.s, r: (x + bar.offsetWidth - v.ox) / v.s, t: (y - v.oy) / v.s };
+}
+
+/** Ball oder Figur unter der Leiste (pad: Rand in Feldeinheiten)? */
+function covers(pad) {
+  const hit = (x, r, bottom) => x + r > area.l - pad && x - r < area.r + pad && bottom > area.t - pad;
+  const b = App.st.b;
+  return hit(b.x, b.r, b.y + b.r) || App.st.p.some(p => { return hit(p.x, HR * p.sc, p.y + (FOOT + SR) * p.sc); });
 }
 
 function setLock(left) {
@@ -65,28 +74,30 @@ function show(pad = false) {
   btns.forEach((b, n) => { b.classList.remove("pick"); b.classList.toggle("last", slots[n] === st.last); });
   bar.classList.remove("sent"); bar.classList.toggle("pad", pad); bar.classList.add("open");
   $("btnEmote").setAttribute("aria-expanded", "true");
+  $("touch").classList.add("emotes");   // der Lauf-Hinweis läge darunter
+  bar.classList.toggle("under", gate(covers(0), covers(0), performance.now(), true));
   setLock(emoteLock());
 }
 export function hideEmotes() {
   if (!st.open) return;
-  st.hide(); bar.classList.remove("open");
+  st.hide(); bar.classList.remove("open"); $("touch").classList.remove("emotes");
   $("btnEmote").setAttribute("aria-expanded", "false");
 }
 
-/** Das gewählte Emote fliegt von seinem Platz zur eigenen Figur */
+/** Das gewählte Emote fliegt von seinem Platz dorthin, wo die Sprechblase aufgeht; sie wartet so lange (nur gezeichnet) */
 function flyFrom(b) {
-  const p = App.st.p[myIdx()];
+  const i = myIdx(), p = App.st.p[i];
   if (reducedMotion() || !p) return;
-  const r = b.getBoundingClientRect(), v = viewInfo(), x = r.left + r.width / 2 - GLYPH / 2, y = r.top + r.height / 2 - GLYPH / 2;
-  const tx = v.ox + p.x * v.s - GLYPH / 2, ty = v.oy + (p.y - 100) * v.s - GLYPH / 2;
+  const r = b.getBoundingClientRect(), v = viewInfo(), x = r.left + (r.width - size) / 2, y = r.top + (r.height - size) / 2;
+  const at = bubbleAt(p), tx = v.ox + (at.x + p.vx * FLY_MS / 1000) * v.s - size / 2, ty = v.oy + at.y * v.s - size / 2;
   const c = fly.getContext("2d"), src = b.firstChild;
   if (fly.width !== src.width) fly.width = fly.height = src.width; else c.clearRect(0, 0, fly.width, fly.height);
   c.drawImage(src, 0, 0);
+  holdBubble(i, FLY_MS);
   fly.animate([
     { transform: `translate(${x}px, ${y}px) scale(1)`, opacity: 1 },
-    { transform: `translate(${tx}px, ${ty}px) scale(.8)`, opacity: 1, offset: 0.8 },
-    { transform: `translate(${tx}px, ${ty}px) scale(.5)`, opacity: 0 },
-  ], { duration: FLY_MS, easing: "cubic-bezier(.4, 0, .6, 1)" });
+    { transform: `translate(${tx}px, ${ty}px) scale(${58 * v.s / size})`, opacity: 1 },
+  ], { duration: FLY_MS, easing: "cubic-bezier(.3, 0, .5, 1)" });
 }
 
 /** Platz n senden. Gesperrt: nichts vormerken, eine offene Leiste bleibt offen */
@@ -118,6 +129,7 @@ export function tickEmotes() {
   if (view !== viewStamp()) { view = viewStamp(); place(); }
   if (!st.open) return;
   if (!allowed() || st.expired(performance.now())) { hideEmotes(); return; }
+  bar.classList.toggle("under", gate(covers(0), covers(24), performance.now()));
   if (locked !== emoteLock() > 0) setLock(emoteLock());
 }
 

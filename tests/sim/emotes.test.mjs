@@ -1,7 +1,7 @@
 // Emote-Leiste ohne Browser: Fristen, letztes Emote, rechter Stick
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { emoteState, OPEN_MS } from "../../js/app/emote-state.js";
+import { CLEAR_MS, coverGate, emoteState, OPEN_MS } from "../../js/app/emote-state.js";
 import { flick } from "../../js/adapters/input/flick.js";
 
 const SLOTS = ["a", "b", "c", "d"];
@@ -32,4 +32,14 @@ test("rechter Stick: vier Richtungen, einmal je Ausschlag, Totzone", () => {
     assert.equal(f(0.1, 0.1), -1);
   }
   assert.equal(f(0.4, 0.3), -1, "Totzone");
+});
+
+test("durchsichtig, solange etwas darunter liegt, ohne Flackern am Rand", () => {
+  const g = coverGate();
+  assert.equal(g(false, true, 0), false, "nur in der Nähe: bleibt voll");
+  assert.equal(g(true, true, 1000), true);
+  for (let t = 1016; t < 1400; t += 16) assert.equal(g(t % 32 === 0, true, t), true, "am Rand");
+  const t0 = 1400; g(true, true, t0);
+  assert.equal(g(false, false, t0 + CLEAR_MS - 1), true); assert.equal(g(false, false, t0 + CLEAR_MS), false);
+  g(true, true, 5000); assert.equal(g(false, true, 5001, true), false, "neu geöffnet: ohne Nachlauf");
 });

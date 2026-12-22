@@ -17,3 +17,13 @@ export function emoteState() {
     sent(e) { last = e; },
   };
 }
+
+export const CLEAR_MS = 200;
+/** Liegt etwas unter der Leiste? Sofort ja bei hit; erst wieder nein, wenn CLEAR_MS lang auch in der Nähe nichts mehr ist */
+export function coverGate() {
+  let on = false, seen = 0;
+  return (hit, near, now, fresh = false) => {
+    if (hit || (on && near && !fresh)) { on = true; seen = now; } else if (fresh || now - seen >= CLEAR_MS) on = false;
+    return on;
+  };
+}
