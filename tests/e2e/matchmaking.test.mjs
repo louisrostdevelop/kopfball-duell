@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { start, openPage, closeAll, pickMode } from "./lib.mjs";
+import { start, openPage, closeAll, pickMode, setHidden } from "./lib.mjs";
 
 const hasPg = existsSync("/usr/lib/postgresql") && readdirSync("/usr/lib/postgresql").length > 0;
 const DB_SCRIPT = new URL("../../supabase/local/start-db.sh", import.meta.url).pathname;
@@ -158,7 +158,7 @@ test("Manipulierter Start: Gast lehnt ab, Spiel beim Server ungültig, nichts h�
 });
 
 // Zwei frische Konten (as=tag), Casual gepaart, beide im Spiel und beim Server angepfiffen. prep(A, B): vor der Suche;
-// der manipulierte Start (h2) kommt dann nicht ins Spiel
+// der manipulierte Start (h2) und Paarungen ohne Anpfiff (x1 bis x4) kommen dann nicht ins Spiel
 async function pairUp(tag, prep = null) {
   const q = `?backend=${be.url.replace("127.0.0.1", "localhost")}&key=dev`;
   const a = await openPage(env, VIEW, { init: [MOCK], query: q });
@@ -173,11 +173,12 @@ async function pairUp(tag, prep = null) {
   await db("update game.players set level = 6 where id in ($1, $2)", [ida, idb]);
   for (const p of [A, B]) await resync(p);
   if (prep) await prep(A, B);
+  await db("delete from game.match_queue");   // wer in einem früheren Test noch suchte, ist weg
   for (const p of [A, B]) { await p.bringToFront(); await p.evaluate(async () => (await import("/js/app/matchmaking.js")).findMatch("casual")); }
   const m = await until(async () => (await db("select id, p1, p2 from game.matches where p1 in ($1, $2) order by created_at desc limit 1", [ida, idb]))[0], 15000);
   assert.ok(m, "gepaart");
   const host = m.p1 === ida ? A : B, guest = host === A ? B : A;
-  if (tag === "h2") return { a, host, guest, m, errs, q };
+  if (["h2", "x1", "x2", "x3", "x4"].includes(tag)) return { a, host, guest, m, errs, q };
   assert.ok(await until(() => guest.evaluate(() => window.__kd.mode === "guest" && window.__kd.rb && window.__kd.rb.peer.frame > 60), 30000), "im Spiel");
   assert.ok(await until(async () => { const r = (await db("select p1_started_at, p2_started_at from game.matches where id = $1", [m.id]))[0]; return r.p1_started_at && r.p2_started_at; }), "beide angepfiffen");
   return { a, host, guest, m, errs, q };
@@ -478,6 +479,23 @@ test("Gegnersuche: Name kommt vom Server, nicht vom Gegner; „Will Revanche“ 
   assert.doesNotMatch(await toasts(host), /Revanche/);
   assert.equal(await host.evaluate(() => !!window.__kd.rematchWanted), false);
   assert.equal((await status(m.id)).status, "open");
+});
+
+
+test("Gegnersuche: selbst lange verdeckt und die Gegenseite wartet nicht mehr → keine Aufgabe des Gegners melden", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("l1");
+  await age(m.id, 60);
+  await setHidden(guest, true);
+  assert.ok(await until(() => host.evaluate(() => !!window.__kd.netWait), 15000), "Host wartet");
+  await host.evaluate(() => document.getElementById("netWaitLeave").click());   // gibt auf (wie nach Ablauf seiner Wartezeit)
+  assert.ok(await until(async () => (await status(m.id)).report1, 8000), "Host meldet");
+  await guest.waitForTimeout(1500);
+  await guest.evaluate(() => { const now = Date.now; Date.now = () => now() + 60000; });   // eine Minute weg
+  await setHidden(guest, false);
+  assert.ok(await until(() => guest.evaluate(() => window.__kd.mode === "demo"), 20000), "zurück im Menü");
+  assert.match(await toasts(guest), /leider vorbei/);
+  const r = await status(m.id);
+  assert.deepEqual([r.status, r.report1.forfeit, r.report2], ["open", true, null], "die Meldung des Wartenden gilt");
 });
 
 test("Name, Freunde und Bestenliste", { skip: !hasPg && "kein Postgres" }, async () => {

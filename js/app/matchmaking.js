@@ -192,12 +192,16 @@ function byeFor(mm) {
   };
 }
 
-// Gegenseite endgültig weg (Wartezeit um oder „Verlassen“)
+// Gegenseite endgültig weg (Wartezeit um oder „Verlassen“). self "away": nicht sie, sondern diese Seite war zu lange weg
 function lostFor(mm) {
-  return () => {
+  return self => {
     if (!App.mm || App.mm.match !== mm.match) return;
     App.netLost = null; clearSession();
     settlePending();   // schon endgültig abgepfiffen: normal werten statt Aufgabe
+    if (self === "away" && (inGame() || App.screen === "pause")) {
+      // keine Aufgabe des Gegners melden: er hat gewartet und meldet selbst
+      track("abort", { mode: mm.mode, reason: "dropped" }); toast(t("net.resumeFailed"), "i-close"); quitToMenu(); return;
+    }
     if (inGame() || App.screen === "pause") {
       // Gegner mitten im Spiel weg: als Aufgabe melden. Meldet er nichts, gewinnt man nach ein paar Minuten; meldet er
       // das auch, ist das Spiel ungültig. Mehr verspricht der Hinweis nicht.
@@ -222,11 +226,11 @@ export function resumeMatch(s) {
   // Kommt die Verbindung nach dem eigenen Neustart nicht mehr zustande, war man selbst weg: keine Aufgabe des
   // Gegners melden (das tut seine Seite). Erst nach der Rückkehr gilt wieder der normale Abbruch.
   const onClose = self => {
-    if (!App.resumePending) { gone(); return; }
+    if (!App.resumePending) { gone(self); return; }
     App.resumePending = false; App.netLost = null; clearSession();
     if (netEnded()) return;   // Spiel war schon abgepfiffen und gewertet: auf dem Ergebnis bleiben
     track("abort", { mode: s.mm.mode, reason: "dropped" });
-    if (!self) toast(t("net.resumeFailed"), "i-close");   // selbst „Verlassen“ gedrückt: keine Fehlermeldung
+    if (!self || self === "away") toast(t("net.resumeFailed"), "i-close");   // selbst „Verlassen“ gedrückt: keine Fehlermeldung
     quitToMenu();
   };
   App.resumePending = true; App.netLost = onClose;

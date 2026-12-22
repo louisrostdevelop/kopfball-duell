@@ -4,7 +4,7 @@
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { start, openPage, closeAll, pickMode } from "./lib.mjs";
+import { start, openPage, closeAll, pickMode, setHidden } from "./lib.mjs";
 
 let env;
 before(async () => { env = await start(); });
@@ -139,4 +139,19 @@ test("Einladungslink in einen anderen Raum geht vor dem Zurückverbinden", async
   assert.equal(await C.inputValue("#codeIn"), "ZZZZ");
   assert.equal(await kd(C, () => localStorage.getItem("headstars-net-guest")), null, "alte Sitzung verworfen");
   assert.deepEqual(err, []);
+});
+
+test("18 s im Hintergrund-Tab (Gast, dann Host): die andere Seite wartet, danach geht dasselbe Spiel weiter", async () => {
+  const { a, A, B, bErr } = await match();
+  for (const [away, there, name] of [[B, A, "Gast"], [A, B, "Host"]]) {
+    const ep = await kd(there, () => window.__kd.rb.ep);
+    await setHidden(away, true);
+    await there.waitForTimeout(18000);
+    assert.ok(await kd(there, () => !!window.__kd.netWait), name + " verdeckt: die andere Seite wartet");
+    const f = await kd(there, () => window.__kd.rb.peer.frame);
+    await setHidden(away, false);
+    for (const p of [A, B]) await p.waitForFunction(x => !window.__kd.netWait && window.__kd.rb && window.__kd.rb.peer.frame > x + 60 && !window.__kd.dropTried, f, { timeout: 15000 });
+    assert.deepEqual(await Promise.all([A, B].map(p => kd(p, () => [window.__kd.mode, window.__kd.rb.ep]))), [["host", ep], ["guest", ep]], name + " zurück: dieselbe Sitzung");
+  }
+  assert.deepEqual([...a.errors.filter(e => !e.includes("TUNNEL")), ...bErr], []);
 });
