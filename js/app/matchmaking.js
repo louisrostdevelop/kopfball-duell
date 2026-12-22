@@ -10,13 +10,13 @@ import { settlePending } from "./results.js";
 import { abortMatch, connOpened, hello, netEnded, hostData, guestData, hostStart, knock, netDropped, restoreGuest, restoreHostGame } from "./online.js";
 import { clearSession } from "./session.js";
 import { mmArena } from "../core/rbstart.js";
-import { insist, NET_CHECK, netTooBad, pingStats } from "./netcode.js";
+import { insist, NET_CHECK, netTooBad, pingStats, refused } from "./netcode.js";
 import { App, inGame, VERSION } from "./state.js";
 import { toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
 import { searchActivity, searchUI } from "../ui/screens/search.js";
 import { activity } from "./activity.js";
-import { net as Net, server } from "./services.js";
+import { has, net as Net, server } from "./services.js";
 import { ensureRelay } from "./relay.js";
 import { t } from "../content/i18n.js";
 import { netFailed, netOpened, track } from "./track.js";
@@ -169,7 +169,7 @@ function voidFor(mm) {
     mm.voided = true; App.netLost = null; App.mmVoid = null; App.mmBye = null; clearSession();
     track("abort", { mode: mm.mode, reason: "desync" });
     Net.send({ t: "bye", reason: "desync" });
-    if (!mm.reported && server.reportOnline) { mm.reported = true; server.reportOnline(mm.match, { desync: why === "peer" ? "peer" : "self" }).catch(() => {}); }
+    if (!mm.reported && server.reportOnline) { mm.reported = true; server.reportOnline(mm.match, { desync: why === "peer" ? "peer" : "self" }, { quiet: true }).catch(resendResults); }
     toast(t("mm.desync"), "i-close");
     quitToMenu();
   };
@@ -250,19 +250,48 @@ function fail(msg) {
 }
 
 const NOT_RATED = ["void", "disputed"];
-/** Ergebnis melden (beide Seiten). Wartet, bis der Server gewertet hat, und gibt das Ergebnis zurück. */
+/**
+ * Ergebnis melden (beide Seiten). Wartet, bis der Server gewertet hat, und gibt das Ergebnis zurück. Netz weg:
+ * { status: "queued" }, die Meldung bleibt im Browser liegen und geht später raus (resendResults).
+ */
 export async function reportResult(score, duration, forfeit = false) {
   const mm = App.mm; if (!mm || !mm.match || mm.reported) return null;
   mm.reported = true;
   let res;
-  try { res = await server.reportOnline(mm.match, { score, duration: Math.max(10, Math.min(900, Math.round(duration))), ...(forfeit ? { forfeit: true } : {}) }); }
-  catch (e) { return { status: "error", error: e }; }
-  for (let i = 0; res.status === "waiting" && i < (forfeit ? 25 : 15); i++) {   // „Gegner weg“ meldet die andere Seite oft erst nach ihrer vollen Wartezeit
-    await new Promise(r => { setTimeout(r, 2000); });
-    try { res = await server.matchStatus(mm.match); if (res.status === "open") res.status = "waiting"; } catch (_) {}
+  try { res = await server.reportOnline(mm.match, { score, duration: Math.max(10, Math.min(900, Math.round(duration))), ...(forfeit ? { forfeit: true } : {}) }, { mode: mm.mode, role: mm.role }); }
+  catch (e) { if (refused(e)) return { status: "error", error: e }; resendResults(); return { status: "queued" }; }
+  return verdict(mm.match, res, forfeit ? 25 : 15);   // „Gegner weg“ meldet die andere Seite oft erst nach ihrer vollen Wartezeit
+}
+/** Wartet auf die Wertung (alle 2 s nachfragen), wenn die andere Seite noch nicht gemeldet hat */
+async function verdict(match, res, tries = 15) {
+  for (let i = 0; res.status === "waiting" && i < tries; i++) {
+    await sleep(2000);
+    try { res = await server.matchStatus(match); if (res.status === "open") res.status = "waiting"; } catch (_) {}
   }
   server.state().then(applyState).catch(() => {});
   return res;
+}
+
+let resendT = null, resendN = 0, resending = false;
+/**
+ * Ergebnisse nachreichen, die wegen Netzausfall nicht ankamen: nach 2 s, 4 s … höchstens jede Minute, und sobald ein
+ * Server-Stand ankommt (main.js, also auch nach einem Neuladen)
+ */
+export async function resendResults() {
+  if (resending || !has("server") || !server.pendingOnline || !server.pendingOnline()) return;
+  clearTimeout(resendT); resending = true;
+  try { (await server.flushOnline()).forEach(late); } finally { resending = false; }
+  if (server.pendingOnline()) resendT = setTimeout(resendResults, Math.min(60000, 2000 * 2 ** resendN++)); else resendN = 0;
+}
+/** Nachgereicht: auf dem Ergebnis-Bildschirm dieses Spiels dort zeigen, sonst als Hinweis */
+async function late({ match, info, res }) {
+  res = await verdict(match, res);
+  if (info.quiet) return;
+  const mm = App.mm;
+  if (mm && mm.match === match && mm.show && App.screen === "end") { mm.show(res); return; }
+  if (res.status === "error" || NOT_RATED.includes(res.status)) { toast(t(res.status === "error" ? "mm.reportFailed" : "mm.notCounted"), "i-close"); return; }
+  const d = info.mode === "ranked" && res.result && res.result.mmr ? res.result.mmr[info.role === "host" ? "p1" : "p2"] : null;
+  toast(t("mm.late") + (d === null ? "" : " " + t("mm.rating", { d: (d >= 0 ? "+" : "") + d })), "i-crown", d > 0);
 }
 
 /** Nach dem Spiel: Verbindung trennen, nochmal suchen oder ins Menü */

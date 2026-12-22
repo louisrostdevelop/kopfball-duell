@@ -4,6 +4,8 @@
 import { safeStorage } from "../storage/safe.js";
 const PENDING = "kopfball-duell-pending";
 const MAX_PENDING = 60;
+// Ergebnisse aus der Gegnersuche warten getrennt: ihre Reihenfolge ist egal, und der Server nimmt sie nur begrenzte Zeit
+const ONLINE = "kopfball-duell-pending-online", ONLINE_MAX = 10, ONLINE_TTL = 24 * 3600 * 1000;
 // Fortlaufende Nummer je Anfrage, vergeben beim Absenden und am Ergebnis (und an dessen .state) vermerkt: app/account.js
 // übernimmt einen Stand nur, wenn er nicht älter ist als der zuletzt übernommene (sonst überschreibt eine verspätete
 // Antwort einen neueren Stand). read: reine Abfrage (me), ein verworfener Stand muss dann nicht nachgeholt werden.
@@ -27,6 +29,22 @@ export function supabaseServer(client, storage = safeStorage()) {
   async function send(job) {
     try { const r = await rpc("report_cpu_match", { r: job.r, request_key: job.k }); drop(job.k); return r; }
     catch (e) { if (final(e)) drop(job.k); throw e; }
+  }
+
+  const readOnline = () => { try { const l = JSON.parse(storage.getItem(ONLINE) || "[]"); return Array.isArray(l) ? l.filter(x => x && x.match && Date.now() - x.t < ONLINE_TTL) : []; } catch (_) { return []; } };
+  const writeOnline = l => { try { if (l.length) storage.setItem(ONLINE, JSON.stringify(l.slice(-ONLINE_MAX))); else storage.removeItem(ONLINE); } catch (_) {} };
+  const uid = () => { const u = client.user && client.user(); return (u && u.id) || null; };
+  const sending = new Set();   // gerade unterwegs: nicht doppelt schicken
+  const waiting = () => readOnline().filter(x => x.u === uid() && !sending.has(x.match));   // nur die dieses Kontos
+  async function sendOnline(job) {
+    const done = () => writeOnline(readOnline().filter(x => x.match !== job.match || x.u !== job.u));
+    sending.add(job.match);
+    try { const r = await rpc("report_match", { match: job.match, r: job.r }); done(); return r; }
+    catch (e) {
+      if (e && e.code === "already_reported") { done(); return { status: "waiting" }; }   // kam doch an, nur die Antwort ging verloren
+      if (final(e)) done();
+      throw e;
+    } finally { sending.delete(job.match); }
   }
   return {
     state: () => rpc("me"),
@@ -72,7 +90,17 @@ export function supabaseServer(client, storage = safeStorage()) {
     amAdmin: () => client.rpc("am_admin"),
     matchAbort: match => rpc("match_abort", { match }),
     matchStarted: match => rpc("match_started", { match }),
-    reportOnline: (match, r) => rpc("report_match", { match, r }),
+    // erst merken, dann schicken: kommt es nicht durch, geht es mit flushOnline später raus (auch nach einem Neuladen)
+    reportOnline(match, r, info = {}) { const job = { match, r, info, u: uid(), t: Date.now() }; writeOnline([...readOnline(), job]); return sendOnline(job); },
+    pendingOnline: () => waiting().length,
+    async flushOnline() {
+      const out = [];
+      for (const job of waiting()) {
+        try { out.push({ match: job.match, info: job.info, res: await sendOnline(job) }); }
+        catch (e) { if (!final(e)) break; out.push({ match: job.match, info: job.info, res: { status: "error" } }); }
+      }
+      return out;
+    },
     matchStatus: match => rpc("match_status", { match }),
     rankedBoard: (n = 50) => rpc("ranked_board", { lim: n, offs: 0 }),
     myRankedRank: () => rpc("my_ranked_rank"),

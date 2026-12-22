@@ -13,7 +13,7 @@ export const App = {
   dailyLater: null,
   afterMatch: null,   // Meldungen vom Endbildschirm (Level, Arena frei …), die erst im Menü kommen (screens/end.js)   // Tagesbelohnung nachholen, sobald man wieder auf der Startseite ist (main.js, home.js)
   rb: null, testPatch: null, matchKey: "", endedKey: "", leaving: null, endPend: null,   // Rollback-Sitzung (app/rbnet.js), Test-Startzustand
-  mm: null,   // Gegnersuche: { mode, state, match, role, opp, started, kicked, ask, ownSaves } (app/matchmaking.js)
+  mm: null,   // Gegnersuche: { mode, state, match, role, opp, started, kicked, ask, ownSaves, show } (app/matchmaking.js)
   mmVoid: null, mmBye: null,   // Gegnersuche: Spiel ungültig machen, Grund der Gegenseite (matchmaking.js)
   fixLog: null, rbSaves: null,   // Korrekturen je Spiel (rbnet.js), gesicherte Stände mit Takt (online.js keepSave)
 };

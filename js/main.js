@@ -7,7 +7,7 @@ import { initProfile, dailyCheck, S } from "./app/profile.js";
 import { canFullscreen, startDemo, updateBand } from "./app/game.js";
 import { loop } from "./app/loop.js";
 import { giveUpWaiting, resumeFriends, sessionHide, tryJoin } from "./app/online.js";
-import { resumeMatch } from "./app/matchmaking.js";
+import { resendResults, resumeMatch } from "./app/matchmaking.js";
 import { clearSession, sessionRole, takeResumable } from "./app/session.js";
 import { App, inGame } from "./app/state.js";
 import { initRender, resize, setQuality } from "./ui/render/render.js";
@@ -119,6 +119,7 @@ async function boot() {
   if (langQ.has("lang")) { langQ.delete("lang"); history.replaceState(null, "", location.pathname + (langQ.toString() ? "?" + langQ : "") + location.hash); }
   applyI18n();
   onSync(() => refreshTop(true));
+  onSync(resendResults); window.addEventListener("online", () => { resendResults(); });
   const from = location.href;   // Herkunft für die Statistik, vor dem Aufräumen der Adresse
   let synced = null;
   const connect = () => {

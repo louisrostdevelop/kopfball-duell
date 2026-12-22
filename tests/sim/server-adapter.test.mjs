@@ -91,3 +91,40 @@ test("Anfrage-Nummern: beim Absenden vergeben, am Ergebnis und an seinem Stand v
   assert.ok(d.state[REQ].n < me[REQ].n, "Tagesbonus hat die kleinere Nummer");
   assert.equal(me[REQ].read, true); assert.equal(d.state[REQ].read, false);
 });
+
+// Ergebnis der Gegnersuche: kommt es wegen Netzausfall nicht an, bleibt es im Browser und geht später raus
+test("Online-Ergebnis: Netz weg → gemerkt, auch nach einem Neuladen, dann nachgereicht", async () => {
+  const st = mem(), r = { score: [2, 1], duration: 90 }, info = { mode: "ranked", role: "host" };
+  let net = false;
+  const c = { ...fake(() => { if (!net) throw new ServerError("offline", 0); return { status: "settled", result: { winner: 1 } }; }), user: () => ({ id: "ich" }) };
+  await assert.rejects(supabaseServer(c, st).reportOnline("m1", r, info));
+  const srv = supabaseServer(c, st);   // neu geladen, gleicher Speicher
+  assert.equal(srv.pendingOnline(), 1);
+  assert.deepEqual([await srv.flushOnline(), srv.pendingOnline()], [[], 1], "weiter offline: bleibt");
+  net = true;
+  assert.deepEqual(await srv.flushOnline(), [{ match: "m1", info, res: { status: "settled", result: { winner: 1 } } }]);
+  assert.deepEqual(c.calls.at(-1), { name: "report_match", args: { match: "m1", r } });
+  assert.equal(srv.pendingOnline(), 0);
+});
+
+test("Online-Ergebnis: nur die Antwort ging verloren, Nein des Servers, fremdes Konto, gleich angekommen", async () => {
+  const st = mem(); let me = "ich", answer = () => { throw new ServerError("offline", 0); };
+  const c = { ...fake(() => answer()), user: () => ({ id: me }) }, srv = supabaseServer(c, st);
+  await assert.rejects(srv.reportOnline("m1", { score: [1, 0], duration: 90 }));
+  answer = () => { throw new ServerError("already_reported", 400); };
+  assert.deepEqual((await srv.flushOnline()).map(x => x.res), [{ status: "waiting" }], "schon da: wie angekommen");
+  assert.equal(srv.pendingOnline(), 0);
+  answer = () => { throw new ServerError("rate_limited", 400); };
+  await assert.rejects(srv.reportOnline("m2", { score: [1, 0], duration: 90 }));
+  assert.equal(srv.pendingOnline(), 1, "zu viele Anfragen: später");
+  const wait = answer;
+  me = "anderer"; assert.equal(srv.pendingOnline(), 0, "anderes Konto meldet es nicht");
+  answer = () => ({ status: "waiting" }); await srv.reportOnline("m2", { score: [1, 0], duration: 90 });
+  me = "ich"; answer = wait; assert.equal(srv.pendingOnline(), 1, "beide im selben Browser: das eigene bleibt gemerkt");
+  answer = () => { throw new ServerError("implausible", 400); };
+  assert.deepEqual((await srv.flushOnline()).map(x => x.res.status), ["error"]);
+  assert.equal(srv.pendingOnline(), 0, "Nein des Servers: verworfen");
+  answer = () => ({ status: "waiting" });
+  await srv.reportOnline("m3", { score: [1, 0], duration: 90 });
+  assert.equal(srv.pendingOnline(), 0, "angekommen: nichts gemerkt");
+});

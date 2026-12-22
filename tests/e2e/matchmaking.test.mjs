@@ -444,6 +444,22 @@ test("Gegnersuche: Host behauptet den Anpfiff, pfeift aber nie an → Gast brich
   assert.ok(await isVoid(m.id), JSON.stringify(await status(m.id)));
 });
 
+test("Gegnersuche: Netz weg beim Melden → Ergebnis wird nach dem Neuladen nachgereicht und gewertet", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("m5");
+  const block = r => r.abort();
+  await host.route("**/rpc/report_match", block);
+  await age(m.id, 120);
+  for (const p of [host, guest]) await p.evaluate(() => { window.__kd.t0 = Date.now() - 60000; });
+  await setState(host, guest, [2, 0], 0.5);
+  assert.ok(await until(async () => /wird nachgereicht/.test(await host.textContent("#endNote")), 20000), "Hinweis: " + await host.textContent("#endNote"));
+  assert.ok(await until(async () => (await status(m.id)).report2, 10000), "Gast hat gemeldet");
+  assert.equal((await status(m.id)).status, "open");
+  await host.reload(); await host.waitForSelector("#loading.done", { state: "attached" });
+  await host.unroute("**/rpc/report_match", block);
+  assert.ok(await until(async () => (await status(m.id)).status === "settled", 20000), "nachgereicht: " + JSON.stringify(await status(m.id)));
+  assert.ok(await until(async () => /Ergebnis nachgereicht/.test(await toasts(host))), await toasts(host));
+});
+
 test("Name, Freunde und Bestenliste", { skip: !hasPg && "kein Postgres" }, async () => {
   const q = `?backend=${be.url.replace("127.0.0.1", "localhost")}&key=dev`;
   const a = await openPage(env, VIEW, { query: q });
