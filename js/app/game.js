@@ -82,8 +82,8 @@ export function beginMatch(cfg, { resume = false } = {}) {
 
 export function tutorial() {
   const lines = I.isTouch
-    ? [t("tut.touch.0"), t("tut.touch.1"), t("tut.touch.2")]
-    : [t("tut.keys.0"), t("tut.keys.1"), t("tut.keys.2")];
+    ? [t("tut.touch.0"), t("tut.touch.1"), t("tut.touch.2"), t("tut.touch.3")]
+    : [t("tut.keys.0"), t("tut.keys.1"), t("tut.keys.2"), t("tut.keys.3")];
   lines.forEach((line, n) => setTimeout(() => toast(line, "i-ball"), 300 + n * 1500));
 }
 
