@@ -12,7 +12,8 @@ import { holdWarmup } from "./app/warmup.js";
 import { clearSession, sessionRole, takeResumable } from "./app/session.js";
 import { App, inGame } from "./app/state.js";
 import { initRender, resize, setQuality } from "./ui/render/render.js";
-import { onKey, onPad } from "./ui/controls.js";
+import { onKey, onPad, onStick, onTab } from "./ui/controls.js";
+import { playing } from "./ui/emotes.js";
 import { $, applyI18n, toast } from "./ui/dom.js";
 import { detectLang, displayFont, setLang, setSiteBase, t } from "./content/i18n.js";
 import { captchaBlockedModal, dailyModal, foreignLinkModal, linkErrorModal } from "./ui/modals.js";
@@ -158,7 +159,7 @@ async function boot() {
   initRender($("cv"));
   setQuality(S.quality);
   applyVolume(); domInput.setVibration(S.vib);
-  domInput.initInput({ label: k => t("touch." + k), inGame: () => inGame(), onKey, onPadButton: onPad, onPadLost: autoPause, onTouch: () => { webAudio.unlock(); updateBand(); } });
+  domInput.initInput({ label: k => t("touch." + k), inGame: () => inGame(), onKey, onTab, grabTab: playing, onPadButton: onPad, onStick, onPadLost: autoPause, onTouch: () => { webAudio.unlock(); updateBand(); } });
   [initNav, initHome, initModes, initSelect, initSetup, initRules, initRun, initCareer, initChests, initLocker, initOnline, initShop, initTasks, initAchievements, initSettings, initProfileScreen, initEnd, initSearch, initPass, initBoard, initHud, initPauseSound].forEach(f => f());
 
   // 3. Los geht's

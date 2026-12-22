@@ -5,12 +5,12 @@ import { emote, newMatch, skipCelebration } from "../core/physics.js";
 import { rbEmote, rbSkip, stopRb } from "./rbnet.js";
 import { settlePending } from "./results.js";
 import { S, save } from "./profile.js";
-import { fx, setBand, setMatchCos, setMuted } from "../ui/render/render.js";
-import { cosById } from "../content/cosmetics.js";
+import { fx, setBand, setMatchCos } from "../ui/render/render.js";
 import { emoteSlots, myCos } from "./cosmetics.js";
 import { clearSession } from "./session.js";
-import { App, CPU_MODES, inGame, PLAY_MODES } from "./state.js";
-import { $, $$, focusFirst, onTap, toast } from "../ui/dom.js";
+import { App, CPU_MODES, inGame, myIdx, PLAY_MODES } from "./state.js";
+import { $, $$, focusFirst, toast } from "../ui/dom.js";
+import { emoteSent, hideEmotes, setEmotes } from "../ui/emotes.js";
 import { showScreen } from "../ui/nav.js";
 import { pauseSound } from "../ui/volume.js";
 import { audio as A, input as I, net as Net } from "./services.js";
@@ -67,13 +67,12 @@ export function beginMatch(cfg, { resume = false } = {}) {
   const me = cfg.mode === "guest" ? 1 : 0;
   setMatchCos(cfg.cos, [0, 1].map(i => i !== me && cfg.mode !== "local" && !!S.muteOpp));
   App.emoT = 0;
-  buildEmoteBar();
+  setEmotes(matchEmotes(cfg));
   showScreen(null);
   I.setLayout(cfg.mode === "local" ? "split" : "single");
   updateBand();
   $("gameBtns").hidden = false;
   $("btnEmote").hidden = cfg.mode === "local";
-  $("emoteBar").hidden = true;
   document.body.classList.add("ingame");
   A.crowd(0.3); A.prepareMatch();
   if (cfg.mode !== "warm") A.sfx("count");   // Aufwärmen: ohne Countdown
@@ -151,6 +150,7 @@ export function pause(on) {
   const online = App.mode === "host" || App.mode === "guest";
   App.paused = on && !online;
   if (on) {
+    hideEmotes(); $("btnPauseMute").hidden = App.mode === "local";
     $("btnRestart").hidden = online || ["cup", "career", "endless", "daily", "warm"].includes(App.mode);
     $("btnQuit").textContent = t(online ? "pause.leave" : App.mode === "train" ? "pause.endTraining" : App.mode === "warm" ? "warm.cancel" : App.mode === "cup" ? "pause.quitCup" : App.mode === "career" ? "pause.quitCareer" : "pause.quit");
     $$(".screen").forEach(s => s.hidden = s.id !== "scr-pause"); App.screen = "pause"; $("touch").hidden = true;
@@ -168,31 +168,22 @@ export function autoPause() { if (inGame() && App.mode !== "host" && App.mode !=
 
 // Emotes: höchstens eins alle 3 Sekunden
 export const EMOTE_GAP = 3;
-export function sendEmote(e) {
-  if (!inGame()) return;
-  $("emoteBar").hidden = true;
-  const now = performance.now() / 1000;
-  if (now - (App.emoT || 0) < EMOTE_GAP) return;
-  App.emoT = now;
-  if (App.rb) { rbEmote(e); return; }   // online: Emote reist mit den Eingaben
-  if (App.mode === "host" || App.mode === "guest") return;   // (ohne laufende Sitzung)
-  emote(App.st, 0, e);
+/** Restzeit der Sperre in ms. Online zählt auch die Sperre im Spielstand: sie steht, solange die Verbindung wartet */
+export function emoteLock() {
+  const gap = App.emoT ? EMOTE_GAP * 1000 - (performance.now() - App.emoT) : 0;
+  const cd = App.rb && App.st.emoCD ? App.st.emoCD[myIdx()] * 1000 / 60 : 0;
+  return Math.max(0, gap, cd);
 }
-/** Emote-Leiste aus den 4 ausgerüsteten Plätzen, dazu Gegner stummschalten */
-export function buildEmoteBar() {
-  const bar = $("emoteBar"); bar.innerHTML = "";
-  // online die Plätze, die beim Anpfiff mitgingen (nur die erkennt die Gegenseite an), sonst die eigenen
-  const mi = App.mode === "guest" ? 1 : 0, sent = (App.mode === "host" || App.mode === "guest") && App.cfg && App.cfg.cos && App.cfg.cos[mi] && App.cfg.cos[mi].emotes;
-  (Array.isArray(sent) ? sent.slice(0, 4) : emoteSlots()).forEach((e, n) => {
-    const b = document.createElement("button"), c = cosById(e);
-    b.textContent = c ? (c.kind === "emoji" ? c.glyph : c.ic) : e; b.title = t("hud.emoteKey", { n: n + 1 }); onTap(b, () => sendEmote(e));
-    bar.append(b);
-  });
-  const m = document.createElement("button"); m.className = "mute"; m.textContent = S.muteOpp ? "🔇" : "🔈"; m.title = t("hud.muteOpp");
-  onTap(m, () => {
-    S.muteOpp = !S.muteOpp; save(); m.textContent = S.muteOpp ? "🔇" : "🔈";
-    const me = App.mode === "guest" ? 1 : 0; setMuted([0, 1].map(i => i !== me && !!S.muteOpp));
-    toast(t(S.muteOpp ? "hud.muted" : "hud.unmuted"), "i-chat");
-  });
-  bar.append(m);
+/** true = gesendet */
+export function sendEmote(e) {
+  if (!inGame() || App.st.ph === "end" || emoteLock() > 0) return false;
+  if ((App.mode === "host" || App.mode === "guest") && !App.rb) return false;   // ohne laufende Sitzung
+  App.emoT = performance.now(); emoteSent(e);
+  if (App.rb) rbEmote(e); else emote(App.st, 0, e);   // online reist das Emote mit den Eingaben
+  return true;
+}
+/** Die 4 Plätze der Leiste: online die, die beim Anpfiff mitgingen (nur die erkennt die Gegenseite an), sonst die eigenen */
+function matchEmotes(cfg) {
+  const sent = (cfg.mode === "host" || cfg.mode === "guest") && cfg.cos[myIdx()] && cfg.cos[myIdx()].emotes;
+  return Array.isArray(sent) ? sent.slice(0, 4) : emoteSlots();
 }

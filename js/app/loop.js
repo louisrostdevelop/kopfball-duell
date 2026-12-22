@@ -10,6 +10,7 @@ import { recordStep } from "./recorder.js";
 import { matchEnd, seriesText } from "./results.js";
 import { App, inGame, myIdx, vsCpu } from "./state.js";
 import { $, toast } from "../ui/dom.js";
+import { tickEmotes } from "../ui/emotes.js";
 import { drawShowcase } from "../ui/screens/home.js";
 import { drawSearchJuggle } from "../ui/screens/search.js";
 import { audio as A, input as I } from "./services.js";
@@ -73,6 +74,7 @@ function frame(now) {
   } else render(App.rb ? rbView(st) : st, simT, { dt, frozen: !!(App.paused || rotated || netWait), names: App.names, labels, ballSkin: App.ball, replay, replayFrac: frac, noHud: App.mode === "demo", canSkip: App.mode !== "guest", series: seriesText(), warm: App.mode === "warm", modName: st.mod ? (MODS.find(m => m.id === st.mod) || {}).name : "" });
   if (PH) PH.drawEnd($("cv"));
   if (App.mode !== "demo") I.touchHud(st);
+  tickEmotes();
   // Spielende (Rollback: erst wenn es endgültig ist, nicht schon nach einer Vorhersage)
   // (an genau dieses Spiel gebunden: wer in den 900 ms ins Menü geht oder ein neues Spiel bekommt, wird nicht gewertet)
   if (st.ph === "end" && !App.endShown && App.mode !== "demo" && (!App.rb || App.rb.ended)) {

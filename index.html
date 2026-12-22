@@ -35,6 +35,7 @@
 <link rel="modulepreload" href="js/adapters/auth/supabase.js">
 <link rel="modulepreload" href="js/adapters/captcha-wait.js">
 <link rel="modulepreload" href="js/adapters/input/dom-input.js">
+<link rel="modulepreload" href="js/adapters/input/flick.js">
 <link rel="modulepreload" href="js/adapters/net/peerjs.js">
 <link rel="modulepreload" href="js/adapters/platform/extension-update.js">
 <link rel="modulepreload" href="js/adapters/platform/extension.js">
@@ -50,6 +51,7 @@
 <link rel="modulepreload" href="js/app/consent.js">
 <link rel="modulepreload" href="js/app/cosmetics.js">
 <link rel="modulepreload" href="js/app/effects.js">
+<link rel="modulepreload" href="js/app/emote-state.js">
 <link rel="modulepreload" href="js/app/game.js">
 <link rel="modulepreload" href="js/app/loop.js">
 <link rel="modulepreload" href="js/app/matchmaking.js">
@@ -112,6 +114,7 @@
 <link rel="modulepreload" href="js/ui/brand.js">
 <link rel="modulepreload" href="js/ui/controls.js">
 <link rel="modulepreload" href="js/ui/dom.js">
+<link rel="modulepreload" href="js/ui/emotes.js">
 <link rel="modulepreload" href="js/ui/hud.js">
 <link rel="modulepreload" href="js/ui/install.js">
 <link rel="modulepreload" href="js/ui/juggle.js">
@@ -202,6 +205,7 @@
   <symbol id="i-crown" viewBox="0 0 24 24"><path d="m2 7 5 4 5-7 5 7 5-4-2 12H4L2 7Zm2.4 14h15.2v2H4.4v-2Z"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm-1 4v7l5.5 3.3 1-1.7-4.5-2.7V6h-2Z"/></symbol>
   <symbol id="i-gem" viewBox="0 0 24 24"><path d="M7 3h10l5 6-10 12L2 9l5-6Zm1.2 2L5.4 8.4h4.1L11 5H8.2Zm4.8 0 1.5 3.4h4.1L15.8 5H13Zm-3.3 5.4L12 16.9l2.3-6.5H9.7Zm-4.2 0 4.4 5.3-1.9-5.3H5.5Zm10.5 0-1.9 5.3 4.4-5.3H16Z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6l-5.5 4.6V17H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><path d="M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 12c5 0 9 2.5 9 5.5V22H3v-2.5C3 16.5 7 14 12 14Z"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 20h18v2H3v-2Zm2-8h3.5v6.5H5V12Zm5.25-5h3.5v11.5h-3.5V7Zm5.25-4H19v15.5h-3.5V3Z"/></symbol>
   <symbol id="i-offline" viewBox="0 0 24 24"><path d="M3.4 2 2 3.4l3 3A5.5 5.5 0 0 0 6.5 17.5h10.6l3.5 3.5 1.4-1.4L3.4 2Zm16.3 7.2A7 7 0 0 0 8.4 4.6l12.2 12.2a4.5 4.5 0 0 0-.9-7.6Z"/></symbol>
@@ -212,10 +216,11 @@
 <div id="touch" class="touch none"></div>
 
 <div id="gameBtns" hidden>
-  <button class="gbtn" id="btnPause" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
-  <button class="gbtn" id="btnEmote" aria-label="Emote"><svg><use href="#i-smile"/></svg></button>
-  <button class="gbtn pingbtn" id="netPing" hidden aria-label="Ping"><span class="bars"><i></i><i></i><i></i><i></i></span><b id="netPingMs"></b></button>
-  <div id="emoteBar" hidden></div>
+  <button class="gbtn" id="btnPause" tabindex="-1" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+  <button class="gbtn" id="btnEmote" tabindex="-1" aria-label="Emotes" data-i18n-attr="aria-label:ctl.emotes" aria-controls="emoteBar" aria-expanded="false"><svg><use href="#i-smile"/></svg><kbd aria-hidden="true">Tab</kbd></button>
+  <button class="gbtn pingbtn" id="netPing" tabindex="-1" hidden aria-label="Ping"><span class="bars"><i></i><i></i><i></i><i></i></span><b id="netPingMs"></b></button>
+  <div id="emoteBar" role="group"><button class="mute" type="button" tabindex="-1" aria-pressed="false"><svg><use href="#i-chat"/></svg></button><span class="lockbar" aria-hidden="true"><i></i></span></div>
+  <canvas id="emoteFly" width="66" height="66" aria-hidden="true"></canvas>
 </div>
 
 <main id="ui">
@@ -578,6 +583,7 @@
       <div class="pausepage" id="pauseMain">
         <button class="btn green big" id="btnResume"><svg><use href="#i-play"/></svg><span data-i18n="html.pause.weiter">Weiter</span></button>
         <button class="btn ghost" id="btnPauseSound"><svg><use href="#i-sound"/></svg><span data-i18n="vol.title">Ton</span></button>
+        <button class="btn ghost" id="btnPauseMute" aria-pressed="false"><svg><use href="#i-chat"/></svg><span></span></button>
         <button class="btn ghost fsbtn" id="btnFullPause" hidden><svg><use href="#i-expand"/></svg><span data-i18n="html.settings.vollbild">Vollbild</span></button>
         <button class="btn ghost" id="btnRestart" data-i18n="html.pause.neuStarten">Neu starten</button>
         <button class="btn ghost danger" id="btnQuit"></button>
@@ -602,7 +608,7 @@
 <div id="modal" hidden role="dialog" aria-modal="true"><div class="modalcard" id="modalCard"></div></div>
 <div id="rotate" hidden><div class="phone"></div><b data-i18n="html.pause.handyDrehen">Handy drehen</b><span data-i18n="html.pause.querSpieltEsSich">Quer spielt es sich viel besser.</span></div>
 <!-- Aufwärmen während der Gegnersuche: nach „Handy drehen“, damit sie auch darüber steht -->
-<div id="warmBar" hidden><b id="warmTxt"><span id="warmPre"></span><span id="warmTime"></span></b><button class="btn small ghost" id="warmCancel" data-i18n="html.search.abbrechen" data-i18n-attr="aria-label:warm.cancel">Abbrechen</button></div>
+<div id="warmBar" hidden><b id="warmTxt"><span id="warmPre"></span><span id="warmTime"></span></b><button class="btn small ghost" id="warmCancel" tabindex="-1" data-i18n="html.search.abbrechen" data-i18n-attr="aria-label:warm.cancel">Abbrechen</button></div>
 <div id="loading"><img class="ld-word" src="icons/wordmark.webp" width="600" height="200" alt="Headstars" data-i18n-attr="alt:brand.name"><div class="ld-play"><svg class="ld-ball" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="ldc"><circle cx="50" cy="50" r="44"/></clipPath></defs><circle cx="50" cy="50" r="44" fill="#fff"/><g fill="#15112e" clip-path="url(#ldc)"><polygon points="50.0,35.0 64.3,45.4 58.8,62.1 41.2,62.1 35.7,45.4"/><polygon points="50.0,25.0 37.6,16.0 42.4,1.5 57.6,1.5 62.4,16.0"/><polygon points="73.8,42.3 78.5,27.7 93.8,27.7 98.5,42.3 86.1,51.3"/><polygon points="64.7,70.2 80.0,70.2 84.7,84.8 72.3,93.7 60.0,84.8"/><polygon points="35.3,70.2 40.0,84.8 27.7,93.7 15.3,84.8 20.0,70.2"/><polygon points="26.2,42.3 13.9,51.3 1.5,42.3 6.2,27.7 21.5,27.7"/></g><circle cx="50" cy="50" r="44" fill="none" stroke="#15112e" stroke-width="7"/><path d="M28 30 q8 -10 20 -12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/></svg><i class="ld-shadow"></i></div></div>
 
 <script type="module" src="js/main.js?v=24"></script>

@@ -1,0 +1,172 @@
+// Emote-Leiste unten im Rasen: Tab, Knopf, Maus, Finger und rechter Stick. Die Elemente entstehen einmal beim Start und
+// werden zum Anpfiff nur neu beschriftet; geöffnet wird über eine Klasse (style.css, nur transform und opacity).
+import { G } from "../content/config.js";
+import { cosById } from "../content/cosmetics.js";
+import { displayFont, t } from "../content/i18n.js";
+import { emoteState } from "../app/emote-state.js";
+import { EMOTE_GAP, emoteLock, sendEmote } from "../app/game.js";
+import { S, save } from "../app/profile.js";
+import { audio as A, input as I } from "../app/services.js";
+import { App, inGame, myIdx } from "../app/state.js";
+import { $, onTap, toast } from "./dom.js";
+import { reducedMotion } from "./render/powerup-fx.js";
+import { setMuted, viewInfo, viewStamp } from "./render/render.js";
+
+const ARROWS = ["↑", "→", "↓", "←"], GLYPH = 44, FLY_MS = 200, FEET = 30;
+const st = emoteState();
+const btns = [];
+let slots = [], bar, fly, fill, fillAnim = null, locked = false, view = -1, finger = null, pressed = false;
+
+/** Tab gehört dem Spiel: es läuft, und nichts liegt darüber, das den Fokuswechsel braucht */
+export const playing = () => inGame() && !App.netWait && $("modal").hidden && $("chestOpen").hidden && $("rotate").hidden;
+const allowed = () => playing() && App.mode !== "local" && !App.paused && App.st.ph !== "end";
+export const emotesOpen = () => st.open;
+
+function draw(cv, e) {
+  const c = cosById(e), txt = c ? (c.kind === "emoji" ? c.glyph : c.ic) : e, px = Math.round(GLYPH * Math.min(3, Math.max(1.5, window.devicePixelRatio || 1)));
+  cv.width = cv.height = px;
+  const x = cv.getContext("2d");
+  x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#15112e";
+  const font = n => { x.font = /^[\w-]+$/.test(txt) ? `${n}px ${displayFont()}` : `${n}px system-ui, "Apple Color Emoji", "Segoe UI Emoji"`; };
+  font(px * 0.66); const w = x.measureText(txt).width;
+  if (w > px * 0.94) font(px * 0.66 * px * 0.94 / w);
+  x.fillText(txt, px / 2, px * 0.54);
+}
+
+/** Zum Anpfiff: die vier Plätze beschriften */
+export function setEmotes(list) {
+  hideEmotes(); slots = list; view = -1;
+  btns.forEach((b, n) => {
+    const e = list[n], c = cosById(e);
+    b.hidden = !e; if (!e) return;
+    draw(b.firstChild, e);
+    b.setAttribute("aria-label", `${c ? c.name : e}, ${t("hud.emoteKey", { n: n + 1 })}`);
+  });
+  bar.setAttribute("aria-label", t("ctl.emotes"));
+  paintMute();
+}
+
+/** Größe nach dem freien Rasen unter den Füßen der Figuren; reicht er nicht, klein und halb durchsichtig */
+function place() {
+  const v = viewInfo(), size = v.ch - (v.oy + (G + FEET) * v.s) - 14;
+  bar.style.setProperty("--eb", Math.round(Math.max(34, Math.min(I.isTouch ? 48 : 56, size))) + "px");
+  bar.classList.toggle("tight", size < 36);
+}
+
+function setLock(left) {
+  const on = left > 0;
+  if (on !== locked) { locked = on; bar.classList.toggle("locked", on); btns.forEach(b => b.setAttribute("aria-disabled", String(on))); }
+  if (fillAnim) { fillAnim.cancel(); fillAnim = null; }
+  if (on) fillAnim = fill.animate({ scale: [`${Math.min(1, left / (EMOTE_GAP * 1000))} 1`, "0 1"] }, { duration: left, fill: "forwards" });
+}
+
+function show(pad = false) {
+  st.show(performance.now()); pressed = false;
+  btns.forEach((b, n) => { b.classList.remove("pick"); b.classList.toggle("last", slots[n] === st.last); });
+  bar.classList.remove("sent"); bar.classList.toggle("pad", pad); bar.classList.add("open");
+  $("btnEmote").setAttribute("aria-expanded", "true");
+  setLock(emoteLock());
+}
+export function hideEmotes() {
+  if (!st.open) return;
+  st.hide(); bar.classList.remove("open");
+  $("btnEmote").setAttribute("aria-expanded", "false");
+}
+
+/** Das gewählte Emote fliegt von seinem Platz zur eigenen Figur */
+function flyFrom(b) {
+  const p = App.st.p[myIdx()];
+  if (reducedMotion() || !p) return;
+  const r = b.getBoundingClientRect(), v = viewInfo(), x = r.left + r.width / 2 - GLYPH / 2, y = r.top + r.height / 2 - GLYPH / 2;
+  const tx = v.ox + p.x * v.s - GLYPH / 2, ty = v.oy + (p.y - 100) * v.s - GLYPH / 2;
+  const c = fly.getContext("2d"), src = b.firstChild;
+  if (fly.width !== src.width) fly.width = fly.height = src.width; else c.clearRect(0, 0, fly.width, fly.height);
+  c.drawImage(src, 0, 0);
+  fly.animate([
+    { transform: `translate(${x}px, ${y}px) scale(1)`, opacity: 1 },
+    { transform: `translate(${tx}px, ${ty}px) scale(.8)`, opacity: 1, offset: 0.8 },
+    { transform: `translate(${tx}px, ${ty}px) scale(.5)`, opacity: 0 },
+  ], { duration: FLY_MS, easing: "cubic-bezier(.4, 0, .6, 1)" });
+}
+
+/** Platz n senden. Gesperrt: nichts vormerken, eine offene Leiste bleibt offen */
+export function pickEmote(n) {
+  const e = slots[n];
+  if (!e || !allowed() || !sendEmote(e)) return false;
+  if (st.open) { flyFrom(btns[n]); btns[n].classList.add("pick"); bar.classList.add("sent"); hideEmotes(); }
+  return true;
+}
+/** Nach jedem gesendeten Emote (game.js) */
+export function emoteSent(e) { st.sent(e); }
+
+export function tabEmotes() {
+  if (!allowed()) return;
+  if (!st.open) { show(); return; }
+  const e = st.tab(performance.now(), slots);
+  if (e) pickEmote(slots.indexOf(e));
+}
+
+/** Rechter Stick: sendet sofort. Beim allerersten Mal zeigt die Leiste kurz, welche Richtung welches Emote ist */
+export function flickEmote(n) {
+  if (!allowed()) return;
+  pickEmote(n);
+  if (!S.emotePad) { S.emotePad = true; save(); show(true); }
+}
+
+/** Jedes Bild (loop.js): Frist, Spielende, Verbindungswarten, Bildschirmwechsel; Leiste neu einpassen nach Größenänderung */
+export function tickEmotes() {
+  if (view !== viewStamp()) { view = viewStamp(); place(); }
+  if (!st.open) return;
+  if (!allowed() || st.expired(performance.now())) { hideEmotes(); return; }
+  if (locked !== emoteLock() > 0) setLock(emoteLock());
+}
+
+/** Erstes eigenes Tor: einmal sagen, wie man Emotes sendet */
+export function emoteTip() {
+  if (S.emoteTip) return;
+  S.emoteTip = true; save();
+  toast(t(I.usedPad ? "hud.emoteTipPad" : I.isTouch ? "hud.emoteTipTouch" : "hud.emoteTip"), "i-smile");
+}
+
+function paintMute() {
+  const off = !!S.muteOpp;
+  bar.querySelector(".mute").setAttribute("aria-pressed", String(off)); bar.querySelector(".mute").setAttribute("aria-label", t("hud.muteOpp"));
+  $("btnPauseMute").setAttribute("aria-pressed", String(off));
+  $("btnPauseMute").querySelector("span").textContent = t(off ? "pause.oppOff" : "pause.oppOn");
+}
+function toggleMute() {
+  S.muteOpp = !S.muteOpp; save(); paintMute();
+  setMuted([0, 1].map(i => i !== myIdx() && !!S.muteOpp));
+}
+
+export function initEmotes() {
+  bar = $("emoteBar"); fly = $("emoteFly"); fill = bar.querySelector(".lockbar i");
+  const act = b => {
+    if (!st.open) return;
+    const n = btns.indexOf(b);
+    if (n >= 0) { pickEmote(n); return; }
+    toggleMute(); st.show(performance.now());
+    toast(t(S.muteOpp ? "hud.muted" : "hud.unmuted"), "i-chat");
+  };
+  for (let n = 0; n < 4; n++) {
+    const b = document.createElement("button"); b.type = "button"; b.tabIndex = -1;
+    const key = document.createElement("i"), dir = document.createElement("i"), cv = document.createElement("canvas");
+    key.className = "key"; key.textContent = String(n + 1); dir.className = "dir"; dir.textContent = ARROWS[n];
+    b.append(cv, key, dir); bar.insertBefore(b, bar.querySelector(".mute")); btns.push(b);
+  }
+  // Schon das Aufsetzen zählt; ein zweiter Finger gilt erst, wenn der erste weg ist. Der Klick danach zählt nicht noch
+  // einmal, ein Klick ohne Zeiger (Screenreader) schon.
+  bar.addEventListener("pointerdown", e => {
+    if (finger !== null || e.button > 0) return;
+    finger = e.pointerId;
+    const b = e.target.closest("button"); if (!b) return;
+    pressed = true; act(b);
+  });
+  const up = e => { if (e.pointerId === finger) finger = null; };
+  window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  bar.addEventListener("mousedown", e => e.preventDefault());   // Fokus bleibt beim Spiel
+  bar.addEventListener("click", e => { const b = e.target.closest("button"); if (pressed || !b) { pressed = false; return; } act(b); });
+  window.addEventListener("blur", () => { finger = null; hideEmotes(); });
+  onTap($("btnEmote"), () => { if (st.open) hideEmotes(); else if (allowed()) show(); });
+  $("btnPauseMute").onclick = () => { A.sfx("click"); toggleMute(); };
+}

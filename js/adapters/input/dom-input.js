@@ -1,4 +1,6 @@
 // Eingabe: Tastatur, Touch (schwebender Stick + Buttons), Controller
+import { flick } from "./flick.js";
+
 const keys = new Set();
 const touch = [{}, {}];
 // tap[i] = Aktionen, die seit dem letzten Lesen gedrückt wurden (auch wenn sie schon wieder losgelassen sind)
@@ -11,7 +13,7 @@ const ACTS = ["j", "d", "k", "s"];
 // Controller (Platz in der Browser-Liste) -> Zeit der letzten Bewegung; Verlust zählt nur, wenn gerade damit gespielt wurde
 const padMoved = new Map(), PAD_IN_USE_MS = 30000;
 let layout = "none", root = null, hooks = {};
-const padPrev = [];
+const padPrev = [], padFlick = [flick(), flick()];
 export let isTouch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
 export let usedPad = false;
 
@@ -28,6 +30,12 @@ export function initInput(h) {
     const at = e.target;
     // in Feldern gehören die Tasten dem Feld; auf einem Regler nur die Pfeile, Escape und P gelten weiter
     if (at && (at.tagName === "TEXTAREA" || (at.tagName === "INPUT" && !(at.type === "range" && ["Escape", "KeyP"].includes(e.code))))) return;
+    // Tab im Spiel: Emotes statt Fokuswechsel (Umschalt ist Super und stört nicht). Strg, Alt, Meta gehören Browser und System
+    if (e.code === "Tab") {
+      if (!hooks.grabTab || !hooks.grabTab() || e.ctrlKey || e.altKey || e.metaKey) return;
+      e.preventDefault(); if (!e.repeat) hooks.onTab();
+      return;
+    }
     if (!keys.has(e.code)) { hooks.onKey && hooks.onKey(e.code); kbTap.add(e.code); }
     keys.add(e.code);
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code) && hooks.inGame && hooks.inGame()) e.preventDefault();
@@ -98,6 +106,9 @@ export function pollPads() {
     if (Math.abs(ay) > 0.6 && !(prev.ay)) hooks.onPadButton && hooks.onPadButton(ay < 0 ? 12 : 13, i);
     now.ax = Math.abs(ax) > 0.6; now.ay = Math.abs(ay) > 0.6;
     padPrev[i] = now;
+    // rechter Stick: nur bei bekannter Belegung, sonst liegen dort bei manchen Controllern die Trigger
+    const dir = g.mapping === "standard" ? padFlick[i](g.axes[2] || 0, g.axes[3] || 0) : -1;
+    if (dir >= 0) { usedPad = true; if (hooks.onStick) hooks.onStick(dir, i); }
   });
 }
 
