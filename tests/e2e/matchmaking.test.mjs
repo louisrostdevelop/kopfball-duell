@@ -837,6 +837,15 @@ test("Aufwärmen: verdeckt wartet es bzw. pausiert, neu geladen kein altes Spiel
 });
 
 // ---------- Neuladen ----------
+// Zwei Tabs wie zwei Geräte: Online-Sitzung und Web-Sperren je Konto (?as=) getrennt, sonst greifen beim gleichzeitigen
+// Neuladen beide Tabs nach derselben Sitzung
+const TWO = { content: `(() => {
+  const as = new URLSearchParams(location.search).get("as") || "", mine = k => (/^headstars-net-/.test(k) ? k + "@" + as : k);
+  for (const f of ["getItem", "setItem", "removeItem"]) { const o = Storage.prototype[f]; Storage.prototype[f] = function (k, ...a) { return o.call(this, mine(k), ...a); }; }
+  const L = navigator.locks, req = L.request.bind(L), q = L.query.bind(L);
+  L.request = (n, ...a) => req(mine(n), ...a);
+  L.query = async () => ({ held: (await q()).held.filter(l => !/^headstars-net-/.test(l.name) || l.name.endsWith("@" + as)).map(l => ({ ...l, name: l.name.replace(/@.*$/, "") })) });
+})();` };
 const loaded = p => p.waitForSelector("#loading.done", { state: "attached" });
 
 test("Neu laden während der Suche: der Eintrag ist gleich weg, wer danach sucht, hängt nicht an ihm fest", { skip: !hasPg && "kein Postgres" }, async () => {
@@ -868,6 +877,48 @@ test("Neu laden während der Suche und gleich wieder suchen: beide finden sich u
   await A.bringToFront(); await search(A);
   assert.equal((await status(m.id)).status, "void", "alte Paarung aufgelöst");
   assert.ok(await until(async () => await kicked(A) && await kicked(B), 20000), "beide im Spiel: " + JSON.stringify(await Promise.all([A, B].map(p => p.evaluate(() => window.__kd.mm && window.__kd.mm.state)))));
+});
+
+/** Laufende Sitzung einer Seite: Nummer, endgültiger Takt, schon zurückgedreht? */
+const session = p => p.evaluate(() => { const k = window.__kd, r = k.rb; return r && !k.netWait && k.mm ? { ep: r.ep, sync: r.peer.session.sync, rewound: !!k.mm.rewound } : null; });
+/** Beide spielen dieselbe Sitzung weiter, ohne dass jemand hinter den Takt davor zurückfällt */
+async function goesOn(host, guest, was, m, what) {
+  const ok = await until(async () => { const [h, g] = [await session(host), await session(guest)]; return h && g && h.ep === g.ep && Math.min(h.sync, g.sync) > was.sync + 130 && [h, g]; }, 30000);
+  assert.ok(ok, what + ": " + JSON.stringify([was, await session(host), await session(guest), await status(m.id)]));
+  assert.deepEqual([ok[0].ep, ok[0].rewound, ok[1].rewound], [was.ep, false, false], what + ": dieselbe Sitzung, niemand dreht zurück");
+  assert.equal((await status(m.id)).status, "open", what);
+}
+// etwas Betrieb, damit Eingaben unterwegs sind
+const fidget = p => p.evaluate(() => { setInterval(() => window.dispatchEvent(new KeyboardEvent(Math.random() < 0.6 ? "keydown" : "keyup", { code: ["ArrowLeft", "ArrowRight", "ArrowUp"][Math.floor(Math.random() * 3)] })), 60); });
+
+test("Ranked: mehrmals und gleichzeitig neu geladen → dasselbe Spiel geht ohne Zurückdrehen weiter", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("n3", async (A, B) => { for (const p of [A, B]) { await p.addInitScript(TWO); await p.reload(); await loaded(p); } }, "ranked");
+  const rounds = [["Gast", [guest]], ["Gast noch einmal", [guest]], ["Host", [host]], ["Host noch einmal", [host]], ["beide zugleich", [host, guest]], ["Gast, gleich danach Host", [guest, host], 300]];
+  for (const [what, who, gap] of rounds) {
+    await fidget(host); await fidget(guest); await host.waitForTimeout(700);
+    const was = await session(host);
+    assert.ok(was, what + ": läuft vorher");
+    const jobs = [];
+    for (const p of who) { jobs.push(p.reload()); if (gap) await host.waitForTimeout(gap); }
+    await Promise.all(jobs);
+    await goesOn(host, guest, was, m, what);
+  }
+});
+
+test("Ranked: Absturz oder kaputte Sicherung → weiter ab einem gesicherten Stand, den beide exakt haben", { skip: !hasPg && "kein Postgres" }, async () => {
+  for (const [tag, role, what] of [["n4", "guest", "Absturz"], ["n7", "host", "kaputt"], ["n8", "guest", "kaputt"]]) {
+    const { a, host, guest, m } = await pairUp(tag, null, "ranked");
+    await guest.waitForTimeout(1500);
+    const [gone, stays] = role === "host" ? [host, guest] : [guest, host], was = await session(stays), url = gone.url();
+    await gone.close();
+    // Absturz: nichts beim Schließen gesichert. Kaputt: die gesicherte Sitzung passt nicht zu ihrer Prüfsumme
+    await stays.evaluate(([r, w]) => { const k = "headstars-net-" + r, s = JSON.parse(localStorage.getItem(k)); if (w === "Absturz") s.closing = false; else s.run = s.run.replace(/"h":"\w+"/, '"h":"0"'); localStorage.setItem(k, JSON.stringify(s)); }, [role, what]);
+    const back = await a.ctx.newPage(); await back.goto(url);
+    const ok = await until(async () => { const [x, y] = [await session(stays), await session(back)]; return x && y && x.ep === y.ep && x.sync > 60 && y.sync > 60 && x; }, 30000);
+    assert.ok(ok && ok.ep !== was.ep, what + ", neue Sitzung: " + JSON.stringify([was, ok, await status(m.id)]));
+    assert.equal((await status(m.id)).status, "open");
+    await closeAll(env);
+  }
 });
 
 test("Ranked: zweites Spiel gegen denselben Gegner → halbe Punkte, das Ergebnis sagt warum", { skip: !hasPg && "kein Postgres" }, async () => {

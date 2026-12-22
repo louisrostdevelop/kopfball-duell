@@ -17,7 +17,7 @@ import { awayMs, hidden, whenVisible } from "./presence.js";
 import { clearSession, markClosing, saveSession, sessionRole, touchSession } from "./session.js";
 import { settlePending } from "./results.js";
 import { matchEnded, netFailed, netOpened, track } from "./track.js";
-import { REWIND_MAX, fixBudget, netState, pickDelay, rbBestState, rbEndedStart, rbMessage, rbRemoteDone, rbSave, rbStateAt, rbSync, startRb, stopRb } from "./rbnet.js";
+import { REWIND_MAX, fixBudget, netState, pickDelay, rbBestState, rbEndedStart, rbMessage, rbRemoteDone, rbRun, rbSave, rbStateAt, rbSync, restoreRb, startRb, stopRb } from "./rbnet.js";
 
 /** Ergebnis-Bildschirm beim Host: Gast hat Revanche angefragt */
 export function rematchHint() {
@@ -244,14 +244,14 @@ function resumed() { if (App.rb && App.rb.ended) App.rb.endAt = performance.now(
 
 
 // ---------- Sitzung über einen App-Neustart (session.js) ----------
-let sessT = 0, sessSync = -1;
+let sessT = 0, sessSync = -1, shut = false;
 /**
  * Jeden Frame: Lebenszeichen jede Sekunde, Host mit Spielstand (Rollback: alle 0,25 s, damit ein Host-Neustart wenig
  * zurückdreht, aber nur, wenn der endgültige Stand weiter ist); nach dem Abpfiff Lobby (Freunde) bzw. Ende (Gegnersuche)
  */
 export function sessionTick(dt) {
   if (!sessionRole()) return;
-  sessT += dt;
+  shut = false; sessT += dt;
   const fresh = App.rb && !App.rb.ended && savesState() && App.rb.peer.session.sync !== sessSync;
   if (sessT < 1 && !(fresh && sessT >= 0.25)) return;
   sessT = 0; if (App.rb) sessSync = App.rb.peer.session.sync;
@@ -282,7 +282,10 @@ function afterWhistle() {
 }
 /** Seite wird versteckt (closing false: lebt evtl. weiter) oder geschlossen: Stand sofort sichern (danach kommt evtl. nichts mehr). true: Verbindung geschlossen */
 export function sessionHide(closing) {
-  if (sessionRole() && !afterWhistle()) (closing ? markClosing : touchSession)(hostState());
+  if (shut && !closing) return false;   // der Browser meldet „versteckt“ erst nach dem Zugehen: der Stand ist schon gesichert
+  shut = closing;
+  // Gegnersuche: beim Zugehen auch die laufende Sitzung, selbst während man auf die andere Seite wartet
+  if (sessionRole() && !afterWhistle()) { if (closing) markClosing({ ...hostState(), run: App.mm ? rbRun() : null }); else touchSession(hostState()); }
   // Seite geht wirklich zu: Verbindung sauber beenden (ohne „bye“), damit die Gegenseite sofort aufs Zurückkommen
   // wartet und der Server den Raumcode für den Neustart gleich freigibt
   if (closing && Net.role()) { Net.close(); return true; }
@@ -401,15 +404,27 @@ export function restoreHostGame(s, h, lost, wait = {}) {
   // schon endgültig abgepfiffen (gesichert, weil der Gast den Abpfiff noch nicht hatte): beendete Sitzung, die ihm den
   // Endstand schickt und auf seine Bestätigung wartet
   if (s.st && s.st.ph === "end") { startRb({ ep: (Date.now() % 1e9) + 1, st: netState(s.st), delay: 3, ended: true }); App.rb.remoteDone = false; App.rb.endF = Infinity; }
+  else restoreRun(s);
   App.netLost = lost; App.lastRx = 0;
   saveSession("host", { ...s });
   waitFor(lost, wait);
   Net.host(h, { code: s.code, retries: REOPEN_TRIES });
 }
+/**
+ * Gegnersuche, sauber neu geladen (closing: danach ging keine Eingabe mehr raus): die eigene Sitzung läuft weiter wie nach
+ * einem kurzen Abriss, auch wenn beide gleichzeitig neu laden. Nach einem Absturz fehlen die letzten Eingaben, dann gilt der
+ * Weg über die gesicherten Stände (resumeFrom, mmResume)
+ */
+const restoreRun = s => !!(s.mm && s.closing && s.run) && restoreRb(s.run);
 /** Nach einem App-Neustart: Gast tritt dem Raum wieder bei (im Spiel mit Merker und Spiel-Nr., in der Lobby als neuer Gast) */
 export function restoreGuest(s, h, lost, wait = {}) {
   App.netTok = s.tok || ""; App.endedKey = s.endedKey || ""; App.roomCode = s.code; App.opp = s.opp || null; App.mid = s.phase === "play" ? s.mid : 0; App.resumeT0 = s.t0 || 0;
   App.joinH = h;
+  if (s.mm && s.closing && s.run && s.cfg) {
+    beginMatch(s.cfg, { resume: true });
+    App.matchKey = s.key || ""; App.t0 = s.t0 || Date.now(); App.rbSaves = Array.isArray(s.saves) ? s.saves : [];
+    restoreRun(s); App.netLost = lost; App.lastRx = 0;
+  }
   saveSession("guest", { ...s });
   waitFor(lost, wait);
   rejoin();
@@ -648,14 +663,15 @@ export function guestData(d) {
       if (App.mm) App.mm.kicked = true;
       if (!d.resume) App.rbSaves = [];   // neues Spiel: alte Sicherungen gelten nicht
       App.matchKey = typeof d.key === "string" ? d.key.slice(0, 24) : "";
-      App.mid = d.mid; App.pings = []; beginMatch({ ...cfg, mode: "guest", labels: [null, t("hud.you")] }, { resume: !!d.resume });
+      const mine = { ...cfg, mode: "guest", labels: [null, t("hud.you")] };
+      App.mid = d.mid; App.pings = []; beginMatch(mine, { resume: !!d.resume });
       // vom Host vorgegebener Startzustand und Verzögerung
       startRb({ ep: d.rb.ep, st: ok.st, delay: clamp(d.rb.d | 0, 0, 8), ended: d.rb.ended === true });
       if (d.rb.ended === true) Net.send({ t: "rbok", mid: d.mid });   // Endstand angekommen: der Host muss nicht weiter warten
       App.lastRx = performance.now(); App.lagWarn = false; App.dropTried = false; if (!App.mm) App.netLost = guestLost;
       if (d.resume) { resumed(); if (App.resumeT0) App.t0 = App.resumeT0; }
       App.resumeT0 = 0;
-      saveSession("guest", { phase: "play", gone: 0, code: App.roomCode, tok: token(), mid: App.mid, opp: App.opp, mm: mmInfo(), t0: App.t0, st: App.mm ? rbBestState() : null });
+      saveSession("guest", { phase: "play", gone: 0, code: App.roomCode, tok: token(), mid: App.mid, opp: App.opp, mm: mmInfo(), t0: App.t0, st: App.mm ? rbBestState() : null, ...(App.mm ? { cfg: mine, key: App.matchKey } : {}) });
       break;
     }
     case "lobby": if (!App.mm) backToLobby(); break;
