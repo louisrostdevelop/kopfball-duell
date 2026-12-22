@@ -1,0 +1,36 @@
+# Versand des Support-Formulars (worker.js). Einrichten:
+#   1. npx wrangler deploy -c workers/support/wrangler.toml      (legt auch den DNS-Eintrag support-api an)
+#   2. npx wrangler secret put MAIL_TO -c workers/support/wrangler.toml
+# MAIL_TO ist das Postfach, das die Nachrichten bekommt: eine bestätigte Zieladresse von Email Routing in diesem
+# Cloudflare-Konto (nur dorthin ist der Versand kostenlos). Die Adresse gehört nicht ins Repo. Ohne sie antwortet der
+# Worker 503, und die Seite nennt die Support-Adresse.
+name = "headstars-support"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "support-api.headstars.app", custom_domain = true }]
+
+[observability]
+enabled = false
+
+[vars]
+MAIL_FROM = "support-form@headstars.app"
+
+[[send_email]]
+name = "MAIL"
+allowed_sender_addresses = ["support-form@headstars.app"]
+
+# 5 Nachrichten pro Minute je Cloudflare-Standort, alle Absender zusammen
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "4201"
+simple = { limit = 5, period = 60 }
+
+[[durable_objects.bindings]]
+name = "COUNTER"
+class_name = "DailyCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyCounter"]

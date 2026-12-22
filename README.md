@@ -64,7 +64,8 @@ js/app/, js/ui/    Ablauf, Bildschirme, Zeichnen
 js/ports/, js/adapters/   Schnittstellen und Umsetzungen (Speicher, Verbindung, Ton, Eingabe, Server)
 supabase/          Datenbank-Migrationen, Edge Functions, Datenbank-Tests
 tests/, tools/     Tests, Testserver, Hilfsskripte
-legal/             Impressum, Datenschutz, Nutzungsbedingungen (erzeugt mit npm run legal)
+legal/, support/   Impressum, Datenschutz, Nutzungsbedingungen, Support-Seite (erzeugt mit npm run legal)
+workers/support/   Versand des Support-Formulars (Cloudflare Worker, Einrichtung in wrangler.toml)
 ```
 
 ## Lizenz

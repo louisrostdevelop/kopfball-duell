@@ -12,7 +12,7 @@
     "serve": "node tools/serve.mjs",
     "test:db": "bash supabase/local/run-tests.sh",
     "catalog": "node tools/gen-catalog.mjs",
-    "legal": "node tools/gen-legal.mjs",
+    "legal": "node tools/gen-legal.mjs && node tools/gen-support.mjs",
     "seo": "node tools/gen-seo.mjs",
     "build:site": "node tools/build-site.mjs",
     "build:extension": "node tools/build-extension.mjs",

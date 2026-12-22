@@ -19,6 +19,7 @@ th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom:
 .ph { background: #ffe27a; color: #1c1838; padding: 0 4px; border-radius: 4px; }
 /* Mehrere Sprachen auf einer Seite: das Skript im Kopf wählt eine, ohne Skript stehen alle untereinander */
 html[data-show]:not([data-show="de"]) [data-l="de"], html[data-show]:not([data-show="en"]) [data-l="en"],
-html[data-show]:not([data-show="es"]) [data-l="es"], html[data-show]:not([data-show="uk"]) [data-l="uk"] { display: none; }
+html[data-show]:not([data-show="es"]) [data-l="es"], html[data-show]:not([data-show="uk"]) [data-l="uk"],
+html[data-show]:not([data-show="pt"]) [data-l="pt"], html[data-show]:not([data-show="ru"]) [data-l="ru"] { display: none; }
 section + section { margin-top: 32px; }
 code { font-size: 0.9em; }

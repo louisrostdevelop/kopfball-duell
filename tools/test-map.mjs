@@ -52,6 +52,7 @@ const RULES = [
   [/^js\/content\//, UI],
   [/^(sw\.js|manifest\.webmanifest)$/, ["offline", "ui"]],
   [/^(fonts|icons|audio|legal|vendor)\//, ["ui"]],
+  [/^(support|workers)\/|^legal\/style\.css$|^tools\/gen-support\.mjs$/, ["support"]],   // Support-Seite, eigene Seite
   [/^(og\.jpg|CNAME)$/, []],
   [/^extension\/|^tools\/(build-extension|extension-code|files)\.mjs$/, ["extension"]],   // Chrome-Erweiterung: Paket im echten Chromium
   [/^tools\/build-site\.mjs$/, []],   // Webseite bauen: Spieldateien unverändert
