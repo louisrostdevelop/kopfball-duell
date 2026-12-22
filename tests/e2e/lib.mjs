@@ -119,3 +119,19 @@ export async function measureJump(page, fn) {
   await fn();
   return page.evaluate(() => { clearInterval(window.__ht); return Math.round(window.__y0 - window.__ymin); });
 }
+
+/**
+ * Tab verdecken bzw. wieder zeigen wie im echten Browser: visibilityState wechselt, und solange er verdeckt ist, gibt es
+ * keine Bilder (requestAnimationFrame). Timer und Nachrichten laufen weiter.
+ */
+export const setHidden = (page, on) => page.evaluate(h => {
+  if (!window.__raf) {
+    const real = window.requestAnimationFrame.bind(window); window.__raf = { real, held: [] };
+    window.requestAnimationFrame = f => (document.visibilityState === "hidden" ? window.__raf.held.push(f) : real(f));
+  }
+  for (const [k, v] of [["visibilityState", h ? "hidden" : "visible"], ["hidden", h]]) Object.defineProperty(document, k, { value: v, configurable: true });
+  document.dispatchEvent(new Event("visibilitychange"));
+  if (!h) window.__raf.held.splice(0).forEach(f => window.__raf.real(f));
+}, on);
+/** Absturz oder Netz weg, ohne dass die Verbindung schließt: von diesem Tab kommt nichts mehr an (mockpeer.js) */
+export const goSilent = page => page.evaluate(() => { BroadcastChannel.prototype.postMessage = () => {}; });

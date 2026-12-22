@@ -26,11 +26,13 @@
  * @property {(head: string) => Promise<{ state: object, shards: number, xp: number }>} shardsToHeadXp  fehlende Kopf-XP mit Splittern füllen
  * @property {(mode: "casual"|"ranked", head: string, cos?: object, version?: number) => Promise<object>} queueJoin   in die Warteschlange (Kosmetik prüft der Server; gepaart wird nur mit gleicher Version, ohne Version nur untereinander)
  * @property {() => Promise<{ matched: boolean, waited?: number, match?: string, role?: "host"|"guest", opponent?: object }>} queuePoll
- * @property {() => Promise<object>} queueLeave
+ * @property {(o?: { closing?: boolean }) => Promise<object>} queueLeave   austragen; schon gepaart, aber noch nicht angepfiffen: das Spiel ist ungültig, die andere Seite sucht weiter. closing: Seite wird geschlossen
  * @property {() => Promise<{ active: number, casual: number, ranked: number, playing: number }>} [activity]   Wie viele gerade suchen, spielen, aktiv sind
- * @property {(match: string) => Promise<{ status: string }>} matchAbort   Spiel vor dem Anpfiff abbrechen (Verbindung zu schlecht)
+ * @property {(match: string, why?: "ping"|"connect"|"away"|"gone"|"start") => Promise<{ status: string }>} matchAbort   Spiel vor dem Anpfiff abbrechen. Nur nach schlechter Messung (ping) werden die zwei 15 min nicht mehr gepaart, nach gescheiterter Verbindung (connect, start) 1 min
  * @property {(match: string) => Promise<{ status: string }>} matchStarted Anpfiff melden: danach kein Abbruch mehr
- * @property {(match: string, r: { score?: number[], duration?: number, forfeit?: boolean, desync?: "self" | "peer" }) => Promise<{ status: string, result?: object }>} reportOnline   desync: Spiel nicht synchron (beide: ungültig), selbst erkannt oder von der Gegenseite gemeldet
+ * @property {(match: string, r: { score?: number[], duration?: number, forfeit?: boolean, desync?: "self" | "peer" }, info?: object) => Promise<{ status: string, result?: object }>} reportOnline   desync: Spiel nicht synchron (beide: ungültig), selbst erkannt oder von der Gegenseite gemeldet
+ * @property {() => number} [pendingOnline]   Ergebnisse der Gegnersuche, die noch nicht ankamen
+ * @property {() => Promise<{ match: string, info: object, t: number, res: { status: string, result?: object } }[]>} [flushOnline]   diese nachreichen (info: wie bei reportOnline mitgegeben, t: Zeitpunkt der Meldung in ms). „Gegner weg“ (forfeit) wird bei eigenem Netzausfall verworfen, nicht nachgereicht
  * @property {(match: string) => Promise<{ status: string, result?: object }>} matchStatus
  * @property {(board: "endless") => Promise<object[]>} leaderboard          Bestenliste (Top 50)
  * @property {(board: "endless") => Promise<{ rank: number|null, score?: number }>} myRank

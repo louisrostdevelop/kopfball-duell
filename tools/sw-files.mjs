@@ -1,7 +1,8 @@
-// Schreibt die Liste der Dateien, die der Service Worker vorab speichert, in sw.js (node tools/sw-files.mjs).
+// Schreibt die Liste der Dateien, die der Service Worker vorab speichert, in sw.js, und die Vorab-Ladeliste der Module in
+// index.html (node tools/sw-files.mjs).
 // Der Test tests/sim/sw.test.mjs prüft, dass die Liste aktuell ist. Grundlage: die Spieldateien aus tools/files.mjs.
 import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ROOT, gameFiles, siteFiles } from "./files.mjs";
 
@@ -22,8 +23,25 @@ export function renderList(files) {
   lines.push(cur.replace(/, $/, ""));
   return "const CORE = [\n" + lines.join("\n") + "\n];";
 }
+/** Alle Module, die js/main.js fest importiert (auch über andere), sortiert, ohne main.js selbst */
+export function moduleFiles(start = "js/main.js") {
+  const seen = new Set([start]);
+  for (const f of seen) {
+    const text = readFileSync(join(ROOT, f), "utf8");
+    for (const m of text.matchAll(/^(?:import|export)\b[^;"']*?from\s*"(\.[^"]+)"|^import\s*"(\.[^"]+)"/gm)) seen.add(posix.join(posix.dirname(f), m[1] || m[2]));
+  }
+  seen.delete(start);
+  return [...seen].sort();
+}
+/** Block für index.html: der Browser holt alle Module gleichzeitig, statt eine Import-Ebene nach der anderen zu entdecken */
+export const PRELOAD = /<!-- Module vorab[\s\S]*?<!-- \/Module vorab -->\n/;
+export const renderPreload = files => "<!-- Module vorab laden (node tools/sw-files.mjs) -->\n" + files.map(f => `<link rel="modulepreload" href="${f}">\n`).join("") + "<!-- /Module vorab -->\n";
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const p = join(ROOT, "sw.js"), s = readFileSync(p, "utf8");
   writeFileSync(p, s.replace(/const CORE = \[[\s\S]*?\];/, renderList(coreFiles())));
-  console.log("sw.js aktualisiert");
+  const h = join(ROOT, "index.html"), html = readFileSync(h, "utf8");
+  if (!PRELOAD.test(html)) throw new Error("index.html: Block „Module vorab“ fehlt");
+  writeFileSync(h, html.replace(PRELOAD, renderPreload(moduleFiles())));
+  console.log("sw.js und index.html aktualisiert");
 }

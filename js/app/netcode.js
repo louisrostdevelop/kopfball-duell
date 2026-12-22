@@ -1,4 +1,5 @@
 // Netz-Hilfen für Online-Spiele: Statistik säubern, Ping auswerten, Verbindungs-Check nach dem Paaren.
+// Dazu Lebenszeichen der Gegenseite und Meldungen an den Server mit Wiederholung.
 // (Gerechnet wird mit Rollback: core/rollback.js, core/rbpeer.js, app/rbnet.js)
 
 import { mkStats } from "../core/physics.js";
@@ -22,3 +23,32 @@ export const pingBars = st => { if (!st) return 0; const e = st.ms + 2 * st.jitt
  * die erste schlecht war, und die Grenze großzügig. */
 export const NET_CHECK = { samples: 6, gapMs: 200, waitMs: 400, badMs: 250, rounds: 2 };
 export const netTooBad = st => !st || st.ms + st.jitter > NET_CHECK.badMs;
+
+/**
+ * Lebenszeichen der Gegenseite im laufenden Spiel: nur neue Eingaben zählen, und jede nur für LIFE_MS. Pakete ohne neue
+ * Eingaben (eingefrorenes Spiel) oder nur ab und zu eine halten niemanden am Leben; unter einem Sechstel des normalen
+ * Tempos (60 je Sekunde) gilt die Gegenseite nach und nach als weg. Liefert den neuen Zeitpunkt des letzten Lebenszeichens.
+ */
+export const LIFE_MS = 100;
+export const lifeSign = (last, now, inputs) => (inputs > 0 ? Math.min(now, (last || now) + inputs * LIFE_MS) : last);
+
+/** So lange nach dem Abholen der Paarung nimmt der Server einen Abbruch sicher an (api.match_abort: 45 s, mit 1 s Reserve) */
+export const ABORT_MS = 44000;
+/** Abstände der Abbruch-Versuche: reichen auch bei einem frühen Abbruch bis ans Ende der Frist */
+export const ABORT_WAITS = [1000, 2000, 4000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000];
+
+/** Der Server hat endgültig nein gesagt (Netz weg, gestört oder zu viele Anfragen: später nochmal) */
+export const refused = e => !!e && e.status >= 400 && e.status < 500 && e.status !== 429 && !["rate_limited", "over_request_rate_limit"].includes(e.code);
+/**
+ * Kurze Meldung an den Server (Anpfiff, Abbruch) über einen kurzen Netzausfall hinweg wiederholen; scheitert still.
+ * until: Frist (Date.now()-Zeit), der letzte Versuch liegt genau darauf, danach keiner mehr
+ */
+export async function insist(fn, waits = [1000, 2000, 4000, 8000, 15000], until = Infinity) {
+  for (const w of [...waits, 0]) {
+    try { return await fn(); } catch (e) { if (refused(e)) return null; }
+    const ms = Math.min(w, until - Date.now());
+    if (!(ms > 0)) return null;
+    await new Promise(r => { setTimeout(r, ms); });
+  }
+  return null;
+}

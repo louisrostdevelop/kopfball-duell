@@ -17,7 +17,10 @@ import { today } from "../../core/economy.js";
 
 export let shopTab = "chars";
 
-export function setShopTab(tab) { shopTab = tab; shopScreen(); }
+export function setShopTab(tab) {
+  if (tab !== shopTab) $("shopGrid").scrollLeft = 0;   // quer wischt man seitlich: neuer Reiter beginnt vorn
+  shopTab = tab; shopScreen();
+}
 
 export function shopScreen() {
   $$(".gemOnly").forEach(e => e.hidden = !serverOn());

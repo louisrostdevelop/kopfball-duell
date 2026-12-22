@@ -7,6 +7,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parse } from "acorn";
 import { simple } from "acorn-walk";
+import { PRELOAD } from "./sw-files.mjs";
 
 const CAPTCHA_HOST = "challenges.cloudflare.com";
 // Text bei gesperrtem Captcha: hier lädt erst headstars.app, darin Cloudflare. „und“ je Sprache
@@ -18,7 +19,10 @@ const EDITS = {
     ['import { webPlatform } from "./adapters/platform/web.js";\n', "", 1],
     ['location.protocol === "chrome-extension:" ? extensionPlatform() : webPlatform()', "extensionPlatform()", 1],
   ],
-  "index.html": [[" https://" + CAPTCHA_HOST, "", 2]],   // Meta-CSP: script-src, frame-src
+  "index.html": [
+    [" https://" + CAPTCHA_HOST, "", 2],   // Meta-CSP: script-src, frame-src
+    ["<title>Headstars – Kopfball-Fußball online gegen Freunde</title>", "<title>Headstars</title>", 1],   // deutscher Titel für Suchmaschinen, im Tab zählt der Name
+  ],
   ...Object.fromEntries(Object.entries(AND).map(([l, and]) => [`js/content/i18n/${l}.js`, [[CAPTCHA_HOST, `headstars.app ${and} cloudflare.com`, 1]]])),
 };
 
@@ -29,6 +33,7 @@ export function adapt(file, text) {
     if (found !== n) throw new Error(`tools/extension-code.mjs: ${file}: ${found}-mal statt ${n}-mal gefunden: ${from.trim()}`);
     text = text.replaceAll(from, to);
   }
+  if (file === "index.html") text = text.replace(PRELOAD, "");   // alles liegt schon auf der Platte, und web.js fehlt im Paket
   return text;
 }
 

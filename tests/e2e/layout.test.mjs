@@ -123,3 +123,94 @@ for (const [w, h] of [[320, 568], [360, 560], [360, 640], [390, 844], [568, 320]
     }
   });
 }
+
+// Kopfzeile mit Server (Juwelen, Gast), langem Namen, vielen Münzen und „App installieren“: Einstellungen bleiben im Bild
+for (const [w, h] of [[320, 568], [360, 640], [390, 844], [568, 320], [640, 360], [667, 375], [780, 360], [844, 390], [932, 430], [1024, 600]]) for (const lang of ["de", "ru"]) {
+  test(`Kopfzeile ${w}x${h} ${lang}: alle Knöpfe im Bild, nichts überdeckt`, async () => {
+    const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { save: { coins: 123456, name: "MMMMMMMMMMMM", level: 42, lang } });
+    for (const install of [false, true]) {
+      const m = await page.evaluate(i => {
+        const id = x => document.getElementById(x);
+        id("homeGems").hidden = false; id("homeGems").querySelector("b").textContent = "1250"; id("pfGuest").hidden = false; id("btnInstall").hidden = !i;
+        const r = [...document.querySelectorAll(".hud-top > :not(.grow)")].filter(e => e.offsetParent).map(e => e.getBoundingClientRect());
+        const av = document.querySelector(".hud-top .pf-avw").getBoundingClientRect();   // ragt sonst aus einem geschrumpften Profilknopf
+        return { end: id("btnSettings").getBoundingClientRect().right, av: [av.left, r[1].left - av.right], over: r.slice(1).filter((b, k) => b.left < r[k].right - 1).length };
+      }, install);
+      assert.ok(m.end <= w, `Einstellungen enden bei ${m.end} von ${w}`); assert.equal(m.over, 0);
+      assert.ok(m.av[0] >= 0 && m.av[1] >= 0, "Profilbild: links bei " + m.av[0] + ", Abstand zum nächsten Knopf " + m.av[1]);
+    }
+    assert.deepEqual(errors, []);
+  });
+}
+
+// Köpfe quer: Karten ganz in der Spalte, die Meisterschaft verdeckt weder den Text zum Spezialschuss noch die Werte
+for (const [w, h] of [[568, 320], [667, 375], [844, 390]]) for (const lang of ["de", "ru"]) {
+  test(`Köpfe quer ${w}x${h} ${lang}: nichts abgeschnitten oder verdeckt`, async () => {
+    const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { save: { lang } });
+    await page.evaluate(() => document.querySelector("#navHeads").click()); await page.waitForTimeout(250);
+    const m = await page.evaluate(() => {
+      const box = s => document.querySelector(s).getBoundingClientRect(), a = box("#ciMastery"), g = document.querySelector("#charGrid");
+      const over = s => { const b = box(s); return Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1 && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1; };
+      return { wide: g.scrollWidth - g.clientWidth, hit: ["#scr-select .superbox", "#ciStats", "#ciName", "#btnSelOk"].filter(over) };
+    });
+    assert.ok(m.wide <= 1, `Karten ${m.wide}px zu breit`); assert.deepEqual(m.hit, []); assert.deepEqual(errors, []);
+  });
+}
+
+// Regeln am Handy: jede Stufe ganz lesbar, die Spieldauer bricht nicht zwischen Zahl und Einheit um
+for (const [w, h] of [[320, 568], [390, 844], [568, 320], [667, 375], [844, 390]]) {
+  test(`Regeln ${w}x${h}: nichts abgeschnitten (alle Sprachen)`, async () => {
+    for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) {
+      const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { save: { lang } });
+      await page.evaluate(() => document.querySelector("#btnPlay").click());
+      const lines = await page.evaluate(() => { const n = document.querySelector("#rulesSum").firstChild, i = n.data.search(/\d/), r = document.createRange(); r.setStart(n, i); r.setEnd(n, n.length); return r.getClientRects().length; });
+      assert.equal(lines, 1, lang + ": Spieldauer in einer Zeile");
+      await page.evaluate(() => document.querySelector("#rulesSum").closest("button").click());
+      const hit = await page.evaluate(() => {
+        const box = e => e.getBoundingClientRect(), tabs = [...document.querySelectorAll(".rtabs button")].map(box);
+        return [...document.querySelectorAll("#scr-rules .bar > :not(.grow), #scr-rules .preset, #scr-rules .rule")].filter(e => e.offsetParent && tabs.some(b => { const r = box(e); return Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1; })).map(e => e.textContent);
+      });
+      assert.deepEqual(hit, [], lang + ": Reiter überdecken nichts");
+      for (const tab of ["#rtCore", "#btnRulesMore"]) {
+        await page.evaluate(s => document.querySelector(s).click(), tab);
+        const cut = await page.evaluate(() => [...document.querySelectorAll(".rule .seg button")].filter(b => b.offsetParent && (b.scrollWidth > b.clientWidth || b.getBoundingClientRect().right > b.closest(".rule").getBoundingClientRect().right)).map(b => b.textContent));
+        assert.deepEqual(cut, [], lang + " " + tab);
+      }
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+  });
+}
+
+test("Köpfe: Beschreibung jedes Spezialschusses ganz lesbar (hochkant, quer, Desktop)", async () => {
+  for (const [w, h] of [[320, 568], [667, 375], [1366, 768]]) for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) {
+    const { page, ctx } = await openPage(env, { viewport: { width: w, height: h } }, { save: { lang } });
+    await page.evaluate(() => document.querySelector("#navHeads").click());
+    const cut = await page.evaluate(() => [...document.querySelectorAll("#charGrid .ccard")].filter(b => { b.click(); const p = document.querySelector("#ciDesc"), t = document.querySelector("#detTop"), s = p.closest(".superbox"); return p.scrollHeight - p.clientHeight > 2 || s.getBoundingClientRect().bottom > t.getBoundingClientRect().bottom + 1; }).map(b => b.dataset.id));
+    assert.deepEqual(cut, [], `${w}x${h} ${lang}`); await ctx.close();
+  }
+});
+
+// Endbildschirm und Dialog hochkant, in der längsten Sprache
+for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) {
+  test(`Endbildschirm und Tagesbonus hochkant ${w}x${h} ru: ganz im Bild`, async () => {
+    const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { save: { lang: "ru" } });
+    const out = sel => page.evaluate(([s, W]) => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect()).filter(r => r.width && (r.left < 0 || r.right > W)).length, [sel, w]);
+    await page.evaluate(async () => (await import("/js/ui/modals.js")).dailyModal({ streak: 3, amount: 65 })); await page.waitForTimeout(500);
+    assert.equal(await out("#modalCard .ribbon, #modalCard .btn"), 0, "Tagesbonus");
+    await page.evaluate(() => document.querySelector("#modalOk").click());
+    await page.evaluate(() => { document.querySelector("#btnPlay").click(); document.querySelector("#btnKickoff").click(); const st = window.__kd.st; st.s = [5, 0]; st.ph = "end"; });
+    await page.waitForFunction(() => window.__kd.screen === "end"); await page.waitForTimeout(500);
+    assert.equal(await out("#scr-end .ribbon, #scr-end .btn"), 0, "Endbildschirm");
+    assert.deepEqual(errors, []);
+  });
+}
+
+test("Shop quer: ein neuer Reiter beginnt vorn", async () => {
+  const { page, errors } = await openPage(env, { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+  await page.evaluate(() => document.querySelector("#navShop").click()); await page.waitForTimeout(200);
+  await page.evaluate(() => { document.querySelector("#shopGrid").scrollLeft = 900; });
+  assert.ok(await page.evaluate(() => document.querySelector("#shopGrid").scrollLeft) > 100);
+  await page.evaluate(() => document.querySelector('#shopTabs [data-tab="arenas"]').click());
+  assert.equal(await page.evaluate(() => document.querySelector("#shopGrid").scrollLeft), 0);
+  assert.deepEqual(errors, []);
+});

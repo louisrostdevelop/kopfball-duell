@@ -14,7 +14,7 @@ export async function boardScreen() {
   const list = $("boardList"), me = $("boardMe"), want = tab;
   list.innerHTML = `<li class="hint">${t("ui.loading")}</li>`; me.innerHTML = "";
   let data;
-  try { data = await boards[tab](); } catch (_) { list.innerHTML = `<li class="emptyli">${emptyState("i-globe", t("ui.unreachable"))}</li>`; return; }
+  try { data = await boards[tab](); } catch (_) { if (want === tab) list.innerHTML = `<li class="emptyli">${emptyState("i-globe", t("ui.unreachable"))}</li>`; return; }
   if (want !== tab) return;
   const mine = S.name;
   list.innerHTML = data.top.length ? data.top.map(r => tab === "endless"

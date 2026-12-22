@@ -105,6 +105,10 @@ test("Schuh-Vorschau: wippt nur, solange der Shop zu sehen ist", async () => {
   await click(page, "#navShop", 400); await click(page, '#shopTabs [data-tab="shoes"]', 400);
   const a = await info(); await page.waitForTimeout(300); const b = await info();
   assert.ok(a.on && b.frames > a.frames, "läuft im Shop: " + JSON.stringify([a, b]));
+  // Gemalt wird nur, was im Bild ist: in einem flachen Fenster nicht alle 10 Schuhe
+  await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(200);
+  const v = await info(); await page.waitForTimeout(300); const x = await info();
+  const per = (x.paints - v.paints) / (x.frames - v.frames); assert.ok(per >= 1 && per <= 6.5, "Schuhe je Bild: " + per);
   // Shop weg (wie beim Anpfiff): Schleife hält an, nichts wird mehr gemalt
   await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen(null));
   await page.waitForTimeout(800); const c = await info(); await page.waitForTimeout(400); const d = await info();
@@ -124,5 +128,14 @@ test("Shop: Seltenes erst ab Level (Episch 5, Legendär 10)", async () => {
   assert.match(txt, /ab Level 5/); assert.match(txt, /ab Level 10/);
   assert.equal(await page.evaluate(async () => (await import("/js/app/profile.js")).buy("chars", "phantom", 2800)), false);
   assert.equal(await page.evaluate(async () => (await import("/js/app/profile.js")).buy("chars", "rocco", 1600)), true);
+  assert.deepEqual(errors, []);
+});
+
+test("Ausrüstung: mehrfach schnell auf „Herstellen“ kostet einmal und meldet keinen Fehler", async () => {
+  const { page, errors } = await openPage(env, VIEW.phone, { save: { shards: 999 } });
+  await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker"));
+  await page.evaluate(() => { const b = document.querySelector("#lockerGrid .lcard"); b.click(); b.click(); b.click(); }); await page.waitForTimeout(300);
+  assert.equal((await S(page)).shards, 949);
+  assert.equal(await page.locator("#toasts .toast").count(), 1); assert.match(await page.textContent("#toasts"), /hergestellt/);
   assert.deepEqual(errors, []);
 });

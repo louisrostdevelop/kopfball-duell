@@ -129,7 +129,7 @@ export function matchEnd(key = App.matchKey) {
   if (bonus) cupLine(bonus);
   if (App.mm && online) {
     const mm = App.mm;
-    reportResult([a, b], (Date.now() - (App.t0 || Date.now())) / 1000).then(res => {
+    reportResult([a, b], (Date.now() - (App.t0 || Date.now())) / 1000).then(mm.show = res => {   // mm.show: auch für ein nachgereichtes Ergebnis
       if (App.mm !== mm || App.screen !== "end") { if (res && res.status === "settled") refreshTop(); return; }
       const note = $("endNote"), r = res && res.result;
       if (res && res.status === "settled" && r) {
@@ -139,6 +139,8 @@ export function matchEnd(key = App.matchKey) {
         if (mm.mode === "ranked" && d) toast(t("mm.rating", { d: (d > 0 ? "+" : "") + d }), "i-crown", d > 0);
       } else if (res && res.status === "disputed") note.textContent = t("mm.disputed");
       else if (res && res.status === "waiting") note.textContent = t("mm.waiting");
+      else if (res && res.status === "queued") note.textContent = t("mm.queued");
+      else if (res && res.status === "void") note.textContent = t("mm.notCounted");
       else note.textContent = t("mm.reportFailed");
       refreshTop();
     });

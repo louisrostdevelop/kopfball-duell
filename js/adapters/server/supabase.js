@@ -4,6 +4,8 @@
 import { safeStorage } from "../storage/safe.js";
 const PENDING = "kopfball-duell-pending";
 const MAX_PENDING = 60;
+// Ergebnisse aus der Gegnersuche warten getrennt: ihre Reihenfolge ist egal, und der Server nimmt sie nur begrenzte Zeit
+const ONLINE = "kopfball-duell-pending-online", ONLINE_MAX = 10, ONLINE_TTL = 24 * 3600 * 1000;
 // Fortlaufende Nummer je Anfrage, vergeben beim Absenden und am Ergebnis (und an dessen .state) vermerkt: app/account.js
 // übernimmt einen Stand nur, wenn er nicht älter ist als der zuletzt übernommene (sonst überschreibt eine verspätete
 // Antwort einen neueren Stand). read: reine Abfrage (me), ein verworfener Stand muss dann nicht nachgeholt werden.
@@ -21,13 +23,35 @@ export function supabaseServer(client, storage = safeStorage()) {
   const store = l => { try { storage.setItem(PENDING, JSON.stringify(l.slice(-MAX_PENDING))); } catch (_) {} };
   const drop = k => store(load().filter(x => x.k !== k));
   // Server sagt nein: nicht wiederholen. Zu viele Anfragen (429) ist kein Nein, nur ein „später“.
-  const rpc = (fn, args) => { const info = { n: ++reqNo, read: fn === "me" }; return client.rpc(fn, args).then(r => stamp(r, info)); };
+  const rpc = (fn, args, o) => { const info = { n: ++reqNo, read: fn === "me" }; return client.rpc(fn, args, o).then(r => stamp(r, info)); };
   const final = e => e && e.status >= 400 && e.status < 500 && e.status !== 429 && !["rate_limited", "over_request_rate_limit"].includes(e.code);
 
   async function send(job) {
     try { const r = await rpc("report_cpu_match", { r: job.r, request_key: job.k }); drop(job.k); return r; }
     catch (e) { if (final(e)) drop(job.k); throw e; }
   }
+
+  // je Konto ein eigener Eintrag: zwei Konten im selben Browser melden am Spielende gleichzeitig und überschrieben sich sonst
+  const box = () => ONLINE + "-" + (uid() || "");
+  const readOnline = () => { try { const l = JSON.parse(storage.getItem(box()) || "[]"); return Array.isArray(l) ? l.filter(x => x && x.match && Date.now() - x.t < ONLINE_TTL) : []; } catch (_) { return []; } };
+  const writeOnline = l => { try { if (l.length) storage.setItem(box(), JSON.stringify(l.slice(-ONLINE_MAX))); else storage.removeItem(box()); } catch (_) {} };
+  const uid = () => { const u = client.user && client.user(); return (u && u.id) || null; };
+  const sending = new Set();   // gerade unterwegs: nicht doppelt schicken
+  const waiting = () => readOnline().filter(x => x.u === uid() && !sending.has(x.match));   // nur die dieses Kontos
+  // „Gegner weg“ (forfeit) wartet nie auf besseres Netz: scheitert das Senden am eigenen, war man selbst weg, und es zählt,
+  // was die Gegenseite meldet. Gemerkt wird es nur, wenn der Server erreichbar war (gestört, zu viele Anfragen).
+  async function sendOnline(job) {
+    const others = () => readOnline().filter(x => x.match !== job.match || x.u !== job.u), done = () => writeOnline(others());
+    sending.add(job.match);
+    try { const r = await rpc("report_match", { match: job.match, r: job.r }); done(); return r; }
+    catch (e) {
+      if (e && e.code === "already_reported") { done(); return { status: "waiting" }; }   // kam doch an, nur die Antwort ging verloren
+      if (final(e) || (job.r.forfeit && !(e && e.status))) done();
+      else if (job.r.forfeit) writeOnline([...others(), job]);
+      throw e;
+    } finally { sending.delete(job.match); }
+  }
+
   // Alle wartenden Meldungen der Reihe nach, nie zwei gleichzeitig (Karriere: Spiel 2 erst nach Spiel 1; Endlos und Cup
   // zählen am Server in dieser Reihenfolge). Netz weg oder zu schnell: aufhören, später weiter.
   // fresh: gerade gemeldete Spiele, deren Aufrufer auf die Antwort wartet; das Ergebnis zählt nur die übrigen.
@@ -89,12 +113,29 @@ export function supabaseServer(client, storage = safeStorage()) {
       }
     },
     queuePoll: () => rpc("queue_poll"),
-    queueLeave: () => rpc("queue_leave"),
+    queueLeave: ({ closing = false } = {}) => rpc("queue_leave", {}, { keepalive: closing }),
     activity: () => rpc("activity"),
     amAdmin: () => client.rpc("am_admin"),
-    matchAbort: match => rpc("match_abort", { match }),
+    async matchAbort(match, why = null) {
+      if (!why) return rpc("match_abort", { match });
+      try { return await rpc("match_abort", { match, why }); } catch (e) {
+        if (!e || e.status !== 404) throw e;   // Server noch ohne Grund (Funktion unbekannt): ohne
+        return rpc("match_abort", { match });
+      }
+    },
     matchStarted: match => rpc("match_started", { match }),
-    reportOnline: (match, r) => rpc("report_match", { match, r }),
+    // erst merken, dann schicken: kommt es nicht durch, geht es mit flushOnline später raus (auch nach einem Neuladen)
+    reportOnline(match, r, info = {}) { const job = { match, r, info, u: uid(), t: Date.now() }; if (!r.forfeit) writeOnline([...readOnline(), job]); return sendOnline(job); },
+    pendingOnline: () => waiting().length,
+    async flushOnline() {
+      const out = [];
+      for (const job of waiting()) {
+        const { match, info, t } = job;
+        try { out.push({ match, info, t, res: await sendOnline(job) }); }
+        catch (e) { if (!final(e)) break; out.push({ match, info, t, res: { status: "error" } }); }
+      }
+      return out;
+    },
     matchStatus: match => rpc("match_status", { match }),
     rankedBoard: (n = 50) => rpc("ranked_board", { lim: n, offs: 0 }),
     myRankedRank: () => rpc("my_ranked_rank"),

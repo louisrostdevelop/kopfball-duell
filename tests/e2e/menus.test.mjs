@@ -50,3 +50,36 @@ for (const [name, view] of [["Desktop", VIEW.desktop], ["Handy quer", VIEW.phone
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "kein seitliches Scrollen");
   assert.deepEqual(errors, []);
 });
+
+test("Tastatur: Dialog und Kisten-Öffnen sperren alles dahinter, Esc wechselt nicht den Bildschirm darunter", async () => {
+  const { page, errors } = await openPage(env, VIEW.desktop, { save: { daily: { last: "", streak: 0 }, chests: [{ id: "level:2", tier: "bronze", source: "level", ref: "2" }] } });
+  const focus = () => page.evaluate(() => document.activeElement.id), kd = k => page.evaluate(x => window.__kd[x], k);
+  await page.locator("#modal").waitFor({ state: "visible" });
+  for (let i = 0; i < 4; i++) { await page.keyboard.press("Tab"); assert.ok(["modalOk", ""].includes(await focus()), "Tab bleibt im Dialog: " + await focus()); }
+  await page.focus("#modalOk"); await page.keyboard.press("Enter");
+  assert.equal(await page.locator("#modal").isVisible(), false); assert.equal(await kd("screen"), "home");
+  // Fokus kommt nach einem Dialog dorthin zurück, wo er war
+  await page.focus("#hsDaily"); await page.keyboard.press("Enter"); await page.locator("#modal").waitFor({ state: "visible" });
+  await page.keyboard.press("Escape"); assert.equal(await focus(), "hsDaily");
+  // Kiste: Esc während der Enthüllung tut nichts, danach schließt es nur sie
+  await page.focus("#navChests"); await page.keyboard.press("Enter");
+  await page.focus(".chesttile:not(:disabled)"); await page.keyboard.press("Enter"); await page.locator("#chestOpen").waitFor({ state: "visible" });
+  await page.keyboard.press("Escape");
+  assert.equal(await kd("screen"), "chests"); assert.equal(await page.locator("#chestOpen").isVisible(), true);
+  await page.locator("#coDone").waitFor({ state: "visible", timeout: 8000 }); await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#chestOpen").isVisible(), false); assert.equal(await kd("screen"), "chests");
+  assert.equal(await page.evaluate(() => document.getElementById("ui").inert), false);
+  assert.deepEqual(errors, []);
+});
+
+test("Rangliste: Fehler des vorigen Reiters überschreibt die neue Liste nicht", async () => {
+  const { page } = await openPage(env, VIEW.desktop);
+  const txt = await page.evaluate(async () => {
+    const { boards } = await import("/js/app/account.js"), { boardScreen } = await import("/js/ui/screens/board.js");
+    let fail; boards.endless = () => new Promise((_, no) => { fail = no; }); boards.ranked = async () => ({ top: [{ rank: 1, name: "Erste", mmr: 1500, league: "Gold" }], me: null });
+    boardScreen(); document.querySelector('#boardTabs [data-board="ranked"]').click();
+    await new Promise(r => { setTimeout(r, 50); }); fail(new Error("weg")); await new Promise(r => { setTimeout(r, 50); });
+    return document.getElementById("boardList").textContent;
+  });
+  assert.match(txt, /Erste/);
+});

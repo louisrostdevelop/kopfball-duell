@@ -7,7 +7,7 @@ import { App } from "../../app/state.js";
 import { avatarCanvas, shoeCanvas } from "../render/art.js";
 import { chestSvg } from "../render/chest-art.js";
 import { refreshTop } from "./home.js";
-import { $, esc, modal, RCOL, toast } from "../dom.js";
+import { $, esc, lockBehind, modal, RCOL, toast } from "../dom.js";
 import { registerScreen, showScreen } from "../nav.js";
 import { audio as A } from "../../app/services.js";
 import { num, t } from "../../content/i18n.js";
@@ -70,7 +70,7 @@ export async function openChestOverlay(c) {
   stage.style.removeProperty("--rc");
   // 1. Kiste fällt herein, 2. wackelt, bis der Server geantwortet hat (mindestens 1 s)
   const ch = chestEl(tier, 180); ch.classList.add("drop"); stage.append(ch);
-  ov.hidden = false; A.sfx("click");
+  ov.hidden = false; lockBehind(); A.sfx("click");
   // Weniger Bewegung gewünscht (Systemeinstellung): kurzer Ablauf ohne Wackeln und Aufladen
   const quick = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, q = ms => (quick ? Math.min(ms, 60) : ms); // i18n-ok: Media-Query
   const wait = ms => new Promise(res => { setTimeout(res, q(ms)); });
@@ -78,7 +78,7 @@ export async function openChestOverlay(c) {
   (async () => { await wait(420); if (!shake.on) return; ch.classList.remove("drop"); ch.classList.add("shake"); while (shake.on) { A.sfx("chest-shake"); await wait(260); } })();
   let r;
   try { [r] = await Promise.all([openChest(c.id), wait(1000)]); }
-  catch (e) { shake.on = false; ov.hidden = true; busy = false; toast(t(e && e.code === "offline" ? "sync.buyOffline" : "chest.failed"), "i-lock"); return; }
+  catch (e) { shake.on = false; ov.hidden = true; lockBehind(); busy = false; toast(t(e && e.code === "offline" ? "sync.buyOffline" : "chest.failed"), "i-lock"); return; }
   shake.on = false;
   // Beste Seltenheit bestimmt Farbe und Größe der Enthüllung; der beste Gegenstand kommt zuletzt
   const isHead = it => it.id.startsWith("head:");
@@ -144,5 +144,5 @@ export function initChests() {
   onSync(() => { if (App.screen === "chests" && !busy) render(); });
   $("btnChestOdds").onclick = () => { A.sfx("click"); oddsModal(); };
   $("btnLocker").onclick = () => { A.sfx("click"); showScreen("locker"); };
-  $("coDone").onclick = () => { A.sfx("click"); $("chestOpen").hidden = true; if (App.screen === "chests") render(); };
+  $("coDone").onclick = () => { A.sfx("click"); $("chestOpen").hidden = true; lockBehind(); if (App.screen === "chests") render(); };
 }

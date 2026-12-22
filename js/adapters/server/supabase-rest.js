@@ -5,6 +5,9 @@ const KEY = "kopfball-duell-session";
 // Merker: dieser Browser hat eine Mail angefordert (nur dann wird ein #access_token aus der Adresse übernommen)
 const MAIL_KEY = "kopfball-duell-mail", MAIL_TTL = 24 * 3600 * 1000;
 const RELOAD_GAP = 60 * 1000;   // Konto-Stand höchstens einmal pro Minute nachfragen
+// Gast anlegen darf länger dauern als andere Anfragen: ein Abbruch hier heißt nicht, dass kein Konto entstanden ist, und
+// der nächste Versuch legt ein zweites an
+const SIGNUP_MS = 45000;
 
 export class ServerError extends Error {
   constructor(code, status, detail, errorCode) { super(code); this.code = code; this.status = status; this.detail = detail; this.errorCode = errorCode; }
@@ -83,13 +86,13 @@ export function createClient({ url, anonKey, storage = safeStorage(), fetch: f =
   // Ablauf nach der eigenen Uhr (expires_in), nicht nach expires_at des Servers: geht die Geräteuhr falsch, stimmt es trotzdem
   const fromAuth = d => ({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Math.floor(now()) + (Number(d.expires_in) || 3600), user: d.user });
 
-  async function call(path, { method = "POST", body, token, headers = {}, timeout = 12000 } = {}) {
+  async function call(path, { method = "POST", body, token, headers = {}, timeout = 12000, keepalive = false } = {}) {
     const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
     const t = ctl && setTimeout(() => ctl.abort(), timeout);
     let res;
     try {
       res = await f(url + path, {
-        method, signal: ctl && ctl.signal,
+        method, signal: ctl && ctl.signal, ...(keepalive ? { keepalive } : {}),
         headers: { apikey: anonKey, Authorization: "Bearer " + (token || anonKey), "Content-Type": "application/json", ...headers },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
@@ -137,19 +140,32 @@ export function createClient({ url, anonKey, storage = safeStorage(), fetch: f =
     const margin = unsaved ? 0 : 60;
     if (session && session.expires_at - margin > now()) return session;
     if (session) { const s = await refresh(); if (s) return s; }
-    // anonyme Anmeldung, nur eine gleichzeitig (sonst entstehen bei langsamem Netz zwei Gast-Konten)
+    // anonyme Anmeldung, nur eine gleichzeitig, auch über mehrere Tabs (sonst entstehen bei langsamem Netz zwei Gast-Konten)
     signingUp = signingUp || (async () => {
       const before = seenRt;   // ändert sich das während der Anmeldung (anderer Kontext hat einen Gast gespeichert), gilt dessen Gast
       const body = { data: {} };
       if (captcha) body.gotrue_meta_security = { captcha_token: await captchaToken(user) };
-      const d = await call("/auth/v1/signup", { body });
-      if (!okAuth(d)) throw new ServerError("bad_response", 200);
-      if (sync() === "changed") throw changedErr();
-      if (seenRt !== before && session) return session;   // zwei Erststarts gleichzeitig (auch schon per storage-Event übernommen)
-      keep(fromAuth(d));
-      return session;
+      // (Captcha vorher: die Sperre hält so nur die eine Anfrage lang, kein Tab wartet auf das Kästchen eines anderen)
+      return exclusive(async () => {
+        if (sync() === "changed") throw changedErr();
+        if (session && session.expires_at - 60 > now()) return session;   // ein anderer Tab war schneller: dessen Gast
+        const d = await call("/auth/v1/signup", { body, timeout: SIGNUP_MS });
+        if (!okAuth(d)) throw new ServerError("bad_response", 200);
+        if (sync() === "changed") throw changedErr();
+        if (seenRt !== before && session) return session;   // ohne Web-Sperren: zwei Erststarts gleichzeitig (auch schon per storage-Event übernommen)
+        keep(fromAuth(d));
+        return session;
+      });
     })().finally(() => { signingUp = null; });
     return signingUp;
+  }
+  /** fn nur in einem Tab gleichzeitig (Web-Sperre); ohne Web-Sperren einfach so */
+  async function exclusive(fn) {
+    let locks = null; try { locks = globalThis.navigator && globalThis.navigator.locks; } catch (_) { /* gesperrt */ }
+    if (!locks || !locks.request) return fn();
+    let ran = false;
+    try { return await locks.request(sessionKey + "-signup", () => { ran = true; return fn(); }); }
+    catch (e) { if (ran) throw e; return fn(); }   // Sperre selbst nicht möglich (Browser verbietet sie hier)
   }
   // Captcha-Token; user = auf Knopfdruck (darf ein Kästchen zum Anklicken zeigen). Scheitern = captcha_failed (Status 0)
   async function captchaToken(user) {
@@ -162,9 +178,10 @@ export function createClient({ url, anonKey, storage = safeStorage(), fetch: f =
     : new ServerError("offline", 0, e && e.code, e && e.errorCode));
   const sessionFor = () => ensureSession().catch(e => { throw transient(e); });
   /** Server-Funktion im Schema api aufrufen. Bei abgelaufenem Token einmal erneuern und wiederholen. */
-  async function rpc(fn, args = {}) {
+  // keepalive: Anfrage überlebt das Schließen der Seite
+  async function rpc(fn, args = {}, { keepalive = false } = {}) {
     const s = await sessionFor();
-    const go = tok => call("/rest/v1/rpc/" + fn, { body: args, token: tok, headers: { "Content-Profile": schema, "Accept-Profile": schema } });
+    const go = tok => call("/rest/v1/rpc/" + fn, { body: args, token: tok, keepalive, headers: { "Content-Profile": schema, "Accept-Profile": schema } });
     try { return await go(s.access_token); } catch (e) {
       if (e.status !== 401) throw e;
       const s2 = await refresh().then(x => x || ensureSession()).catch(err => { throw transient(err); });   // kein neuer Gast bei Störungen

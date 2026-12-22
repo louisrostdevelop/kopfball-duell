@@ -66,6 +66,20 @@ export function toast(text, icon, gold) {
   while ($("toasts").children.length > 3) $("toasts").firstChild.remove();
 }
 
+/** Lange Titel im Band schreibt style.css auf schmalen Bildschirmen kleiner */
+export const longTitle = s => (String(s).length > 11 ? " long" : "");
+
+/** Solange ein Dialog oder das Kisten-Öffnen offen ist, ist alles dahinter gesperrt (inert): Tab und Enter
+ *  erreichen es nicht. Danach geht der Fokus dorthin zurück, wo er war. */
+let backTo = null;
+export function lockBehind() {
+  const busy = !$("modal").hidden || !$("chestOpen").hidden, ui = $("ui");
+  if (busy === ui.inert) return;
+  if (busy) { const a = document.activeElement; backTo = a && ui.contains(a) ? a : null; }
+  ui.inert = busy;
+  if (!busy) { if (backTo && backTo.offsetParent) backTo.focus({ preventScroll: true }); backTo = null; }
+}
+
 // Dialog mit sticky: bleibt, bis man ihn schließt; Dialoge, die solange kommen (z. B. Tagesbonus), warten dahinter.
 // Ein sichtbarer normaler Dialog, den ein sticky-Dialog verdrängt, kommt danach wieder.
 // Nacharbeit am Inhalt (Bilder einsetzen, Fokus) gehört in onShow: läuft erst, wenn der Dialog wirklich zu sehen ist.
@@ -77,8 +91,8 @@ export function modal(o) {
   if (sticky && !m.hidden && shownOpts) waiting.unshift(shownOpts);
   held = sticky; shownOpts = o;
   c.className = "modalcard" + (cls ? " " + cls : "");
-  c.innerHTML = `<div class="ribbon ${ribbon}">${esc(title)}</div>` + (icon ? `<svg class="bigic"><use href="#${icon}"/></svg>` : "") + body + `<button class="btn yellow big" id="modalOk">${btn}</button>` + (cancel ? `<button class="btn ghost small" id="modalCancel">${cancel}</button>` : "");
-  m.hidden = false;
+  c.innerHTML = `<div class="ribbon ${ribbon}${longTitle(title)}">${esc(title)}</div>` + (icon ? `<svg class="bigic"><use href="#${icon}"/></svg>` : "") + body + `<button class="btn yellow big" id="modalOk">${btn}</button>` + (cancel ? `<button class="btn ghost small" id="modalCancel">${cancel}</button>` : "");
+  m.hidden = false; lockBehind();
   $("modalOk").onclick = () => { A.sfx("click"); closeModal(); onOk && onOk(); };
   if (cancel) $("modalCancel").onclick = () => { A.sfx("click"); closeModal(); };
   if (I.usedPad) $("modalOk").focus();
@@ -86,7 +100,7 @@ export function modal(o) {
 }
 /** Dialog schließen (auch per Taste/Controller); ein wartender Dialog kommt danach */
 export function closeModal() {
-  $("modal").hidden = true; held = false; shownOpts = null;
+  $("modal").hidden = true; held = false; shownOpts = null; lockBehind();
   if (waiting.length) setTimeout(() => { if ($("modal").hidden && waiting.length) modal(waiting.shift()); }, 0);
 }
 

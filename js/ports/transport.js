@@ -9,7 +9,7 @@
  * @property {() => void} [onConn]                Verbindung steht
  * @property {(msg: object) => void} [onData]     Nachricht vom anderen Spieler
  * @property {() => void} [onClose]               Verbindung weg
- * @property {(type: string, wasOpen?: boolean) => void} [onError]
+ * @property {(type: string, wasOpen?: boolean) => void} [onError]   wasOpen: Gast: Verbindung stand schon; Host: Raum war schon offen (er meldet sich selbst neu an)
  * @property {(firstMsg: object) => boolean} [onKnock]   Host: neue Verbindung, obwohl eine offen ist (z. B. Gast nach App-Neustart); true = alte ersetzen
  */
 /**

@@ -2,7 +2,7 @@
 import { S, xpFor } from "../../app/profile.js";
 import { avatarCanvas } from "../render/art.js";
 import { App } from "../../app/state.js";
-import { $, esc, toast } from "../dom.js";
+import { $, esc, longTitle, toast } from "../dom.js";
 import { levelModal } from "../modals.js";
 import { showScreen } from "../nav.js";
 import { audio as A } from "../../app/services.js";
@@ -38,6 +38,7 @@ export function showEnd(r) {
   else if (r.win) { ttl.textContent = r.runInfo === "cup" ? t("trophy.title") : t("end.win"); ttl.className = "ribbon" + (r.runInfo === "cup" ? " gold" : ""); }
   else { ttl.textContent = a === b ? t("end.draw") : t("end.loss"); ttl.className = "ribbon " + (a === b ? "draw" : "lose"); }
   ttl.closest(".endcard").dataset.tone = /gold/.test(ttl.className) ? "gold" : /lose/.test(ttl.className) ? "lose" : /draw/.test(ttl.className) ? "draw" : "win";
+  ttl.className += longTitle(ttl.textContent);
   [0, 1].forEach(i => { const av = $("endAv" + i); av.innerHTML = ""; const won = st.s[i] > st.s[1 - i]; av.append(avatarCanvas(st.p[i].ch, 84, { dir: i ? -1 : 1, mood: won ? "happy" : st.s[i] < st.s[1 - i] ? "sad" : "" })); $("endN" + i).textContent = App.names[i]; });
   $("endS0").textContent = a; $("endS1").textContent = b;
   const s0 = st.stats[0], s1 = st.stats[1];
