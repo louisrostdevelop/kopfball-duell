@@ -1,7 +1,7 @@
 // Kisten: Übersicht (ungeöffnete Kisten, Splitter, Garantien, Chancen), Öffnen mit Enthüllung
 import { charById, RARITY } from "../../content/config.js";
-import { CHEST_TIERS, CHESTS, cosById, PITY } from "../../content/cosmetics.js";
-import { S } from "../../app/profile.js";
+import { CHEST_TIERS, CHESTS, cosById, levelChest, PITY } from "../../content/cosmetics.js";
+import { S, tasks, weekly, xpFor } from "../../app/profile.js";
 import { onSync, openChest } from "../../app/account.js";
 import { App } from "../../app/state.js";
 import { avatarCanvas, shoeCanvas } from "../render/art.js";
@@ -51,7 +51,19 @@ function render() {
   }
   const p = S.pity || {};
   $("chestPity").textContent = t("chest.pity", { epic: Math.max(1, PITY.epic - (p.epic || 0)), legend: Math.max(1, PITY.legend - (p.legend || 0)) });
-  $("chestHint").textContent = S.chests.length ? t("chest.tapToOpen") : t("chest.howToGet");
+  $("chestHint").textContent = S.chests.length ? t("chest.tapToOpen") : t("chest.next");
+  ways();
+}
+
+/** Wie weit es bis zur nächsten Kiste ist: Level, Tagesaufgaben, Wochenaufgaben */
+function ways() {
+  const box = $("chestWays"), done = l => l.filter(x => x.done).length, day = tasks(), week = weekly().list; box.innerHTML = "";
+  for (const [tier, text, a, b, unit] of [[levelChest(S.level + 1), t("level.title", { n: S.level + 1 }), S.xp, xpFor(S.level), " XP"], ["bronze", t("chest.allDay"), done(day), day.length, ""], ["silver", t("chest.allWeek"), done(week), week.length, ""]]) {   // i18n-ok: XP
+    const d = document.createElement("div"); d.className = "task" + (a >= b ? " done" : "");
+    d.append(chestEl(tier, 40));
+    d.insertAdjacentHTML("beforeend", `<div class="tk-main"><b>${text}</b><div class="tk-prog"><div class="prog"><i style="width:${Math.round(a / b * 100)}%"></i></div><small>${a}/${b}${unit}</small></div></div>`);
+    box.append(d);
+  }
 }
 
 /** Zeigt die Kisten (Startbildschirm, nach Level-Up) */
