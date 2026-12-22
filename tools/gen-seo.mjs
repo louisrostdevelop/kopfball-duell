@@ -255,12 +255,12 @@ ${cta(" lp-btn--hero")}
 `;
 }
 
-/** Startseite plus alle Infoseiten, je Seite mit hreflang-Gruppe */
+/** Startseite, alle Infoseiten und die Support-Seite, je Seite mit hreflang-Gruppe */
 export function sitemap(pages = PAGES) {
   const url = (loc, alt = []) => `<url><loc>${SITE}${loc}</loc>${alt.map(([l, h]) => `\n  <xhtml:link rel="alternate" hreflang="${l}" href="${SITE}${h}"/>`).join("")}</url>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${[url("/"), ...pages.map(p => url(p.path, alternates(p, pages)))].join("\n")}
+${[url("/"), ...pages.map(p => url(p.path, alternates(p, pages))), url("/support/")].join("\n")}
 </urlset>
 `;
 }

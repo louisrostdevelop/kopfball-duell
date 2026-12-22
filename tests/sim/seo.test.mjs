@@ -173,7 +173,7 @@ test("Seiten nur mit dem eigenen Quellen-Skript, eigene CSP, keine Inline-Styles
 
 test("sitemap.xml: Startseite und alle Infoseiten mit hreflang; robots.txt nennt sie", () => {
   const sm = files["sitemap.xml"];
-  for (const loc of ["/", ...PAGES.map(p => p.path)]) assert.match(sm, new RegExp(`<loc>${SITE}${loc}</loc>`));
+  for (const loc of ["/", ...PAGES.map(p => p.path), "/support/"]) assert.match(sm, new RegExp(`<loc>${SITE}${loc}</loc>`));
   assert.equal((sm.match(/<xhtml:link /g) || []).length, PAGES.reduce((s, p) => s + alternates(p).length, 0));
   assert.match(files["robots.txt"], new RegExp(`^Sitemap: ${SITE}/sitemap\\.xml$`, "m"));
 });

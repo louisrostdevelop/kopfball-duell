@@ -1,0 +1,244 @@
+<!doctype html>
+<!-- ERZEUGT von tools/gen-support.mjs. Nicht von Hand ändern: dort anpassen, dann npm run legal. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support – Headstars</title>
+<meta name="description" content="Headstars: Problem, question or idea? Write to us.">
+<link rel="canonical" href="https://headstars.app/support/">
+<link rel="stylesheet" href="../legal/style.css">
+<link rel="stylesheet" href="support.css">
+<script>
+// Sprache: ?lang=, sonst die Spielsprache, sonst der Browser; gibt es die Seite darin nicht, Englisch.
+// Ohne Skript stehen alle Fassungen untereinander.
+(function () {
+  var L = ["de","en","es","pt","uk","ru"], T = {"de":"Support – Headstars","en":"Support – Headstars","es":"Soporte – Headstars","pt":"Suporte – Headstars","uk":"Підтримка – Headstars","ru":"Поддержка – Headstars"}, w = null, l = "en";
+  var ok = function (x) { return L.indexOf(x) >= 0; };
+  try { w = new URLSearchParams(location.search).get("lang"); } catch (e) { w = null; }
+  if (!w) { try { w = (JSON.parse(localStorage.getItem("kopfball-duell-save-v2") || "{}") || {}).lang; } catch (e) { w = null; } }
+  if (w && w !== "auto") { if (ok(w)) l = w; }
+  else { var ls = navigator.languages || [navigator.language]; for (var i = 0; i < ls.length; i++) { var k = String(ls[i] || "").slice(0, 2).toLowerCase(); if (ok(k)) { l = k; break; } } }
+  document.documentElement.lang = l; document.documentElement.setAttribute("data-show", l); document.title = T[l];
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("nav a[href$='.html']").forEach(function (a) { a.href = a.getAttribute("href") + "?lang=" + l; });
+  });
+})();
+</script>
+<script type="module" src="support.js"></script>
+</head>
+<body>
+<main>
+<section data-l="de" lang="de">
+<nav><a href="../">← Zurück zum Spiel</a><a href="?lang=en" lang="en">English</a><a href="?lang=es" lang="es">Español</a><a href="?lang=pt" lang="pt">Português</a><a href="?lang=uk" lang="uk">Українська</a><a href="?lang=ru" lang="ru">Русский</a></nav>
+<div class="card">
+<h1>Support</h1>
+<p>Problem, Frage oder Idee? Schreib uns.<br>Du kannst auch direkt eine E-Mail schicken: <a href="mailto:support@headstars.app">support@headstars.app</a></p>
+<form class="sform" data-url="https://support-api.headstars.app/" method="post" novalidate hidden>
+<fieldset>
+<legend>Anliegen</legend>
+<div class="sform__topics">
+<label class="sform__topic"><input type="radio" name="topic" value="problem" checked>Problem melden</label>
+<label class="sform__topic"><input type="radio" name="topic" value="account">Konto</label>
+<label class="sform__topic"><input type="radio" name="topic" value="idea">Idee</label>
+<label class="sform__topic"><input type="radio" name="topic" value="other">Sonstiges</label>
+</div>
+</fieldset>
+<div>
+<label class="sform__label" for="email-de">Deine E-Mail-Adresse</label>
+<input class="sform__input" id="email-de" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="email-hint-de" data-error="email-error-de">
+<p class="sform__error" id="email-error-de" hidden>Bitte gib eine gültige E-Mail-Adresse ein.</p>
+<p class="sform__hint" id="email-hint-de">Dorthin schicken wir die Antwort.</p>
+</div>
+<div>
+<label class="sform__label" for="message-de">Nachricht</label>
+<textarea class="sform__input" id="message-de" name="message" rows="7" maxlength="4000" required aria-describedby="message-hint-de" data-error="message-error-de"></textarea>
+<p class="sform__error" id="message-error-de" hidden>Bitte schreib eine Nachricht.</p>
+<p class="sform__hint" id="message-hint-de">Hilfreich: dein Spielername und bei Problemen dein Gerät und Browser.</p>
+</div>
+<div class="sform__trap" aria-hidden="true"><input name="website" type="text" tabindex="-1" autocomplete="off"></div>
+<div class="sform__result sform__result--failed" data-part="failed" role="alert" tabindex="-1" hidden><p><b>Das Senden hat nicht geklappt.</b></p><p>Dein Text ist noch da. Versuch es später noch einmal oder schreib an <a href="mailto:support@headstars.app">support@headstars.app</a>.</p></div>
+<button class="sform__button" type="submit" data-busy="Wird gesendet …">Senden</button>
+<p class="sform__hint">Wie wir mit deinen Angaben umgehen, steht im <a href="../legal/privacy.html?lang=de">Datenschutz</a>.</p>
+</form>
+<div class="sform__result" data-part="sent" role="status" tabindex="-1" hidden><p><b>Danke, deine Nachricht ist gesendet.</b></p><p>Wir antworten an <span data-part="sentTo"></span>.</p></div>
+</div>
+</section>
+<section data-l="en" lang="en">
+<nav><a href="../">← Back to the game</a><a href="?lang=de" lang="de">Deutsch</a><a href="?lang=es" lang="es">Español</a><a href="?lang=pt" lang="pt">Português</a><a href="?lang=uk" lang="uk">Українська</a><a href="?lang=ru" lang="ru">Русский</a></nav>
+<div class="card">
+<h1>Support</h1>
+<p>Problem, question or idea? Write to us.<br>You can also send an email directly: <a href="mailto:support@headstars.app">support@headstars.app</a></p>
+<form class="sform" data-url="https://support-api.headstars.app/" method="post" novalidate hidden>
+<fieldset>
+<legend>Topic</legend>
+<div class="sform__topics">
+<label class="sform__topic"><input type="radio" name="topic" value="problem" checked>Report a problem</label>
+<label class="sform__topic"><input type="radio" name="topic" value="account">Account</label>
+<label class="sform__topic"><input type="radio" name="topic" value="idea">Idea</label>
+<label class="sform__topic"><input type="radio" name="topic" value="other">Other</label>
+</div>
+</fieldset>
+<div>
+<label class="sform__label" for="email-en">Your email address</label>
+<input class="sform__input" id="email-en" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="email-hint-en" data-error="email-error-en">
+<p class="sform__error" id="email-error-en" hidden>Please enter a valid email address.</p>
+<p class="sform__hint" id="email-hint-en">We will send our reply there.</p>
+</div>
+<div>
+<label class="sform__label" for="message-en">Message</label>
+<textarea class="sform__input" id="message-en" name="message" rows="7" maxlength="4000" required aria-describedby="message-hint-en" data-error="message-error-en"></textarea>
+<p class="sform__error" id="message-error-en" hidden>Please write a message.</p>
+<p class="sform__hint" id="message-hint-en">Helpful: your player name and, for problems, your device and browser.</p>
+</div>
+<div class="sform__trap" aria-hidden="true"><input name="website" type="text" tabindex="-1" autocomplete="off"></div>
+<div class="sform__result sform__result--failed" data-part="failed" role="alert" tabindex="-1" hidden><p><b>Your message could not be sent.</b></p><p>Your text is still here. Try again later or write to <a href="mailto:support@headstars.app">support@headstars.app</a>.</p></div>
+<button class="sform__button" type="submit" data-busy="Sending …">Send</button>
+<p class="sform__hint">How we handle your details is explained in our <a href="../legal/privacy.html?lang=en">Privacy Policy</a>.</p>
+</form>
+<div class="sform__result" data-part="sent" role="status" tabindex="-1" hidden><p><b>Thanks, your message has been sent.</b></p><p>We will reply to <span data-part="sentTo"></span>.</p></div>
+</div>
+</section>
+<section data-l="es" lang="es">
+<nav><a href="../">← Volver al juego</a><a href="?lang=de" lang="de">Deutsch</a><a href="?lang=en" lang="en">English</a><a href="?lang=pt" lang="pt">Português</a><a href="?lang=uk" lang="uk">Українська</a><a href="?lang=ru" lang="ru">Русский</a></nav>
+<div class="card">
+<h1>Soporte</h1>
+<p>¿Un problema, una pregunta o una idea? Escríbenos.<br>También puedes enviar un correo directamente: <a href="mailto:support@headstars.app">support@headstars.app</a></p>
+<form class="sform" data-url="https://support-api.headstars.app/" method="post" novalidate hidden>
+<fieldset>
+<legend>Asunto</legend>
+<div class="sform__topics">
+<label class="sform__topic"><input type="radio" name="topic" value="problem" checked>Informar de un problema</label>
+<label class="sform__topic"><input type="radio" name="topic" value="account">Cuenta</label>
+<label class="sform__topic"><input type="radio" name="topic" value="idea">Idea</label>
+<label class="sform__topic"><input type="radio" name="topic" value="other">Otro</label>
+</div>
+</fieldset>
+<div>
+<label class="sform__label" for="email-es">Tu correo electrónico</label>
+<input class="sform__input" id="email-es" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="email-hint-es" data-error="email-error-es">
+<p class="sform__error" id="email-error-es" hidden>Introduce un correo electrónico válido.</p>
+<p class="sform__hint" id="email-hint-es">Te responderemos a esta dirección.</p>
+</div>
+<div>
+<label class="sform__label" for="message-es">Mensaje</label>
+<textarea class="sform__input" id="message-es" name="message" rows="7" maxlength="4000" required aria-describedby="message-hint-es" data-error="message-error-es"></textarea>
+<p class="sform__error" id="message-error-es" hidden>Escribe un mensaje.</p>
+<p class="sform__hint" id="message-hint-es">Nos ayuda saber tu nombre de jugador y, si hay un problema, tu dispositivo y navegador.</p>
+</div>
+<div class="sform__trap" aria-hidden="true"><input name="website" type="text" tabindex="-1" autocomplete="off"></div>
+<div class="sform__result sform__result--failed" data-part="failed" role="alert" tabindex="-1" hidden><p><b>No se ha podido enviar el mensaje.</b></p><p>Tu texto sigue aquí. Inténtalo más tarde o escribe a <a href="mailto:support@headstars.app">support@headstars.app</a>.</p></div>
+<button class="sform__button" type="submit" data-busy="Enviando…">Enviar</button>
+<p class="sform__hint">En la <a href="../legal/privacy.html?lang=es">política de privacidad</a> explicamos cómo tratamos tus datos.</p>
+</form>
+<div class="sform__result" data-part="sent" role="status" tabindex="-1" hidden><p><b>Gracias, tu mensaje se ha enviado.</b></p><p>Responderemos a <span data-part="sentTo"></span>.</p></div>
+</div>
+</section>
+<section data-l="pt" lang="pt">
+<nav><a href="../">← Voltar ao jogo</a><a href="?lang=de" lang="de">Deutsch</a><a href="?lang=en" lang="en">English</a><a href="?lang=es" lang="es">Español</a><a href="?lang=uk" lang="uk">Українська</a><a href="?lang=ru" lang="ru">Русский</a></nav>
+<div class="card">
+<h1>Suporte</h1>
+<p>Problema, dúvida ou ideia? Escreva para nós.<br>Você também pode enviar um e-mail diretamente: <a href="mailto:support@headstars.app">support@headstars.app</a></p>
+<form class="sform" data-url="https://support-api.headstars.app/" method="post" novalidate hidden>
+<fieldset>
+<legend>Assunto</legend>
+<div class="sform__topics">
+<label class="sform__topic"><input type="radio" name="topic" value="problem" checked>Relatar um problema</label>
+<label class="sform__topic"><input type="radio" name="topic" value="account">Conta</label>
+<label class="sform__topic"><input type="radio" name="topic" value="idea">Ideia</label>
+<label class="sform__topic"><input type="radio" name="topic" value="other">Outro</label>
+</div>
+</fieldset>
+<div>
+<label class="sform__label" for="email-pt">Seu e-mail</label>
+<input class="sform__input" id="email-pt" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="email-hint-pt" data-error="email-error-pt">
+<p class="sform__error" id="email-error-pt" hidden>Digite um e-mail válido.</p>
+<p class="sform__hint" id="email-hint-pt">Vamos responder para este endereço.</p>
+</div>
+<div>
+<label class="sform__label" for="message-pt">Mensagem</label>
+<textarea class="sform__input" id="message-pt" name="message" rows="7" maxlength="4000" required aria-describedby="message-hint-pt" data-error="message-error-pt"></textarea>
+<p class="sform__error" id="message-error-pt" hidden>Escreva uma mensagem.</p>
+<p class="sform__hint" id="message-hint-pt">Ajuda saber seu nome de jogador e, em caso de problema, seu aparelho e navegador.</p>
+</div>
+<div class="sform__trap" aria-hidden="true"><input name="website" type="text" tabindex="-1" autocomplete="off"></div>
+<div class="sform__result sform__result--failed" data-part="failed" role="alert" tabindex="-1" hidden><p><b>Não foi possível enviar a mensagem.</b></p><p>Seu texto continua aqui. Tente de novo mais tarde ou escreva para <a href="mailto:support@headstars.app">support@headstars.app</a>.</p></div>
+<button class="sform__button" type="submit" data-busy="Enviando…">Enviar</button>
+<p class="sform__hint">Explicamos como tratamos seus dados na <a href="../legal/privacy.html?lang=pt">política de privacidade</a> (em inglês).</p>
+</form>
+<div class="sform__result" data-part="sent" role="status" tabindex="-1" hidden><p><b>Obrigado, sua mensagem foi enviada.</b></p><p>Vamos responder para <span data-part="sentTo"></span>.</p></div>
+</div>
+</section>
+<section data-l="uk" lang="uk">
+<nav><a href="../">← Назад до гри</a><a href="?lang=de" lang="de">Deutsch</a><a href="?lang=en" lang="en">English</a><a href="?lang=es" lang="es">Español</a><a href="?lang=pt" lang="pt">Português</a><a href="?lang=ru" lang="ru">Русский</a></nav>
+<div class="card">
+<h1>Підтримка</h1>
+<p>Проблема, запитання чи ідея? Напиши нам.<br>Можна також написати нам напряму на пошту: <a href="mailto:support@headstars.app">support@headstars.app</a></p>
+<form class="sform" data-url="https://support-api.headstars.app/" method="post" novalidate hidden>
+<fieldset>
+<legend>Тема</legend>
+<div class="sform__topics">
+<label class="sform__topic"><input type="radio" name="topic" value="problem" checked>Повідомити про проблему</label>
+<label class="sform__topic"><input type="radio" name="topic" value="account">Акаунт</label>
+<label class="sform__topic"><input type="radio" name="topic" value="idea">Ідея</label>
+<label class="sform__topic"><input type="radio" name="topic" value="other">Інше</label>
+</div>
+</fieldset>
+<div>
+<label class="sform__label" for="email-uk">Твоя електронна пошта</label>
+<input class="sform__input" id="email-uk" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="email-hint-uk" data-error="email-error-uk">
+<p class="sform__error" id="email-error-uk" hidden>Введи правильну адресу електронної пошти.</p>
+<p class="sform__hint" id="email-hint-uk">Ми відповімо на цю адресу.</p>
+</div>
+<div>
+<label class="sform__label" for="message-uk">Повідомлення</label>
+<textarea class="sform__input" id="message-uk" name="message" rows="7" maxlength="4000" required aria-describedby="message-hint-uk" data-error="message-error-uk"></textarea>
+<p class="sform__error" id="message-error-uk" hidden>Напиши повідомлення.</p>
+<p class="sform__hint" id="message-hint-uk">Допоможе твоє ім’я в грі, а якщо є проблема — пристрій і браузер.</p>
+</div>
+<div class="sform__trap" aria-hidden="true"><input name="website" type="text" tabindex="-1" autocomplete="off"></div>
+<div class="sform__result sform__result--failed" data-part="failed" role="alert" tabindex="-1" hidden><p><b>Не вдалося надіслати повідомлення.</b></p><p>Твій текст збережено у формі. Спробуй пізніше або напиши на <a href="mailto:support@headstars.app">support@headstars.app</a>.</p></div>
+<button class="sform__button" type="submit" data-busy="Надсилаємо…">Надіслати</button>
+<p class="sform__hint">Як ми обробляємо твої дані, описано в <a href="../legal/privacy.html?lang=uk">політиці конфіденційності</a>.</p>
+</form>
+<div class="sform__result" data-part="sent" role="status" tabindex="-1" hidden><p><b>Дякуємо, повідомлення надіслано.</b></p><p>Ми відповімо на <span data-part="sentTo"></span>.</p></div>
+</div>
+</section>
+<section data-l="ru" lang="ru">
+<nav><a href="../">← Назад к игре</a><a href="?lang=de" lang="de">Deutsch</a><a href="?lang=en" lang="en">English</a><a href="?lang=es" lang="es">Español</a><a href="?lang=pt" lang="pt">Português</a><a href="?lang=uk" lang="uk">Українська</a></nav>
+<div class="card">
+<h1>Поддержка</h1>
+<p>Проблема, вопрос или идея? Напиши нам.<br>Можно также написать нам напрямую на почту: <a href="mailto:support@headstars.app">support@headstars.app</a></p>
+<form class="sform" data-url="https://support-api.headstars.app/" method="post" novalidate hidden>
+<fieldset>
+<legend>Тема</legend>
+<div class="sform__topics">
+<label class="sform__topic"><input type="radio" name="topic" value="problem" checked>Сообщить о проблеме</label>
+<label class="sform__topic"><input type="radio" name="topic" value="account">Аккаунт</label>
+<label class="sform__topic"><input type="radio" name="topic" value="idea">Идея</label>
+<label class="sform__topic"><input type="radio" name="topic" value="other">Другое</label>
+</div>
+</fieldset>
+<div>
+<label class="sform__label" for="email-ru">Твоя электронная почта</label>
+<input class="sform__input" id="email-ru" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="email-hint-ru" data-error="email-error-ru">
+<p class="sform__error" id="email-error-ru" hidden>Введи правильный адрес электронной почты.</p>
+<p class="sform__hint" id="email-hint-ru">Мы ответим на этот адрес.</p>
+</div>
+<div>
+<label class="sform__label" for="message-ru">Сообщение</label>
+<textarea class="sform__input" id="message-ru" name="message" rows="7" maxlength="4000" required aria-describedby="message-hint-ru" data-error="message-error-ru"></textarea>
+<p class="sform__error" id="message-error-ru" hidden>Напиши сообщение.</p>
+<p class="sform__hint" id="message-hint-ru">Поможет твоё имя в игре, а если есть проблема — устройство и браузер.</p>
+</div>
+<div class="sform__trap" aria-hidden="true"><input name="website" type="text" tabindex="-1" autocomplete="off"></div>
+<div class="sform__result sform__result--failed" data-part="failed" role="alert" tabindex="-1" hidden><p><b>Не удалось отправить сообщение.</b></p><p>Твой текст остался в форме. Попробуй позже или напиши на <a href="mailto:support@headstars.app">support@headstars.app</a>.</p></div>
+<button class="sform__button" type="submit" data-busy="Отправляем…">Отправить</button>
+<p class="sform__hint">Как мы обрабатываем твои данные, описано в <a href="../legal/privacy.html?lang=ru">политике конфиденциальности</a> (на английском).</p>
+</form>
+<div class="sform__result" data-part="sent" role="status" tabindex="-1" hidden><p><b>Спасибо, сообщение отправлено.</b></p><p>Мы ответим на <span data-part="sentTo"></span>.</p></div>
+</div>
+</section>
+</main>
+</body>
+</html>
