@@ -146,6 +146,7 @@ export function supabaseServer(client, storage = safeStorage()) {
     friends: () => rpc("friends"),
     friendRequest: name => rpc("friend_request", { friend_name: name }),
     friendRemove: name => rpc("friend_remove", { friend_name: name }),
+    friend: (fn, args = {}, o = undefined) => rpc("friend_" + fn, args, o),
     track: (kind, data) => client.rpc("track", { kind, data: data || {} }),
     turn() { return client.fn("turn", {}); },
     async checkout(product, lang) { const r = await client.fn("create-checkout", { product, lang }); return r.url; },

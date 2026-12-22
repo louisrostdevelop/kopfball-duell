@@ -26,6 +26,7 @@ import { refreshTop } from "../ui/screens/home.js";
 import { again as mmAgain, leave as mmLeave, ratingText, reportResult } from "./matchmaking.js";
 import { t } from "../content/i18n.js";
 import { matchEnded } from "./track.js";
+import { friendGameOver } from "./friends.js";
 
 // Meisterschaft: neue Stufe melden
 function masteryToast(m, n = 0) {
@@ -72,6 +73,7 @@ export function matchEnd(key = App.matchKey) {
     if (key && sessionRole()) touchSession({ endedKey: key });   // auch über einen Neustart: nie doppelt buchen
   }
   matchEnded(true);
+  if (App.mode === "host" || App.mode === "guest") friendGameOver(key, st.s[me], st.s[op]);
   const [a, b] = st.s, k = seriesKey();
   if (k) { App.series[k] = App.series[k] || [0, 0]; if (a > b) App.series[k][0]++; else if (b > a) App.series[k][1]++; }
   const win = me >= 0 && st.s[me] > st.s[op];

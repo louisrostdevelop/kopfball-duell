@@ -16,6 +16,7 @@ import { t } from "../content/i18n.js";
 import { awayMs, hidden, whenVisible } from "./presence.js";
 import { clearSession, markClosing, saveSession, sessionRole, touchSession } from "./session.js";
 import { settlePending } from "./results.js";
+import { peerSaid, roomReady } from "./friends.js";
 import { matchEnded, netFailed, netOpened, track } from "./track.js";
 import { REWIND_MAX, fixBudget, netState, pickDelay, rbBestState, rbEndedStart, rbMessage, rbRemoteDone, rbRun, rbSave, rbStateAt, rbSync, restoreRb, startRb, stopRb } from "./rbnet.js";
 
@@ -60,6 +61,7 @@ function hostHandlers(created = false) {
       $("lobbyCode").textContent = code.toUpperCase(); $("lobbyLink").textContent = link;
       $("lobbyNote").textContent = t("lobby.sendLink");
       makeQR(link);
+      roomReady(code);
     },
     onConn: () => { connOpened(); $("lobbyNote").textContent = t("lobby.connected"); },
     onData: hostData,
@@ -490,7 +492,7 @@ function heard(d) {
   if (linkRx) linkRx = now;
   if (rb) App.lastRx = lifeSign(App.lastRx, now, rb.peer.session.remoteTop - top);
   else if (d.t !== "ping" && d.t !== "pong") App.lastRx = now;
-  return mine;
+  return peerSaid(d) || mine;
 }
 let heldHello = null, helloWhenSeen = null;   // Host verdeckt: Rückkehr des Gasts wartet (nur die jüngste)
 export function hostData(d) {

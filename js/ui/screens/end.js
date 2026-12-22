@@ -11,6 +11,7 @@ import { t } from "../../content/i18n.js";
 import { CAREER } from "../../content/career.js";
 import { ARENAS } from "../../content/config.js";
 import { rematchHint } from "../../app/online.js";
+import { endFriends } from "./friends.js";
 
 function rewardLine(label, coins, delay) {
   const d = document.createElement("div");
@@ -74,6 +75,7 @@ export function showEnd(r) {
   }
   if (App.mm) { again.textContent = t("end.nextOpp"); menu.textContent = t("end.menu"); note.textContent = t(App.mm.mode === "ranked" ? "end.bookingRating" : "end.bookingResult"); }
   showScreen("end");
+  endFriends();
   rematchHint();
 }
 

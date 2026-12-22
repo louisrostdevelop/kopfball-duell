@@ -12,6 +12,7 @@ import { audio as A } from "../../app/services.js";
 import { cupBonusOpen, online as serverOn, serverState } from "../../app/account.js";
 import { LEAGUES, league, MIN_LEVEL } from "../../app/matchmaking.js";
 import { activity } from "../../app/activity.js";
+import { F } from "../../app/friends.js";
 import { t, has } from "../../content/i18n.js";
 import { drawModeScene } from "../render/modeart.js";
 import { dailyChallenge } from "../../app/modes.js";
@@ -71,6 +72,7 @@ export function modeInfo(m) {
       o.info = c.done ? t("mode.daily.doneShort") : t("mode.daily.vs", { name: charById(c.opp).name });
       break;
     }
+    case "online": if (F.ok && F.on) o.info = t("fr.onlineNow", { n: F.on }); break;
     case "endless": o.info = S.endlessBest ? t("mode.endless.record", { n: S.endlessBest }) : t("mode.endless.tags.0"); break;
     case "cup": o.info = t(cupBonusOpen() ? "mode.cup.tags.0" : "rw.trophy"); break;
   }
