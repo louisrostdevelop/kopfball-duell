@@ -102,4 +102,14 @@ test("laufendes Spiel einer älteren Spielversion: aufgeräumt, mit Bescheid; ei
   assert.equal(await told({}), 1);
   assert.equal(await told({ phase: "lobby" }), 0);
   assert.equal(await told({}, S.RESUME_GAME_MS + 1000), 0);
+  assert.equal(await told({ key: "k1", endedKey: "k1" }), 0, "schon abgepfiffen: nichts verloren");
+});
+
+test("alter Tab spielt noch, neuer Tab mit neuer Version: keine Meldung, die Sitzung des alten Tabs bleibt", async () => {
+  store.clear(); let n = 0;
+  others = ["headstars-net-guest"];
+  store.set("headstars-net-guest", JSON.stringify(game({ role: "guest", t: Date.now(), v: VERSION - 1 })));
+  assert.equal(await S.takeResumable(Date.now(), { again: false, old: () => { n++; } }), null);
+  assert.deepEqual([n, store.size], [0, 1]);
+  others = null;
 });
