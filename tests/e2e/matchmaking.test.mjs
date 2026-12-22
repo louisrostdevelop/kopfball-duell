@@ -1131,7 +1131,7 @@ test("Mit Freunden: das Ergebnis wird gebucht wie angezeigt, auch wenn das Netz 
 const watchScreens = p => p.evaluate(() => { window.__scr = []; const f = () => { const s = window.__kd.screen; if (window.__scr.at(-1) !== s) window.__scr.push(s); if (window.__scr.length < 50) setTimeout(f, 10); }; f(); });
 /** „Spiel verlassen“ im Pausenmenü */
 async function quitMatch(p) {
-  await p.bringToFront(); await p.click("#btnPause"); await p.click("#btnQuit");
+  await p.bringToFront(); await p.click("#btnPause"); await p.click("#btnQuit"); await p.click(".leaveask #modalCancel");
 }
 
 for (const [tag, mode] of [["e1", "ranked"], ["e2", "casual"]]) {
@@ -1183,4 +1183,26 @@ test("Ranked: „Verlassen“ genau beim Abpfiff → das Ergebnis zählt für be
   assert.ok(await until(async () => (await status(m.id)).status === "settled", 20000), JSON.stringify(await status(m.id)));
   assert.deepEqual(await ratings(m), [984, 1016]);
   assert.equal(await guest.evaluate(() => window.__kd.screen), "end", "sieht das Ergebnis");
+});
+
+const asking = p => p.evaluate(() => !document.getElementById("modal").hidden && document.getElementById("modalCard").classList.contains("leaveask") && document.getElementById("modalCard").innerText);
+test("Verlassen fragt nach: Ranked nennt die Niederlage, Escape und ein Tipp daneben brechen ab, das Ende des Spiels schließt die Frage", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("e7", null, "ranked");
+  await host.bringToFront(); await host.click("#btnPause"); await host.click("#btnQuit");
+  assert.match(await asking(host), /Zählt als Niederlage[^]*Weiterspielen[^]*Spiel verlassen/);
+  await host.keyboard.press("Escape");
+  assert.deepEqual([await asking(host), await host.evaluate(() => window.__kd.screen)], [false, "pause"], "Escape");
+  await host.click("#btnQuit"); await host.mouse.click(12, 300);
+  assert.deepEqual([await asking(host), await host.evaluate(() => window.__kd.screen)], [false, "pause"], "daneben");
+  await host.click("#btnQuit"); await host.click("#modalOk");
+  assert.deepEqual([await asking(host), await host.evaluate(() => [window.__kd.screen, window.__kd.mode])], [false, [null, "host"]], "weiter im Spiel");
+  assert.deepEqual([(await status(m.id)).report1, (await status(m.id)).report2], [null, null]);
+  // Abpfiff, während gefragt wird
+  await age(m.id, 120);
+  for (const p of [host, guest]) await p.evaluate(() => { window.__kd.t0 = Date.now() - 60000; });
+  await host.click("#btnPause"); await host.click("#btnQuit"); assert.ok(await asking(host));
+  await setState(host, guest, [0, 1], 0.5);
+  assert.ok(await until(() => host.evaluate(() => window.__kd.screen === "end"), 20000));
+  assert.equal(await asking(host), false, "Frage erledigt"); assert.equal(await host.evaluate(() => document.getElementById("ui").inert), false);
+  assert.ok(await until(async () => (await status(m.id)).status === "settled", 20000)); assert.deepEqual(await ratings(m), [984, 1016]);
 });

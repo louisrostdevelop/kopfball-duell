@@ -6,7 +6,7 @@ import { owns, S } from "./profile.js";
 import { beginMatch, headLevel, pause, quitToMenu, resolveObs, startDemo, updateBand } from "./game.js";
 import { cleanCos, myCos } from "./cosmetics.js";
 import { App, inGame, VERSION } from "./state.js";
-import { $, esc, modal, toast } from "../ui/dom.js";
+import { $, dropModal, esc, modal, toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
 import { lobbyUI, makeQR, netNote } from "../ui/screens/online.js";
 import { audio as A, net as Net, platform, server } from "./services.js";
@@ -183,6 +183,7 @@ const OFF_MS = 3000;
  */
 export function waitFor(lost, { lobby = false, ms = RECONNECT_MS, fix = false, quiet = false } = {}) {
   const now = performance.now(), mine = !lobby && awayMs() > NET_DROP - 2000, late = mine && awayMs() > OUT_MS;
+  dropModal("leaveask");   // die Folgen sind jetzt andere, sie stehen in der Leiste
   App.netWait = { until: now + (late ? BACK_MS : ms), lost, lobby, fix, quiet, mine, late, off: !lobby && (offline() || now - offAt < NET_DROP + 2000), offT: 0, seen: now };
 }
 /**
@@ -725,15 +726,16 @@ export function backToLobby() {
   showScreen("lobby");
 }
 
+/** Abgepfiffen, auch wenn der Abpfiff noch nicht endgültig ist */
+export const matchOver = () => App.st.ph === "end" || netEnded();
 /**
  * Laufendes Online-Spiel bewusst verlassen: der Gastgeber unter Freunden zurück in seinen Raum (der Gast kommt mit), alle
  * anderen ins Menü. Die Gegenseite erfährt es sofort
  */
 export function leaveMatch() {
   if (App.netWait) { giveUpWaiting(); return; }   // wie „Verlassen“ in der Warte-Leiste
-  // Schon abgepfiffen, das Ergebnis kommt erst nach 0,9 s (loop.js): zeigen statt gehen, sonst meldete die Gegenseite eine
-  // Aufgabe, wo es ein Ergebnis gibt
-  if (App.st.ph === "end" || netEnded()) { pause(false); settlePending(); return; }
+  // Das Ergebnis kommt erst nach 0,9 s (loop.js): zeigen statt gehen, sonst meldete die Gegenseite eine Aufgabe
+  if (matchOver()) { pause(false); settlePending(); return; }
   if (App.mode === "host" && !App.mm) { Net.send({ t: "lobby" }); backToLobby(); return; }
   quitToMenu();
 }

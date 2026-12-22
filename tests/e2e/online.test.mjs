@@ -90,8 +90,10 @@ test("Online: Lobby bis Revanche", async t => {
     assert.deepEqual(await B.evaluate(() => [window.__kd.mode, ["cd", "play"].includes(window.__kd.st.ph)]), ["guest", true]);
   });
   await t.test("Host verlässt: beide zurück", async () => {
-    await A.click("#btnPause"); await A.waitForTimeout(200); await A.click("#btnQuit"); await A.waitForTimeout(800);
-    for (const p of [A, B]) assert.ok(["lobby", "online", "home"].includes(await p.evaluate(() => window.__kd.screen)));
+    await A.click("#btnPause"); await A.waitForTimeout(200); await A.click("#btnQuit");
+    assert.match(await A.textContent("#modalCard"), /zählt nicht. Ihr kommt zurück in die Lobby/);
+    await A.click("#modalCancel"); await A.waitForTimeout(800);
+    for (const p of [A, B]) assert.equal(await p.evaluate(() => window.__kd.screen), "lobby");
   });
   assert.deepEqual([...a.errors.filter(e => !e.includes("TUNNEL")), ...bErr], []);
 });
@@ -167,4 +169,15 @@ test("Online: Gastgeber geht: der Gast liest, wer gegangen ist, und öffnet mit 
   assert.match(await B.textContent("#modalCard"), /Gastgeber hat den Raum verlassen/);
   await B.click("#modalOk");
   await B.waitForFunction(() => window.__kd.screen === "lobby" && /^[A-Z0-9]{4}$/.test(document.getElementById("lobbyCode").textContent.trim()), null, { timeout: 8000 });
+});
+
+test("Online: der Gast verlässt das Spiel nach Rückfrage, der Gastgeber ist gleich in der Lobby", async () => {
+  const { A, B } = await friendMatch();
+  await B.bringToFront(); await B.click("#btnPause"); await B.click("#btnQuit");
+  assert.match(await B.textContent("#modalCard"), /Du verlässt auch den Raum/);
+  assert.equal(await B.evaluate(() => window.__kd.mode), "guest", "noch im Spiel");
+  // mit dem Controller: erst nach unten auf „Spiel verlassen“, dann A
+  await B.evaluate(async () => { const { onPad } = await import("/js/ui/controls.js"); document.getElementById("modalOk").focus(); onPad(13); onPad(0); });
+  await A.waitForFunction(() => window.__kd.screen === "lobby", null, { timeout: 3000 });
+  assert.equal(await B.evaluate(() => window.__kd.screen), "home");
 });
