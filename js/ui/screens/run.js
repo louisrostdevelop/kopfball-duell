@@ -57,7 +57,7 @@ export function runScreen() {
   App.stack = ["home"];
   $$(".screen").forEach(s => s.hidden = s.id !== "scr-run"); App.screen = "run"; $("touch").hidden = true; $("gameBtns").hidden = true;
   document.body.classList.remove("ingame");
-  if (App.mode !== "demo") { startDemo(); updateBand(); A.crowdOff(); A.music(true, "menu"); }
+  if (App.mode !== "demo") { startDemo(); updateBand(); A.crowdOff(); }
 }
 
 // Hinweis zu den Daten wie unter „Spielen“, solange die Zustimmung fehlt

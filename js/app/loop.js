@@ -55,6 +55,9 @@ function frame(now) {
   takeEvents(st);
   let replay = null, frac = 0;
   if (st.ph === "goal" && App.replay && st.pt < REPLAY_START && st.pt > REPLAY_END) { replay = App.replay; frac = (REPLAY_START - st.pt) / (REPLAY_START - REPLAY_END); }
+  // Menü-Musik: einzige Stelle, die sie ein- und ausschaltet. An auf jedem Bildschirm außer Spiel, Pause und Ergebnis, egal auf
+  // welchem Weg man dorthin kam (App.mode kann im Menü noch das letzte Spiel sein, z. B. bei „Nächster Gegner“)
+  A.music(App.mode === "demo" || ![null, "pause", "end"].includes(App.screen), "menu");
   A.replayMusic(replay && App.mode !== "demo" && inGame() && !App.paused && !rotated && !netWait ? replay : null);
   if ((st.ph === "ko" || st.ph === "cd") && !App.rb) App.rec = [];
   if (App.mode !== "demo" && !App.rb) { const me = myIdx(); if (me >= 0) App.maxDef = Math.max(App.maxDef, st.s[1 - me] - st.s[me]); }   // Rollback: rbnet.js (endgültig)

@@ -28,6 +28,7 @@ export function rematchHint() {
 /** Raum öffnen. resume: { code, netCfg } = nach einem App-Neustart denselben Raum wieder öffnen (der Link bleibt gültig) */
 export function hostGame(resume = null) {
   if (!Net.available()) { netNote(t("net.unavailable"), true); return; }
+  dropQuiet();
   App.opp = null; App.netBye = false;
   App.netCfg = resume && resume.netCfg ? resume.netCfg : { arena: owns("arenas", S.arena) ? S.arena : "stadion", rules: { ...S.rules } };
   $("lobbyCode").textContent = "····"; $("lobbyLink").textContent = ""; $("qrBox").innerHTML = "";
@@ -93,6 +94,8 @@ export const NET_WARN = 4000, NET_DROP = 8000, NET_LOST = 15000, RECONNECT_MS = 
  * den Einladungslink verschickt, ist eine Weile in einer anderen App
  */
 const LOBBY_WAIT_MS = 120000;
+/** Gast nach einem Neustart in der Lobby: so lange still im Hintergrund wieder beitreten, das Menü bleibt frei */
+const QUIET_MS = 10000;
 /** Zurück aus dem Hintergrund: so lange mindestens Zeit zum Wiederverbinden, auch wenn die Wartezeit schon um ist */
 const BACK_MS = 10000;
 /** So lange wartet die Gegenseite ab dem Verstecken (sie trennt nach NET_DROP), mit etwas Reserve */
@@ -154,6 +157,7 @@ export function netDropped(lost) {
   const endPending = !rbRemoteDone();
   if (!lobbyGuest && !liveOnline() && !endPending) { lost(); return; }
   const lobby = lobbyGuest && !endPending;
+  if (!lobby) touchSession({ gone: Date.now() });
   waitFor(lost, { lobby, ms: lobby ? LOBBY_WAIT_MS : RECONNECT_MS });
   if (App.mode === "guest" || lobbyGuest) rejoin();
 }
@@ -168,10 +172,11 @@ const OFF_MS = 3000;
  * verdeckter Tab wieder beitreten. mine: die Verbindung riss, weil diese Seite verdeckt war (die andere trennt nach
  * NET_DROP); late: so lange, dass die andere nicht mehr wartet. off: das eigene Netz war weg, als die Verbindung riss,
  * oder danach länger. In allen drei Fällen war nicht die andere weg, sondern diese Seite: siehe ownGap
+ * fix: ms gilt fest, auch wenn diese Seite zwischendurch stand. quiet: ohne Leiste und Sperre, endet still (dropQuiet)
  */
-export function waitFor(lost, { lobby = false, ms = RECONNECT_MS } = {}) {
+export function waitFor(lost, { lobby = false, ms = RECONNECT_MS, fix = false, quiet = false } = {}) {
   const now = performance.now(), mine = !lobby && awayMs() > NET_DROP - 2000, late = mine && awayMs() > OUT_MS;
-  App.netWait = { until: now + (late ? BACK_MS : ms), lost, lobby, mine, late, off: !lobby && (offline() || now - offAt < NET_DROP + 2000), offT: 0, seen: now };
+  App.netWait = { until: now + (late ? BACK_MS : ms), lost, lobby, fix, quiet, mine, late, off: !lobby && (offline() || now - offAt < NET_DROP + 2000), offT: 0, seen: now };
 }
 /**
  * Eigene Unterbrechung? lost("away" | "off") meldet keine Aufgabe des Gegners, auch wenn das Netz längst wieder da ist: er
@@ -180,6 +185,13 @@ export function waitFor(lost, { lobby = false, ms = RECONNECT_MS } = {}) {
 const ownGap = w => (w.late || w.mine ? "away" : w.off ? "off" : null);
 /** „Verlassen“ in der Warte-Leiste: nicht weiter warten, wie nach Ablauf der Zeit */
 export function giveUpWaiting() { const w = App.netWait; if (!w) return; App.netWait = null; Net.close(); clearSession(); w.lost(ownGap(w) || true, true); }
+/** Stillen Wiederbeitritt beenden. Vor allem aufrufen, was selbst eine Verbindung öffnet */
+export function dropQuiet() { if (!App.netWait || !App.netWait.quiet) return; App.netWait = null; Net.close(); clearSession(); }
+/** Stiller Wiederbeitritt vergeblich. Auf der Startseite: Tagesbelohnung nachholen, die auf ihn gewartet hat (main.js) */
+function quietOver() {
+  dropQuiet();
+  if (App.screen === "home" && App.dailyLater) { const f = App.dailyLater; App.dailyLater = null; f(); }
+}
 /**
  * Wiederaufnahme anfragen (hello mit resume). rb: eigene Sitzung (der Host setzt sie fort) mit dem eigenen endgültigen
  * Takt; at: nach einem eigenen Neustart die gesicherten Takte. Gegnersuche: nur eine Antwort darauf darf einen neuen
@@ -212,8 +224,10 @@ function rejoin() {
 export function netWaitTick(now) {
   const w = App.netWait, box = $("netWaitBox"), shade = $("netWaitShade");
   if (!w) { if (!box.hidden) { box.hidden = true; shade.hidden = true; } return false; }
+  // still im Hintergrund: Startseite verlassen heißt, der Spieler hat etwas anderes vor
+  if (w.quiet) { if (now > w.until || App.screen !== "home") quietOver(); return false; }
   // diese Seite stand (verdeckt, gesperrt): nach der Rückkehr erst versuchen, dann aufgeben
-  if (now - w.seen > 1000) { if (w.mine && awayMs() > OUT_MS) w.late = true; w.until = w.late ? now + BACK_MS : Math.max(w.until, now + BACK_MS); }
+  if (!w.fix && now - w.seen > 1000) { if (w.mine && awayMs() > OUT_MS) w.late = true; w.until = w.late ? now + BACK_MS : Math.max(w.until, now + BACK_MS); }
   if (!w.lobby && offline()) { w.offT ||= now; if (now - w.offT > OFF_MS) w.off = true; } else w.offT = 0;
   w.seen = now;
   if (now > w.until) { App.netWait = null; box.hidden = true; shade.hidden = true; Net.close(); clearSession(); w.lost(ownGap(w) || undefined); return false; }
@@ -225,6 +239,7 @@ export function netWaitTick(now) {
 // Nach dem Wiederverbinden noch NET_LOST − NET_DROP ms Zeit, bis etwas ankommt. Ein eingefrorener Gegner, der nur die
 // Verbindung neu aufbaut, verbindet so nicht endlos neu.
 function resumed() { if (App.rb && App.rb.ended) App.rb.endAt = performance.now();   // nach dem Abpfiff: wieder 30 s senden
+  touchSession({ gone: 0 });
   App.netWait = null; App.resumePending = false; App.lastRx = performance.now() - NET_DROP; App.lagWarn = true; App.dropTried = true; toast(t("net.back"), "i-check", true); }
 
 
@@ -376,9 +391,9 @@ function rewindOk(back) {
 
 /**
  * Nach einem App-Neustart: Host öffnet denselben Raum mit dem gespeicherten Stand und wartet auf den Gast.
- * h: Verbindungs-Handler (Freunde oder Gegnersuche), lost: was passiert, wenn der Gast nicht zurückkommt.
+ * h: Verbindungs-Handler (Freunde oder Gegnersuche), lost: was passiert, wenn der Gast nicht zurückkommt, wait: siehe waitFor.
  */
-export function restoreHostGame(s, h, lost) {
+export function restoreHostGame(s, h, lost, wait = {}) {
   App.opp = s.opp; App.netCfg = s.netCfg || App.netCfg; App.mid = s.mid; App.matchKey = s.key || ""; App.endedKey = s.endedKey || ""; App.guestCfg = s.guestCfg; App.roomCode = s.code;
   beginMatch(s.cfg, { resume: true });
   App.st = s.st; App.st.ev = []; App.t0 = s.t0 || Date.now();   // Rollback: Sitzung startet, wenn der Gast zurück ist
@@ -388,30 +403,44 @@ export function restoreHostGame(s, h, lost) {
   if (s.st && s.st.ph === "end") { startRb({ ep: (Date.now() % 1e9) + 1, st: netState(s.st), delay: 3, ended: true }); App.rb.remoteDone = false; App.rb.endF = Infinity; }
   App.netLost = lost; App.lastRx = 0;
   saveSession("host", { ...s });
-  waitFor(lost);
+  waitFor(lost, wait);
   Net.host(h, { code: s.code, retries: REOPEN_TRIES });
 }
 /** Nach einem App-Neustart: Gast tritt dem Raum wieder bei (im Spiel mit Merker und Spiel-Nr., in der Lobby als neuer Gast) */
-export function restoreGuest(s, h, lost) {
+export function restoreGuest(s, h, lost, wait = {}) {
   App.netTok = s.tok || ""; App.endedKey = s.endedKey || ""; App.roomCode = s.code; App.opp = s.opp || null; App.mid = s.phase === "play" ? s.mid : 0; App.resumeT0 = s.t0 || 0;
   App.joinH = h;
   saveSession("guest", { ...s });
-  waitFor(lost, { lobby: s.phase !== "play" });
+  waitFor(lost, wait);
   rejoin();
 }
-/** Freunde-Modus fortsetzen (Gegnersuche: matchmaking.js resumeMatch) */
+/**
+ * Freunde-Modus fortsetzen (Gegnersuche: matchmaking.js resumeMatch). Mitten im Spiel nur, solange die andere Seite noch
+ * wartet: RECONNECT_MS ab dem Abriss (s.gone, sonst ab dem Schließen; einen Absturz bemerkt sie erst nach NET_DROP).
+ * false: nichts fortgesetzt
+ */
 export function resumeFriends(s) {
-  if (!Net.available()) { clearSession(); return false; }
+  const play = s.phase === "play", gone0 = s.gone || (s.closing ? s.t : s.t + NET_DROP), left = gone0 + RECONNECT_MS - Date.now();
+  if (!Net.available() || (play && left <= 0)) { clearSession(); return false; }
+  if (play) s = { ...s, gone: gone0 };
   const gone = self => {
     if (liveOnline()) track("abort", { mode: "friends", reason: "dropped" });
     if (!self) toast(t("net.resumeFailed"), "i-close"); clearSession(); if (App.mode === "host" || App.mode === "guest" || App.screen === "lobby") quitToMenu();
   };
   if (s.role === "host" && s.phase === "play") {
-    restoreHostGame(s, hostHandlers(), () => { clearSession(); hostLost(); });
+    restoreHostGame(s, hostHandlers(), () => { clearSession(); hostLost(); }, { ms: left, fix: true });
   } else if (s.role === "host") {
     hostGame({ code: s.code, netCfg: s.netCfg });
+  } else if (play) {
+    restoreGuest(s, guestHandlers(s.code), gone, { ms: left, fix: true });
   } else {
-    restoreGuest(s, guestHandlers(s.code), gone);
+    const h = guestHandlers(s.code);
+    const onData = d => {
+      // inzwischen woanders, oder im Raum ist schon jemand anderes: aufhören, ohne Meldung
+      if (App.netWait && App.netWait.quiet && (App.screen !== "home" || d.t === "full")) { quietOver(); return; }
+      h.onData(d);
+    };
+    restoreGuest(s, { ...h, onData }, gone, { lobby: true, ms: QUIET_MS, quiet: true });
   }
   return true;
 }
@@ -527,7 +556,7 @@ export function hostStart() {
   Net.send({ t: "start", mid: App.mid, key: App.matchKey, cfg: App.guestCfg, rb });
   App.lastRx = performance.now(); App.lagWarn = false;
   if (!App.mm) App.netLost = hostLost;
-  saveSession("host", { phase: "play", code: App.roomCode, mid: App.mid, key: App.matchKey, cfg: fixed, guestCfg: App.guestCfg, opp: App.opp, netCfg: App.netCfg, mm: mmInfo(), t0: App.t0, st: App.st });
+  saveSession("host", { phase: "play", gone: 0, code: App.roomCode, mid: App.mid, key: App.matchKey, cfg: fixed, guestCfg: App.guestCfg, opp: App.opp, netCfg: App.netCfg, mm: mmInfo(), t0: App.t0, st: App.st });
 }
 /** Host: Rollback-Sitzung starten; liefert, was der Gast dafür braucht (Sitzungs-Nr., Startzustand, Verzögerung) */
 function rbStart(st, delay, from = undefined) {
@@ -542,6 +571,7 @@ export function tryJoin(code) {
   code = String(code || $("codeIn").value).trim().toLowerCase();
   if (!/^[a-z0-9]{4}$/.test(code)) { netNote(t("net.codeLength"), true); return; }
   if (!Net.available()) { netNote(t("net.loading"), true); return; }
+  dropQuiet();
   netNote(t("net.connecting", { code: code.toUpperCase() }));
   App.roomCode = code; App.netBye = false;
   joinFresh = true;   // erster Beitritt (Statistik: beigetreten bzw. gescheitert)
@@ -625,7 +655,7 @@ export function guestData(d) {
       App.lastRx = performance.now(); App.lagWarn = false; App.dropTried = false; if (!App.mm) App.netLost = guestLost;
       if (d.resume) { resumed(); if (App.resumeT0) App.t0 = App.resumeT0; }
       App.resumeT0 = 0;
-      saveSession("guest", { phase: "play", code: App.roomCode, tok: token(), mid: App.mid, opp: App.opp, mm: mmInfo(), t0: App.t0, st: App.mm ? rbBestState() : null });
+      saveSession("guest", { phase: "play", gone: 0, code: App.roomCode, tok: token(), mid: App.mid, opp: App.opp, mm: mmInfo(), t0: App.t0, st: App.mm ? rbBestState() : null });
       break;
     }
     case "lobby": if (!App.mm) backToLobby(); break;

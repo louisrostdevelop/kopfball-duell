@@ -7,7 +7,7 @@ import { applyState } from "./account.js";
 import { quitToMenu } from "./game.js";
 import { rbBestState } from "./rbnet.js";
 import { settlePending } from "./results.js";
-import { abortMatch, connOpened, hello, netEnded, hostData, guestData, hostStart, knock, netDropped, restoreGuest, restoreHostGame } from "./online.js";
+import { abortMatch, connOpened, hello, netEnded, hostData, guestData, hostStart, knock, dropQuiet, netDropped, restoreGuest, restoreHostGame } from "./online.js";
 import { clearSession } from "./session.js";
 import { awayMs, flagTitle, hidden, onPresence, unflagTitle, whenVisible } from "./presence.js";
 import { mmArena } from "../core/rbstart.js";
@@ -54,7 +54,7 @@ let joining = false;
 export async function findMatch(mode, auto = false) {   // auto: läuft von selbst weiter
   if (joining) return;   // Doppeltipp: nur eine Anmeldung
   if (!auto) misses = 0;
-  stop(); Net.close(); App.netBye = false;
+  dropQuiet(); stop(); Net.close(); App.netBye = false;
   const mine = gen;
   joining = true;
   // Relay-Zugangsdaten vor der Suche: nach dem Paaren wird sofort verbunden

@@ -169,7 +169,7 @@ async function boot() {
   window.addEventListener("pageshow", e => { if (e.persisted && (sessionRole() || netClosed)) location.reload(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sessionHide(false); });
   $("netWaitLeave").onclick = giveUpWaiting;
-  const unlockOnce = () => { webAudio.unlock(); if (!inGame()) webAudio.music(true, "menu"); window.removeEventListener("pointerdown", unlockOnce); window.removeEventListener("keydown", unlockOnce); };
+  const unlockOnce = () => { webAudio.unlock(); window.removeEventListener("pointerdown", unlockOnce); window.removeEventListener("keydown", unlockOnce); };
   window.addEventListener("pointerdown", unlockOnce); window.addEventListener("keydown", unlockOnce);
   const fontsReady = document.fonts ? Promise.all([`400 20px ${displayFont()}`, "800 20px Nunito", "900 20px Nunito"].map(f => document.fonts.load(f).catch(() => {}))) : Promise.resolve();
   Promise.race([fontsReady, new Promise(r => { setTimeout(r, 1500); })]).then(() => {
@@ -181,7 +181,9 @@ async function boot() {
     // Ein neuer Einladungslink in einen anderen Raum geht vor.
     let back = found;
     if (back && invite && invite.toLowerCase() !== String(back.code).toLowerCase()) { clearSession(); back = null; }
-    if (back && (back.mm ? resumeMatch : resumeFriends)(back)) toast(t("net.resuming"), "i-swap");
+    // Einladung in den Raum, in dessen Lobby man war: normal beitreten (mit Rückmeldung), als derselbe Gast (Merker)
+    if (back && invite && back.role === "guest" && back.phase === "lobby") { App.netTok = back.tok || ""; clearSession(); back = null; }
+    if (back && (back.mm ? resumeMatch : resumeFriends)(back)) { if (!App.netWait || !App.netWait.quiet) toast(t("net.resuming"), "i-swap"); }
     else back = null;
     // Tagesbelohnung: nicht mitten ins zurückgeholte Online-Spiel, sondern beim nächsten Weg ins Menü (quitToMenu)
     const daily = () => {
