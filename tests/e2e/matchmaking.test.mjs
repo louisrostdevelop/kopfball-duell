@@ -194,14 +194,15 @@ async function twoPlayers(tag, mode = "casual") {
 }
 // Beide gepaart, im Spiel und beim Server angepfiffen. prep(A, B): vor der Suche; der manipulierte Start (h2) und
 // Paarungen ohne Anpfiff (x1 bis x6) kommen dann nicht ins Spiel
-async function pairUp(tag, prep = null, mode = "casual") {
+async function pairUp(tag, prep = null, mode = "casual", crash = null) {   // crash: diese Seite „stürzt“ mit dem Anpfiff ab
   const { a, A, B, ida, idb, errs, q } = await twoPlayers(tag, mode);
   if (prep) await prep(A, B);
   for (const p of [A, B]) { await p.bringToFront(); await p.evaluate(async md => (await import("/js/app/matchmaking.js")).findMatch(md), mode); }
   const m = await until(async () => (await db("select id, p1, p2 from game.matches where p1 in ($1, $2) order by created_at desc limit 1", [ida, idb]))[0], 15000);
   assert.ok(m, "gepaart");
   const host = m.p1 === ida ? A : B, guest = host === A ? B : A;
-  if (["h2", "x1", "x2", "x3", "x4", "x5", "x6"].includes(tag)) return { a, host, guest, m, errs, q };
+  if (crash) { await (crash === "host" ? host : guest).evaluate(() => { location.hash = "#crash"; }); return { a, host, guest, m, errs, q }; }
+  if (["h2", "x1", "x2", "x3", "x4", "x5", "x6", "x7"].includes(tag)) return { a, host, guest, m, errs, q };
   assert.ok(await until(() => guest.evaluate(() => window.__kd.mode === "guest" && window.__kd.rb && window.__kd.rb.peer.frame > 60), 30000), "im Spiel");
   assert.ok(await until(async () => { const r = (await db("select p1_started_at, p2_started_at from game.matches where id = $1", [m.id]))[0]; return r.p1_started_at && r.p2_started_at; }), "beide angepfiffen");
   return { a, host, guest, m, errs, q };
@@ -946,6 +947,25 @@ test("Ranked: genau beim Abpfiff neu geladen → das Ergebnis zählt trotzdem, n
     }, [who.includes(role), ms]);
     const r = await until(async () => { const x = await status(m.id); return x.status !== "open" && x; }, 25000) || await status(m.id);
     assert.equal(r.status, "settled", `${who} nach ${ms} ms: ` + JSON.stringify(r));
+test("Ranked: Absturz gleich nach dem Anpfiff → das Spiel geht weiter, statt ungültig zu werden", { skip: !hasPg && "kein Postgres" }, async () => {
+  // nur die erste Sicherung kommt in den Speicher, danach steht die Seite (wie abgestürzt) und schließt nichts sauber
+  const CRASH = { content: `(() => { const raf = window.requestAnimationFrame, set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) { if (window.__dead && /headstars-net/.test(k)) return; set.call(this, k, v);
+      if (location.hash === "#crash" && /headstars-net/.test(k) && JSON.parse(v).phase === "play") { window.__dead = true; window.requestAnimationFrame = () => 0; } }; })();` };
+  for (const [tag, role] of [["c1", "guest"], ["c2", "host"]]) {
+    const { a, host, guest, m } = await pairUp("x0" + tag, async (A, B) => { for (const p of [A, B]) { await p.addInitScript(CRASH); await p.reload(); await loaded(p); } }, "ranked", role);
+    const [gone, stays] = role === "host" ? [host, guest] : [guest, host];
+    assert.ok(await until(() => gone.evaluate(() => window.__dead), 20000), "Anpfiff");
+    const url = gone.url().replace("#crash", ""), ep = (await stays.evaluate(() => window.__kd.rb && window.__kd.rb.ep));
+    await gone.close();
+    const back = await a.ctx.newPage(); await back.goto(url);
+    const ok = await until(async () => { const [x, y] = [await session(stays), await session(back)]; return x && y && x.ep === y.ep && x.sync > 60 && y.sync > 60 && x; }, 30000);
+    assert.ok(ok, `${role}: ` + JSON.stringify([ep, ok, await status(m.id), await toasts(stays)]));
+    assert.equal((await status(m.id)).status, "open");
+    await closeAll(env);
+  }
+});
+
     assert.deepEqual([r.report1.score, r.report2.score], [[2, 1], [2, 1]]);
     assert.deepEqual(await ratings(m), [1016, 984]);
     await closeAll(env);
