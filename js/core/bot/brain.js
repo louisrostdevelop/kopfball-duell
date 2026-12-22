@@ -35,7 +35,7 @@ const NO_PLAN = { k: "none", tx: 0, jumpAt: -1, pressAt: -1, jFull: true, v: 0, 
 /** Bot-Zustand für Spieler i (alles einfache Werte: wird mit dem Spielzustand geklont und gehasht). keeper: Rolle Torwart */
 export function makeBrain(i, level, seed, keeper = false) {
   const B = { i, lvl: level, rng: (seed ^ (0x9E3779B9 * (i + 1))) >>> 0, thinkT: 0, wait: 0, jHold: 0, jFull: true, press: 0, kErr: 0, kErrT: 0,
-    sup: 0, slideCD: 0, switches: 0, tx: -1, jit: 0, jcd: 0, mag: 0, magW: 0, magX: 0, magJ: -1, iced: 0, tapT: 0, tapK: 0, still: 0, easy: 0, held: 0, sx: 0, px: 0, stuck: 0, blind: 0, bvx: 0, bvy: 0,
+    sup: 0, slideCD: 0, switches: 0, tx: -1, jit: 0, jcd: 0, mag: 0, magW: 0, magX: 0, magJ: -1, iced: 0, tapT: 0, tapK: 0, still: 0, held: 0, sx: 0, px: 0, stuck: 0, blind: 0, bvx: 0, bvy: 0,
     plan: { ...NO_PLAN } };
   if (keeper) B.keeper = true;
   return B;
@@ -439,18 +439,13 @@ function smash(st, B, p, dt) {
 
 /** Zögert er beim Schuss (L.hes), wartet er so lange (s) bis zum nächsten Versuch */
 const HESITATE = 0.25;
-/** Führt ein Bot mit L.ease so hoch, spielt er locker weiter */
-const EASY_LEAD = 2;
 /**
- * Nachlassen (L.ease, nur Locker): führt der Bot mit EASY_LEAD Toren, spielt er gemütlich weiter, bis der Gegner
- * aufgeholt hat: er sieht und zielt ungenauer, denkt und reagiert langsamer. So bleibt ein Spiel gegen einen Anfänger
- * offen; gegen gleich Starke, die er selten so weit abhängt, ändert es wenig
+ * Nachlassen (L.ease, nur Locker): solange der Bot führt, spielt er gemütlich: er sieht und zielt ungenauer, denkt und
+ * reagiert langsamer (alles mal L.ease) und spart sich den Super. So bleibt ein Spiel gegen einen Anfänger offen
  */
-function eased(B, L, lead) {
-  if (!L.ease) return L;
-  if (lead >= EASY_LEAD) B.easy = 1; else if (lead <= 0) B.easy = 0;
-  if (!B.easy) return L;
+function eased(L, lead) {
   const k = L.ease;
+  if (!k || lead <= 0) return L;
   return { ...L, react: L.react * k, think: L.think * k, perr: L.perr * k, tjit: L.tjit * k, hes: 1, best: L.best / k, sup: 0 };
 }
 
@@ -473,7 +468,7 @@ function superNow(st, B, p, E, dt) {
 
 /** Eingabe des Bots für diesen Physikschritt */
 export function brainInput(st, B, dt) {
-  const p = st.p[B.i], b = st.b, L = eased(B, levelOf(B.lvl), st.s[B.i] - st.s[1 - B.i]), c = {};
+  const p = st.p[B.i], b = st.b, L = eased(levelOf(B.lvl), st.s[B.i] - st.s[1 - B.i]), c = {};
   if (st.ph !== "play") { B.thinkT = 0; B.jHold = 0; B.plan.k = "none"; B.still = 0; B.sx = b.x; B.blind = 0; B.bvx = b.vx; B.bvy = b.vy; return c; }
   const r = pr(p), dir = p.dir;
   if (Math.abs(b.x - B.sx) > REST.r) { B.sx = b.x; B.still = 0; } else B.still += dt;
