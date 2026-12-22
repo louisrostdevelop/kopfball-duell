@@ -724,6 +724,7 @@ kbd { display: inline-block; font-family: var(--body); font-weight: 900; font-si
 .rewards:empty { display: none; }
 .rw-line { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 17px; animation: scrIn .3s both; }
 .rw-line .coin { width: 26px; height: 26px; }
+.rewards.pending .rw-line:not(.xpwrap) > * { opacity: .4; }
 .rw-line b { font-family: var(--display); font-weight: 400; font-size: 21px; }
 .rw-line span { opacity: .6; }
 .xpwrap { display: flex; align-items: center; gap: 10px; font-weight: 900; }
@@ -799,7 +800,19 @@ kbd { display: inline-block; font-family: var(--body); font-weight: 900; font-si
 
 /* ---------- Hinweise, Dialoge ---------- */
 #toasts { position: fixed; top: calc(84px + var(--st)); left: 50%; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: max-content; max-width: 92vw; }
-body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom: calc(16px + var(--sb)); flex-direction: column-reverse; }
+body[data-scr="home"] #toasts { top: auto; bottom: calc(16px + var(--sb)); flex-direction: column-reverse; }
+
+/* Ergebnis: Meldungen nie auf die Knöpfe unten auf der Karte, sondern an den oberen Rand, im Querformat neben die Karte */
+body[data-scr="end"] #toasts { top: calc(8px + var(--st)); }
+
+@media (min-width: 760px) and (orientation: landscape) {
+  body[data-scr="end"] #toasts { left: calc(50% + 245px); right: calc(6px + var(--sr)); transform: none; width: auto; max-width: none; align-items: flex-start; }
+}
+
+@media (min-width: 760px) and (max-width: 1000px) and (orientation: landscape) {
+  body[data-scr="end"] .toast { gap: 5px; padding: 5px 7px 6px; font-size: 12px; }
+  body[data-scr="end"] .toast svg { width: 15px; height: 15px; }
+}
 .toast { display: flex; gap: 10px; align-items: center; padding: 8px 16px 9px; border-radius: 16px; border: 3px solid var(--ink); background: linear-gradient(var(--cream), var(--cream2)); color: var(--ink); font-weight: 900; font-size: 16px; box-shadow: 0 4px 0 var(--ink); animation: toastIn .35s cubic-bezier(.2,1.6,.4,1), toastOut .4s 2.8s forwards; }
 .toast svg { width: 22px; height: 22px; flex: none; }
 .toast.gold { background: linear-gradient(#ffe25a, var(--yellow-d)); }
@@ -1385,9 +1398,10 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
   .passtop { margin-bottom: 6px; gap: 8px; flex-wrap: nowrap; }
   .pt-info { padding: 6px 10px; } .pt-info b { font-size: 18px; } .pt-info small { font-size: 11px; } .pt-info .hint { display: none; }
   .pt-premium { padding: 6px 10px; } .pt-premium small { display: none; }
-  .ptier { width: 88px; gap: 4px; } .pt-pts { font-size: 14px; padding: 0 8px; border-width: 2px; }
-  .pt-cell { padding: 4px; gap: 2px; border-radius: 12px; border-width: 2px; } .pt-cell .rw-ic { min-height: 0; flex-direction: row; gap: 4px; }
-  .pt-cell .rw-ic b { font-size: 14px; } .pt-cell .rw-ic .gem, .pt-cell .rw-ic .coin { width: 18px; height: 18px; } .pt-cell .rw-ic canvas { max-height: 26px; width: auto !important; }
+  .ptier { gap: 4px; } .pt-pts { font-size: 14px; padding: 0 8px; border-width: 2px; }
+  .pt-cell { padding: 4px; gap: 2px; border-radius: 12px; border-width: 2px; } .pt-cell .rw-ic { min-height: 0; max-width: 100%; flex-direction: row; gap: 4px; }
+  .pt-cell .rw-ic b { font-size: 14px; min-width: 0; overflow-wrap: anywhere; } .pt-cell .rw-ic .gem, .pt-cell .rw-ic .coin { width: 18px; height: 18px; } .pt-cell .rw-ic canvas { max-height: 26px; width: auto !important; }
+  .pt-cell .rw-ic .chest { width: 26px; height: 23px; } .pt-cell .rw-ic .chest + b { font-size: 11px; line-height: 1.05; }
   .pt-cell .btn.small { padding: 2px 6px 4px; font-size: 12px; }
   .pt-premium .btn.small { padding: 4px 8px 6px; }
 }

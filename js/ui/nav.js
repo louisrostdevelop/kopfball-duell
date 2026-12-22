@@ -4,7 +4,7 @@
 //   back   – eigenes Verhalten beim Zurück; true = erledigt, sonst geht es normal zum vorigen Bildschirm
 //   resume – wird aufgerufen, wenn man per Zurück wieder hier landet
 import { App } from "../app/state.js";
-import { $, $$ } from "./dom.js";
+import { $, $$, dropModal } from "./dom.js";
 import { audio as A, input as I } from "../app/services.js";
 
 /** @type {Record<string, { show?: () => void, back?: () => boolean|void, resume?: () => void }>} */
@@ -14,6 +14,7 @@ export function registerScreen(id, hooks) { screens[id] = { ...screens[id], ...h
 export function showScreen(id, root) {
   if (id && !root && App.screen && App.screen !== id && !["end", "pause"].includes(App.screen)) App.stack.push(App.screen);
   if (root) App.stack = [];
+  dropModal("leaveask");   // „Spiel verlassen?“ (hud.js): das Spiel ist inzwischen von selbst vorbei
   $$(".screen").forEach(s => s.hidden = s.id !== "scr-" + id);
   App.screen = id;
   document.body.dataset.scr = id || "";

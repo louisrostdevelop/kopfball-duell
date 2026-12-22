@@ -116,6 +116,18 @@ export function cosOffer(week) {
 /** Münzen für den ersten Pokal des Tages, zusätzlich zu den Münzen je Spiel (wie api.report_cpu_match) */
 export const CUP_BONUS = 300;
 
+// ---------- Belohnung je Spiel (wie api.report_cpu_match) ----------
+/** Tagesdeckel für Münzen gegen den Computer und mit Freunden: bis full voll, danach anteilig, ab hard nichts */
+export const DAY_CAP = { full: 360, after: 0.2, hard: 900 };
+/** used: heute schon gezählte Münzen */
+export function capCoins(coins, used) {
+  if (used >= DAY_CAP.hard) return 0;
+  const full = Math.min(coins, Math.max(0, DAY_CAP.full - used));
+  return full + Math.round((coins - full) * DAY_CAP.after);
+}
+/** Erfahrung: full Münzen des Spiels ohne, coins mit Tagesdeckel, bonus Tages-Challenge */
+export const matchXP = ({ friend = false, full, coins, bonus = 0 }) => 15 + (friend ? Math.round(25 * coins / Math.max(1, full)) : Math.round(coins * 2 + bonus * 1.2));
+
 // ---------- Tages-Challenge ----------
 export function challengeFor(d) {
   const r = seeded("ch" + d);

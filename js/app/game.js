@@ -9,6 +9,7 @@ import { fx, setBand, setMatchCos, setMuted } from "../ui/render/render.js";
 import { cosById } from "../content/cosmetics.js";
 import { emoteSlots, myCos } from "./cosmetics.js";
 import { clearSession } from "./session.js";
+import { FORFEIT_MS } from "./netcode.js";
 import { App, CPU_MODES, inGame, PLAY_MODES } from "./state.js";
 import { $, $$, focusFirst, onTap, toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
@@ -133,7 +134,10 @@ export function matchLeft() { settlePending(); matchEnded(false); }
 export function quitToMenu() {
   matchLeft();
   stopRb();
-  if (App.mode === "host" || App.mode === "guest") { Net.send({ t: "bye" }); Net.close(250); }   // „bye“: die andere Seite wartet nicht aufs Wiederverbinden
+  // „bye“: die andere Seite wartet nicht aufs Wiederverbinden. Gegnersuche kurz nach dem Anpfiff: „lobby“, das heißt hier
+  // dasselbe (online.js peerLeft). Eine ältere Seite meldete nach „bye“ sofort „Gegner weg“, was der Server dann noch
+  // ablehnt, und wer geht, entkäme der Niederlage; „lobby“ übergeht sie und wartet wie bei einem Abriss
+  if (App.mode === "host" || App.mode === "guest") { Net.send({ t: App.mm && Date.now() - App.t0 < FORFEIT_MS ? "lobby" : "bye" }); Net.close(250); }
   clearSession();   // bewusst verlassen: beim nächsten Start nicht zurückverbinden
   App.netLost = null; App.lastRx = 0; App.netWait = null;
   App.run = null; App.mm = null;

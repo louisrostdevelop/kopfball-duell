@@ -15,8 +15,8 @@ export function onKey(code) {
   A.unlock();
   if (code === "Escape" || code === "KeyP") {
     if (inGame()) { pause(true); return; }
+    if (!$("modal").hidden) { closeModal(); return; }   // auch über der Pause („Spiel verlassen?“)
     if (App.screen === "pause") { if (code === "Escape" && pauseSoundOpen()) pauseSound(false, true); else pause(false); return; }
-    if (!$("modal").hidden) { closeModal(); return; }
     if (!$("chestOpen").hidden) { chestKey("coDone"); return; }
     if (code === "Escape" && App.screen && !["home", "end"].includes(App.screen)) { goBack(); return; }
   }
@@ -26,14 +26,14 @@ export function onKey(code) {
 
 export function onPad(btn) {
   A.unlock();
-  if (btn === 9) { if (inGame()) pause(true); else if (App.screen === "pause") pause(false); return; }
+  if (btn === 9) { if (inGame()) pause(true); else if (App.screen === "pause" && $("modal").hidden) pause(false); return; }
   if (inGame()) { if (btn === 0 && App.st.ph === "goal" && App.mode !== "guest" && App.st.pt < REPLAY_START) skipGoal(); return; }
   const ways = { 12: [0, -1], 13: [0, 1], 14: [-1, 0], 15: [1, 0] }, focus = document.activeElement, bar = $("inviteBar");
   if (!$("modal").hidden) {
     const card = $("modalCard");
     if (btn === 0) (focus && focus.tagName === "BUTTON" && card.contains(focus) ? focus : $("modalOk")).click();
     if (btn === 1) closeModal();
-    if (ways[btn]) moveFocus(card, ways[btn]);
+    if (ways[btn]) moveFocus(card, ways[btn]);   // zum zweiten Knopf
     return;
   }
   if (!$("chestOpen").hidden) { if (btn === 0) chestKey("coNext"); if (btn === 1) chestKey("coDone"); return; }

@@ -145,6 +145,16 @@ test("„Gegner weg“: eigenes Netz weg → verworfen; Server gestört → nach
   answer = off; assert.deepEqual([await srv.flushOnline(), srv.pendingOnline()], [[], 0], "dann selbst offline: verworfen");
 });
 
+test("„Gegner weg“ kurz nach dem Anpfiff: wartet, bis der Server es annimmt, auch über ein Neuladen", async () => {
+  const gone = { score: [0, 0], duration: 10, forfeit: true }, st = mem(), sent = [];
+  const c = { ...fake(() => { sent.push(Date.now()); return { status: "waiting" }; }), user: () => ({ id: "ich" }) }, srv = supabaseServer(c, st), from = Date.now() + 120;
+  const p = srv.reportOnline("m1", gone, { from });
+  assert.deepEqual(await srv.flushOnline(), [], "noch nicht");
+  const neu = supabaseServer(c, st);   // Seite neu geladen
+  assert.equal(neu.pendingOnline(), 1, "gemerkt"); assert.deepEqual(await neu.flushOnline(), []); assert.deepEqual(sent, []);
+  await p; assert.equal(sent.length, 1); assert.ok(sent[0] >= from - 2); assert.equal(srv.pendingOnline(), 0);
+});
+
 // Der Server zählt Endlos und Cup in der Reihenfolge, in der die Meldungen ankommen
 test("Meldung scheitert kurz am Netz: die nächste schickt sie zuerst, zehn Endlos-Siege bleiben zehn", async () => {
   const seen = []; let streak = 0, best = 0, down = false;
@@ -208,4 +218,15 @@ test("matchAbort mit Grund; Server noch ohne Grund (404) -> einmal ohne", async 
   assert.deepEqual(c.calls.map(x => x.args), [{ match: "m1", why: "away" }]);
   assert.equal((await supabaseServer(old, mem()).matchAbort("m1", "ping")).status, "void");
   assert.deepEqual(old.calls.map(x => x.args), [{ match: "m1", why: "ping" }, { match: "m1" }]);
+});
+
+test("Zwei Konten im selben Browser: jedes schickt nur seine eigenen Spielmeldungen; vor der Anmeldung Gespieltes geht mit", async () => {
+  const st = mem(), down = () => { throw new ServerError("offline", 0); };
+  const on = (id, fn) => { const c = fake(fn); c.user = () => (id ? { id } : null); return { c, s: supabaseServer(c, st) }; };
+  await assert.rejects(on(null, down).s.reportMatch({ n: 0 }));
+  await assert.rejects(on("a", down).s.reportMatch({ n: 1 })); await assert.rejects(on("b", down).s.reportMatch({ n: 2 }));
+  const a = on("a", () => ({ ok: true })), b = on("b", () => ({ ok: true }));
+  assert.equal(b.s.pending(), 2);
+  await a.s.flush(); assert.deepEqual(a.c.calls.map(x => x.args.r.n), [0, 1]);
+  await b.s.flush(); assert.deepEqual(b.c.calls.map(x => x.args.r.n), [2]);
 });

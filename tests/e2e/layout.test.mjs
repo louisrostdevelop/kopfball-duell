@@ -273,3 +273,35 @@ async function startWarmup(page) {
   });
   await page.waitForFunction(() => window.__kd.mode === "warm", null, { timeout: 6000 }); await page.waitForTimeout(300);
 }
+
+test("Saison-Pass am Handy quer: Kiste und Name bleiben in der Karte", async () => {
+  for (const [w, h] of [[844, 390], [667, 375]]) for (const lang of ["de", "ru"]) {
+    const { page } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { query: "?lang=" + lang });
+    await page.evaluate(async () => {
+      (await import("/js/app/services.js")).provide({ server: { pending: () => 0, state: () => new Promise(() => {}), shop: () => Promise.resolve([]) } });
+      const tiers = ["bronze", "silver", "gold", "legend"].map((c, n) => ({ points: n * 60, free: { chest: c }, premium: { chest: c } }));
+      (await import("/js/app/account.js")).applyState({ season: { id: 1, endsAt: new Date(Date.now() + 9e8).toISOString(), pass: null, tiers } });
+      (await import("/js/ui/nav.js")).showScreen("pass");
+    });
+    await page.waitForTimeout(200);
+    const over = await page.evaluate(() => [...document.querySelectorAll(".pt-cell")].map(c => { const r = c.getBoundingClientRect(); return Math.max(...[...c.querySelectorAll(".chest, b")].map(e => { const q = e.getBoundingClientRect(); return Math.max(r.left - q.left, q.right - r.right, q.bottom - r.bottom, e.scrollWidth - e.clientWidth - 1); })); }));
+    assert.equal(over.length, 8); assert.ok(over.every(x => x <= 0), `${w} ${lang}: ${over}`);
+  }
+});
+
+test("Ergebnis: Meldungen liegen nicht auf den Knöpfen", async () => {
+  for (const [w, h] of [[1280, 720], [844, 390], [780, 360], [390, 844]]) {
+    const { page } = await openPage(env, { viewport: { width: w, height: h } });
+    const hit = await page.evaluate(async () => {
+      const { App } = await import("/js/app/state.js"); (await import("/js/app/modes.js")).startCareer(0, 0);
+      for (const s of App.st.stats) Object.assign(s, { shots: 6, heads: 11, supers: 2, pus: 3, stomps: 4 });
+      (await import("/js/ui/screens/end.js")).showEnd({ win: false, me: 0, lines: [["Gespielt", 7], ["2 Tore", 10]], ups: [], achs: [], runInfo: null, career: null });
+      const { toast } = await import("/js/ui/dom.js");
+      for (const x of ["Kalle: Meisterschaft Stufe 1 – Kalle-Fan", "Erfolg: Draufgänger (+80)", "Aufgabe geschafft: Setz 5-mal deinen Super ein (+50)"]) toast(x, "i-star", true);
+      await new Promise(r => { setTimeout(r, 600); });
+      const box = s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect());
+      return box(".toast").some(a => a.right > innerWidth || a.left < 0 || box(".endcard .btn").some(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
+    });
+    assert.equal(hit, false, `${w}x${h}`);
+  }
+});

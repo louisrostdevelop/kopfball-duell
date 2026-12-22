@@ -11,7 +11,7 @@ import { abortMatch, connOpened, hello, netEnded, hostData, guestData, hostStart
 import { clearSession } from "./session.js";
 import { awayMs, flagTitle, hidden, onPresence, unflagTitle, whenVisible } from "./presence.js";
 import { mmArena } from "../core/rbstart.js";
-import { insist, NET_CHECK, netTooBad, pingStats, refused } from "./netcode.js";
+import { FORFEIT_MS, insist, NET_CHECK, netTooBad, pingStats, refused } from "./netcode.js";
 import { App, inGame, VERSION } from "./state.js";
 import { $, toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
@@ -218,8 +218,19 @@ function watchTab(mm, open) {
 function drop() { stop(); Net.close(250); App.mm = null; App.netLost = null; App.mmVoid = null; App.mmBye = null; App.opp = null; unflagTitle(); }
 /** Gegner vor dem Anpfiff weg: von selbst weitersuchen. why: Grund für den Server, ohne: Spiel ist dort schon ungültig */
 function searchOn(mm, why = null) {
-  if (why) abortMatch(why);
-  drop(); toast(t("mm.searchOn"), "i-swap");
+  const sent = why && abortMatch(why);
+  toast(t("mm.searchOn"), "i-swap");
+  searchAfter(mm, why === "connect" ? sent : null);
+}
+/**
+ * Paarung beenden und neu suchen, erst nach dem Abbruch (sent): das Anmelden macht das alte Spiel ebenfalls ungültig, aber
+ * ohne Pause für die zwei, und sie liefen sofort wieder ineinander. Kommt der Abbruch nicht durch, geht es nach 4 s weiter
+ */
+async function searchAfter(mm, sent) {
+  drop();
+  const my = gen;
+  if (sent) await Promise.race([sent, sleep(4000)]);
+  if (my !== gen) return;   // inzwischen abgebrochen
   findMatch(mm.mode, true).catch(e => fail(errText(e)));
 }
 /** Selbst nicht hingeschaut: abbrechen und nicht weitersuchen (der Nächste wartete wieder umsonst). Bescheid bei der Rückkehr */
@@ -271,16 +282,10 @@ async function checkThenStart(mm, open) {
 function started(mm) { mm.started = true; misses = 0; if (mm.match && server.matchStarted) insist(() => server.matchStarted(mm.match)); }
 const sleep = ms => new Promise(r => { after(ms, r); });
 
-async function requeue(ms) {
+function requeue(ms) {
   const mm = App.mm; if (!mm) return;
   toast(t("mm.badNet", { ms }), "i-globe");
-  const sent = abortMatch("ping");
-  drop();   // schließt mit etwas Verzug, damit „net“ noch ankommt; dass die andere Seite jetzt trennt, zählt nicht mehr
-  const my = gen;
-  // erst abbrechen, dann suchen (sonst wieder derselbe Gegner); kommt der Abbruch nicht durch, läuft er neben der Suche weiter
-  await Promise.race([sent, sleep(4000)]);
-  if (my !== gen) return;   // inzwischen abgebrochen
-  findMatch(mm.mode, true).catch(e => fail(errText(e)));
+  searchAfter(mm, abortMatch("ping"));   // drop schließt mit etwas Verzug, damit „net“ noch ankommt
 }
 
 /**
@@ -395,7 +400,10 @@ export async function reportResult(score, duration, forfeit = false) {
   const mm = App.mm; if (!mm || !mm.match || mm.reported) return null;
   mm.reported = true;
   let res;
-  try { res = await server.reportOnline(mm.match, { score, duration: Math.max(10, Math.min(900, Math.round(duration))), ...(forfeit ? { forfeit: true } : {}) }, { mode: mm.mode, role: mm.role }); }
+  const from = forfeit ? (App.t0 || 0) + FORFEIT_MS : 0;   // so früh nimmt der Server „Gegner weg“ noch nicht an
+  const send = () => server.reportOnline(mm.match, { score, duration: Math.max(10, Math.min(900, Math.round(duration))), ...(forfeit ? { forfeit: true } : {}) }, { mode: mm.mode, role: mm.role, ...(from > Date.now() ? { from } : {}) });
+  // zu früh, weil der Anpfiff verspätet beim Server ankam: noch einmal
+  try { res = await send().catch(async e => { if (!forfeit || e.code !== "implausible") throw e; await sleep(5000); return send(); }); }
   catch (e) { if (refused(e)) return { status: "error", error: e }; if (forfeit && !(e && e.status)) return { status: "offline" }; resendResults(); return { status: "queued" }; }
   return verdict(mm.match, res, forfeit ? 25 : 15);   // „Gegner weg“ meldet die andere Seite oft erst nach ihrer vollen Wartezeit
 }
@@ -405,7 +413,7 @@ async function verdict(match, res, tries = 15) {
     await sleep(2000);
     try { res = await server.matchStatus(match); if (res.status === "open") res.status = "waiting"; } catch (_) {}
   }
-  server.state().then(applyState).catch(() => {});
+  try { applyState(await server.state()); } catch (_) { /* kommt mit dem nächsten Stand */ }
   return res;
 }
 
