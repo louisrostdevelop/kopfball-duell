@@ -15,6 +15,7 @@ import { goBack, registerScreen, showScreen } from "../nav.js";
 import { selectScreen } from "./select.js";
 import { audio as A, auth, has, platform, server } from "../../app/services.js";
 import { dailyBriefing } from "./run.js";
+import { secs } from "./rules.js";
 import { setShopTab } from "./shop.js";
 import { availableModes, modeInfo } from "./modes.js";
 import { accountState } from "./profile.js";
@@ -61,7 +62,7 @@ export function homeScreen() {
   const ch = dailyChallenge();
   $("hsDaily").classList.toggle("done", ch.done);
   $("hdOpp").textContent = charById(ch.opp).name;
-  $("hdRules").textContent = ch.presetName + ", " + (matchLen(ch.rules).win ? tx("home.upTo", { n: matchLen(ch.rules).win }) : "60 s") + " · " + DIFFS[ch.diff].name;
+  $("hdRules").textContent = ch.presetName + ", " + (matchLen(ch.rules).win ? tx("home.upTo", { n: matchLen(ch.rules).win }) : secs(60)) + " · " + DIFFS[ch.diff].name;
   $("hdRw").innerHTML = ch.done ? "✓ " + tx("home.done") : `<span class="coin"></span>+${ch.reward}`;
   const ha = $("hdAv"); ha.innerHTML = ""; ha.append(avatarCanvas(ch.opp, 60, { dir: -1, mood: "angry" }));
   // Aufgaben

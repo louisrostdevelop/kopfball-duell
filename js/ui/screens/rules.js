@@ -27,7 +27,9 @@ export function presetOf(r) {
 
 export const STD_PRESET = { get name() { return t("rules.standard"); } };
 
-export function lenText(r) { const ml = matchLen(r); return ml.win ? t("run.firstTo", { n: ml.win }) : ml.dur + " s"; }
+/** Spieldauer („90 s“) in der Schreibweise der Sprache: steht schon als Auswahl in den Regeln */
+export const secs = n => { const o = RULE_OPTS.find(x => x.k === "len").opts.find(x => x[0] === n); return o ? o[1] : n + " s"; };
+export function lenText(r) { const ml = matchLen(r); return ml.win ? t("run.firstTo", { n: ml.win }) : secs(ml.dur); }
 
 export function changedText(r) {
   return RULE_OPTS.filter(o => o.k !== "len" && ruleVal(r, o.k) !== DEFAULT_RULES[o.k]).map(o => { const v = o.opts.find(x => x[0] === r[o.k]); return v ? `${o.name} ${v[1]}` : ""; }).filter(Boolean).join(" · ");
