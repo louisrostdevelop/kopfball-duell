@@ -65,8 +65,8 @@ export function onEvent(e) {
     case "goal": onGoal(e); break;
     case "super": {
       const sc = SUPERS[e.k].col;
-      fx.burst("super", e.x, e.y, { col: sc }); snd("super"); fx.shake(12); fx.flash(sc, 0.35);
-      if (!demo) fx.callout(SUPERS[e.k].name.toUpperCase(), sc, "", 1.0, 0.6);
+      fx.burst("super", e.x, e.y, { col: sc }); snd("super"); fx.shake(18);
+      if (!demo) fx.super({ i: e.i, k: e.k, x: e.x, y: e.y });
       if (isHuman(e.i)) I.vibrate(60);
       break;
     }

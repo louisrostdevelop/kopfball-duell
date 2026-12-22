@@ -6,6 +6,7 @@ import { cosById } from "../../content/cosmetics.js";
 import { GFX, REACT, REACT_DUR } from "./goalfx.js";
 import { makeArenaArt } from "./arena-art.js";
 import { JUBEL, makeArenaPlus } from "./arena-plus.js";
+import { drawSuperTrail } from "./super-trails.js";
 import * as MO from "./moments.js";
 import { blit, freeLayers, layer as ebene, paintDirect, setLayerScale, streu } from "./layers.js";
 import { barY, shoePos, shoeGeo, pr, superTarget, SHOE } from "../../core/physics.js";
@@ -83,8 +84,9 @@ export const fx = {
   punch(z) { cam.punch = Math.max(cam.punch, z); },
   callout(text, col = COL.gold, sub = "", dur = 1.6, size = 1) { callouts.push({ text, col, sub, t: 0, dur, size }); if (callouts.length > 3) callouts.shift(); },
   hype(v) { crowdHype = Math.max(crowdHype, v); },
-  /** Tor-Moment (moments.js) */
+  /** Tor-Moment und Super-Moment (moments.js) */
   goal(o) { MO.startGoal(o); },
+  super(o) { MO.startSuper(o); },
   /** Die Kulisse feiert ein Tor von Spieler i */
   cheer(i) { cheer.t = 0; cheer.i = i; },
   net(side, y, p) { netHit[side] = { t: 0, y, p }; },
@@ -937,39 +939,30 @@ function drawBallShadow(b) {
   ctx.fillStyle = `rgba(0,0,20,${0.3 * (1 - h) * (b.alpha ?? 1)})`;
   ctx.beginPath(); ctx.ellipse(b.x, G + 3, b.r * (1.1 - h * 0.5), 6 * (1 - h * 0.6), 0, 0, TAU); ctx.fill();
 }
-function drawBallFx(st, b, t, skin, replay) {
-  const sp = Math.hypot(b.vx || 0, b.vy || 0);
-  const col = b.fx ? SUPERS[b.fx].col : "#fff";
-  // Spurpunkte mit fester Rate (60/s), damit die Spur bei 120 Hz gleich aussieht
+/** Bahn des Balls fortschreiben: feste Rate (60/s), damit die Spur bei 120 Hz gleich aussieht. Liefert sie neueste zuerst
+ *  mit Alter in s; vorn steht der Ball selbst */
+function ballPath(b, t, replay) {
+  const sp = Math.hypot(b.vx || 0, b.vy || 0), a = b.alpha ?? 1;
   if (!replay) {
     let last = trail[trail.length - 1];
     // Ball springt (Noclip-Tür, Meteor, Anstoß): Spur neu anfangen statt einen Strich quer übers Feld zu ziehen
     if (last && Math.hypot(b.x - last.x, b.y - last.y) > 160) { trail.length = 0; last = null; }
-    if (!last || t - last.t0 >= 1 / 61 || t < last.t0) trail.push({ x: b.x, y: b.y, r: b.r, fx: b.fx, sp, id: trailId++, t0: t });
+    if (!last || t - last.t0 >= 1 / 61 || t < last.t0) trail.push({ x: b.x, y: b.y, r: b.r, fx: b.fx, sp, a, id: trailId++, t0: t });
     while (trail.length > 32) trail.shift();
   }
-  const all = replay ? replay : trail, tr = all.slice(-12);
+  const all = replay || trail, pts = [];
+  for (let i = all.length - 1; i >= 0; i--) { const age = replay ? (all.length - 1 - i) / 60 : t - all[i].t0; if (age >= 0) pts.push({ ...all[i], age }); }
+  if (!replay && pts[0] && pts[0].age > 0) pts.unshift({ x: b.x, y: b.y, r: b.r, fx: b.fx, sp, a, id: trailId, age: 0 });
+  return pts;
+}
+function drawBallFx(st, b, t, skin, replay, path) {
+  const sp = Math.hypot(b.vx || 0, b.vy || 0);
+  const col = b.fx ? SUPERS[b.fx].col : "#fff";
+  const tr = (replay || trail).slice(-12);
   // Spur des Ball-Skins (neueste zuerst); beim Super-Schuss gedämpft, damit dessen Effekt lesbar bleibt
   const pts = [];
-  for (let i = all.length - 1; i >= 0; i--) {
-    const p = all[i], age = replay ? (all.length - 1 - i) / 60 : t - p.t0;
-    if (age < 0 || age > TRAIL) continue;
-    pts.push({ x: p.x, y: p.y, id: p.id, age, k: clamp((p.sp - 650) / 500, 0, 1) * (p.fx ? 0.25 : 1) });
-  }
+  for (const p of path) if (p.age <= TRAIL && !p.fx) pts.push({ x: p.x, y: p.y, id: p.id, age: p.age, k: clamp((p.sp - 650) / 500, 0, 1) });
   ctx.globalAlpha = b.alpha ?? 1; drawBallTrail(ctx, skin, pts, b.r, t); ctx.globalAlpha = 1;
-  // Farbschweif bei Spezialschüssen
-  if (tr.length > 2) {
-    ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
-    for (let i = 1; i < tr.length; i++) {
-      const p0 = tr[i - 1], p1 = tr[i], k = i / tr.length;
-      if (!p1.fx) continue;
-      ctx.globalAlpha = k * 0.6 * (b.alpha ?? 1);
-      ctx.strokeStyle = SUPERS[p1.fx].col;
-      ctx.lineWidth = p1.r * 1.6 * k;
-      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-    }
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
-  }
   // Hammer: glühender Schweif mit Funken, solange der Ball noch richtig Druck hat
   if ((b.pw || 0) > 0 && !b.fx && tr.length > 2) {
     const a = clamp(b.pw / 0.55, 0, 1) * clamp((sp - 900) / 900, 0, 1);
@@ -979,35 +972,6 @@ function drawBallFx(st, b, t, skin, replay) {
       ctx.restore();
       if (!replay && Math.random() < 0.8) P({ type: "spark", x: b.x + rand(-b.r, b.r) * 0.6, y: b.y + rand(-b.r, b.r) * 0.6, vx: -b.vx * 0.15 + rand(-80, 80), vy: -b.vy * 0.15 + rand(-80, 80), life: 0.25, size: 3.5, col: "#ffd23f", add: true });
     }
-  }
-  if (b.fx && !replay) {
-    switch (b.fx) {
-      case "fire": case "meteor": case "rocket": case "brezel":
-        if (b.fx !== "rocket" || b.fxP === 1) for (let i = 0; i < 3; i++) P({ type: "flame", x: b.x + rand(-6, 6), y: b.y + rand(-6, 6), vx: -b.vx * 0.1 + rand(-40, 40), vy: -b.vy * 0.1 + rand(-60, 0), life: 0.35, max: 0.35, size: b.r * 1.3, col: b.fx === "rocket" ? "rgba(255,61,110,.8)" : "rgba(255,110,20,.8)", add: true });
-        else P({ type: "spark", x: b.x + rand(-b.r, b.r), y: b.y + b.r, vx: rand(-60, 60), vy: rand(100, 300), life: 0.2, size: 3, col: "#ff3d6e", add: true });
-        break;
-      case "ice": P({ type: "shard", x: b.x, y: b.y, vx: rand(-80, 80), vy: rand(-80, 80), life: 0.4, size: 6, col: "#bdf3ff", rot: rand(0, 6), vr: 6 }); break;
-      case "thunder": if (Math.random() < 0.5) P({ type: "spark", x: b.x, y: b.y, vx: rand(-300, 300), vy: rand(-300, 300), life: 0.15, size: 3, col: COL.gold, add: true }); break;
-      case "tornado": for (let i = 0; i < 2; i++) { const a = t * 20 + i * Math.PI; P({ type: "dot", x: b.x + Math.cos(a) * b.r * 1.8, y: b.y + Math.sin(a) * b.r * 0.8, life: 0.3, max: 0.3, size: 5, col: "#5effc8", add: true }); } break;
-      case "magnet": if (Math.random() < 0.6) { const a = rand(0, TAU); P({ type: "dot", x: b.x + Math.cos(a) * 50, y: b.y + Math.sin(a) * 50, vx: -Math.cos(a) * 200, vy: -Math.sin(a) * 200, life: 0.25, max: 0.25, size: 4, col: "#ff4fd8", add: true }); } break;
-      case "bouncy": if (Math.random() < 0.5) P({ type: "star", x: b.x, y: b.y, vx: rand(-80, 80), vy: rand(-80, 80), life: 0.4, size: 6, col: "#ff8bd1", vr: 5 }); break;
-      case "banana": P({ type: "dot", x: b.x, y: b.y, life: 0.4, max: 0.4, size: 7, col: "rgba(255,212,59,.8)", add: true }); break;
-      case "sad": if (Math.random() < 0.6) P({ type: "dot", x: b.x + rand(-26, 26), y: b.y - 34, vy: 380, life: 0.3, max: 0.3, size: 2.5, col: "#7fd0ff" }); break;
-      case "flex": P({ type: "spark", x: b.x + rand(-b.r, b.r) * 0.7, y: b.y + rand(-b.r, b.r) * 0.7, vx: rand(-90, 90), vy: rand(-90, 90), life: 0.35, size: 3.5, col: "#ffe14d", add: true }); if (Math.random() < 0.25) P({ type: "star", x: b.x, y: b.y, vx: rand(-60, 60), vy: rand(-60, 60), life: 0.45, size: 6, col: "#ffd23f", vr: 6 }); break;
-      case "bassdrop": if (b.fxP !== 1 && Math.random() < 0.6) P({ type: "dot", x: b.x, y: b.y, vx: rand(-120, 120), vy: rand(-120, 120), life: 0.3, max: 0.3, size: 5, col: Math.random() < 0.5 ? "#ff4fd8" : "#5effc8", add: true }); break;
-      case "aimbot": if (Math.random() < 0.5) P({ type: "dot", x: b.x, y: b.y, life: 0.25, max: 0.25, size: 5, col: "rgba(255,61,110,.8)", add: true }); break;
-      case "stone": if (Math.random() < 0.5) P({ type: "dot", x: b.x + rand(-8, 8), y: b.y + rand(-8, 8), vx: rand(-40, 40), vy: rand(-40, 20), life: 0.5, max: 0.5, size: 7, col: "rgba(170,170,160,.5)" }); break;
-      case "crypto": P({ type: "dot", x: b.x, y: b.y, life: 0.6, max: 0.6, size: 5, col: b.fxP === 0 ? "#3ddc84" : "#ff3d6e", add: true }); break;
-      case "rizz": if (Math.random() < 0.3) P({ type: "heart", x: b.x + rand(-8, 8), y: b.y, vy: -60, life: 0.7, max: 0.7, size: 7, col: "#ff4f9a" }); break;
-    }
-  }
-  if (b.fx) {
-    ctx.globalCompositeOperation = "lighter";
-    const g = ctx.createRadialGradient(b.x, b.y, b.r * 0.5, b.x, b.y, b.r * 2.6);
-    g.addColorStop(0, col + "cc"); g.addColorStop(1, col + "00");
-    ctx.globalAlpha = b.alpha ?? 1;
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 2.6, 0, TAU); ctx.fill();
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
   }
   const bst = { t, vx: b.vx, vy: b.vy, hit: replay ? 9 : ballSq.t, floor: G - b.y };
   if (b.fx === "clone" || b.fx === "copypaste") {
@@ -1403,7 +1367,7 @@ export function render(st, t, opts) {
   if (opts.replay && opts.replay.length > 2) {
     const idx = clamp(Math.floor(opts.replayFrac * (opts.replay.length - 1)), 0, opts.replay.length - 1);
     view = opts.replay[idx]; const from = Math.max(0, idx - 27);
-    rep = opts.replay.slice(from, idx + 1).map((s, j) => ({ x: s.b.x, y: s.b.y, r: s.b.r, fx: s.b.fx, sp: Math.hypot(s.b.vx, s.b.vy), id: from + j }));
+    rep = opts.replay.slice(from, idx + 1).map((s, j) => ({ x: s.b.x, y: s.b.y, r: s.b.r, fx: s.b.fx, a: s.b.alpha ?? 1, sp: Math.hypot(s.b.vx, s.b.vy), id: from + j }));
   }
   // Standbild hinter den Menüs: nur Arena und Tore, ohne Spieler, Ball und Effekte, Kamera in Ruhe
   if (opts.still) { cam.z = 1; cam.x = W / 2; cam.y = H / 2; cam.punch = 0; cam.shake = 0; cheer.t = 9; }
@@ -1452,11 +1416,13 @@ export function render(st, t, opts) {
   PX.drawPuFieldBack(ctx, view, t);
   view.p.forEach(p => drawPlayerBase(p));
   drawBallShadow(view.b);
+  const path = ballPath(view.b, t, rep);
+  drawSuperTrail(ctx, view.b, path, t, quality === "high");
   const labels = opts.labels || [];
   view.p.forEach(p => drawPlayer(view, p, t, rep ? null : labels[p.i]));
   drawParts(false);
   weather(view, t);
-  drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep);
+  drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep, path);
   if (!rep) drawSwooshes();
   PX.drawPuFieldFront(ctx, view, t);
   goalFront(view, 0, t); goalFront(view, 1, t);
