@@ -422,8 +422,10 @@ test("Gegnersuche: nur die Spielverbindung reißt ab, beide melden „Gegner weg
   await age(m.id, 60);
   await Promise.all([host, guest].map(p => p.evaluate(async () => {
     const sv = await import("/js/app/services.js"), peer = await import("/js/adapters/net/peerjs.js");
-    sv.provide({ net: { ...peer, join() {}, host() {} } }); peer.drop();   // Direktverbindung gesperrt, Server erreichbar
+    sv.provide({ net: { ...peer, join() {}, host() {} } });   // Direktverbindung gesperrt, Server erreichbar
   })));
+  // erst trennen, wenn beide gesperrt sind: sonst verbindet sich eine Seite vorher neu
+  await host.evaluate(async () => (await import("/js/adapters/net/peerjs.js")).drop());
   for (const p of [host, guest]) {
     assert.ok(await until(() => p.evaluate(() => !document.getElementById("netWaitBox").hidden)), "wartet auf den Gegner");
     await p.evaluate(() => document.getElementById("netWaitLeave").click());
