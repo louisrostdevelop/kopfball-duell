@@ -118,8 +118,8 @@ begin
 
   -- Viele strittige Spiele: Ranked-Pause, Casual geht weiter
   update game.players set level = 10 where id = u;
-  for i in 1..3 loop
-    insert into game.matches (mode, p1, p2, heads, status, report1, report2) values ('ranked', u, v, '{}', 'disputed', '{"score":[1,0]}', '{"score":[0,1]}');
+  foreach y in array array[v, w, x] loop
+    insert into game.matches (mode, p1, p2, heads, status, report1, report2) values ('ranked', u, y, '{}', 'disputed', '{"score":[1,0]}', '{"score":[0,1]}');
   end loop;
   perform pg_temp.login(u); perform pg_temp.sudo('delete from game.rate_limits');
   perform pg_temp.expect_error($q$select api.queue_join('ranked', 'head:kalle')$q$, 'cooldown');
