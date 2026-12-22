@@ -141,7 +141,8 @@ function apply(st) {
   if (st.pity && typeof st.pity === "object") S.pity = st.pity;
   if (st.heads) S.heads = Object.fromEntries(Object.entries(st.heads).map(([k, v]) => [k.replace(/^head:/, ""), v]));
   if (st.name) S.name = st.name;
-  if (typeof st.passPoints === "number" && last.season && last.season.pass) last.season.pass.points = st.passPoints;
+  // vor den ersten Punkten hat der volle Stand noch keinen Pass-Eintrag
+  if (typeof st.passPoints === "number" && last.season) last.season.pass = { premium: false, free: 0, premiumClaimed: 0, ...last.season.pass, points: st.passPoints };
   if (typeof st.guest === "boolean") S.guest = st.guest;
   // Karriere: der Server zählt. Warten noch Offline-Spiele, bleibt lokal Erspieltes bis zum Abgleich sichtbar
   if (st.career && typeof st.career === "object") S.career = server.pending && server.pending() ? maxMerge(st.career, S.career) : { ...st.career };

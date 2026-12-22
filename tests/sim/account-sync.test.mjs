@@ -170,3 +170,11 @@ test("Freunde-Spiele: ein Server, der sie nicht bucht, wird erkannt", () => {
   acc.applyState(st({ items: ["head:kalle"] }, true)); assert.equal(acc.friendGames(), false);
   acc.applyState(st({ items: ["head:kalle"], friendGames: true }, true)); assert.equal(acc.friendGames(), true);
 });
+
+test("Saison-Pass: die ersten Punkte stehen gleich da, auch ohne Pass-Eintrag im vollen Stand", () => {
+  acc.applyState(st({ season: { id: 7, tiers: [{ points: 0, free: {}, premium: {} }], pass: null } }, true));
+  assert.equal(acc.passView().points, 0);
+  acc.applyState(st({ passPoints: 5 })); assert.equal(acc.passView().points, 5);
+  acc.applyState(st({ passPoints: 15 })); assert.equal(acc.passView().points, 15);
+  acc.applyState(st({ season: null }, true));
+});
