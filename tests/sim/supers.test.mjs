@@ -112,3 +112,9 @@ for (const kind of [...new Set(C.CHARS.map(c => c.super))]) test(`Super ${kind}:
     for (let i = 0; i < Math.min(a.path.length, b.path.length); i++) assert.ok(Math.hypot(a.path[i][0] - b.path[i][0], a.path[i][1] - b.path[i][1]) < 2, `${kind}: links und rechts gleich (Schritt ${i})`);
   }
 });
+test("Aimbot nah am Tor: fliegt flach statt über den Verteidiger, nie an die Latte (und als Abpraller ins eigene Tor)", () => {
+  for (const x of [1000, 1100, 1200, 1300, 1400, 1450]) for (const y of [600, 560, 500, 420]) {
+    const a = freeShot("aimbot", 0, x, y), b = freeShot("aimbot", 1, x, y);
+    assert.deepEqual([a.goal, a.own, b.goal, b.own], [1, 0, 1, 0], `x ${x}, y ${y}`);
+  }
+});

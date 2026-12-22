@@ -9,7 +9,7 @@ import { JUBEL, makeArenaPlus } from "./arena-plus.js";
 import { drawSuperTrail } from "./super-trails.js";
 import * as MO from "./moments.js";
 import { blit, freeLayers, layer as ebene, paintDirect, setLayerScale, streu } from "./layers.js";
-import { barY, shoePos, shoeGeo, pr, superTarget, SHOE } from "../../core/physics.js";
+import { barY, shoePos, shoeGeo, pr, shownAt, superTarget, SHOE } from "../../core/physics.js";
 import { displayFont, lang, t as trn } from "../../content/i18n.js";
 import { drawBadge, reducedMotion } from "./powerup-art.js";
 import * as PX from "./powerup-fx.js";
@@ -1391,6 +1391,7 @@ export function render(st, t, opts) {
     view = opts.replay[idx]; const from = Math.max(0, idx - 27);
     rep = opts.replay.slice(from, idx + 1).map((s, j) => ({ x: s.b.x, y: s.b.y, r: s.b.r, fx: s.b.fx, a: s.b.alpha ?? 1, sp: Math.hypot(s.b.vx, s.b.vy), id: from + j }));
   }
+  view = shownAt(view);   // Zusammenstöße ohne Ruck
   // Standbild hinter den Menüs: nur Arena und Tore, ohne Spieler, Ball und Effekte, Kamera in Ruhe
   if (opts.still) { cam.z = 1; cam.x = W / 2; cam.y = H / 2; cam.punch = 0; cam.shake = 0; cheer.t = 9; }
   let tz = 1, tx = W / 2, ty = H / 2;

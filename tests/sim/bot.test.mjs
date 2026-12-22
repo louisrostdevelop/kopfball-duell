@@ -60,18 +60,21 @@ test("Ball rollt aufs eigene Tor zu: der Bot steht davor und klärt ihn nach vor
 test("Profi knackt den Camper; Leicht bleibt unter Profi", () => {
   const CH = [["kalle", "yuki"], ["tank", "bolt"], ["nala", "rocco"], ["flummi", "max"], ["tina", "magnus"], ["yuki", "kalle"], ["bolt", "tank"], ["rocco", "nala"], ["max", "flummi"], ["magnus", "tina"]];
   let wins = 0, goalsP = 0, goalsL = 0;
-  for (let k = 0; k < CH.length; k++) {
-    const st = match({ seed: 50 + k, dur: 90, pus: true, chars: CH[k], bots: [null, 3] }), f = camper();
+  // 20 Spiele: einzelne Spiele schwanken um gut 2 Tore, bei 10 kippte das Ergebnis mit jeder Feinheit der Physik.
+  // Über je 80 Spiele gemessen: Profi +1,0 je Spiel (62 % Siege), Leicht -1,1
+  const N = 2 * CH.length;
+  for (let k = 0; k < N; k++) {
+    const st = match({ seed: 50 + k, dur: 90, pus: true, chars: CH[k % CH.length], bots: [null, 3] }), f = camper();
     run(st, 90 * 120 + 1800, f);
     if (st.s[1] > st.s[0]) wins++;
     goalsP += st.s[1] - st.s[0];
-    const l = match({ seed: 50 + k, dur: 90, pus: true, chars: CH[k], bots: [null, 0] }), g = camper();
+    const l = match({ seed: 50 + k, dur: 90, pus: true, chars: CH[k % CH.length], bots: [null, 0] }), g = camper();
     run(l, 90 * 120 + 1800, g);
     goalsL += l.s[1] - l.s[0];
   }
   // Gegen den Camper (Kopf des Gegners vor seinem Tor als Hindernis, Konter-Risiko nur, wenn er kontern kann) gibt es viele
   // Unentschieden; die Siegzahl ist deshalb locker, die Tordifferenz unten die eigentliche Absicherung
-  assert.ok(wins >= 4, `Profi gewinnt ${wins} von ${CH.length} gegen den Camper`);
+  assert.ok(wins >= 8, `Profi gewinnt ${wins} von ${N} gegen den Camper`);
   assert.ok(goalsP >= 5, `Tordifferenz Profi gegen Camper ${goalsP}`);
   assert.ok(goalsP > goalsL, `Tordifferenz Profi ${goalsP}, Leicht ${goalsL}`);
 });
@@ -265,7 +268,8 @@ test("Magnetschuh im Spiel (Profi gegen Profi): fängt auch im Lauf und im Sprun
       for (const e of evs) {
         if (e.t === "magnet") { catches++; const p = st.p[e.i]; if (Math.abs(p.vx) > 60) moving++; if (!p.onG) air++; }
         // nach vorne geschossen; schlägt der Gegner im selben Schritt zurück (z. B. sein Superschuss), zählt das nicht
-        const hit = evs.some(x => x.i === 1 - e.i && ["kick", "head", "soft", "super", "save"].includes(x.t));
+        // (ebenso ein Abpraller am Bein des Gegners, der direkt davor steht: dazu gibt es kein Ereignis)
+        const o = st.p[1 - e.i], hit = evs.some(x => x.i === 1 - e.i && ["kick", "head", "soft", "super", "save"].includes(x.t)) || !!o && Math.hypot(st.b.x - o.x, st.b.y - o.y) < 130;
         if (e.t === "kick" && e.mag) { shots++; lastMag[e.i] = st.el; if (st.b.vx * st.p[e.i].dir <= 0 && !hit) back++; }
         if (e.t === "goal" && e.kind === "own" && st.el - lastMag[1 - e.i] < 1.5) own++;
       }

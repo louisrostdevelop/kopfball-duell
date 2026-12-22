@@ -9,6 +9,7 @@ const RB = await import("../../js/core/rollback.js");
 const { createPeer } = await import("../../js/core/rbpeer.js");
 const { gameTick, cleanInput, EMOTE_TICKS } = await import("../../js/core/rbgame.js");
 const { fixOk } = await import("../../js/core/rbfix.js");
+const { ARENAS, CHARS } = await import("../../js/content/config.js");
 
 // kleiner Zufallsgenerator (unabhängig von Math.random)
 function prng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -267,20 +268,26 @@ test("Stau statt Davonlaufen: ohne Eingaben der Gegenseite höchstens maxPred Ta
   assert.ok(peer.metrics.stalls > 0);
 });
 
-test("Zufallsprüfung: 24 Spiele mit zufälligem Netz, Köpfen, Arenen und Regeln", () => {
-  const r = prng(2026), pick = a => a[Math.floor(r() * a.length)];
-  const heads = ["kalle", "yuki", "bolt", "tank", "flummi", "tina", "magnus", "emo", "sigma", "crypto", "moai", "rapper"];
-  const arenas = ["stadion", "strand", "neon", "eis", "mond", "vulkan", "skate", "backrooms"];
+// SYNC_GAMES=2000 SYNC_SEED=7 node --test ... prüft mehr Spiele (nach Änderungen an der Physik)
+const GAMES = +(process.env.SYNC_GAMES || 24);
+test(`Zufallsprüfung: ${GAMES} Spiele mit zufälligem Netz, Bildraten, Köpfen, Arenen und Regeln`, () => {
+  const r = prng(+(process.env.SYNC_SEED || 2026)), pick = a => a[Math.floor(r() * a.length)];
+  const heads = CHARS.map(c => c.id), arenas = ARENAS.map(a => a.id), hz = [30, 45, 60, 75, 90, 120, 144, 240];
+  const seen = {};
   const rules = [{}, { obs: 0 }, { obs: 1 }, { obs: 2, field: 1.18 }, { pu: "many" }, { grav: 0.55 }, { floor: "ice" }, { kick: 1.45, bounce: 1.4 }];
-  for (let k = 0; k < 24; k++) {
+  for (let k = 0; k < GAMES; k++) {
     const n = { lat: 5 + Math.floor(r() * 150), jit: Math.floor(r() * 80), loss: r() < 0.5 ? 0 : r() * 0.15, delay: 1 + Math.floor(r() * 5), maxPred: 8 + Math.floor(r() * 4) };
-    const o = { secs: 9, ...n, seed: 100 + k, chars: [pick(heads), pick(heads)], arena: pick(arenas), rules: pick(rules), ph: r() < 0.5 ? "play" : undefined };
-    const label = `#${k} ${JSON.stringify(n)} ${o.arena} ${o.chars.join("/")} ${JSON.stringify(o.rules)}`;
+    const o = { secs: 9, ...n, seed: 100 + k, chars: [pick(heads), pick(heads)], arena: pick(arenas), rules: pick(rules), ph: r() < 0.7 ? "play" : undefined, fps: [pick(hz), pick(hz)],
+      setup: st => { for (const p of st.p) if (r() < 0.7) { p.meter = 100; p.full = true; } if (r() < 0.5) st.puT = 0.5; } };
+    const label = `#${k} ${JSON.stringify(n)} ${o.fps.join("/")} Hz ${o.arena} ${o.chars.join("/")} ${JSON.stringify(o.rules)}`;
     const res = simulate(o);
     checkSame(res, label);
     checkReference(res, label);
     assert.equal(res.peers[0].metrics.desyncs + res.peers[1].metrics.desyncs, 0, label);
+    for (const e of res.finEv[0]) { const t = e.split("@")[0]; seen[t] = (seen[t] || 0) + 1; }
   }
+  for (const t of ["super", "arm", "goal"]) assert.ok(seen[t] > 0, `${t} kommt vor`);
+  if (process.env.SYNC_GAMES) console.log(JSON.stringify(seen));
 });
 
 test("kleiner Speicher (Ringpuffer 24 Takte) mit Ausfall: trotzdem gleich", () => {

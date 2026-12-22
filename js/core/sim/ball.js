@@ -1,5 +1,5 @@
 // Ball: Flug, Boden, Wände, Latten, Tor-Erkennung, Kopf und Fuß
-import { W, G, GOAL_W, BAR_T, HR, SR, arenaById, clamp } from "../../content/config.js";
+import { W, G, GOAL_W, BAR_T, HR, SR, STEP, arenaById, clamp } from "../../content/config.js";
 import { addMeter, barY, collideCircle, collideRect, ev, pr, shoePos, unstick } from "./base.js";
 import { goal } from "./goal.js";
 import { obsBall } from "./obstacles.js";
@@ -9,11 +9,18 @@ import { bombBall, slideBall } from "./tricks.js";
 import { pinBall } from "./powerups.js";
 import { magnetReady, shoeBall, touchesBall } from "./shoe.js";
 import { BG, KICK, PU, bv, pv } from "./tuning.js";
+import { ballEnv, ballPath } from "../bot/world.js";
 import { dexp, dhypot, rnd, rrange } from "../../content/dmath.js";
 
-// Ball klemmt zwischen beiden Spielern: nach kurzer Zeit springt er fair nach oben raus
+/** So lange darf der Ball am selben Fleck (r px) liegen, dann springt er von selbst hoch */
+export const LIE = { t: 8, r: 40 };
+
+// Ball klemmt zwischen beiden Spielern: nach kurzer Zeit springt er fair nach oben raus. Ebenso, wenn er lange liegt und
+// keiner drankommt (z. B. in der Lücke zwischen einem Block und einem Gegner, der nur dasteht); nicht im Training
 export function unjam(st, dt) {
   const b = st.b, [a, c] = st.p;
+  if (st.train || b.fx || b.stick || dhypot(b.x - st.lieX, b.y - st.lieY) > LIE.r) { st.lieX = b.x; st.lieY = b.y; st.lie = 0; }
+  else st.lie += dt;
   const near = p => dhypot(b.x - p.x, b.y - p.y) < pr(p) + b.r + 10 || dhypot(b.x - shoePos(p).x, b.y - shoePos(p).y) < SR * p.sc + b.r + 10;
   const between = (b.x - a.x) * (b.x - c.x) < 0;
   // nach Position messen (die Geschwindigkeit kann beim Einklemmen riesig sein, obwohl sich nichts bewegt)
@@ -21,7 +28,8 @@ export function unjam(st, dt) {
     if (st.jamX === undefined || dhypot(b.x - st.jamX, b.y - st.jamY) > 34) { st.jamX = b.x; st.jamY = b.y; st.jam = 0; }
     else st.jam += dt;
   } else { st.jam = 0; st.jamX = undefined; }
-  if (st.jam > 0.7) {
+  if (st.jam > 0.7 || st.lie > LIE.t) {
+    st.lie = 0;
     st.jamX = undefined;
     st.jam = 0;
     b.vy = -bv(900); b.vx = (rnd(st) < 0.5 ? -1 : 1) * rrange(st, 220, 300); b.y -= 6; b.ghost = 0.3; unstick(st);
@@ -183,10 +191,34 @@ function cloneBall(st, b, side, postGoal) {
 export function ballVsPlayer(st, b, p, dt) {
   if (b.stick && b.stick.i === p.i) return;
   const x = b.x, y = b.y, vx = b.vx, vy = b.vy, held = !!b.stick;
+  const shot = st.s ? shotAt(b, p) : null;   // (ohne st.s: Vorausrechnung des Bots)
+  // derselbe Kontakt geht über mehrere Schritte: die Wertung aus dem ersten gilt weiter
+  const same = b.lt === p.i && !!b.shk && b.tch < CONTACT;
   hitPlayer(st, b, p, dt);   // hält der Gegner den Ball, fängt p ihn hier nicht (magnetCatch), er löst sich nur
   if (b.x === x && b.y === y && b.vx === vx && b.vy === vy) return;
   b.tch = 0;
   if (held) unstick(st);
+  if (st.s && b.lt === p.i && !(same && !b.fx && !b.stick)) { b.shk = shot && !b.fx && !b.stick && goesIn(st, shot.b, 1 - p.i) ? shot.k : ""; b.shx = b.shk ? shot.x : 0; }
+}
+
+/** Berührungen mit kleinerem Abstand (s) gelten als ein Kontakt */
+const CONTACT = 0.02;
+
+/**
+ * Abgefälschter Schuss: Berührt p einen Ball, der ohnehin in sein Tor ginge, bleibt es das Tor des Schützen, mit dessen
+ * Wertung (b.shk Trefferart, b.shx Ort des Schusses; goal.js). Sonst ist es ab dieser Berührung ein Eigentor.
+ * Liefert den Ball vor der Berührung, wenn er auf das Tor von p zufliegt und auf einen Schuss des Gegners zurückgeht
+ */
+function shotAt(b, p) {
+  const k = b.lt === 1 - p.i ? b.ltk : b.lt === p.i ? b.shk : "";
+  if (!k || (!b.fx && b.vx * (p.i ? 1 : -1) <= 0) || dhypot(b.x - p.x, b.y - p.y) > pr(p) * 4 + b.r) return null;
+  return { b: { ...b }, k, x: b.lt === p.i ? b.shx : b.ltx };
+}
+/** Fliegt der Ball ohne weitere Berührung ins Tor, für das Spieler i trifft? */
+function goesIn(st, b, i) {
+  const E = ballEnv(st);
+  E.sup = { run: true, b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal };   // Flugphasen jedes Supers
+  return ballPath(E, b, 3, STEP).goal === i;
 }
 
 function hitPlayer(st, b, p, _dt) {

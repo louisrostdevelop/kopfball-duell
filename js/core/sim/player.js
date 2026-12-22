@@ -17,6 +17,28 @@ export function tickCosmetics(st, dt) {
   });
 }
 
+/**
+ * Weiches Bild statt Ruck: Zusammenstöße, Latte und Draufspringen setzen einen Spieler in einem Schritt bis zu 50 px um.
+ * Die Physik bleibt dabei, wie sie ist; gezeichnet wird er bei x + jx, y + jy (shownAt). Der Versatz nimmt den Teil des
+ * Sprungs auf, den sein Tempo nicht erklärt (kleine Korrekturen bis GLIDE.min px nicht: beim Schieben gibt es sie
+ * ständig), und klingt in gut 0,1 s ab. was: [x, y, vx, vy] vor dem Schritt
+ */
+export const GLIDE = { min: 6, rate: 14, max: 90 };
+export function glide(p, was, dt) {
+  const ease = (off, d, v0, v1) => {
+    const jump = Math.max(0, Math.abs(d) - Math.max(Math.abs(v0), Math.abs(v1)) * dt - GLIDE.min) * Math.sign(d);
+    const o = clamp(off * (1 - GLIDE.rate * dt) - jump, -GLIDE.max, GLIDE.max);
+    return Math.abs(o) < 0.2 ? 0 : o;
+  };
+  p.jx = ease(p.jx, p.x - was[0], was[2], p.vx); p.jy = ease(p.jy, p.y - was[1], was[3], p.vy);
+}
+/** Spielstand zum Zeichnen: Spieler (und der Ball, den einer am Magnetschuh hält) mit dem Versatz aus glide */
+export function shownAt(st) {
+  if (st.p.every(p => !p.jx && !p.jy)) return st;
+  const h = st.b.stick && st.p[st.b.stick.i];
+  return { ...st, p: st.p.map(p => ({ ...p, x: p.x + p.jx, y: p.y + p.jy })), b: h ? { ...st.b, x: st.b.x + h.jx, y: st.b.y + h.jy } : st.b };
+}
+
 export function movePlayer(st, p, c, dt, frozenPhase) {
   const ar = arenaById(st.arena), ch = headStats(st, p);
   // Timer
@@ -153,7 +175,10 @@ export function playerVsPlayer(st) {
     const bot = top === a ? b : a;
     const bk = top.bomb ? bombPow(top) : 0, bombed = !!top.bomb;
     top.vy = -pv(bombed ? 620 : 820); top.onG = false; top.bomb = 0; top.jHeld = false; top.coy = 0; top.bombLock = true;
-    top.vx = (Math.sign(top.x - bot.x) || -top.dir) * 240; // vom Kopf abprallen, nicht drauf sitzen bleiben
+    // vom Kopf abprallen, nicht drauf sitzen bleiben; unter der Latte immer ins Feld hinaus (sonst kommt er an einem, der
+    // vor dem Tor steht, nie mehr vorbei)
+    const side = top.x < W / 2 ? 0 : 1, inGoal = top.y > barY(st, side) && (side ? W - top.x : top.x) < GOAL_W + pr(top);
+    top.vx = (inGoal ? (side ? -1 : 1) : Math.sign(top.x - bot.x) || -top.dir) * 240;
     top.y = bot.y - (pr(top) + pr(bot)) * 1.01;
     if (top.sc2 <= 0 && !(bot.stompImm > 0)) {
       const stn = bombed ? 0.45 + 0.4 * bk : 0.55;

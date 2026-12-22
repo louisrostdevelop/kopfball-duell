@@ -4,7 +4,10 @@
 // Spiel selbst so nicht erzeugen kann. In der Gegnersuche gibt es keine Korrektur: eine Abweichung macht das Spiel
 // ungültig (rbpeer.js strict, app/matchmaking.js).
 import { G, GOAL_W, POWERUPS, W } from "../content/config.js";
+import { LIE } from "./sim/ball.js";
 import { maxBall } from "./sim/rules.js";
+import { LATCH_MAX } from "./sim/match.js";
+import { GLIDE } from "./sim/player.js";
 import { PU } from "./sim/tuning.js";
 
 /** so weit dürfen Restzeit und Phasen-Zeit abweichen (die Rechnung läuft höchstens gut eine Sekunde auseinander) */
@@ -17,7 +20,7 @@ const P_MAX = { frz: Math.max(1.5, D("ice")) + 0.1, frzS: 1.1, stun: 1, knock: 0
   bigT: D("head"), miniT: D("mini"), fireT: D("fire"), bootT: D("boot"), spinT: D("spin"), spinN: PU.spinN, wingT: D("wings"), magT: D("magnet"), shieldT: D("bubble"), confT: 3.5, sadT: 1.5, charmT: 0.6, armed: 4, emoT: 2.2, land: 0.3, hc: 0.12, bonkT: 0.3, coy: 0.08,
   dBuf: 0.16, meter: 100, sc: 2.5 };
 const B_MAX = { ghost: 0.3, held: 0.05, nhT: 0.22, grow: 2, fxT: 4, r: 130, alpha: 1, spin: 1, magCD: PU.magLock, tch: 1 };
-const S_MAX = { hs: 0.15, slow: 0.9, puT: 11, jam: 2, floatT: D("float") };
+const S_MAX = { hs: 0.15, slow: 0.9, puT: 11, jam: 2, lie: LIE.t + 1, floatT: D("float") };
 const num = v => typeof v === "number" && Number.isFinite(v);
 const isPu = k => typeof k === "string" && Object.prototype.hasOwnProperty.call(POWERUPS, k);
 // (abgelaufene Zeiten laufen etwas unter 0 weiter, das schadet nicht: begrenzt wird nach oben)
@@ -52,7 +55,7 @@ export function sameFixed(own, fix) {
 /** Werte im Rahmen dessen, was das Spiel erzeugt (Zeiten, Größen, Lage im Feld)? */
 function inRange(f) {
   if (!f.p.every(q => Object.keys(P_MAX).every(k => q[k] === undefined || within(q[k], P_MAX[k])) && within(q.x, W) && num(q.y) && q.y > -900 && q.y <= G
-    && num(q.vx) && Math.abs(q.vx) <= P_V.x && num(q.vy) && Math.abs(q.vy) <= P_V.y)) return false;
+    && [q.jx, q.jy].every(v => num(v) && Math.abs(v) <= GLIDE.max) && num(q.vx) && Math.abs(q.vx) <= P_V.x && num(q.vy) && Math.abs(q.vy) <= P_V.y)) return false;
   const b = f.b, bv = ballV(f);
   if (!num(b.vx) || !num(b.vy) || Math.abs(b.vx) > bv || Math.abs(b.vy) > bv) return false;
   if (!Object.keys(B_MAX).every(k => b[k] === undefined || within(b[k], B_MAX[k])) || !num(b.x) || b.x < -60 || b.x > W + 60 || !num(b.y) || b.y < -600 || b.y > G + 20) return false;
@@ -65,6 +68,7 @@ function inRange(f) {
   const pair = (a, ok) => Array.isArray(a) && a.length === 2 && a.every(ok);
   if (!pair(f.wallHp, v => within(v, PU.wallHp)) || !pair(f.slow2, v => within(v, D("time"))) || !pair(f.clone, c => c && typeof c === "object" && within(c.t, D("clone")) && within(c.hp, PU.cloneHp))) return false;
   if (!pair(f.wallCD, v => within(v, PU.hitCD)) || !pair(f.cloneCD, v => within(v, PU.hitCD))) return false;   // Sperrzeiten der Treffer
+  if (!pair(f.latch, v => Number.isInteger(v) && v >= 0 && v <= LATCH_MAX)) return false;   // gemerkte Tasten
   if (!Array.isArray(f.puBag) || f.puBag.length > 16 || !f.puBag.every(isPu)) return false;
   const pt = f.portal;
   if (pt !== null && !(pt && typeof pt === "object" && within(pt.t, D("portal")) && (pt.i === 0 || pt.i === 1) && [pt.ax, pt.bx].every(v => within(v, W)) && [pt.ay, pt.by].every(v => within(v, G)))) return false;

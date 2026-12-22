@@ -89,3 +89,27 @@ test("Absturz und Neustart nach 1 s: die Sperre des alten Tabs hält noch, nach 
   put(Date.now() - 20000); const t0 = Date.now(); assert.equal(await S.takeResumable(), null); assert.ok(Date.now() - t0 < 500);
   others = null;
 });
+
+test("laufendes Spiel einer älteren Spielversion: aufgeräumt, mit Bescheid; eine alte Lobby oder ein altes Spiel ohne", async () => {
+  others = null;
+  const told = async (o, wait = 500) => {
+    store.clear(); let n = 0;
+    store.set("headstars-net-guest", JSON.stringify(game({ role: "guest", t: Date.now(), v: VERSION - 1, ...o })));
+    assert.equal(await S.takeResumable(Date.now() + wait, { old: () => { n++; } }), null);
+    assert.equal(store.size, 0, "aufgeräumt");
+    return n;
+  };
+  assert.equal(await told({}), 1);
+  assert.equal(await told({ phase: "lobby" }), 0);
+  assert.equal(await told({}, S.RESUME_GAME_MS + 1000), 0);
+  assert.equal(await told({ key: "k1", endedKey: "k1" }), 0, "schon abgepfiffen: nichts verloren");
+});
+
+test("alter Tab spielt noch, neuer Tab mit neuer Version: keine Meldung, die Sitzung des alten Tabs bleibt", async () => {
+  store.clear(); let n = 0;
+  others = ["headstars-net-guest"];
+  store.set("headstars-net-guest", JSON.stringify(game({ role: "guest", t: Date.now(), v: VERSION - 1 })));
+  assert.equal(await S.takeResumable(Date.now(), { again: false, old: () => { n++; } }), null);
+  assert.deepEqual([n, store.size], [0, 1]);
+  others = null;
+});

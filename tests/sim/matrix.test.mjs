@@ -5,6 +5,7 @@ import { seedRandom } from "../lib/rng.mjs";
 seedRandom(4242);
 const P = await import("../../js/core/physics.js");
 const C = await import("../../js/content/config.js");
+(await import("../lib/refheads.mjs")).pinHeads();
 const { W, G } = C;
 const DT = 1 / 120;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

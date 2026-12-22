@@ -77,26 +77,34 @@ const AGAIN_MS = 2000, CRASH_MS = 5000;
  * Beim Start: erste fortsetzbare Sitzung (Spiel vor Lobby). Abgelaufene oder kaputte werden aufgeräumt.
  * again: nach einem Absturz ein zweites Mal nachsehen (nicht bei einem Einladungslink, der soll nicht warten);
  * free: hat der Spieler bis dahin nichts anderes angefangen?
+ * old(): ein laufendes Spiel gehörte zu einer älteren Spielversion und lässt sich nicht fortsetzen
  */
-export async function takeResumable(now = Date.now(), { again = true, free = () => true } = {}) {
+export async function takeResumable(now = Date.now(), { again = true, free = () => true, old = () => {} } = {}) {
   const t0 = Date.now(), first = await takeNow(now);
+  if (first.old && !first.s) old();
   if (first.s || !first.locked || !again) return first.s;
   await new Promise(r => { setTimeout(r, AGAIN_MS); });
-  return free() ? (await takeNow(now + Date.now() - t0)).s : null;
+  if (!free()) return null;
+  const second = await takeNow(now + Date.now() - t0);
+  if (second.old && !second.s) old();
+  return second.s;
 }
-/** { s: Sitzung oder null, locked: eine lief bis eben, und ihre Web-Sperre ist noch vergeben (Tab lebt oder ist eben abgestürzt) } */
+/** { s: Sitzung oder null, locked: eine lief bis eben, und ihre Web-Sperre ist noch vergeben (Tab lebt oder ist eben abgestürzt), old: Spiel einer älteren Version verworfen } */
 async function takeNow(now) {
-  let locked = false;
+  let locked = false, old = false;
   const others = await heldByOthers();
   const found = [];
   for (const role of ["host", "guest"]) {
-    const s = read(role), r = resumable(s, now, { alive: others ? others.has(KEY(role)) : undefined });
+    const s = read(role), live = others ? others.has(KEY(role)) : undefined, r = resumable(s, now, { alive: live });
     if (r.ok) found.push(s);
-    else if (s && r.why !== "alive") remove(role);
+    else if (s && r.why !== "alive" && !(r.why === "version" && live)) {   // (alte Version, aber der Tab spielt noch: seine Sitzung)
+      if (r.why === "version" && s.phase === "play" && !(s.key && s.endedKey === s.key) && now - (s.t || 0) < RESUME_GAME_MS) old = true;
+      remove(role);
+    }
     else if (s && others && now - s.t < CRASH_MS) locked = true;
   }
   found.sort((a, b) => (a.phase === "play" ? 0 : 1) - (b.phase === "play" ? 0 : 1));
   const s = found[0] || null;
   if (s) { mine = s.role; hold(s.role); }
-  return { s, locked };
+  return { s, locked, old };
 }

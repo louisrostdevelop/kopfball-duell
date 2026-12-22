@@ -179,7 +179,7 @@ function finalFrame(rb, evs, after, f) {
 function smooth(rb, old, neu) {
   const add = (o, dx, dy) => { if (Math.abs(dx) < 160 && Math.abs(dy) < 160) { o[0] += dx; o[1] += dy; } };
   if (old.b && neu.b) add(rb.off.b, old.b.x - neu.b.x, old.b.y - neu.b.y);
-  for (let i = 0; i < 2; i++) if (old.p[i] && neu.p[i]) add(rb.off.p[i], old.p[i].x - neu.p[i].x, old.p[i].y - neu.p[i].y);
+  for (let i = 0; i < 2; i++) if (old.p[i] && neu.p[i]) add(rb.off.p[i], old.p[i].x + old.p[i].jx - neu.p[i].x - neu.p[i].jx, old.p[i].y + old.p[i].jy - neu.p[i].y - neu.p[i].jy);
 }
 
 /** Emote über die Eingaben schicken (kommt auf beiden Seiten im selben Takt an) */

@@ -180,7 +180,7 @@ async function boot() {
   const fontsReady = document.fonts ? Promise.all([`400 20px ${displayFont()}`, "800 20px Nunito", "900 20px Nunito"].map(f => document.fonts.load(f).catch(() => {}))) : Promise.resolve();
   Promise.race([fontsReady, new Promise(r => { setTimeout(r, 1500); })]).then(() => {
     $("loading").classList.add("done"); resize(); homeScreen();
-    return asking ? null : takeResumable(Date.now(), { again: !inviteCode(), free: () => !inGame() && !App.mm && !peerjs.role() }).catch(() => null);
+    return asking ? null : takeResumable(Date.now(), { again: !inviteCode(), free: () => !inGame() && !App.mm && !peerjs.role(), old: () => toast(t("net.resumeFailed"), "i-close") }).catch(() => null);
   }).then(found => {
     const invite = inviteCode();
     // App mitten im Online-Spiel geschlossen? Dann zurück ins Spiel bzw. in die Lobby (session.js).

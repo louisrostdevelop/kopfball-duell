@@ -547,7 +547,12 @@ export function hostData(d) {
         break;
       }
       App.helloOpen = 0;   // Verbindung für die Lobby: über sie keine Wiederaufnahme
-      if (d.v !== VERSION) toast(t("net.oldVersionGuest"), "i-close");
+      if (d.v !== VERSION) {
+        // Verschiedene Spielversionen: nicht in die Lobby lassen. Der Gast liest unsere Version im „welcome“ und geht selbst
+        toast(t(d.v > VERSION ? "net.versionMismatch" : "net.oldVersionGuest"), "i-close");
+        Net.send({ t: "welcome", name: S.name || t("ui.host"), ch: S.char, cos: myCos(), cfg: App.netCfg, v: VERSION });
+        break;
+      }
       if (!App.mm) netOpened("friends");   // Gegnersuche: matchmaking.js
       App.opp = { name: peerName(d, t("ui.guest")), ch: charById(d.ch).id, lv: d.lv, cos: cleanCos(d.cos), tok: String(d.tok || "") };
       Net.send({ t: "welcome", name: S.name, ch: S.char, cos: myCos(), cfg: App.netCfg, v: VERSION });

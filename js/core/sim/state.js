@@ -3,7 +3,7 @@ import { buildObstacles, moveObstacles, layoutsFor } from "../../content/layouts
 import { W, W0, G, HR, setFieldW, arenaById } from "../../content/config.js";
 import { legFields } from "./shoe.js";
 import { puFields, resetField } from "./powerups.js";
-import { pr } from "./base.js";
+import { keepSuper, pr } from "./base.js";
 import { DEFAULT_RULES, baseBR, matchLen } from "./rules.js";
 import { newSeed, rnd, rrange } from "../../content/dmath.js";
 import { makeBrain } from "../bot/brain.js";
@@ -17,8 +17,8 @@ export function newMatch(o) {
     t: o.dur || 90, ph: "cd", pt: 3, gold: false, el: 0,
     s: [0, 0],
     p: [mkPlayer(0, o.chars[0]), mkPlayer(1, o.chars[1])],
-    b: null, puT: 0, puId: 1, puBag: [], puN: 0, puGold: 0, jam: 0,
-    ev: [], hs: 0, slow: 0,
+    b: null, puT: 0, puId: 1, puBag: [], puN: 0, puGold: 0, jam: 0, lie: 0, lieX: 0, lieY: 0,
+    ev: [], hs: 0, slow: 0, latch: [0, 0],
     stats: [mkStats(), mkStats()],
     lastGoal: null, trail: 0, seq: 0,
     rng: (o.seed === undefined ? newSeed() : o.seed) >>> 0,   // Zufall der Physik (deterministisch, siehe dmath.js)
@@ -45,7 +45,7 @@ export const mkStats = () => ({ bombs: 0, slides: 0, shots: 0, heads: 0, goals: 
 export function mkPlayer(i, ch) {
   return {
     ...legFields(),
-    i, ch, x: i ? W - Math.round(W * 0.283) : Math.round(W * 0.283), y: G - HR, vx: 0, vy: 0, dir: i ? -1 : 1, onG: true,
+    i, ch, x: i ? W - Math.round(W * 0.283) : Math.round(W * 0.283), y: G - HR, vx: 0, vy: 0, jx: 0, jy: 0, dir: i ? -1 : 1, onG: true,
     lastJ: false, lastS: false,
     ...puFields(),
     meter: 0, full: false, armed: 0, frz: 0, stun: 0, sc: 1, bigT: 0, miniT: 0, fireNext: false, confT: 0, sadT: 0, charmT: 0, djUsed: false, kHitP: false, pushCD: 0, knock: 0,
@@ -55,10 +55,11 @@ export function mkPlayer(i, ch) {
 }
 
 export function mkBall(st) {
-  return { x: W / 2, y: 265, vx: rrange(st, -40, 40), vy: 0, r: baseBR(st), a: 0, av: 0, fx: "", fxT: 0, fxO: -1, fxP: 0, fxK: 0, fxBX: 0, fxBY: 0, fxDX: 0, fxDY: 0, alpha: 1, grow: 1, lt: -1, ltk: "", ltx: 0, held: 0, spin: 0, stick: null, magCD: 0, tch: 1 };
+  return { x: W / 2, y: 265, vx: rrange(st, -40, 40), vy: 0, r: baseBR(st), a: 0, av: 0, fx: "", fxT: 0, fxO: -1, fxP: 0, fxK: 0, fxBX: 0, fxBY: 0, fxDX: 0, fxDY: 0, alpha: 1, grow: 1, lt: -1, ltk: "", ltx: 0, shk: "", shx: 0, held: 0, spin: 0, stick: null, magCD: 0, tch: 1 };
 }
 
 export function kickoff(st) {
+  st.p.forEach(keepSuper);   // (Golden Goal beginnt ohne Tor)
   const keep = st.p.map(p => ({ meter: p.meter, full: p.full, ch: p.ch, emo: p.emo, emoT: p.emoT }));
   st.p = [mkPlayer(0, keep[0].ch), mkPlayer(1, keep[1].ch)];
   st.p.forEach((p, i) => { p.meter = keep[i].meter; p.full = keep[i].full; p.emo = keep[i].emo; p.emoT = keep[i].emoT; });

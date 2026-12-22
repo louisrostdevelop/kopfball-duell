@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 const P = await import("../../js/core/physics.js");
 const C = await import("../../js/content/config.js");
+(await import("../lib/refheads.mjs")).pinHeads();
 const U = await import("../../js/core/sim/powerups.js");
 const T = await import("../../js/core/sim/tuning.js");
 const { ballPhysics, ballVsPlayer } = await import("../../js/core/sim/ball.js");
@@ -89,12 +90,16 @@ test("Topf ohne Wiederholung: zwei Durchläufe mit je allen 16 normalen Kugeln (
   assert.ok(Array.isArray(st.puBag) && st.puBag.every(k => C.PU_POT.includes(k)));
 });
 
-test("Gold: das 5. Erscheinen, danach jedes zehnte (15., 25.), Super voll und Portal im Wechsel; ohne Supers nur Portal", () => {
+test("Gold: das 5. Erscheinen, danach jedes zehnte (15., 25.), das erste ausgelost, dann Super voll und Portal im Wechsel; ohne Supers nur Portal", () => {
   assert.deepEqual([PU.goldFirst, PU.gold], [5, 10]);
   const st = setup(), keys = spawns(st, 30).map(a => a[0]);
   keys.forEach((k, n) => assert.equal(C.POWERUPS[k].rare, n % 10 === 4, `Erscheinen ${n + 1}: ${k}`));
-  assert.deepEqual([keys[4], keys[14], keys[24]], ["super", "portal", "super"]);
-  assert.equal(st.puN, 30); assert.equal(st.puGold, 3);
+  const swap = { super: "portal", portal: "super" };
+  assert.deepEqual([keys[14], keys[24]], [swap[keys[4]], keys[4]], "im Wechsel");
+  assert.equal(st.puN, 30);
+  const first = { super: 0, portal: 0 };
+  for (let seed = 1; seed <= 200; seed++) first[spawns(setup({ seed }), 5)[4][0]]++;
+  assert.ok(first.super > 70 && first.portal > 70, `erstes Gold etwa halb und halb: ${JSON.stringify(first)}`);
   const s2 = setup({ rules: { supers: false } }), k2 = spawns(s2, 20).map(a => a[0]);
   assert.deepEqual([k2[4], k2[14]], ["portal", "portal"]);
   // im natürlichen Spiel (90 s, etwa alle 9 s eine Kugel) kommt das erste Gold mitten im Spiel, nicht erst am Ende
