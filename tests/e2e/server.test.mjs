@@ -204,6 +204,46 @@ test("Offline spielen: Meldung wartet, Kaufen gesperrt, beim Wiederverbinden gew
   assert.deepEqual(errors.filter(e => !/status of 400|Failed to load resource|ERR_INTERNET_DISCONNECTED|Failed to fetch/.test(e)), []);
 });
 
+test("Cup mit Server: Runde 1 scheitert am Netz, der Tagesbonus kommt trotzdem, aber nur einmal", { skip: !hasPg && "kein Postgres" }, async () => {
+  const q = `?backend=${be.url.replace("127.0.0.1", "localhost")}&key=dev`;
+  const { page, ctx, errors } = await openPage(env, VIEW.desktop, { query: q });
+  const id = (await until(() => page.evaluate(() => JSON.parse(localStorage.getItem("kopfball-duell-session-dev") || "null"))))?.user?.id;
+  await until(async () => (await db("select 1 from game.ledger where player_id = $1 and reason = 'daily'", [id])).length);
+  await page.waitForTimeout(700); if (await page.locator("#modal").isVisible()) await click(page, "#modalOk");
+  const reports = async () => (await db("select cap_matches n from game.progress where player_id = $1", [id]))[0].n;
+  const report = be.url.replace("127.0.0.1", "localhost") + "/rest/v1/rpc/report_cpu_match";
+  // Runde gewinnen; am Server vergeht dabei die Zeit einer Runde
+  const round = async () => {
+    await click(page, "#btnRunNext", 200);
+    await page.waitForFunction(() => window.__kd.st && window.__kd.st.ph === "play" && window.__kd.screen === null, null, { timeout: 15000 });
+    await db("update game.progress set last_cpu_at = last_cpu_at - interval '62 s', cup_from = cup_from - interval '62 s' where player_id = $1", [id]);
+    await page.evaluate(() => { const A = window.__kd; A.t0 = Date.now() - 62000; A.st.s = [3, 1]; A.st.stats[0].goals = 3; A.st.t = 0.2; });
+    await page.waitForFunction(() => window.__kd.screen === "end");
+  };
+  const bonusLines = () => page.locator("#endRewards [data-cup]").count();
+  const booked = async () => (await db("select coalesce(sum(delta), 0)::int n from game.ledger where player_id = $1 and reason = 'cup_win'", [id]))[0].n;
+  for (const cup of [1, 2]) {
+    await click(page, "#modeCard"); await click(page, "#modeGrid [data-mode=cup]"); await click(page, "#btnPlay", 400);
+    assert.equal(/300/.test(await page.locator("#bracket .trophy").innerText()), cup === 1, `Cup ${cup}: Übersicht`);
+    const n0 = await reports();
+    if (cup === 1) await ctx.route(report, r => r.abort());
+    await round(); await page.waitForTimeout(400);
+    if (cup === 1) { assert.equal(await reports(), n0, "Runde 1 nicht angekommen"); await ctx.unroute(report); }
+    await click(page, "#btnEndAgain", 400);
+    await round(); assert.ok(await until(async () => await reports() === n0 + 2 || null), "Runde 1 und 2 angekommen");
+    await click(page, "#btnEndAgain", 400);
+    await round(); assert.ok(await until(async () => await reports() === n0 + 3 || null), "Finale angekommen");
+    await page.waitForTimeout(400);
+    assert.equal(await booked(), 300, `Cup ${cup}: gebucht`);
+    assert.equal(await bonusLines(), cup === 1 ? 1 : 0, `Cup ${cup}: Endabrechnung`);
+    const coins = Number((await db("select coins from game.wallets where player_id = $1", [id]))[0].coins);
+    assert.ok(await until(async () => (await S(page)).coins === coins || null), "Anzeige = Server");
+    await page.waitForTimeout(1500);   // Level-Up kommt etwas später
+    await click(page, "#btnEndAgain", 400); await click(page, "#btnRunNext", 400);
+  }
+  assert.deepEqual(errors.filter(e => !/Failed to load resource|ERR_FAILED/.test(e)), []);
+});
+
 test("Kisten mit Server: Level-Up vergibt, Server würfelt, Inhalt kommt ins Profil", { skip: !hasPg && "kein Postgres" }, async () => {
   const q = `?backend=${be.url.replace("127.0.0.1", "localhost")}&key=dev`;
   const { page, errors } = await openPage(env, VIEW.desktop, { query: q });

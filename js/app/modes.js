@@ -63,10 +63,11 @@ export function startCup() {
 
 // Endlos
 export function startEndless() {
-  App.run = { kind: "endless", streak: 0, done: false, next: endlessOpp(0) };
+  App.run = { kind: "endless", streak: 0, best0: S.endlessBest, done: false, next: endlessOpp(0) };
   runScreen();
 }
 
+// Stärke je Sieg: wie in api.report_cpu_match (prüft die Serie daran)
 export function endlessOpp(n) {
   const pool = CHARS.filter(c => c.id !== S.char);
   return { ch: pool[Math.floor(Math.random() * pool.length)].id, diff: n < 2 ? 1 : n < 5 ? 2 : 3, arena: ARENAS[Math.floor(Math.random() * ARENAS.length)].id };

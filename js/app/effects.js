@@ -5,6 +5,7 @@ import { cosById } from "../content/cosmetics.js";
 import { fx } from "../ui/render/render.js";
 import { reducedMotion } from "../ui/render/powerup-fx.js";
 import { simT } from "./loop.js";
+import { replayOf } from "./recorder.js";
 import { App, isHuman, vsCpu } from "./state.js";
 import { audio as A, input as I } from "./services.js";
 import { t } from "../content/i18n.js";
@@ -154,7 +155,7 @@ export function onGoal(e) {
   if (gc?.fx && !demo) A.sfx(gc.mastery ? "gfx-m-" + gc.head : "gfx-" + gc.fx);
   fx.net(side, e.y, 1.4);
   fx.shake(24); fx.flash([COL.p1, COL.p2][e.i], 0.45); fx.hype(1);
-  App.replay = App.rec.slice(-160);
+  App.replay = replayOf(App.rec);
   if (!demo) A.sfx("goal", e.gold || e.lastSec || e.kind === "super" || e.long ? 1 : 0.6);
   if (isHuman(e.i)) I.vibrate([60, 40, 120]);
   let text = t("goal.goal");

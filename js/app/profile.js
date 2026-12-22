@@ -198,8 +198,9 @@ export function weeklyProgress(inc, head) {
 }
 
 // Tages-Challenge
-export function challenge() { const d = today(); return { ...challengeFor(d), done: S.chDone === d }; }
-export function challengeDone() { S.chDone = today(); grantChest("bronze", "challenge", S.chDone); save(); }
+/** d: Tag der Challenge; im Spiel der Tag, an dem es begann (cfg.day), sonst kostet Mitternacht die neue Challenge */
+export function challenge(d = today()) { return { ...challengeFor(d), done: S.chDone === d || (S.chDone > d && S.chDone <= today()) }; }
+export function challengeDone(d = today()) { S.chDone = d; grantChest("bronze", "challenge", d); save(); }
 
 // Angebot des Tages
 export function deal() {

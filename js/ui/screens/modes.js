@@ -9,7 +9,7 @@ import { App } from "../../app/state.js";
 import { $, toast } from "../dom.js";
 import { showScreen, registerScreen } from "../nav.js";
 import { audio as A } from "../../app/services.js";
-import { online as serverOn, serverState } from "../../app/account.js";
+import { cupBonusOpen, online as serverOn, serverState } from "../../app/account.js";
 import { LEAGUES, league, MIN_LEVEL } from "../../app/matchmaking.js";
 import { activity } from "../../app/activity.js";
 import { t, has } from "../../content/i18n.js";
@@ -72,7 +72,7 @@ export function modeInfo(m) {
       break;
     }
     case "endless": o.info = S.endlessBest ? t("mode.endless.record", { n: S.endlessBest }) : t("mode.endless.tags.0"); break;
-    case "cup": o.info = t("mode.cup.tags.0"); break;
+    case "cup": o.info = t(cupBonusOpen() ? "mode.cup.tags.0" : "rw.trophy"); break;
   }
   if (lock) { o.info = lockText(lock, m.id); o.bar = null; }
   return o;

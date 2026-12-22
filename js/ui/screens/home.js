@@ -1,7 +1,7 @@
 // Startseite mit Bühne (jonglierender Kopf), Tageskarten und Kopfzeile
 import { charById, CHARS, DIFFS, MODES, PAYMENTS, RARITY, rarityOf, SUPERS } from "../../content/config.js";
 import { today } from "../../core/economy.js";
-import { onSyncStatus, online as serverOn, passView, retryState, syncStatus } from "../../app/account.js";
+import { onSync, onSyncStatus, online as serverOn, passView, retryState, syncStatus } from "../../app/account.js";
 import { reducedMotion } from "../render/powerup-art.js";
 import { matchLen } from "../../core/physics.js";
 import { deal, owns, S, save, tasks, xpFor } from "../../app/profile.js";
@@ -26,6 +26,13 @@ export let showcaseT = 0;
 /** Jonglieren auf der Bühne (Antippen = Kopfball) */
 export const showcase = juggleStage();
 
+const curMode = () => availableModes().find(x => x.id === S.mode) || MODES.find(x => x.id === "quick");
+/** Eine Angabe zum gewählten Modus (auch nach neuem Server-Stand: Cup-Bonus, Wertung) */
+function modeLine(m = curMode()) {
+  const dc = m.id === "daily" && dailyChallenge();
+  $("mcSub").textContent = dc ? (dc.done ? tx("mode.daily.done") : tx("home.dailyToday", { name: charById(dc.opp).name, rules: dc.presetName })) : modeInfo(m).info || m.desc;
+}
+
 export function homeScreen() {
   refreshTop();
   // einmal nach ein paar Spielen fragen, ob man die App installieren will (nie über einem anderen Fenster)
@@ -40,13 +47,11 @@ export function homeScreen() {
   const c = charById(S.char), rar = rarityOf(c);
   $("stName").textContent = c.name; $("stSuper").textContent = SUPERS[c.super].name;
   const rb = $("stRarity"); rb.textContent = RARITY[rar]; rb.style.setProperty("--rc", RCOL[rar]); rb.parentElement.style.setProperty("--rc", RCOL[rar]);
-  const m = availableModes().find(x => x.id === S.mode) || MODES.find(x => x.id === "quick");
+  const m = curMode();
   // Modus-Karte: Online/Offline, Name, dieselbe eine Angabe wie auf der Kachel
   $("mcTitle").textContent = m.name;
   $("mcSide").innerHTML = svg(m.side === "on" ? "i-globe" : "i-play") + `<span>${tx("modes.side." + m.side)}</span>`;
-  const mi = modeInfo(m);
-  const dc = m.id === "daily" && dailyChallenge();
-  $("mcSub").textContent = dc ? (dc.done ? tx("mode.daily.done") : tx("home.dailyToday", { name: charById(dc.opp).name, rules: dc.presetName })) : mi.info || m.desc;
+  modeLine(m);
   $("mcIcon").innerHTML = svg(m.icon);
   $("mcIcon").style.background = `linear-gradient(${m.c1}, ${m.c2})`;
   const pf = $("pfAv"); pf.innerHTML = ""; pf.append(avatarCanvas(S.char, 50, { fill: true }));
@@ -243,6 +248,7 @@ export function initHome() {
     A.sfx("click"); showScreen("profile");
   };
   onSyncStatus(syncBadge);
+  onSync(() => modeLine()); onSyncStatus(() => modeLine());
   syncBadge();
   $("btnSettings").onclick = () => { A.sfx("click"); showScreen("settings"); };
   $("homeCoins").onclick = () => { A.sfx("click"); showScreen("shop"); };
