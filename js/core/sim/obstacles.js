@@ -1,6 +1,6 @@
 // Hindernisse: Plattformen, Blöcke, Bumper, Rampen, Geysire, Blasensäulen und Noclip-Türen gegen Spieler und Ball
 import { W, G, clamp } from "../../content/config.js";
-import { geyserState, rampY } from "../../content/layouts.js";
+import { geyserState, pendAt, pendSwing, rampY, windAt } from "../../content/layouts.js";
 import { collideCircle, ev, pr } from "./base.js";
 import { ballG, gMul, maxBall } from "./rules.js";
 import { bombLand, endSlide } from "./tricks.js";
@@ -8,19 +8,28 @@ import { PG, bv, pv } from "./tuning.js";
 import { dhypot } from "../../content/dmath.js";
 import { footH } from "./shoe.js";
 
+// Wackelpudding: Rückstoß oben (mal Aufprall, mindestens), an der Seite, Schubs von der Mitte weg, Sprung vom Pudding,
+// höchster Punkt des Balls danach. Pendelstein: Mindesttempo des getroffenen Balls. Fahrtwind: weicher Übergang in der Höhe
+const JELLY = { up: 1.15, min: 600, side: 1, sideMin: 240, off: 70, top: 150, round: 32 }, STONE = { ball: 0.45, min: 360, push: 1.6 }, WIND_SOFT = 80;
+/** So viel höher springt, wer vom Wackelpudding abspringt (mal Absprungtempo) */
+export const JELLY_JUMP = 1.22;
+
 // Spieler gegen Plattformen (draufstehen, von unten anstoßen, seitlich abprallen) und Bumper
 export function obsPlayer(st, p, dt, rest) {
   const r = pr(p), foot = footH(p);
   p.bonkT = Math.max(0, p.bonkT - dt);
   p.onRamp = Math.max(0, (p.onRamp || 0) - 1);
+  p.onJel = Math.max(0, (p.onJel || 0) - 1);
   for (const o of st.obs) {
-    if (o.t === "ramp") {
+    if (o.t === "wind") continue;
+    if (o.t === "ramp" || o.t === "jelly") {
       const ys = rampY(o, p.x);
       // am Ende der Schräge: direkt auf den Boden (sonst fällt man die letzten Pixel)
       if (ys === null) { if (p.onRamp > 0 && p.vy >= 0 && p.y < rest && rest - p.y < 18 && Math.abs(p.x - o.x) < o.w) { p.y = rest; p.vy = 0; p.onG = true; } continue; }
       const bot = p.y + foot;
       // draufstehen, hochlaufen, und bergab am Boden bleiben (sonst hüpft man die Schräge runter)
       if (p.vy >= -1 && (bot >= ys - 0.5 || (p.onRamp > 0 && ys - bot < 18))) {
+        if (o.t === "jelly") { if (!p.onG && p.vy > 200) ev(st, { t: "obs", i: p.i, x: p.x, y: ys, v: p.vy, k: "jelly" }); p.onJel = 2; }
         if (!p.onG && p.bomb) bombLand(st, p);
         else if (!p.onG && p.vy > 500) { ev(st, { t: "land", i: p.i, x: p.x, y: ys, v: p.vy }); p.land = 0.15; }
         p.y = ys - foot; p.vy = 0; p.onG = true; p.djUsed = false; p.jHeld = false; p.bombLock = false; p.slick = false; p.onRamp = 2;
@@ -60,6 +69,16 @@ export function obsPlayer(st, p, dt, rest) {
         if (left < right) { p.x -= Math.min(left, lim); if (p.vx > o.vx) p.vx = o.vx; }
         else { p.x += Math.min(right, lim); if (p.vx < o.vx) p.vx = o.vx; }
       }
+    } else if (o.t === "pend") {
+      // Pendelstein stößt weg, was er trifft: kurz ohne Kontrolle, aber nicht betäubt
+      const dx = p.x - o.x, dy = p.y - o.y, d = dhypot(dx, dy), min = r + o.r;
+      if (d >= min || d === 0) continue;
+      const nx = dx / d, ny = dy / d, vn = (p.vx - o.vx) * nx + (p.vy - o.vy) * ny;
+      p.x = o.x + nx * min; p.y = Math.min(o.y + ny * min, rest);
+      if (vn < 0) {
+        p.vx -= STONE.push * vn * nx; p.vy -= STONE.push * vn * ny; p.jHeld = false;
+        if (vn < -200 && p.bonkT <= 0) { ev(st, { t: "obs", i: p.i, x: p.x - nx * r, y: p.y - ny * r, v: -vn, k: "stone" }); p.bonkT = 0.3; p.knock = Math.max(p.knock, 0.2); }
+      }
     } else if (o.t === "bump") {
       const dx = p.x - o.x, dy = p.y - o.y, d = dhypot(dx, dy), min = r + o.r;
       if (d >= min || d === 0) continue;
@@ -74,8 +93,19 @@ export function obsPlayer(st, p, dt, rest) {
   p.x = clamp(p.x, r, W - r);
 }
 
-// Ball gegen Plattformen und Bumper
+/**
+ * Alles, was die Arena mit dem Ball macht. Fahrtwind zuerst: er schiebt nur, Effet und Magnetschuh bleiben. Jede
+ * Berührung danach löscht den Effet
+ */
 export function obsBall(st, b, dt) {
+  if (!b.fx && !b.stick) for (const o of st.obs) if (o.t === "wind" && b.y < o.top) b.vx += windAt(o, st.el) * o.acc * Math.min(1, (o.top - b.y) / WIND_SOFT) * dt;
+  const vx = b.vx, vy = b.vy;
+  hitObs(st, b, dt);
+  if (b.vx !== vx || b.vy !== vy) b.spin = 0;
+}
+
+// Ball gegen Plattformen und Bumper
+function hitObs(st, b, dt) {
   const e = clamp(0.62 * (st.rules.bounce || 1), 0.35, 0.92);
   b.portT = Math.max(0, (b.portT || 0) - dt);
   for (const o of st.obs) if (o.t === "ramp") rampBall(st, b, o, e);   // Rampen sind Boden: auch für Spezialschüsse
@@ -119,6 +149,15 @@ export function obsBall(st, b, dt) {
       }
       // liegt der Ball oben drauf, rollt er zur näheren Kante (nie liegen bleiben)
       if (ny < -0.7 && Math.abs(b.vx - o.vx) < 260) b.vx += (Math.sign(b.x - o.x) || (st.el % 2 < 1 ? 1 : -1)) * 900 * dt;
+    } else if (o.t === "jelly") jellyBall(st, b, o);
+    else if (o.t === "pend") {
+      // Lage aus der Spielzeit, nicht aus o.x: so sieht auch der Bot voraus, wo der Stein dann hängt
+      if (b.y - b.r > o.low + o.r) continue;
+      const q = pendAt(o, st.el), hit = collideCircle(b, q.x, q.y, o.r + b.r, q.vx, q.vy, STONE.ball);
+      if (!hit || hit.imp <= 0) continue;
+      const sp = dhypot(b.vx, b.vy), want = clamp(sp, STONE.min, maxBall(st));
+      if (sp > 0) { b.vx *= want / sp; b.vy *= want / sp; } else b.vy = -want;
+      ev(st, { t: "obs", x: b.x - hit.nx * b.r, y: b.y - hit.ny * b.r, v: hit.imp, k: "stone" });
     } else if (o.t === "bump") {
       const hit = collideCircle(b, o.x, o.y, o.r + b.r, o.vx, o.vy, 0.9);
       if (!hit || hit.imp <= 0) continue;
@@ -127,6 +166,23 @@ export function obsBall(st, b, dt) {
       ev(st, { t: "obs", x: b.x - hit.nx * b.r, y: b.y - hit.ny * b.r, v: want, k: "bump" });
     }
   }
+}
+
+// Ball gegen Wackelpudding (Kasten mit runden Ecken): sinkt ein und kommt schneller zurück, bleibt nie oben liegen
+function jellyBall(st, b, o) {
+  const q = JELLY.round, cx = clamp(b.x, o.x - o.w / 2 + q, o.x + o.w / 2 - q), cy = clamp(b.y, G - o.h + q, G), m = b.r + q;
+  const dx = b.x - cx, dy = b.y - cy, d = dhypot(dx, dy);
+  if (d >= m) return;
+  const nx = d === 0 ? 0 : dx / d, ny = d === 0 ? -1 : dy / d;
+  b.x = cx + nx * m; b.y = d === 0 ? G - o.h - b.r : cy + ny * m;
+  if (b.y + b.r > G) b.y = G - b.r;
+  const dot = b.vx * nx + b.vy * ny;
+  if (dot >= 0) return;
+  const top = ny < -0.5, cap = Math.sqrt(2 * ballG(st) * Math.max(60, b.y - JELLY.top));   // nicht aus dem Bild
+  const out = top ? Math.min(Math.max(-dot * JELLY.up, bv(JELLY.min)), cap) : Math.max(-dot * JELLY.side, bv(JELLY.sideMin));
+  b.vx += (out - dot) * nx; b.vy += (out - dot) * ny;
+  if (top) b.vx += (Math.sign(b.x - o.x) || o.sign) * JELLY.off;
+  ev(st, { t: "obs", x: b.x - nx * b.r, y: b.y - ny * b.r, v: out, k: "jelly" });
 }
 
 // Ball gegen Rampe: Kreis gegen die Kanten (Schrägen und Oberseite); steckt er drin, nach oben raus
@@ -151,9 +207,15 @@ function rampBall(st, b, o, e) {
   }
 }
 
-// Einmal pro Schritt: Geysire melden ihren Ausbruch (Sound, Effekt); gleicher Takt für beide Seiten
+// Einmal pro Schritt: Geysire melden ihren Ausbruch (Sound, Effekt); gleicher Takt für beide Seiten. Der Pendelstein
+// schwingt vor jedem Anstoß nach außen und startet mit dem Anpfiff
 export function obsTick(st) {
   for (const o of st.obs) {
+    if (o.t === "pend") {
+      const wait = st.ph === "cd" || st.ph === "ko";
+      if (wait && !o.hold) { o.a0 = pendSwing(o, st.el).a; o.hold = 1; o.tk = st.el; if (o.solo) o.sg = -o.sg; }
+      else if (!wait && o.hold) { o.hold = 0; o.t0 = st.el; }
+    }
     if (o.t !== "geyser") continue;
     const on = geyserState(o, st.el).active;
     if (on && !o.was) ev(st, { t: "geyser", x: o.x, y: G });

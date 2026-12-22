@@ -11,6 +11,12 @@
 //          Kündigt sich 1,2 s vorher an. Schießt Ball und Spieler nach oben.
 //   bubbles: Blasensäule (Unterwasser): w = Breite, top = Höhe, sprudelt im Takt (per, on, ph); hebt den Ball langsam an,
 //          Spieler springen darin höher.
+//   wind:  Fahrtwind (Güterzug): schiebt Bälle über der Höhe top mit acc px/s², dreht alle per Sekunden. Wer zuerst Rückenwind
+//          hat, ist ausgelost (newMatch). Am Boden und an Spielern wirkt er nicht.
+//   jelly: Wackelpudding (Frühstückstisch): w = Breite, h = Höhe. Ball federt schneller zurück, als er kam; Köpfe laufen drüber
+//          und springen von dort höher.
+//   pend:  Pendelstein (Dschungeltempel): r = Größe, y = tiefster Punkt der Mitte, len = Kettenlänge, amp = Ausschlag (Bogenmaß),
+//          per = Takt. Hängt bis zum Anpfiff ganz außen; ein einzelner Stein wechselt je Anstoß die Seite.
 //   portal: Noclip-Tür (Backrooms): y = Oberkante, h = Höhe, w = Breite. Fliegt der Ball Richtung Tor durch die Tür, kommt
 //          er aus der gespiegelten Tür auf der anderen Seite mit gleichem Tempo wieder raus (Richtung Mitte und Spieler: durch).
 // Regeln fürs Design (geprüft in tests/sim/layouts.test.mjs, gemessen mit tools/balance/arenas.mjs):
@@ -64,6 +70,21 @@ export const LAYOUTS = {
     { items: [{ t: "bump", dx: 280, y: 360, r: 28, k: 0.7, mv: { ay: 35, per: 6, ph: 0 } }] },
     { items: [{ t: "plat", dx: 160, y: 560, w: 110 }, { t: "bubbles", dx: 420, w: 80, top: 280, per: 5, on: 2.8, ph: 2 }] },
   ],
+  zug: [
+    { items: [{ t: "wind", dx: 0, top: 400, acc: 620, per: 12 }] },
+    { items: [{ t: "wind", dx: 0, top: 400, acc: 620, per: 12 }, { t: "plat", dx: 180, y: 575, w: 100 }] },
+    { items: [{ t: "wind", dx: 0, top: 400, acc: 700, per: 7 }, { t: "plat", dx: 440, y: 300, w: 120 }] },
+  ],
+  tisch: [
+    { items: [{ t: "jelly", dx: 205, w: 132, h: 70 }] },
+    { items: [{ t: "jelly", dx: 0, w: 190, h: 84 }] },
+    { items: [{ t: "jelly", dx: 130, w: 112, h: 56 }, { t: "plat", dx: 440, y: 300, w: 120 }] },
+  ],
+  tempel: [
+    { items: [{ t: "pend", dx: 0, y: 388, r: 52, len: 800, amp: 0.5, per: 5 }] },
+    { items: [{ t: "pend", dx: 0, y: 380, r: 52, len: 800, amp: 0.5, per: 5.6 }, { t: "plat", dx: 180, y: 580, w: 100 }] },
+    { items: [{ t: "pend", dx: 270, y: 380, r: 38, len: 600, amp: 0.24, per: 4 }] },
+  ],
   backrooms: [
     { items: [{ t: "portal", dx: 240, y: 520, h: 120, w: 46 }] },
     { items: [{ t: "plat", dx: 300, y: 300, w: 170 }] },
@@ -87,6 +108,9 @@ export function buildObstacles(arena, idx) {
     if (it.t === "ramp") { o.h = it.h; o.top = it.top || 0; o.L = sign > 0 ? it.inR : it.outR; o.R = sign > 0 ? it.outR : it.inR; o.w = o.top + o.L + o.R; o.cy = G - it.h; }
     if (it.t === "geyser" || it.t === "bubbles") { o.top = it.top; o.cy = G; o.per = it.per || 6; o.on = it.on || 0.8; o.ph = it.ph || 0; }
     if (it.t === "portal") { o.h = it.h || 120; o.w = it.w || 46; }
+    if (it.t === "wind") { o.x = W / 2; o.top = it.top; o.acc = it.acc; o.per = it.per; o.dir = 1; }
+    if (it.t === "jelly") { o.h = it.h; o.top = it.w * 0.5; o.L = o.R = it.w * 0.25; o.cy = G - it.h; }
+    if (it.t === "pend") { o.len = it.len; o.low = it.y; o.amp = it.amp * sx; o.per = it.per; o.solo = !it.dx; o.sg = sign; o.hold = 1; o.a0 = sign * o.amp; o.tk = -1; o.t0 = 0; }
     if (it.mv) o.mv = { ...it.mv, ax: (it.mv.ax || 0) * sign * sx, orbit: (it.mv.orbit || 0) * sx };
     o.x = o.cx; o.y = o.cy; o.vx = 0; o.vy = 0;
     out.push(o);
@@ -115,9 +139,31 @@ export function geyserState(o, t) {
   return { ph, active: ph < o.on, warn: ph > o.per - 1.2, k: ph < o.on ? ph / o.on : 0 };
 }
 
+/** Fahrtwind zur Zeit t: -1..1 (> 0 nach rechts); vor und nach jeder Drehung flaut er kurz ab */
+export function windAt(o, t) {
+  const n = Math.floor(t / o.per), p = t - n * o.per;
+  return (n % 2 ? -1 : 1) * o.dir * Math.min(1, Math.min(p, o.per - p) / 0.8);
+}
+/** Gleich dreht der Fahrtwind (letzte 2 s) */
+export const windWarn = (o, t) => o.per - (t - Math.floor(t / o.per) * o.per) < 2;
+
+const SWING_BACK = 0.8;   // so lange schwingt der Stein vor dem Anstoß nach außen
+/** Pendelstein zur Zeit t: Auslenkung a und Winkeltempo da */
+export function pendSwing(o, t) {
+  if (o.hold) { const k = Math.max(0, Math.min(1, (t - o.tk) / SWING_BACK)); return { a: o.a0 + (o.sg * o.amp - o.a0) * k * k * (3 - 2 * k), da: 0 }; }
+  const w = 2 * Math.PI / o.per, q = w * (t - o.t0);
+  return { a: o.sg * o.amp * dcos(q), da: -o.sg * o.amp * w * dsin(q) };
+}
+/** Pendelstein zur Zeit t: Mitte und Tempo */
+export function pendAt(o, t) {
+  const { a, da } = pendSwing(o, t), s = dsin(a), c = dcos(a);
+  return { x: o.cx + o.len * s, y: o.low - o.len + o.len * c, vx: o.len * c * da, vy: -o.len * s * da };
+}
+
 // Position zur Spielzeit t (deterministisch, damit online beide Seiten dasselbe sehen)
 export function moveObstacles(obs, t, _dt) {
   for (const o of obs) {
+    if (o.t === "pend") Object.assign(o, pendAt(o, t));
     if (!o.mv) continue;
     const m = o.mv, w = 2 * Math.PI / m.per, a = w * t + (m.ph || 0);
     if (m.orbit) {

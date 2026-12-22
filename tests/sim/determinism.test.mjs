@@ -53,6 +53,9 @@ const SCENES = [
   { chars: ["emo", "sigma"], arena: "neon", rules: { obs: 0, field: 1.18 } },
   { chars: ["crypto", "moai"], arena: "vulkan", rules: { obs: 1, kick: 1.45 } },
   { chars: ["max", "phantom"], arena: "backrooms", rules: { obs: 0 } },
+  { chars: ["kalle", "raver"], arena: "zug", rules: { obs: 2 }, bots: [2, 3] },
+  { chars: ["nala", "tina"], arena: "tisch", rules: { obs: 0 }, bots: [3, 1] },
+  { chars: ["rocco", "moai"], arena: "tempel", rules: { obs: 0 }, bots: [1, 3] },
   { chars: ["kalle", "nala"], arena: "stadion", rules: {} },   // Schuh: Kreisbahn, Kapsel, Leitplanken
   { chars: ["raver", "tank"], arena: "strand", rules: { obs: 1 } },
   { chars: ["flummi", "rocco"], arena: "stadion", rules: { obs: 1 }, bots: [3, 0] },   // neuer Bot: rechnet im Schritt

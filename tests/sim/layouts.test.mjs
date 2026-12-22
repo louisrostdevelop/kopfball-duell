@@ -114,9 +114,66 @@ test("Noclip-Tür: Richtung eigenes Tor kommt der Ball aus der anderen Tür, Ric
   assert.ok(st2.b.x > l2.x, "einfach durchgerollt");
 });
 
+// Spieler am Rand festhalten, k Schritte rechnen
+const free = (st, k, each = () => {}) => { const evs = []; for (let n = 0; n < k; n++) { st.p[0].x = 60; st.p[1].x = W - 60; P.step(st, DT, [{}, {}]); evs.push(...st.ev.splice(0)); each(n); } return evs; };
+
+test("Fahrtwind: treibt hohe Bälle ab und dreht, am Boden nicht; Effet und Spezialschuss bleiben unberührt", () => {
+  const at = (y, el, f = {}) => { const st = setup("zug", 0); st.obs[0].dir = 1; st.el = el; Object.assign(st.b, { x: W / 2, y, vx: 0, vy: 0, ...f }); free(st, 24); return st.b; };
+  assert.ok(at(200, 3).vx > 60, "hoch: nach rechts"); assert.ok(at(200, 15).vx < -60, "nach 12 s nach links");
+  assert.equal(at(G - 24, 3).vx, 0, "am Boden still");
+  assert.equal(at(200, 3, { spin: 1 }).spin, 1, "Effet bleibt");
+  const o = setup("zug", 0).obs[0];
+  assert.ok(LY.windWarn(o, 11) && !LY.windWarn(o, 9), "Signal 2 s vorher");
+  for (let t = 0; t < 40; t += 0.1) assert.ok(Math.abs(LY.windAt(o, t) + LY.windAt(o, t + o.per)) < 1e-9, "beide Richtungen gleich lang und stark");
+});
+
+test("Wackelpudding: Ball kommt schneller zurück, bleibt nie oben; Köpfe springen von dort höher", () => {
+  const st = setup("tisch", 0), o = st.obs[0], b = st.b;
+  Object.assign(b, { x: o.x, y: G - o.h - b.r - 60, vx: 0, vy: 500 });
+  let into = 0, out = 0; free(st, 60, () => { into = Math.max(into, b.vy); out = Math.min(out, b.vy); });
+  assert.ok(-out > into, `${into.toFixed(0)} rein, ${(-out).toFixed(0)} raus`);
+  Object.assign(b, { x: o.x, y: G - o.h - b.r - 1, vx: 0, vy: 0 }); free(st, 600);
+  assert.ok(Math.abs(b.x - o.x) > o.w / 2, "herunter vom Pudding: " + (b.x - o.x).toFixed(0));
+  const jump = x => { const s = setup("tisch", 0), p = s.p[0]; p.x = x; Object.assign(s.b, { x: W - 200, y: 100 }); for (let k = 0; k < 30; k++) { P.step(s, DT, [{}, {}]); } const y0 = p.y; let top = y0; for (let k = 0; k < 90; k++) { P.step(s, DT, [{ j: true }, {}]); top = Math.min(top, p.y); if (p.vy > 0) break; } return y0 - top; };
+  assert.ok(jump(o.x) > jump(200) * 1.3, `${jump(o.x).toFixed(0)} statt ${jump(200).toFixed(0)}`);
+});
+
+test("Pendelstein: hängt bis zum Anpfiff außen, wechselt je Anstoß die Seite, stößt Ball und Kopf weg", () => {
+  const st = P.newMatch({ chars: ["kalle", "yuki"], arena: "tempel", dur: 90, pus: false, golden: false, rules: { obs: 0 }, seed: 5 }), o = st.obs[0];
+  const outer = Math.abs(o.x - W / 2), s0 = Math.sign(o.x - W / 2);
+  assert.ok(outer > 300, "außen: " + outer.toFixed(0));
+  while (st.ph === "cd") { P.step(st, DT, [{}, {}]); assert.ok(Math.abs(Math.abs(o.x - W / 2) - outer) < 1); }
+  st.ev.length = 0; free(st, 130); assert.ok(Math.abs(o.x - W / 2) < outer * 0.5, "schwingt");
+  P.kickoff(st); st.ph = "ko"; st.pt = 1; let last = o.x, jump = 0;
+  while (st.ph === "ko") { P.step(st, DT, [{}, {}]); jump = Math.max(jump, Math.abs(o.x - last)); last = o.x; }
+  assert.ok(jump < 12, "ohne Sprung zurück: " + jump.toFixed(1)); assert.equal(Math.sign(o.x - W / 2), -s0, "andere Seite"); assert.ok(Math.abs(o.x - W / 2) > outer - 2);
+  // trifft den Ball, der still in der Bahn liegt
+  Object.assign(st.b, { x: W / 2, y: o.low, vx: 0, vy: 0 }); let hit = 0, v = 0;
+  for (let k = 0; k < 300 && !hit; k++) { Object.assign(st.b, { x: W / 2, y: o.low, vx: 0, vy: 0 }); st.p[0].x = 60; st.p[1].x = W - 60; P.step(st, DT, [{}, {}]); if (st.ev.splice(0).some(e => e.k === "stone")) { hit = 1; v = st.b.vx * Math.sign(o.vx); } }
+  assert.ok(hit && v > 200, "Ball weggestoßen: " + v.toFixed(0));
+  // stehende Köpfe trifft er nie, springende schon
+  const q = setup("tempel", 0), p = q.p[0]; let stand = 0; for (let k = 0; k < 1200; k++) { p.x = W / 2; Object.assign(q.b, { x: 200, y: 100, vx: 0, vy: 0 }); P.step(q, DT, [{}, {}]); stand += q.ev.splice(0).filter(e => e.k === "stone").length; } assert.equal(stand, 0);
+  let air = 0; for (let k = 0; k < 2400; k++) { p.x = W / 2; Object.assign(q.b, { x: 200, y: 100, vx: 0, vy: 0 }); P.step(q, DT, [{ j: true }, {}]); air += q.ev.splice(0).filter(e => e.k === "stone").length; } assert.ok(air > 0, "springende Köpfe trifft er");
+});
+
+test("Bot: seine Ballvorhersage kennt Fahrtwind, Wackelpudding und Pendelstein (gleiche Bahn wie im Spiel)", async () => {
+  const { ballEnv, ballPath } = await import("../../js/core/bot/world.js");
+  for (const [ar, x, y, vx, vy] of [["zug", 700, 300, 200, -900], ["tisch", W / 2 - 330, 420, 260, 0], ["tempel", W / 2 - 60, 200, 60, 0]]) {
+    const st = setup(ar, 0); st.p[0].x = 60; st.p[1].x = W - 60; free(st, 40);
+    Object.assign(st.b, { x, y, vx, vy, spin: 0 });
+    const way = ballPath(ballEnv(st), st.b, 1.5, DT).pts; let off = 0;
+    free(st, 180, n => { if (way[n]) off = Math.max(off, Math.hypot(way[n].x - st.b.x, way[n].y - st.b.y)); });
+    assert.ok(off < 3, `${ar}: ${off.toFixed(2)} px daneben`);
+  }
+});
+
+test("Fairness: Windrichtung und Pendelseite sind ausgelost, etwa gleich oft links und rechts", () => {
+  for (const [ar, f] of [["zug", o => o.dir], ["tempel", o => o.sg]]) { let n = 0; for (let k = 0; k < 400; k++) n += f(P.newMatch({ chars: ["kalle", "yuki"], arena: ar, rules: { obs: 0 }, seed: 100 + k }).obs[0]) > 0; assert.ok(n > 160 && n < 240, ar + " " + n); }
+});
+
 test("Fuzz mit den neuen Arenen: kein NaN, Ball nie in einer Rampe", () => {
   let bad = 0, inside = 0, rs = 7; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
-  for (const ar of ["vulkan", "skate", "tiefsee", "backrooms"]) for (let li = 0; li < 3; li++) {
+  for (const ar of ["vulkan", "skate", "tiefsee", "backrooms", "zug", "tisch", "tempel"]) for (let li = 0; li < 3; li++) {
     const st = P.newMatch({ chars: ["tank", "flummi"], arena: ar, dur: 30, pus: true, rules: { obs: li } }); st.ph = "play";
     let i0 = {}, i1 = {};
     for (let k = 0; k < 120 * 10; k++) {

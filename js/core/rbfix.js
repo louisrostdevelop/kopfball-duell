@@ -39,8 +39,9 @@ function finite(o, depth = 0, key = "") {
 const P_V = { x: 2500, y: 3500 };
 const ballV = f => Math.max(maxBall(f), 2300) * 1.6;
 const json = v => JSON.stringify(v === undefined ? null : v);
-// Hindernisse: alles bis auf die Lage (die folgt aus der Spielzeit) und das Aufleuchten
-const obsKey = o => json(o && typeof o === "object" ? { ...o, x: 0, y: 0, vx: 0, vy: 0, hitT: 0 } : o);
+// Hindernisse: alles bis auf die Lage (die folgt aus der Spielzeit), das Aufleuchten und die Merker im Takt
+const SWING = { hold: 0, a0: 0, tk: 0, t0: 0, sg: 0 };
+const obsKey = o => json(o && typeof o === "object" ? { ...o, x: 0, y: 0, vx: 0, vy: 0, hitT: 0, ...SWING } : o);
 
 // Teile des Zustands, die sich im Spiel nie ändern
 const FIXED = ["arena", "mod", "dur", "golden", "fair", "train", "pus", "obsIdx", "rules", "lv"];

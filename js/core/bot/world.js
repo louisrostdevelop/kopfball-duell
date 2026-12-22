@@ -170,7 +170,7 @@ function ballMove(E, b, dt, t, f) {
     if (imp > 140) b.vx *= E.roll; else b.vx *= 1 - (1 - E.roll) * KICK.rollFric * bdt;
     if (Math.abs(b.vy) < 70) b.vy = 0;
   }
-  if (E.obs) { const ox = b.vx, oy = b.vy; E.obs.el = E.st.el + t; obsBall(E.obs, b, dt); E.obs.ev.length = 0; if (b.vx !== ox || b.vy !== oy) b.spin = 0; }
+  if (E.obs) { E.obs.el = E.st.el + t; obsBall(E.obs, b, dt); E.obs.ev.length = 0; }
   if (b.y - b.r < -260) { b.y = -260 + b.r; b.vy = Math.abs(b.vy) * E.wb; b.spin = 0; }
   if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx) * E.wb; b.spin = 0; }
   if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * E.wb; b.spin = 0; }
@@ -322,7 +322,7 @@ const jumpCache = new Map();
 /** Höhenprofil eines Sprungs (voll gehalten bzw. kurz getippt): [{t, y, vy}] relativ zur Standhöhe (y < 0 = oben) */
 export function jumpProfile(st, p, full) {
   // alles, wovon der Sprung abhängt (Größe ändert sich fließend: genau genug im Schlüssel, Größen-Power-ups extra)
-  const k = [p.ch, (st.lv && st.lv[p.i]) || 1, st.arena, st.mod, st.rules.grav, st.rules.head, p.wingT > 0, p.bigT > 0, p.miniT > 0, p.sc.toFixed(4), full].join("|");
+  const k = [p.ch, (st.lv && st.lv[p.i]) || 1, st.arena, st.mod, st.rules.grav, st.rules.head, p.wingT > 0, p.bigT > 0, p.miniT > 0, p.sc.toFixed(4), p.onJel > 0, full].join("|");
   let prof = jumpCache.get(k);
   if (prof) return prof;
   const S = { arena: st.arena, rules: st.rules, mod: st.mod, lv: st.lv, stats: [{ slides: 0, bombs: 0 }, { slides: 0, bombs: 0 }], ev: [], obs: null, b: { x: 0 }, p: [], bigGoal: [0, 0], wall: [0, 0] };

@@ -124,6 +124,9 @@ export function onEvent(e) {
         snd("bumper", e.v / 1200); fx.burst("head", e.x, e.y); fx.shake(3);
         let best = null, bd = 1e9; for (const o of st.obs || []) if (o.t === "bump") { const d = Math.hypot(o.x - e.x, o.y - e.y); if (d < bd) { bd = d; best = o; } }
         if (best) best.hitT = simT;
+      } else if (e.k === "jelly" || e.k === "stone") {
+        const jelly = e.k === "jelly"; snd(jelly ? "bumper" : "wallhit", jelly ? 0.5 : undefined); fx.burst(jelly ? "head" : "post", e.x, e.y); if (!jelly && e.v > 500) fx.shake(4);
+        const own = (st.obs || []).filter(o => o.t === (jelly ? "jelly" : "pend")); if (own.length) own.reduce((m, o) => (Math.abs(o.x - e.x) < Math.abs(m.x - e.x) ? o : m)).hitT = simT;
       } else if (e.k === "geyser") fx.burst("dust", e.x, e.y, { n: 6, col: "rgba(255,200,160,.5)" });
       else if (e.k === "ramp") { snd("grind", e.v / 900); fx.burst("dust", e.x, e.y, { n: 5 }); }
       else { snd("wallhit"); if (e.v > 700) fx.burst("post", e.x, e.y); }

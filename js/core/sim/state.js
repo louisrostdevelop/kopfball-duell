@@ -33,6 +33,9 @@ export function newMatch(o) {
   if (oi === "rnd") oi = Math.floor(rnd(st) * Math.max(1, layoutsFor(ar.id).length));
   st.obsIdx = typeof oi === "number" ? oi : -1;
   st.obs = st.obsIdx >= 0 ? buildObstacles(ar.id, st.obsIdx) : [];
+  // Fahrtwind und einzelner Pendelstein: wer zuerst im Vorteil ist, folgt aus dem Startwert (kostet keinen Zufallszug)
+  const flip = (Math.imul(st.rng, 0x9E3779B1) >>> 31) ? -1 : 1;
+  for (const ob of st.obs) { if (ob.t === "wind") ob.dir = flip; if (ob.solo) { ob.sg = flip; ob.a0 = flip * ob.amp; } }
   moveObstacles(st.obs, 0, 0);
   placeSpawns(st);
   st.b = mkBall(st);

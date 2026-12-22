@@ -6,9 +6,10 @@ import { cosById } from "../../content/cosmetics.js";
 import { GFX, REACT, REACT_DUR } from "./goalfx.js";
 import { makeArenaArt } from "./arena-art.js";
 import { JUBEL, makeArenaPlus } from "./arena-plus.js";
+import { makeArenaWelten, WELTEN_STYLE } from "./arena-welten.js";
 import { drawSuperTrail } from "./super-trails.js";
 import * as MO from "./moments.js";
-import { blit, freeLayers, layer as ebene, paintDirect, setLayerScale, streu } from "./layers.js";
+import { blit, box, ell, freeLayers, layer as ebene, paintDirect, setLayerScale, shape, streu } from "./layers.js";
 import { barY, shoePos, shoeGeo, pr, shownAt, superTarget, SHOE } from "../../core/physics.js";
 import { displayFont, lang, t as trn } from "../../content/i18n.js";
 import { drawBadge, reducedMotion } from "./powerup-art.js";
@@ -289,9 +290,9 @@ function buildBg(arena) {
   return true;
 }
 
-/** Kulisse von Stadion und Strand ruhend mit in den Hintergrund (Grafik „Schnell“, Vorschaubilder) */
+/** Kulisse der Arenen mit eigenem Leben (PLUS) ruhend mit in den Hintergrund (Grafik „Schnell“, Vorschaubilder) */
 function stillLife(b, arena, R, st = null) {
-  if (PLUS[arena]) paintDirect(() => { b.save(); PLUS[arena].mid(b, { st, t: 2, x0: R.x0, x1: R.x1, y0: R.y0, goalT: 9, goalI: 0, calm: true, still: true }); b.restore(); });
+  if (PLUS[arena]) paintDirect(() => { b.save(); PLUS[arena].mid(b, { st, el: 0, t: 2, x0: R.x0, x1: R.x1, y0: R.y0, goalT: 9, goalI: 0, calm: true, still: true }); b.restore(); });
 }
 
 function paintCrowd(b, R, cr) {
@@ -459,8 +460,8 @@ function bgMond(b, R) {
   front(b, R, "#8a8c99", "#1d1e28", "rgba(255,255,255,.25)");
 }
 const ART = makeArenaArt({ srand, FT, front, pitch });   // Vulkan, Skatepark, Tiefsee, Backrooms
-const PLUS = makeArenaPlus({ pitch, fieldLines, front }); // Stadion und Strand mit eigenem Leben hinter dem Feld
-const ARENA_BG = { stadion: PLUS.stadion.bg, strand: PLUS.strand.bg, neon: bgNeon, eis: bgEis, mond: bgMond, ...ART.bg };
+const PLUS = { ...makeArenaPlus({ pitch, fieldLines, front }), ...makeArenaWelten({ pitch, fieldLines, front }) }; // mit eigenem Leben hinter dem Feld
+const ARENA_BG = { stadion: PLUS.stadion.bg, strand: PLUS.strand.bg, neon: bgNeon, eis: bgEis, mond: bgMond, ...ART.bg, zug: PLUS.zug.bg, tisch: PLUS.tisch.bg, tempel: PLUS.tempel.bg };
 
 function drawCrowd(ar, t, dt) {
   if (!crowdCanvas) return;
@@ -506,12 +507,12 @@ function lights(st, t) {
   }
 }
 
-/** Leben hinter dem Feld: Stadion und Strand mit eigener Kulisse, sonst Publikum, Bande und Licht */
-function scenery(st, t, dt, x0, x1, y0, warm) {
+/** Leben hinter dem Feld: eigene Kulisse (PLUS), sonst Publikum, Bande und Licht; view: gezeigter Stand (Wiederholung) */
+function scenery(st, view, t, dt, x0, x1, y0, warm) {
   const plus = PLUS[st.arena];
   if (!plus) { drawCrowd(st.arena, t, dt); boards(st, t); lights(st, t); return; }
   ctx.save();
-  plus[quality === "high" ? "mid" : "lite"](ctx, { st, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 });
+  plus[quality === "high" ? "mid" : "lite"](ctx, { st, view, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 });
   ctx.restore();
 }
 
@@ -1044,7 +1045,7 @@ const OBS_STYLE = {
   neon:    { plat: "#1b0c3a", edge: "#ff4fd8", block: "#241047", bump: "#22d3ee" },
   eis:     { plat: "#3aa6dc", edge: "#ffffff", block: "#9fdcf5", bump: "#e9f7ff" },
   mond:    { plat: "#6c6e7e", edge: "#b8bac6", block: "#5d5f6e", bump: "#8d8f9e" },
-  ...ART.style,
+  ...ART.style, ...WELTEN_STYLE,
 };
 function drawObstacles(st, view, t) {
   const obs = st.obs; if (!obs || !obs.length) return;
@@ -1057,6 +1058,8 @@ function drawObstacles(st, view, t) {
   obs.forEach((o, i) => {
     const q = pos[i] || o, x = q.x, y = q.y;
     ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
+    if (o.t === "wind") { ctx.restore(); return; }   // zeigen Windsäcke und Luftstreifen der Kulisse
+    if (PLUS[ar] && PLUS[ar].obs && PLUS[ar].obs(ctx, o, q, t, view.el ?? st.el, { goalT: cheer.t, calm: reducedMotion() })) { ctx.restore(); return; }
     if (ART.draw(ctx, o, q, t, view.el ?? st.el, ar, quality === "high")) { ctx.restore(); return; }
     if (o.t === "plat" && o.block) {
       const x0 = x - o.w / 2, w = o.w, h = G - y;
@@ -1132,6 +1135,17 @@ export function layoutPreview(arena, obsList, w, h) {
   for (const o of obsList) {
     if (o.t === "ramp") { x.fillStyle = "#d9b37a"; x.strokeStyle = INK; x.lineWidth = 1.5; x.beginPath(); x.moveTo((o.x - o.top / 2 - o.L) * k, oy + G * k); x.lineTo((o.x - o.top / 2) * k, oy + (G - o.h) * k); x.lineTo((o.x + o.top / 2) * k, oy + (G - o.h) * k); x.lineTo((o.x + o.top / 2 + o.R) * k, oy + G * k); x.closePath(); x.fill(); x.stroke(); continue; }
     if (o.t === "geyser" || o.t === "bubbles") { x.fillStyle = o.t === "geyser" ? "rgba(255,120,40,.7)" : "rgba(170,235,255,.7)"; x.fillRect((o.x - o.w / 2) * k, oy + o.top * k, o.w * k, (G - o.top) * k); continue; }
+    if (o.t === "wind") { // Pfeile in beide Richtungen
+      x.strokeStyle = "rgba(255,255,255,.85)"; x.lineWidth = 2;
+      for (const [d, y] of [[1, 220], [-1, 320]]) { const a = w / 2 - d * w * 0.24, e = w / 2 + d * w * 0.24, yy = oy + y * k; x.beginPath(); x.moveTo(a, yy); x.lineTo(e, yy); x.moveTo(e - d * 6, yy - 4); x.lineTo(e, yy); x.lineTo(e - d * 6, yy + 4); x.stroke(); }
+      continue;
+    }
+    if (o.t === "jelly") { shape(x, box((o.x - o.w / 2) * k, oy + (G - o.h) * k, o.w * k, o.h * k, [o.h * k * 0.5, o.h * k * 0.5, 0, 0]), "#86dd3c", INK, 1.5); continue; }
+    if (o.t === "pend") {
+      const py = o.low - o.len; x.strokeStyle = "rgba(255,255,255,.7)"; x.lineWidth = 1.5; x.setLineDash([3, 3]); x.beginPath(); x.arc(o.cx * k, oy + py * k, o.len * k, Math.PI / 2 - o.amp, Math.PI / 2 + o.amp); x.stroke(); x.setLineDash([]);
+      x.strokeStyle = "#e6c374"; x.lineWidth = 2; x.beginPath(); x.moveTo(o.cx * k, oy + py * k); x.lineTo(o.x * k, oy + o.y * k); x.stroke();
+      shape(x, ell(o.x * k, oy + o.y * k, Math.max(3, o.r * k)), "#b5ad88", INK, 1.5); continue;
+    }
     if (o.t === "portal") { x.fillStyle = "#2a2410"; x.strokeStyle = "#e8d982"; x.lineWidth = 1.5; x.fillRect((o.x - o.w / 2) * k, oy + o.y * k, o.w * k, o.h * k); x.strokeRect((o.x - o.w / 2) * k, oy + o.y * k, o.w * k, o.h * k); continue; }
     x.fillStyle = o.t === "bump" ? S.bump : o.block ? S.block : S.edge;
     x.strokeStyle = INK; x.lineWidth = 1.5;
@@ -1285,8 +1299,10 @@ function vsIntro(st, names, e) {
     ctx.fillStyle = COL.gold; ctx.fillText("VS", 0, 0); ctx.restore();
   }
 }
-function weather(st, t) {
+function weather(st, live, t, x0, x1) {
   if (quality !== "high") return;
+  const plus = PLUS[st.arena];
+  if (plus && plus.air) { ctx.save(); plus.air(ctx, { st: live, el: st.el ?? live.el, t, x0, x1, calm: reducedMotion() }); ctx.restore(); return; }
   if (ART.weather(ctx, st.arena, t)) return;
   if (st.arena === "eis") {
     ctx.fillStyle = "rgba(255,255,255,.75)";
@@ -1426,7 +1442,7 @@ export function render(st, t, opts) {
   camRest = !rep && Math.abs(z - 1) < 1e-5 && !cam.sx && !cam.sy;
   camLive = !rep;   // Wiederholung (lange und nah): Tore scharf und direkt
   if (camA !== dpr * base.s || camE !== dpr * base.ox || camF !== dpr * base.oy || camW !== W) { camA = dpr * base.s; camE = dpr * base.ox; camF = dpr * base.oy; camW = W; camKey = camA + "|" + camE + "|" + camF + "|" + W; }
-  scenery(st, t, dt, X1a, X1b, Y1a, opts.warm);
+  scenery(st, view, t, dt, X1a, X1b, Y1a, opts.warm);
   if (!opts.still) PX.drawPuSky(ctx, view, t, { x0: X1a, x1: X1b, y0: Y1a }, FT);
   // Aufwärmen: statt des Spielstands steht dort die Tafel mit der Suche (ui/warmhud.js), alle Einblendungen rücken darunter
   const below = px => (px - base.oy) / base.s, under = opts.warm ? Math.max(0, below(opts.warm.under) - hudY() - 56) : 0;
@@ -1445,7 +1461,7 @@ export function render(st, t, opts) {
   const labels = opts.labels || [];
   view.p.forEach(p => { const lb = rep ? null : labels[p.i]; drawPlayer(view, p, t, lb && lb.mark ? null : lb); if (lb && lb.mark) startMark(p, lb.t, t); });
   drawParts(false);
-  weather(view, t);
+  weather(view, st, t, X1a, X1b);
   drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep, path);
   if (!rep) drawSwooshes();
   PX.drawPuFieldFront(ctx, view, t);

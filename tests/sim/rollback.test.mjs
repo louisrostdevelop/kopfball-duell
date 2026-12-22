@@ -268,11 +268,11 @@ test("Stau statt Davonlaufen: ohne Eingaben der Gegenseite höchstens maxPred Ta
   assert.ok(peer.metrics.stalls > 0);
 });
 
-// SYNC_GAMES=2000 SYNC_SEED=7 node --test ... prüft mehr Spiele (nach Änderungen an der Physik)
+// SYNC_GAMES=2000 SYNC_SEED=7 (SYNC_ARENAS=zug,tisch nur diese) node --test ... prüft mehr Spiele (nach Änderungen an der Physik)
 const GAMES = +(process.env.SYNC_GAMES || 24);
 test(`Zufallsprüfung: ${GAMES} Spiele mit zufälligem Netz, Bildraten, Köpfen, Arenen und Regeln`, () => {
   const r = prng(+(process.env.SYNC_SEED || 2026)), pick = a => a[Math.floor(r() * a.length)];
-  const heads = CHARS.map(c => c.id), arenas = ARENAS.map(a => a.id), hz = [30, 45, 60, 75, 90, 120, 144, 240];
+  const heads = CHARS.map(c => c.id), arenas = process.env.SYNC_ARENAS ? process.env.SYNC_ARENAS.split(",") : ARENAS.map(a => a.id), hz = [30, 45, 60, 75, 90, 120, 144, 240];
   const seen = {};
   const rules = [{}, { obs: 0 }, { obs: 1 }, { obs: 2, field: 1.18 }, { pu: "many" }, { grav: 0.55 }, { floor: "ice" }, { kick: 1.45, bounce: 1.4 }];
   for (let k = 0; k < GAMES; k++) {
