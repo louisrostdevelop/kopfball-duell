@@ -1,12 +1,12 @@
 // Bot: Blick in die Zukunft mit der echten Physik. Ballbahn ohne Spieler (wie ballPhysics), Berührung mit Kopf und Schuh
 // über die echten Regeln (ballVsPlayer auf einer Kopie), Bewertung, wohin ein Ball danach fliegt.
 // Deterministisch: nur dmath, keine Uhr, kein Zufall; liest den Spielzustand, schreibt nie hinein.
-import { W, G, GOAL_W, BAR_T, HR, POWERUPS, arenaById, clamp } from "../../content/config.js";
+import { W, G, GOAL_W, BAR_T, HR, POWERUPS, STEP, arenaById, clamp } from "../../content/config.js";
 import { barY, collideCircle, collideRect, pr } from "../sim/base.js";
 import { ballVsPlayer } from "../sim/ball.js";
 import { obsBall } from "../sim/obstacles.js";
 import { gMul, headStats, maxBall, wgt } from "../sim/rules.js";
-import { fxGravity } from "../sim/supers.js";
+import { endFx, fxGravity, stoneRoll, superStep } from "../sim/supers.js";
 import { BG, KICK, MOVE, PU } from "../sim/tuning.js";
 import { movePlayer } from "../sim/player.js";
 import { footH } from "../sim/shoe.js";
@@ -29,7 +29,33 @@ export function ballEnv(st) {
     hb: clamp(0.82 * Math.sqrt(st.rules.bounce || 1), 0.6, 0.95),   // Abprall am Doppelgänger (wie an einem Kopf)
     obs: st.obs && st.obs.length ? { obs: st.obs, rules: st.rules, arena: st.arena, mod: st.mod, el: st.el, ev: [] } : null,
     F: fieldNow(st), pu: orbsNow(st),
+    // Zustand für superStep und endFx (Flugphasen der Supers), der Ball der Bahn kommt je Schritt dazu
+    sup: PHASED.has(st.b.fx) ? { b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal } : null,
   };
+}
+
+// Supers, deren Bahn nicht nur aus Tempo und Schwerkraft folgt (steigen, warten, dann aufs Tor): die Vorhersage rechnet
+// ihre Flugphasen mit superStep nach
+const PHASED = new Set(["meteor", "stone", "crypto", "tornado"]);
+/**
+ * Ein Schritt eines solchen Supers: erst die Flugphase, dann die Bewegung wie sonst. Boden, Wand, Latte, Torwand und
+ * Doppelgänger beenden ihn wie in ballPhysics (Steinschlag rollt nach dem Einschlag weiter)
+ */
+function phasedStep(E, b, dt, t, f) {
+  const S = E.sup;
+  S.b = b; superStep(S, b, dt); S.ev.length = 0;
+  const vx = b.vx, vy = b.vy, gs = ballMove(E, b, dt, t, f);
+  if (!b.fx) return gs;
+  const floor = b.y + b.r >= G - 1e-6, top = b.y - b.r <= -260 + 1e-6;   // (die Decke beendet keinen Super)
+  if (floor && b.fx === "stone" && b.fxP === 2) stoneRoll(S, b);
+  else if (floor ? b.fx !== "stone" || b.fxP !== 3 : !top && (Math.abs(b.vx - vx) > 40 || Math.abs(b.vy - vy) > 60) && !atPost(E, b)) endFx(S);   // abgeprallt
+  return gs;
+}
+// berührt nur den Pfosten (er steht 4 px vor der Latte)? Der lenkt einen Super ab, beendet ihn aber nicht
+function atPost(E, b) {
+  const side = b.x < W / 2 ? 0 : 1, px = side ? W - GOAL_W : GOAL_W, by = E.bar[side], front = side ? px - 4 : px + 4;
+  const dy = b.y - clamp(b.y, by - BAR_T / 2, by + 6), out = side ? front - b.x : b.x - front;
+  return out + 4 > 0 && dhypot(Math.max(0, out), dy) < b.r + 0.01 && dhypot(out + 4, dy) >= b.r;
 }
 
 // Feldwirkungen jetzt (Zeiten, Treffer und Sperrzeiten von Torwand und Doppelgänger, Portal); OFF, wenn nichts wirkt
@@ -110,6 +136,13 @@ export const BODY_ZONE = 0.25;
  * rechts), sonst -1
  */
 export function ballStep(E, b, dt, t, f = OFF) {
+  if (!E.sup || !b.fx) return ballMove(E, b, dt, t, f);
+  // Flugphasen im Takt des Spiels (ein gröberer Schritt verpasst ihren Wechsel)
+  let gs = -1;
+  for (let n = Math.round(dt / STEP), k = n; k > 0 && gs < 0; k--) gs = b.fx ? phasedStep(E, b, dt / n, t, f) : ballMove(E, b, dt / n, t, f);
+  return gs;
+}
+function ballMove(E, b, dt, t, f) {
   if (!f.on && !b.stick && !b.spin) return plainStep(E, b, dt, t);   // häufigster Fall: schlank (der Bot ruft das sehr oft)
   // Magnetschuh: Ball sitzt auf der Schuhspitze (bewegt sich mit dem Halter), bis die Haltezeit um ist (wie magnetStep)
   if (b.stick) { b.stick.t -= dt; if (b.stick.t <= 0) b.stick = null; }
