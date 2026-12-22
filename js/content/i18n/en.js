@@ -957,6 +957,7 @@ export default {
   "search.found": "Opponent found! Connecting…",
   "search.headLevel": "Head level {n}",
   "search.opponent": "Opponent",
+  "search.paused": "Your search was paused while the app was in the background. It’s running again now.",
   "search.searching": "Searching for an opponent…",
   "set.confirmReset": "Really delete everything? Coins, heads and achievements will be gone.",
   "set.langAuto": "Auto",

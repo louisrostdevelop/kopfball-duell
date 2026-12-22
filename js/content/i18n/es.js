@@ -957,6 +957,7 @@ export default {
   "search.found": "¡Rival encontrado! Conectando…",
   "search.headLevel": "Nivel de cabeza {n}",
   "search.opponent": "Rival",
+  "search.paused": "La búsqueda estuvo en pausa mientras la app estaba en segundo plano. Ahora continúa.",
   "search.searching": "Buscando rival…",
   "set.confirmReset": "¿Seguro que quieres borrar todo? Se perderán monedas, cabezas y logros.",
   "set.langAuto": "Auto",

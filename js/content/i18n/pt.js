@@ -957,6 +957,7 @@ export default {
   "search.found": "Adversário encontrado! Conectando…",
   "search.headLevel": "Nível da cabeça {n}",
   "search.opponent": "Adversário",
+  "search.paused": "A busca ficou pausada enquanto o app estava em segundo plano. Agora ela continua.",
   "search.searching": "Procurando adversário…",
   "set.confirmReset": "Apagar tudo mesmo? Moedas, cabeças e conquistas vão sumir.",
   "set.langAuto": "Auto",

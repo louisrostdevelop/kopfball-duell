@@ -958,6 +958,7 @@ export default {
   "search.found": "Gegner gefunden! Verbinde…",
   "search.headLevel": "Kopf-Level {n}",
   "search.opponent": "Gegner",
+  "search.paused": "Die Suche war pausiert, solange die App im Hintergrund stand. Sie läuft jetzt weiter.",
   "search.searching": "Suche Gegner…",
   "set.confirmReset": "Wirklich alles löschen? Münzen, Köpfe und Erfolge sind dann weg.",
   "set.langAuto": "Auto",

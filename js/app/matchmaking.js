@@ -18,6 +18,7 @@ import { showScreen } from "../ui/nav.js";
 import { endWarmup, planWarmup } from "./warmup.js";
 import { searchActivity, searchUI } from "../ui/screens/search.js";
 import { activity } from "./activity.js";
+import { after } from "./ticker.js";
 import { audio as A, has, net as Net, server } from "./services.js";
 import { ensureRelay } from "./relay.js";
 import { t } from "../content/i18n.js";
@@ -26,6 +27,8 @@ import { netFailed, netOpened, track } from "./track.js";
 // CHECK_MS: vom Verbinden bis zum Anpfiff (Verbindungs-Check höchstens gut 3 s). Zusammen unter der Frist, in
 // der der Server einen Abbruch noch annimmt (ABORT_MS)
 const POLL_MS = 2000, CONNECT_MS = 25000, CHECK_MS = 12000;
+// So lange ohne eine Abfrage stand die Suche still (Handy gesperrt, Tab eingefroren): nach 10 s paart der Server niemanden mehr
+const PAUSED_MS = 12000;
 // So lange nach dem Spiel darf ein nachgereichtes Ergebnis noch „nicht gewertet“ melden (später fehlt der Bezug)
 const LATE_MS = 5 * 60 * 1000;
 // AWAY_MS: gepaart, aber der Tab ist verdeckt: so lange auf die Rückkehr warten. KICK_MS: dasselbe nach „verbunden“ (Host;
@@ -47,15 +50,12 @@ const ERR = {
 export const errText = e => t(e && ERR[e.code] ? "err.mm." + e.code : "err.tryAgain");
 
 let timer = null, gen = 0, misses = 0;
-const stop = () => { clearTimeout(timer); timer = null; gen++; endWarmup(); };
+// Alle Fristen der Suche über ticker.js: im verdeckten Tab geht sie weiter
+const clear = () => { if (timer) timer(); timer = null; };
+const stop = () => { clear(); gen++; endWarmup(); };
 
 /** Suche starten. Wirft bei Fehlern (z. B. Ranked ohne Konto) eine Meldung für die Oberfläche. */
 let joining = false;
-export async function findMatch(mode, auto = false) {   // auto: läuft von selbst weiter
-  if (joining) return;   // Doppeltipp: nur eine Anmeldung
-  if (!auto) misses = 0;
-  dropQuiet(); stop(); Net.close(); App.netBye = false;
-  const mine = gen;
 // Beim Neuladen verwirft der Browser die Abmeldung, die leaveQueue noch abschickt (beim Schließen kommt sie an). Der Merker
 // bleibt im Tab, der nächste Start holt sie nach
 const LEFT = "headstars-left-queue";
@@ -65,6 +65,11 @@ export function leaveLate() {
   try { if (!sessionStorage.getItem(LEFT)) return; sessionStorage.removeItem(LEFT); } catch (_) { return; }
   leaving = server.queueLeave().catch(() => {}).finally(() => { leaving = null; });
 }
+export async function findMatch(mode, auto = false) {   // auto: läuft von selbst weiter
+  if (joining) return;   // Doppeltipp: nur eine Anmeldung
+  if (!auto) misses = 0;
+  dropQuiet(); stop(); Net.close(); App.netBye = false;
+  const mine = gen;
   joining = true;
   // Relay-Zugangsdaten vor der Suche: nach dem Paaren wird sofort verbunden
   try {
@@ -81,8 +86,11 @@ export function leaveLate() {
   planWarmup(App.mm);
   activity(0).then(searchActivity);
   const my = gen;
+  let asked = Date.now(), paused = false;
   const tick = async () => {
     if (my !== gen) return;
+    if (Date.now() - asked > PAUSED_MS && !paused) { paused = true; whenVisible(() => { paused = false; if (my === gen) toast(t("search.paused"), "i-clock"); }); }
+    asked = Date.now();
     try {
       const r = await server.queuePoll();
       if (my !== gen) return;
@@ -93,9 +101,9 @@ export function leaveLate() {
       if (my !== gen) return;
       if (e.code === "not_queued") { await server.queueJoin(mode, "head:" + S.char, myCos(), VERSION).catch(() => {}); }
     }
-    timer = setTimeout(tick, POLL_MS);
+    if (my === gen) timer = after(POLL_MS, tick);
   };
-  timer = setTimeout(tick, 600);
+  timer = after(600, tick);
 }
 
 export async function cancelSearch() {
@@ -127,7 +135,7 @@ function matched(r) {
   /** noch diese Paarung, noch kein Anpfiff */
   const open = () => my === gen && App.mm === mm && !mm.kicked && !mm.started;
   A.alert("levelup");
-  timer = setTimeout(() => { if (open() && mm.state === "connect") noConnect(mm); }, CONNECT_MS);
+  timer = after(CONNECT_MS, () => { if (open() && mm.state === "connect") noConnect(mm); });
   const onClose = lostFor(mm);
   App.netLost = onClose;   // Wächter in online.js: Gegenseite friert ein, ohne dass die Verbindung schließt
   App.mmVoid = voidFor(mm); App.mmBye = byeFor(mm);
@@ -135,7 +143,7 @@ function matched(r) {
   // Verbindung weg: nach „verbunden“ ist der Gegner gegangen. Davor zählt nur, ob das Spiel noch gilt (peek)
   const closed = () => { if (open() && mm.state === "connect") mm.held = null; else netDropped(onClose); };
   let nextTry = null, tries = 0;
-  const retry = (f, ms = Math.min(3000, 500 * 2 ** tries++)) => { clearTimeout(nextTry); nextTry = setTimeout(() => { if (open() && mm.state === "connect") f(); }, ms); };
+  const retry = (f, ms = Math.min(3000, 500 * 2 ** tries++)) => { if (nextTry) nextTry(); nextTry = after(ms, () => { if (open() && mm.state === "connect") f(); }); };
   watchTab(mm, open);
   if (r.role === "host") {
     const onData = d => {
@@ -144,7 +152,7 @@ function matched(r) {
       // Verdeckter Tab: nicht antworten, bis jemand hinschaut (watchTab). Der Gast wartet so lange wie auf die Verbindung
       if (first && hidden()) { mm.held = () => { if (Net.isOpen()) onData(d); }; return; }
       hostData(d);
-      if (first && App.opp) { clearTimeout(timer); netOpened(mm.mode); checkThenStart(mm, open); }
+      if (first && App.opp) { clear(); netOpened(mm.mode); checkThenStart(mm, open); }
     };
     const host = () => Net.host({
       onKnock: knock, onConn: connOpened, onData, onClose: closed,
@@ -163,9 +171,9 @@ function matched(r) {
       onConn: greet,
       onData: d => {
         guestData(d);
-        if (d.t === "welcome" && App.mm && App.mm.state === "connect") { App.mm.state = "check"; clearTimeout(timer); netOpened(App.mm.mode); searchUI(App.mm);
+        if (d.t === "welcome" && App.mm && App.mm.state === "connect") { App.mm.state = "check"; clear(); netOpened(App.mm.mode); searchUI(App.mm);
           // verbunden, aber der Host pfeift nicht an: abbrechen, statt ewig zu warten (und beim Server als Schweigender zu gelten)
-          timer = setTimeout(() => { if (open()) noConnect(mm); }, CHECK_MS); }
+          timer = after(CHECK_MS, () => { if (open()) noConnect(mm); }); }
         // Anpfiff beim Server melden nur, wenn hier wirklich die Sitzung dieses Starts läuft (ungültiger Start: badStart)
         if (d.t === "start" && !d.resume && App.mm && App.rb && d.rb && App.rb.ep === d.rb.ep) started(App.mm);
         // Ergebnis des Verbindungs-Checks nur während des Checks (später würde es eine Suche neu starten oder den Zustand zurücksetzen)
@@ -177,16 +185,16 @@ function matched(r) {
         if (HOPELESS.includes(type)) fail(t("mm.connectFailed", { type })); else if (type === "peer-unavailable") retry(join, 1500); else retry(join);
       },
     });
-    setTimeout(() => { if (open()) join(); }, 800);   // Host braucht einen Moment, bis der Raum offen ist
+    after(800, () => { if (open()) join(); });   // Host braucht einen Moment, bis der Raum offen ist
   }
   // Der andere hat abgebrochen, bevor die Verbindung stand: das weiß nur der Server
   const peek = async () => {
     if (!open() || mm.state !== "connect") return;
     const x = await server.matchStatus(mm.match).catch(() => null);
     if (!open() || mm.state !== "connect") return;
-    if (x && x.status === "void") searchOn(mm); else setTimeout(peek, PEEK_MS);
+    if (x && x.status === "void") searchOn(mm); else after(PEEK_MS, peek);
   };
-  setTimeout(peek, 1500);
+  after(1500, peek);
 }
 
 /**
@@ -196,10 +204,10 @@ function matched(r) {
 function watchTab(mm, open) {
   let away = null;
   const look = () => {
-    clearTimeout(away);
+    if (away) away();
     if (!open()) { off(); return; }
     if (mm.said) Net.send({ t: "away", on: hidden() });
-    if (hidden()) { flagTitle(t("mm.foundTitle")); away = setTimeout(() => { if (open() && hidden()) wasAway(); }, AWAY_MS); }
+    if (hidden()) { flagTitle(t("mm.foundTitle")); away = after(AWAY_MS, () => { if (open() && hidden()) wasAway(); }); }
     else if (mm.held) { const f = mm.held; mm.held = null; f(); }
   };
   const off = onPresence(look);
@@ -261,7 +269,7 @@ async function checkThenStart(mm, open) {
 }
 // Anpfiff an den Server melden (beide Seiten): danach kann keiner das Spiel mehr per Abbruch ungültig machen
 function started(mm) { mm.started = true; misses = 0; if (mm.match && server.matchStarted) insist(() => server.matchStarted(mm.match)); }
-const sleep = ms => new Promise(r => { setTimeout(r, ms); });
+const sleep = ms => new Promise(r => { after(ms, r); });
 
 async function requeue(ms) {
   const mm = App.mm; if (!mm) return;
@@ -412,14 +420,6 @@ export async function resendResults() {
   try { (await server.flushOnline()).forEach(late); } finally { resending = false; }
   if (server.pendingOnline()) resendT = setTimeout(resendResults, Math.min(60000, 2000 * 2 ** resendN++)); else resendN = 0;
 }
-/** Nachgereicht: auf dem Ergebnis-Bildschirm dieses Spiels dort zeigen, sonst als Hinweis */
-async function late({ match, info, t: at, res }) {
-  res = await verdict(match, res);
-  if (info.quiet) return;
-  const mm = App.mm;
-  if (mm && mm.match === match && mm.show && App.screen === "end") { mm.show(res); return; }
-  if (res.status === "error" || NOT_RATED.includes(res.status)) { if (Date.now() - at < LATE_MS) toast(t(res.status === "error" ? "mm.reportFailed" : "mm.notCounted"), "i-close"); return; }
-  const d = info.mode === "ranked" && res.result && res.result.mmr ? res.result.mmr[info.role === "host" ? "p1" : "p2"] : null;
 /**
  * Änderung der eigenen Wertung (d) und warum sie kleiner ausfällt: gegen denselben Gegner in 24 h schon gespielt (pairPct,
  * Anteil in Prozent), Gegner noch neu. Ein Server ohne pairPct kennt nur „zu oft“ (dann ist mmrDelta 0)
@@ -429,6 +429,14 @@ export function ratingText(r, d) {
   return [t("mm.rating", { d: (d >= 0 ? "+" : "") + d }), pct === 0 ? t("mm.pairLimit") : pct < 100 ? t("mm.pairPct", { pct }) : "",
     d >= 0 && d < Math.abs(r.mmrDelta) ? t("mm.provisional") : ""].filter(Boolean).join(" ");
 }
+/** Nachgereicht: auf dem Ergebnis-Bildschirm dieses Spiels dort zeigen, sonst als Hinweis */
+async function late({ match, info, t: at, res }) {
+  res = await verdict(match, res);
+  if (info.quiet) return;
+  const mm = App.mm;
+  if (mm && mm.match === match && mm.show && App.screen === "end") { mm.show(res); return; }
+  if (res.status === "error" || NOT_RATED.includes(res.status)) { if (Date.now() - at < LATE_MS) toast(t(res.status === "error" ? "mm.reportFailed" : "mm.notCounted"), "i-close"); return; }
+  const d = info.mode === "ranked" && res.result && res.result.mmr ? res.result.mmr[info.role === "host" ? "p1" : "p2"] : null;
   toast(t("mm.late") + (d === null ? "" : " " + ratingText(res.result, d)), "i-crown", d > 0);
 }
 

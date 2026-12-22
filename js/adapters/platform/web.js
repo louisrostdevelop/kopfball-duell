@@ -31,6 +31,7 @@ export function webPlatform() {
         cb(() => location.reload());
       });
     },
+    timerWorker: () => new Worker(new URL("./ticker-worker.js", import.meta.url)),
     standalone,
     installMode: () => (standalone() ? null : deferred ? "prompt" : isIOS() ? "ios" : null),
     async promptInstall() {

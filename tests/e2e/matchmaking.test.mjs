@@ -935,6 +935,26 @@ test("Ranked: zweites Spiel gegen denselben Gegner → halbe Punkte, das Ergebni
   assert.match(await note(guest), /Wertung -8 \(50 % der Punkte/);
 });
 
+test("Suche im lange verdeckten Tab: fragt weiter alle 2 s; stand sie doch still, sagt sie es bei der Rückkehr", { skip: !hasPg && "kein Postgres" }, async () => {
+  // Drosselung nach 5 min im Hintergrund nachgestellt: Timer der Seite nur noch jede Minute, der Worker läuft normal
+  const slow = () => { const real = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...x) => real(f, window.__slow ? Math.max(60000, ms || 0) : ms, ...x); };
+  const { A, ida } = await twoPlayers("n6");
+  await A.addInitScript(slow); await A.reload(); await loaded(A);
+  await A.evaluate(() => { window.__slow = true; });
+  const log = calls(A);
+  await A.evaluate(async () => { (await import("/js/app/matchmaking.js")).findMatch("casual"); });
+  await setHidden(A, true); await A.waitForTimeout(9000);
+  assert.ok(log.filter(x => x.fn === "queue_poll").length >= 3, "fragt weiter: " + log.map(x => x.fn));
+  assert.equal(await queued(ida), 1);
+  // eingefroren (Handy gesperrt): eine Minute verging, ohne dass etwas lief
+  await A.evaluate(() => { const now = Date.now; Date.now = () => now() + 60000; });
+  await A.waitForTimeout(3000);
+  assert.doesNotMatch(await toasts(A), /pausiert/, "verdeckt: sieht noch niemand");
+  await setHidden(A, false);
+  assert.match(await toasts(A), /Suche war pausiert/);
+  assert.ok(await searching(A), "läuft weiter");
+});
+
 test("Name, Freunde und Bestenliste", { skip: !hasPg && "kein Postgres" }, async () => {
   const q = `?backend=${be.url.replace("127.0.0.1", "localhost")}&key=dev`;
   const a = await openPage(env, VIEW, { query: q });

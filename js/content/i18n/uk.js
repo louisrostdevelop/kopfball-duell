@@ -958,6 +958,7 @@ export default {
   "search.found": "Суперника знайдено! З’єднуємося…",
   "search.headLevel": "Рівень голови {n}",
   "search.opponent": "Суперник",
+  "search.paused": "Пошук був на паузі, поки застосунок був у фоні. Тепер він триває.",
   "search.searching": "Шукаємо суперника…",
   "set.confirmReset": "Справді видалити все? Монети, голови й досягнення зникнуть.",
   "set.langAuto": "Авто",
