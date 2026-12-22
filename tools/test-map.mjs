@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 
 /** Online-Tests: zwei Tabs, nachgespieltes Netz, Zeitabhängigkeiten. Laufen nacheinander (gegenseitig zu empfindlich). */
-export const NET = ["online", "resume", "rollback", "rbresume", "matchmaking", "server", "admin", "track", "friends"];
+export const NET = ["online", "resume", "rollback", "rbresume", "matchmaking", "server", "admin", "track", "friends", "rewards"];
 /** Oberfläche: läuft bei jeder Änderung an Oberfläche, Texten oder Ablauf mit (deckt jeden Modus einmal ab) */
 const UI = ["ui", "layout", "menus", "modes", "i18n"];
 const PLAY = ["offline", "controls", "career", "shoe", "bot", "powerups", "ui"];
@@ -44,6 +44,7 @@ const RULES = [
   [/^js\/(ui\/(emotes|controls|hud|dom)\.js$|app\/(emote-state|game|loop|effects)\.js$|adapters\/input\/|main\.js$)/, ["emotes"]],
   [/^js\/(ui\/(controls|hud|dom)\.js$|adapters\/input\/|app\/(game|loop)\.js$|main\.js$)/, ["pause"]],
   [/^js\/(app\/(results|modes|profile|game|loop)|core\/economy|ui\/(hud|screens\/(run|end)))\.js$/, ["runs"]],   // Endlos, Cup, Challenge, Wertung
+  [/^js\/(app\/(receipt|results|account|profile)|ui\/(volume|screens\/(end|pass|chests|select|locker|tasks|profile|settings)))\.js$/, ["rewards"]],   // Abrechnung, Pass, Wege zu Belohnungen
   [/^js\/(app\/(recorder|loop|effects)|core\/sim\/match)\.js$/, ["replay"]],
   [/^js\/(adapters\/audio\/|ui\/(volume|screens\/settings)\.js$|core\/(volume|economy)\.js$|main\.js$)/, ["audio"]],   // Ton: Mischpult und Regler
   [/^js\/(ui\/install\.js$|adapters\/platform\/|ports\/platform\.js$|main\.js$)/, ["install", "update"]],   // Plattform: Installieren, neue Version

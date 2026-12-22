@@ -4,7 +4,7 @@ import { buy, checkAch, headStat, owns, S, shopLevel } from "../../app/profile.j
 import { cosById, MASTERY, masteryReward } from "../../content/cosmetics.js";
 import { avatarCanvas } from "../render/art.js";
 import { App } from "../../app/state.js";
-import { $, $$, esc, RCOL, svg, toast } from "../dom.js";
+import { $, $$, esc, modal, RCOL, svg, toast } from "../dom.js";
 import { unlockModal } from "../modals.js";
 import { showScreen } from "../nav.js";
 import { refreshTop } from "./home.js";
@@ -59,14 +59,18 @@ export function selUpdate() {
   $$(".coinNum").forEach(e => e.textContent = S.coins);
 }
 
-// Meisterschaft: 5 Stufen pro Kopf, nächstes Ziel, nächste Belohnung
+// Meisterschaft: 5 Ziele pro Kopf mit eigener Belohnung; hier das nächste, ein Tipp zeigt alle
 function masteryBox(c, locked) {
   const box = $("ciMastery"); box.hidden = locked; if (locked) return;
-  const h = headStat(c.id), next = MASTERY[h.mastery];
-  const dots = MASTERY.map((m, i) => `<i class="${i < h.mastery ? "on" : i === h.mastery ? "next" : ""}" title="${esc(cosById(masteryReward(c.id, i + 1)).name)}">${i + 1}</i>`).join("");
-  box.innerHTML = `<div class="ms-top"><b>${t("mastery.title")}</b><span class="ms-dots">${dots}</span></div>` + (next
-    ? `<small>${t("mastery.need." + next.stat, { n: next.n, name: c.name })}: ${Math.min(h[next.stat] || 0, next.n)}/${next.n} · ${t("mastery.next", { item: cosById(masteryReward(c.id, h.mastery + 1)).name })}${next.chest ? " + " + t("chest." + next.chest) : ""}</small>`
+  const h = headStat(c.id), next = MASTERY[h.mastery], max = MASTERY.length;
+  const have = m => Math.min(h[m.stat] || 0, m.n), gift = i => esc(cosById(masteryReward(c.id, i + 1)).name) + (MASTERY[i].chest ? " + " + t("chest." + MASTERY[i].chest) : "");
+  box.innerHTML = `<div class="ms-top">${svg("i-trophy")}<b>${t("mastery.title")}</b><em>${h.mastery}/${max}</em></div>` + (next
+    ? `<div class="tk-prog"><div class="prog"><i style="width:${have(next) / next.n * 100}%"></i></div><small>${have(next)}/${next.n}</small></div><small>${t("mastery.need." + next.stat, { name: c.name })} → ${gift(h.mastery)}</small>`
     : `<small>${t("mastery.done", { name: c.name })}</small>`);
+  box.onclick = () => {
+    A.sfx("click");
+    modal({ title: t("mastery.title"), ribbon: "blue", cls: "msteps", dismiss: true, btn: t("ui.done"), body: MASTERY.map((m, i) => `<div class="task${i < h.mastery ? " done" : ""}"><div class="tk-main"><b>${t("mastery.need." + m.stat, { name: c.name })}</b><small>${svg("i-gift")}${gift(i)}</small></div><span class="tk-rw">${i < h.mastery ? "✓" : `${have(m)}/${m.n}`}</span></div>`).join("") });
+  };
 }
 
 // Kopf-Level (nur mit Server): Stufe, Kopf-XP aus Spielen, Aufwerten mit Münzen (fehlende XP mit Juwelen)
@@ -75,19 +79,27 @@ function levelBox(c, locked) {
   const box = $("ciLevel"); box.hidden = !serverOn() || locked || !(S.heads && S.heads[c.id]); if (box.hidden) return;
   const lv = headLevel(c.id), cost = upgradeCost(c.id, HEAD_MAX_LEVEL), b = headBonus(lv);
   const h = S.heads[c.id];
-  box.innerHTML = `<div class="hl-top"><b>${t("level.title", { n: lv })}</b><small>${t("head.ofMax", { n: HEAD_MAX_LEVEL })}</small><span class="grow"></span><em>${b ? t("head.bonus", { p: pct(b) }) : t("head.base")}</em></div>`
+  box.innerHTML = `<div class="hl-top"><b>${t("level.title", { n: lv })}</b><small>${t("head.ofMax", { n: HEAD_MAX_LEVEL })}</small><span class="grow"></span>${b ? `<em>${t("head.bonus", { p: pct(b) })}</em>` : ""}</div>`
     + (cost ? `<span class="hl-bar"><i style="width:${Math.min(100, Math.round(h.xp / cost.need * 100))}%"></i><em>${t("head.xp", { a: Math.min(h.xp, cost.need), b: cost.need })}</em></span>` : `<p class="hint">${t("head.max")}</p>`);
   if (!cost) return;
   const btn = document.createElement("button");
   const gems = cost.missing > 0;
-  btn.className = "btn small " + (gems ? "pink" : "yellow");
-  btn.innerHTML = `${t("head.upgrade")} · <span class="coin"></span>${cost.coins}` + (gems ? ` + <span class="gem"></span>${cost.gems}` : "");
-  btn.disabled = S.coins < cost.coins || (gems && (S.gems || 0) < cost.gems);
-  btn.title = gems ? t("head.missingTitle", { n: cost.missing }) : "";
-  btn.onclick = async () => {
+  const price = `<span class="coin"></span>${cost.coins}` + (gems ? ` + <span class="gem"></span>${cost.gems}` : "");
+  const noCoins = S.coins < cost.coins, noGems = gems && (S.gems || 0) < cost.gems, can = !noCoins && !noGems;
+  btn.className = "btn small upg " + (can ? "yellow" : "ghost");
+  btn.innerHTML = `<span>${t("head.upgradeTo", { n: lv + 1 })}</span><small>${price}</small>`;
+  const go = async () => {
     btn.disabled = true;
     try { await upgradeHead(c.id, gems); A.sfx("levelup"); toast(t("head.upgraded", { name: c.name, n: headLevel(c.id) }), "i-star", true); refreshTop(); selectScreen({ ...selCtx, cur: c.id }); App.stack.pop(); }
     catch (e) { toast(t("head.upgradeFailed"), "i-close"); btn.disabled = false; }
+  };
+  // Immer erst zeigen, was es bringt und kostet; reicht es nicht, was fehlt
+  btn.onclick = () => {
+    A.sfx("click");
+    const line = (ic, n, own, short, why) => `<div class="cost${short ? " short" : ""}">${ic}<b>${n}</b><small>${why}${t("head.have", { n: own })}</small></div>`;
+    modal({ title: t("head.askTitle", { name: c.name, n: lv + 1 }), ribbon: "blue", cls: "askcost", dismiss: true,
+      body: `<p>${svg("i-bolt")}${t("head.bonus", { p: pct(headBonus(lv + 1)) })}</p><div class="costs">${line('<span class="coin"></span>', cost.coins, S.coins, noCoins, "")}${gems ? line('<span class="gem"></span>', cost.gems, S.gems || 0, noGems, t("head.forXp", { n: cost.missing }) + "<br>") : ""}</div>${gems ? `<p class="hint">${t("head.missingHint", { n: cost.missing, name: c.name })}</p>` : ""}`,
+      btn: can ? t("head.upgrade") : t("ui.back"), onOk: can ? go : null, cancel: can ? t("ui.cancel") : "" });
   };
   box.append(btn);
   // Splitter in Kopf-XP: füllt die fehlende XP, so weit die Splitter reichen (1 Splitter = HEAD_COST.shardXp XP)
@@ -96,14 +108,14 @@ function levelBox(c, locked) {
     sb.className = "btn small purple"; sb.id = "btnShardXp";
     sb.innerHTML = `<svg class="ic"><use href="#i-shard"/></svg>${use} → +${Math.min(use * HEAD_COST.shardXp, cost.missing)} ${t("head.xpShort")}`;
     sb.title = t("head.shardTitle", { n: HEAD_COST.shardXp });
-    sb.onclick = async () => {
+    const swap = async () => {
       sb.disabled = true;
       try { const r = await shardsToHeadXp(c.id); A.sfx("shards"); toast(t("head.shardDone", { n: r.xp, name: c.name }), "i-shard"); selectScreen({ ...selCtx, cur: c.id }); App.stack.pop(); }
       catch (e) { toast(t("head.upgradeFailed"), "i-close"); sb.disabled = false; }
     };
+    sb.onclick = () => { A.sfx("click"); modal({ title: t("head.xpTitle"), ribbon: "blue", cls: "askcost", dismiss: true, body: `<p>${t("head.askShards", { n: use, xp: Math.min(use * HEAD_COST.shardXp, cost.missing), name: c.name })}</p>`, btn: t("head.swap"), onOk: swap, cancel: t("ui.cancel") }); };
     box.append(sb);
   }
-  if (gems) box.insertAdjacentHTML("beforeend", `<p class="hint">${t("head.missingHint", { n: cost.missing, name: c.name })}</p>`);
 }
 
 export function selOk() {

@@ -19,7 +19,7 @@ for (const [name, view] of [["Desktop", VIEW.desktop], ["Handy quer", VIEW.phone
   await click(page, "#btnProfile", 400);
   assert.equal(await page.evaluate(() => window.__kd.screen), "profile");
   assert.match(await page.textContent("#localPanel"), /diesem Gerät/);
-  assert.equal(await page.locator("#profStats .pstat").count(), 6);
+  assert.equal(await page.locator("#profStats .pstat").count(), 12);
   await click(page, "#pcEdit", 200); await page.fill("#pcNameIn", "Stuermer"); await page.press("#pcNameIn", "Enter"); await page.waitForTimeout(200);
   assert.match(await page.textContent("#pcNameBox"), /Stuermer/, "Name im Profil geändert");
 

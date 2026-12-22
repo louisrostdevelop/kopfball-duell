@@ -63,6 +63,7 @@
 <link rel="modulepreload" href="js/app/presence.js">
 <link rel="modulepreload" href="js/app/profile.js">
 <link rel="modulepreload" href="js/app/rbnet.js">
+<link rel="modulepreload" href="js/app/receipt.js">
 <link rel="modulepreload" href="js/app/recorder.js">
 <link rel="modulepreload" href="js/app/relay.js">
 <link rel="modulepreload" href="js/app/results.js">
@@ -200,6 +201,7 @@
   <symbol id="cos-emote" viewBox="0 0 48 48"><circle cx="24" cy="26" r="16" fill="var(--col)" stroke="#1c1838" stroke-width="3"/><path d="M16 30c4 5 12 5 16 0M18 20v3m12-3v3M10 8l4 4m24-4-4 4" stroke="#1c1838" stroke-width="3" stroke-linecap="round" fill="none"/></symbol>
   <symbol id="i-shard" viewBox="0 0 24 24"><path d="m12 2 6 7-6 13-6-13Zm0 3.4L8.6 9.3 12 17l3.4-7.7Z"/></symbol>
   <symbol id="i-chest" viewBox="0 0 24 24"><path d="M3 10a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v1H3Zm0 3h18v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm7 0h4v3a2 2 0 0 1-4 0Z"/></symbol>
+  <symbol id="i-pad" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 6h10a5 5 0 0 1 4.9 4l1 5.4a2.9 2.9 0 0 1-5 2.4L15.5 15h-7l-2.4 2.8a2.9 2.9 0 0 1-5-2.4l1-5.4A5 5 0 0 1 7 6Zm-.2 2.2v1.6H5.2v1.9h1.6v1.6h1.9v-1.6h1.6V9.8H8.7V8.2Zm8.7 2.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6Zm2.5-2.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6Z"/></symbol>
   <symbol id="i-gift" viewBox="0 0 24 24"><path d="M8.5 2a3 3 0 0 1 3.5 2.4A3 3 0 1 1 15.5 8H21v4h-1v9a1 1 0 0 1-1 1h-6V12h-2v10H5a1 1 0 0 1-1-1v-9H3V8h5.5a3 3 0 0 1 0-6Zm0 2a1 1 0 0 0 0 2H11a2.5 2.5 0 0 0-2.5-2Zm7 0A2.5 2.5 0 0 0 13 6h2.5a1 1 0 0 0 0-2Z"/></symbol>
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="M16 3l5 5-5 5V9.5H8v-3h8V3ZM8 11v3.5h8v3H8V21l-5-5 5-5Z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m9.5 15.6-4.3-4.3-2.4 2.4 6.7 6.7L21.2 8.7l-2.4-2.4-9.3 9.3Z"/></symbol>
@@ -314,7 +316,7 @@
         <h3 id="ciName"></h3>
         <div class="stats" id="ciStats"></div>
         <div class="headlv" id="ciLevel" hidden></div>
-        <div class="mastery" id="ciMastery"></div>
+        <button class="mastery" id="ciMastery" type="button"></button>
         <button class="btn green" id="btnSelOk"></button>
       </aside>
     </div>
@@ -497,6 +499,7 @@
     <div class="chestwrap">
       <div class="chestgrid" id="chestGrid"></div>
       <p class="runnote" id="chestHint"></p>
+      <div class="chestways" id="chestWays"></div>
       <p class="hint center" id="chestPity"></p>
     </div>
   </section>
@@ -595,7 +598,7 @@
       <p class="hint center" id="endNote"></p>
       <div class="row">
         <button class="btn ghost" id="btnEndMenu"></button>
-        <button class="btn ghost" id="btnEndShare"><svg><use href="#i-share"/></svg><span data-i18n="html.end.teilen">Teilen</span></button>
+        <button class="btn ghost" id="btnEndShare" data-i18n-attr="aria-label:html.end.teilen"><svg><use href="#i-share"/></svg><span data-i18n="html.end.teilen">Teilen</span></button>
         <button class="btn yellow big" id="btnEndAgain"></button>
       </div>
     </div>
@@ -609,6 +612,7 @@
         <p id="pauseWarm" hidden></p>
         <button class="btn green big" id="btnResume"><svg><use href="#i-play"/></svg><span data-i18n="html.pause.weiter">Weiter</span></button>
         <button class="btn ghost" id="btnPauseSound"><svg><use href="#i-sound"/></svg><span data-i18n="vol.title">Ton</span></button>
+        <button class="btn ghost" id="btnPauseCtl"><svg><use href="#i-pad"/></svg><span data-i18n="html.settings.steuerung">Steuerung</span></button>
         <button class="btn ghost" id="btnPauseMute" aria-pressed="false"><svg><use href="#i-chat"/></svg><span></span></button>
         <button class="btn ghost fsbtn" id="btnFullPause" hidden><svg><use href="#i-expand"/></svg><span data-i18n="html.settings.vollbild">Vollbild</span></button>
         <button class="btn ghost" id="btnRestart" data-i18n="html.pause.neuStarten">Neu starten</button>
@@ -617,6 +621,10 @@
       <div class="pausepage" id="pauseSound" hidden>
         <div id="pauseVol"></div>
         <button class="btn yellow" id="btnPauseSoundBack"><svg><use href="#i-back"/></svg><span data-i18n="ui.back">Zurück</span></button>
+      </div>
+      <div class="pausepage" id="pauseCtl" hidden>
+        <table class="keys" id="pauseKeys"></table>
+        <button class="btn yellow" id="btnPauseCtlBack"><svg><use href="#i-back"/></svg><span data-i18n="ui.back">Zurück</span></button>
       </div>
     </div>
   </section>

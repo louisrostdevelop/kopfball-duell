@@ -14,6 +14,9 @@ import { registerScreen } from "../nav.js";
 import { passButton } from "./pass.js";
 import { t } from "../../content/i18n.js";
 
+/** Balken mit Zahl */
+export const progress = ({ prog, n }) => `<div class="tk-prog"><div class="prog"><i style="width:${Math.round(prog / n * 100)}%"></i></div><small>${prog}/${n}</small></div>`;
+
 export function tasksScreen() {
   passButton();
   const c = dailyChallenge(), o = charById(c.opp), card = $("challengeCard");
@@ -28,11 +31,11 @@ export function tasksScreen() {
   card.append(b);
   const icons = { wins: "i-trophy", goals: "i-ball", headGoals: "i-ball", supers: "i-bolt", pus: "i-gift", stomps: "i-users", online: "i-globe", hard: "i-crown", cupRound: "i-trophy" };
   const wk = weekly(), left = Math.max(1, Math.ceil((weekEnd() - Date.now()) / 864e5)), wicons = { ...icons, heads: "i-swap", career: "i-star", clean: "i-check" };
-  $("weekList").innerHTML = wk.list.map(w => `<div class="task${w.done ? " done" : ""}"><span class="tk-ic">${svg(w.done ? "i-check" : wicons[w.id] || "i-star")}</span><div class="tk-main"><b>${esc(w.text)}</b><div class="prog"><i style="width:${Math.round(w.prog / w.n * 100)}%"></i></div><small>${w.prog}/${w.n}</small></div><span class="tk-rw">${w.done ? "✓" : `<span class="coin"></span>${w.reward}`}</span></div>`).join("");
+  $("weekList").innerHTML = wk.list.map(w => `<div class="task${w.done ? " done" : ""}"><span class="tk-ic">${svg(w.done ? "i-check" : wicons[w.id] || "i-star")}</span><div class="tk-main"><b>${esc(w.text)}</b>${progress(w)}</div><span class="tk-rw">${w.done ? "✓" : `<span class="coin"></span>${w.reward}`}</span></div>`).join("");
   const all = wk.list.every(w => w.done), wc = $("weekChest"); wc.innerHTML = "";
   wc.append(chestEl("silver", 44));
   wc.insertAdjacentHTML("beforeend", `<span>${all ? t("week.chestGot") : t("week.chest", { n: wk.list.filter(w => w.done).length })}</span><em>${t("week.left", { n: left })}</em>`);
-  $("taskList").innerHTML = tasks().map(tk => `<div class="task${tk.done ? " done" : ""}"><span class="tk-ic">${svg(tk.done ? "i-check" : icons[tk.id] || "i-star")}</span><div class="tk-main"><b>${esc(tk.text)}</b><div class="prog"><i style="width:${Math.round(tk.prog / tk.n * 100)}%"></i></div></div><span class="tk-rw">${tk.done ? "✓" : `<span class="coin"></span>${tk.reward}`}</span></div>`).join("");
+  $("taskList").innerHTML = tasks().map(tk => `<div class="task${tk.done ? " done" : ""}"><span class="tk-ic">${svg(tk.done ? "i-check" : icons[tk.id] || "i-star")}</span><div class="tk-main"><b>${esc(tk.text)}</b>${progress(tk)}</div><span class="tk-rw">${tk.done ? "✓" : `<span class="coin"></span>${tk.reward}`}</span></div>`).join("");
 }
 
 // Knöpfe verdrahten und bei der Navigation anmelden (einmal beim Start)

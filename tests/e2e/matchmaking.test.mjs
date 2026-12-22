@@ -1166,6 +1166,7 @@ test("Casual: das Ergebnis verspricht nichts, was der Server nicht bucht; bis da
   assert.deepEqual(await prof(host), await booked(m.p1));
   assert.deepEqual((await prof(host)).level, 2);
   assert.match(await host.textContent("#endRewards"), /\+42/);
+  assert.equal((await prof(host)).coins - c0, Number((await host.textContent("#endRewards .rw-sum strong")).slice(1)), "Summe wie gebucht, mit Aufgaben und Erfolgen");
 });
 
 // Raum über die echten Funktionen öffnen, beitreten, anpfeifen

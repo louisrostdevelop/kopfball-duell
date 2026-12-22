@@ -1,7 +1,8 @@
 // Spielende: Belohnungen, Serien, Revanche, Teilen
 import { ACHIEVEMENTS, charById, COL, DIFFS, W } from "../content/config.js";
 import { addCoins, addXP, challenge, challengeDone, checkAch, grantChest, masteryProgress, S, save, taskProgress, weeklyProgress } from "./profile.js";
-import { cosById } from "../content/cosmetics.js";
+import { cosById, levelCoins } from "../content/cosmetics.js";
+import { gainedSince, snapshot } from "./receipt.js";
 
 import { fx } from "../ui/render/render.js";
 import { beginMatch, quitToMenu } from "./game.js";
@@ -14,14 +15,14 @@ import { cleanStats } from "./netcode.js";
 import { $, copyText, shareOrCopy, toast } from "../ui/dom.js";
 import { shareCard } from "../ui/sharecard.js";
 import { trophyModal } from "../ui/modals.js";
-import { bookRewards, cupLine, levelNews, setRewards, showEnd, whenFree } from "../ui/screens/end.js";
+import { levelNews, setRewards, showEnd, whenFree } from "../ui/screens/end.js";
 import { runScreen } from "../ui/screens/run.js";
 import { careerScreen } from "../ui/screens/career.js";
 import { careerKey, recordResult } from "../core/career.js";
 import { CUP_BONUS, matchXP, taskText, today, weeklyText } from "../core/economy.js";
 import { CAREER } from "../content/career.js";
 import { audio as A, net as Net, platform } from "./services.js";
-import { careerNotice, coinsToday, countCoins, cupBonusOpen, friendGames, onNews, online as serverOn, reportMatch, serverMode, submitEndless } from "./account.js";
+import { careerNotice, coinsToday, countCoins, cupBonusOpen, friendGames, onNews, online as serverOn, reportMatch, serverMode, submitEndless, unsent } from "./account.js";
 import { refreshTop } from "../ui/screens/home.js";
 import { again as mmAgain, decided, leave as mmLeave, ratingText, reportResult, tellResult } from "./matchmaking.js";
 import { t } from "../content/i18n.js";
@@ -34,15 +35,46 @@ function masteryToast(m, n = 0) {
   setTimeout(() => { toast(t("mastery.reached", { name: c.name, n: m.stage, item: it ? it.name : t("chest." + m.chest) }), "i-crown", true); A.sfx("levelup"); }, 1600 + n * 1300);
 }
 
-// Vom Server gebucht: Aufgaben und Erfolge melden (mitten im Spiel erst danach)
-onNews(({ tasks, weekly, achs }) => {
+// ---------- Abrechnung auf der Ergebniskarte ----------
+// { was: Stand vor dem Spiel, lines: [[Text, Münzen]], cup, extra: Texte ohne Münzen, news: gebuchte Aufgaben und Erfolge,
+//   pending: noch nicht gebucht, done: fertig abgerechnet }
+let bill = null;
+const newBill = (was, lines, pending) => ({ was, lines, cup: 0, extra: [], news: { tasks: [], weekly: [], achs: [] }, pending, done: false });
+const onCard = b => !!b && b === bill && App.screen === "end";
+
+/** Was die Karte zeigt. Solange nichts gebucht ist, nur die Münzen des Spiels (blass) und der Weg zum nächsten Level */
+function billView(b) {
+  if (b.void) return null;
+  const g = gainedSince(b.was), { tasks, weekly, achs } = b.news, lines = b.lines.map(([text, coins]) => ({ text, coins }));
+  if (b.cup) lines.push({ text: t("rw.trophy"), coins: b.cup, cup: true });
+  tasks.forEach(x => lines.push({ text: taskText(x), coins: x.reward, icon: "i-tasks" }));
+  weekly.forEach(x => lines.push({ text: weeklyText(x), coins: x.reward, icon: "i-cal" }));
+  const got = ACHIEVEMENTS.filter(a => achs.includes(a.id));
+  if (got.length > 2) lines.push({ text: t("rw.achs", { n: got.length, list: got.map(a => a.name).join(", ") }), coins: got.reduce((n, a) => n + a.reward, 0), icon: "i-star", wide: true });
+  else got.forEach(a => lines.push({ text: a.name, coins: a.reward, icon: "i-star" }));
+  g.levels.forEach(n => lines.push({ text: t("level.title", { n }), coins: levelCoins(n), icon: "i-crown" }));
+  const items = [...b.extra, ...g.items, ...got.filter(a => a.item).map(a => cosById(a.item).name)];
+  return { ...g, lines, items, pending: b.pending };
+}
+const addNote = text => { const n = $("endNote"); n.textContent = [n.textContent, text].filter(Boolean).join(" "); };
+const paint = b => { if (onCard(b)) setRewards(billView(b)); };
+
+/** Aufgaben und Erfolge als Hinweise (nicht mehr auf der Ergebniskarte; mitten im Spiel erst danach) */
+function sayNews({ tasks, weekly, achs }) {
   const say = [
     ...tasks.map(x => ["task.done", { text: taskText(x), n: x.reward }, "i-tasks", "coin"]),
     ...weekly.map(x => ["week.done", { text: weeklyText(x), n: x.reward }, "i-cal", "coin"]),
     ...ACHIEVEMENTS.filter(a => achs.includes(a.id)).map(a => ["ach.toast", { name: a.name, n: a.reward }, "i-star", "levelup"]),
   ];
   say.forEach(([key, p, icon, sfx], n) => whenFree(600 + n * 1300, () => { toast(t(key, p), icon, true); A.sfx(sfx); }));
+}
+// Vom Server gebucht: gehört auf die Karte, solange sie auf die Buchung wartet
+onNews(n => {
+  if (!onCard(bill) || bill.done) { sayNews(n); return; }
+  for (const k of Object.keys(bill.news)) bill.news[k].push(...n[k]);
 });
+/** Wer die Karte schon verlassen hat, bekommt das Gesammelte als Hinweise */
+function flush(b) { if (!b.told) { b.told = true; sayNews(b.news); } }
 
 export function seriesKey() {
   if (App.mode === "local") return "local";
@@ -78,7 +110,7 @@ export function matchEnd(key = App.matchKey) {
   const st = App.st, me = myIdx(), op = me >= 0 ? 1 - me : -1;
   if (App.mode === "host" || App.mode === "guest") {
     key = key || "";
-    if (key && App.endedKey === key) { showEnd({ win: me >= 0 && st.s[me] > st.s[op], me, lines: [], ups: [], achs: [], runInfo: null, career: null }); if (App.mm) $("endNote").textContent = ""; return; }
+    if (key && App.endedKey === key) { bill = null; showEnd({ win: me >= 0 && st.s[me] > st.s[op], me, rewards: null, runInfo: null }); if (App.mm) $("endNote").textContent = ""; return; }
     App.endedKey = key;
     if (key && sessionRole()) touchSession({ endedKey: key });   // auch über einen Neustart: nie doppelt buchen
   }
@@ -91,6 +123,7 @@ export function matchEnd(key = App.matchKey) {
   // Gegnersuche: der Server bucht erst, wenn beide gemeldet haben. Bis dahin zeigt das Ergebnis die Münzen als ausstehend
   const online = App.mode === "guest" || App.mode === "host", srv = serverOn(), wait = srv && online && !!App.mm, friend = online && !App.mm;
   const report = srv && !wait && !(friend && !friendGames()) ? serverMode(App.mode) : null;
+  const was = snapshot(me >= 0 ? st.p[me].ch : null);
   let lines = [];
   let coins = 0, chal = 0;
   const add = (label, c) => { if (c) { coins += c; lines.push([label, c]); } };
@@ -143,14 +176,20 @@ export function matchEnd(key = App.matchKey) {
   if (myS) ["goals", "headGoals", "pus", "stomps", "supers"].forEach(f => S.stats[f] += myS[f]);
   if (myS && report && S.srvStats) for (const [f, v] of Object.entries({ games: 1, wins: win ? 1 : 0, goals: myS.goals, headGoals: myS.headGoals, pus: myS.pus, stomps: myS.stomps, supers: myS.supers })) S.srvStats[f] = (S.srvStats[f] || 0) + v;
   const inc = myS ? { wins: win ? 1 : 0, goals: myS.goals, headGoals: myS.headGoals, supers: myS.supers, pus: myS.pus, stomps: myS.stomps, online: online ? 1 : 0, hard: win && ["cpu", "cup", "career"].includes(App.mode) && (App.cfg.diff ?? 1) >= 2 ? 1 : 0, cupRound: win && App.mode === "cup" ? 1 : 0 } : { pus: st.stats[0].pus + st.stats[1].pus, stomps: st.stats[0].stomps + st.stats[1].stomps };
-  if (myS) masteryProgress(st.p[me].ch, win, myS.goals, myS.supers).forEach(masteryToast);
-  if (myS) weeklyProgress({ wins: win ? 1 : 0, goals: myS.goals, supers: myS.supers, headGoals: myS.headGoals, career: App.mode === "career" ? 1 : 0, clean: win && st.s[op] === 0 ? 1 : 0, online: online ? 1 : 0 }, "head:" + st.p[me].ch)
-    .forEach((w, n) => setTimeout(() => { toast(t("week.done", { text: w.text, n: w.reward }), "i-cal", true); A.sfx("coin"); }, 900 + n * 1300));
-  if (!srv || (report && myS)) taskProgress(inc).forEach((task, n) => setTimeout(() => { toast(t("task.done", { text: task.text, n: task.reward }), "i-tasks", true); A.sfx("coin"); }, 600 + n * 1300));
-  const achs = me >= 0 ? checkAch({ win, myGoals: myS.goals, conceded: st.s[op], superGoals: myS.superGoals, lastSec: myS.lastSecGoals, longGoals: myS.longGoals, maxDeficit: App.maxDef, cupWon: runInfo === "cup", diff: App.cfg.diff, mode: online ? "online" : ["cup", "career", "endless", "daily"].includes(App.mode) ? "cpu" : App.mode }) : checkAch({});
+  const b0 = bill = newBill(was, lines, wait);
+  b0.cup = bonus;
+  const stages = myS ? masteryProgress(st.p[me].ch, win, myS.goals, myS.supers) : [];
+  if (myS) b0.news.weekly = weeklyProgress({ wins: win ? 1 : 0, goals: myS.goals, supers: myS.supers, headGoals: myS.headGoals, career: App.mode === "career" ? 1 : 0, clean: win && st.s[op] === 0 ? 1 : 0, online: online ? 1 : 0 }, "head:" + st.p[me].ch);
+  if (!srv || (report && myS)) b0.news.tasks = taskProgress(inc);
+  b0.news.achs = (me >= 0 ? checkAch({ win, myGoals: myS.goals, conceded: st.s[op], superGoals: myS.superGoals, lastSec: myS.lastSecGoals, longGoals: myS.longGoals, maxDeficit: App.maxDef, cupWon: runInfo === "cup", diff: App.cfg.diff, mode: online ? "online" : ["cup", "career", "endless", "daily"].includes(App.mode) ? "cpu" : App.mode }) : checkAch({})).map(x => x.id);
+  if (runInfo === "record") b0.extra.push(t("end.newRecord"));
+  if (career && career.gained) b0.extra.push(t("career.newStars", { n: career.gained }));
+  if (career && career.leagueDone) b0.extra.push(career.unlocked >= 0 ? t("career.unlocked", { name: CAREER[career.unlocked].name }) : t("career.allDone"));
+  b0.done = !wait && !report;   // sonst kommt noch die Antwort des Servers
   save();
-  showEnd({ win, me, lines, ups, achs, runInfo, career, pending: wait });
-  if (bonus) cupLine(bonus);
+  showEnd({ win, me, rewards: billView(b0), runInfo });
+  // Beim Verlassen gewertet (settlePending): die Karte war nie zu sehen
+  setTimeout(() => { if (!onCard(b0)) { flush(b0); stages.forEach(masteryToast); if (ups.length) levelNews(ups); } }, 0);
   if (App.mm && online) {
     reportResult([a, b], (Date.now() - (App.t0 || Date.now())) / 1000).then(showVerdict(App.mm));
   }
@@ -164,16 +203,22 @@ export function matchEnd(key = App.matchKey) {
       stats: myS ? { headGoals: myS.headGoals, pus: myS.pus, stomps: myS.stomps, supers: myS.supers, gifted: Math.max(0, st.s[me] - myS.goals) } : {}, facts, cup: App.mode === "cup",
     }).then(res => {
       if (endlessFinal) submitEndless(endlessFinal);   // nach der Meldung: der Server zählt die Siege
-      if (!res) return;
-      careerNotice(res);
-      const got = res.coins - (res.cupBonus || 0), shown = App.st === st && App.screen === "end";
-      if (shown && got >= 0 && got !== coins) setRewards(got > 0 ? [[(lines[0] || [t("rw.played")])[0], got]] : []);
-      if (runInfo === "cup" && shown) cupLine(res.cupBonus || 0);   // der Server entscheidet
-      (res.mastery || []).forEach(masteryToast);
+      const shown = onCard(b0);
+      if (!res) {   // Netz weg: wird nachgereicht. Abgelehnt: nichts gebucht
+        if (unsent()) { b0.pending = true; if (shown) addNote(t("rw.later")); } else b0.void = true;
+        b0.done = true; paint(b0);
+        return;
+      }
+      const got = res.coins - (res.cupBonus || 0), league = res.career && res.career.bonus;
+      if (got >= 0 && got !== coins) b0.lines = got > 0 ? [[(lines[0] || [t("rw.played")])[0], got]] : [];
+      b0.cup = res.cupBonus || 0;   // der Server entscheidet
+      if (league) b0.lines.push([t("career.bonusLine", { name: (CAREER.find(l => l.id === league.league) || { name: league.league }).name }), league.coins]);
+      b0.done = true;
+      if (shown) paint(b0); else { flush(b0); careerNotice(res); (res.mastery || []).forEach(masteryToast); }
       // Training bringt auf dem Server nie etwas (dort capReached): kein Hinweis aufs Tageslimit
       if (mode !== "train") {
-        if (res.capReached) toast(t("cap.reached"), "i-lock");
-        else if (res.coinsBeforeCap > res.coins) toast(t("cap.soft"), "i-clock");
+        const cap = res.capReached ? "cap.reached" : res.coinsBeforeCap > res.coins ? "cap.soft" : "";
+        if (cap && shown) addNote(t(cap)); else if (cap) toast(t(cap), "i-clock");
       }
       refreshTop();
     });
@@ -187,18 +232,21 @@ export function matchEnd(key = App.matchKey) {
  * erst später kommt
  */
 function showVerdict(mm) {
-  const lv0 = S.level;
+  const lv0 = S.level, b = bill;
   return (mm.show = res => {
     const rise = Array.from({ length: Math.max(0, S.level - lv0) }, (_, n) => lv0 + 1 + n);
-    if (res && res.status === "settled" && rise.length) levelNews(rise);
-    if (App.mm !== mm || App.screen !== "end") {
+    if (App.mm !== mm || !onCard(b)) {
+      if (res && res.status === "settled" && rise.length) levelNews(rise);
+      flush(b);
       if (res && res.status === "settled") refreshTop();
       if (res && mm.left) tellResult(mm, res);   // schon im Menü: die Karte hat es nur angekündigt
       return;
     }
     const note = $("endNote"), r = res && res.result, paid = r && r.rewarded ? r.rewarded[mm.role === "host" ? "p1" : "p2"] !== false : true;
-    if (res && res.status === "settled" && paid) bookRewards();
-    else if (!res || !["waiting", "queued", "open"].includes(res.status)) setRewards([]);
+    if (res && res.status === "settled" && paid) {
+      if (mm.left && r && !decided(mm, r).won) b.lines = [[t("rw.online"), 15]];   // die Karte hatte den Sieg erwartet
+      b.pending = false; b.done = true; paint(b);
+    } else if (!res || !["waiting", "queued", "open"].includes(res.status)) { b.void = true; b.done = true; paint(b); }
     if (res && res.status === "settled" && r) {
       const side = mm.role === "host" ? "p1" : "p2", d = r.mmr ? r.mmr[side] : side === "p1" ? r.mmrDelta : -r.mmrDelta;
       note.textContent = mm.mode === "ranked" ? [ratingText(r, d), paid ? "" : t("mm.noReward")].filter(Boolean).join(" ") : t(paid ? "mm.booked" : "mm.noReward");
@@ -228,7 +276,8 @@ export function oppLeft() {
   matchEnded(false); stopRb(); Net.close();
   App.endShown = true; App.endPend = null; App.lastRx = 0; App.replay = null; A.crowd(0);
   mm.left = true;
-  showEnd({ win: false, me: myIdx(), lines: [[t("rw.onlineWin"), 42]], ups: [], achs: [], runInfo: null, career: null, pending: true, left: true });
+  bill = newBill(snapshot(App.st.p[myIdx()].ch), [[t("rw.onlineWin"), 42]], true);
+  showEnd({ win: false, me: myIdx(), rewards: billView(bill), runInfo: null, left: true });
   reportResult([...App.st.s], (Date.now() - (App.t0 || Date.now())) / 1000, true).then(showVerdict(mm));
 }
 

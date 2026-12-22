@@ -12,9 +12,11 @@ const PAL = {
 
 const grad = (id, [a, b], y1 = 0, y2 = 1) => `<linearGradient id="${id}" x1="0" y1="${y1}" x2="0" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
 
+// Verläufe je Bild eigen benannt: gleiche IDs auf ausgeblendeten Seiten ließen die sichtbaren Kisten farblos
+let nr = 0;
 /** SVG-Quelltext einer Kiste (viewBox 120 x 104) */
 export function chestSvg(tier) {
-  const P = PAL[tier] || PAL.bronze, id = k => `ch-${tier}-${k}`;
+  const P = PAL[tier] || PAL.bronze, n = ++nr, id = k => `ch-${tier}-${k}-${n}`;
   const W = `url(#${id("w")})`, M = `url(#${id("m")})`, L = `url(#${id("l")})`;
   const stroke = `stroke="${INK}" stroke-width="4" stroke-linejoin="round"`;
   const rivet = ([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${P.metal[0]}" stroke="${INK}" stroke-width="1.5"/>`;

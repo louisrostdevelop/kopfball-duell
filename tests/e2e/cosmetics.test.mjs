@@ -17,7 +17,8 @@ for (const [name, view] of [["Desktop", VIEW.desktop], ["Handy quer", VIEW.phone
   await click(page, '#lockerGrid [data-id="shoes:3"]');
   assert.equal((await S(page)).equip.shoes, "shoes:3");
   // Herstellen: Schuhe 2 (selten, 50 Splitter)
-  await click(page, '#lockerGrid [data-id="shoes:2"]', 400);
+  await click(page, '#lockerGrid [data-id="shoes:2"]', 200);
+  assert.equal((await S(page)).shards, 60, "erst fragen"); await page.locator("#modalCard button", { hasText: "Herstellen" }).click(); await page.waitForTimeout(300);
   let s = await S(page);
   assert.ok(s.cos.includes("shoes:2")); assert.equal(s.shards, 10); assert.equal(s.equip.shoes, "shoes:2", "gleich getragen");
   // zu wenig Splitter
@@ -53,7 +54,7 @@ test("Meisterschaft und Kosmetik-Shop (ohne Server)", async () => {
   const { page, errors } = await openPage(env, VIEW.desktop, { save: { coins: 3000, level: 12, heads: { kalle: { level: 1, xp: 0, games: 4, wins: 9, goals: 0, supers: 0, mastery: 0 } } } });
   // Köpfe: Meisterschaft sichtbar, Stufe 1 fehlt ein Spiel
   await click(page, "#navHeads", 400);
-  assert.match(await page.textContent("#ciMastery"), /Spiele mit Kalle: 4\/5/);
+  assert.match(await page.textContent("#ciMastery"), /4\/5.*Spiele mit Kalle/s);
   await click(page, "#scr-select [data-back]");
   // Ein Sieg mit Kalle: Stufe 1 (5 Spiele) und 2 (10 Siege) auf einmal
   await page.evaluate(async () => { (await import("/js/app/modes.js")).startMode("quick"); });
@@ -134,7 +135,7 @@ test("Shop: Seltenes erst ab Level (Episch 5, Legendär 10)", async () => {
 test("Ausrüstung: mehrfach schnell auf „Herstellen“ kostet einmal und meldet keinen Fehler", async () => {
   const { page, errors } = await openPage(env, VIEW.phone, { save: { shards: 999 } });
   await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker"));
-  await page.evaluate(() => { const b = document.querySelector("#lockerGrid .lcard"); b.click(); b.click(); b.click(); }); await page.waitForTimeout(300);
+  await page.evaluate(() => { document.querySelector("#lockerGrid .lcard").click(); const b = [...document.querySelectorAll("#modalCard button")].find(x => /Herstellen/.test(x.textContent)); b.click(); b.click(); b.click(); }); await page.waitForTimeout(300);
   assert.equal((await S(page)).shards, 949);
   assert.equal(await page.locator("#toasts .toast").count(), 1); assert.match(await page.textContent("#toasts"), /hergestellt/);
   assert.deepEqual(errors, []);

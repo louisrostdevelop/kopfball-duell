@@ -13,7 +13,7 @@ import { App, CPU_MODES, inGame, myIdx, PLAY_MODES } from "./state.js";
 import { $, $$, focusFirst, toast } from "../ui/dom.js";
 import { emoteSent, hideEmotes, setEmotes } from "../ui/emotes.js";
 import { showScreen } from "../ui/nav.js";
-import { pauseSound } from "../ui/volume.js";
+import { pausePage } from "../ui/volume.js";
 import { softCut } from "../ui/warmhud.js";
 import { audio as A, input as I, net as Net } from "./services.js";
 import { t } from "../content/i18n.js";
@@ -162,7 +162,7 @@ export function pause(on) {
     $("btnRestart").hidden = online || ["cup", "career", "endless", "daily", "warm"].includes(App.mode);
     $("btnQuit").textContent = t(online ? "pause.leave" : App.mode === "train" ? "pause.endTraining" : App.mode === "warm" ? "warm.cancel" : App.mode === "cup" ? "pause.quitCup" : App.mode === "career" ? "pause.quitCareer" : "pause.quit");
     $$(".screen").forEach(s => s.hidden = s.id !== "scr-pause"); App.screen = "pause"; $("touch").hidden = true;
-    pauseSound(false, false);   // immer mit den Knöpfen anfangen
+    pausePage(null, false);   // immer mit den Knöpfen anfangen
     A.crowd(0);
     if (I.usedPad) focusFirst($("scr-pause"));   // „Weiter“ geht dann mit einem Druck auf A
   } else {

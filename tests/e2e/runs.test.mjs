@@ -42,7 +42,7 @@ test("Endlos: jeder Sieg zählt als Rekord, auch wenn man danach aufhört", asyn
   await click(page, "#btnRunNext", 300); await finish(page, 0, 3);
   assert.deepEqual((await page.evaluate(() => window.__sent)).map(r => [r.won, r.run]), [[true, 0], [true, 1], [false, 0]], "Server erfährt die Stelle im Lauf");
   await page.waitForTimeout(1200);
-  assert.doesNotMatch(await page.locator("#toasts").innerText(), /Rekord/i, "kein neuer Rekord");
+  assert.doesNotMatch(await page.locator("#endRewards").innerText(), /Rekord/i, "kein neuer Rekord");
   assert.deepEqual(errors, []);
 });
 
@@ -51,7 +51,7 @@ test("Endlos: neuer Rekord wird am Ende des Laufs gemeldet", async () => {
   await open(page, "endless");
   await click(page, "#btnRunNext", 300); await finish(page, 3, 0); await click(page, "#btnEndAgain", 400);
   await click(page, "#btnRunNext", 300); await finish(page, 0, 3);
-  await page.locator("#toasts .toast", { hasText: /Rekord/i }).waitFor({ timeout: 3000 });
+  assert.match(await page.locator("#endRewards").innerText(), /Rekord/i);
   assert.deepEqual(errors, []);
 });
 
@@ -69,9 +69,7 @@ test("Erster Cup-Sieg des Tages zahlt die angezeigten 300 Münzen, der zweite ni
     await click(page, "#btnRunNext", 300); await finish(page, 3, 1);
     const lines = await page.locator("#endRewards .rw-line b").allInnerTexts(), sum = lines.reduce((n, x) => n + Number(x.replace("+", "")), 0);
     assert.equal(lines.includes("+300"), k === 2, `Runde ${k + 1}: ${lines}`);
-    const p = await saved(page), extra = p.tasks.list.filter(x => x.done).length;   // erledigte Tagesaufgaben zahlen extra
-    if (!extra) assert.equal(p.coins - c0, sum, "gutgeschrieben wie angezeigt");
-    else assert.ok(p.coins - c0 >= sum);
+    assert.equal((await saved(page)).coins - c0, sum, "gutgeschrieben wie angezeigt, mit Aufgaben");
     if (k < 2) await click(page, "#btnEndAgain", 400);
   }
   assert.ok(await cupLineShown(page));

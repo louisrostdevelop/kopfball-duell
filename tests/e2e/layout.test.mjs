@@ -525,7 +525,7 @@ test("Ergebnis: Meldungen liegen nicht auf den Knöpfen", async () => {
     const hit = await page.evaluate(async () => {
       const { App } = await import("/js/app/state.js"); (await import("/js/app/modes.js")).startCareer(0, 0);
       for (const s of App.st.stats) Object.assign(s, { shots: 6, heads: 11, supers: 2, pus: 3, stomps: 4 });
-      (await import("/js/ui/screens/end.js")).showEnd({ win: false, me: 0, lines: [["Gespielt", 7], ["2 Tore", 10]], ups: [], achs: [], runInfo: null, career: null });
+      (await import("/js/ui/screens/end.js")).showEnd({ win: false, me: 0, rewards: { lines: [{ text: "Gespielt", coins: 7 }, { text: "2 Tore", coins: 10 }], items: [], chests: [], levels: [], tasks: [], level: { n: 3, xp: 40, need: 240, chest: "bronze" } }, runInfo: null });
       const { toast } = await import("/js/ui/dom.js");
       for (const x of ["Kalle: Meisterschaft Stufe 1 – Kalle-Fan", "Erfolg: Draufgänger (+80)", "Aufgabe geschafft: Setz 5-mal deinen Super ein (+50)"]) toast(x, "i-star", true);
       await new Promise(r => { setTimeout(r, 600); });
