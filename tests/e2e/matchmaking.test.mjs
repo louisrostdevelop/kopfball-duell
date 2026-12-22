@@ -438,10 +438,12 @@ test("Gegnersuche: nur die Spielverbindung reißt ab, beide melden „Gegner weg
   for (const p of [host, guest]) {
     assert.ok(await until(() => p.evaluate(() => !document.getElementById("netWaitBox").hidden)), "wartet auf den Gegner");
     await p.evaluate(() => document.getElementById("netWaitLeave").click());
-    assert.match(await toasts(p), /entscheidet der Server/);
-    assert.doesNotMatch(await toasts(p), /gutgeschrieben/);
+    assert.match(await p.textContent("#endNote"), /Den Sieg bekommst wahrscheinlich du|wird nicht gewertet/);
   }
-  assert.ok(await until(async () => /nicht gewertet/.test(await toasts(guest)) || /nicht gewertet/.test(await toasts(host))), "Ausgang wird gezeigt");
+  for (const p of [host, guest]) {
+    assert.ok(await until(async () => /nicht gewertet/.test(await p.textContent("#endNote")), 20000), "Ausgang wird gezeigt");
+    assert.equal(await p.textContent("#endRewards"), "", "keine Münzen");
+  }
   const r = await status(m.id);
   assert.deepEqual([r.status, r.report1.forfeit, r.report2.forfeit], ["void", true, true]);
 });
@@ -561,7 +563,7 @@ test("Gegnersuche: Gegner friert das Spiel ein (Pakete ohne Eingaben) → gilt a
   assert.ok(await until(async () => /Verbindung hakt/.test(await toasts(host)), 8000), "Hinweis: " + await toasts(host));
   const r = await until(async () => { const x = await status(m.id); return x.report1 && x; }, 30000);
   assert.ok(r && r.report1.forfeit, "Host meldet „Gegner weg“: " + JSON.stringify(await status(m.id)));
-  assert.equal(await host.evaluate(() => window.__kd.mode), "demo");
+  assert.equal(await host.evaluate(() => window.__kd.screen), "end");
 });
 
 test("Gegnersuche: Host behauptet den Anpfiff, pfeift aber nie an → Gast bricht rechtzeitig ab und verliert nichts", { skip: !hasPg && "kein Postgres" }, async () => {
@@ -1205,4 +1207,63 @@ test("Verlassen fragt nach: Ranked nennt die Niederlage, Escape und ein Tipp dan
   assert.ok(await until(() => host.evaluate(() => window.__kd.screen === "end"), 20000));
   assert.equal(await asking(host), false, "Frage erledigt"); assert.equal(await host.evaluate(() => document.getElementById("ui").inert), false);
   assert.ok(await until(async () => (await status(m.id)).status === "settled", 20000)); assert.deepEqual(await ratings(m), [984, 1016]);
+});
+
+const card = p => p.evaluate(() => ({ screen: window.__kd.screen, title: document.getElementById("endTitle").textContent, score: ["endS0", "endS1"].map(x => +document.getElementById(x).textContent), note: document.getElementById("endNote").textContent,
+  coins: document.getElementById("endRewards").textContent, pending: document.getElementById("endRewards").classList.contains("pending"), again: document.getElementById("btnEndAgain").textContent }));
+test("Ranked: Gegner geht mitten im Spiel → Ergebniskarte mit Stand; die Entscheidung kommt später im Menü, auch nach einem Neuladen", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m, errs } = await pairUp("e8", null, "ranked");
+  await score(host, guest, [1, 2]);
+  await age(m.id, 60); await host.evaluate(() => { window.__kd.t0 = Date.now() - 60000; });
+  await quitMatch(guest);
+  assert.ok(await until(() => host.evaluate(() => window.__kd.screen === "end"), 4000));
+  const c = await card(host);
+  assert.deepEqual([c.title, c.score, c.pending, c.again], ["Gegner hat verlassen", [1, 2], true, "Nächster Gegner"]);
+  assert.match(c.note, /wahrscheinlich du[^]*Wertung und Belohnung/); assert.match(c.coins, /\+42/);
+  assert.ok(await until(async () => (await status(m.id)).report1));
+  await host.waitForTimeout(1500); assert.equal(await host.evaluate(() => window.__kd.screen), "end", "die Karte bleibt");
+  await host.bringToFront(); await host.reload(); await host.waitForSelector("#loading.done", { state: "attached" });
+  await lateSettle(m.id);
+  assert.ok(await until(async () => /gewertet: Sieg! Wertung \+16/.test(await toasts(host)), 30000), "im Menü: " + await toasts(host));
+  assert.deepEqual(await ratings(m), [1016, 984], "zurückgelegen und trotzdem gewonnen");
+  assert.equal(await host.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("headstars-open-results")).length), 0, "erledigt");
+  assert.deepEqual(errs, []);
+});
+
+test("Casual: Gegner geht → noch auf der Karte entschieden: Belohnung gebucht; „Nächster Gegner“ sucht weiter", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("e9");
+  await age(m.id, 60); await guest.evaluate(() => { window.__kd.t0 = Date.now() - 60000; });
+  await quitMatch(host);
+  assert.ok(await until(() => guest.evaluate(() => window.__kd.screen === "end"), 4000));
+  assert.match((await card(guest)).note, /bucht die Belohnung/);
+  assert.ok(await until(async () => (await status(m.id)).report2));
+  await lateSettle(m.id);
+  assert.ok(await until(async () => /gewertet: Sieg!/.test((await card(guest)).note), 8000), JSON.stringify(await card(guest)));
+  assert.equal((await card(guest)).pending, false);
+  await guest.bringToFront(); await guest.click("#btnEndAgain");
+  assert.ok(await until(() => searching(guest), 5000));
+});
+
+test("Ranked: beide gehen gleichzeitig → niemand hängt, niemand meldet eine Aufgabe des anderen", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("e10", null, "ranked");
+  await age(m.id, 60);
+  await Promise.all([host, guest].map(p => p.evaluate(async () => { (await import("/js/app/online.js")).leaveMatch(); })));
+  await host.waitForTimeout(1500);
+  for (const p of [host, guest]) assert.deepEqual(await p.evaluate(() => [window.__kd.screen, window.__kd.mode, window.__kd.mm, window.__kd.netWait]), ["home", "demo", null, null]);
+  const r = await status(m.id); assert.deepEqual([r.status, r.report1, r.report2], ["open", null, null]);
+});
+
+test("Gegnersuche: Verlassen beim Torjubel, dann gleich neu geladen → kein Weg zurück, der andere sieht den Stand mit dem Tor", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("e11");
+  await age(m.id, 60); for (const p of [host, guest]) await p.evaluate(() => { window.__kd.t0 = Date.now() - 60000; });
+  await guest.bringToFront();
+  await setState(host, guest, [0, 0]);
+  await host.evaluate(async () => (await import("/js/app/rbnet.js")).rbForce(st => { st.ph = "play"; st.b.x = 60; st.b.y = 480; st.b.vx = -900; st.b.vy = 0; }));
+  const stand = await until(() => guest.evaluate(() => window.__kd.st.ph === "goal" && window.__kd.st.s), 8000);
+  assert.ok(stand, "Tor gefallen"); await guest.waitForTimeout(400);
+  await quitMatch(guest); await guest.reload(); await loaded(guest); await guest.waitForTimeout(800);
+  assert.deepEqual(await guest.evaluate(() => [window.__kd.screen, window.__kd.netWait]), ["home", null]);
+  assert.ok(await until(() => host.evaluate(() => window.__kd.screen === "end"), 4000));
+  assert.deepEqual((await card(host)).score, stand);
+  assert.ok(await until(async () => (await status(m.id)).report1));
 });

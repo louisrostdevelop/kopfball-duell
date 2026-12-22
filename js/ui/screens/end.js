@@ -64,6 +64,7 @@ export function showEnd(r) {
   if (me < 0) { ttl.textContent = a === b ? t("end.draw") : t("end.wins", { name: App.names[a > b ? 0 : 1] }); ttl.className = "ribbon gold"; }
   else if (r.win) { ttl.textContent = r.runInfo === "cup" ? t("trophy.title") : t("end.win"); ttl.className = "ribbon" + (r.runInfo === "cup" ? " gold" : ""); }
   else { ttl.textContent = a === b ? t("end.draw") : t("end.loss"); ttl.className = "ribbon " + (a === b ? "draw" : "lose"); }
+  if (r.left) { ttl.textContent = t("end.oppLeft"); ttl.className = "ribbon draw"; }   // noch nicht entschieden
   ttl.closest(".endcard").dataset.tone = /gold/.test(ttl.className) ? "gold" : /lose/.test(ttl.className) ? "lose" : /draw/.test(ttl.className) ? "draw" : "win";
   ttl.className += longTitle(ttl.textContent);
   [0, 1].forEach(i => { const av = $("endAv" + i); av.innerHTML = ""; const won = st.s[i] > st.s[1 - i]; av.append(avatarCanvas(st.p[i].ch, 84, { dir: i ? -1 : 1, mood: won ? "happy" : st.s[i] < st.s[1 - i] ? "sad" : "" })); $("endN" + i).textContent = App.names[i]; });
@@ -89,6 +90,8 @@ export function showEnd(r) {
     default: again.textContent = t("end.rematch");
   }
   if (App.mm) { again.textContent = t("end.nextOpp"); menu.textContent = t("end.menu"); note.textContent = t(App.mm.mode === "ranked" ? "end.bookingRating" : "end.bookingResult"); }
+  if (r.left) note.textContent = t(App.mm.mode === "ranked" ? "end.leftRanked" : "end.leftCasual");
+  $("btnEndShare").hidden = !!r.left;   // noch kein Ergebnis zum Teilen
   showScreen("end");
   rematchHint();
 }

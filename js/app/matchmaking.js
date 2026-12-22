@@ -5,8 +5,7 @@ import { S } from "./profile.js";
 import { myCos } from "./cosmetics.js";
 import { applyState } from "./account.js";
 import { quitToMenu } from "./game.js";
-import { rbBestState } from "./rbnet.js";
-import { settlePending } from "./results.js";
+import { oppLeft, settlePending } from "./results.js";
 import { abortMatch, connOpened, hello, netEnded, hostData, guestData, hostStart, knock, dropQuiet, netDropped, restoreGuest, restoreHostGame } from "./online.js";
 import { clearSession } from "./session.js";
 import { awayMs, flagTitle, hidden, onPresence, unflagTitle, whenVisible } from "./presence.js";
@@ -17,9 +16,11 @@ import { $, toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
 import { endWarmup, planWarmup } from "./warmup.js";
 import { searchActivity, searchUI } from "../ui/screens/search.js";
+import { whenFree } from "../ui/screens/end.js";
+import { refreshTop } from "../ui/screens/home.js";
 import { activity } from "./activity.js";
 import { after } from "./ticker.js";
-import { audio as A, has, net as Net, server } from "./services.js";
+import { audio as A, auth, has, net as Net, server } from "./services.js";
 import { ensureRelay } from "./relay.js";
 import { t } from "../content/i18n.js";
 import { netFailed, netOpened, track } from "./track.js";
@@ -339,14 +340,7 @@ function lostFor(mm) {
       // keine Aufgabe des Gegners melden: er hat gewartet und meldet selbst
       track("abort", { mode: mm.mode, reason: "dropped" }); toast(t(self === "off" ? "mm.selfOffline" : "net.resumeFailed"), "i-close"); quitToMenu(); return;
     }
-    if (inGame() || App.screen === "pause") {
-      // Gegner mitten im Spiel weg: als Aufgabe melden. Meldet er nichts, gewinnt man nach ein paar Minuten; meldet er
-      // das auch, ist das Spiel ungültig. Mehr verspricht der Hinweis nicht.
-      const st = rbBestState(); reportResult([st.s[0], st.s[1]], (Date.now() - (App.t0 || Date.now())) / 1000, true)   // Rollback: endgültiger Stand
-        .then(res => { if (res && (res.status === "offline" || NOT_RATED.includes(res.status))) toast(t(res.status === "offline" ? "mm.selfOffline" : "mm.notCounted"), "i-close"); });
-      track("abort", { mode: mm.mode, reason: "opp_gone" });
-      toast(t("mm.oppLeftWin"), "i-close"); quitToMenu();
-    }
+    if (inGame() || App.screen === "pause") { track("abort", { mode: mm.mode, reason: "opp_gone" }); oppLeft(); }
     else if (App.screen !== "end") fail(t("mm.oppGone"));
   };
 }
@@ -405,16 +399,58 @@ export async function reportResult(score, duration, forfeit = false) {
   // zu früh, weil der Anpfiff verspätet beim Server ankam: noch einmal
   try { res = await send().catch(async e => { if (!forfeit || e.code !== "implausible") throw e; await sleep(5000); return send(); }); }
   catch (e) { if (refused(e)) return { status: "error", error: e }; if (forfeit && !(e && e.status)) return { status: "offline" }; resendResults(); return { status: "queued" }; }
-  return verdict(mm.match, res, forfeit ? 25 : 15);   // „Gegner weg“ meldet die andere Seite oft erst nach ihrer vollen Wartezeit
+  return verdict(mm.match, res, mm, forfeit ? 25 : 15);   // „Gegner weg“ meldet die andere Seite oft erst nach ihrer vollen Wartezeit
 }
-/** Wartet auf die Wertung (alle 2 s nachfragen), wenn die andere Seite noch nicht gemeldet hat */
-async function verdict(match, res, tries = 15) {
+/** Wartet auf die Wertung (alle 2 s nachfragen), wenn die andere Seite noch nicht gemeldet hat. Danach fragt watchOpen weiter */
+async function verdict(match, res, { mode, role, quiet }, tries = 15) {
+  if (res.status === "waiting" && !quiet) { asking.add(match); writeOpen([...readOpen().filter(x => x.match !== match), { match, mode, role, t: Date.now() }]); }
   for (let i = 0; res.status === "waiting" && i < tries; i++) {
     await sleep(2000);
     try { res = await server.matchStatus(match); if (res.status === "open") res.status = "waiting"; } catch (_) {}
   }
+  asking.delete(match);
+  if (res.status === "waiting") watchOpen(); else writeOpen(readOpen().filter(x => x.match !== match));
   try { applyState(await server.state()); } catch (_) { /* kommt mit dem nächsten Stand */ }
   return res;
+}
+
+// Gemeldete Spiele, über die der Server noch nicht entschieden hat (die Gegenseite schweigt: nach 3 min, die Wartung läuft alle
+// 10 min). Je Konto im Browser gemerkt, auch über ein Neuladen
+const OPEN = "headstars-open-results", OPEN_TTL = 30 * 60 * 1000, OPEN_MS = 20000;
+const asking = new Set();   // danach fragt gerade verdict
+const openBox = () => OPEN + "-" + ((auth.user() || {}).id || "");
+const readOpen = () => { try { const l = JSON.parse(localStorage.getItem(openBox()) || "[]"); return Array.isArray(l) ? l.filter(x => x && x.match && Date.now() - x.t < OPEN_TTL) : []; } catch (_) { return []; } };
+const writeOpen = l => { try { if (l.length) localStorage.setItem(openBox(), JSON.stringify(l.slice(-10))); else localStorage.removeItem(openBox()); } catch (_) { /* gesperrt: dann ohne Hinweis */ } };
+let openT = null;
+/** Nach offenen Spielen fragen, bis über alle entschieden ist, und Bescheid sagen */
+export function watchOpen(ms = OPEN_MS) {
+  if (openT || !has("server") || !readOpen().length) return;
+  openT = setTimeout(async () => {
+    for (const x of readOpen()) {
+      if (asking.has(x.match)) continue;
+      const res = await server.matchStatus(x.match).catch(e => (refused(e) ? { status: "gone" } : null));
+      if (!res || ["open", "waiting", "review"].includes(res.status) || asking.has(x.match)) continue;
+      writeOpen(readOpen().filter(y => y.match !== x.match));
+      if (res.status === "gone") continue;
+      try { applyState(await server.state()); refreshTop(); } catch (_) { /* kommt mit dem nächsten Stand */ }
+      const mm = App.mm;
+      if (mm && mm.match === x.match && mm.show && App.screen === "end") mm.show(res); else tellResult(x, res);
+    }
+    openT = null; watchOpen();
+  }, ms);
+}
+/** Gewertetes Spiel aus eigener Sicht: gewonnen? und als Satz, in Ranked mit der Wertung */
+export function decided({ mode, role }, r) {
+  const me = role === "host" ? 1 : 2, won = r.winner === me, d = mode === "ranked" && r.mmr ? r.mmr["p" + me] : null;
+  return { won, text: [t("mm.decided", { r: t(won ? "end.win" : r.winner ? "end.loss" : "end.draw") }), d === null ? "" : ratingText(r, d)].filter(Boolean).join(" ") };
+}
+/** Entscheidung über ein früheres Spiel als Hinweis im Menü (mitten im nächsten Spiel erst danach) */
+export function tellResult(mm, res) {
+  if (res.status === "waiting" || (res.status === "settled" && !res.result)) return;
+  const x = res.status === "settled" ? decided(mm, res.result) : null, won = !!x && x.won;
+  const text = x ? x.text
+    : t(res.status === "offline" ? "mm.selfOffline" : NOT_RATED.includes(res.status) ? "mm.notCounted" : res.status === "queued" ? "mm.queued" : "mm.reportFailed");
+  whenVisible(() => whenFree(0, () => toast(text, won ? "i-crown" : "i-ball", won)));
 }
 
 let resendT = null, resendN = 0, resending = false;
@@ -439,7 +475,7 @@ export function ratingText(r, d) {
 }
 /** Nachgereicht: auf dem Ergebnis-Bildschirm dieses Spiels dort zeigen, sonst als Hinweis */
 async function late({ match, info, t: at, res }) {
-  res = await verdict(match, res);
+  res = await verdict(match, res, info);
   if (info.quiet) return;
   const mm = App.mm;
   if (mm && mm.match === match && mm.show && App.screen === "end") { mm.show(res); return; }

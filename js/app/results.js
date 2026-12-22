@@ -7,7 +7,7 @@ import { fx } from "../ui/render/render.js";
 import { beginMatch, quitToMenu } from "./game.js";
 import { endlessOpp } from "./modes.js";
 import { backToLobby, hostStart, netEnded } from "./online.js";
-import { afterRemote, stopRb } from "./rbnet.js";
+import { afterRemote, netState, rbBestState, stopRb } from "./rbnet.js";
 import { sessionRole, touchSession } from "./session.js";
 import { App, myIdx } from "./state.js";
 import { cleanStats } from "./netcode.js";
@@ -23,7 +23,7 @@ import { CAREER } from "../content/career.js";
 import { audio as A, net as Net, platform } from "./services.js";
 import { careerNotice, coinsToday, countCoins, cupBonusOpen, friendGames, onNews, online as serverOn, reportMatch, serverMode, submitEndless } from "./account.js";
 import { refreshTop } from "../ui/screens/home.js";
-import { again as mmAgain, leave as mmLeave, ratingText, reportResult } from "./matchmaking.js";
+import { again as mmAgain, decided, leave as mmLeave, ratingText, reportResult, tellResult } from "./matchmaking.js";
 import { t } from "../content/i18n.js";
 import { matchEnded } from "./track.js";
 
@@ -149,25 +149,7 @@ export function matchEnd(key = App.matchKey) {
   showEnd({ win, me, lines, ups, achs, runInfo, career, pending: wait });
   if (bonus) cupLine(bonus);
   if (App.mm && online) {
-    const mm = App.mm, lv0 = S.level;
-    reportResult([a, b], (Date.now() - (App.t0 || Date.now())) / 1000).then(mm.show = res => {   // mm.show: auch für ein nachgereichtes Ergebnis
-      const rise = Array.from({ length: Math.max(0, S.level - lv0) }, (_, n) => lv0 + 1 + n);
-      if (res && res.status === "settled" && rise.length) levelNews(rise);
-      if (App.mm !== mm || App.screen !== "end") { if (res && res.status === "settled") refreshTop(); return; }
-      const note = $("endNote"), r = res && res.result, paid = r && r.rewarded ? r.rewarded[mm.role === "host" ? "p1" : "p2"] !== false : true;
-      if (res && res.status === "settled" && paid) bookRewards();
-      else if (!res || !["waiting", "queued", "open"].includes(res.status)) setRewards([]);
-      if (res && res.status === "settled" && r) {
-        const side = mm.role === "host" ? "p1" : "p2", d = r.mmr ? r.mmr[side] : side === "p1" ? r.mmrDelta : -r.mmrDelta;
-        note.textContent = mm.mode === "ranked" ? [ratingText(r, d), paid ? "" : t("mm.noReward")].filter(Boolean).join(" ") : t(paid ? "mm.booked" : "mm.noReward");
-        if (mm.mode === "ranked" && d) toast(t("mm.rating", { d: (d > 0 ? "+" : "") + d }), "i-crown", d > 0);
-      } else if (res && res.status === "disputed") note.textContent = t("mm.disputed");
-      else if (res && res.status === "waiting") note.textContent = t("mm.waiting");
-      else if (res && res.status === "queued") note.textContent = t("mm.queued");
-      else if (res && res.status === "void") note.textContent = t("mm.notCounted");
-      else note.textContent = t("mm.reportFailed");
-      refreshTop();
-    });
+    reportResult([a, b], (Date.now() - (App.t0 || Date.now())) / 1000).then(showVerdict(App.mm));
   }
   const endlessFinal = App.run && App.run.kind === "endless" && App.mode === "endless" && App.run.done ? App.run.streak : 0;
   if (report) {
@@ -195,6 +177,56 @@ export function matchEnd(key = App.matchKey) {
   }
   A.sfx(me < 0 || win ? "win" : "lose");
   if (win || me < 0) fx.burst("goal", W / 2, 300, { col: COL.gold });
+}
+
+/**
+ * Gegnersuche: was der Server entschieden hat, auf die Ergebniskarte dieses Spiels. Bleibt als mm.show für ein Ergebnis, das
+ * erst später kommt
+ */
+function showVerdict(mm) {
+  const lv0 = S.level;
+  return (mm.show = res => {
+    const rise = Array.from({ length: Math.max(0, S.level - lv0) }, (_, n) => lv0 + 1 + n);
+    if (res && res.status === "settled" && rise.length) levelNews(rise);
+    if (App.mm !== mm || App.screen !== "end") {
+      if (res && res.status === "settled") refreshTop();
+      if (res && mm.left) tellResult(mm, res);   // schon im Menü: die Karte hat es nur angekündigt
+      return;
+    }
+    const note = $("endNote"), r = res && res.result, paid = r && r.rewarded ? r.rewarded[mm.role === "host" ? "p1" : "p2"] !== false : true;
+    if (res && res.status === "settled" && paid) bookRewards();
+    else if (!res || !["waiting", "queued", "open"].includes(res.status)) setRewards([]);
+    if (res && res.status === "settled" && r) {
+      const side = mm.role === "host" ? "p1" : "p2", d = r.mmr ? r.mmr[side] : side === "p1" ? r.mmrDelta : -r.mmrDelta;
+      note.textContent = mm.mode === "ranked" ? [ratingText(r, d), paid ? "" : t("mm.noReward")].filter(Boolean).join(" ") : t(paid ? "mm.booked" : "mm.noReward");
+      if (mm.left) {   // die Karte ließ den Ausgang offen
+        const x = decided(mm, r);
+        note.textContent = [x.text, paid ? "" : t("mm.noReward")].filter(Boolean).join(" ");
+        if (x.won) { $("endTitle").className = $("endTitle").className.replace(" draw", ""); $("endTitle").closest(".endcard").dataset.tone = "win"; }
+      }
+      if (mm.mode === "ranked" && d) toast(t("mm.rating", { d: (d > 0 ? "+" : "") + d }), "i-crown", d > 0);
+    } else if (res && res.status === "disputed") note.textContent = t("mm.disputed");
+    else if (res && res.status === "waiting") { if (!mm.left) note.textContent = t("mm.waiting"); }
+    else if (res && res.status === "queued") note.textContent = t("mm.queued");
+    else if (res && res.status === "void") note.textContent = t("mm.notCounted");
+    else if (res && res.status === "offline") note.textContent = t("mm.selfOffline");
+    else note.textContent = t("mm.reportFailed");
+    refreshTop();
+  });
+}
+
+/**
+ * Gegnersuche: der Gegner ist mitten im Spiel weg. Als Aufgabe melden und die Ergebniskarte mit dem Stand zeigen. Ob es ein
+ * Sieg wird, entscheidet der Server: meldet der Gegner nichts, nach ein paar Minuten; meldet er dasselbe, ist es ungültig
+ */
+export function oppLeft() {
+  const mm = App.mm;
+  App.st = netState(rbBestState()); App.st.ev = [];   // endgültiger Stand
+  matchEnded(false); stopRb(); Net.close();
+  App.endShown = true; App.endPend = null; App.lastRx = 0; App.replay = null; A.crowd(0);
+  mm.left = true;
+  showEnd({ win: false, me: myIdx(), lines: [[t("rw.onlineWin"), 42]], ups: [], achs: [], runInfo: null, career: null, pending: true, left: true });
+  reportResult([...App.st.s], (Date.now() - (App.t0 || Date.now())) / 1000, true).then(showVerdict(mm));
 }
 
 export function endAgain() {
