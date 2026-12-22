@@ -108,8 +108,8 @@ const OUT_MS = NET_DROP + RECONNECT_MS - 3000;
 const REOPEN_TRIES = Math.floor((RECONNECT_MS - 2000) / 1500);
 /** Online-Spiel läuft (auch mit offenem Pausemenü): Abbruch heißt warten statt beenden */
 export const liveOnline = () => (App.mode === "host" || App.mode === "guest") && !!App.st && !netEnded() && (App.screen === null || App.screen === "pause");
-/** Spiel vorbei? Rollback: erst, wenn der Abpfiff endgültig ist (eine Vorhersage kann ein spätes Tor noch ändern) */
-export const netEnded = () => (App.rb ? !!App.rb.ended : !!App.st && App.st.ph === "end");
+/** Spiel vorbei? Rollback: erst, wenn der Abpfiff endgültig ist (eine Vorhersage kann ein spätes Tor noch ändern). Auch ohne Abpfiff, wenn der Gegner weg ist (App.over) */
+export const netEnded = () => (App.rb ? !!App.rb.ended : !!App.st && (App.st.ph === "end" || App.over === App.st));
 export function watchNet(now) {
   // Stand die eigene Seite kurz (Tab verdeckt, Hänger), konnte die andere nichts Neues schicken, sie wartet auf unsere
   // Eingaben: diese Zeit zählt nicht als ihr Schweigen. Ab NET_DROP hat sie selbst getrennt, dann wie bisher neu verbinden.
@@ -455,11 +455,13 @@ export function resumeFriends(s) {
   if (!Net.available() || (play && left <= 0)) { clearSession(); return false; }
   if (play) s = { ...s, gone: gone0 };
   const gone = self => {
+    App.resumePending = false;
     if (liveOnline()) track("abort", { mode: "friends", reason: "dropped" });
     if (!self) toast(t("net.resumeFailed"), "i-close"); clearSession(); if (App.mode === "host" || App.mode === "guest" || App.screen === "lobby") quitToMenu();
   };
+  App.resumePending = play;   // selbst neu gestartet: die Leiste sagt „Verbinde neu“
   if (s.role === "host" && s.phase === "play") {
-    restoreHostGame(s, hostHandlers(), () => { clearSession(); hostLost(); }, { ms: left, fix: true });
+    restoreHostGame(s, hostHandlers(), () => { App.resumePending = false; clearSession(); hostLost(); }, { ms: left, fix: true });
   } else if (s.role === "host") {
     hostGame({ code: s.code, netCfg: s.netCfg });
   } else if (play) {

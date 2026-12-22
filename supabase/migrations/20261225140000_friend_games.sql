@@ -42,8 +42,9 @@ begin
   select tasks into t from game.progress where player_id = p and tasks_day = game.today();
   if t is not null then return t; end if;
   t := game.daily_tasks(game.today());
-  update game.progress set tasks = t, tasks_day = game.today() where player_id = p;
-  return t;
+  -- Hat eine gleichzeitige Anfrage den Tag schon ausgelost, gilt deren Stand samt Fortschritt
+  update game.progress set tasks = t, tasks_day = game.today() where player_id = p and tasks_day is distinct from game.today();
+  return coalesce((select tasks from game.progress where player_id = p and tasks_day = game.today()), t);
 end $$;
 
 -- Wie 20261105120300_api_economy.sql, dazu Tagesaufgaben und friendGames

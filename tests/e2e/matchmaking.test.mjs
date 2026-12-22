@@ -1397,3 +1397,71 @@ test("Suche abgebrochen, während die Anmeldung hängt, und neu gesucht: sofort 
   assert.equal(await mode(), ""); assert.deepEqual(await A.evaluate(() => [window.__kd.screen, window.__kd.mm]), ["home", null]);
   assert.deepEqual(errs, []);
 });
+
+test("Abgebrochene Anmeldung schlägt später fehl → die neue Suche läuft weiter, ohne Fehlermeldung", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { A, B, errs } = await twoPlayers("e15");
+  await A.bringToFront(); await search(A);
+  await setHidden(B, true); await search(B);
+  assert.ok(await until(() => A.isVisible("#srThem"), 15000), "Gegnerkarte");
+  const held = [];
+  await A.route("**/rpc/queue_join", r => { if (held.length) r.continue(); else held.push(r); });   // nur die erste hängt
+  await B.close();
+  assert.ok(await until(() => held.length === 1, 15000), "meldet sich neu an");
+  await A.click("#srCancel");
+  await A.evaluate(() => { import("/js/app/matchmaking.js").then(x => x.findMatch("casual")); });
+  assert.ok(await until(() => searchShown(A), 1000), "neue Suche ist da");
+  await held[0].fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ code: "P0001", message: "rate_limited" }) });
+  assert.ok(await until(() => searching(A), 6000), "neue Suche angemeldet: " + await toasts(A));
+  await A.waitForTimeout(1000); assert.ok(await searching(A));
+  // dasselbe mit einer selbst gestarteten Suche
+  held.length = 0;
+  const drop = () => A.evaluate(async () => { (await import("/js/app/matchmaking.js")).cancelSearch(); (await import("/js/ui/nav.js")).showScreen("home", true); });
+  const go = () => A.evaluate(() => { import("/js/app/modes.js").then(x => x.startMode("casual")); });
+  await A.evaluate(() => { document.getElementById("toasts").replaceChildren(); });
+  await drop(); await go(); assert.ok(await until(() => held.length === 1)); await drop(); await go();
+  await held[0].fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ code: "P0001", message: "rate_limited" }) });
+  assert.ok(await until(() => searching(A), 6000), "angemeldet"); await A.waitForTimeout(500);
+  assert.equal(await toasts(A), "", "keine Meldung der abgebrochenen Suche");
+  assert.deepEqual(errs.filter(e => !/status of 400/.test(e)), []);
+});
+
+test("Suche abgebrochen, während die Anmeldung hängt, dann neu geladen: abgemeldet, aber kein „Suche beendet“", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { A, ida, errs } = await twoPlayers("e16");
+  await A.bringToFront();
+  const held = []; await A.route("**/rpc/queue_join", r => { held.push(r); });
+  await A.evaluate(() => { import("/js/app/matchmaking.js").then(x => x.findMatch("casual")); });
+  assert.ok(await until(() => held.length === 1));
+  await A.evaluate(async () => { (await import("/js/app/matchmaking.js")).cancelSearch(); });
+  // im Browser kommt pagehide vor dem Abbruch der Anfragen, die angehaltene bricht hier schon vorher ab
+  await A.evaluate(() => { dispatchEvent(new PageTransitionEvent("pagehide")); });
+  const log = calls(A);
+  await A.reload(); await loaded(A);
+  assert.ok(await until(() => log.some(x => x.fn === "queue_leave")), "Abmeldung nachgeholt");
+  await A.waitForTimeout(1200);
+  assert.equal(await A.evaluate(() => document.getElementById("modal").hidden), true, "kein Hinweis");
+  assert.equal(await queued(ida), 0);
+  assert.deepEqual(errs, []);
+});
+
+test("Gegner hat verlassen, neue Suche abgebrochen, dann Raum für Freunde: der Gast bleibt verbunden", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { a, host, guest, m, q } = await pairUp("e17");
+  await age(m.id, 60); await host.evaluate(() => { window.__kd.t0 = Date.now() - 60000; });
+  await quitMatch(guest);
+  assert.ok(await until(() => host.evaluate(() => window.__kd.screen === "end"), 4000));
+  await host.bringToFront(); await host.click("#btnEndAgain");
+  assert.ok(await until(() => searching(host), 5000)); await host.click("#srCancel");
+  await host.evaluate(async () => {
+    const peer = await import("/js/adapters/net/peerjs.js"); window.__drops = 0;
+    (await import("/js/app/services.js")).provide({ net: { ...peer, drop: () => { window.__drops++; peer.drop(); } } });
+    (await import("/js/app/online.js")).hostGame();
+  });
+  const code = await until(async () => { const c = (await host.textContent("#lobbyCode")).trim(); return /^[A-Z0-9]{3,}$/i.test(c) && c; });
+  assert.ok(code, "Raum offen");
+  await guest.close();
+  const C = await a.ctx.newPage(); await C.goto(env.url + "/index.html" + q + "&as=e173&join=" + code); await loaded(C);
+  await host.bringToFront();
+  assert.ok(await until(() => host.evaluate(() => !!window.__kd.opp), 15000), "Gast ist da");
+  await host.waitForTimeout(10000);
+  assert.equal(await host.evaluate(() => window.__drops), 0, "nicht getrennt");
+  assert.ok(await host.evaluate(() => !!window.__kd.opp));
+});

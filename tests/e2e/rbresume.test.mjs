@@ -85,7 +85,7 @@ test("Rollback: Host startet die App neu, Stand und Zeit bleiben", async () => {
   const { P: D, err } = await reopen(a.ctx);
   await D.waitForFunction(() => window.__kd.mode === "host" && window.__kd.st && window.__kd.st.s[0] === 3, null, { timeout: 15000 });
   await D.waitForSelector("#netWaitBox", { state: "visible", timeout: 3000 });   // wartet auf den Gast
-  assert.match(await D.textContent("#netWaitTxt"), /Warte auf/);
+  assert.match(await D.textContent("#netWaitTxt"), /Verbinde neu/);   // selbst neu gestartet
   await playing(D); await playing(B);
   await D.waitForSelector("#netWaitBox", { state: "hidden", timeout: 3000 });
   for (const p of [D, B]) assert.deepEqual(await p.evaluate(() => window.__kd.st.s), [3, 2], "Stand erhalten");

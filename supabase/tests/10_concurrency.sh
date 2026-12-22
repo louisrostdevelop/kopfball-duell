@@ -80,6 +80,18 @@ PAIRED=$(q "select count(*) from game.match_queue where match_id is not null and
 [ "$M" -ge 18 ] || fail "nur $M von 20 möglichen Paaren gebildet"
 [ "$PAIRED" = "$((M * 2))" ] || fail "Warteschlange passt nicht zu den Spielen ($PAIRED vs $M)"
 
+# 4b) Erster Kontakt des Tages: api.me gleichzeitig mit einer Spielmeldung, der Fortschritt der Tagesaufgaben bleibt
+T=$(q "insert into auth.users (id, email, is_anonymous) values (gen_random_uuid(), '$TAG-t', true) returning id")
+as_user "$T" "select api.me()" >/dev/null
+q "update game.progress set tasks_day = game.today() - 1 where player_id = '$T'" >/dev/null
+psql "$DB_URL" -qtAX -v ON_ERROR_STOP=1 -c "begin; select game.ensure_tasks('$T'); update game.progress set tasks = jsonb_set(tasks, '{0,prog}', '1') where player_id = '$T'; select pg_sleep(2); commit;" >/dev/null & A=$!
+sleep 1
+R=$(as_user "$T" "select 'prog=' || (api.me()->'tasks'->0->>'prog')" | grep -o 'prog=.*' || true)
+wait $A || fail "Spielmeldung abgebrochen"
+P=$(q "select tasks->0->>'prog' from game.progress where player_id = '$T'")
+[ "$P" = "1" ] || fail "Fortschritt der Tagesaufgaben überschrieben ($P)"
+[ "$R" = "prog=1" ] || fail "api.me liefert den alten Stand ($R)"
+
 # 5) Saisonwechsel: zwei Läufe gleichzeitig legen eine Saison an, der zweite bricht nicht ab
 SE=$(q "select max(id) from game.seasons"); SE_END=$(q "select ends_at from game.seasons where id = $SE")
 trap 'q "delete from game.seasons where id > $SE; update game.seasons set ends_at = '"'"'$SE_END'"'"' where id = $SE; delete from auth.users where email like '"'"'$TAG%'"'"'" >/dev/null' EXIT

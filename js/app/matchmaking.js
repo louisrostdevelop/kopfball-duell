@@ -95,8 +95,11 @@ export async function findMatch(mode, auto = false) {   // auto: läuft von selb
       await server.queueJoin(mode, "head:" + S.char, myCos(), VERSION);
     }
   } catch (e) {
-    if (early && App.mm === early) { App.mm = null; App.stack = []; showScreen("home", true); }
-    throw e;
+    // inzwischen abgebrochen oder neu gesucht: der Fehler geht niemanden mehr an
+    if (mine === gen) {
+      if (early && App.mm === early) { App.mm = null; App.stack = []; showScreen("home", true); }
+      throw e;
+    }
   } finally { if (joinGen === mine) joining = ""; done(); }
   // während der Anmeldung abgebrochen (oder neu gestartet): wieder austragen statt weiterzusuchen
   // (wartet schon die nächste Anmeldung, ersetzt sie den Eintrag)
@@ -137,8 +140,10 @@ export async function cancelSearch() {
 /** Seite wird geschlossen: austragen, solange nicht angepfiffen ist (der andere sucht dann sofort weiter) */
 export function leaveQueue() {
   const mm = App.mm;
-  if (!(joining || (mm && (mm.state === "search" || (mm.match && !mm.kicked && !mm.started))))) return;
-  try { sessionStorage.setItem(LEFT, `${joining || mm.mode} ${Date.now()}`); } catch (_) { /* gesperrt: der Server vergisst nach 10 s */ }
+  const on = joining && joinGen === gen ? joining : mm && (mm.state === "search" || (mm.match && !mm.kicked && !mm.started)) ? mm.mode : "";
+  if (!on && !joining) return;
+  // „-“: selbst abgebrochen, die Anmeldung hängt aber noch. Abmelden ja, weitersuchen anbieten nein
+  try { sessionStorage.setItem(LEFT, `${on || "-"} ${Date.now()}`); } catch (_) { /* gesperrt: der Server vergisst nach 10 s */ }
   server.queueLeave({ closing: true }).catch(() => {});
 }
 
@@ -257,7 +262,7 @@ async function searchAfter(mm, sent) {
   const my = gen;
   if (sent) await Promise.race([sent, sleep(4000)]);
   if (my !== gen) return;   // inzwischen abgebrochen
-  findMatch(mm.mode, true).catch(e => { if (App.mm === next) fail(errText(e)); });
+  findMatch(mm.mode, true).catch(e => fail(errText(e)));   // meldet nur Fehler der laufenden Suche
 }
 /** Selbst nicht hingeschaut: abbrechen und nicht weitersuchen (der Nächste wartete wieder umsonst). Bescheid bei der Rückkehr */
 function wasAway() {

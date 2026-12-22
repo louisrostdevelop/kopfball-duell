@@ -15,6 +15,7 @@ export const App = {
   rb: null, testPatch: null, matchKey: "", endedKey: "", leaving: null, endPend: null,   // Rollback-Sitzung (app/rbnet.js), Test-Startzustand
   mm: null,   // Gegnersuche: { mode, state, match, role, opp, started, kicked, ask, ownSaves, show } (app/matchmaking.js)
   mmVoid: null, mmBye: null,   // Gegnersuche: Spiel ungültig machen, Grund der Gegenseite (matchmaking.js)
+  over: null,   // Stand eines Spiels, das ohne Abpfiff zu Ende ging, weil der Gegner weg ist (results.js oppLeft, netEnded)
   mark: false,   // Spielbeginn online: eigene Figur groß markiert (loop.js)
   fixLog: null, rbSaves: null,   // Korrekturen je Spiel (rbnet.js), gesicherte Stände mit Takt (online.js keepSave)
 };

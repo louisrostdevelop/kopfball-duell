@@ -221,7 +221,7 @@ function showVerdict(mm) {
  */
 export function oppLeft() {
   const mm = App.mm;
-  App.st = netState(rbBestState()); App.st.ev = [];   // endgültiger Stand
+  App.st = netState(rbBestState()); App.st.ev = []; App.over = App.st;   // endgültiger Stand, das Spiel ist vorbei
   matchEnded(false); stopRb(); Net.close();
   App.endShown = true; App.endPend = null; App.lastRx = 0; App.replay = null; A.crowd(0);
   mm.left = true;
