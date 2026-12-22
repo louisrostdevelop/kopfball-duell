@@ -65,6 +65,7 @@ before(async () => {
   tmp = mkdtempSync(join(tmpdir(), "hs-ext-"));
   ext = join(tmp, "ext");
   cpSync(join(ROOT, "dist/extension-dev"), ext, { recursive: true });
+  writeFileSync(join(ext, "leer.html"), "<!doctype html><title>leer</title>");   // Spielstand anlegen, ohne das Spiel zu starten
   writeFileSync(join(ext, "csp-probe.html"), `<!doctype html><meta charset="utf-8"><script src="csp-probe.js"></script>`);
   writeFileSync(join(ext, "csp-probe.js"), `window.__loaded = [];
 addEventListener("DOMContentLoaded", () => {
@@ -281,9 +282,13 @@ const announce = (page, version) => page.evaluate(v => { chrome.runtime.onUpdate
 const versionOf = page => page.evaluate(() => chrome.runtime.getManifest().version);
 // Tabs, die gerade gebraucht werden (js/adapters/platform/extension-update.js)
 const busy = page => page.evaluate(async () => (await navigator.locks.query()).held.filter(l => l.name === "spiel-tab").length);
+// Kein addInitScript mit localStorage: das läuft, noch bevor der Browser die Seite kennt. Kurz nach chrome.runtime.reload()
+// bekam sie so in etwa jedem fünften Lauf einen leeren Speicher, der auch nichts mehr schrieb (alle Tabs, bis zum
+// nächsten Neuladen der Erweiterung). Skripte der Seite selbst laufen später und sehen immer den echten Stand.
 async function game() {
   const page = await ctx.newPage();
-  await page.addInitScript(([key, val]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, val); },
+  await page.goto(`chrome-extension://${id}/leer.html`);
+  await page.evaluate(([key, val]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, val); },
     [SAVE_KEY, JSON.stringify({ tutorial: true, daily: { last: new Date().toISOString().slice(0, 10), streak: 1 } })]);
   await page.goto(`chrome-extension://${id}/index.html`);
   await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
