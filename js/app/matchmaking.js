@@ -212,7 +212,7 @@ function matched(r) {
       onKnock: knock, onConn: connOpened, onData, onClose: closed,
       onError: (type, up) => {
         if (!open()) return;   // im Spiel regelt das Warten auf den Gegner den Rest
-        if (HOPELESS.includes(type)) fail(t("net.roomFailed", { type })); else if (!up) retry(host);
+        if (HOPELESS.includes(type)) fail(t("mm.connectFailed")); else if (!up) retry(host);
       },
     }, { code: room });
     host();
@@ -236,7 +236,7 @@ function matched(r) {
       onClose: () => { closed(); if (open() && mm.state === "connect") retry(join); },
       onError: (type, wasOk) => {
         if (wasOk || !open() || mm.state !== "connect") return;
-        if (HOPELESS.includes(type)) fail(t("mm.connectFailed", { type })); else if (type === "peer-unavailable") retry(join, 1500); else retry(join);
+        if (HOPELESS.includes(type)) fail(t("mm.connectFailed")); else if (type === "peer-unavailable") retry(join, 1500); else retry(join);
       },
     });
     after(800, () => { if (open()) join(); });   // Host braucht einen Moment, bis der Raum offen ist

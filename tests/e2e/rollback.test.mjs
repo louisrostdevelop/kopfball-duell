@@ -145,7 +145,7 @@ test("Rollback: Host diktiert per Korrektur einen unmöglichen Spielstand: Gast 
   await A.waitForTimeout(3600);
   await A.evaluate(async () => (await import("/js/app/rbnet.js")).rbForce(st => { st.s = [9, 0]; st.t = 0.1; }));
   await B.waitForFunction(() => window.__kd.mode === "demo" && !window.__kd.rb, null, { timeout: 5000 });
-  assert.match(await B.textContent("#toasts"), /unmöglichen Spielstand/);
+  assert.match(await B.textContent("#toasts"), /Beim Gegner stimmt etwas nicht/);
   assert.notDeepEqual(await B.evaluate(() => window.__kd.st && window.__kd.st.s), [9, 0], "Stand nicht übernommen");
   assert.deepEqual([...a.errors.filter(e => !e.includes("TUNNEL")), ...bErr], []);
 });

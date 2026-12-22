@@ -16,7 +16,7 @@ import { onKey, onPad, onStick, onTab } from "./ui/controls.js";
 import { playing } from "./ui/emotes.js";
 import { $, applyI18n, toast } from "./ui/dom.js";
 import { detectLang, displayFont, setLang, setSiteBase, t } from "./content/i18n.js";
-import { captchaBlockedModal, dailyModal, foreignLinkModal, linkErrorModal } from "./ui/modals.js";
+import { dailyModal, foreignLinkModal, linkErrorModal } from "./ui/modals.js";
 import { canInstall, initInstall, install, standalone } from "./ui/install.js";
 import { initNav, showScreen } from "./ui/nav.js";
 import { initHud } from "./ui/hud.js";
@@ -94,14 +94,9 @@ async function boot() {
   const platform = location.protocol === "chrome-extension:" ? extensionPlatform() : webPlatform();
   setSiteBase(platform.siteBase());
   const be = backendConfig(location, BACKEND);
-  // Captcha: Kästchen zum Anklicken nie mitten im Spiel; lädt es gar nicht (Werbeblocker), einmal erklären
-  let blockedSaid = false;
-  const captchaBlocked = () => {
-    if (blockedSaid || globalThis.navigator?.onLine === false) return;   // ohne Netz lädt nichts, das ist kein Werbeblocker
-    blockedSaid = true;
-    if (inGame()) toast(t("acc.captchaBlocked.text"), "i-close"); else captchaBlockedModal();
-  };
-  const captcha = be && be.captchaSiteKey ? platform.captcha(be.captchaSiteKey, { allowInteraction: () => { holdWarmup(); return !inGame(); }, onBlocked: captchaBlocked }) : null;
+  // Captcha: Kästchen zum Anklicken nie mitten im Spiel. Lädt es gar nicht (Werbeblocker), erklärt das
+  // erst app/online-gate.js, wenn man etwas antippt, das online braucht
+  const captcha = be && be.captchaSiteKey ? platform.captcha(be.captchaSiteKey, { allowInteraction: () => { holdWarmup(); return !inGame(); } }) : null;
   const client = be && createClient({ ...be, captcha, sessionKey: be.sessionKey });
   if (client) {
     // anderer Tab oder die App im selben Browser hat das Konto gewechselt oder sich abgemeldet: neu laden, sobald es nicht stört
@@ -209,7 +204,7 @@ async function boot() {
     if (mailBack === "ok") toast(t("acc.linked"), "i-check", true);
     else if (mailBack === "own" || (linkErr && linkErr.error === "otp_expired" && me && !me.guest)) toast(t("acc.alreadyIn"), "i-check");
     else if (mailBack === "foreign") later(foreignLinkModal);
-    else if (mailBack) later(() => linkErrorModal(linkErr && Object.prototype.hasOwnProperty.call(LINK_ERR, linkErr.error) ? t(LINK_ERR[linkErr.error]) : t("acc.linkFailed", { err: String(linkErr ? linkErr.text : mailBack).slice(0, 160) })));
+    else if (mailBack) later(() => linkErrorModal(linkErr && Object.prototype.hasOwnProperty.call(LINK_ERR, linkErr.error) ? t(LINK_ERR[linkErr.error]) : t("acc.linkFailed")));
     // Rückkehr von der Bezahlseite
     const kauf = new URLSearchParams(location.search).get("kauf");
     if (kauf && serverOn()) {

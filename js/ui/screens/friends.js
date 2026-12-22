@@ -3,6 +3,7 @@ import { S } from "../../app/profile.js";
 import { App } from "../../app/state.js";
 import { acceptInvite, askByName, askFriend, dropFriend, F, friendLink, friendOf, friendsOn, invite, isEntering, laterInvite, mate, nameOf, onFriends, peekLink, readyLink, shownInvite, syncFriends, useLink } from "../../app/friends.js";
 import { onSyncStatus, syncStatus } from "../../app/account.js";
+import { withOnline } from "../../app/online-gate.js";
 import { charById } from "../../content/config.js";
 import { audio as A, input as I, net as Net, platform } from "../../app/services.js";
 import { avatarCanvas } from "../render/art.js";
@@ -160,10 +161,11 @@ function inviteBar() {
 }
 
 /** Seite mit Freundes-Link geöffnet: zeigen, von wem er ist, und fragen */
-export async function friendLinkModal(link) {
+export const friendLinkModal = link => withOnline(() => askLink(link), { onError: () => toast(t("fr.offline"), "i-close"), reload: () => { location.search = "?friend=" + encodeURIComponent(link); } });
+async function askLink(link) {
   let r;
   try { r = await peekLink(link); }
-  catch (e) { if (e && e.status !== 404) toast(t(e.code === "link_expired" ? "fr.linkBad" : e.status ? "err.generic" : "fr.offline"), "i-close"); return; }
+  catch (e) { if (e && e.status !== 404) toast(t(e.code === "link_expired" ? "fr.linkBad" : e.status ? "err.tryAgain" : "fr.offline"), "i-close"); return; }
   if (r.status === "own") { toast(t("fr.linkOwn"), "i-share"); return; }
   const name = nameOf(r.friend);
   if (r.status === "accepted") { toast(t("fr.areFriends", { name }), "i-users", true); return; }
@@ -171,7 +173,7 @@ export async function friendLinkModal(link) {
     onShow: c => c.querySelector(".fr-big").append(avatarCanvas(charById(r.friend.head || "kalle").id, 110, { mood: "happy" })),
     onOk: async () => {
       try { await useLink(link); toast(t("fr.nowFriends", { name }), "i-users", true); A.sfx("coin"); App.stack = ["home"]; showScreen("online"); }
-      catch (e) { toast(t(e && e.code === "link_expired" ? "fr.linkBad" : e && e.code === "too_many_friends" ? "err.friend.too_many_friends" : "err.generic"), "i-close"); }
+      catch (e) { toast(t(e && e.code === "link_expired" ? "fr.linkBad" : e && e.code === "too_many_friends" ? "err.friend.too_many_friends" : "err.tryAgain"), "i-close"); }
     } });
 }
 
@@ -193,13 +195,16 @@ export function initFriendsUI() {
     e.preventDefault();
     const inp = $("frName"), name = inp.value.trim(), b = e.submitter || $("frAdd").querySelector("[type=submit]");
     if (!name) { inp.focus(); return; }
-    A.sfx("click"); b.disabled = true;
-    const err = await askByName(name);
-    b.disabled = false; say(err || t("fr.sent", { name }), err); if (!err) inp.value = "";
+    A.sfx("click");
+    await withOnline(async () => {
+      b.disabled = true;
+      const err = await askByName(name);
+      b.disabled = false; say(err || t("fr.sent", { name }), err); if (!err) inp.value = "";
+    }, { onError: () => say(t("fr.offline"), true) });
   };
   // Beim zweiten Tippen ist der Link schon da (Safari öffnet das Teilen-Menü nur kurz nach dem Tippen)
-  $("frLink").onclick = async () => {
-    A.sfx("click");
+  $("frLink").onclick = () => { A.sfx("click"); withOnline(shareLink, { onError: () => say(t("fr.offline"), true) }); };
+  const shareLink = async () => {
     const b = $("frLink");
     let link = readyLink();
     if (!link) {

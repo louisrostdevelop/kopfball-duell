@@ -176,6 +176,14 @@ export function createClient({ url, anonKey, storage = safeStorage(), fetch: f =
   const transient = e => (e && e.status === 0 ? e
     : e && (e.errorCode === "captcha_failed" || e.code === "captcha_failed") ? new ServerError("captcha_failed", 0, e.code)
     : new ServerError("offline", 0, e && e.code, e && e.errorCode));
+  // Captcha auf Knopfdruck gescheitert: ohne Internet lädt es auch nicht, dann ist es „offline“ und kein Werbeblocker
+  async function offlineOr(e) {
+    const x = transient(e);
+    if (x.code === "captcha_failed") await call("/auth/v1/settings", { method: "GET", timeout: 5000 }).catch(err => { if (!err.status) throw err; });
+    throw x;
+  }
+  /** Sitzung auf Knopfdruck: das Kästchen darf erscheinen, keine Pause nach Fehlern */
+  const connect = () => ensureSession({ user: true }).catch(offlineOr);
   const sessionFor = () => ensureSession().catch(e => { throw transient(e); });
   /** Server-Funktion im Schema api aufrufen. Bei abgelaufenem Token einmal erneuern und wiederholen. */
   // keepalive: Anfrage überlebt das Schließen der Seite
@@ -192,7 +200,7 @@ export function createClient({ url, anonKey, storage = safeStorage(), fetch: f =
   async function callFn(name, body) { const s = await sessionFor(); return call("/functions/v1/" + name, { body, token: s.access_token }); }
 
   return {
-    ensureSession, rpc, fn: callFn,
+    ensureSession, connect, rpc, fn: callFn,
     user: () => session && session.user,
     onAuthChange(cb) { subs.push(cb); },
     /** Ein anderer Kontext (Tab, App) hat das Konto gewechselt oder sich abgemeldet: hier neu laden */
@@ -201,7 +209,7 @@ export function createClient({ url, anonKey, storage = safeStorage(), fetch: f =
     onUnsaved(cb) { onUnsaved.push(cb); },
     /** Gast behält ID und Spielstand: E-Mail hinzufügen. Supabase schickt eine Mail mit Code (und Link). */
     async linkEmail(email, redirectTo) {
-      const s = await ensureSession({ user: true });   // auf Knopfdruck: Captcha-Kästchen darf erscheinen, keine Pause
+      const s = await connect();
       markMail();
       let u;
       try { u = await call("/auth/v1/user" + (redirectTo ? "?redirect_to=" + encodeURIComponent(redirectTo) : ""), { method: "PUT", token: s.access_token, body: { email } }); }
@@ -221,10 +229,10 @@ export function createClient({ url, anonKey, storage = safeStorage(), fetch: f =
       try {
         const body = { email, create_user: false };
         if (captcha) {
-          body.gotrue_meta_security = { captcha_token: await captchaToken(true) };
+          body.gotrue_meta_security = { captcha_token: await captchaToken(true).catch(offlineOr) };
         }
         await call("/auth/v1/otp" + (redirectTo ? "?redirect_to=" + encodeURIComponent(redirectTo) : ""), { body });
-      } catch (e) { clearMail(); throw e; }
+      } catch (e) { clearMail(); throw e.errorCode === "captcha_failed" ? transient(e) : e; }
     },
     /** Rückkehr aus der Bestätigungs-Mail: Supabase hängt die neue Sitzung an die Adresse (#access_token=...).
      *  Gibt "ok", { error, text }, null (nichts da) oder ohne Mail-Merker "foreign" zurück (in einem anderen Browser

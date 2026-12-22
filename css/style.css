@@ -862,6 +862,7 @@ body[data-scr="end"] #toasts { top: calc(8px + var(--st)); }
 .modalcard p { margin: 0; font-size: 17px; font-weight: 800; }
 .modalcard .bigic { width: 84px; height: 84px; color: var(--yellow-d); filter: drop-shadow(0 4px 0 var(--ink)); }
 .modalcard .btn { min-width: 60%; }
+.modalcard.onlineblocked p { text-wrap: balance; }
 .streak { display: flex; gap: 6px; }
 .streak i { width: 34px; height: 34px; border-radius: 10px; background: #e6d6b3; border: 2.5px solid var(--ink); display: grid; place-items: center; font-style: normal; font-family: var(--display); font-size: 15px; }
 .streak i.on { background: linear-gradient(#ffe25a, var(--yellow-d)); color: #fff; text-shadow: var(--o-sm); }

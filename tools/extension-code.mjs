@@ -10,8 +10,6 @@ import { simple } from "acorn-walk";
 import { PRELOAD } from "./sw-files.mjs";
 
 const CAPTCHA_HOST = "challenges.cloudflare.com";
-// Text bei gesperrtem Captcha: hier lädt erst headstars.app, darin Cloudflare. „und“ je Sprache
-const AND = { de: "und", en: "and", es: "y", pt: "e", ru: "и", uk: "та" };
 
 // Datei → [alt, neu, wie oft]
 const EDITS = {
@@ -23,7 +21,6 @@ const EDITS = {
     [" https://" + CAPTCHA_HOST, "", 2],   // Meta-CSP: script-src, frame-src
     ["<title>Headstars – Kopfball-Fußball online gegen Freunde</title>", "<title>Headstars</title>", 1],   // deutscher Titel für Suchmaschinen, im Tab zählt der Name
   ],
-  ...Object.fromEntries(Object.entries(AND).map(([l, and]) => [`js/content/i18n/${l}.js`, [[CAPTCHA_HOST, `headstars.app ${and} cloudflare.com`, 1]]])),
 };
 
 /** Inhalt der Datei für die Erweiterung. Passt eine Stelle nicht mehr zum Quellcode, bricht der Build ab */

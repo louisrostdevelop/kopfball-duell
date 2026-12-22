@@ -31,12 +31,11 @@ globalThis.document = {
   body: { appendChild: b => { b.inBody = true; boxes++; } },
 };
 
-test("Skript lädt nicht (Werbeblocker): Fehler und Hinweis; nächster Versuch hängt ein neues Skript an", async () => {
-  script = "fail"; let blocked = 0;
+test("Skript lädt nicht (Werbeblocker): Fehler; nächster Versuch hängt ein neues Skript an", async () => {
+  script = "fail";
   const { turnstileToken } = await import(T + "?laden");
-  const get = turnstileToken("key", { onBlocked: () => { blocked++; } });
+  const get = turnstileToken("key");
   await assert.rejects(get({ user: true }), /captcha_blocked/);
-  assert.equal(blocked, 1);
   script = "ok";
   assert.equal(await get({ user: true }), "tok");
   assert.equal(scripts.length, 2);

@@ -66,7 +66,7 @@ function hostHandlers(created = false) {
     onConn: () => { connOpened(); $("lobbyNote").textContent = t("lobby.connected"); },
     onData: hostData,
     onClose: () => netDropped(hostLost),
-    onError: type => { $("lobbyNote").textContent = t("net.roomFailed", { type }) + " " + t("ui.tryAgain"); },
+    onError: () => { $("lobbyNote").textContent = t("net.roomFailed"); },
   };
 }
 
@@ -666,7 +666,7 @@ function guestHandlers(code) {
       // falscher Code ist kein Verbindungsproblem
       if (joinFresh && type !== "peer-unavailable") netFailed("friends");
       joinFresh = false;
-      const msg = type === "peer-unavailable" ? t("net.noRoom", { code: code.toUpperCase() }) : type === "timeout" ? t("net.timeout") : t("net.failed", { type });
+      const msg = type === "peer-unavailable" ? t("net.noRoom", { code: code.toUpperCase() }) : type === "timeout" ? t("net.timeout") : t("net.failed");
       if (App.screen !== "online") showScreen("online");
       netNote(msg, true);
     },
