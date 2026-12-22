@@ -442,7 +442,7 @@ input::placeholder { color: #b3a68a; }
 .det-top .superbox { position: absolute; top: 10px; right: 10px; margin: 0; max-width: 42%; padding: 5px 9px 6px; gap: 5px; border-radius: 12px; align-items: center; text-align: left; box-shadow: 0 3px 0 var(--ink); }
 .det-top .superbox svg { width: 16px; height: 16px; align-self: flex-start; margin-top: 2px; }
 .det-top .superbox b { display: block; font-size: 14px; line-height: 1.1; }
-.det-top .superbox p { font-size: 11px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.det-top .superbox p { font-size: 11px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .det-top .bigav { margin-right: 40%; }   /* Kopf nach links, rechts steht die Superattacke */
 .stats { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; font-size: 14px; font-weight: 900; margin: 0 14px; }
 .stats .bar { height: 12px; background: #e6d6b3; border-radius: 8px; border: 2px solid var(--ink); overflow: hidden; min-height: 0; margin: 0; }
@@ -763,7 +763,7 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
 @keyframes toastIn { from { transform: translateY(-30px) scale(.8); opacity: 0; } }
 
 @keyframes toastOut { to { transform: translateY(-20px); opacity: 0; } }
-#modal { position: fixed; inset: 0; z-index: 70; background: rgb(6 10 36 / 72%); display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 40px 16px 16px; }
+#modal { position: fixed; inset: 0; z-index: 70; background: rgb(6 10 36 / 72%); display: flex; flex-direction: column; align-items: center; overflow: hidden auto; padding: 40px 16px 16px; }
 #modal[hidden] { display: none; }
 .modalcard { position: relative; margin-block: auto; flex-shrink: 0; width: min(430px, 94vw); background: linear-gradient(var(--cream), var(--cream2)); color: var(--ink); border: 4px solid var(--ink); border-radius: 26px; padding: var(--rpt) 20px 18px; text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; box-shadow: 0 8px 0 var(--ink); animation: pop .4s cubic-bezier(.2,1.6,.4,1); }
 .modalcard p { margin: 0; font-size: 17px; font-weight: 800; }
@@ -1666,8 +1666,8 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
 .ohead { display: flex; align-items: center; gap: 8px; }
 .ohead b { font-family: var(--display); font-weight: 400; font-size: 17px; }
 .oic { display: grid; place-items: center; width: 34px; height: 34px; }
-.orow { display: grid; grid-template-columns: 76px 1fr; gap: 6px; align-items: start; }
-.orow small { padding-top: 3px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .03em; opacity: .6; }
+.orow { display: grid; grid-template-columns: 80px 1fr; gap: 6px; align-items: start; }
+.orow small { padding-top: 3px; font-size: 11px; font-weight: 900; text-transform: uppercase; opacity: .6; }
 .orow span { display: flex; flex-wrap: wrap; gap: 4px; font-size: 14px; font-weight: 800; }
 .ochip { padding: 1px 8px 2px; border: 2px solid var(--ink); border-radius: 999px; background: var(--rc); color: #fff; font-size: 12px; font-weight: 900; white-space: nowrap; }
 .odds .onote { grid-column: 1 / -1; margin-top: 2px; font-size: 12.5px; text-align: center; }
@@ -1679,7 +1679,7 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
   .odds { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-height: calc(100dvh - 130px); }
   .ocard { padding: 5px 8px 7px; gap: 3px; }
   .ohead b { font-size: 15px; }
-  .orow { grid-template-columns: 64px 1fr; }
+  .orow { grid-template-columns: 78px 1fr; }
 }
 
 /* Profil */
@@ -1800,3 +1800,95 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
   #scr-profile .pstat { padding: 3px 8px; }
   #scr-profile .pstat b { font-size: 18px; }
 }
+
+/* ---------- Nichts läuft aus dem Bild (tests/e2e/layout.test.mjs) ---------- */
+
+/* Kopfzeile der Startseite: zuerst kürzt der Name, die Knöpfe rechts (Einstellungen) bleiben immer im Bild */
+.home .profile { min-width: 0; }
+.home .hud-top > :not(.profile, .grow) { flex: none; }
+.home .pf-avw, .home .pf-lvl, .home .pf-guest { flex: none; }
+.home .pf-txt { min-width: 0; }
+.home .pf-row { max-width: 100%; min-width: 0; }
+.home .pf-txt b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Handy quer: ohne Plus-Zeichen, Erfolge stehen links als Knopf */
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 860px) {
+  .home .chip-plus { display: none; }
+  .home .hud-top { gap: 7px; }
+}
+
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 780px) {
+  .home .star-chip { display: none; }
+}
+
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 640px) {
+  .home .pf-xp { display: none; }
+}
+
+@media (max-width: 340px) and (orientation: portrait) {
+  .home .hud-top { gap: 3px; }
+  .home .hud-top .sqbtn { width: 34px; height: 34px; }
+  .home .hud-top .shopbtn { height: 34px; min-width: 34px; }
+  .home .hud-top .chip { padding-inline: 3px 6px; gap: 3px; font-size: 14px; }
+  .home .hud-top .chip b { min-width: 1em; }
+}
+
+/* Titel kürzt erst, wenn rechts wirklich kein Platz mehr ist */
+@media (max-width: 520px) and (orientation: portrait) {
+  .bar h2 { flex: 0 1 auto; max-width: none; }
+  .bar > :not(h2, .grow, .mtabs) { flex: none; }
+}
+
+/* Köpfe quer: Karten passen in die Breite, Meisterschaft neben dem Namen statt über Text und Werten */
+@media (max-height: 520px) and (orientation: landscape) {
+  .cardgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .det-top .superbox { max-width: 60%; }
+  .det-top .superbox p { -webkit-line-clamp: 5; }
+  .det-top .bigav { margin-right: 52%; }
+  .mastery { top: 97px; right: 8px; padding: 0; border: 0; background: none; }
+  .ms-dots { flex-direction: row; gap: 2px; }
+  .ms-dots i { width: 16px; height: 16px; font-size: 9px; border-width: 1.5px; }
+  .ms-dots i.next { outline: 0; border-style: dashed; }
+  .detail:has(.mastery:not([hidden])) h3 { margin: 0 106px 0 10px; font-size: 17px; line-height: 20px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 720px) {
+  .cardgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+  /* Regeln: fünf Längen in einer Zeile, Breite nach Text („3 Tore“ braucht mehr als „60 s“) */
+  .rule:has(.seg button:nth-child(5)) h4 { width: 46px; }
+  .rule .seg:has(button:nth-child(5)) { gap: 3px; }
+  .rule .seg button:nth-last-child(n+5), .rule .seg button:nth-last-child(n+5) ~ button { flex: 1 1 auto; font-size: 11.5px; }
+}
+
+/* Dialoge und Endbildschirm: langes Band und drei Knöpfe passen auch hochkant */
+@media (max-width: 520px) and (orientation: portrait) {
+  .ribbon.long { font-size: clamp(21px, 6.9vw, 30px); padding-inline: 18px; }
+  .endcard .row { flex-wrap: wrap; }
+  .endcard .row .btn { flex: 1 1 auto; }
+}
+
+/* Schmale Handys: Seltenheit bleibt auf der Karte, Reiter der Modus-Wahl ohne Symbol, wenn die Zahl dasteht */
+@media (max-width: 400px) and (orientation: portrait) {
+  .sitem .rarity { left: 4px; max-width: calc(100% - 8px); padding: 2px 4px 3px; font-size: 10px; letter-spacing: 0; }
+  .sitem.sinfo b { font-size: 12.5px; }
+}
+
+@media (max-width: 370px) and (orientation: portrait) {
+  .mtabs button { gap: 4px; }
+  .mtabs button:has(.cnt:not([hidden])) > svg { display: none; }
+}
+
+@media (max-width: 340px) and (orientation: portrait) {
+  .mtabs button { font-size: 17px; }
+  .det-top .superbox { max-width: 52%; }
+  .det-top .bigav { margin-right: 48%; }
+  .ms-dots { gap: 3px; }
+  .ms-dots i { width: 20px; height: 20px; }
+  .endcard .row .btn { padding-inline: 8px; font-size: 14px; }
+  .endcard .row .btn.big { font-size: 20px; }
+}
+
+/* Kleine Knöpfe: größere Tippfläche, Aussehen unverändert */
+.linkbtn, .sitem .btn.small { position: relative; }
+.linkbtn::before, .sitem .btn.small::before { content: ""; position: absolute; inset: -6px -2px; }

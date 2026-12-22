@@ -66,6 +66,9 @@ export function toast(text, icon, gold) {
   while ($("toasts").children.length > 3) $("toasts").firstChild.remove();
 }
 
+/** Lange Titel im Band schreibt style.css auf schmalen Bildschirmen kleiner */
+export const longTitle = s => (String(s).length > 11 ? " long" : "");
+
 // Dialog mit sticky: bleibt, bis man ihn schließt; Dialoge, die solange kommen (z. B. Tagesbonus), warten dahinter.
 // Ein sichtbarer normaler Dialog, den ein sticky-Dialog verdrängt, kommt danach wieder.
 // Nacharbeit am Inhalt (Bilder einsetzen, Fokus) gehört in onShow: läuft erst, wenn der Dialog wirklich zu sehen ist.
@@ -77,7 +80,7 @@ export function modal(o) {
   if (sticky && !m.hidden && shownOpts) waiting.unshift(shownOpts);
   held = sticky; shownOpts = o;
   c.className = "modalcard" + (cls ? " " + cls : "");
-  c.innerHTML = `<div class="ribbon ${ribbon}">${esc(title)}</div>` + (icon ? `<svg class="bigic"><use href="#${icon}"/></svg>` : "") + body + `<button class="btn yellow big" id="modalOk">${btn}</button>` + (cancel ? `<button class="btn ghost small" id="modalCancel">${cancel}</button>` : "");
+  c.innerHTML = `<div class="ribbon ${ribbon}${longTitle(title)}">${esc(title)}</div>` + (icon ? `<svg class="bigic"><use href="#${icon}"/></svg>` : "") + body + `<button class="btn yellow big" id="modalOk">${btn}</button>` + (cancel ? `<button class="btn ghost small" id="modalCancel">${cancel}</button>` : "");
   m.hidden = false;
   $("modalOk").onclick = () => { A.sfx("click"); closeModal(); onOk && onOk(); };
   if (cancel) $("modalCancel").onclick = () => { A.sfx("click"); closeModal(); };
