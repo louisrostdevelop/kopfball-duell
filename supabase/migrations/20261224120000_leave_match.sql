@@ -72,11 +72,12 @@ begin
     -- die eigene Zeile ist jetzt gesperrt: nicht auf das Spiel warten (ein Abbruch der Gegenseite sperrt umgekehrt)
     select * into mt from game.matches where id = m for update skip locked;
   else
+    -- erst zählen, dann das Spiel sperren: dieselbe Reihenfolge wie api.match_abort (sonst Deadlock bei gleichzeitigen
+    -- Aufrufen desselben Kontos). Oben zählt es nicht: dort ist schon die eigene Zeile gesperrt, und jeder Fall braucht
+    -- eine neue Paarung (api.queue_join hat eine eigene Grenze)
+    perform game.limit_rate(p, 'match_abort', 20, interval '10 minutes');
     select * into mt from game.matches where id = m for update;
   end if;
-  if mt.id is not null then
-    perform game.limit_rate(p, 'match_abort', 20, interval '10 minutes');
-    perform game.void_unstarted(mt, p);
-  end if;
+  if mt.id is not null then perform game.void_unstarted(mt, p); end if;
   return jsonb_build_object('left', true);
 end $$;
