@@ -114,7 +114,8 @@ function roar(sec, lvl = 0.55) {
   crowdGain.gain.cancelScheduledValues(t); crowdGain.gain.setTargetAtTime(lvl, t, 0.05); crowdGain.gain.setTargetAtTime(0.07, t + sec, 0.7);
 }
 export function crowd(level) { if (crowdGain && ac) crowdGain.gain.setTargetAtTime(0.03 + level * 0.12, ac.currentTime, 0.4); }
-export function crowdOff() { if (crowdGain && ac) crowdGain.gain.setTargetAtTime(0, ac.currentTime, 0.3); }
+/** Publikum aus, auch mitten im Jubel (roar plant sein Abklingen auf Gemurmel voraus: ohne Absagen murmelte es im Menü weiter) */
+export function crowdOff() { if (!crowdGain || !ac) return; const g = crowdGain.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.3); }
 
 // ---------- Echte Sound-Dateien ----------
 // sounds.json: { "kick": ["kick_1", "kick_2"], "goal": ["goal"] }. Je Name eine oder mehrere Varianten; das Spiel nimmt
@@ -344,7 +345,7 @@ export function state() {
   const v = n => (n ? n.gain.value : null);
   const at = Object.fromEntries(Object.entries(faders).map(([k, l]) => [k, l.map(v)]));   // je Weg ein Wert (direkt, Hall)
   return { ctx: ac ? ac.state : "none", vol: at, musicPlaying, music: v(musBus), musVerb: v(musVerb), loop: !!(musTimer || musSrc),
-    sting: !!sting, stingN: lastSting, stingFiles: (files.replay || []).length, cheer: v(cheerBus), cheerTone: cheerTone ? cheerTone.frequency.value : null, crowdDuck: v(crowdDuck) };
+    sting: !!sting, stingN: lastSting, stingFiles: (files.replay || []).length, cheer: v(cheerBus), cheerTone: cheerTone ? cheerTone.frequency.value : null, crowdDuck: v(crowdDuck), crowd: v(crowdGain) };
 }
 export function music(on, mode = "menu") {
   musicPlaying = on; musicMode = mode;

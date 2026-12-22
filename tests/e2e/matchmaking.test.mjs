@@ -821,6 +821,31 @@ test("Aufwärmen: Gegner geht vor dem Anpfiff → Suche und Aufwärmen laufen wi
   assert.deepEqual(errs, []);
 });
 
+test("Aufwärmen und Ton: Regler in der Pause neben „Suche abbrechen“, beim Fund kommt der Hinweiston und das Publikum verstummt", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { A, B, errs } = await twoPlayers("w6");
+  await A.bringToFront(); await A.mouse.click(5, 5);   // Ton freigeben
+  await A.evaluate(async () => { const sv = await import("/js/app/services.js"), au = await import("/js/adapters/audio/webaudio.js"); window.__al = []; sv.provide({ audio: { ...au, alert: k => { window.__al.push([k, window.__kd.screen, window.__kd.mode]); au.alert(k); } } }); });
+  await search(A); assert.ok(await until(() => warm(A), 6000));
+  assert.ok(await until(() => A.evaluate(() => !window.__kdAudio().loop), 4000), "Aufwärmen: keine Menü-Musik");
+  await A.keyboard.press("Escape");
+  for (const s of ["#btnPauseSound", "#btnQuit"]) assert.ok(await A.locator(s).isVisible(), s);
+  assert.match(await A.textContent("#btnQuit"), /Suche abbrechen/); assert.equal(await A.locator("#btnRestart").isVisible(), false);
+  await A.click("#btnPauseSound"); await A.fill("#pauseVol-game", "50");
+  await until(() => A.evaluate(() => window.__kdAudio().vol.game[0] < 0.4));
+  assert.ok(await A.evaluate(() => window.__kdAudio().vol.game[0] < 0.4 && window.__kd.mm.state === "search"), "Regler wirkt, die Suche läuft weiter");
+  // Tor kurz vor dem Fund: der Jubel darf nicht ins Menü hinein murmeln
+  const off = await A.evaluate(async () => { const au = await import("/js/adapters/audio/webaudio.js"); au.sfx("goal", 1); await new Promise(r => { setTimeout(r, 300); }); const loud = window.__kdAudio().crowd; au.crowdOff(); await new Promise(r => { setTimeout(r, 3500); }); return [loud, window.__kdAudio().crowd]; });
+  assert.ok(off[0] > 0.1 && off[1] < 0.01, "Publikum aus, auch mitten im Jubel: " + off);
+  await B.bringToFront(); await search(B);
+  assert.ok(await until(() => A.evaluate(() => window.__al.length > 0), 15000), "gefunden");
+  assert.deepEqual(await A.evaluate(() => window.__al), [["found", "search", "demo"]], "ein Hinweiston, Aufwärmen und Pause sind da schon zu");
+  assert.ok(await until(() => A.evaluate(() => window.__kd.screen === "search" ? window.__kdAudio().loop : window.__kd.mode !== "demo")), "Menü-Musik wie auf dem Suchbildschirm");
+  assert.ok(await until(async () => await kicked(A) && await kicked(B), 20000), "Anpfiff");
+  await A.keyboard.press("Escape");
+  assert.ok(await A.locator("#pauseMain").isVisible() && !(await A.locator("#pauseSound").isVisible()), "Pause beginnt wieder mit den Knöpfen");
+  assert.deepEqual(errs, []);
+});
+
 test("Aufwärmen: verdeckt wartet es bzw. pausiert, neu geladen kein altes Spiel", { skip: !hasPg && "kein Postgres" }, async () => {
   const { A, ida } = await twoPlayers("w5");
   await A.bringToFront(); await search(A); await setHidden(A, true);
