@@ -1278,3 +1278,19 @@ test("Verbindung weg: die Leiste sagt beiden, wer fehlt und was Warten und Gehen
   await guest.bringToFront(); assert.match(await bar(guest), /^Verbinde neu … \d+ s \| Deine Verbindung war weg.+Niederlage/);
   await network(guest, true);
 });
+
+test("Neu geladen während der Suche: Hinweis, „Weitersuchen“ sucht im selben Modus weiter; ohne Suche kein Hinweis", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { A, ida, errs } = await twoPlayers("e13", "ranked");
+  const asked = () => A.evaluate(() => !document.getElementById("modal").hidden && document.getElementById("modalCard").innerText);
+  await A.bringToFront(); await search(A, "ranked"); assert.ok(await until(async () => await queued(ida) === 1));
+  await A.reload(); await loaded(A);
+  assert.match(await until(asked, 4000) || "", /Suche beendet[^]*Weitersuchen/);
+  await A.click("#modalOk");
+  assert.ok(await until(() => searching(A), 6000), "sucht wieder"); assert.equal(await A.evaluate(() => window.__kd.mm.mode), "ranked");
+  assert.ok(await until(async () => await queued(ida) === 1));
+  // selbst abgebrochen, dann neu geladen: nichts zu sagen
+  await A.evaluate(async () => (await import("/js/app/matchmaking.js")).cancelSearch());
+  await A.reload(); await loaded(A); await A.waitForTimeout(1200);
+  assert.equal(await asked(), false);
+  assert.deepEqual(errs, []);
+});

@@ -12,7 +12,7 @@ import { awayMs, flagTitle, hidden, onPresence, unflagTitle, whenVisible } from 
 import { mmArena } from "../core/rbstart.js";
 import { FORFEIT_MS, insist, NET_CHECK, netTooBad, pingStats, refused } from "./netcode.js";
 import { App, inGame, VERSION } from "./state.js";
-import { $, toast } from "../ui/dom.js";
+import { $, dropModal, toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
 import { endWarmup, planWarmup } from "./warmup.js";
 import { searchActivity, searchUI } from "../ui/screens/search.js";
@@ -53,31 +53,39 @@ export const errText = e => t(e && ERR[e.code] ? "err.mm." + e.code : "err.tryAg
 let timer = null, gen = 0, misses = 0;
 // Alle Fristen der Suche über ticker.js: im verdeckten Tab geht sie weiter
 const clear = () => { if (timer) timer(); timer = null; };
-const stop = () => { clear(); gen++; endWarmup(); };
+const stop = () => { clear(); gen++; endWarmup(); try { sessionStorage.removeItem(LEFT); } catch (_) { /* gesperrt */ } };
 
 /** Suche starten. Wirft bei Fehlern (z. B. Ranked ohne Konto) eine Meldung für die Oberfläche. */
-let joining = false;
+let joining = "";   // Modus, solange die Anmeldung läuft
 // Beim Neuladen verwirft der Browser die Abmeldung, die leaveQueue noch abschickt (beim Schließen kommt sie an). Der Merker
-// bleibt im Tab, der nächste Start holt sie nach
+// bleibt im Tab (Modus und Zeit), der nächste Start holt sie nach und bietet an weiterzusuchen
 const LEFT = "headstars-left-queue";
 let leaving = null;
-/** Nach dem Start: Abmeldung von der letzten Suche nachholen (vor einer neuen Suche, siehe findMatch) */
+const LEFT_MS = 10 * 60 * 1000;   // danach (Tab später wiederhergestellt) nicht mehr davon anfangen
+/**
+ * Nach dem Start: Abmeldung von der letzten Suche nachholen (vor einer neuen Suche, siehe findMatch). Liefert den Modus der
+ * Suche, die das Neuladen gerade beendet hat, sonst ""
+ */
 export function leaveLate() {
-  try { if (!sessionStorage.getItem(LEFT)) return; sessionStorage.removeItem(LEFT); } catch (_) { return; }
+  let left;
+  try { left = sessionStorage.getItem(LEFT); if (!left) return ""; sessionStorage.removeItem(LEFT); } catch (_) { return ""; }
   leaving = server.queueLeave().catch(() => {}).finally(() => { leaving = null; });
+  const [mode, at] = left.split(" ");
+  return MIN_LEVEL[mode] && Date.now() - at < LEFT_MS ? mode : "";
 }
 export async function findMatch(mode, auto = false) {   // auto: läuft von selbst weiter
   if (joining) return;   // Doppeltipp: nur eine Anmeldung
   if (!auto) misses = 0;
+  dropModal("searchended");
   dropQuiet(); stop(); Net.close(); App.netBye = false;
   const mine = gen;
-  joining = true;
+  joining = mode;
   // Relay-Zugangsdaten vor der Suche: nach dem Paaren wird sofort verbunden
   try {
     await ensureRelay();
     if (leaving) await Promise.race([leaving, sleep(4000)]);
     await server.queueJoin(mode, "head:" + S.char, myCos(), VERSION);
-  } finally { joining = false; }
+  } finally { joining = ""; }
   // während der Anmeldung abgebrochen (oder neu gestartet): wieder austragen statt weiterzusuchen
   if (mine !== gen) { server.queueLeave().catch(() => {}); return; }
   App.mm = { mode, state: "search", t0: Date.now() };
@@ -116,7 +124,7 @@ export async function cancelSearch() {
 export function leaveQueue() {
   const mm = App.mm;
   if (!(joining || (mm && (mm.state === "search" || (mm.match && !mm.kicked && !mm.started))))) return;
-  try { sessionStorage.setItem(LEFT, "1"); } catch (_) { /* gesperrt: der Server vergisst nach 10 s */ }
+  try { sessionStorage.setItem(LEFT, `${joining || mm.mode} ${Date.now()}`); } catch (_) { /* gesperrt: der Server vergisst nach 10 s */ }
   server.queueLeave({ closing: true }).catch(() => {});
 }
 

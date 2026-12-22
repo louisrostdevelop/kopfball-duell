@@ -1,10 +1,10 @@
 // Gegnersuche (Casual / Ranked): Wartezeit, Gegner gefunden, Verbindungsaufbau
 import { avatarCanvas } from "../render/art.js";
-import { $, onTap } from "../dom.js";
+import { $, modal, onTap, toast } from "../dom.js";
 import { goBack, registerScreen } from "../nav.js";
 import { S } from "../../app/profile.js";
 import { App } from "../../app/state.js";
-import { cancelSearch, league } from "../../app/matchmaking.js";
+import { cancelSearch, errText, findMatch, league } from "../../app/matchmaking.js";
 import { endWarmup } from "../../app/warmup.js";
 import { serverState } from "../../app/account.js";
 import { cleanCos } from "../../app/cosmetics.js";
@@ -87,6 +87,12 @@ export function searchActivity(a) {
 
 /** Suche aus dem Aufwärmen heraus abbrechen (Leiste, Pause) */
 export function leaveWarmup() { endWarmup(); goBack(); }
+
+/** Neu geladen während der Suche: Bescheid sagen, mit einem Tipp geht es weiter */
+export function searchEnded(mode) {
+  modal({ title: t("search.ended"), icon: "i-clock", ribbon: "blue", cls: "searchended", body: `<p>${t("search.endedText")}</p>`, btn: t("search.resume"), cancel: t("end.menu"), sticky: true, dismiss: true,
+    onOk: () => { findMatch(mode).catch(e => toast(errText(e), "i-close")); } });
+}
 
 export function initSearch() {
   registerScreen("search", { back: () => { if (App.mm && App.mm.state !== "search") return true; cancelSearch(); return false; } });
