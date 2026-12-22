@@ -157,3 +157,14 @@ test("Online: Namen aus der eigenen Sicht: „Du“ bin immer ich", async () => 
   await B.waitForFunction(() => window.__kd.screen === null && window.__kd.names[0] === "Mara", null, { timeout: 10000 });
   assert.deepEqual([await names(A), await names(B)], [["Mara", "Tim"], ["Mara", "Tim"]]);
 });
+
+test("Online: Gastgeber geht: der Gast liest, wer gegangen ist, und öffnet mit einem Tipp selbst einen Raum", async () => {
+  const { A, B } = await friendMatch();
+  await force(A, B, [2, 1], 0.5);
+  for (const p of [A, B]) await p.waitForFunction(() => window.__kd.screen === "end", null, { timeout: 20000 });
+  await A.evaluate(async () => (await import("/js/app/game.js")).quitToMenu());
+  await B.waitForFunction(() => /Raum geschlossen/.test(document.getElementById("modalCard").textContent) && !document.getElementById("modal").hidden, null, { timeout: 8000 });
+  assert.match(await B.textContent("#modalCard"), /Gastgeber hat den Raum verlassen/);
+  await B.click("#modalOk");
+  await B.waitForFunction(() => window.__kd.screen === "lobby" && /^[A-Z0-9]{4}$/.test(document.getElementById("lobbyCode").textContent.trim()), null, { timeout: 8000 });
+});

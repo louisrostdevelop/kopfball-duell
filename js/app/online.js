@@ -6,7 +6,7 @@ import { owns, S } from "./profile.js";
 import { beginMatch, headLevel, quitToMenu, resolveObs, startDemo, updateBand } from "./game.js";
 import { cleanCos, myCos } from "./cosmetics.js";
 import { App, inGame, VERSION } from "./state.js";
-import { $, toast } from "../ui/dom.js";
+import { $, esc, modal, toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
 import { lobbyUI, makeQR, netNote } from "../ui/screens/online.js";
 import { audio as A, net as Net, platform, server } from "./services.js";
@@ -77,9 +77,13 @@ function hostLost() {
   // zurückkehrender Gast landen in dieser Lobby
   if (!Net.role() && App.roomCode && App.screen === "lobby") Net.host(hostHandlers(), { code: App.roomCode, retries: REOPEN_TRIES });
 }
-function guestLost() {
+/** self: diese Seite hat aufgegeben (true) oder war selbst weg ("away", "off") */
+function guestLost(self) {
   if (liveOnline()) track("abort", { mode: "friends", reason: "opp_gone" });
-  if (App.mode === "guest" || App.screen === "lobby" || App.screen === "end") { toast(t("net.hostLeft")); quitToMenu(); }
+  const name = App.opp ? App.opp.name : t("ui.host");
+  quitToMenu();
+  if (self) { if (self !== true) toast(t("net.resumeFailed"), "i-close"); return; }   // selbst gegangen oder selbst weg
+  modal({ title: t("net.roomClosed"), icon: "i-users", ribbon: "", body: `<p>${t("net.hostGone", { name: `<b>${esc(name)}</b>` })}</p>`, btn: t("net.openOwn"), cancel: t("end.menu"), onOk: () => hostGame() });
 }
 
 let watchedAt = 0;   // letztes Bild des Wächters (watchNet)
