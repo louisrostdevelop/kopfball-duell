@@ -26,8 +26,9 @@ import { t } from "../content/i18n.js";
 import { netFailed, netOpened, track } from "./track.js";
 
 // CHECK_MS: vom Verbinden bis zum Anpfiff (Verbindungs-Check höchstens gut 3 s). Zusammen unter der Frist, in
-// der der Server einen Abbruch noch annimmt (ABORT_MS)
-const POLL_MS = 2000, CONNECT_MS = 25000, CHECK_MS = 12000;
+// der der Server einen Abbruch noch annimmt (ABORT_MS). JITTER_MS: fragen zwei Suchende im selben Moment, sperren sie sich
+// auf dem Server gegenseitig und werden nicht gepaart; mit festem Abstand bliebe das so
+const POLL_MS = 2000, JITTER_MS = 300, CONNECT_MS = 25000, CHECK_MS = 12000;
 // So lange ohne eine Abfrage stand die Suche still (Handy gesperrt, Tab eingefroren): nach 10 s paart der Server niemanden mehr
 const PAUSED_MS = 12000;
 // So lange nach dem Spiel darf ein nachgereichtes Ergebnis noch „nicht gewertet“ melden (später fehlt der Bezug)
@@ -137,7 +138,7 @@ export async function findMatch(mode, auto = false) {
         if (my !== gen && !seeking()) signOff();   // währenddessen abgebrochen
       }
     }
-    if (my === gen) timer = after(POLL_MS, tick);
+    if (my === gen) timer = after(POLL_MS + Math.random() * JITTER_MS, tick);
   };
   timer = after(600, tick);
 }
