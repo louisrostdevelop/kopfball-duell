@@ -3,7 +3,7 @@
 // Ohne Server passiert hier nichts, das Spiel läuft lokal wie bisher.
 import { applyChestItems, buyCosLocal, craftLocal, openChestLocal, S, save, setHooks } from "./profile.js";
 import { PAYMENTS } from "../content/config.js";
-import { cosOffer, weekOf } from "../core/economy.js";
+import { cosOffer, today, weekOf } from "../core/economy.js";
 import { OWN_KINDS } from "../content/cosmetics.js";
 import { auth, has, server } from "./services.js";
 import { t, lang } from "../content/i18n.js";
@@ -104,9 +104,29 @@ function apply(st) {
   if (st.career && typeof st.career === "object") S.career = server.pending && server.pending() ? maxMerge(st.career, S.career) : { ...st.career };
   S.serverSynced = true;   // ab jetzt gilt der Server, lokaler Stand wird nie wieder übernommen
   save();
+  watchSeason();
   listeners.forEach(fn => { try { fn(); } catch (_) { /* Anzeige */ } });
 }
 export const serverState = () => last;
+/** Bringt ein Cup-Sieg jetzt den Tagesbonus? Mit Server nur, wenn er ihn zahlt (cupClosed) und erreichbar ist */
+export const cupBonusOpen = () => (online() ? reachable() && !!last && last.cupClosed !== undefined && !(last.cupClosed >= today()) : S.cupDay !== today());
+
+const SEASON_DELAY = 5000 + Math.random() * 60000;   // je Tab anders: am Saisonwechsel fragen nicht alle gleichzeitig
+const MAX_TIMEOUT = 2 ** 31 - 1;   // längere Wartezeiten (über 24,8 Tage) liefen in setTimeout sofort ab
+let seasonT = 0, seasonDone = null;
+/** Offener Tab am Saisonwechsel: ist die gezeigte Saison vorbei, den vollen Stand neu holen (einmal je Saison).
+ *  Scheitert der Abruf, holt ihn der nächste Anlass nach (wieder online, Tab wieder sichtbar, neuer Stand). */
+function watchSeason() {
+  clearTimeout(seasonT);
+  const s = last && last.season;
+  if (!s || !s.endsAt || s.id === seasonDone) return;
+  const wait = new Date(s.endsAt).getTime() + SEASON_DELAY - Date.now();
+  seasonT = setTimeout(() => {
+    if (wait > MAX_TIMEOUT) { watchSeason(); return; }
+    seasonDone = s.id;
+    server.state().then(applyState).catch(() => { seasonDone = null; setNet(true); });
+  }, Math.min(Math.max(wait, 0), MAX_TIMEOUT));
+}
 
 /** Einstecken (main.js, nach provide): Käufe und Tagesbonus laufen dann über den Server */
 export function initAccount() {
@@ -115,11 +135,11 @@ export function initAccount() {
   setStatus();
   // Saison für neue Arenen (Pass zuerst, danach Shop): 0 = Stand noch nicht geladen, null = keine Saison
   setHooks({ buy: confirmBuy, canBuy, serverDaily: true, serverChests: true, season: () => (last ? (last.season ? last.season.id : null) : 0) });
-  globalThis.addEventListener?.("online", () => { setNet(false); syncPending(); });
+  globalThis.addEventListener?.("online", () => { setNet(false); syncPending(); watchSeason(); });
   // Gast -> Konto (Code eingegeben oder woanders per Link bestätigt): Stand neu holen, schaltet Ranked und Co. frei
   let wasGuest = !auth.user() || auth.user().guest;
   auth.onChange(u => { if (wasGuest && u && !u.guest) server.state().then(applyState).catch(() => {}); wasGuest = !u || u.guest; });
-  globalThis.document?.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { retryState(); syncPending(); } });
+  globalThis.document?.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { if (netDown) retryState(); else watchSeason(); syncPending(); } });
 }
 
 let retrying = null;
@@ -198,7 +218,10 @@ export async function claimDaily() {
 /** Spiel gegen den Computer oder zu zweit melden. Gibt die Server-Antwort zurück (oder null, wenn offline). */
 export async function reportMatch(r) {
   if (!online() || !r.mode) return null;
-  try { const res = await server.reportMatch(r); applyState(res.state); return res; }
+  const waiting = server.pending && server.pending() > 0;
+  const sent = server.reportMatch(r);
+  if (waiting) syncPending();   // die wartenden gehen vorher raus: ihre Liga-Boni und Absagen melden
+  try { const res = await sent; applyState(res.state); return res; }
   catch (e) { if (!(e && e.status)) setNet(true); return null; }   // bleibt gespeichert und geht später raus (syncPending)
 }
 

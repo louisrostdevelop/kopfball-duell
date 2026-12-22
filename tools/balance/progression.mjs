@@ -1,9 +1,9 @@
 // Fortschritt simulieren, nach den Server-Regeln:
 //   node tools/balance/progression.mjs [Tage=540] [Läufe=60]
 // Nimmt die echten Inhalte (js/content), das echte Kisten-Würfeln (js/core/chests.js), die Server-Einstellungen aus
-// supabase/migrations/20261105120000_foundation.sql und die Pass-Vorlage aus supabase/ops/new-season.sql.
+// supabase/migrations/20261105120000_foundation.sql und die Pass-Stufen aus der neuesten Migration mit game.new_season.
 // Spielertypen siehe TYPES. Ausgabe: Meilensteine (Median über alle Läufe), Verlauf je Monat, Freischaltungen pro Woche.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -15,19 +15,21 @@ const { rollChest } = await import("../../js/core/chests.js");
 
 // ---------- Server-Einstellungen und Pass aus den SQL-Dateien ----------
 const CFG = Object.fromEntries([...readFileSync(ROOT + "supabase/migrations/20261105120000_foundation.sql", "utf8").matchAll(/\('([a-z_]+)', '([^']*)'\)/g)].map(([, k, v]) => [k, JSON.parse(v)]));
-const PASS = JSON.parse(readFileSync(ROOT + "supabase/ops/new-season.sql", "utf8").match(/'(\[\{"points"[\s\S]*?\])'/)[1]);
+const MIG = ROOT + "supabase/migrations/";
+const NEW_SEASON = readdirSync(MIG).sort().map(f => readFileSync(MIG + f, "utf8")).filter(s => s.includes("function game.new_season(")).pop();
+const PASS = JSON.parse(NEW_SEASON.match(/'(\[\{"points"[\s\S]*?\])'/)[1]);
 const SEASON_DAYS = 28;
 
 // ---------- Spielertypen ----------
 // days: aktive Tage pro Woche, m: Spiele pro aktivem Tag, online: Anteil Online-Spiele (ab Level 2 Casual, ab 5 Ranked),
 // diff: Schwierigkeit gegen den Computer (vor/nach Tag 21), win: Siegquote gegen den Computer, tasks/weekly: Chance, alle
-// Tages-/Wochenaufgaben zu schaffen, skill: echte Ranked-Stärke (MMR), pay: Juwelen pro Monat gekauft, bot: meldet Spiele ohne zu spielen
+// Tages-/Wochenaufgaben zu schaffen, cup: Chance auf mindestens einen Cup-Sieg am Tag, skill: echte Ranked-Stärke (MMR), pay: Juwelen pro Monat gekauft, bot: meldet Spiele ohne zu spielen
 export const TYPES = {
-  gelegentlich: { days: 3, m: 4, online: 0, diff: [1, 1], win: 0.55, tasks: 0.2, weekly: 0.05, challenge: 0.4, skill: 1050, pay: 0 },
-  stamm: { days: 5, m: 8, online: 0.25, diff: [1, 2], win: 0.55, tasks: 0.6, weekly: 0.45, challenge: 0.7, skill: 1250, pay: 0 },
-  viel: { days: 7, m: 20, online: 0.5, diff: [2, 3], win: 0.55, tasks: 0.95, weekly: 0.9, challenge: 0.9, skill: 1550, pay: 0 },
-  stammMitKauf: { days: 5, m: 8, online: 0.25, diff: [1, 2], win: 0.55, tasks: 0.6, weekly: 0.45, challenge: 0.7, skill: 1250, pay: 1200 },
-  bot: { days: 7, m: 80, online: 0, diff: [3, 3], win: 1, tasks: 1, weekly: 1, challenge: 1, skill: 1000, pay: 0, bot: true },
+  gelegentlich: { days: 3, m: 4, online: 0, diff: [1, 1], win: 0.55, tasks: 0.2, weekly: 0.05, challenge: 0.4, cup: 0.1, skill: 1050, pay: 0 },
+  stamm: { days: 5, m: 8, online: 0.25, diff: [1, 2], win: 0.55, tasks: 0.6, weekly: 0.45, challenge: 0.7, cup: 0.35, skill: 1250, pay: 0 },
+  viel: { days: 7, m: 20, online: 0.5, diff: [2, 3], win: 0.55, tasks: 0.95, weekly: 0.9, challenge: 0.9, cup: 0.7, skill: 1550, pay: 0 },
+  stammMitKauf: { days: 5, m: 8, online: 0.25, diff: [1, 2], win: 0.55, tasks: 0.6, weekly: 0.45, challenge: 0.7, cup: 0.35, skill: 1250, pay: 1200 },
+  bot: { days: 7, m: 80, online: 0, diff: [3, 3], win: 1, tasks: 1, weekly: 1, challenge: 1, cup: 1, skill: 1000, pay: 0, bot: true },
 };
 
 // Stellschrauben zum Ausprobieren (1 = wie im Spiel). Vorlagen in PRESETS, Aufruf: node … [Tage] [Läufe] [Vorlage]
@@ -191,9 +193,10 @@ export function simulate(type, days, seed) {
         }
       }
     }
-    // Tagesaufgaben (alle 3 = Bronze), Tages-Challenge (150 Münzen, 5 Juwelen, Bronze), Wochenaufgaben (alle 5 = Silber)
+    // Tagesaufgaben (alle 3 = Bronze), Tages-Challenge (150 Münzen, 5 Juwelen, Bronze), Cup-Bonus, Wochenaufgaben (alle 5 = Silber)
     if (r() < T.tasks) { inc("Tagesaufgaben", 165); openChest(d, "bronze"); } else inc("Tagesaufgaben", 60);
     if (r() < T.challenge) { inc("Challenge", 150); P.gems += TUNE.challengeGems; openChest(d, "bronze"); addXp(d, Math.round(150 * 1.2)); }
+    if (r() < T.cup) inc("Cup-Bonus", E.CUP_BONUS);   // erster Cup-Sieg des Tages; die drei Spiele stecken in m
     if (weekTasks.done === 0 && d % 7 >= 4 && r() < T.weekly) { weekTasks.done = 1; inc("Wochenaufgaben", 480); openChest(d, "silver"); }
     // Ausgeben: neue Köpfe (billigste zuerst, Level-Sperre), Kopf-Level, Splitter, Bälle/Arenen, Kosmetik-Angebot
     for (;;) {

@@ -1,7 +1,7 @@
 // Arenen und Hindernisse: Design-Regeln (auch fürs Handy), neue Arten (Rampe, Geysir, Blasen, Noclip-Tür), Freischalten
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { seedRandom } from "../lib/rng.mjs";
 seedRandom(99);
 const P = await import("../../js/core/physics.js");
@@ -132,7 +132,8 @@ test("Fuzz mit den neuen Arenen: kein NaN, Ball nie in einer Rampe", () => {
 });
 
 test("Freischalten: alte Arenen über das Level, neue je Saison im Pass (Vorlage passt zu den Inhalten)", () => {
-  const sql = readFileSync(new URL("../../supabase/ops/new-season.sql", import.meta.url), "utf8");
+  const dir = new URL("../../supabase/migrations/", import.meta.url);
+  const sql = readdirSync(dir).sort().map(f => readFileSync(new URL(f, dir), "utf8")).filter(s => s.includes("function game.new_season(")).pop();
   const seasons = C.ARENAS.filter(a => a.season);
   assert.deepEqual(seasons.map(a => a.season), seasons.map((_, i) => i + 1), "Saisons 1, 2, 3 … ohne Lücke");
   for (const a of seasons) assert.match(sql, new RegExp(`when ${a.season} then '\\{"item":"arena:${a.id}"\\}'`), a.id);
