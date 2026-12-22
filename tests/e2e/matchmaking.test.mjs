@@ -96,12 +96,15 @@ test("Ranked: suchen, gepaart, spielen, gewertet", { skip: !hasPg && "kein Postg
 
   // Gast schließt die App mitten im gewerteten Spiel und öffnet sie wieder: zurück im selben Spiel, keine Aufgabe gemeldet
   await setState(host, guest, [1, 0]);
-  await guest.waitForTimeout(1300);   // Host sichert jede Sekunde
+  // der vorgegebene Stand muss beim Gast angekommen und älter sein als alles, was er beim Schließen sichert, sonst
+  // lehnt der Host die Rückkehr zu Recht ab (eine feste Wartezeit sichert das unter Last nicht)
+  const saved = () => guest.evaluate(() => { const r = window.__kd.rb, s = r.peer.session, at = s.stateAt(s.sync - 60); return !!at && at.s.join() === "1,0"; });
+  assert.ok(await until(saved, 15000), "Stand beim Gast gesichert");
   const gq = q + (guest === B ? "&as=b" : "");
   await guest.close();
   guest = await a.ctx.newPage(); guest.on("pageerror", e => errs.push("Gast neu: " + e.message));
   await guest.goto(env.url + "/index.html" + gq);
-  assert.ok(await until(() => guest.evaluate(inGame), 25000), "Gast wieder im Spiel");
+  assert.ok(await until(() => guest.evaluate(inGame), 25000), "Gast wieder im Spiel: " + JSON.stringify([await status(m.id), await toasts(guest), await toasts(host), await guest.evaluate(() => [window.__kd.mode, window.__kd.screen, !!window.__kd.netWait])]));
   assert.equal(await guest.evaluate(() => !!window.__kd.rb), true, "mit Rollback");
   assert.deepEqual(await guest.evaluate(() => window.__kd.st.s), [1, 0]);
   assert.equal((await db("select status from game.matches where id = $1", [m.id]))[0].status, "open", "nicht als Aufgabe gewertet");
