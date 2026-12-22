@@ -5,6 +5,9 @@ const KEY = "kopfball-duell-session";
 // Merker: dieser Browser hat eine Mail angefordert (nur dann wird ein #access_token aus der Adresse übernommen)
 const MAIL_KEY = "kopfball-duell-mail", MAIL_TTL = 24 * 3600 * 1000;
 const RELOAD_GAP = 60 * 1000;   // Konto-Stand höchstens einmal pro Minute nachfragen
+// Gast anlegen darf länger dauern als andere Anfragen: ein Abbruch hier heißt nicht, dass kein Konto entstanden ist, und
+// der nächste Versuch legt ein zweites an
+const SIGNUP_MS = 45000;
 
 export class ServerError extends Error {
   constructor(code, status, detail, errorCode) { super(code); this.code = code; this.status = status; this.detail = detail; this.errorCode = errorCode; }
@@ -137,19 +140,32 @@ export function createClient({ url, anonKey, storage = safeStorage(), fetch: f =
     const margin = unsaved ? 0 : 60;
     if (session && session.expires_at - margin > now()) return session;
     if (session) { const s = await refresh(); if (s) return s; }
-    // anonyme Anmeldung, nur eine gleichzeitig (sonst entstehen bei langsamem Netz zwei Gast-Konten)
+    // anonyme Anmeldung, nur eine gleichzeitig, auch über mehrere Tabs (sonst entstehen bei langsamem Netz zwei Gast-Konten)
     signingUp = signingUp || (async () => {
       const before = seenRt;   // ändert sich das während der Anmeldung (anderer Kontext hat einen Gast gespeichert), gilt dessen Gast
       const body = { data: {} };
       if (captcha) body.gotrue_meta_security = { captcha_token: await captchaToken(user) };
-      const d = await call("/auth/v1/signup", { body });
-      if (!okAuth(d)) throw new ServerError("bad_response", 200);
-      if (sync() === "changed") throw changedErr();
-      if (seenRt !== before && session) return session;   // zwei Erststarts gleichzeitig (auch schon per storage-Event übernommen)
-      keep(fromAuth(d));
-      return session;
+      // (Captcha vorher: die Sperre hält so nur die eine Anfrage lang, kein Tab wartet auf das Kästchen eines anderen)
+      return exclusive(async () => {
+        if (sync() === "changed") throw changedErr();
+        if (session && session.expires_at - 60 > now()) return session;   // ein anderer Tab war schneller: dessen Gast
+        const d = await call("/auth/v1/signup", { body, timeout: SIGNUP_MS });
+        if (!okAuth(d)) throw new ServerError("bad_response", 200);
+        if (sync() === "changed") throw changedErr();
+        if (seenRt !== before && session) return session;   // ohne Web-Sperren: zwei Erststarts gleichzeitig (auch schon per storage-Event übernommen)
+        keep(fromAuth(d));
+        return session;
+      });
     })().finally(() => { signingUp = null; });
     return signingUp;
+  }
+  /** fn nur in einem Tab gleichzeitig (Web-Sperre); ohne Web-Sperren einfach so */
+  async function exclusive(fn) {
+    let locks = null; try { locks = globalThis.navigator && globalThis.navigator.locks; } catch (_) { /* gesperrt */ }
+    if (!locks || !locks.request) return fn();
+    let ran = false;
+    try { return await locks.request(sessionKey + "-signup", () => { ran = true; return fn(); }); }
+    catch (e) { if (ran) throw e; return fn(); }   // Sperre selbst nicht möglich (Browser verbietet sie hier)
   }
   // Captcha-Token; user = auf Knopfdruck (darf ein Kästchen zum Anklicken zeigen). Scheitern = captcha_failed (Status 0)
   async function captchaToken(user) {
