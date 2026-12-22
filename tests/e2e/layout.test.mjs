@@ -19,6 +19,7 @@ const SCREENS = [
   ["Shop", () => { document.querySelector("#scr-select [data-back]").click(); document.querySelector("#navShop").click(); }],
   ["Aufgaben", () => { document.querySelector("#scr-shop [data-back]").click(); document.querySelector("#navTasks").click(); }],
   ["Einstellungen", () => { document.querySelector("#scr-tasks [data-back]").click(); document.querySelector("#btnSettings").click(); }],
+  ["Einstellungen Ton", () => document.querySelector('#setTabs [data-tab="sound"]').click()],
   ["Einstellungen Steuerung", () => document.querySelector('#setTabs [data-tab="controls"]').click()],
   ["Einstellungen Info", () => document.querySelector('#setTabs [data-tab="info"]').click()],
   ["Profil", () => { document.querySelector("#scr-settings [data-back]").click(); document.querySelector("#btnProfile").click(); }],

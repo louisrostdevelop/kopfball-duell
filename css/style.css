@@ -639,12 +639,56 @@ body[data-scr="rules"] #toasts { top: auto; bottom: calc(96px + var(--sb)); flex
 .keys td, .keys th[scope="row"] { padding: 8px 4px; border-top: 2px solid rgb(21 17 46 / 10%); }
 kbd { display: inline-block; font-family: var(--body); font-weight: 900; font-size: 12px; padding: 2px 6px; border-radius: 6px; background: #fff; border: 2px solid var(--ink); box-shadow: 0 2px 0 var(--ink); margin: 0 2px 2px 0; }
 
+/* Lautstärke: Symbol (stumm), Name, Regler, Wert. Der Regler ist höher als seine Schiene, damit der Daumen trifft;
+   senkrecht wischen scrollt die Seite, nur waagerecht verstellt */
+.volrow { display: grid; grid-template-columns: 44px minmax(0, 15em) minmax(0, 1fr) 3.4em; align-items: center; column-gap: 12px; font-size: 17px; font-weight: 900; }
+.volrow + .volrow { border-top: 2px solid rgb(21 17 46 / 10%); }
+.volrow[data-area="all"] + .volrow { border-top-width: 3px; }
+.volrow label small { display: block; font-size: 13px; font-weight: 800; line-height: 1.2; opacity: .65; }
+.volrow output { text-align: right; font-variant-numeric: tabular-nums; }
+.volmute { position: relative; width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink2); }
+.volmute svg { width: 26px; height: 26px; }
+.volrow.off .volmute { color: var(--red-d); }
+.volrow.off .volmute::after { content: ""; position: absolute; left: 7px; right: 7px; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: currentcolor; box-shadow: 0 0 0 2px var(--cream); transform: rotate(45deg); }
+.volrow.off output, .allmuted .volrow:not([data-area="all"]) { opacity: .5; }
+.volrow input { appearance: none; height: 48px; margin: 0; padding: 0; border: 0; border-radius: 14px; background: none; box-shadow: none; cursor: pointer; touch-action: pan-y; }
+.volrow input:focus-visible { outline: none; }
+.volrow input:focus-visible::-webkit-slider-thumb { outline: 4px solid var(--blue); }
+.volrow input:focus-visible::-moz-range-thumb { outline: 4px solid var(--blue); }
+.volrow input::-webkit-slider-runnable-track { height: 16px; border: 3px solid var(--ink); border-radius: 10px; background: linear-gradient(var(--green), var(--green)) 0 / calc(15px + (100% - 30px) * var(--v)) 100% no-repeat #c9b994; box-shadow: inset 0 3px 0 rgb(0 0 0 / 15%); }
+.volrow input::-webkit-slider-thumb { appearance: none; width: 30px; height: 30px; margin-top: -10px; border: 3px solid var(--ink); border-radius: 50%; background: #fff; box-shadow: 0 2px 0 rgb(0 0 0 / 20%); }
+.volrow input::-moz-range-track { height: 10px; border: 3px solid var(--ink); border-radius: 10px; background: #c9b994; }
+.volrow input::-moz-range-progress { height: 10px; border: 3px solid var(--ink); border-radius: 10px; background: var(--green); }
+.volrow input::-moz-range-thumb { width: 24px; height: 24px; border: 3px solid var(--ink); border-radius: 50%; background: #fff; }
+
+/* hochkant: Name und Wert über dem Regler */
+@media (max-width: 560px) {
+  .volrow { grid-template: "mute name val" auto "mute range range" 40px / 44px 1fr auto; column-gap: 10px; padding-top: 6px; }
+  .volmute { grid-area: mute; }
+  .volrow label { grid-area: name; }
+  .volrow output { grid-area: val; }
+  .volrow input { grid-area: range; height: 40px; }
+}
+
+/* quer am Handy: eine flache Zeile, ohne Erklärung */
+@media (max-height: 520px) and (orientation: landscape) {
+  .volrow { grid-template-columns: 44px minmax(0, 6.5em) minmax(0, 1fr) 3.2em; font-size: 15px; }
+  .volrow label small { display: none; }
+  .volmute { height: 40px; }
+  .volrow input { height: 40px; }
+}
+.pausecard .volrow label small { display: none; }
+
+@media (min-width: 561px) { .pausecard .volrow { grid-template-columns: 44px 6.5em minmax(0, 1fr) 3.2em; } }
+
 /* Ergebnis */
 
 /* Karten mit Banderole: die Banderole sitzt mittig auf der Oberkante, Innenabstand oben hängt an ihrer Größe (--rf) */
 .endcard, .pausecard, .modalcard { --rf: 36px; --rpt: calc(var(--rf) * .55 + 32px); }
 .endcard, .pausecard { position: relative; width: min(620px, 94vw); background: linear-gradient(var(--cream), var(--cream2)); color: var(--ink); border: 4px solid var(--ink); border-radius: 26px; padding: var(--rpt) 20px 18px; box-shadow: 0 8px 0 var(--ink), 0 20px 60px rgb(0 0 0 / 40%); display: flex; flex-direction: column; gap: 12px; animation: pop .4s cubic-bezier(.2,1.6,.4,1); margin-top: calc(var(--rf) * .55 + 16px); }
 .pausecard { width: min(380px, 92vw); align-items: stretch; }
+.pausepage { display: flex; flex-direction: column; gap: 12px; }
+.pausecard:has(#pauseSound:not([hidden])) { width: min(480px, 92vw); }
 #scr-end, #scr-pause { padding-top: calc(34px + var(--st)); }
 
 @keyframes pop { from { transform: scale(.7); opacity: 0; } }
@@ -1170,6 +1214,7 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
   /* Pause */
   .pausecard { --rpt: calc(var(--rf) * .55 + 24px); padding: var(--rpt) 16px 12px; gap: 8px; }
   .pausecard .btn { padding: 7px 14px 9px; font-size: 16px; }
+  .pausepage { gap: 8px; }
 
   /* Lobby: Einladung schmal, Auswahl als Wischreihen */
   .lobbygrid { grid-template-columns: 196px 1fr; gap: 10px; }
@@ -1280,6 +1325,8 @@ body[data-scr="end"] #toasts, body[data-scr="home"] #toasts { top: auto; bottom:
   .tabs { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
   .tabs::-webkit-scrollbar { display: none; }
   .tabs button { flex: none; font-size: 16px; padding: 7px 12px 9px; }
+  .settabs { gap: 5px; }
+  .settabs button { flex: 1 1 auto; font-size: clamp(12.5px, 4vw, 16px); padding: 7px 5px 9px; }
 
   /* Shop: alle Reiter sichtbar (5, mit Juwelen 6), notfalls zweizeilig */
   .shoptop .tabs { flex-wrap: wrap; overflow: visible; gap: 5px; }

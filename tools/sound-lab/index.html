@@ -124,7 +124,7 @@ if (alts.length) {
 // ---------- Musik und Publikum ----------
 const sel = (ids, on) => ids.forEach(id => document.getElementById(id).classList.toggle("btn--on", id === on));
 document.getElementById("musOld").onclick = () => { NEW.music(false); OLD.unlock(); OLD.setMusic(true); OLD.music(true); sel(["musOld", "musNew", "musOff"], "musOld"); };
-document.getElementById("musNew").onclick = () => { OLD.music(false); NEW.unlock(); NEW.setMusic(true); NEW.music(true); sel(["musOld", "musNew", "musOff"], "musNew"); };
+document.getElementById("musNew").onclick = () => { OLD.music(false); NEW.unlock(); NEW.music(true); sel(["musOld", "musNew", "musOff"], "musNew"); };
 document.getElementById("musOff").onclick = () => { OLD.music(false); NEW.music(false); sel(["musOld", "musNew", "musOff"], "musOff"); };
 document.getElementById("crowdOld").onclick = () => { NEW.crowdOff(); OLD.unlock(); OLD.crowd(0.6); sel(["crowdOld", "crowdNew", "crowdOff"], "crowdOld"); };
 document.getElementById("crowdNew").onclick = () => { OLD.crowdOff(); NEW.unlock(); NEW.crowd(0.6); sel(["crowdOld", "crowdNew", "crowdOff"], "crowdNew"); };

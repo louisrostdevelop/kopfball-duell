@@ -112,6 +112,11 @@ export function moveFocus(scr, [dx, dy]) {
   const items = $$("button:not(:disabled), input", scr).filter(e => e.offsetParent !== null);
   const cur = document.activeElement;
   if (!cur || !scr.contains(cur)) { focusFirst(scr); return; }
+  if (cur.type === "range" && dx) {   // Regler: links und rechts verstellen
+    const v = cur.value; if (dx > 0) cur.stepUp(); else cur.stepDown();
+    if (cur.value !== v) for (const e of ["input", "change"]) cur.dispatchEvent(new Event(e, { bubbles: true }));
+    return;
+  }
   const r0 = cur.getBoundingClientRect(), c0 = [r0.left + r0.width / 2, r0.top + r0.height / 2];
   let best = null, bd = 1e9;
   for (const e of items) {
@@ -122,7 +127,7 @@ export function moveFocus(scr, [dx, dy]) {
     const d = along + Math.abs(vx * dy - vy * dx) * 2.2;
     if (d < bd) { bd = d; best = e; }
   }
-  if (best) { best.focus(); best.scrollIntoView({ block: "nearest" }); A.sfx("tick"); }
+  if (best) { best.focus(); best.scrollIntoView({ block: "nearest" }); A.sfx("focus"); }
 }
 
 /** Feste Texte im HTML übersetzen: data-i18n="schlüssel" (Text) und data-i18n-attr="attr:schlüssel;attr2:schlüssel2";

@@ -19,7 +19,7 @@ async function tour(view) {
   await c("#navTasks"); await c("#scr-tasks [data-back]");
   await c("#homeStars"); await c("#scr-ach [data-back]");
   await c("#navChests"); await c("#btnChestOdds"); await c("#modalOk"); await c("#scr-chests [data-back]");
-  await c("#btnSettings"); await c("#tglMusic"); await c("#scr-settings [data-back]");
+  await c("#btnSettings"); await c("#setTabs [data-tab=sound]"); await c("#setVol [data-area=music] .volmute"); await c("#scr-settings [data-back]");
   // Schnelles Spiel bis zum Ende, Revanche, Abbruch
   await c("#btnPlay"); await c("#btnKickoff", 3500);
   await page.keyboard.down("KeyD"); await page.waitForTimeout(400); await page.keyboard.up("KeyD");
