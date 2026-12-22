@@ -169,7 +169,7 @@ async function network(p, on) {
   await cdp.send("Network.emulateNetworkConditions", { offline: !on, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 }
 // Zwei frische Konten (as=tag), mode (Ranked: verknüpft und eingestuft) gepaart, beide im Spiel und beim Server angepfiffen. prep(A, B): vor der Suche;
-// der manipulierte Start (h2) und Paarungen ohne Anpfiff (x1 bis x4) kommen dann nicht ins Spiel
+// der manipulierte Start (h2) und Paarungen ohne Anpfiff (x1 bis x5) kommen dann nicht ins Spiel
 async function pairUp(tag, prep = null, mode = "casual") {
   const q = `?backend=${be.url.replace("127.0.0.1", "localhost")}&key=dev`;
   const a = await openPage(env, VIEW, { init: [DEAD, MOCK], query: q });
@@ -193,7 +193,7 @@ async function pairUp(tag, prep = null, mode = "casual") {
   const m = await until(async () => (await db("select id, p1, p2 from game.matches where p1 in ($1, $2) order by created_at desc limit 1", [ida, idb]))[0], 15000);
   assert.ok(m, "gepaart");
   const host = m.p1 === ida ? A : B, guest = host === A ? B : A;
-  if (["h2", "x1", "x2", "x3", "x4"].includes(tag)) return { a, host, guest, m, errs, q };
+  if (["h2", "x1", "x2", "x3", "x4", "x5"].includes(tag)) return { a, host, guest, m, errs, q };
   assert.ok(await until(() => guest.evaluate(() => window.__kd.mode === "guest" && window.__kd.rb && window.__kd.rb.peer.frame > 60), 30000), "im Spiel");
   assert.ok(await until(async () => { const r = (await db("select p1_started_at, p2_started_at from game.matches where id = $1", [m.id]))[0]; return r.p1_started_at && r.p2_started_at; }), "beide angepfiffen");
   return { a, host, guest, m, errs, q };
@@ -517,6 +517,26 @@ test("Gegnersuche: Host behauptet den Anpfiff, pfeift aber nie an → Gast brich
   assert.ok(await until(async () => (await db("select p1_started_at from game.matches where id = $1", [m.id]))[0].p1_started_at), "Host meldet den Anpfiff");
   assert.ok(await until(() => guest.evaluate(id => window.__kd.mm && window.__kd.mm.state === "search" && window.__kd.mm.match !== id, m.id), 20000), "Gast gibt auf und sucht weiter");
   assert.ok(await isVoid(m.id), JSON.stringify(await status(m.id)));
+});
+
+test("Gegnersuche: Abbruch kommt erst beim dritten Versuch durch → die Suche läuft schon weiter, danach kein weiterer Abbruch", { skip: !hasPg && "kein Postgres" }, async () => {
+  const sent = [];
+  const { guest, m } = await pairUp("x5", async (A, B) => {
+    for (const p of [A, B]) {
+      await p.route("**/rpc/match_abort", r => { sent.push(r.request().postDataJSON()); return sent.length < 3 ? r.abort() : r.continue(); });
+      await p.evaluate(async () => {
+        const sv = await import("/js/app/services.js"), peer = await import("/js/adapters/net/peerjs.js");
+        sv.provide({ net: { ...peer, send: d => { if (d.t !== "start") peer.send(d); } } });
+      });
+    }
+  });
+  assert.ok(await until(() => sent.length > 0, 25000), "Gast bricht ab");
+  assert.ok(await until(() => searching(guest), 2000), "sucht weiter, obwohl der Abbruch noch nicht ankam");
+  assert.equal((await status(m.id)).status, "open");
+  assert.ok(await isVoid(m.id), JSON.stringify(await status(m.id)));
+  await guest.waitForTimeout(6000);   // länger als der größte Abstand der Versuche
+  assert.deepEqual(sent, Array(3).fill({ match: m.id, why: "gone" }), "nur die nötigen Versuche, mit Grund (der Host trennt nach 8 s ohne Eingaben)");
+  assert.ok(await searching(guest), "die neue Suche bleibt unberührt");
 });
 
 test("Gegnersuche: Netz weg beim Melden → Ergebnis wird nach dem Neuladen nachgereicht und gewertet", { skip: !hasPg && "kein Postgres" }, async () => {
