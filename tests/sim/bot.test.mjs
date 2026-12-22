@@ -25,7 +25,8 @@ test("gleiche Eingaben, gleiches Spiel; Bot-Zustand reist im Spielzustand (Klon 
   const c = clone(a);
   run(a, 1200); run(c, 1200);
   assert.equal(hashState(a), hashState(c), "Klon (wie beim Rollback) rechnet gleich weiter");
-  assert.ok(a.s[0] + a.s[1] > 0, "es fallen Tore");
+  // Ballkontakte statt Tore: in 25 s fällt nicht in jedem Spiel eines, seit der Bot nicht mehr schneller reagiert als ein Mensch
+  assert.ok(a.stats.every(s => s.shots + s.heads >= 3), "beide Bots spielen den Ball");
 });
 
 test("ohne o.bots kein Bot im Zustand (klassische Spiele unverändert)", () => {

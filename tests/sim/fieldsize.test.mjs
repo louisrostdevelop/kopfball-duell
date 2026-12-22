@@ -36,19 +36,19 @@ test("Feldbreite: fw() wächst mit, Standard = Bezugsgröße", () => {
 
 for (const f of FIELDS) test(`Feld ${f}: Profi schlägt Leicht, Power-ups mit Abstand zu den Toren, Anstoß umkämpft`, () => {
   let wins = 0, lost = 0, touch = 0;
-  const N = 4;   // (der Bot rechnet im Physikschritt viel: wenige, kürzere Spiele)
+  const N = 8;   // 60 s wie ein kurzes Spiel: auf dem großen Feld gewinnt er 51 von 60 (alter Bot 53), bei 30 s endet jedes vierte remis
   for (let s = 1; s <= N; s++) {
     const sw = s % 2 === 0;   // Seiten tauschen
     const r = match(f, sw ? 0 : 3, sw ? 3 : 0, 500 + s, st => {
       for (const u of st.pu) assert.ok(u.x >= C.fw(360) - 1e-6 && u.x <= C.W - C.fw(360) + 1e-6, `Power-up bei ${u.x} (Feld ${C.W})`);
-    });
+    }, { dur: 60 });
     const [pro, easy] = sw ? [r.s[1], r.s[0]] : r.s;
     if (pro > easy) wins++; else if (pro < easy) lost++;
     touch += r.first;
   }
-  // der Profi gewinnt fast jedes Spiel, aber nicht jedes (Power-ups, Unentschieden): über 4 Spiele mindestens 2 Siege,
-  // höchstens eine Niederlage
-  assert.ok(wins >= N - 2 && lost <= 1, `Profi gegen Leicht: ${wins} Siege, ${lost} Niederlagen`);
+  // der Profi gewinnt fast jedes Spiel, aber nicht jedes (Power-ups, Unentschieden): über 8 Spiele mindestens 5 Siege,
+  // höchstens zwei Niederlagen
+  assert.ok(wins >= N - 3 && lost <= 2, `Profi gegen Leicht: ${wins} Siege, ${lost} Niederlagen`);
   assert.ok(touch / N < 1.2, `Ball nach dem Anstoß im Schnitt nach ${(touch / N).toFixed(2)} s berührt`);
 });
 
