@@ -64,6 +64,7 @@ export function toast(text, icon, gold) {
   el.innerHTML = (icon ? svg(icon) : "") + `<span>${esc(text)}</span>`;
   $("toasts").append(el); setTimeout(() => el.remove(), 3300);
   while ($("toasts").children.length > 3) $("toasts").firstChild.remove();
+  return el;
 }
 
 /** Lange Titel im Band schreibt style.css auf schmalen Bildschirmen kleiner */

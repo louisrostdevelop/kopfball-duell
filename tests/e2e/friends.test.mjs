@@ -143,6 +143,141 @@ test("beim Aufwärmen annehmen: Suche endet, ab in die Lobby", skip, async () =>
   assert.deepEqual(errors, []);
 });
 
+// Dritter Spieler (Fremder in der Suche oder noch ein Freund)
+async function third(ctx, name = "Eva") {
+  const C = await ctx.newPage();
+  await C.goto(env.url + "/index.html" + q + "&as=c"); await C.waitForSelector("#loading.done", { state: "attached" });
+  await ready(C); await calm(C); await setName(C, name);
+  return C;
+}
+const slow = (p, fn, ms) => p.route("**/rpc/" + fn, async r => { await new Promise(ok => { setTimeout(ok, ms); }); await r.continue().catch(() => {}); });
+const kd = p => p.evaluate(() => { const k = window.__kd; return { screen: k.screen, mode: k.mode, mm: k.mm && k.mm.state }; });
+const search = p => p.evaluate(async () => { (await import("/js/app/matchmaking.js")).findMatch("casual"); });
+const invite = (p, name) => p.evaluate(async n => { const f = await import("/js/app/friends.js"); await f.syncFriends(true); (await import("/js/ui/nav.js")).showScreen("online"); f.invite(f.F.friends.find(x => x.name === n).id); }, name);
+const queued = async () => (await db("select count(*)::int n from game.match_queue where match_id is null"))[0].n;
+
+test("annehmen, während die Suche sich anmeldet oder gerade paart: niemand bleibt in der Suche hängen", skip, async () => {
+  await fresh();
+  const { A, B, errors, ctx } = await two(), C = await third(ctx);
+  await befriend(); await db("update game.players set level = 3");
+  await invite(A, "Оля"); await sees(B, "#ivTxt", /Tim lädt dich ein/);
+  // Anmeldung noch unterwegs
+  await slow(B, "queue_join", 2500); await search(B); await B.click("#ivYes");
+  await sees(B, "#lobbyFriend", /Tim und du seid Freunde/); await B.waitForTimeout(3500);
+  assert.deepEqual(await kd(B), { screen: "lobby", mode: "demo", mm: null }, "die Suche holt ihn nicht zurück");
+  assert.equal(await queued(), 0, "wieder ausgetragen");
+  await B.click("#btnLobbyLeave"); await A.click("#btnLobbyLeave"); await B.unroute("**/rpc/queue_join");
+  // ein Fremder sucht, während die Antwort auf „Annehmen“ unterwegs ist
+  await invite(A, "Оля"); await search(B); await B.waitForFunction(() => window.__kd.mm);
+  await sees(B, "#ivTxt", /Tim lädt dich ein/);
+  await slow(B, "friend_answer", 4000); await B.click("#ivYes"); await search(C);
+  await sees(B, "#lobbyFriend", /Tim und du seid Freunde/);
+  assert.equal((await kd(C)).mm, "search", "der Fremde sucht weiter, statt auf jemanden zu warten, der nicht kommt");
+  assert.equal((await db("select count(*)::int n from game.matches"))[0].n, 0);
+  assert.deepEqual(errors, []);
+});
+
+test("Einladung ist beim Annehmen schon weg: die Suche läuft weiter", skip, async () => {
+  await fresh();
+  const { A, B, errors } = await two();
+  await befriend(); await db("update game.players set level = 3");
+  await invite(A, "Оля"); await search(B); await sees(B, "#ivTxt", /Tim lädt dich ein/);
+  await db("delete from game.friend_invites"); await B.click("#ivYes");
+  await sees(B, "#toasts", /Einladung ist abgelaufen/); await B.waitForFunction(() => window.__kd.mm && window.__kd.mm.state === "search");
+  await B.waitForTimeout(500); assert.equal(await queued(), 1);
+  assert.deepEqual(errors.filter(e => !/status of 400/.test(e)), []);
+});
+
+test("Spiel beginnt, während die Antwort auf „Annehmen“ unterwegs ist: es läuft weiter, der Freund erfährt es", skip, async () => {
+  await fresh();
+  const { A, B, errors } = await two();
+  await befriend();
+  await invite(A, "Оля"); await sees(B, "#ivTxt", /Tim lädt dich ein/);
+  await slow(B, "friend_answer", 2500); await B.click("#ivYes");
+  await B.evaluate(async () => { const g = await import("/js/app/game.js"); g.beginMatch({ mode: "cpu", chars: ["kalle", "yuki"], arena: "stadion", rules: {}, golden: true, diff: 0, names: ["a", "b"], labels: [null, null] }); });
+  await sees(A, "#lobbyNote", /kann gerade nicht/, 20000);
+  assert.deepEqual(await kd(B), { screen: null, mode: "cpu", mm: null });
+  assert.deepEqual(errors, []);
+});
+
+test("„Nächster Gegner“ getippt und dann die Einladung angenommen: ab in die Lobby, keine Suche", skip, async () => {
+  await fresh();
+  const { A, B, errors, ctx } = await two();
+  await db("update game.players set level = 3");
+  for (const p of [A, B]) await search(p);
+  await A.waitForFunction(() => window.__kd.rb, null, { timeout: 25000 });
+  const [host, guest] = await A.evaluate(() => window.__kd.mode) === "host" ? [A, B] : [B, A];
+  await finish(host, guest, [2, 0]);
+  const C = await third(ctx); await befriend(); await setName(C, "Eva");
+  const name = await B.evaluate(async () => (await import("/js/app/profile.js")).S.name);
+  await invite(C, name); await sees(B, "#ivTxt", /Eva lädt dich ein/);
+  await slow(B, "queue_join", 2000);
+  await B.click("#btnEndAgain"); await B.click("#ivYes");
+  await sees(B, "#lobbyFriend", /Eva und du seid Freunde/); await B.waitForTimeout(3000);
+  assert.deepEqual(await kd(B), { screen: "lobby", mode: "demo", mm: null }); assert.equal(await queued(), 0);
+  assert.deepEqual(errors.filter(e => !/status of 400/.test(e)), []);
+});
+
+test("aus der eigenen Lobby annehmen: eigene Einladung endet, sofort „Verbinde…“ mit gesperrten Knöpfen", skip, async () => {
+  await fresh();
+  const { A, B, errors, ctx } = await two(), C = await third(ctx);
+  await befriend();
+  await invite(B, "Eva"); await sees(C, "#ivTxt", /Оля lädt dich ein/);
+  await invite(A, "Оля"); await sees(B, "#ivTxt", /Tim lädt dich ein/);
+  await B.evaluate(() => { window.__mockNet = { lat: 2500, jit: 0 }; });   // „welcome“ braucht
+  await B.click("#ivYes"); await sees(B, "#lobbyNote", /^Verbinde…$/, 1500);
+  const look = () => B.evaluate(() => ({ code: document.getElementById("inviteBox").getClientRects().length > 0, start: document.getElementById("btnLobbyStart").getClientRects().length > 0, open: [...document.querySelectorAll("#btnLobbyHead, #lobbyOpts button")].filter(b => !b.disabled).length }));
+  assert.deepEqual(await look(), { code: false, start: false, open: 0 });
+  assert.equal((await F(B)).out, null); await gone(C, "#inviteBar");
+  await sees(B, "#lobbyNote", /Warte, bis Tim anpfeift/);
+  assert.equal(await B.locator("#btnLobbyHead").isDisabled(), false);
+  assert.deepEqual(errors, []);
+});
+
+test("angenommen, aber nicht gekommen: nach 30 s „Nochmal einladen“", skip, async () => {
+  await fresh();
+  const { A, B, errors } = await two();
+  await befriend();
+  await invite(A, "Оля"); await sees(A, "#lobbyNote", /eingeladen/);
+  await db("update game.friend_invites set status = 'accepted'"); await sees(A, "#lobbyNote", /Оля kommt/);
+  const left = await A.evaluate(async () => { const o = (await import("/js/app/friends.js")).F.out, ms = o.until - Date.now(); o.until = Date.now(); return ms; });
+  assert.ok(left > 20000 && left <= 30000, "Frist: " + left);
+  await sees(A, "#lobbyNote", /Keine Antwort von Оля/); await A.click("#lobbyFriend button");
+  await sees(B, "#ivTxt", /Tim lädt dich ein/);
+  assert.deepEqual(errors, []);
+});
+
+test("zweiter Tab zu oder Lobby neu geladen: Einladung und Online-Status bleiben", skip, async () => {
+  await fresh();
+  const { A, B, errors, ctx } = await two();
+  await befriend(); await B.click("#navFriends");
+  await invite(A, "Оля"); await sees(B, "#ivTxt", /Tim lädt dich ein/);
+  const A2 = await ctx.newPage(); await A2.goto(env.url + "/index.html" + q); await A2.waitForSelector("#loading.done", { state: "attached" }); await ready(A2);
+  await A2.close({ runBeforeUnload: true }); await B.waitForTimeout(4000);
+  const state = async () => { const f = await F(B); return [f.friends[0].st, f.inv.length]; };
+  assert.deepEqual(await state(), ["on", 1], "zweiter Tab zu");
+  const code = await A.textContent("#lobbyCode");
+  await A.reload(); await A.waitForSelector("#loading.done", { state: "attached" }); await ready(A);
+  await sees(A, "#lobbyNote", /Оля ist eingeladen/); assert.equal(await A.textContent("#lobbyCode"), code);
+  await B.waitForTimeout(4000); assert.deepEqual(await state(), ["on", 1], "neu geladen");
+  await B.click("#ivYes"); await sees(B, "#lobbyFriend", /und du seid Freunde/);
+  await A.click("#btnLobbyLeave"); await A.close({ runBeforeUnload: true });
+  await B.waitForFunction(async () => (await import("/js/app/friends.js")).F.friends[0].st === "today", null, { timeout: 12000 });
+  assert.deepEqual(errors, []);
+});
+
+test("Anfrage: auf dem Freunde-Bildschirm nur die Zeile in der Liste, kein Hinweis darüber", skip, async () => {
+  await fresh();
+  const { A, B, errors } = await two(), id = (await F(B)).me.id, ask = () => A.evaluate(async x => (await import("/js/app/friends.js")).askFriend(x, "Оля"), id);
+  await ask(); await sees(B, "#toasts", /Tim möchte dein Freund sein/);
+  await B.click("#navFriends"); await sees(B, "#frList", /Tim[\s\S]*Annehmen/);
+  assert.doesNotMatch(await B.textContent("#toasts"), /möchte/, "Hinweis von der Startseite liegt nicht mehr darüber");
+  await db("delete from game.friends"); await gone(B, "#frList [data-act=yes]");
+  await ask(); await sees(B, "#frList", /Tim[\s\S]*Annehmen/); await B.waitForTimeout(500);
+  assert.doesNotMatch(await B.textContent("#toasts"), /möchte/);
+  assert.deepEqual(errors, []);
+});
+
 test("nach einem Casual-Spiel merken; Ranked bietet es nicht an", skip, async () => {
   await fresh();
   const { A, B, errors } = await two();

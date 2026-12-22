@@ -4,10 +4,10 @@
 // der andere sieht Anfrage und Bilanz sofort. Seiten ohne Freunde überlesen die Nachricht.
 import { S } from "./profile.js";
 import { online as serverOn, onSync, reachable } from "./account.js";
-import { afterRemote } from "./rbnet.js";
+import { remoteReady } from "./rbnet.js";
 import { quitToMenu } from "./game.js";
 import { hostGame, tryJoin } from "./online.js";
-import { cancelSearch } from "./matchmaking.js";
+import { searchAgain, stopSearch } from "./matchmaking.js";
 import { refused } from "./netcode.js";
 import { clearSession } from "./session.js";
 import { flagTitle, hidden, onPresence } from "./presence.js";
@@ -16,6 +16,7 @@ import { audio as A, auth, net as Net, server } from "./services.js";
 import { t } from "../content/i18n.js";
 import { closeModal, toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
+import { lobbyUI } from "../ui/screens/online.js";
 
 /**
  * Stand für die Anzeige. ok: der Server kennt Freunde; loaded: Liste ist da; stale: letzte Abfrage kam nicht durch.
@@ -32,6 +33,15 @@ const emit = () => subs.forEach(fn => { try { fn(); } catch (e) { console.error(
 
 const HIDDEN_MAX = 15 * 60 * 1000;   // so lange fragt ein verdeckter Tab noch
 const RETRY = [15, 30, 60, 120];     // Sekunden nach Fehlern
+const COME_MS = 30 * 1000;           // angenommen, aber so lange nicht da: kommt nicht mehr
+// Dieser Tab: Kennung (übersteht ein Neuladen) und dieses Laden. Meldet sich eine Seite ab („off“), gilt das nur für sie:
+// ein zweiter Tab und die eben neu geladene Seite bleiben online, und ihre Einladung bleibt offen
+const TAB = (() => {
+  const rnd = n => Array.from({ length: n }, () => Math.floor(Math.random() * 36).toString(36)).join(""), key = "headstars-tab";
+  let id = rnd(8);
+  try { const old = sessionStorage.getItem(key); if (/^[a-z0-9]{8}$/.test(old || "")) id = old; else sessionStorage.setItem(key, id); } catch (_) { /* gesperrt: Kennung nur für dieses Laden */ }
+  return id + "-" + rnd(4);
+})();
 const call = (fn, args, o) => server.friend(fn, args, o);
 /** Echtes Spiel (auch pausiert): dort stört nichts. Aufwärmen zählt nicht */
 export const playing = () => PLAY_MODES.includes(App.mode) && App.mode !== "warm" && (App.screen === null || App.screen === "pause");
@@ -56,9 +66,10 @@ export function syncFriends(list = false) {
 async function ask(list) {
   last = stateNow(); lastAt = Date.now();
   let wait = 60;
+  const args = { st: last, head: S.char, nick: S.name || null, tab: TAB };
   try {
-    let r = await call("sync", { st: last, head: S.char, nick: S.name || null, list: list || !F.loaded || App.screen === "online" });
-    if (!r.friends && r.sig !== sig) r = await call("sync", { st: last, head: S.char, nick: S.name || null, list: true });
+    let r = await call("sync", { ...args, list: list || !F.loaded || App.screen === "online" });
+    if (!r.friends && r.sig !== sig) r = await call("sync", { ...args, list: true });
     fails = 0; F.ok = true; F.stale = false; wait = Math.min(600, Math.max(3, Number(r.next) || 60));
     take(r);
     flushResults();
@@ -83,22 +94,31 @@ function take(r) {
     else for (const x of asked) if (!had.has(x.id) && friendOf(x.id)) news(() => { toast(t("fr.nowFriends", { name: nameOf(friendOf(x.id)) }), "i-users", true); A.sfx("coin"); });
     // neue Anfragen: beim Start zeigt sie die Zahl am Knopf, danach auch ein Hinweis
     const ids = F.in.map(x => x.id);
-    if (known) for (const x of F.in) if (!known.has(x.id)) news(() => { if (F.in.some(y => y.id === x.id) && !onView(x.id)) { toast(t("fr.wants", { name: nameOf(x) }), "i-users"); A.sfx("emote"); } });
+    if (known) for (const x of F.in) if (!known.has(x.id)) news(() => { if (!F.in.some(y => y.id === x.id)) return; A.sfx("emote"); if (!onView(x.id)) toast(t("fr.wants", { name: nameOf(x) }), "i-users").classList.add("fr-wants"); });
+    if (F.blocked.some(x => !barred.has(x.id))) myLink = null;   // auch in einem anderen Tab blockiert
+    barred = new Set(F.blocked.map(x => x.id));
     known = new Set(ids);
   }
   takeOut(r.out);
 }
 /** Steht die Anfrage schon auf dem Bildschirm? Dann ohne Hinweis */
 const onView = id => App.screen === "online" || (["end", "lobby"].includes(App.screen) && !!peer && peer.id === id);
+let barred = new Set();
 const later = [];   // Hinweise, die im Spiel gewartet haben
 function news(fn) { if (playing()) later.push(fn); else fn(); }
 
 // ---------- Eigene Einladung ----------
 function takeOut(o) {
+  // neu geladen: die Einladung in den wieder geöffneten Raum läuft noch
+  if (!F.out && o && o.st === "open" && App.screen === "lobby" && Net.role() === "host" && !App.opp && o.room === App.roomCode) {
+    const f = friendOf(o.id);
+    if (f) F.out = { id: f.id, name: f.name, head: f.head, st: "open", fst: null, until: Date.now() + o.left * 1000 };
+  }
   const x = F.out;
-  if (!x || x.st === "sending" || !o || o.id !== x.id || x.st === o.st) return;
-  if (x.st !== "open") return;
-  x.st = o.st; x.until = Date.now() + (o.left || 0) * 1000;
+  if (!x || !o || o.id !== x.id || x.st === o.st) return;
+  // angenommen und doch verhindert: „later“ kommt dann noch nach
+  if (x.st !== "open" && !(x.st === "accepted" && o.st === "later")) return;
+  x.st = o.st; x.until = Date.now() + (o.st === "accepted" ? COME_MS : (o.left || 0) * 1000);
   if (o.st === "later") { toast(t("fr.inviteLater", { name: nameOf(x) }), "i-clock"); A.sfx("emote"); }
 }
 /** Freund einladen: Raum öffnen (oder den offenen nehmen), dann Bescheid geben. Hat er selbst eingeladen, dorthin */
@@ -115,9 +135,9 @@ export function roomReady(code) { if (F.out && F.out.st === "sending") sendInvit
 async function sendInvite(room) {
   const x = F.out; x.st = "sending"; emit();
   try {
-    const r = await call("invite", { friend: x.id, room });
-    if (F.out !== x) { if (!F.out) call("invite_end", {}).catch(() => {}); return; }   // inzwischen gegangen
-    if (r.status === "join") { F.out = null; enter(r.room); return; }
+    const r = await call("invite", { friend: x.id, room, tab: TAB });
+    if (F.out !== x) { if (!F.out) takeBack(); return; }   // inzwischen gegangen
+    if (r.status === "join") { F.out = null; await enter(x.id, r.room); return; }
     Object.assign(x, { st: "open", fst: r.st || null, until: Date.now() + r.left * 1000 });
     syncFriends();
   } catch (e) {
@@ -126,31 +146,36 @@ async function sendInvite(room) {
   }
   emit();
 }
+const takeBack = () => { call("invite_end", { tab: TAB }).catch(() => {}); };
 /** Einladung zurücknehmen: jemand ist da oder die Lobby ist zu */
 export function endInvite() {
   const x = F.out; if (!x) return;
   F.out = null;
-  if (x.st !== "sending") call("invite_end", {}).catch(() => {});
+  if (x.st !== "sending") takeBack();
   emit();
 }
 
 // ---------- Einladung bekommen ----------
-/** Einladung, die jetzt gezeigt werden darf: nicht im Spiel und nicht, während eine Paarung oder Wiederverbindung läuft */
-export function shownInvite() {
-  if (playing() || App.netWait || (App.mm && App.mm.state !== "search" && App.screen === "search")) return null;
-  return F.inv.find(x => x.until > Date.now()) || null;
-}
+/** Darf man hier weg? Nicht im Spiel und nicht, während eine Paarung oder Wiederverbindung läuft */
+const free = () => !(playing() || App.netWait || (App.mm && App.mm.state !== "search" && App.screen === "search"));
+/** Einladung, die jetzt gezeigt werden darf */
+export function shownInvite() { return (free() && F.inv.find(x => x.until > Date.now())) || null; }
 let entering = false;
 export async function acceptInvite(id) {
   if (entering) return;
+  if (!shownInvite()) { emit(); return; }   // gerade gepaart oder angepfiffen: die Einladung bleibt für danach
   entering = true; emit();
+  // Suche schon vor der Antwort beenden: sonst paart sie währenddessen einen Fremden, der dann umsonst wartet
+  const mode = stopSearch(), at = App.screen;
   try {
     const r = await call("answer", { friend: id, yes: true });
     F.inv = F.inv.filter(x => x.id !== id);
-    await enter(r.room);
+    endInvite();   // die eigene Einladung: man ist jetzt dort (der Server hat sie auch beendet)
+    await enter(id, r.room);
   } catch (e) {
     if (e && e.code === "invite_gone") { F.inv = F.inv.filter(x => x.id !== id); toast(t("fr.inviteOver"), "i-clock"); }
     else toast(t("err.generic"), "i-close");
+    if (mode && App.screen === at && free()) searchAgain(mode);   // daraus wurde nichts: weitersuchen
   } finally { entering = false; emit(); }
 }
 export const isEntering = () => entering;
@@ -159,18 +184,18 @@ export function laterInvite(id) {
   call("answer", { friend: id, yes: false }).catch(() => {});
   emit();
 }
-/** Alles Laufende verlassen und in den Raum gehen: Lobby sofort zeigen, der Rest steht dort */
-async function enter(room) {
+/** Alles Laufende verlassen und in den Raum von id gehen: Lobby sofort zeigen („Verbinde…“), der Rest steht dort */
+async function enter(id, room) {
+  if (App.screen === "end" && (App.mode === "host" || App.mode === "guest")) await remoteReady();   // die Gegenseite braucht noch den Abpfiff
+  // inzwischen spielt man schon oder ist gepaart: das geht vor, der Freund erfährt es
+  if (!free()) { call("answer", { friend: id, yes: false }).catch(() => {}); return; }
+  stopSearch();   // in der Zwischenzeit neu gestartet („Nächster Gegner“)
   closeModal();
-  if (App.mm && App.mm.state === "search") await cancelSearch();
-  const go = () => {
-    if (App.mode !== "demo") quitToMenu();   // Ergebnis: Verbindung und Spiel beenden
-    else if (Net.role()) { Net.send({ t: "bye" }); Net.close(250); clearSession(); }
-    App.opp = null; App.netCfg = null; F.out = null;
-    App.stack = ["home"]; showScreen("lobby");
-    tryJoin(room);
-  };
-  if (App.screen === "end" && (App.mode === "host" || App.mode === "guest")) afterRemote(go); else go();
+  if (App.mode !== "demo") quitToMenu();   // Ergebnis: Verbindung und Spiel beenden
+  else if (Net.role()) { Net.send({ t: "bye" }); Net.close(250); clearSession(); }
+  App.opp = null; App.netCfg = null; F.out = null;
+  App.stack = ["home"]; lobbyUI("guest"); showScreen("lobby");
+  tryJoin(room);
 }
 
 // ---------- Mitspieler im selben Raum ----------
@@ -223,9 +248,12 @@ export async function askByName(name) {
 }
 /** how: remove, decline, block, unblock */
 export async function dropFriend(id, how) {
-  try { await call("drop", { friend: id, how }); await syncFriends(true); return true; } catch (e) { toast(errText(e), "i-close"); return false; }
+  try { await call("drop", { friend: id, how }); if (how === "block") myLink = null; await syncFriends(true); return true; } catch (e) { toast(errText(e), "i-close"); return false; }
 }
-export async function friendLink(base) { const r = await call("link", {}); return base + "?friend=" + r.link; }
+let myLink = null;   // { link, at }; Blockieren macht ihn ungültig
+/** Der eigene Link, wenn er schon da ist (eine Stunde lang) */
+export const readyLink = () => (myLink && Date.now() - myLink.at < 3600 * 1000 ? myLink.link : null);
+export async function friendLink(base) { const r = await call("link", {}); myLink = { link: base + "?friend=" + r.link, at: Date.now() }; return myLink.link; }
 export const peekLink = link => call("link_use", { link });
 export async function useLink(link) { const r = await call("link_use", { link, confirm: true }); await syncFriends(true); return r; }
 /** Online-Status zeigen? Erst merken, wenn der Server zugestimmt hat */
@@ -269,7 +297,7 @@ function tick() {
   if (!playing() && later.length) later.splice(0).forEach((f, n) => setTimeout(f, 600 + n * 1300));
   if (F.out && (App.opp || (App.screen !== "lobby" && Net.role() !== "host"))) endInvite();
   const o = F.out;
-  if (o && o.st === "open" && o.until <= Date.now()) o.st = "gone";
+  if (o && ["open", "accepted"].includes(o.st) && o.until <= Date.now()) o.st = "gone";
   const n = F.inv.length; F.inv = F.inv.filter(x => x.until > Date.now());
   if (n || F.out) emit();
   // Ton einmal je Einladung, erst wenn sie zu sehen ist
@@ -289,5 +317,5 @@ export function initFriends() {
   onPresence(() => { hidAt = hidden() ? Date.now() : 0; if (!hidden() && ticker) syncFriends(); });
   globalThis.addEventListener?.("online", () => { if (ticker) syncFriends(true); });
   // Seite zu: sofort offline statt erst nach Ablauf des Lebenszeichens
-  globalThis.addEventListener?.("pagehide", () => { if (F.ok && reachable()) call("sync", { st: "off" }, { keepalive: true }).catch(() => {}); });
+  globalThis.addEventListener?.("pagehide", () => { if (F.ok && reachable()) call("sync", { st: "off", tab: TAB }, { keepalive: true }).catch(() => {}); });
 }

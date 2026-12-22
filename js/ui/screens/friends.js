@@ -1,7 +1,7 @@
 // Freunde in der Oberfläche: Liste auf „Mit Freunden“, Zeile in Lobby und Ergebnis, Einladung über jedem Bildschirm
 import { S } from "../../app/profile.js";
 import { App } from "../../app/state.js";
-import { acceptInvite, askByName, askFriend, dropFriend, F, friendLink, friendOf, friendsOn, invite, isEntering, laterInvite, mate, nameOf, onFriends, peekLink, shownInvite, syncFriends, useLink } from "../../app/friends.js";
+import { acceptInvite, askByName, askFriend, dropFriend, F, friendLink, friendOf, friendsOn, invite, isEntering, laterInvite, mate, nameOf, onFriends, peekLink, readyLink, shownInvite, syncFriends, useLink } from "../../app/friends.js";
 import { onSyncStatus, syncStatus } from "../../app/account.js";
 import { charById } from "../../content/config.js";
 import { audio as A, input as I, net as Net, platform } from "../../app/services.js";
@@ -178,7 +178,10 @@ export async function friendLinkModal(link) {
 function say(text, err) { const m = $("frMsg"); m.hidden = !text; m.textContent = text; m.classList.toggle("err", !!err); }
 
 export function initFriendsUI() {
-  registerScreen("online", { show: () => { say(""); friendsList(); syncFriends(true); } });
+  registerScreen("online", { show: () => {
+    $$("#toasts .fr-wants").forEach(x => x.remove());   // die Anfrage steht in der Liste, der Hinweis läge auf „Annehmen“
+    say(""); friendsList(); syncFriends(true);
+  } });
   onFriends(() => {
     if (App.screen === "online") friendsList();
     if (App.screen === "lobby") lobbyFriends();
@@ -195,15 +198,15 @@ export function initFriendsUI() {
     b.disabled = false; say(err || t("fr.sent", { name }), err); if (!err) inp.value = "";
   };
   // Beim zweiten Tippen ist der Link schon da (Safari öffnet das Teilen-Menü nur kurz nach dem Tippen)
-  let ready = null;
   $("frLink").onclick = async () => {
     A.sfx("click");
     const b = $("frLink");
-    if (!ready || Date.now() - ready.at > 3600 * 1000) {
+    let link = readyLink();
+    if (!link) {
       b.disabled = true;
-      try { ready = { link: await friendLink(platform.publicUrl()), at: Date.now() }; } catch (_) { say(t("fr.offline"), true); return; } finally { b.disabled = false; }
+      try { link = await friendLink(platform.publicUrl()); } catch (_) { say(t("fr.offline"), true); return; } finally { b.disabled = false; }
     }
-    shareOrCopy({ title: "Headstars", text: t("fr.linkText", { link: ready.link }) });   // i18n-ok: Marke
+    shareOrCopy({ title: "Headstars", text: t("fr.linkText", { link }) });   // i18n-ok: Marke
   };
   $("frOwn").querySelector("button").onclick = () => { A.sfx("click"); showScreen("profile"); };
   $("frBlocked").onclick = () => { A.sfx("click"); blockedModal(); };

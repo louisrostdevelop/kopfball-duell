@@ -54,31 +54,42 @@ let timer = null, gen = 0, misses = 0;
 const clear = () => { if (timer) timer(); timer = null; };
 const stop = () => { clear(); gen++; endWarmup(); };
 
-/** Suche starten. Wirft bei Fehlern (z. B. Ranked ohne Konto) eine Meldung für die Oberfläche. */
-let joining = false;
+// Die Suche, die gerade läuft, von der Anmeldung bis zur Paarung (auch in der Pause nach einem Abbruch): { gen, mode }.
+// joining: Anmeldung, die noch unterwegs ist (vielleicht schon überholt)
+let seek = null, joining = null;
+const seeking = () => (seek && seek.gen === gen ? seek.mode : null);
 // Beim Neuladen verwirft der Browser die Abmeldung, die leaveQueue noch abschickt (beim Schließen kommt sie an). Der Merker
 // bleibt im Tab, der nächste Start holt sie nach
 const LEFT = "headstars-left-queue";
 let leaving = null;
+/** Austragen. Eine neue Suche wartet darauf (enlist) */
+function signOff() { const p = leaving = server.queueLeave().catch(() => {}).finally(() => { if (leaving === p) leaving = null; }); return p; }
 /** Nach dem Start: Abmeldung von der letzten Suche nachholen (vor einer neuen Suche, siehe findMatch) */
 export function leaveLate() {
   try { if (!sessionStorage.getItem(LEFT)) return; sessionStorage.removeItem(LEFT); } catch (_) { return; }
-  leaving = server.queueLeave().catch(() => {}).finally(() => { leaving = null; });
+  signOff();
 }
-export async function findMatch(mode, auto = false) {   // auto: läuft von selbst weiter
-  if (joining) return;   // Doppeltipp: nur eine Anmeldung
+/** Anmelden. false: inzwischen abgebrochen oder neu gestartet, dann ist man auch wieder ausgetragen */
+async function enlist(mode, mine, before) {
+  if (before) await before.catch(() => {});   // eine überholte Anmeldung erst zu Ende (sie trägt sich selbst aus)
+  // Relay-Zugangsdaten vor der Suche: nach dem Paaren wird sofort verbunden
+  await ensureRelay();
+  if (leaving) await Promise.race([leaving, sleep(4000)]);
+  if (mine !== gen) return false;
+  try { await server.queueJoin(mode, "head:" + S.char, myCos(), VERSION); } catch (e) { if (mine !== gen) return false; throw e; }
+  if (mine !== gen) { await signOff(); return false; }
+  return true;
+}
+/** Suche starten. Wirft bei Fehlern (z. B. Ranked ohne Konto) eine Meldung für die Oberfläche. auto: läuft von selbst weiter */
+export async function findMatch(mode, auto = false) {
+  if (joining && joining.gen === gen) return;   // Doppeltipp: nur eine Anmeldung
   if (!auto) misses = 0;
   dropQuiet(); stop(); Net.close(); App.netBye = false;
-  const mine = gen;
-  joining = true;
-  // Relay-Zugangsdaten vor der Suche: nach dem Paaren wird sofort verbunden
-  try {
-    await ensureRelay();
-    if (leaving) await Promise.race([leaving, sleep(4000)]);
-    await server.queueJoin(mode, "head:" + S.char, myCos(), VERSION);
-  } finally { joining = false; }
-  // während der Anmeldung abgebrochen (oder neu gestartet): wieder austragen statt weiterzusuchen
-  if (mine !== gen) { server.queueLeave().catch(() => {}); return; }
+  const mine = gen, job = { gen: mine, done: enlist(mode, mine, joining && joining.done) };
+  seek = { gen: mine, mode }; joining = job;
+  try { if (!(await job.done)) return; }
+  catch (e) { if (seek && seek.gen === mine) seek = null; throw e; }
+  finally { if (joining === job) joining = null; }
   App.mm = { mode, state: "search", t0: Date.now() };
   track("search_start", { mode });
   searchUI(App.mm); showScreen("search");
@@ -99,7 +110,10 @@ export async function findMatch(mode, auto = false) {   // auto: läuft von selb
       activity(10000).then(searchActivity);   // Zahlen für den Hinweis: alle 10 s genügt (die Paarung fragt alle 2 s)
     } catch (e) {
       if (my !== gen) return;
-      if (e.code === "not_queued") { await server.queueJoin(mode, "head:" + S.char, myCos(), VERSION).catch(() => {}); }
+      if (e.code === "not_queued") {
+        await server.queueJoin(mode, "head:" + S.char, myCos(), VERSION).catch(() => {});
+        if (my !== gen && !seeking()) signOff();   // währenddessen abgebrochen
+      }
     }
     if (my === gen) timer = after(POLL_MS, tick);
   };
@@ -108,8 +122,23 @@ export async function findMatch(mode, auto = false) {   // auto: läuft von selb
 
 export async function cancelSearch() {
   const was = App.mm; stop(); App.mm = null; Net.close();
-  if (was && was.state === "search") { searchEnd(was, "cancel"); await server.queueLeave().catch(() => {}); }
+  if (was && was.state === "search") { searchEnd(was, "cancel"); await signOff(); }
 }
+
+/**
+ * Suche beenden, egal wie weit sie ist (Anmeldung unterwegs, in der Schlange, Pause nach einem Abbruch), und austragen; hat
+ * der Server gerade gepaart, macht das Austragen auch diese Paarung ungültig, und der andere sucht weiter. Der Bildschirm
+ * bleibt. Liefert den Modus (für searchAgain) oder null, wenn keine Suche lief
+ */
+export function stopSearch() {
+  const mode = seeking(), mm = App.mm;
+  if (!mode) return null;
+  stop(); seek = null;
+  if (mm && mm.state === "search") { App.mm = null; searchEnd(mm, "cancel"); signOff(); }   // sonst trägt sich die Anmeldung selbst aus
+  return mode;
+}
+/** Von selbst weitersuchen */
+export const searchAgain = mode => { findMatch(mode, true).catch(e => fail(errText(e))); };
 
 /** Seite wird geschlossen: austragen, solange nicht angepfiffen ist (der andere sucht dann sofort weiter) */
 export function leaveQueue() {
@@ -123,7 +152,7 @@ const roomOf = match => "m" + match.replace(/-/g, "").slice(0, 20);
 const searchEnd = (mm, outcome) => track("search_end", { mode: mm.mode, outcome, wait_s: Math.min(3600, Math.max(0, Math.round((Date.now() - (mm.t0 || Date.now())) / 1000))) });
 
 function matched(r) {
-  const mm = App.mm;
+  const mm = App.mm; seek = null;
   searchEnd(mm, "matched");
   Object.assign(mm, { state: "connect", match: r.match, role: r.role, opp: r.opponent || {}, heads: r.heads, connT: Date.now() });
   endWarmup();
@@ -229,9 +258,10 @@ function searchOn(mm, why = null) {
 async function searchAfter(mm, sent) {
   drop();
   const my = gen;
+  seek = { gen: my, mode: mm.mode };
   if (sent) await Promise.race([sent, sleep(4000)]);
   if (my !== gen) return;   // inzwischen abgebrochen
-  findMatch(mm.mode, true).catch(e => fail(errText(e)));
+  searchAgain(mm.mode);
 }
 /** Selbst nicht hingeschaut: abbrechen und nicht weitersuchen (der Nächste wartete wieder umsonst). Bescheid bei der Rückkehr */
 function wasAway() {

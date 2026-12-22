@@ -85,6 +85,20 @@ test("Bilanz: Ergebnis wartet bei Netzausfall und geht später raus, ein Nein de
   reset(); App.mm = { mode: "casual" }; fr.friendGameOver("spiel0003", 1, 0); App.mm = null; assert.equal(only("result").length, 0, "Gegnersuche zählt nicht");
 });
 
+test("Freundes-Link ist gemerkt, bis jemand blockiert wird (hier oder in einem anderen Tab)", async () => {
+  const withBlocked = blocked => { answer.sync = a => ({ sig: "c" + blocked.length, next: 12, ...(a.list ? list({ blocked }) : {}) }); };
+  withBlocked([]); answer.link = { link: "eins" }; await fr.syncFriends(true);
+  assert.equal(await fr.friendLink("https://x/"), "https://x/?friend=eins"); assert.equal(fr.readyLink(), "https://x/?friend=eins");
+  fail = { fn: "sync", e: err(0) }; await fr.dropFriend(EVA, "block"); assert.equal(fr.readyLink(), null, "gleich, auch ohne neue Liste"); fail = null;
+  await fr.friendLink("https://x/"); withBlocked([{ id: EVA }]); await fr.syncFriends(true); assert.equal(fr.readyLink(), null, "anderer Tab");
+  await fr.friendLink("https://x/"); await fr.syncFriends(true); assert.ok(fr.readyLink(), "schon bekannte Blockierte ändern nichts");
+});
+
+test("Jede Meldung nennt den Tab, damit „Seite zu“ nur für ihn gilt", async () => {
+  reset(); await fr.syncFriends(); const { tab } = only("sync")[0]; assert.match(tab, /^[a-z0-9]{8}-[a-z0-9]{4}$/);
+  await fr.syncFriends(); assert.ok(only("sync").every(a => a.tab === tab));
+});
+
 test("Server kennt Freunde noch nicht (404): Funktion aus, keine weiteren Abfragen", async () => {
   fail = { e: err(404, "PGRST202") }; await fr.syncFriends(); assert.equal(fr.friendsOn(), false); assert.equal(fr.mate(), null);
   reset(); fail = null; await fr.syncFriends(true); assert.equal(calls.length, 0);
