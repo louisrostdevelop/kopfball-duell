@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { start, openPage, closeAll, pickMode } from "./lib.mjs";
+import { start, openPage, closeAll, pickMode, setHidden } from "./lib.mjs";
 
 const hasPg = existsSync("/usr/lib/postgresql") && readdirSync("/usr/lib/postgresql").length > 0;
 const DB_SCRIPT = new URL("../../supabase/local/start-db.sh", import.meta.url).pathname;
@@ -169,7 +169,7 @@ async function network(p, on) {
   await cdp.send("Network.emulateNetworkConditions", { offline: !on, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 }
 // Zwei frische Konten (as=tag), mode (Ranked: verknüpft und eingestuft) gepaart, beide im Spiel und beim Server angepfiffen. prep(A, B): vor der Suche;
-// der manipulierte Start (h2) kommt dann nicht ins Spiel
+// der manipulierte Start (h2) und Paarungen ohne Anpfiff (x1 bis x4) kommen dann nicht ins Spiel
 async function pairUp(tag, prep = null, mode = "casual") {
   const q = `?backend=${be.url.replace("127.0.0.1", "localhost")}&key=dev`;
   const a = await openPage(env, VIEW, { init: [DEAD, MOCK], query: q });
@@ -188,11 +188,12 @@ async function pairUp(tag, prep = null, mode = "casual") {
   }
   for (const p of [A, B]) await resync(p);
   if (prep) await prep(A, B);
+  await db("delete from game.match_queue");   // wer in einem früheren Test noch suchte, ist weg
   for (const p of [A, B]) { await p.bringToFront(); await p.evaluate(async md => (await import("/js/app/matchmaking.js")).findMatch(md), mode); }
   const m = await until(async () => (await db("select id, p1, p2 from game.matches where p1 in ($1, $2) order by created_at desc limit 1", [ida, idb]))[0], 15000);
   assert.ok(m, "gepaart");
   const host = m.p1 === ida ? A : B, guest = host === A ? B : A;
-  if (tag === "h2") return { a, host, guest, m, errs, q };
+  if (["h2", "x1", "x2", "x3", "x4"].includes(tag)) return { a, host, guest, m, errs, q };
   assert.ok(await until(() => guest.evaluate(() => window.__kd.mode === "guest" && window.__kd.rb && window.__kd.rb.peer.frame > 60), 30000), "im Spiel");
   assert.ok(await until(async () => { const r = (await db("select p1_started_at, p2_started_at from game.matches where id = $1", [m.id]))[0]; return r.p1_started_at && r.p2_started_at; }), "beide angepfiffen");
   return { a, host, guest, m, errs, q };
@@ -514,7 +515,7 @@ test("Gegnersuche: Host behauptet den Anpfiff, pfeift aber nie an → Gast brich
     });
   });
   assert.ok(await until(async () => (await db("select p1_started_at from game.matches where id = $1", [m.id]))[0].p1_started_at), "Host meldet den Anpfiff");
-  assert.ok(await until(() => guest.evaluate(() => !window.__kd.mm && window.__kd.screen === "home"), 20000), "Gast gibt auf");
+  assert.ok(await until(() => guest.evaluate(id => window.__kd.mm && window.__kd.mm.state === "search" && window.__kd.mm.match !== id, m.id), 20000), "Gast gibt auf und sucht weiter");
   assert.ok(await isVoid(m.id), JSON.stringify(await status(m.id)));
 });
 
@@ -552,6 +553,82 @@ test("Gegnersuche: Name kommt vom Server, nicht vom Gegner; „Will Revanche“ 
   assert.doesNotMatch(await toasts(host), /Revanche/);
   assert.equal(await host.evaluate(() => !!window.__kd.rematchWanted), false);
   assert.equal((await status(m.id)).status, "open");
+});
+
+const kicked = p => p.evaluate(() => ["host", "guest"].includes(window.__kd.mode) && !!window.__kd.rb);
+const searching = p => p.evaluate(() => window.__kd.screen === "search" && window.__kd.mm && window.__kd.mm.state === "search");
+const avoided = async m => (await db("select count(*)::int n from game.mm_avoid where a = least($1::uuid, $2::uuid) and b = greatest($1::uuid, $2::uuid) and until > now()", [m.p1, m.p2]))[0].n;
+
+test("Gegnersuche: gefunden, während der Tab verdeckt ist → Tab-Titel meldet es, Anpfiff erst nach der Rückkehr", { skip: !hasPg && "kein Postgres" }, async () => {
+  for (const [tag, who] of [["x1", "host"], ["x2", "guest"]]) {
+    // beide verdeckt, dann kommt einer zurück: der andere fehlt noch
+    const { host, guest, m } = await pairUp(tag, async (A, B) => { await setHidden(A, true); await setHidden(B, true); });
+    for (const p of [host, guest]) assert.ok(await until(async () => /Gegner gefunden/.test(await p.title()), 5000), "Titel: " + await p.title());
+    const late = who === "host" ? host : guest, there = late === host ? guest : host;
+    await setHidden(there, false);
+    assert.doesNotMatch(await there.title(), /gefunden/, "Titel wieder normal");
+    await there.waitForTimeout(6000);
+    assert.deepEqual([await kicked(host), await kicked(guest)], [false, false], "kein Anpfiff ohne Publikum");
+    await setHidden(late, false);
+    assert.ok(await until(async () => await kicked(host) && await kicked(guest), 12000), "Anpfiff, sobald beide da sind");
+    assert.equal((await status(m.id)).status, "open");
+    await closeAll(env);
+  }
+});
+
+test("Gegnersuche: verdeckt und nicht zurück → vor dem Anpfiff abgebrochen, ohne Strafe; der andere sucht weiter", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("x3", async (A, B) => { await setHidden(A, true); await setHidden(B, true); });
+  await setHidden(guest, false);
+  assert.ok(await until(async () => (await status(m.id)).status === "void", 20000), "ungültig");
+  assert.ok(await until(() => searching(guest), 5000), "Gast sucht weiter");
+  assert.deepEqual(await host.evaluate(() => [window.__kd.screen, window.__kd.mm]), ["home", null], "der Verdeckte sucht nicht weiter");
+  const strikes = (await db("select game.match_strike(x, 1) a, game.match_strike(x, 2) b, p1_started_at s from game.matches x where id = $1", [m.id]))[0];
+  assert.deepEqual([strikes.a, strikes.b, strikes.s, await avoided(m)], [null, null, null, 0], "zählt für niemanden, keine Sperre");
+  await setHidden(host, false);
+  assert.match(await toasts(host), /du warst nicht da/);
+});
+
+test("Gegnersuche: Gegner schließt die Seite genau beim Paaren → der andere sucht gleich weiter, keine Sperre", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("x4", async (A, B) => { await setHidden(A, true); await setHidden(B, true); });   // hält die Paarung vor dem Anpfiff an
+  await setHidden(guest, false);
+  const t0 = Date.now();
+  await host.close();
+  assert.ok(await until(() => searching(guest), 9000), "sucht weiter: " + JSON.stringify(await guest.evaluate(() => [window.__kd.screen, window.__kd.mm && window.__kd.mm.state])));
+  assert.ok(Date.now() - t0 < 9000, "nicht erst nach 25 s");
+  assert.match(await toasts(guest), /Suche läuft weiter/);
+  assert.deepEqual([(await status(m.id)).status, await avoided(m)], ["void", 0]);
+});
+
+test("Gegnersuche: Vermittlungsserver beim Paaren kurz weg → wird überbrückt, das Spiel kommt zustande", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest } = await pairUp("b8", async (A, B) => {
+    for (const p of [A, B]) await p.evaluate(() => {
+      const Real = window.Peer; window.__brokerErrs = 0;
+      // wie PeerJS ohne Verbindung zum Server: Fehler „network“, Peer zerstört
+      window.Peer = function (...a) {
+        window.__t0 ??= performance.now();
+        if (performance.now() - window.__t0 > 6000) return new Real(...a);
+        const h = {}; setTimeout(() => { window.__brokerErrs++; (h.error || []).forEach(f => f({ type: "network" })); }, 100);
+        return { on(e, f) { (h[e] ||= []).push(f); }, destroy() {}, reconnect() {}, destroyed: true };
+      };
+    });
+  });
+  for (const p of [host, guest]) assert.ok(await p.evaluate(() => window.__brokerErrs) >= 2, "Ausfall erlebt");
+});
+
+test("Gegnersuche: selbst lange verdeckt und die Gegenseite wartet nicht mehr → keine Aufgabe des Gegners melden", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("l1");
+  await age(m.id, 60);
+  await setHidden(guest, true);
+  assert.ok(await until(() => host.evaluate(() => !!window.__kd.netWait), 15000), "Host wartet");
+  await host.evaluate(() => document.getElementById("netWaitLeave").click());   // gibt auf (wie nach Ablauf seiner Wartezeit)
+  assert.ok(await until(async () => (await status(m.id)).report1, 8000), "Host meldet");
+  await guest.waitForTimeout(1500);
+  await guest.evaluate(() => { const now = Date.now; Date.now = () => now() + 60000; });   // eine Minute weg
+  await setHidden(guest, false);
+  assert.ok(await until(() => guest.evaluate(() => window.__kd.mode === "demo"), 20000), "zurück im Menü");
+  assert.match(await toasts(guest), /leider vorbei/);
+  const r = await status(m.id);
+  assert.deepEqual([r.status, r.report1.forfeit, r.report2], ["open", true, null], "die Meldung des Wartenden gilt");
 });
 
 test("Name, Freunde und Bestenliste", { skip: !hasPg && "kein Postgres" }, async () => {

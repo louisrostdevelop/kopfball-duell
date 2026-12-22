@@ -4,7 +4,7 @@
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { start, openPage, closeAll, pickMode } from "./lib.mjs";
+import { start, openPage, closeAll, goSilent, pickMode, setHidden } from "./lib.mjs";
 
 let env;
 before(async () => { env = await start(); });
@@ -139,4 +139,66 @@ test("Einladungslink in einen anderen Raum geht vor dem Zurückverbinden", async
   assert.equal(await C.inputValue("#codeIn"), "ZZZZ");
   assert.equal(await kd(C, () => localStorage.getItem("headstars-net-guest")), null, "alte Sitzung verworfen");
   assert.deepEqual(err, []);
+});
+
+test("18 s im Hintergrund-Tab (Gast, dann Host): die andere Seite wartet, danach geht dasselbe Spiel weiter", async () => {
+  const { a, A, B, bErr } = await match();
+  for (const [away, there, name] of [[B, A, "Gast"], [A, B, "Host"]]) {
+    const ep = await kd(there, () => window.__kd.rb.ep);
+    await setHidden(away, true);
+    await there.waitForTimeout(18000);
+    assert.ok(await kd(there, () => !!window.__kd.netWait), name + " verdeckt: die andere Seite wartet");
+    const f = await kd(there, () => window.__kd.rb.peer.frame);
+    await setHidden(away, false);
+    for (const p of [A, B]) await p.waitForFunction(x => !window.__kd.netWait && window.__kd.rb && window.__kd.rb.peer.frame > x + 60 && !window.__kd.dropTried, f, { timeout: 15000 });
+    assert.deepEqual(await Promise.all([A, B].map(p => kd(p, () => [window.__kd.mode, window.__kd.rb.ep]))), [["host", ep], ["guest", ep]], name + " zurück: dieselbe Sitzung");
+  }
+  assert.deepEqual([...a.errors.filter(e => !e.includes("TUNNEL")), ...bErr], []);
+});
+
+test("Lobby: Absturz ohne sauberes Schließen fällt nach etwa 8 s auf; ein verdeckter Tab gilt als da", async () => {
+  const { A, B } = await lobby();
+  await setHidden(B, true); await A.waitForTimeout(11000);
+  assert.ok(await kd(A, () => !!window.__kd.opp), "Gast nur verdeckt: noch da");
+  await setHidden(B, false);
+  await setHidden(A, true); await B.waitForTimeout(11000);
+  assert.equal(await kd(B, () => window.__kd.netWait), null, "Host nur verdeckt: noch da");
+  await setHidden(A, false);
+  await goSilent(B);
+  await A.waitForFunction(() => !window.__kd.opp, null, { timeout: 12000 });
+  assert.match(await A.textContent("#lobbyNote"), /weg|verlassen|wartet|Freund|Kumpel/i);
+});
+
+test("Lobby: Host stürzt ab und kommt wieder, der Gast merkt es und tritt von selbst wieder bei", async () => {
+  const { a, A, B, code } = await lobby();
+  await A.waitForTimeout(1200);
+  await goSilent(A); await A.close();
+  const { P: D } = await reopen(a.ctx);
+  await D.waitForFunction(c => document.getElementById("lobbyCode").textContent.trim() === c, code, { timeout: 15000 });
+  await D.waitForFunction(() => window.__kd.opp && window.__kd.opp.name, null, { timeout: 25000 });
+  assert.equal(await kd(B, () => window.__kd.screen), "lobby");
+});
+
+test("Ergebnis: Host stürzt ab, der Gast merkt es", async () => {
+  const { A, B } = await match();
+  await B.evaluate(() => { window.__kd.testTrustFix = true; });
+  await kd(A, async () => (await import("/js/app/rbnet.js")).rbForce(st => { st.s = [1, 0]; st.t = 0.3; }));
+  for (const p of [A, B]) await p.waitForFunction(() => window.__kd.screen === "end", null, { timeout: 15000 });
+  await goSilent(A);
+  await B.waitForFunction(() => !!window.__kd.netWait, null, { timeout: 12000 });
+});
+
+test("Host lädt zwischen Abpfiff und Ergebnis neu: der Gast landet in der Lobby, nicht im Menü", async () => {
+  const { A, B } = await match();
+  await B.evaluate(() => {
+    window.__kd.testTrustFix = true; window.__seen = [];
+    setInterval(() => { const s = window.__kd.screen; if (window.__seen.at(-1) !== s) window.__seen.push(s); }, 10);
+  });
+  await kd(A, async () => {
+    const R = await import("/js/app/rbnet.js");
+    const iv = setInterval(() => { if (window.__kd.rb && window.__kd.rb.ended && R.rbRemoteDone()) { clearInterval(iv); location.reload(); } }, 5);
+    R.rbForce(st => { st.s = [1, 0]; st.t = 0.3; });
+  });
+  await B.waitForFunction(() => window.__kd.screen === "lobby" && !window.__kd.netWait, null, { timeout: 25000 });
+  assert.ok(!(await kd(B, () => window.__seen)).includes("home"), "nie im Menü: " + JSON.stringify(await kd(B, () => window.__seen)));
 });

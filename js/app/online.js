@@ -13,6 +13,7 @@ import { audio as A, net as Net, platform, server } from "./services.js";
 import { ensureRelay, relayReady } from "./relay.js";
 import { ABORT_MS, ABORT_WAITS, insist, lifeSign, pingBars, pingStats } from "./netcode.js";
 import { t } from "../content/i18n.js";
+import { awayMs, hidden, whenVisible } from "./presence.js";
 import { clearSession, markClosing, saveSession, sessionRole, touchSession } from "./session.js";
 import { settlePending } from "./results.js";
 import { matchEnded, netFailed, netOpened, track } from "./track.js";
@@ -87,6 +88,15 @@ let watchedAt = 0;   // letztes Bild des Wächters (watchNet)
  * App.netLost setzt, wer die Verbindung aufbaut (Freunde: hostLost/guestLost, Gegnersuche: matchmaking.js).
  */
 export const NET_WARN = 4000, NET_DROP = 8000, NET_LOST = 15000, RECONNECT_MS = 35000;
+/**
+ * Lobby und Ergebnis: so lange wartet der Gast auf den Gastgeber. Länger als im Spiel, es läuft nichts, und wer am Handy
+ * den Einladungslink verschickt, ist eine Weile in einer anderen App
+ */
+const LOBBY_WAIT_MS = 120000;
+/** Zurück aus dem Hintergrund: so lange mindestens Zeit zum Wiederverbinden, auch wenn die Wartezeit schon um ist */
+const BACK_MS = 10000;
+/** So lange wartet die Gegenseite ab dem Verstecken (sie trennt nach NET_DROP), mit etwas Reserve */
+const OUT_MS = NET_DROP + RECONNECT_MS - 3000;
 /** Raum mit festem Code wieder öffnen: Versuche alle 1,5 s, solange die Gegenseite wartet */
 const REOPEN_TRIES = Math.floor((RECONNECT_MS - 2000) / 1500);
 /** Online-Spiel läuft (auch mit offenem Pausemenü): Abbruch heißt warten statt beenden */
@@ -98,13 +108,30 @@ export function watchNet(now) {
   // Eingaben: diese Zeit zählt nicht als ihr Schweigen. Ab NET_DROP hat sie selbst getrennt, dann wie bisher neu verbinden.
   const idle = now - watchedAt; watchedAt = now;
   if (idle > 1000 && idle < NET_DROP && App.lastRx) App.lastRx = Math.min(now, App.lastRx + idle);
+  watchLink(now, idle);
   if ((App.mode !== "host" && App.mode !== "guest") || !App.st || netEnded() || !App.lastRx || App.netWait) return;
   const gap = now - App.lastRx;
   if (gap > NET_WARN && !App.lagWarn) { App.lagWarn = true; toast(t("net.lagging"), "i-close"); }
-  else if (gap < 1000) { App.lagWarn = false; App.dropTried = false; }   // es kommt wieder etwas an
+  // es kommt wieder etwas an (nach dem Wiederverbinden schon nach knapp 1 s Spiel: wer dann gleich wieder weg ist, bekommt
+  // die volle Wartezeit)
+  else if (gap < NET_WARN) { App.dropTried = false; if (gap < 1000) App.lagWarn = false; }
   // erst die Verbindung trennen (löst Wiederverbinden aus), wenn das nicht hilft: Abbruch
   if (gap > NET_DROP && Net.drop && !App.dropTried) { App.dropTried = true; Net.drop(); return; }
   if (gap > NET_LOST && App.netLost) { const f = App.netLost; App.netLost = null; App.lastRx = 0; Net.close(); f(); }
+}
+
+const LINK_PING = 2000;
+let linkRx = 0, linkPing = 0;   // Lobby und Ergebnis: letzte Nachricht der Gegenseite (0 = wird nicht überwacht), letzter Ping
+/**
+ * Freunde, Lobby und Ergebnis: alle 2 s ein Ping. Kommt NET_DROP ms lang gar nichts, ist die andere Seite weg, ohne dass
+ * die Verbindung schließt (Absturz, Netz weg): trennen, der Gast tritt dann wieder bei, der Host hält den Raum offen. Ein
+ * verdeckter Tab beantwortet Pings weiter und gilt als da. Stand diese Seite selbst (verdeckt, gesperrt), zählt neu.
+ */
+function watchLink(now, idle) {
+  if (App.mm || App.netWait || liveOnline() || !Net.isOpen()) { linkRx = 0; return; }
+  if (!linkRx || idle > 1000) linkRx = now;
+  if (now - linkPing > LINK_PING) { linkPing = now; Net.send({ t: "ping", c: performance.now() }); }
+  if (now - linkRx > NET_DROP) { linkRx = 0; Net.drop(); }
 }
 
 // ---------- Wiederverbinden ----------
@@ -119,19 +146,29 @@ export function netDropped(lost) {
   if (App.netWait) return;
   if (App.netBye) { App.netBye = false; lost(); return; }   // hat sich verabschiedet: nicht warten
   // Gast in der Lobby oder auf dem Endbildschirm (Freunde): Host ist kurz weg (z. B. App neu gestartet) – wieder
-  // beitreten statt rauszufliegen, der Host öffnet dieselbe Lobby
-  const lobbyGuest = !liveOnline() && Net.role() === "guest" && (App.screen === "lobby" || App.screen === "end") && !App.mm;
+  // beitreten statt rauszufliegen, der Host öffnet dieselbe Lobby. Ebenso kurz vorher: abgepfiffen, das Ergebnis kommt erst
+  // nach 0,9 s (loop.js)
+  const lobbyGuest = !liveOnline() && Net.role() === "guest" && (App.screen === "lobby" || App.screen === "end" || (App.mode === "guest" && netEnded())) && !App.mm;
   // Rollback: selbst abgepfiffen, die Gegenseite hat aber noch nicht alle Eingaben bis zum Abpfiff: auf sie warten
   // (sonst bleibt sie ohne Ergebnis, in der Gegnersuche würde sie eine Aufgabe melden)
   const endPending = !rbRemoteDone();
   if (!lobbyGuest && !liveOnline() && !endPending) { lost(); return; }
-  waitFor(lost);
+  const lobby = lobbyGuest && !endPending;
+  waitFor(lost, { lobby, ms: lobby ? LOBBY_WAIT_MS : RECONNECT_MS });
   if (App.mode === "guest" || lobbyGuest) rejoin();
 }
-/** Auf die Gegenseite warten (Spiel steht, Leiste mit Restzeit und „Verlassen“) */
-export function waitFor(lost) { App.netWait = { until: performance.now() + RECONNECT_MS, lost }; }
+/**
+ * Auf die Gegenseite warten (Spiel steht, Leiste mit Restzeit und „Verlassen“). lobby: kein Spiel, dort darf auch ein
+ * verdeckter Tab wieder beitreten. mine: die Verbindung riss, weil diese Seite verdeckt war (die andere trennt nach
+ * NET_DROP); late: so lange, dass die andere nicht mehr wartet. Dann ist nicht sie weg, sondern diese Seite war es:
+ * lost("away") meldet keine Aufgabe des Gegners.
+ */
+export function waitFor(lost, { lobby = false, ms = RECONNECT_MS } = {}) {
+  const now = performance.now(), mine = !lobby && awayMs() > NET_DROP - 2000, late = mine && awayMs() > OUT_MS;
+  App.netWait = { until: now + (late ? BACK_MS : ms), lost, lobby, mine, late, seen: now };
+}
 /** „Verlassen“ in der Warte-Leiste: nicht weiter warten, wie nach Ablauf der Zeit */
-export function giveUpWaiting() { const w = App.netWait; if (!w) return; App.netWait = null; Net.close(); clearSession(); w.lost(true); }
+export function giveUpWaiting() { const w = App.netWait; if (!w) return; App.netWait = null; Net.close(); clearSession(); w.lost(w.late ? "away" : true); }
 /**
  * Wiederaufnahme anfragen (hello mit resume). rb: eigene Sitzung (der Host setzt sie fort) mit dem eigenen endgültigen
  * Takt; at: nach einem eigenen Neustart die gesicherten Takte. Gegnersuche: nur eine Antwort darauf darf einen neuen
@@ -146,8 +183,12 @@ function askResume() {
   }
   return hello({ resume: App.mid, ...(App.mm ? { lv: 1 } : {}), ...extra });
 }
+let rejoinWhenSeen = null;
 function rejoin() {
   if (!App.netWait || !App.roomCode || !App.joinH) return;
+  // Verdeckter Tab: noch nicht. Er rechnet nicht, die Gegenseite hielte ihn nach dem Wiederverbinden für eingefroren und
+  // gäbe ihm nur noch NET_LOST − NET_DROP ms statt der ganzen Wartezeit
+  if (!App.netWait.lobby && hidden()) { rejoinWhenSeen ??= whenVisible(() => { rejoinWhenSeen = null; rejoin(); }); return; }
   const h = App.joinH;
   Net.join(App.roomCode, { ...h,
     // mid 0 = Lobby: Host nimmt als neuen Gast an. rb: eigene Rollback-Sitzung, die der Host ohne Neustart fortsetzt
@@ -160,7 +201,10 @@ function rejoin() {
 export function netWaitTick(now) {
   const w = App.netWait, box = $("netWaitBox"), shade = $("netWaitShade");
   if (!w) { if (!box.hidden) { box.hidden = true; shade.hidden = true; } return false; }
-  if (now > w.until) { App.netWait = null; box.hidden = true; shade.hidden = true; Net.close(); clearSession(); w.lost(); return false; }
+  // diese Seite stand (verdeckt, gesperrt): nach der Rückkehr erst versuchen, dann aufgeben
+  if (now - w.seen > 1000) { if (w.mine && awayMs() > OUT_MS) w.late = true; w.until = w.late ? now + BACK_MS : Math.max(w.until, now + BACK_MS); }
+  w.seen = now;
+  if (now > w.until) { App.netWait = null; box.hidden = true; shade.hidden = true; Net.close(); clearSession(); w.lost(w.late ? "away" : undefined); return false; }
   box.hidden = false;
   shade.hidden = App.screen === null;   // im Menü (Neustart, Lobby): Menü sperren, bis zurück oder „Verlassen“
   $("netWaitTxt").textContent = t("net.waitFor", { name: (App.opp && App.opp.name) || t("search.opponent"), s: Math.ceil((w.until - now) / 1000) });
@@ -292,10 +336,13 @@ function resumeFrom(d) {
 }
 /** Gegnersuche nach dem eigenen Anpfiff: Unerwartetes vom Host macht das Spiel ungültig (beide melden „desync“) */
 function mmVoid() { if (App.mmVoid) App.mmVoid(); else badStart(); }
-/** Gegnersuche, vor dem eigenen Anpfiff: Spiel beim Server abbrechen. Muss in der Frist ankommen, sonst zählt es als verloren */
-export function abortMatch() { const mm = App.mm, id = mm && mm.match; if (id && server.matchAbort) insist(() => server.matchAbort(id), ABORT_WAITS, (mm.connT || Date.now()) + ABORT_MS); }
+/**
+ * Gegnersuche, vor dem eigenen Anpfiff: Spiel beim Server abbrechen. Muss in der Frist ankommen, sonst zählt es als verloren.
+ * why: Grund (ports/server.js matchAbort), entscheidet, ob die zwei eine Weile nicht mehr gepaart werden
+ */
+export function abortMatch(why) { const mm = App.mm, id = mm && mm.match; if (id && server.matchAbort) insist(() => server.matchAbort(id, why), ABORT_WAITS, (mm.connT || Date.now()) + ABORT_MS); }
 function badStart() {
-  abortMatch();   // sonst hängt das Spiel beim Server
+  abortMatch("start");   // sonst hängt das Spiel beim Server
   if (App.mm) track("abort", { mode: App.mm.mode, reason: "void" });
   App.netWait = null; App.mm = null; App.netLost = null; App.resumePending = false; clearSession();
   Net.send({ t: "bye", reason: "badstart" }); Net.close(250);   // Grund an den Host (sonst wartet er aufs Wiederverbinden)
@@ -336,7 +383,7 @@ export function restoreGuest(s, h, lost) {
   App.netTok = s.tok || ""; App.endedKey = s.endedKey || ""; App.roomCode = s.code; App.opp = s.opp || null; App.mid = s.phase === "play" ? s.mid : 0; App.resumeT0 = s.t0 || 0;
   App.joinH = h;
   saveSession("guest", { ...s });
-  waitFor(lost);
+  waitFor(lost, { lobby: s.phase !== "play" });
   rejoin();
 }
 /** Freunde-Modus fortsetzen (Gegnersuche: matchmaking.js resumeMatch) */
@@ -383,14 +430,23 @@ export function pingHud(dt) {
 function heard(d) {
   const rb = App.rb && !App.rb.ended ? App.rb : null, top = rb ? rb.peer.session.remoteTop : 0;
   const mine = rbMessage(d), now = performance.now();
+  if (linkRx) linkRx = now;
   if (rb) App.lastRx = lifeSign(App.lastRx, now, rb.peer.session.remoteTop - top);
   else if (d.t !== "ping" && d.t !== "pong") App.lastRx = now;
   return mine;
 }
+let heldHello = null, helloWhenSeen = null;   // Host verdeckt: Rückkehr des Gasts wartet (nur die jüngste)
 export function hostData(d) {
   if (heard(d)) return;
   switch (d.t) {
     case "hello": {
+      // Mitten im Spiel zurück, der Host schaut aber gerade nicht hin und rechnet nicht: erst antworten, wenn er wieder da
+      // ist. Der Gast wartet so lange (sonst hielte er den Host kurz darauf für eingefroren).
+      if (hidden() && App.mode === "host" && (App.netWait || liveOnline() || !rbRemoteDone())) {
+        heldHello = d;
+        helloWhenSeen ??= whenVisible(() => { const x = heldHello; heldHello = null; helloWhenSeen = null; if (x && Net.isOpen()) hostData(x); });
+        break;
+      }
       const fresh = App.helloOpen > 0; App.helloOpen = Math.max(0, (App.helloOpen | 0) - 1);   // neue Verbindung?
       // Rückkehr nach Abbruch: nur derselbe Gast (Merker), dann Spiel mit dem vollen Stand fortsetzen
       // (auch nach dem eigenen Abpfiff, solange der Gast ihn noch nicht hat: er bekommt dann den Endstand bzw. „weiter so“)
@@ -506,7 +562,7 @@ export function guestData(d) {
       if (App.mm && App.mm.kicked) break;   // Gegnersuche: nur vor dem Anpfiff (mitten im Spiel unerwartet: ignoriert)
       if (d.v !== VERSION) {
         // Gegnersuche: Spiel beim Server abbrechen (noch vor dem Anpfiff), sonst hängt es dort bis zur Wartung
-        abortMatch();
+        abortMatch("start");
         App.netWait = null; App.mm = null; App.netLost = null; App.resumePending = false; clearSession(); Net.close(); showScreen("online"); netNote(t("net.versionMismatch"), true); break;
       }
       App.netWait = null; App.resumePending = false;   // nach einem Neustart: wieder in der Lobby

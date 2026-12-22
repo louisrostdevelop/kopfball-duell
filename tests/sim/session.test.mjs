@@ -74,3 +74,18 @@ test("Web-Sperre: lebt der Besitzer-Tab noch (z. B. im Hintergrund), wird nicht 
   assert.equal(s && s.code, "dddd", "Sperre frei: Tab ist weg, fortsetzen");
   S.clearSession(); others = null;
 });
+
+test("Absturz und Neustart nach 1 s: die Sperre des alten Tabs hält noch, nach 2 s wird noch einmal nachgesehen", async () => {
+  const KEY = "headstars-net-guest", put = t => { store.clear(); others = new Set([KEY]); store.set(KEY, JSON.stringify(game({ role: "guest", code: "eeee", closing: false, t }))); };
+  put(Date.now() - 1000); setTimeout(() => others.delete(KEY), 800);
+  const s = await S.takeResumable();
+  assert.equal(s && s.code, "eeee", "zurück ins Spiel"); S.clearSession();
+  // der Tab lebt wirklich: nicht übernehmen
+  put(Date.now() - 1000); assert.equal(await S.takeResumable(), null); assert.ok(store.has(KEY));
+  // inzwischen etwas anderes angefangen: nicht hineinplatzen
+  put(Date.now() - 1000); setTimeout(() => others.delete(KEY), 500);
+  assert.equal(await S.takeResumable(Date.now(), { free: () => false }), null);
+  // Tab liegt schon länger still im Hintergrund: Start ohne Wartezeit
+  put(Date.now() - 20000); const t0 = Date.now(); assert.equal(await S.takeResumable(), null); assert.ok(Date.now() - t0 < 500);
+  others = null;
+});

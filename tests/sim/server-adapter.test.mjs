@@ -191,3 +191,21 @@ test("Browser-Speicher voll: neue Meldungen gehen trotzdem raus", async () => {
   assert.equal((await srv.reportMatch({ n: 1 })).n, 1); assert.equal((await srv.reportMatch({ n: 2 })).n, 2);
   assert.equal(c.calls.length, 2);
 });
+
+test("Online-Ergebnis: zwei Konten im selben Browser überschreiben sich nicht", async () => {
+  const st = mem(), c = id => ({ ...fake(() => { throw new ServerError("offline", 0); }), user: () => ({ id }) });
+  const a = supabaseServer(c("a"), st);
+  await assert.rejects(a.reportOnline("m1", { score: [1, 0], duration: 90 }));
+  // der andere Tab kennt den Eintrag von a noch nicht (Browser gleichen den Speicher zwischen Tabs verzögert ab)
+  const stale = { ...st, getItem: () => null };
+  await assert.rejects(supabaseServer(c("b"), stale).reportOnline("m1", { score: [1, 0], duration: 90 }));
+  assert.equal(a.pendingOnline(), 1);
+});
+
+test("matchAbort mit Grund; Server noch ohne Grund (404) -> einmal ohne", async () => {
+  const c = fake(() => ({ status: "void" })), old = fake(a => { if ("why" in a) throw new ServerError("no function", 404); return { status: "void" }; });
+  await supabaseServer(c, mem()).matchAbort("m1", "away");
+  assert.deepEqual(c.calls.map(x => x.args), [{ match: "m1", why: "away" }]);
+  assert.equal((await supabaseServer(old, mem()).matchAbort("m1", "ping")).status, "void");
+  assert.deepEqual(old.calls.map(x => x.args), [{ match: "m1", why: "ping" }, { match: "m1" }]);
+});

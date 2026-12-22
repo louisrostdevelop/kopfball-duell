@@ -7,7 +7,7 @@ import { initProfile, dailyCheck, S } from "./app/profile.js";
 import { autoPause, canFullscreen, startDemo, updateBand } from "./app/game.js";
 import { loop } from "./app/loop.js";
 import { giveUpWaiting, resumeFriends, sessionHide, tryJoin } from "./app/online.js";
-import { resendResults, resumeMatch } from "./app/matchmaking.js";
+import { leaveQueue, resendResults, resumeMatch } from "./app/matchmaking.js";
 import { clearSession, sessionRole, takeResumable } from "./app/session.js";
 import { App, inGame } from "./app/state.js";
 import { initRender, resize, setQuality } from "./ui/render/render.js";
@@ -76,6 +76,12 @@ const reloadWhenCalm = (apply = reload) => {
   };
   go();
 };
+
+/** Einladungslink: ?join=CODE (alte Links mit #CODE gehen auch), sonst "" */
+function inviteCode() {
+  const ok = c => /^[A-Za-z0-9]{4}$/.test(c), qs = new URLSearchParams(location.search).get("join") || "", h = (location.hash || "").slice(1);
+  return ok(qs) ? qs : ok(h) ? h : "";
+}
 
 async function boot() {
   // 1. Dienste einstecken, Spieler und Profil laden. Mit Server (content/backend.js): Konto und Spielstand dort.
@@ -157,7 +163,7 @@ async function boot() {
   showScreen("home", true);
   requestAnimationFrame(loop);
   let netClosed = false;
-  window.addEventListener("pagehide", () => { netClosed = sessionHide(true); });
+  window.addEventListener("pagehide", () => { leaveQueue(); netClosed = sessionHide(true); });
   // aus dem Zurück-Speicher des Browsers wiederhergestellt: Verbindung ist weg, Neustart setzt das Online-Spiel fort
   // (auch ohne Sitzung, z. B. mitten in der Gegnersuche: sonst hängt die Seite ohne Verbindung)
   window.addEventListener("pageshow", e => { if (e.persisted && (sessionRole() || netClosed)) location.reload(); });
@@ -168,12 +174,9 @@ async function boot() {
   const fontsReady = document.fonts ? Promise.all([`400 20px ${displayFont()}`, "800 20px Nunito", "900 20px Nunito"].map(f => document.fonts.load(f).catch(() => {}))) : Promise.resolve();
   Promise.race([fontsReady, new Promise(r => { setTimeout(r, 1500); })]).then(() => {
     $("loading").classList.add("done"); resize(); homeScreen();
-    return asking ? null : takeResumable().catch(() => null);
+    return asking ? null : takeResumable(Date.now(), { again: !inviteCode(), free: () => !inGame() && !App.mm && !peerjs.role() }).catch(() => null);
   }).then(found => {
-    // Einladungslink: ?join=CODE (alte Links mit #CODE gehen auch)
-    const qs = new URLSearchParams(location.search).get("join") || "";
-    const h = /^[A-Za-z0-9]{4}$/.test(qs) ? qs : (location.hash || "").slice(1);
-    const invite = /^[A-Za-z0-9]{4}$/.test(h) ? h : "";
+    const invite = inviteCode();
     // App mitten im Online-Spiel geschlossen? Dann zurück ins Spiel bzw. in die Lobby (session.js).
     // Ein neuer Einladungslink in einen anderen Raum geht vor.
     let back = found;

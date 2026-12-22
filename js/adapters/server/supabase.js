@@ -23,7 +23,7 @@ export function supabaseServer(client, storage = safeStorage()) {
   const store = l => { try { storage.setItem(PENDING, JSON.stringify(l.slice(-MAX_PENDING))); } catch (_) {} };
   const drop = k => store(load().filter(x => x.k !== k));
   // Server sagt nein: nicht wiederholen. Zu viele Anfragen (429) ist kein Nein, nur ein „später“.
-  const rpc = (fn, args) => { const info = { n: ++reqNo, read: fn === "me" }; return client.rpc(fn, args).then(r => stamp(r, info)); };
+  const rpc = (fn, args, o) => { const info = { n: ++reqNo, read: fn === "me" }; return client.rpc(fn, args, o).then(r => stamp(r, info)); };
   const final = e => e && e.status >= 400 && e.status < 500 && e.status !== 429 && !["rate_limited", "over_request_rate_limit"].includes(e.code);
 
   async function send(job) {
@@ -31,8 +31,10 @@ export function supabaseServer(client, storage = safeStorage()) {
     catch (e) { if (final(e)) drop(job.k); throw e; }
   }
 
-  const readOnline = () => { try { const l = JSON.parse(storage.getItem(ONLINE) || "[]"); return Array.isArray(l) ? l.filter(x => x && x.match && Date.now() - x.t < ONLINE_TTL) : []; } catch (_) { return []; } };
-  const writeOnline = l => { try { if (l.length) storage.setItem(ONLINE, JSON.stringify(l.slice(-ONLINE_MAX))); else storage.removeItem(ONLINE); } catch (_) {} };
+  // je Konto ein eigener Eintrag: zwei Konten im selben Browser melden am Spielende gleichzeitig und überschrieben sich sonst
+  const box = () => ONLINE + "-" + (uid() || "");
+  const readOnline = () => { try { const l = JSON.parse(storage.getItem(box()) || "[]"); return Array.isArray(l) ? l.filter(x => x && x.match && Date.now() - x.t < ONLINE_TTL) : []; } catch (_) { return []; } };
+  const writeOnline = l => { try { if (l.length) storage.setItem(box(), JSON.stringify(l.slice(-ONLINE_MAX))); else storage.removeItem(box()); } catch (_) {} };
   const uid = () => { const u = client.user && client.user(); return (u && u.id) || null; };
   const sending = new Set();   // gerade unterwegs: nicht doppelt schicken
   const waiting = () => readOnline().filter(x => x.u === uid() && !sending.has(x.match));   // nur die dieses Kontos
@@ -111,10 +113,16 @@ export function supabaseServer(client, storage = safeStorage()) {
       }
     },
     queuePoll: () => rpc("queue_poll"),
-    queueLeave: () => rpc("queue_leave"),
+    queueLeave: ({ closing = false } = {}) => rpc("queue_leave", {}, { keepalive: closing }),
     activity: () => rpc("activity"),
     amAdmin: () => client.rpc("am_admin"),
-    matchAbort: match => rpc("match_abort", { match }),
+    async matchAbort(match, why = null) {
+      if (!why) return rpc("match_abort", { match });
+      try { return await rpc("match_abort", { match, why }); } catch (e) {
+        if (!e || e.status !== 404) throw e;   // Server noch ohne Grund (Funktion unbekannt): ohne
+        return rpc("match_abort", { match });
+      }
+    },
     matchStarted: match => rpc("match_started", { match }),
     // erst merken, dann schicken: kommt es nicht durch, geht es mit flushOnline später raus (auch nach einem Neuladen)
     reportOnline(match, r, info = {}) { const job = { match, r, info, u: uid(), t: Date.now() }; if (!r.forfeit) writeOnline([...readOnline(), job]); return sendOnline(job); },

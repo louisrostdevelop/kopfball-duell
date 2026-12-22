@@ -11,6 +11,12 @@ export function setIce(list) { relays = Array.isArray(list) ? list.filter(s => s
 export const mkCode = () => Array.from({ length: 4 }, () => CH[Math.floor(Math.random() * CH.length)]).join("");
 export const available = () => !!window.Peer;
 
+/**
+ * Pause vor dem n-ten Neuversuch beim Vermittlungsserver (n ab 0, ms): verdoppelt sich bis 10 s, dazu ±20 % Zufall (sonst
+ * kommen nach einem Ausfall alle Geräte im selben Moment)
+ */
+export const retryPause = (n, rnd = Math.random()) => Math.round(Math.min(10000, 300 * 2 ** Math.min(n, 20)) * (0.8 + 0.4 * rnd));
+
 let cur = null;
 // Schneller Kanal für Zustände und Eingaben: ungeordnet, ohne Wiederholung (ein verlorenes Paket hält nichts auf,
 // das nächste ist eh aktueller). Beide Seiten legen ihn gleich an (negotiated), PeerJS bekommt davon nichts mit.
@@ -75,9 +81,9 @@ export function host(h, { code: fixed = null, tries = 0, retries = 3 } = {}) {
   close();
   const code = fixed || mkCode();
   const peer = new window.Peer(PREFIX + code, { config: ICE(), debug: 0 });
-  const me = { peer, role: "host", code, conn: null };
+  const me = { peer, role: "host", code, conn: null, up: false, lost: 0 };   // up: Raum war schon offen, lost: Neuversuche seitdem
   cur = me;
-  peer.on("open", () => { if (cur === me) h.onReady && h.onReady(code); });
+  peer.on("open", () => { me.up = true; me.lost = 0; if (cur === me) h.onReady && h.onReady(code); });
   // Verbindung übernehmen: ab jetzt laufen Daten und Schließen über diese
   const adopt = conn => {
     me.conn = conn;
@@ -107,12 +113,22 @@ export function host(h, { code: fixed = null, tries = 0, retries = 3 } = {}) {
     adopt(conn);
     conn.on("open", () => { if (cur === me && me.conn === conn) { openFast(me, conn, h); if (h.onConn) h.onConn(); } });
   });
-  peer.on("disconnected", () => { if (cur === me && !peer.destroyed) try { peer.reconnect(); } catch (_) {} });
+  // Vermittlungsserver weg (offene Spielverbindungen bleiben): mit wachsender Pause neu anmelden, der Raumcode bleibt
+  // (sofort, sobald das Gerät wieder Netz meldet)
+  peer.on("disconnected", () => {
+    let timer = null;
+    const go = () => {
+      clearTimeout(timer); globalThis.removeEventListener?.("online", go);
+      if (cur === me && !peer.destroyed) try { peer.reconnect(); } catch (_) {}
+    };
+    timer = setTimeout(go, retryPause(me.lost++));
+    globalThis.addEventListener?.("online", go);
+  });
   peer.on("error", e => {
     if (cur !== me) return;
     if (e.type === "unavailable-id" && tries < retries) { if (fixed) setTimeout(() => { if (cur === me) host(h, { code: fixed, tries: tries + 1, retries }); }, 1500); else host(h, { tries: tries + 1, retries }); return; }
     if (me.conn && me.conn.open) return;
-    h.onError && h.onError(e.type);
+    h.onError && h.onError(e.type, me.up);
   });
   return code;
 }

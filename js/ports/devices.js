@@ -4,6 +4,7 @@
  * @typedef {Object} AudioOut
  * @property {() => void} unlock
  * @property {(name: string, v?: number) => void} sfx
+ * @property {(name: string) => void} [alert]   wie sfx, aber auch zu hören, wenn die Seite verdeckt ist
  * @property {(on: boolean, kind?: string) => void} music
  * @property {(level: number) => void} crowd
  * @property {() => void} crowdOff
