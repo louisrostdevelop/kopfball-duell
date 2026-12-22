@@ -460,6 +460,26 @@ test("Gegnersuche: Netz weg beim Melden → Ergebnis wird nach dem Neuladen nach
   assert.ok(await until(async () => /Ergebnis nachgereicht/.test(await toasts(host))), await toasts(host));
 });
 
+test("Gegnersuche: Name kommt vom Server, nicht vom Gegner; „Will Revanche“ mitten im Spiel bleibt ohne Wirkung", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("s3", async (A, B) => {
+    for (const p of [A, B]) await p.evaluate(async () => {
+      const sv = await import("/js/app/services.js"), peer = await import("/js/adapters/net/peerjs.js");
+      sv.provide({ net: { ...peer, send: d => peer.send(d.t === "hello" || d.t === "welcome" ? { ...d, name: "ADMIN Team" } : d) } });
+    });
+  });
+  for (const p of [host, guest]) {
+    const [shown, srv] = await p.evaluate(() => [window.__kd.opp.name, window.__kd.mm.opp.name]);
+    assert.equal(shown, srv.slice(0, 12)); assert.notEqual(shown, "ADMIN Team");
+    assert.ok(!(await p.evaluate(() => window.__kd.names)).includes("ADMIN Team"), "Spielanzeige");
+  }
+  await host.waitForTimeout(3500);   // Hinweise vom Anpfiff weg
+  await guest.evaluate(async () => { const peer = await import("/js/adapters/net/peerjs.js"); for (let i = 0; i < 50; i++) peer.send({ t: "rematch" }); });
+  await host.waitForTimeout(600);
+  assert.doesNotMatch(await toasts(host), /Revanche/);
+  assert.equal(await host.evaluate(() => !!window.__kd.rematchWanted), false);
+  assert.equal((await status(m.id)).status, "open");
+});
+
 test("Name, Freunde und Bestenliste", { skip: !hasPg && "kein Postgres" }, async () => {
   const q = `?backend=${be.url.replace("127.0.0.1", "localhost")}&key=dev`;
   const a = await openPage(env, VIEW, { query: q });
