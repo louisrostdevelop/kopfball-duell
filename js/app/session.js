@@ -71,17 +71,32 @@ async function heldByOthers() {
   } catch (_) { return null; }
 }
 
-/** Beim Start: erste fortsetzbare Sitzung (Spiel vor Lobby). Abgelaufene oder kaputte werden aufgeräumt. */
-export async function takeResumable(now = Date.now()) {
+/** Nach einem Absturz hält der Browser die Sperre des alten Tabs noch kurz: dann einmal nachsehen, wenn sie weg sein muss */
+const AGAIN_MS = 2000, CRASH_MS = 5000;
+/**
+ * Beim Start: erste fortsetzbare Sitzung (Spiel vor Lobby). Abgelaufene oder kaputte werden aufgeräumt.
+ * again: nach einem Absturz ein zweites Mal nachsehen (nicht bei einem Einladungslink, der soll nicht warten);
+ * free: hat der Spieler bis dahin nichts anderes angefangen?
+ */
+export async function takeResumable(now = Date.now(), { again = true, free = () => true } = {}) {
+  const t0 = Date.now(), first = await takeNow(now);
+  if (first.s || !first.locked || !again) return first.s;
+  await new Promise(r => { setTimeout(r, AGAIN_MS); });
+  return free() ? (await takeNow(now + Date.now() - t0)).s : null;
+}
+/** { s: Sitzung oder null, locked: eine lief bis eben, und ihre Web-Sperre ist noch vergeben (Tab lebt oder ist eben abgestürzt) } */
+async function takeNow(now) {
+  let locked = false;
   const others = await heldByOthers();
   const found = [];
   for (const role of ["host", "guest"]) {
     const s = read(role), r = resumable(s, now, { alive: others ? others.has(KEY(role)) : undefined });
     if (r.ok) found.push(s);
     else if (s && r.why !== "alive") remove(role);
+    else if (s && others && now - s.t < CRASH_MS) locked = true;
   }
   found.sort((a, b) => (a.phase === "play" ? 0 : 1) - (b.phase === "play" ? 0 : 1));
   const s = found[0] || null;
   if (s) { mine = s.role; hold(s.role); }
-  return s;
+  return { s, locked };
 }

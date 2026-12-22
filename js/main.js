@@ -77,6 +77,12 @@ const reloadWhenCalm = (apply = reload) => {
   go();
 };
 
+/** Einladungslink: ?join=CODE (alte Links mit #CODE gehen auch), sonst "" */
+function inviteCode() {
+  const ok = c => /^[A-Za-z0-9]{4}$/.test(c), qs = new URLSearchParams(location.search).get("join") || "", h = (location.hash || "").slice(1);
+  return ok(qs) ? qs : ok(h) ? h : "";
+}
+
 async function boot() {
   // 1. Dienste einstecken, Spieler und Profil laden. Mit Server (content/backend.js): Konto und Spielstand dort.
   // Plattform: Chrome-Erweiterung oder Webseite (auch als installierte App)
@@ -168,12 +174,9 @@ async function boot() {
   const fontsReady = document.fonts ? Promise.all([`400 20px ${displayFont()}`, "800 20px Nunito", "900 20px Nunito"].map(f => document.fonts.load(f).catch(() => {}))) : Promise.resolve();
   Promise.race([fontsReady, new Promise(r => { setTimeout(r, 1500); })]).then(() => {
     $("loading").classList.add("done"); resize(); homeScreen();
-    return asking ? null : takeResumable().catch(() => null);
+    return asking ? null : takeResumable(Date.now(), { again: !inviteCode(), free: () => !inGame() && !App.mm && !peerjs.role() }).catch(() => null);
   }).then(found => {
-    // Einladungslink: ?join=CODE (alte Links mit #CODE gehen auch)
-    const qs = new URLSearchParams(location.search).get("join") || "";
-    const h = /^[A-Za-z0-9]{4}$/.test(qs) ? qs : (location.hash || "").slice(1);
-    const invite = /^[A-Za-z0-9]{4}$/.test(h) ? h : "";
+    const invite = inviteCode();
     // App mitten im Online-Spiel geschlossen? Dann zurück ins Spiel bzw. in die Lobby (session.js).
     // Ein neuer Einladungslink in einen anderen Raum geht vor.
     let back = found;
