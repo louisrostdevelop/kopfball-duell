@@ -5,6 +5,7 @@ import { TRAIL, drawBallTrail } from "./balls.js";
 import { cosById } from "../../content/cosmetics.js";
 import { GFX, REACT, REACT_DUR } from "./goalfx.js";
 import { makeArenaArt } from "./arena-art.js";
+import { streu } from "./layers.js";
 import { barY, shoePos, shoeGeo, pr, superTarget, SHOE } from "../../core/physics.js";
 import { displayFont, t as trn } from "../../content/i18n.js";
 import { drawBadge } from "./powerup-art.js";
@@ -1344,14 +1345,14 @@ function weather(st, t) {
   if (st.arena === "eis") {
     ctx.fillStyle = "rgba(255,255,255,.75)";
     for (let i = 0; i < 70; i++) {
-      const sx = (i * 137.5) % 1, sy = (i * 71.3) % 1, sp = 30 + (i % 7) * 9;
+      const [sx, sy] = streu(i + 1), sp = 30 + (i % 7) * 9;
       const x = -200 + sx * (W + 400) + Math.sin(t * 0.8 + i) * 24, y = ((sy * (H + 80) + t * sp) % (H + 80)) - 40;
       ctx.beginPath(); ctx.arc(x, y, 1.5 + (i % 3), 0, TAU); ctx.fill();
     }
   } else if (st.arena === "neon") {
     ctx.strokeStyle = "rgba(180,140,255,.22)"; ctx.lineWidth = 2; ctx.beginPath();
     for (let i = 0; i < 60; i++) {
-      const sx = (i * 137.5) % 1, sy = (i * 71.3) % 1;
+      const [sx, sy] = streu(i + 1);
       const x = -200 + sx * (W + 400) - ((t * 120) % 200), y = ((sy * (H + 80) + t * 900) % (H + 80)) - 40;
       ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 22);
     }
