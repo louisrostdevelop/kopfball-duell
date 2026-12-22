@@ -23,7 +23,7 @@ import { CAREER } from "../content/career.js";
 import { audio as A, net as Net, platform } from "./services.js";
 import { careerNotice, cupBonusOpen, online as serverOn, reportMatch, serverMode, submitEndless } from "./account.js";
 import { refreshTop } from "../ui/screens/home.js";
-import { again as mmAgain, leave as mmLeave, reportResult } from "./matchmaking.js";
+import { again as mmAgain, leave as mmLeave, ratingText, reportResult } from "./matchmaking.js";
 import { t } from "../content/i18n.js";
 import { matchEnded } from "./track.js";
 
@@ -134,8 +134,7 @@ export function matchEnd(key = App.matchKey) {
       const note = $("endNote"), r = res && res.result;
       if (res && res.status === "settled" && r) {
         const side = mm.role === "host" ? "p1" : "p2", d = r.mmr ? r.mmr[side] : side === "p1" ? r.mmrDelta : -r.mmrDelta;
-        const why = r.mmrDelta === 0 ? " " + t("mm.pairLimit") : d >= 0 && d < Math.abs(r.mmrDelta) ? " " + t("mm.provisional") : "";
-        note.textContent = mm.mode === "ranked" ? t("mm.rating", { d: (d >= 0 ? "+" : "") + d }) + why : t("mm.booked");
+        note.textContent = mm.mode === "ranked" ? ratingText(r, d) : t("mm.booked");
         if (mm.mode === "ranked" && d) toast(t("mm.rating", { d: (d > 0 ? "+" : "") + d }), "i-crown", d > 0);
       } else if (res && res.status === "disputed") note.textContent = t("mm.disputed");
       else if (res && res.status === "waiting") note.textContent = t("mm.waiting");

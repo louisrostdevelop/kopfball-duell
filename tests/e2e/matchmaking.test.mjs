@@ -870,6 +870,17 @@ test("Neu laden während der Suche und gleich wieder suchen: beide finden sich u
   assert.ok(await until(async () => await kicked(A) && await kicked(B), 20000), "beide im Spiel: " + JSON.stringify(await Promise.all([A, B].map(p => p.evaluate(() => window.__kd.mm && window.__kd.mm.state)))));
 });
 
+test("Ranked: zweites Spiel gegen denselben Gegner → halbe Punkte, das Ergebnis sagt warum", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { host, guest, m } = await pairUp("n5", null, "ranked");
+  await db("insert into game.matches (mode, season_id, p1, p2, status, created_at) values ('ranked', 1, $1, $2, 'settled', now() - interval '1 hour')", [m.p2, m.p1]);
+  await age(m.id, 120);
+  for (const p of [host, guest]) await p.evaluate(() => { window.__kd.t0 = Date.now() - 60000; });
+  await setState(host, guest, [2, 0], 0.5);
+  const note = p => until(async () => { const x = await p.textContent("#endNote"); return /Wertung [+-]/.test(x) && x; }, 20000);
+  assert.match(await note(host), /Wertung \+8 \(50 % der Punkte, .*schon gegen diesen Gegner/);
+  assert.match(await note(guest), /Wertung -8 \(50 % der Punkte/);
+});
+
 test("Name, Freunde und Bestenliste", { skip: !hasPg && "kein Postgres" }, async () => {
   const q = `?backend=${be.url.replace("127.0.0.1", "localhost")}&key=dev`;
   const a = await openPage(env, VIEW, { query: q });

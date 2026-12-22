@@ -420,7 +420,16 @@ async function late({ match, info, t: at, res }) {
   if (mm && mm.match === match && mm.show && App.screen === "end") { mm.show(res); return; }
   if (res.status === "error" || NOT_RATED.includes(res.status)) { if (Date.now() - at < LATE_MS) toast(t(res.status === "error" ? "mm.reportFailed" : "mm.notCounted"), "i-close"); return; }
   const d = info.mode === "ranked" && res.result && res.result.mmr ? res.result.mmr[info.role === "host" ? "p1" : "p2"] : null;
-  toast(t("mm.late") + (d === null ? "" : " " + t("mm.rating", { d: (d >= 0 ? "+" : "") + d })), "i-crown", d > 0);
+/**
+ * Änderung der eigenen Wertung (d) und warum sie kleiner ausfällt: gegen denselben Gegner in 24 h schon gespielt (pairPct,
+ * Anteil in Prozent), Gegner noch neu. Ein Server ohne pairPct kennt nur „zu oft“ (dann ist mmrDelta 0)
+ */
+export function ratingText(r, d) {
+  const pct = r.pairPct ?? (r.mmrDelta === 0 ? 0 : 100);
+  return [t("mm.rating", { d: (d >= 0 ? "+" : "") + d }), pct === 0 ? t("mm.pairLimit") : pct < 100 ? t("mm.pairPct", { pct }) : "",
+    d >= 0 && d < Math.abs(r.mmrDelta) ? t("mm.provisional") : ""].filter(Boolean).join(" ");
+}
+  toast(t("mm.late") + (d === null ? "" : " " + ratingText(res.result, d)), "i-crown", d > 0);
 }
 
 /** Nach dem Spiel: Verbindung trennen, nochmal suchen oder ins Menü */
