@@ -4,6 +4,7 @@ import { parse } from "acorn";
 import { ancestor } from "acorn-walk";
 import { readFileSync } from "node:fs";
 export function isUiText(raw) {
+  if (/^(\d+ [a-z]{1,3}| (s|sec|min))$/.test(raw)) return true;   // Einheit ("60 s", " s"): jede Sprache kürzt anders ab
   if (/^[a-z][\w]*(\.[\w{}]+)+$/.test(raw) || /^[a-z][\w.]*\.$/.test(raw)) return false;   // Schlüssel (shop.buy, "err.")
   if (/px |Lilita One|Nunito|Impact|sans-serif/.test(raw)) return false;            // Schriften
   // Text, den ein Mensch liest: nach Entfernen von HTML-Tags, Entities und Platzhaltern bleibt etwas mit

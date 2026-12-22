@@ -56,7 +56,7 @@ export function homeScreen() {
   const ch = dailyChallenge();
   $("hsDaily").classList.toggle("done", ch.done);
   $("hdOpp").textContent = charById(ch.opp).name;
-  $("hdRules").textContent = ch.presetName + ", " + (matchLen(ch.rules).win ? tx("home.upTo", { n: matchLen(ch.rules).win }) : "60 s") + " · " + DIFFS[ch.diff].name;
+  $("hdRules").textContent = ch.presetName + ", " + (matchLen(ch.rules).win ? tx("home.upTo", { n: matchLen(ch.rules).win }) : tx("career.secs", { n: 60 })) + " · " + DIFFS[ch.diff].name;
   $("hdRw").innerHTML = ch.done ? "✓ " + tx("home.done") : `<span class="coin"></span>+${ch.reward}`;
   const ha = $("hdAv"); ha.innerHTML = ""; ha.append(avatarCanvas(ch.opp, 60, { dir: -1, mood: "angry" }));
   // Aufgaben

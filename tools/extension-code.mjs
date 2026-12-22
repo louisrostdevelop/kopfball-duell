@@ -18,7 +18,10 @@ const EDITS = {
     ['import { webPlatform } from "./adapters/platform/web.js";\n', "", 1],
     ['location.protocol === "chrome-extension:" ? extensionPlatform() : webPlatform()', "extensionPlatform()", 1],
   ],
-  "index.html": [[" https://" + CAPTCHA_HOST, "", 2]],   // Meta-CSP: script-src, frame-src
+  "index.html": [
+    [" https://" + CAPTCHA_HOST, "", 2],   // Meta-CSP: script-src, frame-src
+    ["<title>Headstars – Kopfball-Fußball online gegen Freunde</title>", "<title>Headstars</title>", 1],   // deutscher Titel für Suchmaschinen, im Tab zählt der Name
+  ],
   ...Object.fromEntries(Object.entries(AND).map(([l, and]) => [`js/content/i18n/${l}.js`, [[CAPTCHA_HOST, `headstars.app ${and} cloudflare.com`, 1]]])),
 };
 
