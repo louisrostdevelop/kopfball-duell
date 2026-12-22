@@ -25,7 +25,9 @@ export function initInput(h) {
   if (h.label) label = k => h.label(k) || LABELS[k];
   root = document.getElementById("touch");
   window.addEventListener("keydown", e => {
-    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+    const at = e.target;
+    // in Feldern gehören die Tasten dem Feld; auf einem Regler nur die Pfeile, Escape und P gelten weiter
+    if (at && (at.tagName === "TEXTAREA" || (at.tagName === "INPUT" && !(at.type === "range" && ["Escape", "KeyP"].includes(e.code))))) return;
     if (!keys.has(e.code)) { hooks.onKey && hooks.onKey(e.code); kbTap.add(e.code); }
     keys.add(e.code);
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code) && hooks.inGame && hooks.inGame()) e.preventDefault();

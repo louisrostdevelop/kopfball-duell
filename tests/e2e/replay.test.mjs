@@ -51,7 +51,7 @@ test("Wiederholung: Musik, Jubel darunter, Überspringen, Pause, Menü, Musik au
   await game(page, "quitToMenu"); await page.waitForTimeout(150);
   assert.equal((await audio(page)).sting, false, "Menü beendet die Musik");
 
-  await page.evaluate(async () => (await import("/js/adapters/audio/webaudio.js")).setMusic(false));
+  await page.evaluate(async () => (await import("/js/adapters/audio/webaudio.js")).setVolumes({ music: 0 }));
   await match(page); await goal(page);
   assert.equal((await audio(page)).sting, false, "Musik aus: keine Musik zur Wiederholung");
   assert.deepEqual(errors, []);

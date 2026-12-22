@@ -5,6 +5,7 @@ import { CHARS, ARENAS, BALLS, CHALLENGE_SETS, RULE_KEYS, rarityOf, SHOP_LEVEL }
 import { COSMETICS } from "../content/cosmetics.js";
 import { layoutsFor } from "../content/layouts.js";
 import { t as tr } from "../content/i18n.js";
+import { cleanVolume } from "./volume.js";
 
 export const PROFILE_VERSION = 2;
 
@@ -13,7 +14,7 @@ export const defaultProfile = () => ({
   chars: ["kalle", "yuki", "bolt"], arenas: ["stadion", "strand"], balls: ["klassik"],
   char: "kalle", ball: "klassik", arena: "stadion",
   name: "", diff: 0, dur: 90, pus: true, chaos: false,
-  sfx: true, music: true, vib: true, quality: "high",
+  vol: cleanVolume(null), vib: true, quality: "high",
   stats: { games: 0, wins: 0, goals: 0, headGoals: 0, pus: 0, stomps: 0, supers: 0 },
   ach: {}, daily: { last: "", streak: 0 }, tutorial: false, cupBest: 0, cupDay: "", seenNew: [], tasks: null, iosHint: false, mode: "quick", rules: {}, myPresets: [], chDone: "", endlessBest: 0, dealBought: "", shopSeen: "", career: {},
   // Kisten und Kosmetik: Besitz als volle IDs ("shoes:3"), ausgerüstet, ungeöffnete Kisten, Splitter, Garantie-Zähler
@@ -31,6 +32,7 @@ export function migrateProfile(d) {
   // Statistik nur als Zahlen (ein manipulierter Gegner konnte Text unterschieben, der dann im Profil landete)
   for (const k of Object.keys(p.stats)) p.stats[k] = statNum(p.stats[k]);
   p.endlessBest = statNum(p.endlessBest);
+  p.vol = cleanVolume(d.vol, d);   // die alten Schalter sfx und music zählen nur ohne vol
   p.rules = cleanRules(p.rules, p.dur);
   p.myPresets = (p.myPresets || []).map(x => ({ ...x, rules: cleanRules(x.rules) }));
   return p;

@@ -106,6 +106,7 @@
 <link rel="modulepreload" href="js/core/sim/supers.js">
 <link rel="modulepreload" href="js/core/sim/tricks.js">
 <link rel="modulepreload" href="js/core/sim/tuning.js">
+<link rel="modulepreload" href="js/core/volume.js">
 <link rel="modulepreload" href="js/ui/brand.js">
 <link rel="modulepreload" href="js/ui/controls.js">
 <link rel="modulepreload" href="js/ui/dom.js">
@@ -151,6 +152,7 @@
 <link rel="modulepreload" href="js/ui/screens/tasks.js">
 <link rel="modulepreload" href="js/ui/sharecard.js">
 <link rel="modulepreload" href="js/ui/stage-juggle.js">
+<link rel="modulepreload" href="js/ui/volume.js">
 <!-- /Module vorab -->
 <script src="vendor/peerjs.min.js" defer></script>
 <script src="vendor/qrcode.js" defer></script>
@@ -513,18 +515,17 @@
   <!-- Einstellungen -->
   <section class="screen" id="scr-settings" hidden>
     <header class="bar"><button class="iconback" data-back aria-label="Zurück" data-i18n-attr="aria-label:html.attr.zurueck"><svg><use href="#i-back"/></svg></button><h2 data-i18n="html.settings.einstellungen">Einstellungen</h2></header>
-    <div class="tabs settabs" id="setTabs"><button data-tab="general" class="on" data-i18n="set.tabGeneral">Allgemein</button><button data-tab="controls" data-i18n="html.settings.steuerung">Steuerung</button><button data-tab="info" data-i18n="set.tabInfo">Info</button></div>
+    <div class="tabs settabs" id="setTabs"><button data-tab="general" class="on" data-i18n="set.tabGeneral">Allgemein</button><button data-tab="sound" data-i18n="vol.title">Ton</button><button data-tab="controls" data-i18n="html.settings.steuerung">Steuerung</button><button data-tab="info" data-i18n="set.tabInfo">Info</button></div>
     <div class="setpane" data-pane="general">
       <div class="panel">
         <div class="setrow"><svg><use href="#i-globe"/></svg><span data-i18n="set.language">Sprache</span><div class="seg" id="segLang"></div></div>
-        <div class="setrow"><svg><use href="#i-sound"/></svg><span data-i18n="html.settings.soundeffekte">Soundeffekte</span><button class="toggle" id="tglSfx" aria-label="Soundeffekte" data-i18n-attr="aria-label:html.attr.soundeffekte"></button></div>
-        <div class="setrow"><svg><use href="#i-music"/></svg><span data-i18n="html.settings.musikImMenue">Musik im Menü</span><button class="toggle" id="tglMusic" aria-label="Musik" data-i18n-attr="aria-label:html.attr.musik"></button></div>
         <div class="setrow"><svg><use href="#i-vib"/></svg><span data-i18n="html.settings.vibration">Vibration</span><button class="toggle" id="tglVib" aria-label="Vibration" data-i18n-attr="aria-label:html.attr.vibration"></button></div>
         <div class="setrow"><svg><use href="#i-stadium"/></svg><span data-i18n="html.settings.grafik">Grafik</span><div class="seg" id="segQual"></div></div>
         <div class="setrow" id="rowFull"><svg><use href="#i-expand"/></svg><span data-i18n="html.settings.vollbild">Vollbild</span><button class="btn small ghost" id="btnFull" data-i18n="html.settings.umschalten">Umschalten</button></div>
         <div class="setrow" id="rowInstall" hidden><svg><use href="#i-download"/></svg><span><span data-i18n="install.title">App installieren</span><small class="sethint" id="installFsHint" hidden data-i18n="install.fsHint">Auf dem iPhone geht Vollbild nur als App.</small></span><button class="btn small yellow" id="btnInstall2" data-i18n="install.btn">Installieren</button></div>
       </div>
     </div>
+    <div class="setpane" data-pane="sound" hidden><div class="panel" id="setVol"></div></div>
     <div class="setpane" data-pane="controls" hidden>
       <div class="panel">
         <div class="seg" id="segCtl"></div>
@@ -571,11 +572,18 @@
   <!-- Pause -->
   <section class="screen overlay" id="scr-pause" hidden>
     <div class="pausecard">
-      <div class="ribbon blue" data-i18n="html.pause.pause">Pause</div>
-      <button class="btn green big" id="btnResume"><svg><use href="#i-play"/></svg><span data-i18n="html.pause.weiter">Weiter</span></button>
-      <button class="btn ghost fsbtn" id="btnFullPause" hidden><svg><use href="#i-expand"/></svg><span data-i18n="html.settings.vollbild">Vollbild</span></button>
-      <button class="btn ghost" id="btnRestart" data-i18n="html.pause.neuStarten">Neu starten</button>
-      <button class="btn ghost danger" id="btnQuit"></button>
+      <div class="ribbon blue" id="pauseTitle" data-i18n="html.pause.pause">Pause</div>
+      <div class="pausepage" id="pauseMain">
+        <button class="btn green big" id="btnResume"><svg><use href="#i-play"/></svg><span data-i18n="html.pause.weiter">Weiter</span></button>
+        <button class="btn ghost" id="btnPauseSound"><svg><use href="#i-sound"/></svg><span data-i18n="vol.title">Ton</span></button>
+        <button class="btn ghost fsbtn" id="btnFullPause" hidden><svg><use href="#i-expand"/></svg><span data-i18n="html.settings.vollbild">Vollbild</span></button>
+        <button class="btn ghost" id="btnRestart" data-i18n="html.pause.neuStarten">Neu starten</button>
+        <button class="btn ghost danger" id="btnQuit"></button>
+      </div>
+      <div class="pausepage" id="pauseSound" hidden>
+        <div id="pauseVol"></div>
+        <button class="btn yellow" id="btnPauseSoundBack"><svg><use href="#i-back"/></svg><span data-i18n="ui.back">Zurück</span></button>
+      </div>
     </div>
   </section>
 </main>

@@ -1,9 +1,10 @@
-// Einstellungen in Tabs: Allgemein, Steuerung (Tabelle fürs Gerät), Info (Rechtliches, Infoseiten)
+// Einstellungen in Tabs: Allgemein, Ton (Regler: ui/volume.js), Steuerung (Tabelle fürs Gerät), Info (Rechtliches, Infoseiten)
 import { S, save } from "../../app/profile.js";
 import { setQuality } from "../render/render.js";
 import { $, applyI18n, seg, toggle } from "../dom.js";
 import { audio as A, input as I } from "../../app/services.js";
 import { registerScreen } from "../nav.js";
+import { volumeRows } from "../volume.js";
 import { refreshTop } from "./home.js";
 import { detectLang, LANG_NAMES, LANG_SHORT, lang, setLang, siteHref, t } from "../../content/i18n.js";
 import { INFO_DEFAULT, INFO_PAGES } from "../../content/info-pages.js";
@@ -43,11 +44,10 @@ function showTab(v) {
   document.querySelectorAll("#setTabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === v));
   document.querySelectorAll("#scr-settings .setpane").forEach(p => { p.hidden = p.dataset.pane !== v; });
   if (v === "controls") controls();
+  if (v === "sound") volumeRows($("setVol"));
 }
 
 export function settingsScreen() {
-  toggle($("tglSfx"), S.sfx, v => { S.sfx = v; A.setSfx(v); save(); });
-  toggle($("tglMusic"), S.music, v => { S.music = v; A.setMusic(v); save(); });
   toggle($("tglVib"), S.vib, v => { S.vib = v; I.setVibration(v); save(); });
   seg($("segLang"), [{ v: "auto", t: t("set.langAuto") }, ...Object.keys(LANG_NAMES).map(v => ({ v, t: LANG_SHORT[v] || v.toUpperCase(), title: LANG_NAMES[v] }))], S.lang || "auto", v => {
     S.lang = v; save(); setLang(v === "auto" ? detectLang() : v);
