@@ -21,6 +21,7 @@ const RULES = [
   [/^\.github\//, []],
   [/^tools\/(balance|sound-lab|brand)\/|^tools\/botlab\.mjs$|^supabase\/ops\//, []],   // Werkzeuge, nicht ausgeliefert
   [/^supabase\//, ["server", "matchmaking", "admin", "track"]],
+  [/^supabase\/functions\/_shared\/http\.ts$/, ["extension"]],   // erlaubte Herkünfte: Relay-Zugangsdaten für die Erweiterung
   [/^(admin\.html$|js\/admin\/|css\/admin\.css$)/, ["admin"]],   // Admin-Dashboard, eigene Seite
   // Spiellogik und Netzcode: alles, was spielt
   [/^js\/core\/(sim\/|bot\/|physics|rollback|rbpeer|rbgame)|^js\/content\/(dmath|config|tuning)/, [...NET, ...PLAY]],
@@ -49,7 +50,7 @@ const RULES = [
   [/^(sw\.js|manifest\.webmanifest)$/, ["offline", "ui"]],
   [/^(fonts|icons|audio|legal|vendor)\//, ["ui"]],
   [/^(og\.jpg|CNAME)$/, []],
-  [/^extension\/|^tools\/(build-extension|files)\.mjs$/, ["extension"]],   // Chrome-Erweiterung: Paket im echten Chromium
+  [/^extension\/|^tools\/(build-extension|extension-code|files)\.mjs$/, ["extension"]],   // Chrome-Erweiterung: Paket im echten Chromium
   [/^tools\/build-site\.mjs$/, []],   // Webseite bauen: Spieldateien unverändert
   [/^(de|en|landing)\/|^(robots\.txt|sitemap\.xml)$|^tools\/gen-(seo|landing-media)\.mjs$/, []],   // Infoseiten ohne Spiel: Unit-Test seo
 ];

@@ -757,7 +757,7 @@ export default {
   "league.platinum": "Platin",
   "league.silver": "Silber",
   "legal.imprint": "Impressum",
-  "legal.dataUse": "Wir speichern dein Konto (auch als Gast), deinen Spielstand und Nutzungsdaten auf unserem Server. Bei Online-Spielen kann dein Gegner deine IP-Adresse sehen.",
+  "legal.dataUse": "Um das Spiel zu betreiben und zu verbessern, speichern wir dein Konto (auch als Gast), deinen Spielstand und Nutzungsdaten auf unserem Server. Bei Online-Spielen kann dein Gegner deine IP-Adresse sehen.",
   "legal.acceptPlay": "Mit „Spielen“ akzeptierst du die",
   "legal.agreePlay": "Mit „{btn}“ stimmst du dem zu und akzeptierst die",
   "legal.acceptOnline": "Mit dem Online-Spiel akzeptierst du die",

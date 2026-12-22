@@ -70,8 +70,8 @@ test("vor dem Klick auf „Spielen“ geht nichts raus, danach Konto, Abgleich u
   assert.match(await page.locator("#modal .consentnote").innerText(), /Server.*IP-Adresse.*„Anpfiff“ stimmst du dem zu.*Nutzungsbedingungen.*Datenschutz/s, "derselbe Hinweis im Dialog");
   const size = page.viewportSize();
   for (const [width, height] of [[320, 568], [568, 320], [1024, 600]]) {
-    await page.setViewportSize({ width, height }); await page.waitForTimeout(100);
-    assert.ok(await page.evaluate(() => { const b = s => document.querySelector(s).getBoundingClientRect(); return b("#modal .consentnote").top >= 0 && b("#modalOk").bottom <= innerHeight; }), `${width}x${height}: Hinweis und „Anpfiff“ zusammen im Bild`);
+    await page.setViewportSize({ width, height });
+    assert.ok(await until(() => page.evaluate(() => { const b = s => document.querySelector(s).getBoundingClientRect(); return b("#modal .consentnote").top >= 0 && b("#modalOk").bottom <= innerHeight; })), `${width}x${height}: Hinweis und „Anpfiff“ zusammen im Bild`);
   }
   await page.setViewportSize(size);
   await page.click("#modalCancel"); await page.waitForTimeout(1200);
