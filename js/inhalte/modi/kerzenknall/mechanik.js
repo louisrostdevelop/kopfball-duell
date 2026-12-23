@@ -1,8 +1,8 @@
 // Kerzenknall: Jede neue Ballberührung zündet eine Kerze an und macht den Ball dicker. Die achte lässt ihn platzen: Der
 // kleine Ball springt für den, der ihn berührt hat, nach vorn oben, ein naher Gegner rutscht weg.
-import { BR, bv, dhypot, ev, pr, unstick } from "../../werkzeug.js";
+import { BR, bv, dhypot, ev, pr, shielded, unstick } from "../../werkzeug.js";
 
-const KERZEN = 8, KLEIN = 30, JE = 8, GROSS = 90;          // Radius: Anfang, je Kerze, Obergrenze (passt noch unter jede Latte)
+const KERZEN = 8, KLEIN = 30, JE = 9, GROSS = 94;          // Radius: Anfang, je Kerze, Obergrenze (passt noch unter jede Latte)
 const PAUSE = 0.25, LOS = 0.1;                             // Abstand zweier Zählungen; so lange muss der Ball frei gewesen sein
 const VOR = 260, HOCH = 900, NAH = 300, SCHUB = 300;       // Knall: Tempo des Balls, Reichweite und Tempo des Schubs
 const ZEIT = 3, BEIDE = 2;                                 // Uhren laufen bis ZEIT; by = BEIDE: im selben Schritt berührt
@@ -16,7 +16,8 @@ function knall(st, z) {
   unstick(st); b.r = KLEIN; b.grow = 1; b.spin = 0; b.pw = 0; b.ghost = 0.2; b.vx = dir * VOR; b.vy = -bv(HOCH);
   for (const o of st.p) {
     if (o.i === by || dhypot(o.x - b.x, o.y - b.y) > NAH) continue;
-    o.vx = (Math.sign(o.x - b.x) || -o.dir) * SCHUB; o.knock = 0.3;
+    if (shielded(st, o)) continue;   // wie bei jedem Schubser: Schutzblase fängt ihn ab, Größe zählt
+    o.vx = (Math.sign(o.x - b.x) || -o.dir) * SCHUB * (o.bigT > 0 ? 0.6 : o.miniT > 0 ? 1.3 : 1); o.knock = 0.3;
   }
   ev(st, { t: "modus", k: "kerzenknall-knall", v: 1, x: b.x, y: b.y });
 }
@@ -31,16 +32,18 @@ export default {
     z.seit = Math.min(ZEIT, z.seit + dt); z.k = Math.min(ZEIT, z.k + dt);
     // nach dem Torjubel sind die Kerzen aus; der Anstoß beginnt immer mit dem kleinen Ball
     if (z.n && (st.ph === "goal" ? st.pt <= 0.3 : st.ph !== "play" && st.ph !== "end")) { aus(z, z.n); if (st.ph !== "goal") st.b.r = KLEIN; }
-    if (st.ph !== "play") z.by = -1;
+    if (st.ph !== "play") { z.by = -1; z.cd = 0; z.frei = LOS; }
   },
   schritt(st, z, dt) {
     z.cd = Math.max(0, z.cd - dt); z.frei = Math.min(LOS, z.frei + dt);
+    if (st.b.fx) z.by = -1;   // im selben Schritt gezündeter Super fliegt weiter, die achte Kerze bleibt offen
     if (z.by >= 0) knall(st, z);
   },
   beruehrt(st, z, p, b) {
     const neu = z.frei >= LOS && z.cd <= 0;
     z.frei = 0;
     if (z.by >= 0) { if (z.by !== p.i) z.by = BEIDE; return; }
+    if (z.seit === 0 && z.wer !== p.i) z.wer = -1;   // beide haben sie im selben Schritt angezündet
     if (!neu || b.fx) return;
     if (z.n === KERZEN - 1) { z.by = p.i; return; }
     z.n++; z.cd = PAUSE; z.seit = 0; z.wer = p.i;
