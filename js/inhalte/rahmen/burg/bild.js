@@ -72,7 +72,7 @@ function kopf(c, l, z, wild) {
   else { c.beginPath(); c.moveTo(0.44, 0.1); c.quadraticCurveTo(0.3, 0.2, 0.15, 0.1); rahmenLinie(c, max(0.034, l * 0.7)); }
 }
 function drache(c, l, z, wild) {
-  bei(c, 0.14, -0.32, 0.12 - sin(z * 7) * (0.1 + 0.16 * wild), 1.25, () => rahmenTeile(c, l, [[FLUEGEL(), LILA]]), 1.35);
+  bei(c, 0.14, -0.32, 0.12 - sin(z * 7) * (0.1 + 0.16 * wild), 1.25, () => rahmenTeile(c, l, [[FLUEGEL(), LILA]]), 1.17);
   bei(c, 0.04, 0.04, 0.08 * sin(z * 3.7), 1, () => rahmenTeile(c, l, [[PFEIL(), GELB], [SCHWANZ(), "#2fb653"]])); // hängt über die Zinne
   bei(c, 0, 0, 0, 1, () => {
     rahmenTeile(c, l, [[RUMPF(), rahmenVerlauf(c, -0.25, -0.5, 0.25, -0.05, "#7df08a", GRUEN, "#1f9a48")]]);
@@ -80,14 +80,14 @@ function drache(c, l, z, wild) {
   }, 1 + 0.03 * sin(z * 3.7));
   for (const s of [-1, 1]) shape(c, ell(s * 0.17, -0.03, 0.115, 0.075), GRUEN, INK, l);
   bei(c, 0.02 - 0.03 * wild, -0.7 - 0.02 * wild, sin(z * 1.85) * 0.05 - 0.42 * wild, 1, () => {
-    if (wild > 0.1) bei(c, 0.47, 0.12, 0.07 * sin(z * 11), wild * (1 + 0.07 * sin(z * 15)), () => {
+    if (wild > 0.1) bei(c, 0.47, 0.12, 0.07 * sin(z * 11), wild * (0.66 + 0.05 * sin(z * 15)), () => {
       rahmenTeile(c, l / max(0.3, wild), [[FLAMME(), "#ff6a1f"]]); bei(c, 0.02, 0, 0, 0.62, () => rahmenFuell(c, "#ffe14d", FLAMME()));
     });
     kopf(c, l, z, wild);
   });
 }
 
-const TURM_X = 1.13, DAUER = 3.6, FEUER = 1.7; // Sekunden: alle 3,6 s ein Feuerstoß von 1,7 s
+const TURM_X = 1.2, DAUER = 3.6, FEUER = 1.7; // Sekunden: alle 3,6 s ein Feuerstoß von 1,7 s
 export default (ctx, f, x, y, r, t, lw, ebene) => rahmenRaum(ctx, x, y, r, lw, l => {
   const z = t ?? 1.3, seit = (z + DAUER - 0.55) % DAUER, wild = clamp(seit * 5, 0, 1) * clamp((FEUER - seit) * 4, 0, 1);
   if (ebene === "back") { // weißer Rand für alles zusammen
@@ -101,5 +101,5 @@ export default (ctx, f, x, y, r, t, lw, ebene) => rahmenRaum(ctx, x, y, r, lw, l
   bei(ctx, TURM_X, 0.04, 0, 1, () => {
     rahmenTeile(ctx, l, [[DRACHENTURM(), turmfarbe(ctx)]], 0); fenster(ctx, l, z, 0, 0.79);
   });
-  bei(ctx, TURM_X + 0.02, 0.35, 0, 0.78, () => drache(ctx, l, z, wild));
+  bei(ctx, TURM_X + 0.02, 0.35, 0, 0.95, () => drache(ctx, l, z, wild));
 }, 0.085);
