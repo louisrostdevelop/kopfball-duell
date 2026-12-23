@@ -172,6 +172,7 @@ export const DATEN = {
     { id: "donut", status: "vorrat", rarity: "selten", src: "pass", col: "#ff86c6" },
     { id: "gespenst", status: "vorrat", rarity: "episch", src: "pass", col: "#b9b4f5" },
     { id: "krake", status: "vorrat", rarity: "episch", src: "pass", col: "#a566ff" },
+    { id: "liane", status: "vorrat", rarity: "episch", src: "pass", col: "#5fce3a" },
     { id: "lichter", status: "vorrat", rarity: "episch", src: "pass", col: "#3cc463" },
     { id: "orbit", status: "vorrat", rarity: "legend", src: "pass", col: "#6a4be8" },
     { id: "regenbogen", status: "vorrat", rarity: "episch", src: "pass", col: "#a76bff" },

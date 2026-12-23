@@ -152,6 +152,7 @@ import rahmen_burg from "../rahmen/burg/bild.js";
 import rahmen_donut from "../rahmen/donut/bild.js";
 import rahmen_gespenst from "../rahmen/gespenst/bild.js";
 import rahmen_krake from "../rahmen/krake/bild.js";
+import rahmen_liane from "../rahmen/liane/bild.js";
 import rahmen_lichter from "../rahmen/lichter/bild.js";
 import rahmen_orbit from "../rahmen/orbit/bild.js";
 import rahmen_regenbogen from "../rahmen/regenbogen/bild.js";
@@ -355,6 +356,7 @@ export const BILDER = {
     "donut": rahmen_donut,
     "gespenst": rahmen_gespenst,
     "krake": rahmen_krake,
+    "liane": rahmen_liane,
     "lichter": rahmen_lichter,
     "orbit": rahmen_orbit,
     "regenbogen": rahmen_regenbogen,
