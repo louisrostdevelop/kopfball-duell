@@ -1,8 +1,8 @@
-// Schneekugel: Häuschen mit hellem Fenster unter Glas; Rollen und Treffer wirbeln den Schnee auf, danach sinkt er wieder
-import { INK, TAU, ballBand, ballPunkte, bei, box, clamp, ell, gedreht, hash, inside, lin, ovalPfad, poly, shape, strich, trefferFeder, trefferFlug } from "../../zeichnen.js";
+// Schneekugel: Schneemann zwischen Tannen unter Glas, beim Treffer erschrickt er und die Mütze hüpft; Rollen und Treffer wirbeln den Schnee auf, danach sinkt er wieder
+import { INK, TAU, ballBand, ballPunkte, ballPupille, bei, blinzeln, box, clamp, ell, gedreht, hash, inside, lin, ovalPfad, poly, shape, strich, stroke, trefferFeder, trefferFlug, trefferStoss } from "../../zeichnen.js";
 
 const GOLD = "#ffcf3f", BLAU = "#2f7fd8";
-/** Kleine Flocken schweben überall, die großen (gross) nur hinter dem Haus */
+/** Kleine Flocken schweben überall, die großen (gross) nur hinter dem Schneemann */
 const FLOCKEN = Array.from({ length: 44 }, (_, i) => ({
   gross: i % 3 === 0, x: hash(i * 5.7) * 1.7 - 0.85, y: hash(i * 2.3) * 1.8, fall: 0.2 + 0.2 * hash(i * 3.1), w: i * 2.4,
 }));
@@ -23,15 +23,28 @@ function kristall(c, x, y, z, rot) {
 function tanne(c) {
   shape(c, poly([[0, -1], [0.3, -0.52], [0.18, -0.52], [0.42, 0], [-0.42, 0], [-0.18, -0.52], [-0.3, -0.52]]), "#1fb58a", "#0c5c58", 0.07);
 }
-const dach = c => {
-  c.moveTo(-0.66, -0.3); c.lineTo(-0.1, -0.9); c.quadraticCurveTo(0, -0.99, 0.1, -0.9); c.lineTo(0.66, -0.3);
-  c.quadraticCurveTo(0.33, -0.16, 0, -0.3); c.quadraticCurveTo(-0.33, -0.16, -0.66, -0.3); c.closePath();
-};
-function haus(c) {
-  shape(c, box(0.24, -0.92, 0.18, 0.4, 0.03), "#c8473f", INK, 0.06);
-  shape(c, box(-0.46, -0.45, 0.92, 0.7, 0), "#d9542b", INK, 0.06);
-  shape(c, box(-0.29, -0.16, 0.58, 0.34, 0.06), "#ffe030", INK, 0.06);
-  shape(c, dach, "#fff", INK, 0.07);
+/** Schneemann um 0/0 (Bauchmitte); beim Schreck fliegen Arme und Mütze hoch, die Augen werden groß */
+function schneemann(c, s) {
+  const angst = trefferStoss(s), lid = blinzeln(s.t, 3.3);
+  for (const d of [-1, 1]) {
+    c.beginPath(); c.moveTo(d * 0.36, 0); c.lineTo(d * 0.68, -0.08 - 0.42 * angst); strich(c, 0.17, INK); strich(c, 0.07, "#c9814a");
+  }
+  shape(c, ell(0, 0.08, 0.48, 0.42), "#fff", INK, 0.07); shape(c, ell(0, -0.54, 0.47, 0.44), "#fff", INK, 0.07);
+  shape(c, box(-0.37, -0.23, 0.74, 0.17, 0.085), "#ff3f5e", INK, 0.06);
+  for (const d of [-1, 1]) {
+    const x = d * 0.21, y = -0.54;
+    shape(c, ell(d * 0.31, -0.38, 0.08, 0.055), "#ff9fb8", null);
+    if (angst > 0.2) { shape(c, ell(x, y, 0.17, 0.2), "#fff", INK, 0.055); ballPupille(c, x, y, 0.085); }
+    else if (lid < 0.5) { c.beginPath(); c.moveTo(x - 0.1, y); c.lineTo(x + 0.1, y); stroke(c, 0.07); }
+    else ballPupille(c, x, y, 0.13);
+  }
+  if (angst > 0.2) shape(c, ell(0, -0.24, 0.07, 0.08), INK, null);
+  else { c.beginPath(); c.arc(0, -0.34, 0.12, 0.5, Math.PI - 0.5); stroke(c, 0.055); }
+  shape(c, poly([[-0.06, -0.45], [0.22, -0.36], [-0.06, -0.32]]), "#ff8a1f", INK, 0.05);
+  bei(c, 0, -0.85 - 0.13 * angst, 0.1 - 0.35 * angst, 1, () => {
+    shape(c, () => { c.moveTo(-0.33, 0); c.bezierCurveTo(-0.3, -0.42, 0.3, -0.42, 0.33, 0); c.closePath(); }, GOLD, INK, 0.06);
+    shape(c, box(-0.39, -0.09, 0.78, 0.17, 0.08), "#fff3c4", INK, 0.055);
+  });
 }
 /** Flocken sinken stetig und kreisen mit der Drehung. Nach dem Treffer springen alle ein Stück hoch und sinken zurück;
  *  der Sprung bleibt kurz und klein, weil beim Dribbeln jeder Treffer neu bei 0 beginnt. */
@@ -68,9 +81,8 @@ export default {
       inside(c, ell(0, 0, 1), () => {
         c.fillStyle = lin(c, -1, 0.6, [[0, "#4b2fc9"], [1, "#7a55ec"]]); c.fillRect(-1, -1, 2, 2);
         schnee(c, s, true);
-        bei(c, 0.6, 0.5, 0, 1.05, () => tanne(c));
-        bei(c, -0.1, 0.36, 0, 1.08, () => haus(c));
-        shape(c, ell(0, 1.02, 1.3, 0.5), "#fff", null);
+        bei(c, 0.68, 0.5, 0, 1, () => tanne(c)); bei(c, -0.7, 0.54, 0, 0.78, () => tanne(c));
+        shape(c, ell(0, 1.02, 1.3, 0.5), "#fff", null); bei(c, 0, 0.4, 0, 1.08, () => schneemann(c, s));
         schnee(c, s, false);
       });
       c.lineCap = "round"; shape(c, ell(0, 0, 0.915), null, "#a9e6ff", 0.07); shape(c, ell(0, 0, 1), null, INK, 0.12);
@@ -85,13 +97,13 @@ export default {
   },
   trail(c, pts, r) {
     // Hellblau doppelt: sonst scheint an den Fugen zwischen den Vierecken der dunkle Saum durch
-    for (const [breit, farbe] of [[1.25, BLAU], [1.05, "#8fdcff"], [1.05, "#8fdcff"]]) {
-      ballBand(c, pts, (u, p) => r * breit * (1 - u) ** 0.8 * p.k, () => farbe);
+    for (const [breit, farbe] of [[0.95, BLAU], [0.78, "#8fdcff"], [0.78, "#8fdcff"]]) {
+      ballBand(c, pts, (u, p) => r * breit * (1 - u) * p.k, () => farbe);
     }
     for (const [farbe, saum] of [[BLAU, 0.06], ["#fff", 0]]) {
       shape(c, () => ballPunkte(pts, 1, ({ x, y, id, k }, u) => {
-        const seite = (id % 2 ? 1 : -1) * (0.1 + 0.5 * hash(id * 3.3)) * (0.6 + u) * k;
-        ovalPfad(c, x, y + r * (seite + 0.3 * u * u), r * (0.16 + 0.2 * hash(id) + saum) * Math.min(1, (1 - u) * 1.6) * k);
+        const seite = (id % 2 ? 1 : -1) * (0.1 + 0.35 * hash(id * 3.3)) * (0.6 + u) * k;
+        ovalPfad(c, x, y + r * (seite + 0.3 * u * u), r * (0.13 + 0.16 * hash(id) + saum) * Math.min(1, (1 - u) * 1.6) * k);
       }), farbe, null);
     }
     ballPunkte(pts, 5, ({ x, y, id, k }, u) => {
