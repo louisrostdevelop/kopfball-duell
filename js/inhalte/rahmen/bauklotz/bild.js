@@ -20,7 +20,7 @@ const SCHWELLEN = c => {
 };
 /** Sattes Holz, Schwellen und zwei Schienen; auf der äußeren rollen die Räder */
 function brett(c, lw) {
-  rahmenSchattiert(c, BRETT, "#c9651f", HOLZBRETT, 0, -0.045);
+  shape(c, BRETT, HOLZBRETT, null); c.beginPath(); c.arc(0, 0, 1.725, 0.02, PI - 0.02); strich(c, 0.05, "#c9651f");
   shape(c, SCHWELLEN, "#9a4a1e", INK, lw * 0.5);
   for (const [breite, farbe] of [[0.095, INK], [0.045, "#fff0c4"]]) for (const R of [INNEN, SCHIENE + 0.012]) {
     c.beginPath(); c.arc(0, 0, R, 0, PI); strich(c, breite, farbe);
@@ -35,8 +35,9 @@ function hinten(c, zuege, lw) {
   });
   rahmenRand(c, lw, [BRETT, ...formen]); brett(c, lw);
   formen.forEach((form, i) => {
-    const [farbe, R] = KLOETZE[i], a = PI + (i + 0.2) * BREITE;
-    klotz(c, form, farbe, lw * 0.9);
+    const [farbe, R] = KLOETZE[i], von = PI + i * BREITE, a = von + 0.2 * BREITE;
+    shape(c, form, shade(farbe, -0.32), null); shape(c, sektor(0.94, R - 0.02, von + 0.018, von + BREITE - 0.045), farbe, null);
+    shape(c, form, null, INK, lw * 0.9);
     c.beginPath(); for (const maser of [1.2, 1.38]) { c.moveTo(...rahmenPunkt(a, maser)); c.arc(0, 0, maser, a, a + BREITE * 0.6); }
     strich(c, 0.03, shade(farbe, -0.16));
     c.beginPath(); c.arc(0, 0, R - 0.08, a, a + BREITE * 0.35); strich(c, 0.045, "#ffffffb0");
