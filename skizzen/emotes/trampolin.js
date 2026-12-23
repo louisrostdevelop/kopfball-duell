@@ -1,163 +1,77 @@
-// Emote Trampolin: Hüpfen, Salto, Landung. Rechnet in Kopf-Radien: Boden = 0, Kopfmitte = (0, -1), +x = Blickrichtung
-// Im Salto dreht die ganze Figur samt Schuh: dann weg = true und die Figur zeichnet sich hier selbst (p.ch, Teamfarbe).
-import { INK, TAU, shade, circ, stroke } from "/js/ui/render/paint.js";
-import { drawHead, drawShoe } from "/js/ui/render/art.js";
-const L = 0.075, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), glatt = x => (x = cl(x), x * x * (3 - 2 * x));
-const plopp = x => (x = cl(x), 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2), mix = (a, b, u) => a + (b - a) * u, huegel = (x, m, w) => glatt(1 - Math.abs(x - m) / w);
-const zufall = n => { const s = Math.sin(n * 57.3 + 2.1) * 43758.5; return s - Math.floor(s); };
-function raum(c, p, r, f, a = {}) { c.save(); c.translate(p.x - (a.dx || 0), p.y + r - (a.dy || 0)); c.scale(p.dir * r, r); c.lineJoin = c.lineCap = "round"; f(); c.restore(); }
-const KONF = ["#ffd23f", "#ff4f9a", "#27c4ff", "#5ee08a", "#fff"];
-const stern = (c, x, y, s, a = 0) => { c.beginPath(); for (let i = 0; i < 10; i++) { const q = i % 2 ? s * 0.48 : s, w = a - Math.PI / 2 + i * Math.PI / 5; c.lineTo(x + Math.cos(w) * q, y + Math.sin(w) * q); } c.closePath(); };
-/** Ganze Figur starr gedreht um die Kopfmitte. x, y = Fußpunkt ohne Drehung, sc = Kopfgröße */
-function figur(c, p, r, t, { x = 0, y = 0, rot = 0, sc = 1, sx = 1, sy = 1, mood = "happy" }) {
-  c.save(); c.translate(p.x + x * p.dir * r, p.y + r + y * r - sc * r); c.rotate(rot * p.dir);
-  c.save(); c.scale(sc * sx, sc * sy); drawHead(c, p.ch, 0, 0, r, { dir: p.dir, look: p.dir > 0 ? 0 : Math.PI, mood, t }); c.restore();
-  drawShoe(c, p.dir * 12 * r / 46, sc * r - 12 * r / 46, 18 * r / 46, p.dir, p.i ? "#22d3ee" : "#ff6b1a", 0); c.restore();
-}
-/** Hüpfplan: [Beginn, Ende, Höhe] je Flug; dazwischen Kontakt. Liefert { y, tief 0..1, flug, u } */
-function huepf(plan, k, tiefe) {
-  for (let i = 0; i < plan.length; i++) {
-    const [a, b, h] = plan[i]; if (k >= a && k < b) { const u = (k - a) / (b - a); return { y: -h * 4 * u * (1 - u), tief: 0, flug: i, u, v: 1 - 2 * u }; }
-    const von = i ? plan[i - 1][1] : a - 0.13; if (k >= von && k < a) { const u = (k - von) / (a - von), t = Math.sin(u * Math.PI) * tiefe * (0.65 + 0.35 * i / plan.length); return { y: t, tief: t, flug: -1, u, v: 0 }; }
-  }
-  const n = plan[plan.length - 1][1], q = k - n, t = q > 0 ? Math.exp(-q * 7) * Math.sin(q * 17) * tiefe : 0; return { y: Math.max(0, t), tief: Math.max(0, t), flug: -1, u: 0, v: 0 };
-}
-/** Schwung-Bögen um die drehende Figur: u = Saltofortschritt */
-function schwung(c, x, y, q, a, st, richt = 1, col = "#fff") {
-  if (st < 0.03) return;
-  for (const o of [0, Math.PI]) for (const [f, d] of [[INK, 0.045], [col, 0]]) {
-    c.beginPath(); for (let i = 0; i <= 14; i++) { const w = a + o - richt * i * 0.085, b = 0.1 * Math.sin((1 - i / 14) * Math.PI * 0.9) * st + d; c.lineTo(x + Math.cos(w) * (q + b), y + Math.sin(w) * (q + b)); }
-    for (let i = 14; i >= 0; i--) { const w = a + o - richt * i * 0.085, b = 0.1 * Math.sin((1 - i / 14) * Math.PI * 0.9) * st + d; c.lineTo(x + Math.cos(w) * (q - b), y + Math.sin(w) * (q - b)); }
-    c.closePath(); c.fillStyle = f; c.fill();
-  }
-}
-function konfetti(c, k, t0, x, y, n, w = 1) {
-  const s = k - t0; if (s <= 0 || s > 0.9) return;
-  for (let i = 0; i < n; i++) { const a = -Math.PI * (0.05 + 0.9 * (i + 0.5) / n), v = (1.1 + 0.8 * zufall(i)) * w, q = 1 - Math.exp(-s * 5), g = cl((0.9 - s) * 5), px = x + Math.cos(a) * v * q, py = Math.max(-2.62, Math.min(-0.06, y + Math.sin(a) * v * 0.75 * q + 1.5 * s * s)); c.save(); c.translate(px, py); c.rotate(i + s * 9); c.scale(g, g * (0.45 + 0.55 * Math.abs(Math.cos(s * 10 + i)))); c.fillStyle = INK; c.fillRect(-0.12, -0.09, 0.24, 0.18); c.fillStyle = KONF[i % 5]; c.fillRect(-0.08, -0.05, 0.16, 0.1); c.restore(); }
-}
+// Emote Trampolin: drei Sprünge, jeder höher, oben ein Salto, stolze Landung. Kopf-Radien: Boden = 0, +x = Blickrichtung.
+// weg = true: Die ganze Figur samt Schuh dreht sich, sie zeichnet sich deshalb hier selbst (p.shoes = getragener Schuh, sonst Teamfarbe).
+import { INK, TAU, circ, stroke } from "/js/ui/render/paint.js";
+import { drawHead, drawWornShoe } from "/js/ui/render/art.js";
+const L = 0.075, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), glatt = x => (x = cl(x), x * x * (3 - 2 * x)), mix = (a, b, u) => a + (b - a) * u;
+const plopp = x => (x = cl(x), 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2);
+const teil = (c, x, y, rot, sx, sy, f) => { c.save(); c.translate(x, y); c.rotate(rot); c.scale(sx, sy); f(); c.restore(); };
+const fuell = (c, f, lw = L) => { c.fillStyle = f; c.fill(); if (lw) stroke(c, lw); };
+const linie = (c, form, ...lagen) => { for (const [lw, f] of lagen) { form(); c.lineWidth = lw; c.strokeStyle = f; c.stroke(); } };
+const PINK = "#ff4f9a", CYAN = "#27c4ff", GELB = "#ffd23f", BUNT = [GELB, PINK, "#5ee08a", CYAN];
+const H = 0.58, W = 1.3, Q = 0.34, TIEF = 0.46, S = 0.62;                       // Höhe, Breite, Neigung, größte Delle, Figurgröße
+const PLAN = [[0.3, 0.56, 0.45], [0.69, 1.03, 0.85], [1.18, 1.78, 1.25]];     // [Absprung, Landung, Höhe]
 
-const PLAN = [[0.32, 0.58, 0.26], [0.7, 1.0, 0.42], [1.14, 1.76, 0.62]];
-/** Rundes Trampolin: hinten() Beine, Rand, Tuch; vorn() vordere Randhälfte mit Beule des Tuchs */
-function rund(c, teil, H, tief, da, d, farben, w = 1.28) {
-  const q = 0.2, y = -H; c.save(); c.translate(0, 0); c.scale(da, da);
-  const rand = (a, b) => { c.beginPath(); c.ellipse(0, y, w, q, 0, a, b); };
-  if (teil === "hinten") {
-    c.fillStyle = "rgba(0,0,20,.28)"; c.beginPath(); c.ellipse(0, 0.02, w * 1.08, 0.1, 0, 0, TAU); c.fill();
-    for (const [x, x2] of [[-0.98, -1.12], [0.98, 1.12], [-0.42, -0.46], [0.42, 0.46]]) for (const [lw, f] of [[0.27, "#fff"], [0.19, INK], [0.09, "#c9d3ea"]]) { c.strokeStyle = f; c.lineWidth = lw; c.beginPath(); c.moveTo(x, y + 0.1); c.lineTo(x2, -0.03); c.stroke(); }
-    rand(0, TAU); c.lineWidth = 0.4; c.strokeStyle = "#fff"; c.stroke();
-    c.fillStyle = "#1c2a5e"; c.fill();
-    c.fillStyle = "#33488f"; c.beginPath(); c.ellipse(-d * 0.1, y + 0.03 + tief * 0.5, w * 0.72, q * 0.55, 0, 0, TAU); c.fill();
-    polster(Math.PI, TAU);
-  } else {
-    // Tuch beult unter dem Rand durch
-    if (tief > 0.01) { c.beginPath(); c.moveTo(-0.95, y + 0.1); c.bezierCurveTo(-0.5, y + 0.16 + tief * 1.35, 0.5, y + 0.16 + tief * 1.35, 0.95, y + 0.1); c.closePath(); c.fillStyle = "#33488f"; c.fill(); stroke(c, L); }
-    polster(0, Math.PI);
+/** Lage zum Zeitpunkt k: y = Luft (negativ), delle 0..1 im Tuch, v = Tempo (+ steigt), flug = Nummer oder -1, u = Fortschritt */
+function sprung(k) {
+  for (const [i, [a, b, h]] of PLAN.entries()) {
+    const von = i ? PLAN[i - 1][1] : 0.17, u = (k - a) / (b - a);
+    if (k >= a && k < b) return { y: -h * 4 * u * (1 - u), delle: 0, v: 1 - 2 * u, flug: i, u };
+    if (k >= von && k < a) { const q = Math.sin((k - von) / (a - von) * Math.PI) * (0.7 + 0.15 * i); return { y: q * TIEF, delle: q, v: 0, flug: -1, u: 0 }; }
   }
-  function polster(a, b) {
-    rand(a, b); c.lineWidth = 0.27; c.strokeStyle = INK; c.stroke();
-    const n = 6; c.lineCap = "butt"; for (let i = 0; i < n; i++) { rand(mix(a, b, i / n) - 0.01, mix(a, b, (i + 1) / n) + 0.01); c.strokeStyle = farben[i % farben.length]; c.lineWidth = 0.14; c.stroke(); } c.lineCap = "round";
-    if (a === 0) { c.beginPath(); c.ellipse(0, y - 0.03, w, q, 0, d > 0 ? 1.9 : 0.55, d > 0 ? 2.55 : 1.2); c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 0.045; c.stroke(); }
+  const n = k - PLAN[2][1], q = n > 0 ? 1.35 * Math.exp(-n * 8) * Math.sin(n * 17) : 0; return { y: q * TIEF, delle: q, v: 0, flug: -1, u: 0 };
+}
+/** Trampolin: hinten = Beine, Loch, Federn, Tuch; vorn = durchhängendes Tuch und vordere Randhälfte */
+function trampolin(c, vorn, delle, d, y) {
+  const ring = (w, q, a = 0, b = TAU, z = 0) => { c.beginPath(); c.ellipse(0, -H + z, w, q, 0, a, b); }, tief = Math.max(0, delle) * TIEF, w = W + 0.05 * delle;
+  const rahmen = (a, b) => { linie(c, () => ring(w, Q, a, b), [0.27, INK], [0.14, PINK]); };
+  if (vorn) {
+    if (tief > 0.02) { c.beginPath(); c.moveTo(-0.92, -H + 0.12); c.bezierCurveTo(-0.5, -H + 0.3 + tief * 1.05, 0.5, -H + 0.3 + tief * 1.05, 0.92, -H + 0.12); c.closePath(); fuell(c, "#149fdb"); linie(c, () => { c.beginPath(); c.moveTo(-0.42, -H + 0.28 + tief * 0.62); c.quadraticCurveTo(0, -H + 0.33 + tief * 0.76, 0.42, -H + 0.28 + tief * 0.62); }, [0.06, "#7be0ff"]); }
+    rahmen(0, Math.PI); linie(c, () => ring(w, Q, d > 0 ? 1.9 : 0.55, d > 0 ? 2.6 : 1.24, -0.03), [0.05, "rgba(255,255,255,.85)"]); return;
   }
-  c.restore();
+  c.beginPath(); c.ellipse(0, 0.02, W * 1.05, 0.1, 0, 0, TAU); fuell(c, "rgba(0,0,20,.28)", 0);
+  for (const [x, o] of [[-0.55, -0.12], [0.55, -0.12], [-1.05, 0], [1.05, 0]]) linie(c, () => { c.beginPath(); c.moveTo(x, -H + 0.12); c.lineTo(x * (1.1 + 0.06 * delle), -0.05 + o); }, [0.36, "#fff"], [0.25, INK], [0.12, "#dbe4f7"]);
+  linie(c, () => ring(w, Q), [0.44, "#fff"]); ring(w, Q); fuell(c, "#1c2a5e", 0);
+  // Federn: ein Zickzack je Stück, alle in einem Pfad
+  linie(c, () => { c.beginPath(); for (let i = 0; i < 16; i++) for (let j = 0; j < 5; j++) { const a = (i + 0.5) / 16 * TAU + (j % 2 ? 0.07 : -0.07), q = 0.62 + j * 0.075; c[j ? "lineTo" : "moveTo"](Math.cos(a) * w * q, -H + Math.sin(a) * Q * q + tief * (1 - j / 4) * 0.5); } }, [0.055, GELB]);
+  ring(w * 0.64, Q * 0.64, 0, TAU, tief * 0.5); fuell(c, CYAN, 0.06); ring(w * 0.45, Q * 0.4, 0, TAU, tief * 0.7); fuell(c, "#7be0ff", 0);
+  ring(mix(0.58, 0.26, cl(-y / 1.2)), 0.1 * mix(1, 0.55, cl(-y / 1.2)), 0, TAU, tief * 0.8); fuell(c, "rgba(10,18,48,.4)", 0);
+  rahmen(Math.PI, TAU);
+  // Fähnchen an den Rahmenecken, wehen dem Sprung hinterher
+  for (const s of [-1, 1]) teil(c, s * w, -H - 0.05, s * (0.1 + 0.16 * delle), 1, 1, () => { linie(c, () => { c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -0.66); }, [0.24, "#fff"], [0.15, INK], [0.06, "#fff"]); const f = () => { c.beginPath(); c.moveTo(0, -0.7); c.quadraticCurveTo(-s * 0.2, -0.66 + 0.1 * delle, -s * 0.4, -0.52 - y * 0.06 + 0.12 * delle); c.lineTo(0, -0.36); c.closePath(); }; linie(c, f, [0.2, "#fff"]); f(); fuell(c, s > 0 ? GELB : "#5ee08a", 0.06); });
 }
-/** Gemeinsamer Ablauf für A und B: Höhe H, Kopfgröße S, Drehsinn */
-function ablauf(p, r, k, H, S, richt, tiefe) {
-  const rein = glatt(k / 0.19), ab = glatt((k - 1.95) / 0.22), auf = rein * (1 - ab), h = k < 0.19 ? { y: -0.18 * Math.sin(k / 0.19 * Math.PI), tief: 0, flug: -1, v: 0, u: 0 } : huepf(PLAN, k, tiefe), sc = mix(1, S, auf);
-  const salto = h.flug === 2 && h.u > 0.06 && h.u < 0.94, us = cl((h.u - 0.06) / 0.88), dreh = salto ? richt * TAU * mix(us, glatt(us), 0.6) : 0, y = -H * auf + h.y, st = Math.max(0, h.v) * 0.1, q = h.tief / tiefe;
-  return { h, sc, salto, dreh, y, us, sx: 1 + 0.14 * q - st * 0.7, sy: 1 - 0.18 * q + st, da: k < 0.3 ? plopp(k / 0.22) : 1 - ab };
+/** Jubelgesicht auf dem Kopf: große Augen, weiter Mund */
+function jubel(c, g) {
+  for (const x of [-0.17, 0.45]) { c.beginPath(); c.ellipse(x, -0.08, 0.24, 0.3 * g, 0, 0, TAU); fuell(c, "#fff"); circ(c, x + 0.03, -0.08, 0.13); fuell(c, INK, 0); circ(c, x - 0.02, -0.14, 0.05); fuell(c, "#fff", 0); }
+  const m = () => { c.beginPath(); c.moveTo(-0.26, 0.26); c.quadraticCurveTo(0.14, 0.34, 0.54, 0.26); c.bezierCurveTo(0.52, 0.94 * g, -0.24, 0.94 * g, -0.26, 0.26); c.closePath(); };
+  m(); fuell(c, "#7a1f2b", 0); c.save(); c.clip(); c.beginPath(); c.ellipse(0.14, 0.8, 0.26, 0.2, 0, 0, TAU); fuell(c, "#ff7a8a", 0); c.fillStyle = "#fff"; c.fillRect(-0.3, 0.2, 0.9, 0.18); c.restore(); m(); stroke(c, 0.08);
 }
-const rueck = (r, z, x = {}) => z.salto ? { weg: true, ...x } : { dy: z.y * r, sc: z.sc, sx: z.sx, sy: z.sy, feet: true, mood: "happy", ...x };
-
-// A: kleines rundes Trampolin, jeder Hüpfer höher, oben der Salto, Landung mit Sternen
-const A = {
-  idee: "Rundes Trampolin, dreimal höher, Salto, Sterne zur Landung",
+/** Zwei breite Schwungsicheln, vorn dick, hinten spitz */
+function sicheln(c, y, a, st) {
+  for (const [o, f] of [[0, GELB], [Math.PI, CYAN]]) teil(c, 0, y, a + o, 1, 1, () => { const s = () => { c.beginPath(); c.arc(0, 0, 1.12, -1.4, 0); c.quadraticCurveTo(1.0, 0.16, 1.12 - 0.3 * st, 0); c.quadraticCurveTo(0.78, -0.82, Math.cos(-1.4) * 1.12, Math.sin(-1.4) * 1.12); c.closePath(); }; linie(c, s, [0.2, "#fff"]); s(); fuell(c, f, 0.08); });
+}
+const stern = (c, s) => { c.beginPath(); for (let i = 0; i < 10; i++) { const q = i % 2 ? s * 0.5 : s, w = i * Math.PI / 5; c.lineTo(Math.sin(w) * q, -Math.cos(w) * q); } c.closePath(); };
+// Landung: [Winkel, Weite, Größe], gerade = Stern, ungerade = Wimpel
+const WURF = [[-0.72, 1.85, 0.3], [-1.2, 1.7, 0.17], [-2.05, 1.75, 0.18], [-2.48, 1.85, 0.2], [-1.62, 1.95, 0.22]];
+const Endfassung = {
+  idee: "Rundes Trampolin mit Federn: dreimal höher, oben der Salto, Sterne zur Landung",
   fx(c0, p, r, k, e, t) {
-    const H = 0.44, z = ablauf(p, r, k, H, 0.8, 1, 0.26), F = ["#ff4f64", "#ffd23f"], a = rueck(r, z), l = k - 1.76;
+    const auf = glatt(k / 0.17) * glatt((2.2 - k) / 0.2), da = k < 0.3 ? plopp(k / 0.2) : glatt((2.18 - k) / 0.18), j = sprung(k), l = k - PLAN[2][1], us = j.flug === 2 ? cl((j.u - 0.08) / 0.84) : 0;
+    const sc = mix(1, S, auf), y = j.y - 0.2 * Math.sin(cl(k / 0.17) * Math.PI), rot = TAU * mix(us, glatt(us), 0.5) * (us < 1), v = Math.max(0, j.v) * 0.17, froh = j.flug >= 0 ? glatt(Math.min(j.u, 1 - j.u) * 7) : 0;
+    const cy = -(H + 0.1) * auf + y - sc * (1 + 0.12 * auf);
     return {
-      ...a,
-      back: c => {
-        raum(c, p, r, () => { rund(c, "hinten", H, z.h.tief, z.da, p.dir, F); if (z.salto) schwung(c, 0, z.y - z.sc, 0.98, z.dreh + 0.6, Math.sin(z.us * Math.PI)); });
-        if (z.salto) figur(c, p, r, t, { y: z.y, rot: z.dreh, sc: z.sc });
-      },
-      front: c => raum(c, p, r, () => {
-        rund(c, "vorn", H, z.h.tief, z.da, p.dir, F);
-        for (const t0 of [0.58, 1.0]) { const u = (k - t0) / 0.25; if (u > 0 && u < 1) for (const s of [-1, 1]) { c.strokeStyle = "#fff"; c.lineWidth = 0.07 * (1 - u); c.beginPath(); c.arc(s * (1.15 + 0.2 * u), -0.62, 0.16 + 0.1 * u, s > 0 ? -1.4 : Math.PI + 0.3, s > 0 ? -0.3 : Math.PI + 1.4); c.stroke(); } }
-        if (l > 0 && l < 0.42) for (let i = 0; i < 6; i++) { const u = l / 0.42, w = -Math.PI * [0.04, 0.17, 0.3, 0.7, 0.83, 0.96][i], q = 1 - (1 - u) ** 3; stern(c, Math.cos(w) * (0.75 + 0.72 * q), -0.6 + Math.sin(w) * (0.5 + 1.0 * q), 0.24 * (1 - u * u), u * 3 + i); c.fillStyle = i % 2 ? "#fff" : "#ffd23f"; c.lineWidth = 0.13; c.strokeStyle = INK; c.stroke(); c.fill(); }
-      }, a),
-    };
-  },
-};
-
-// B: Gartentrampolin mit Netz und Wimpelkette; Stangen biegen sich, oben Rückwärtssalto, die Wimpel werfen Konfetti
-const B = {
-  idee: "Gartentrampolin mit Netz und Wimpeln, Rückwärtssalto",
-  fx(c0, p, r, k, e, t) {
-    const H = 0.34, z = ablauf(p, r, k, H, 0.76, -1, 0.2), F = ["#5ee08a", "#27b36a"], a = rueck(r, z), q = z.h.tief / 0.2, biegen = q * 0.1 - 0.05 * Math.max(0, z.h.v), da = z.da, zug = Math.sin(k * 13) * 0.02 - q * 0.06;
-    const X = 1.28, T = -2.42, stange = s => { c1.beginPath(); c1.moveTo(s * X, -H); c1.quadraticCurveTo(s * (X + 0.02), -1.4, s * (X + 0.08 - biegen * 1.6), T + q * 0.05); }; let c1 = c0;
-    return {
-      ...a,
-      back: c => {
-        c1 = c; raum(c, p, r, () => {
-          c.save(); c.scale(mix(0.9, 1, da), da);
-          // Netz: heller Schleier mit wenigen kräftigen Maschen
-          c.beginPath(); c.moveTo(-X, -H); c.lineTo(-X - 0.05 + biegen, T + 0.2); c.quadraticCurveTo(0, T + 0.36 - zug, X + 0.05 - biegen, T + 0.2); c.lineTo(X, -H); c.closePath(); c.fillStyle = "rgba(214,236,255,.34)"; c.fill(); c.save(); c.clip();
-          c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 0.035; for (let i = -7; i < 8; i++) for (const s of [-1, 1]) { c.beginPath(); c.moveTo(i * 0.38, -H); c.lineTo(i * 0.38 + s * 2.1, T); c.stroke(); } c.restore();
-          for (const s of [-1, 1]) { for (const [lw, f] of [[0.3, "#fff"], [0.22, INK], [0.11, "#ffb01f"]]) { stange(s); c.lineWidth = lw; c.strokeStyle = f; c.stroke(); } circ(c, s * (X + 0.08 - biegen * 1.6), T, 0.12); c.fillStyle = "#ff4f64"; c.fill(); stroke(c, L * 0.8); }
-          // Wimpelkette
-          const xe = X + 0.02 - biegen * 1.6, bog = u => [mix(-xe, xe, u), T + 0.06 + (0.3 - zug * 3) * 4 * u * (1 - u)]; c.beginPath(); for (let i = 0; i <= 12; i++) c.lineTo(...bog(i / 12)); stroke(c, 0.06);
-          for (let i = 0; i < 6; i++) { const u = (i + 0.5) / 6, [x, y] = bog(u); c.save(); c.translate(x, y); c.rotate((u - 0.5) * -0.6 + Math.sin(k * 11 + i) * 0.16 * (1 + q)); c.beginPath(); c.moveTo(-0.15, 0); c.lineTo(0.15, 0); c.lineTo(0, 0.31); c.closePath(); c.fillStyle = KONF[[1, 0, 2][i % 3]]; c.fill(); stroke(c, 0.055); c.restore(); }
-          c.restore(); rund(c, "hinten", H, z.h.tief, da, p.dir, F, 1.3);
-          if (z.salto) schwung(c, 0, z.y - z.sc, 0.95, z.dreh + 2.4, Math.sin(z.us * Math.PI), -1, "#ffe14d");
+      weg: true,
+      back: c => { c.translate(p.x, p.y + r); c.scale(p.dir * r, r); c.lineJoin = c.lineCap = "round";
+        if (da > 0.02) teil(c, 0, 0, 0, da, da * (1 - 0.06 * j.delle), () => trampolin(c, false, j.delle, p.dir, y));
+        if (us > 0 && us < 1) sicheln(c, cy, rot + 0.5, Math.sin(us * Math.PI));
+        teil(c, 0, cy + sc * 0.3 * j.delle, rot, sc * (1 + 0.22 * j.delle - v * 0.7), sc * (1 - 0.26 * j.delle + v), () => {
+          teil(c, 0, 0, 0, p.dir / r, 1 / r, () => { drawHead(c, p.ch, 0, 0, r, { dir: p.dir, look: p.dir > 0 ? 0 : Math.PI, mood: "happy", t }); });
+          if (froh > 0.3) jubel(c, froh);
+          teil(c, 0.26 + 0.2 * auf, 0.74 + 0.24 * auf + 0.1 * froh, -0.35 * froh, p.dir / r, 1 / r, () => drawWornShoe(c, p.shoes, 0, 0, r * 18 / 46, p.dir, p.i ? "#22d3ee" : "#ff6b1a", 0, t));
         });
-        if (z.salto) figur(c, p, r, t, { y: z.y, rot: z.dreh, sc: z.sc });
+        if (da > 0.02) teil(c, 0, 0, 0, da, da * (1 - 0.06 * j.delle), () => trampolin(c, true, j.delle, p.dir, y));
+        if (l > 0 && l < 0.4) WURF.forEach(([w, d, g], i) => { const u = l / 0.4, q = 0.6 + 0.4 * (1 - (1 - u) ** 3), s = g * glatt(u * 8) * glatt((1 - u) * 3.5); teil(c, Math.cos(w) * d * q, -1.05 + Math.sin(w) * d * q + 0.35 * u * u, i + u * 3, 1, 1, () => { const f = () => { if (i % 2) { c.beginPath(); c.moveTo(-s, -s * 0.8); c.lineTo(s, -s * 0.8); c.lineTo(0, s * 1.2); c.closePath(); } else stern(c, s); }; linie(c, f, [0.19, "#fff"], [0.11, INK]); fuell(c, i % 2 ? BUNT[(i >> 1) + 1 & 3] : GELB, 0); }); });
       },
-      front: c => raum(c, p, r, () => { rund(c, "vorn", H, z.h.tief, da, p.dir, F, 1.3); konfetti(c, k, 1.42, 0, -1.9, 12, 0.85); }, a),
     };
   },
 };
-
-// C: Zwei schräge Federteller. Er flippert hin und her, dann hoch in der Mitte der Salto und Landung am Boden
-const WEG = [[0, 0.2, 0, 0, 0.0], [0.2, 0.46, 0, 1, 0.34], [0.55, 0.85, 1, -1, 0.42], [0.94, 1.2, -1, 1, 0.34], [1.31, 1.86, 1, 0, 0.92]];
-const C = {
-  idee: "Flippert zwischen zwei Federtellern, dann Salto in der Mitte",
-  fx(c0, p, r, k, e, t) {
-    const S = mix(1, 0.78, glatt(k / 0.2) * (1 - glatt((k - 1.9) / 0.2))), kontakt = { 1: 0, "-1": 0 }, ort = s => [s * 0.42, s ? -0.52 : 0]; let x = 0, y = 0, rot = 0, sx = 1, sy = 1, us = 0, wo = 0;
-    WEG.forEach(([a, b, von, zu, h], i) => {
-      if (k >= a && k < b) { const u = (k - a) / (b - a), A0 = ort(von), B0 = ort(zu); x = mix(A0[0], B0[0], u); y = mix(A0[1], B0[1], u) - h * 4 * u * (1 - u); rot = mix(-von * 0.42, -zu * 0.42, glatt(u)); if (i === 4) { us = u; rot = -von * 0.42 - (TAU - 0.42) * mix(u, glatt(u), 0.7); } }
-      const n = WEG[i + 1]; if (n && k >= b && k < n[0]) { const q = Math.sin((k - b) / (n[0] - b) * Math.PI); wo = zu; kontakt[zu] = q; const [bx, by] = ort(zu); x = bx + zu * 0.12 * q; y = by + 0.14 * q; rot = -zu * 0.42; sx = 1 + 0.12 * q; sy = 1 - 0.16 * q; }
-    });
-    const l = k - 1.86; if (l >= 0) { const q = Math.exp(-l * 9) * Math.cos(l * 22); sy = 1 - 0.2 * q; sx = 1 + 0.14 * q; }
-    const nachwipp = s => { let q = kontakt[s]; for (const [, b, , zu] of WEG) { const n = k - b - 0.1; if (zu === s && n > 0 && n < 0.45) q -= 0.35 * Math.exp(-n * 7) * Math.sin(n * 28); } return q; };
-    const da = plopp(k / 0.22) * (1 - glatt((k - 1.9) / 0.22)), ganz = k > 0.02 && k < 2.1; void wo;
-    // Fußpunkt der starren Figur: um die Kopfmitte gedreht
-    const teller = (c, s) => {
-      const q = nachwipp(s); c.save(); c.translate(s * 1.08, 0); c.scale(da, da);
-      c.fillStyle = "rgba(0,0,20,.28)"; c.beginPath(); c.ellipse(0, 0.02, 0.5, 0.09, 0, 0, TAU); c.fill();
-      const tx = -s * 0.02 + s * 0.1 * q, ty = -0.66 + 0.2 * q, n = 9, fed = () => { c.beginPath(); c.moveTo(-0.2, -0.1); for (let i = 1; i <= n; i++) { const u = i / (n + 1); c.lineTo(mix(0, tx, u) + (i % 2 ? 0.24 : -0.24), mix(-0.1, ty, u)); } c.lineTo(tx, ty); };
-      for (const [lw, f] of [[0.27, "#fff"], [0.18, INK], [0.09, "#dbe4f7"]]) { fed(); c.lineWidth = lw; c.strokeStyle = f; c.stroke(); }
-      c.beginPath(); c.roundRect(-0.42, -0.15, 0.84, 0.17, 0.07); c.fillStyle = "#3f6bff"; c.fill(); stroke(c, L);
-      c.translate(tx, ty); c.rotate(-s * (0.62 - 0.1 * q));
-      const te = () => { c.beginPath(); c.ellipse(0, 0, 0.66, 0.17, 0, 0, TAU); }; te(); c.lineWidth = L * 3; c.strokeStyle = "#fff"; c.stroke();
-      c.beginPath(); c.ellipse(0, 0.07, 0.66, 0.17, 0, 0, TAU); c.fillStyle = s > 0 ? "#d9318a" : "#0f9ad6"; c.fill(); stroke(c, L); te(); c.fillStyle = s > 0 ? "#ff6db6" : "#4fd3ff"; c.fill(); stroke(c, L); c.beginPath(); c.ellipse(0, 0.0, 0.42, 0.09, 0, 0, TAU); c.fillStyle = "#fff"; c.fill(); c.beginPath(); c.ellipse(0, 0.0, 0.22, 0.05, 0, 0, TAU); c.fillStyle = s > 0 ? "#ff6db6" : "#4fd3ff"; c.fill();
-      c.restore();
-    };
-    const a = ganz ? { weg: true } : { sc: S, mood: "happy" };
-    return {
-      ...a,
-      back: c => {
-        raum(c, p, r, () => {
-          c.fillStyle = `rgba(0,0,20,${0.3 * (1 + y * 0.3)})`; c.beginPath(); c.ellipse(x, 0.02, 0.7 * (1 + y * 0.25), 0.08, 0, 0, TAU); c.fill(); teller(c, -1); teller(c, 1);
-          if (us) schwung(c, x, y - S, 0.96, rot + 2.4, Math.sin(us * Math.PI), -1, "#ffe14d");
-          const u = l / 0.3; if (u > 0 && u < 1) for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { circ(c, q * (0.7 + 0.55 * glatt(u) * (1 - i * 0.25)), -0.1 - i * 0.14 * u, 0.2 * (1 - u) + 0.03); c.fillStyle = "#fff"; c.fill(); stroke(c, 0.045); }
-        });
-        if (ganz) figur(c, p, r, t, { x, y: y + (1 - sy) * S, rot, sc: S, sx, sy });
-      },
-      front: c => raum(c, p, r, () => {
-        [[0.5, 1], [0.89, -1], [1.25, 1]].forEach(([t0, s]) => { const u = (k - t0) / 0.26; if (u > 0 && u < 1) for (let i = 0; i < 3; i++) { const w = (s > 0 ? -0.75 : Math.PI + 0.75) + (i - 1) * 0.55, d0 = 0.35 + 0.3 * u; for (const [lw, f] of [[0.15, INK], [0.08, "#ffe14d"]]) { c.lineWidth = lw * (1 - u); c.strokeStyle = f; c.beginPath(); c.moveTo(s * 1.05 + Math.cos(w) * d0, -0.95 + Math.sin(w) * d0); c.lineTo(s * 1.05 + Math.cos(w) * (d0 + 0.2), -0.95 + Math.sin(w) * (d0 + 0.2)); c.stroke(); } } });
-        konfetti(c, k, 1.86, 0, -0.9, 12, 0.95);
-      }, a),
-    };
-  },
-};
-export const varianten = [A, B, C];
-void shade;
+export const varianten = [Endfassung];

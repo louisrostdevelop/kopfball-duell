@@ -1,179 +1,92 @@
-// Emote Popcorn: Zuschauen und knabbern. Rechnet in Kopf-Radien: Boden = 0, Kopfmitte = (0, -1), +x = Blickrichtung
-import { INK, TAU, shade, circ, stroke } from "/js/ui/render/paint.js";
+// Emote Popcorn: Kinosessel, 3D-Brille, zwei Häppchen, dann ein Schreck. Kopf-Radien: Boden = 0, +x = Blickrichtung.
+// weg = true: Die Figur sitzt kleiner im Sessel und zeichnet sich deshalb hier selbst (p.shoes = getragener Schuh, sonst Teamfarbe).
+import { INK, TAU, circ, stroke } from "/js/ui/render/paint.js";
+import { drawHead, drawWornShoe } from "/js/ui/render/art.js";
 import { charById } from "/js/content/config.js";
-const L = 0.075, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), glatt = x => (x = cl(x), x * x * (3 - 2 * x));
-const plopp = x => (x = cl(x), 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2), mix = (a, b, u) => a + (b - a) * u, huegel = (x, m, w) => glatt(1 - Math.abs(x - m) / w);
-const zufall = n => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5; return s - Math.floor(s); };
-function raum(c, p, r, f, a = {}) { c.save(); c.translate(p.x - (a.dx || 0), p.y + r - (a.dy || 0)); c.scale(p.dir * r, r); c.lineJoin = c.lineCap = "round"; f(); c.restore(); }
-/** Pose (Vorwärts-Koordinaten in r) -> Rückgabewerte, dazu welt(): Punkt am Kopf -> Punkt im Raum */
-function pose(p, r, { x = 0, y = 0, rot = 0, sx = 1, sy = 1 }) {
-  const C = Math.cos(rot), S = Math.sin(rot);
-  return { dx: x * p.dir * r, dy: y * r, rot: rot * p.dir, sx, sy, welt: (a, b) => [x + a * sx * C - b * sy * S, y + a * sx * S + b * sy * C] };
-}
-const MX = 0.14, MY = -0.56;
+const L = 0.075, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), glatt = x => (x = cl(x), x * x * (3 - 2 * x)), mix = (a, b, u) => a + (b - a) * u;
+const plopp = x => (x = cl(x), 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2), huegel = (x, m, w) => glatt(1 - Math.abs(x - m) / w);
+const teil = (c, x, y, rot, sx, sy, f) => { c.save(); c.translate(x, y); c.rotate(rot); c.scale(sx, sy); f(); c.restore(); };
+const fuell = (c, f, lw = L) => { c.fillStyle = f; c.fill(); if (lw) stroke(c, lw); };
+const rand = c => { c.lineWidth = L * 2.9; c.strokeStyle = "#fff"; c.stroke(); };
+const kasten = (c, x, y, w, h, q) => { c.beginPath(); c.roundRect(x, y, w, h, q); };
 
-function korn(c, x, y, s, a = 0, art = 0) {
-  c.save(); c.translate(x, y); c.rotate(a); c.scale(s, s);
-  const B = art % 2 ? [[-0.45, -0.3, 0.52], [0.42, -0.38, 0.56], [0.1, 0.45, 0.55]] : [[-0.5, 0.08, 0.5], [0, -0.5, 0.54], [0.5, 0.05, 0.52], [0.02, 0.42, 0.5]];
-  const lw = Math.min(0.3, 0.045 / s);
-  c.fillStyle = INK; for (const [u, v, q] of B) { circ(c, u, v, q + lw); c.fill(); }
-  c.fillStyle = "#f3cf73"; for (const [u, v, q] of B) { circ(c, u, v, q); c.fill(); }
-  c.fillStyle = "#fff6d8"; for (const [u, v, q] of B) { circ(c, u - 0.08, v - 0.1, q * 0.8); c.fill(); }
-  c.fillStyle = "#e39a2b"; c.beginPath(); c.ellipse(0.02, 0.06, 0.2, 0.14, 0.5, 0, TAU); c.fill();
-  c.restore();
+/** Flocke: vier Bäuschchen, Größe s, Drehung a */
+const BAUSCH = [[-0.52, 0.1, 0.5], [0, -0.48, 0.56], [0.52, 0.02, 0.5], [0.04, 0.42, 0.5]];
+function korn(c, x, y, s, a = 0) {
+  if (s > 0.01) teil(c, x, y, a, s, s, () => {
+    for (const [f, d, z] of [["#fff", 0.1 / s, 0], [INK, 0.05 / s, 0], ["#f5cd68", 0, 0], ["#fff8e0", -0.1, 0.09]]) { c.fillStyle = f; for (const [u, v, q] of BAUSCH) { circ(c, u - z, v - z, q + d); c.fill(); } }
+    c.beginPath(); c.ellipse(0.04, 0.06, 0.2, 0.13, 0.5, 0, TAU); fuell(c, "#e39a2b", 0);
+  });
 }
-/** Gestreifte Tüte, Ursprung unten Mitte; oben w breit, voll = Füllung 0..1 (Berg sinkt), d = Blickrichtung (Licht bleibt links) */
-function tuete(c, w, h, voll, d, { k = 0, rund = false, col = "#ff3b45" } = {}) {
-  const o = w / 2, u = w * (rund ? 0.4 : 0.35), n = 6, zack = rund ? 0 : 0.09;
-  const weg = () => {
-    c.beginPath(); c.moveTo(-u, -0.03); c.lineTo(-o, -h);
-    if (zack) for (let i = 1; i <= n * 2; i++) c.lineTo(-o + w * i / (n * 2), -h - (i % 2 ? zack : 0)); else c.quadraticCurveTo(0, -h + 0.14, o, -h);
-    c.lineTo(u, -0.03); c.quadraticCurveTo(0, 0.07, -u, -0.03); c.closePath();
-  };
-  // Rückwand, dann Körnerberg, dann Vorderseite
-  c.lineWidth = L * 2.9; c.strokeStyle = "#fff"; weg(); c.stroke();
-  c.fillStyle = shade(col, -0.45); c.beginPath(); c.ellipse(0, -h, o, 0.13, 0, 0, TAU); c.fill(); stroke(c, L);
-  if (voll > 0.02) {
-    const R = [[-0.3, 0.1], [0.3, 0.1], [0, 0.14], [-0.16, 0.24], [0.17, 0.25], [0.01, 0.36]];
-    for (let i = R.length - 1; i >= 0; i--) { const [q, v] = R[i]; korn(c, q * w, -h - v * voll * w * 0.85 + (1 - voll) * 0.14 + Math.sin(k * 11 + i * 2) * 0.008, 0.13, i * 1.3, i); }
-  }
-  weg(); c.fillStyle = "#fff"; c.fill(); c.save(); c.clip();
-  c.fillStyle = col; for (let i = 0; i < 4; i++) { const a = (i * 2 + 0.0) / 7, b = (i * 2 + 1) / 7; c.beginPath(); c.moveTo(-o + w * a, -h - 0.2); c.lineTo(-o + w * b, -h - 0.2); c.lineTo(-u + 2 * u * b, 0.1); c.lineTo(-u + 2 * u * a, 0.1); c.fill(); }
-  c.fillStyle = "rgba(10,18,48,.2)"; c.beginPath(); c.moveTo(d * o, -h - 0.2); c.lineTo(d * o * 0.5, -h - 0.2); c.lineTo(d * u * 0.45, 0.1); c.lineTo(d * u, 0.1); c.fill();
-  // Papierschild mit einem Korn
-  c.restore(); weg(); stroke(c, L);
-  c.save(); c.translate(0, -h * 0.46); c.fillStyle = "#ffd23f"; circ(c, 0, 0, w * 0.2); c.fill(); stroke(c, L * 0.8); korn(c, 0, 0.01, w * 0.1, 0.3, 0); c.restore();
-  if (rund) { c.lineWidth = L * 2.2; c.strokeStyle = INK; c.beginPath(); c.moveTo(-o, -h); c.quadraticCurveTo(0, -h + 0.14, o, -h); c.stroke(); c.lineWidth = L * 0.9; c.strokeStyle = "#fff"; c.stroke(); }
+/** Gestreifte Tüte, Ursprung unten Mitte, voll = Höhe des Bergs 0..1, d = Blickrichtung (Schatten bleibt rechts) */
+function tuete(c, voll, d) {
+  const o = 0.47, u = 0.32, h = 0.86, form = () => { c.beginPath(); c.moveTo(-u, 0); c.lineTo(-o, -h); for (let i = 1; i <= 10; i++) c.lineTo(-o + o * i / 5, -h - (i % 2 ? 0.1 : 0)); c.lineTo(u, 0); c.quadraticCurveTo(0, 0.08, -u, 0); c.closePath(); };
+  const bahn = (a, b, f) => { c.beginPath(); c.moveTo(o * a, -h - 0.15); c.lineTo(o * b, -h - 0.15); c.lineTo(u * b, 0.1); c.lineTo(u * a, 0.1); fuell(c, f, 0); };
+  form(); rand(c); fuell(c, "#8f1226");
+  if (voll > 0.05) for (const [x, y, s] of [[0, 0.3, 0.17], [-0.25, 0.14, 0.16], [0.26, 0.15, 0.16], [0.02, 0.08, 0.16]]) korn(c, x, -h - y * voll, s, x * 5);
+  form(); fuell(c, "#fff", 0); c.save(); c.clip(); for (const i of [-1, -0.2, 0.6]) bahn(i, i + 0.4, "#ff3b45"); bahn(d * 0.45, d, "rgba(10,18,48,.2)"); c.restore(); form(); stroke(c, L);
 }
-/** Mund in Kopf-Koordinaten: o = Öffnung 0..1, kau = Kauphase (undefined = nicht kauen) */
-function mund(c, o, kau, gross = 1) {
-  c.save(); c.translate(MX, MY);
-  if (kau !== undefined && o < 0.12) {
-    const v = Math.sin(kau), h = 0.115 + 0.035 * v; c.translate(Math.cos(kau) * 0.035, 0);
-    c.beginPath(); c.roundRect(-0.27, -h, 0.54, h * 2, h); c.fillStyle = "#fff"; c.fill(); stroke(c, 0.07);
-    c.beginPath(); c.moveTo(-0.22, v * 0.03); c.quadraticCurveTo(0, 0.05 + v * 0.03, 0.22, v * 0.03); stroke(c, 0.05);
-  } else {
-    const w = (0.23 + 0.1 * o) * gross, h = (0.12 + 0.22 * o) * gross; c.translate(0, h * 0.12);
-    c.beginPath(); c.ellipse(0, 0, w, h, 0, 0, TAU); c.fillStyle = "#7a1f2b"; c.fill(); c.save(); c.clip();
-    c.fillStyle = "#ff7a8a"; c.beginPath(); c.ellipse(0, h * 0.85, w * 0.75, h * 0.6, 0, 0, TAU); c.fill(); c.fillStyle = "#fff"; c.fillRect(-w, -h * 1.05, w * 2, h * 0.36); c.restore();
-    c.beginPath(); c.ellipse(0, 0, w, h, 0, 0, TAU); stroke(c, 0.07);
-  }
-  c.restore();
+/** Mund am Kopf: o = Öffnung 0..1.3; kau gesetzt = zufriedenes Kauen */
+function mund(c, o, kau) {
+  if (o < 0.12) { const v = Math.sin(kau); kasten(c, -0.14, 0.33 - 0.03 * v, 0.56, 0.2 + 0.06 * v, 0.12); fuell(c, "#fff", 0.07); c.beginPath(); c.moveTo(-0.09, 0.43); c.quadraticCurveTo(0.14, 0.48 + v * 0.04, 0.37, 0.43); stroke(c, 0.05); return; }
+  const w = 0.2 + 0.13 * o, h = 0.1 + 0.24 * o, form = () => { c.beginPath(); c.ellipse(0.14, 0.44 + 0.04 * o, w, h, 0, 0, TAU); };
+  form(); fuell(c, "#7a1f2b", 0); c.save(); c.clip(); c.beginPath(); c.ellipse(0.14, 0.46 + h, w * 0.8, h * 0.62, 0, 0, TAU); fuell(c, "#ff7a8a", 0); c.fillStyle = "#fff"; c.fillRect(-0.3, 0.44 - h, 1, h * 0.42); c.restore(); form(); stroke(c, 0.075);
 }
-/** Hamsterbacken in Hautfarbe, v = Fülle 0..1 */
-function backen(c, p, v, kau) {
-  if (v < 0.05) return; const haut = charById(p.ch)?.skin || "#f2c79b";
-  for (const s of [-1, 1]) {
-    const q = v * (0.3 + 0.03 * Math.sin(kau + s)), x = MX + s * (0.3 + 0.2 * v), y = MY - 0.02;
-    c.fillStyle = haut; circ(c, x, y, q); c.fill(); c.beginPath(); c.arc(x, y, q, s > 0 ? -1.15 : TAU / 2 - 1.5, s > 0 ? 1.5 : TAU / 2 + 1.15); stroke(c, 0.06);
-    c.globalAlpha = 0.45; c.fillStyle = "#ff7a8a"; circ(c, x + s * q * 0.1, y, q * 0.5); c.fill(); c.globalAlpha = 1;
-  }
+/** Dicke Backen, v = Fülle 0..1 */
+function backen(c, haut, v, kau) {
+  if (v > 0.05) for (const s of [-1, 1]) { const q = v * (0.31 + 0.03 * Math.sin(kau + s)), x = 0.14 + s * (0.3 + 0.2 * v); circ(c, x, 0.42, q); fuell(c, haut, 0); c.beginPath(); c.arc(x, 0.42, q, s > 0 ? -1.2 : 1.6, s > 0 ? 1.55 : TAU / 2 + 1.2); stroke(c, 0.065); circ(c, x, 0.4, q * 0.5); fuell(c, "rgba(255,110,130,.5)", 0); }
 }
-/** Krümel nach dem Biss: t0 = Zeitpunkt, an (x, y) */
-function kruemel(c, k, t0, x, y, n = 5, w = 0.55) {
-  const u = (k - t0) / 0.42; if (u <= 0 || u >= 1) return;
-  for (let i = 0; i < n; i++) { const a = -Math.PI * (0.1 + 0.8 * (i + 0.5) / n), v = w * (0.7 + 0.5 * zufall(i + t0 * 10)); c.fillStyle = i % 2 ? "#fff6d8" : "#f3cf73"; circ(c, x + Math.cos(a) * v * u, y + Math.sin(a) * v * u + 0.75 * u * u, 0.055 * (1 - u * 0.6)); c.fill(); stroke(c, 0.035); }
+function augen(c) { for (const x of [-0.17, 0.45]) { c.beginPath(); c.ellipse(x, -0.06, 0.26, 0.31, 0, 0, TAU); fuell(c, "#fff"); circ(c, x + 0.03, -0.07, 0.09); fuell(c, INK, 0); circ(c, x, -0.1, 0.035); fuell(c, "#fff", 0); } }
+/** Pappbrille rot/cyan, schein = wandernder Reflex der Leinwand -1..1 */
+function brille(c, schein) {
+  kasten(c, -0.68, -0.31, 1.36, 0.62, 0.15); rand(c); fuell(c, "#fff");
+  for (const [x, f] of [[-0.31, "#ff3b45"], [0.31, "#1fb8ff"]]) { kasten(c, x - 0.24, -0.2, 0.48, 0.4, 0.09); fuell(c, f, 0.055); c.beginPath(); c.moveTo(x - 0.07 + schein * 0.06, -0.12); c.lineTo(x - 0.13 + schein * 0.06, 0.1); c.lineWidth = 0.09; c.strokeStyle = "rgba(255,255,255,.8)"; c.stroke(); }
 }
-function schatten(c, x, w) { c.fillStyle = "rgba(0,0,20,.28)"; c.beginPath(); c.ellipse(x, 0.02, w, 0.08, 0, 0, TAU); c.fill(); }
+function lehne(c) {
+  const form = q => { c.beginPath(); c.moveTo(-1.42 + q, 0); c.lineTo(-1.42 + q, -1.85); c.bezierCurveTo(-1.42 + q, -2.3 + q, -1.15, -2.42 + q, -0.85, -2.44 + q); c.quadraticCurveTo(-0.25, -2.88 + q, 0.35, -2.44 + q); c.bezierCurveTo(0.65, -2.42 + q, 0.92 - q, -2.3 + q, 0.92 - q, -1.85); c.lineTo(0.92 - q, 0); c.closePath(); };
+  form(0); rand(c); fuell(c, "#ffc62e"); form(0.12); fuell(c, "#e0243f", 0.05); form(0.27); fuell(c, "#ff4a62", 0);
+  for (const [x, y] of [[-0.25, -2.38], [-0.8, -2.16], [0.3, -2.16], [-1.08, -1.7], [0.58, -1.7]]) { circ(c, x, y, 0.085); fuell(c, "#ffd84d", 0.05); }
+  kasten(c, -1.2, -0.46, 1.9, 0.44, 0.15); fuell(c, "#e0243f"); kasten(c, -1.1, -0.4, 1.7, 0.1, 0.05); fuell(c, "#ff8494", 0);
+}
+function armlehne(c, x) { const form = () => { c.beginPath(); c.moveTo(x - 0.21, 0); c.lineTo(x - 0.21, -0.62); c.arc(x, -0.7, 0.26, 2.5, TAU + 0.64); c.lineTo(x + 0.21, 0); c.closePath(); }; form(); rand(c); fuell(c, "#e0243f"); circ(c, x, -0.7, 0.13); fuell(c, "#ffd84d", 0.05); }
 
-// A: Tüte vor dem Gesicht, ein Korn nach dem anderen springt im Bogen in den Mund, zuletzt ein Riesenkorn
-const FLUG = [[0.55, 0.15, 0.35], [0.84, 0.15, 0.4], [1.11, 0.16, 0.38], [1.56, 0.33, 0.32]];   // Ankunft, Größe, Dauer
-const A = {
-  idee: "Tüte schnippt Körner in den Mund, zuletzt ein Riesenkorn",
-  fx(c0, p, r, k) {
-    const raus = cl((2.2 - k) * 5), da = plopp(k / 0.28) * glatt(raus), letzt = k - 1.56;
-    let auf = 0, stoss = 0; for (const [t, g] of FLUG) { auf = Math.max(auf, (g > 0.2 ? 1.25 : 0.8) * (k < t ? glatt(1 - (t - k) / 0.2) : glatt(1 - (k - t) / 0.06))); stoss += huegel(k, t - (g > 0.2 ? 0.34 : 0.37), 0.09) * (g > 0.2 ? 1.6 : 1); }
-    const kau = k * 26, isst = k > 0.55, voll = letzt > 0 ? glatt(letzt / 0.07) * glatt((2.12 - k) / 0.12) : 0, happs = huegel(k, 1.6, 0.09);
-    const a = pose(p, r, { rot: 0.05 - 0.14 * auf + (isst && auf < 0.1 ? Math.sin(kau) * 0.018 : 0), sx: 1 + 0.07 * voll + 0.05 * happs, sy: 1 + 0.05 * auf - 0.09 * happs + (isst && auf < 0.1 ? Math.sin(kau) * 0.018 : 0) });
-    const [mx, my] = a.welt(MX + 0.02, MY), bx = 1.05;
+const KNALL = 0.92, FANG = 1.6, TX = 0.98, HAPPS = [0.46, 0.74];          // Schreck, Riesenflocke im Mund, Tüte, Häppchen
+// Fächer beim Schreck: Landepunkt x, Bogenhöhe, Größe; die mittleren fallen hinter dem Kopf herunter, das Gesicht bleibt frei
+const FLUG = [[-1.55, 0.95, 0.18], [-1.15, 0.5, 0.29], [-0.55, 1.1, 0.16], [-0.05, 0.62, 0.21], [0.5, 1.15, 0.29], [1.2, 0.6, 0.15], [1.55, 1.0, 0.2]];
+const Endfassung = {
+  idee: "Kinosessel und 3D-Brille: Schreck, alles fliegt, die Riesenflocke landet im Mund",
+  fx(c0, p, r, k, e, t) {
+    const raus = glatt((2.2 - k) * 5.5), da = plopp(k / 0.24) * raus, sitz = glatt(k / 0.2) * raus, s = k - KNALL, hop = s > 0 && s < 0.4 ? Math.sin(s / 0.4 * Math.PI) : 0;
+    const schreck = glatt(s / 0.05) * glatt((1.34 - k) / 0.1), warten = glatt((k - 1.3) / 0.1) * glatt((FANG + 0.03 - k) / 0.05), voll = glatt((k - FANG) / 0.07) * glatt((2.06 - k) / 0.1), happs = Math.max(...HAPPS.map(h => huegel(k, h - 0.03, 0.1)));
+    const kau = k * 26, kaut = (k > HAPPS[0] && s < 0) || voll > 0.5, o = Math.max(happs * 0.75, schreck * 1.2, warten * 1.25), zurueck = 0.13 * schreck + 0.24 * warten, hoch = plopp(s / 0.12) * glatt((1.98 - k) / 0.14) * (s > 0);
+    const S = mix(1, 0.76, sitz), X = -0.27 * sitz, Y = -0.42 * sitz - 0.2 * hop, rot = -zurueck + 0.03 * voll * Math.sin(kau / 2), biss = huegel(k, FANG + 0.06, 0.08), sy = 1 + 0.08 * hop - 0.1 * biss + (kaut ? 0.02 * Math.sin(kau) : 0);
+    const mx = X + S * (0.14 * Math.cos(rot) - 0.44 * Math.sin(rot)), my = Y - S + S * 0.44 * Math.cos(rot), haut = charById(p.ch)?.skin || "#f2c79b";
+    const fliegt = (c, vorn) => FLUG.forEach(([zx, h, g], i) => {
+      const u = s / 0.6; if (u > 0 && u < 1 && vorn === (u < 0.45 || Math.abs(zx) > 1.18)) korn(c, mix(TX, zx, u ** 0.45), -1.95 - h * 4 * u * (1 - u) + 1.8 * u ** 3, g * glatt(u * 9) * glatt((1 - u) * 7), i + u * (i % 2 ? 4 : -4));
+    });
+    // Weg einer Flocke in den Mund: kommt von vorn oben, nie über die Augen
+    const happen = (c, u, g) => { if (u > 0 && u < 1) korn(c, mix(0.66, mx, u ** 3), mix(-2.35, my, Math.sin(u * Math.PI / 2)), g * (1 - 0.35 * glatt((u - 0.8) * 5)) * glatt(u * 8), u * 5); };
     return {
-      ...a, mood: k > 2.02 ? "happy" : "",
-      face: c => raum(c, p, r, () => { if (k > 0.2 && k < 2.03) { backen(c, p, voll, kau); if (isst || auf > 0.05) mund(c, auf, isst ? kau : undefined, 1); } }),
-      front: c => raum(c, p, r, () => {
-        schatten(c, bx, 0.45 * da);
-        c.save(); c.translate(bx, 0); c.rotate(0.06 - 0.1 * stoss); c.scale(da * (1 + 0.08 * stoss), da * (1 - 0.13 * stoss)); tuete(c, 0.88, 0.86, 1 - 0.75 * glatt((k - 0.4) / 1.1), p.dir, { k }); c.restore();
-        FLUG.forEach(([t, g, dau], i) => {
-          const u = 1 - (t - k) / dau; if (u <= 0 || u >= 1) return;
-          const x = mix(bx, mx, u), y = mix(-1.0, my, u) - (g > 0.2 ? 0.95 : 0.85) * 4 * u * (1 - u) * (1 - 0.2 * u), s = g * mix(0.8, 1, cl(u * 4)) * (u > 0.86 ? 1 - (u - 0.86) * 3 : 1);
-          korn(c, x, y, s, u * 7 + i, i);
+      weg: true,
+      back: c => { c.translate(p.x, p.y + r); c.scale(p.dir * r, r); c.lineJoin = c.lineCap = "round";
+        c.beginPath(); c.ellipse(-0.25, 0.02, 1.5 * da, 0.09, 0, 0, TAU); fuell(c, "rgba(0,0,20,.28)", 0);
+        teil(c, 0, 0, 0, mix(0.8, 1, da) * (da > 0.02), da * 1.1, () => { lehne(c); });
+        fliegt(c, false);
+        teil(c, X, Y - S, rot, S * (1 - 0.04 * hop + 0.09 * biss), S * sy, () => {
+          teil(c, 0, 0, 0, p.dir / r, 1 / r, () => drawHead(c, p.ch, 0, 0, r, { dir: p.dir, look: p.dir > 0 ? 0 : Math.PI, mood: k > 2.06 ? "happy" : "", t }));
+          backen(c, haut, voll, kau); if (o > 0.12 || kaut) mund(c, o, kau); if (hoch > 0.3) augen(c);
+          teil(c, 0.14 + 0.02 * hoch, -0.04 - 0.98 * hoch, -0.2 * hoch * Math.cos(s * 9), sitz, da, () => brille(c, Math.sin(k * 7)));
         });
-        FLUG.forEach(([t, g]) => kruemel(c, k, t + 0.04, mx + 0.1, my, g > 0.2 ? 8 : 4, g > 0.2 ? 0.9 : 0.55));
-      }, a),
+        teil(c, X + 0.26 * S + 0.12 * sitz, -0.26 * S - 0.1 * hop, -0.2 * hop, p.dir / r * S, S / r, () => drawWornShoe(c, p.shoes, 0, 0, r * 18 / 46, p.dir, p.i ? "#22d3ee" : "#ff6b1a", 0, t));
+        teil(c, 0, 0, 0, 1, da, () => { armlehne(c, -1.24); armlehne(c, 0.88); });
+        teil(c, TX, -0.93 * da - 0.3 * hop, 0.22 * hop, da, da * (1 + 0.08 * hop), () => tuete(c, s > 0 ? 0.25 : 1 - 0.25 * k, p.dir));
+        // Zwei Häppchen im Bogen, beim Schreck ein Fächer einzelner Flocken, zuletzt die Riesenflocke von vorn
+        for (const h of HAPPS) happen(c, 1 - (h - k) / 0.27, 0.19);
+        fliegt(c, true); happen(c, 1 - (FANG - k) / 0.3, 0.33);
+        const q = (k - FANG - 0.03) / 0.35; if (q > 0 && q < 1) for (const [x, y] of [[0.75, -0.25], [0.6, -0.7], [-0.75, -0.3]]) korn(c, mx + x * q * 1.1, my + y * q + 0.6 * q * q, 0.09 * (1 - q * q), q * 6);
+        if (s > 0 && s < 0.36) for (const w of [-2.85, -2.5, -0.62, -0.28]) for (const [lw, f] of [[0.22, INK], [0.12, "#ffe14d"]]) { const d = 1.62 + 0.1 * glatt(s * 8), d1 = d + 0.24 * glatt(s * 12); c.beginPath(); c.moveTo(-0.2 + Math.cos(w) * d, -1.75 + Math.sin(w) * d); c.lineTo(-0.2 + Math.cos(w) * d1, -1.75 + Math.sin(w) * d1); c.lineWidth = lw * (1 - (s / 0.36) ** 2); c.strokeStyle = f; c.stroke(); }
+      },
     };
   },
 };
-
-// B: Tüte kippt über dem Kopf aus, Schütte direkt in den weit offenen Mund, Hamsterbacken, Schluck, ein Korn ploppt zurück
-const B = {
-  idee: "Kopf im Nacken, Tüte auf Ex: Backen platzen fast",
-  fx(c0, p, r, k) {
-    const raus = glatt((2.2 - k) * 5), giess = glatt((k - 0.25) / 0.25) * glatt((1.42 - k) / 0.18), fuell = glatt((k - 0.62) / 0.75) * (1 - glatt((k - 1.72) / 0.1));
-    const kaut = k > 1.4 && k < 1.72, kau = k * 30, schluck = huegel(k, 1.78, 0.13), auf = glatt((k - 0.3) / 0.18) * glatt((1.42 - k) / 0.08), hick = huegel(k, 1.95, 0.08);
-    const a = pose(p, r, { x: -0.1 * giess, rot: -0.4 * giess, sx: 1 + 0.1 * fuell - 0.1 * schluck, sy: 1 - 0.05 * fuell + 0.13 * schluck + 0.04 * hick + (kaut ? Math.sin(kau) * 0.03 : 0) });
-    const [mx, my] = a.welt(MX, MY), wackel = Math.sin(k * 24) * 0.05 * giess, da = plopp(k / 0.25) * raus;
-    const gx = mix(1.08, 1.02, giess), gy = mix(-0.62, -1.88, glatt((k - 0.2) / 0.25) * glatt((1.62 - k) / 0.2)) + wackel, w = -2.15 * giess;
-    const oeff = [gx + Math.sin(w) * 0.42, gy - Math.cos(w) * 0.42];
-    return {
-      ...a, mood: k > 1.8 ? "happy" : "", blink: kaut || (k > 0.7 && k <= 1.4),
-      face: c => raum(c, p, r, () => { backen(c, p, fuell, kau); if (auf > 0.05 || kaut) mund(c, auf * 1.1, kaut ? kau : undefined, 1.15); if (hick > 0.1) mund(c, hick * 0.5, undefined, 0.8); }),
-      front: c => raum(c, p, r, () => {
-        if (k > 0.45 && k < 1.5) for (let i = 0; i < 13; i++) {
-          const u = (k - 0.47 - i * 0.068) / 0.24; if (u <= 0 || u >= 1) continue; const q = (zufall(i) - 0.5) * 0.28;
-          korn(c, mix(oeff[0], mx, u ** 0.8) + q * (1 - u), mix(oeff[1], my - 0.05, u) - 0.22 * Math.sin(u * Math.PI), 0.135 * (u > 0.85 ? 0.75 : 1), i + u * 5, i);
-        }
-        c.save(); c.translate(gx, gy); c.rotate(w); c.scale(da, da); c.translate(0, 0.43); tuete(c, 0.84, 0.82, cl(1 - glatt((k - 0.5) / 0.85)), p.dir * (giess > 0.5 ? -1 : 1), { k, col: "#2f8bff" }); c.restore();
-        for (let i = 0; i < 4; i++) { const t0 = 0.72 + i * 0.18, u = (k - t0) / 0.45; if (u > 0 && u < 1) korn(c, mx + (0.25 + 0.55 * u) * (i % 2 ? -0.8 : 1), my - 0.2 - 0.5 * u + 1.35 * u * u, 0.1, u * 9, i); }
-        const z = (k - 1.93) / 0.27; if (z > 0) korn(c, MX + 0.1 + 0.75 * z, MY - 1.1 * z + 1.35 * z * z, 0.13 * raus, z * 8, 1);
-      }, a),
-    };
-  },
-};
-
-// C: Kino. Roter Sessel, 3D-Brille, Eimer. Die Leinwand flackert weich, dann Schreck: alles fliegt, ein Korn landet im Mund
-const KNALL = 1.02;
-const C = {
-  idee: "Kinosessel und 3D-Brille: beim Schreck fliegt alles hoch",
-  fx(c0, p, r, k) {
-    const raus = glatt((2.2 - k) * 5), da = plopp(k / 0.26) * raus, s = k - KNALL, schreck = s > 0 ? glatt(s / 0.05) * glatt((1.72 - k) / 0.12) : 0, kau = k * 26, hop = s > 0 && s < 0.36 ? 4 * (s / 0.36) * (1 - s / 0.36) : 0;
-    const knab = Math.max(huegel(k, 0.52, 0.12), huegel(k, 0.82, 0.12)), kaut = !schreck && ((k > 0.56 && k < KNALL) || k > 1.74), fang = huegel(k, 1.72, 0.12);
-    const a = pose(p, r, { x: 0.05 * (1 - schreck) * da - 0.12 * schreck, y: -0.3 * hop, rot: 0.08 * da * (1 - schreck) - 0.14 * schreck, sx: 1 - 0.06 * hop, sy: 1 + 0.08 * hop + (kaut ? Math.sin(kau) * 0.018 : 0) });
-    const licht = 0.5 + 0.5 * Math.sin(k * 7), brille = 0.3 * hop, [mx, my] = a.welt(MX, MY);
-    return {
-      ...a, mood: "",
-      back: c => raum(c, p, r, () => {
-        // Sessel: gepolsterte Lehne, Knöpfe, Armlehnen
-        c.save(); c.scale(mix(0.8, 1, da), da); const lehne = () => { c.beginPath(); c.moveTo(-1.36, 0); c.lineTo(-1.32, -1.5); c.bezierCurveTo(-1.28, -2.62, 1.0, -2.62, 1.08, -1.5); c.lineTo(1.14, 0); c.closePath(); };
-        lehne(); c.lineWidth = L * 2.9; c.strokeStyle = "#fff"; c.stroke(); c.fillStyle = "#c81e3a"; c.fill(); stroke(c, L); c.save(); c.clip();
-        c.fillStyle = "#f0405a"; c.beginPath(); c.moveTo(-1.12, 0); c.lineTo(-1.1, -1.45); c.bezierCurveTo(-1.05, -2.38, 0.8, -2.38, 0.86, -1.45); c.lineTo(0.9, 0); c.fill(); c.restore();
-        c.fillStyle = "#ffd23f"; for (const x of [-0.62, -0.12, 0.38]) { circ(c, x, -2.12 + Math.abs(x + 0.12) * 0.12, 0.055); c.fill(); stroke(c, 0.035); }
-        c.restore();
-      }),
-      face: c => raum(c, p, r, () => {
-        // weicher Schein der Leinwand von vorn
-        c.save(); circ(c, 0, -1, 0.93); c.clip(); const g = c.createLinearGradient(1, 0, -0.5, 0); g.addColorStop(0, `rgba(${120 + 100 * licht | 0},${220 - 60 * licht | 0},255,${0.5 * da})`); g.addColorStop(1, "rgba(120,200,255,0)"); c.fillStyle = g; c.fillRect(-1, -2, 2, 2); c.restore();
-        if (schreck > 0.1) mund(c, schreck, undefined, 1.15); else if (fang > 0.1 || knab > 0.3) mund(c, Math.max(fang, knab) * 0.8); else if (kaut) mund(c, 0, kau);
-        c.save(); c.translate(MX, -1.03 - brille); c.rotate(-0.25 * hop); c.scale(da, da);
-        c.beginPath(); c.roundRect(-0.62, -0.25, 1.24, 0.5, 0.13); c.fillStyle = "#fff"; c.fill(); stroke(c, L);
-        for (const [x, f] of [[-0.3, "#ff3b45"], [0.3, "#27c4ff"]]) {
-          c.beginPath(); c.roundRect(x - 0.22, -0.155, 0.44, 0.31, 0.07); c.fillStyle = f; c.fill(); stroke(c, 0.05);
-          c.fillStyle = "rgba(255,255,255,.75)"; c.beginPath(); const h = (licht - 0.5) * 0.16; c.moveTo(x - 0.1 + h, -0.12); c.lineTo(x + 0.01 + h, -0.12); c.lineTo(x - 0.06 + h, 0.12); c.lineTo(x - 0.17 + h, 0.12); c.fill();
-        }
-        c.restore();
-      }),
-      front: c => raum(c, p, r, () => {
-        // Armlehne vorn, darauf nichts: Eimer steht davor
-        const kipp = s > 0 ? 0.32 * hop : 0; schatten(c, 0.98, 0.5 * da);
-        c.save(); c.translate(0.98, -0.42 * hop); c.rotate(-kipp); c.scale(da, da * (1 - 0.1 * huegel(k, KNALL, 0.06))); tuete(c, 1.04, 0.64, s > 0.02 ? 0.12 : 1 - 0.15 * k, p.dir, { k, rund: true }); c.restore();
-        for (const t0 of [0.54, 0.84]) { const u = 1 - (t0 - k) / 0.26; if (u > 0 && u < 1) korn(c, mix(0.9, mx, u), mix(-0.85, my, u) - 0.3 * Math.sin(u * Math.PI), 0.13, u * 5, 1); }
-        if (s > 0) for (let i = 0; i < 15; i++) {
-          const v = 3.1 + 2.0 * zufall(i), vx = (i / 14 - 0.62) * 2.3, T = s, x = 0.95 + vx * T * 1.05, y = -0.85 - v * T + 3.9 * T * T; if (y > -0.08) { if (T < 1.1) korn(c, cl(x, -1.45, 1.5), -0.1, 0.12 * raus, i, i); } else if (y > -2.75) korn(c, cl(x, -1.45, 1.5), y, 0.14 * raus, i + T * 6 * (i % 2 ? 1 : -1), i);
-        }
-        const z = (k - 1.3) / 0.42; if (z > 0 && z < 1) korn(c, mix(0.7, mx, z), mix(-2.3, my, z * z), 0.17, z * 6, 0);
-        kruemel(c, k, 1.74, mx, my, 5);
-        // Schrecklinien
-        if (schreck > 0.05 && s < 0.4) { c.globalAlpha = 1 - s / 0.4; for (const w of [-2.35, -1.95, -1.55]) { const d0 = 1.2, d1 = 1.32 + 0.22 * glatt(s / 0.12); for (const [lw, f] of [[0.15, INK], [0.075, "#ffe14d"]]) { c.strokeStyle = f; c.lineWidth = lw; c.beginPath(); c.moveTo(Math.cos(w) * d0, -1.1 + Math.sin(w) * d0); c.lineTo(Math.cos(w) * d1, -1.1 + Math.sin(w) * d1); c.stroke(); } } c.globalAlpha = 1; }
-      }, a),
-    };
-  },
-};
-export const varianten = [A, B, C];
+export const varianten = [Endfassung];

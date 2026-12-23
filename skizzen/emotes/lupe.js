@@ -1,122 +1,70 @@
-// Lupe: ein Auge wird riesig, sucht links und rechts und findet etwas
+// Lupe: ein Auge wird riesig, sucht links und rechts, da landet ein Marienkäfer mitten auf dem Glas
 import { INK, TAU, circ } from "/js/ui/render/paint.js";
-const LW = 0.075, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), glatt = u => { u = cl(u); return u * u * (3 - 2 * u); };
-const auf = u => { u = cl(u); const q = u - 1; return 1 + 2.7 * q * q * q + 1.7 * q * q; };
+const LW = 0.075, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), glatt = u => { u = cl(u); return u * u * (3 - 2 * u); }, mix = (a, b, u) => a + (b - a) * u;
+const auf = u => { const q = cl(u) - 1; return 1 + 2.7 * q * q * q + 1.7 * q * q; };
 /** weich zwischen Stützpunkten [zeit, wert] */
-const bahn = (k, ps) => { if (k <= ps[0][0]) return ps[0][1]; for (let i = 1; i < ps.length; i++) if (k < ps[i][0]) { const [a, x] = ps[i - 1], [b, y] = ps[i]; return x + (y - x) * glatt((k - a) / (b - a)); } return ps[ps.length - 1][1]; };
+const bahn = (k, ps) => { const i = ps.findIndex(q => k < q[0]); if (i < 0) return ps[ps.length - 1][1]; if (!i) return ps[0][1]; const [a, x] = ps[i - 1], [b, y] = ps[i]; return mix(x, y, glatt((k - a) / (b - a))); };
 /** Aufkleber: erst weißer Rand um alles, dann Flächen mit Kontur */
 function kleb(c, teile, lw = LW) {
   c.lineJoin = c.lineCap = "round";
   c.strokeStyle = "#fff"; c.lineWidth = lw * 3.4; for (const [p] of teile) { c.beginPath(); p(c); c.stroke(); }
   c.strokeStyle = INK; c.lineWidth = lw; for (const [p, f] of teile) { c.beginPath(); p(c); c.fillStyle = f; c.fill(); c.stroke(); }
 }
-const lokal = (c, p, r, fn) => { c.save(); c.translate(p.x, p.y); c.scale(r, r); fn(c); c.restore(); };
-/** Riesenauge: R Radius der Iris-Kugel, px/py Blick -1..1, pu Pupille 0..1, zu = Lid 0..1 */
-function auge(c, x, y, R, px, py, pu, iris, zu = 0, lw = LW * 0.8) {
-  R = Math.max(0.05, R);
-  c.save(); circ(c, x, y, R); c.fillStyle = "#fff"; c.fill(); c.save(); c.clip();
-  c.fillStyle = "rgba(120,180,230,.35)"; c.beginPath(); c.arc(x, y, R, 0, TAU); c.arc(x + R * 0.1, y + R * 0.14, R * 0.95, 0, TAU, true); c.fill();
-  const ix = x + px * R * 0.42, iy = y + py * R * 0.42;
-  circ(c, ix, iy, R * 0.56); c.fillStyle = iris; c.fill(); c.lineWidth = lw; c.strokeStyle = INK; c.stroke();
-  circ(c, ix, iy, R * (0.2 + 0.26 * pu)); c.fillStyle = INK; c.fill();
-  c.fillStyle = "#fff"; circ(c, ix - R * 0.2, iy - R * 0.22, R * 0.15); c.fill(); circ(c, ix + R * 0.17, iy + R * 0.2, R * 0.075); c.fill();
-  if (zu > 0) { c.beginPath(); c.rect(x - R * 1.1, y - R * 1.1, R * 2.2, R * 2.2 * zu); c.fillStyle = "#8ad0f5"; c.fill(); c.stroke(); }
-  c.restore(); circ(c, x, y, R); c.strokeStyle = INK; c.lineWidth = lw; c.stroke();
-  if (zu > 0.7) { c.lineCap = "round"; c.lineWidth = lw * 1.5; c.beginPath(); c.arc(x, y + R * 0.3, R * 0.55, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
-  c.restore();
+const punkt = (c, x, y, R, f) => { circ(c, x, y, R); c.fillStyle = f; c.fill(); };
+const an = (c, x, y, s, w, fn) => { if (s < 0.02) return; c.save(); c.translate(x, y); c.rotate(w); c.scale(s, s); fn(c); c.restore(); };
+const stern = c => kleb(c, [[q => { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, m = i % 2 ? 0.36 : 1; q[i ? "lineTo" : "moveTo"](Math.sin(a) * m, -Math.cos(a) * m); } q.closePath(); }, "#fff36b"]], 0.2);
+/** Riesenauge, füllt das Glas (Radius R): Blick px/py -1..1, pu Größe der Pupille */
+function auge(c, R, px, py, pu) {
+  punkt(c, 0, 0, R, "#cfe6f7"); punkt(c, -R * 0.07, -R * 0.09, R * 0.95, "#fff");
+  const x = px * R * 0.46, y = py * R * 0.46;
+  punkt(c, x, y, R * 0.54, "#1487e6"); punkt(c, x + R * 0.04, y + R * 0.07, R * 0.42, "#4cc4ff"); circ(c, x, y, R * 0.54); c.lineWidth = LW * 0.8; c.strokeStyle = INK; c.stroke();
+  punkt(c, x, y, R * pu, INK); punkt(c, x - R * 0.17, y - R * 0.2, R * 0.15, "#fff"); punkt(c, x + R * 0.16, y + R * 0.18, R * 0.07, "#fff");
 }
-/** Lupe mit Mitte 0/0, Radius R, Griff in Richtung wi; inhalt zeichnet ins Glas */
-function lupe(c, R, wi, L, ring, griff, inhalt) {
-  c.save(); c.rotate(wi);
-  kleb(c, [[q => q.roundRect(R + 0.1, -0.06, 0.18, 0.12, 0.03), "#ffd84a"], [q => q.roundRect(R + 0.23, -0.115, L - 0.06, 0.23, 0.11), griff], [q => q.arc(0, 0, R + 0.15, 0, TAU), ring]]);
-  c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 0.05; c.beginPath(); c.moveTo(R + 0.34, -0.045); c.lineTo(R + L * 0.8, -0.045); c.stroke();
-  c.restore();
-  circ(c, 0, 0, R); c.fillStyle = "#bfeaff"; c.fill(); c.save(); c.clip(); inhalt(c); c.restore();
+/** Lupe mit Mitte 0/0, Radius R, Griff nach vorn unten; inhalt zeichnet ins Glas */
+function lupe(c, R, d, inhalt) {
+  c.save(); c.rotate(d > 0 ? 0.72 : Math.PI - 0.72);
+  kleb(c, [[q => q.roundRect(R + 0.08, -0.08, 0.2, 0.16, 0.03), "#d98a12"], [q => q.roundRect(R + 0.24, -0.13, 0.62, 0.26, 0.13), "#e8443a"], [q => q.arc(0, 0, R + 0.16, 0, TAU), "#ffc62e"]]);
+  c.fillStyle = "#ff9a86"; c.beginPath(); c.roundRect(R + 0.36, d > 0 ? -0.075 : 0.02, 0.36, 0.055, 0.03); c.fill(); c.restore();
+  c.save(); circ(c, 0, 0, R); c.clip(); inhalt(c); c.rotate(-0.6); c.fillStyle = "rgba(255,255,255,.3)"; c.fillRect(-R * 0.8, -R, R * 0.2, R * 2); c.restore();
   circ(c, 0, 0, R); c.strokeStyle = INK; c.lineWidth = LW * 0.8; c.stroke();
-  c.lineCap = "round"; c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = 0.05; c.beginPath(); c.arc(0, 0, R + 0.075, Math.PI * 1.05, Math.PI * 1.45); c.stroke();
+  c.lineWidth = 0.055; c.strokeStyle = "#fff2b8"; c.beginPath(); c.arc(0, 0, R + 0.08, Math.PI * 1.05, Math.PI * 1.5); c.stroke();
+  c.strokeStyle = "#d98a12"; c.beginPath(); c.arc(0, 0, R + 0.09, 0.2, Math.PI * 0.62); c.stroke();
 }
-/** front dreht nicht mit dem Kopf: um den Bodenpunkt nachdrehen */
-const dreh = (c, p, r, w) => { c.translate(p.x, p.y + r); c.rotate(w); c.translate(-p.x, -p.y - r); };
-const glanz = (c, R, a) => { c.save(); circ(c, 0, 0, R); c.clip(); c.rotate(-0.6); c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(-R * 0.75, -R * 1.2, R * 0.22, R * 2.4); c.fillRect(-R * 0.42, -R * 1.2, R * 0.09, R * 2.4); c.restore(); };
-const funkel = (c, x, y, s, f) => { if (s < 0.02) return; c.save(); c.translate(x, y); c.scale(s, s); kleb(c, [[q => { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, d = i % 2 ? 0.36 : 1; q[i ? "lineTo" : "moveTo"](Math.sin(a) * d, -Math.cos(a) * d); } q.closePath(); }, f]], 0.17); c.restore(); };
-function klee(c, s, w) {
-  if (s <= 0.02) return; c.save(); c.scale(s, s); c.rotate(w); c.lineCap = "round";
-  for (const [l, f] of [[0.24, "#fff"], [0.15, INK], [0.07, "#2fae4a"]]) { c.strokeStyle = f; c.lineWidth = l; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(0.1, -0.2, 0, -0.42); c.stroke(); }
-  c.translate(0, -0.52); const b = [0, 1, 2, 3].map(i => { const a = i * TAU / 4 + 0.785, x = Math.cos(a) * 0.2, y = Math.sin(a) * 0.2; return [q => { q.moveTo(0, 0); q.bezierCurveTo(x * 0.4 - y * 1.5, y * 0.4 + x * 1.5, x * 2.3 - y * 0.9, y * 2.3 + x * 0.9, x * 1.5, y * 1.5); q.bezierCurveTo(x * 2.3 + y * 0.9, y * 2.3 - x * 0.9, x * 0.4 + y * 1.5, y * 0.4 - x * 1.5, 0, 0); }, i > 1 ? "#6fe06a" : "#3cc653"]; });
-  kleb(c, b, 0.06); c.restore();
+/** Käfer von oben, Kopf nach -y, Größe 1 = halbe Länge; flug 0..1 öffnet die Flügel */
+function kaefer(c, flug, k) {
+  const zap = Math.sin(k * 16) * 0.12;
+  c.lineCap = "round"; for (const [f, w] of [["#fff", 0.34], [INK, 0.15]]) { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); for (const v of [-1, 1]) { for (const y of [-0.2, 0.2, 0.55]) { c.moveTo(v * 0.6, y); c.lineTo(v * 1.02, y + (y - 0.1) * 0.5 + zap * v); } c.moveTo(v * 0.2, -0.9); c.lineTo(v * 0.36, -1.2 + zap * 0.4); } c.stroke(); }
+  if (flug > 0.05) kleb(c, [-1, 1].map(v => [q => { const a = v * (0.9 + 0.4 * Math.sin(k * 40)) * flug; q.ellipse(Math.sin(a) * 0.95, 0.15 + Math.cos(a) * 0.45, 0.42, 0.85, -a, 0, TAU); }, "#d6f3ff"]), 0.13);
+  kleb(c, [[q => q.arc(0, -0.58, 0.46, 0, TAU), "#2a3566"], [q => q.ellipse(0, 0.2, 0.8, 0.76, 0, 0, TAU), "#ff3b3b"]], 0.13);
+  c.fillStyle = "#ff9d8c"; c.beginPath(); c.ellipse(-0.42, -0.16, 0.2, 0.1, -0.7, 0, TAU); c.fill();
+  c.lineWidth = 0.11; c.beginPath(); c.moveTo(0, -0.5); c.lineTo(0, 0.92); c.stroke();
+  for (const v of [-1, 1]) { punkt(c, v * 0.36, 0.08, 0.16, INK); punkt(c, v * 0.34, 0.56, 0.15, INK); }
+  for (const v of [-1, 1]) { punkt(c, v * 0.25, -0.72, 0.25, "#fff"); c.lineWidth = 0.08; c.stroke(); punkt(c, v * 0.21, -0.72, 0.11, INK); }
 }
-// A ------------------------------------------------------------
-const A = {
-  idee: "Riesenauge sucht und findet ein Kleeblatt",
+const LAND = 1.18, AB = 1.62, SITZ = 1.8;
+export const varianten = [{
+  idee: "Riesenauge sucht, ein Marienkäfer landet mitten auf der Lupe und bleibt auf der Nase",
   fx(c0, p, r, k, e) {
-  const d = p.dir, blick = bahn(k, [[0.35, 0], [0.5, 1], [0.82, 1], [0.98, -1], [1.28, -1], [1.42, -0.95]]), fund = cl((k - 1.38) * 6), hops = Math.max(0, Math.sin(cl((k - 1.42) / 0.32) * Math.PI)), da = auf(k / 0.3) * e;
-  return {
-    dx: d * blick * r * 0.16 * e, dy: -hops * r * 0.22, feet: true, rot: d * blick * 0.1 * e, sy: 1 + hops * 0.05, mood: fund > 0.5 ? "happy" : "", blink: k > 0.16 && fund < 0.5,
-    front: c => { c.save(); dreh(c, p, r, d * blick * 0.1 * e); lokal(c, p, r, () => {
-      const u = glatt(k / 0.26) * e; c.translate(d * (0.56 + (1 - u) * 0.8), -0.02 + (1 - u) * 0.9); const s = Math.max(0.01, da); c.scale(s, s);
-      const gr = 0.2 + 0.36 * auf((k - 0.2) / 0.28);
-      lupe(c, 0.56, d > 0 ? 0.8 : Math.PI - 0.8, 0.56, "#ffc62e", "#e0503a", () => { auge(c, 0, 0, Math.max(0.05, gr) * (1 + 0.05 * hops), d * blick, fund * 0.55 - 0.05, 0.5 + 0.5 * fund, "#35b6ff"); });
-      glanz(c, 0.56, 0.3);
-    }); c.restore(); c.translate(-d * blick * r * 0.16 * e, hops * r * 0.22); lokal(c, p, r, () => {
-      const b = auf((k - 1.32) / 0.25) * e; c.save(); c.translate(-d * 1.22, 1); klee(c, b * 1.15, Math.sin(k * 9) * 0.12); c.restore();
-      [[-1.5, 0.02, 0], [-0.92, -0.02, 0.1], [-1.22, -0.2, 0.05]].forEach(([x, y, v]) => funkel(c, d * x, y, 0.17 * Math.sin(cl((k - 1.45 - v) / 0.5) * Math.PI), "#fff36b"));
-    }); },
-  };
-  },
-};
-// B ------------------------------------------------------------
-function kaefer(c, s, w, flug, k) {
-  c.save(); c.rotate(w); c.scale(s, s);
-  if (flug > 0.05) { c.fillStyle = "rgba(255,255,255,.85)"; c.strokeStyle = INK; c.lineWidth = 0.09; for (const v of [-1, 1]) { c.save(); c.rotate(v * (0.55 + 0.35 * Math.sin(k * 34)) * flug); c.beginPath(); c.ellipse(-0.35, v * 0.75, 0.32, 0.72, v * 0.3, 0, TAU); c.fill(); c.stroke(); c.restore(); } }
-  kleb(c, [[q => q.arc(0.62, 0, 0.4, 0, TAU), INK], [q => q.ellipse(-0.1, 0, 0.8, 0.72, 0, 0, TAU), "#ff3f3f"]], 0.15);
-  c.fillStyle = "#ff8a7a"; c.beginPath(); c.ellipse(-0.2, -0.42, 0.34, 0.12, -0.2, 0, TAU); c.fill();
-  c.strokeStyle = INK; c.lineWidth = 0.13; c.beginPath(); c.moveTo(-0.88, 0); c.lineTo(0.5, 0); c.stroke();
-  c.fillStyle = INK; for (const [x, y] of [[0.2, -0.36], [0.2, 0.36], [-0.4, -0.32], [-0.4, 0.32]]) { circ(c, x, y, 0.17); c.fill(); }
-  c.fillStyle = "#fff"; circ(c, 0.74, -0.2, 0.15); c.fill(); circ(c, 0.74, 0.2, 0.15); c.fill(); c.fillStyle = INK; circ(c, 0.8, -0.2, 0.07); c.fill(); circ(c, 0.8, 0.2, 0.07); c.fill();
-  c.restore();
-}
-const B = {
-  idee: "Marienkäfer landet mitten auf der Lupe",
-  fx(c0, p, r, k, e) {
-    const d = p.dir, da = k > 1.42 ? 1 : 0, sch = Math.exp(-Math.max(0, k - 1.42) * 7) * da;
-    const w = bahn(k, [[0.25, 0], [1.05, 1], [1.42, 1.36]]), an = glatt((k - 1.1) / 0.32);
-    // Bogen von hinten unten über den Kopf nach vorn, dann auf das Glas
-    const a = Math.PI * (1.02 - w), rx = 1.42, bx0 = d * Math.cos(a) * rx, by0 = -0.05 - Math.sin(a) * 1.42 + Math.sin(k * 13) * 0.07, zx = d * 0.62, zy = -0.12;
-    const bx = bx0 + (zx - bx0) * an, by = by0 + (zy - by0) * an, L = Math.hypot(bx - zx, by - zy) || 1, bl = cl(L * 2), rot = d * bahn(k, [[0.2, 0], [0.4, -0.16], [0.75, -0.05], [1.1, 0.14], [1.45, 0]]) * e - d * sch * 0.16;
+    const d = p.dir, da = k >= LAND, stoss = da ? Math.exp(-(k - LAND) * 7) : 0, weg = glatt((k - AB) / 0.2), nase = glatt((k - AB) / (SITZ - AB));
+    const blick = bahn(k, [[0.28, 0], [0.4, 1], [0.58, 1], [0.7, -1]]), rot = d * (bahn(k, [[0.28, 0], [0.4, 0.1], [0.58, 0.1], [0.72, -0.14], [0.85, -0.12], [1.15, 0.06], [1.4, 0]]) * e - stoss * 0.16);
+    // Lupe: hebt sich seitlich vors Auge, wächst zur Pointe, geht dann zur Seite
+    const R = 0.5, gr = auf(k / 0.26) * (1 + 0.2 * glatt((k - LAND + 0.05) / 0.12)) * mix(1, 0.62, weg) * cl((2.2 - k) * 8), lx = mix(mix(1.25, 0.74, glatt(k / 0.24)), 1.12, weg), ly = mix(mix(-0.35, -0.14, glatt(k / 0.24)), -0.1, weg);
+    // Käfer: Bogen außen um den Kopf (von hinten nach vorn), aufs Glas, dann auf die Nase
+    const ort = z => { const w = glatt((z - 0.4) / 0.72), a = Math.PI * (1.12 - 0.98 * w), n = glatt((z - 1.0) / 0.18); return [mix(Math.cos(a) * 1.55, lx, n), mix(0.08 - Math.sin(a) * 1.62 + Math.sin(z * 17) * 0.05, ly, n)]; };
+    let [bx, by] = ort(Math.min(k, LAND)); bx = mix(bx, 0.15, nase); by = mix(by, 0.2, nase) - Math.sin(nase * Math.PI) * 0.45;
+    const L = Math.hypot(bx - lx, by - ly) || 1, folg = glatt((k - 0.66) / 0.14), [ax, ay] = ort(k + 0.03), kurs = Math.atan2(ax - bx, by - ay) * (1 - glatt((k - 1.02) / 0.14));
     return {
-      rot, dx: Math.sin(k * 50) * sch * r * 0.06, mood: k > 1.72 ? "happy" : "", blink: k > 0.16 && k < 1.72, sy: 1 + sch * 0.09,
-      front: c => { c.save(); dreh(c, p, r, rot); lokal(c, p, r, () => {
-        const u = glatt(k / 0.24) * e; c.translate(d * 0.6, 0.0 + (1 - u) * 1.1); c.scale(Math.max(0.01, u), Math.max(0.01, u));
-        lupe(c, 0.6, d > 0 ? 1.2 : Math.PI - 1.2, 0.52, "#2fd3c4", "#7a4be0", () => auge(c, 0, 0, 0.2 + 0.4 * auf((k - 0.18) / 0.26), (bx - zx) / L * bl, (by - zy) / L * bl, da ? 0.15 + 0.85 * glatt((k - 1.6) / 0.2) : 0.6, "#5bd15a", 0));
-        glanz(c, 0.6, 0.28);
-      }); c.restore(); c.translate(-Math.sin(k * 50) * sch * r * 0.06, 0); lokal(c, p, r, () => {
-        // Flugbahn als Punkte
-        if (!da) for (let i = 1; i < 6; i++) { const ww = Math.max(0, w - i * 0.075), aa = Math.PI * (1.02 - ww); if (ww <= 0 || an > 0.6) continue; c.fillStyle = "#fff"; c.globalAlpha = (1 - i / 6) * e * (1 - an); circ(c, d * Math.cos(aa) * rx, -0.05 - Math.sin(aa) * 1.42, 0.05); c.fill(); }
-        c.globalAlpha = 1; c.translate(bx, by); const s = (0.2 + 0.09 * an) * cl((k - 0.1) * 6) * e * (1 + sch * 0.3); if (s > 0.01) kaefer(c, s, da ? -d * 0.9 + Math.sin(k * 12) * 0.12 : Math.atan2(-Math.cos(a) * 0.9, d * Math.sin(a)), 1 - an, k);
-      }); lokal(c, p, r, () => { if (da) for (let i = 0; i < 6; i++) { const q = cl((k - 1.42) / 0.35), aa = i / 6 * TAU + 0.3; c.strokeStyle = "#fff"; c.lineCap = "round"; c.lineWidth = 0.07 * (1 - q); if (q < 1) { c.beginPath(); c.moveTo(zx + Math.cos(aa) * (0.76 + q * 0.15), zy + Math.sin(aa) * (0.76 + q * 0.15)); c.lineTo(zx + Math.cos(aa) * (0.8 + q * 0.32), zy + Math.sin(aa) * (0.8 + q * 0.32)); c.stroke(); } } }); },
+      rot, dy: -0.2 * e * r, dx: Math.sin(k * 48) * stoss * r * 0.07, sy: 1 + stoss * 0.1, mood: k > AB + 0.05 ? "happy" : "", blink: k > 0.12 && k < AB,
+      front: c => {
+        c.translate(p.x, p.y + r); c.rotate(rot); c.scale(r, r); c.translate(0, -1);
+        an(c, d * lx, ly, gr, 0, () => lupe(c, R, d, () => {
+          if (da && k < AB + 0.06) { punkt(c, 0, 0, R, "#cfe6f7"); punkt(c, -R * 0.07, -R * 0.09, R * 0.95, "#fff"); } else auge(c, R, d * mix(blick, (bx - lx) / L, folg) * (1 - weg), mix(0, (by - ly) / L, folg) * (1 - weg), 0.3);
+        }));
+        if (da) for (let i = 0; i < 5; i++) { const q = cl((k - LAND) / 0.26), a = -Math.PI / 2 + d * (i - 1.4) * 0.62, m = 0.98 + q * 0.25, l = 0.2 * (1 - q); if (q < 0.7) kleb(c, [[g => { g.moveTo(d * lx + Math.cos(a) * m, ly + Math.sin(a) * m); g.lineTo(d * lx + Math.cos(a) * (m + l), ly + Math.sin(a) * (m + l)); }, INK]], 0.09 * (1 - q * 0.6)); }
+        const s = da ? mix(0.4 * (1 + stoss * 0.35), 0.29, nase) : mix(0.31, 0.4, glatt((k - 1.02) / 0.16)) * auf((k - 0.36) / 0.16);
+        if (k > 0.36) an(c, d * bx, by, s * cl((2.2 - k) * 9), d * kurs + (da ? Math.sin(k * 11) * 0.12 : 0), () => kaefer(c, da ? Math.sin(nase * Math.PI) : 1, k));
+        an(c, d * 1.42, -0.5, 0.27 * Math.sin(cl((k - 1.78) / 0.38) * Math.PI), k, stern);
+      },
     };
   },
-};
-// C ------------------------------------------------------------
-const C = {
-  idee: "Riesenlupe vor dem ganzen Gesicht, Zwinkern",
-  fx(c0, p, r, k, e) {
-    const d = p.dir, x = bahn(k, [[0.25, 0], [0.45, 1], [0.8, 1], [1.0, -1], [1.32, -1], [1.5, 0]]), nah = auf((k - 1.45) / 0.25) * cl((2.2 - k) * 6) * (k > 1.45 ? 1 : 0), zw = Math.sin(cl((k - 1.68) / 0.26) * Math.PI);
-    const u = glatt(k / 0.24) * e;
-    return {
-      rot: x * 0.12 * d * e, sc: 1 - 0.04 * nah, dir: x * d < -0.2 ? -1 : x * d > 0.2 ? 1 : d,
-      front: c => lokal(c, p, r, () => {
-        c.translate(d * (x * 0.42 + (1 - u) * 1.2), -0.05 + (1 - u) * 1.0 - Math.abs(x) * 0.03); c.rotate(d * x * 0.1); const s = Math.max(0.01, u * (0.94 + 0.16 * nah)); c.scale(s, s);
-        lupe(c, 0.82, d > 0 ? 1.05 : Math.PI - 1.05, 0.5, "#ff5d8f", "#3b6cff", () => {
-          const g = c.createRadialGradient(-0.3, -0.35, 0.1, 0, 0, 0.85); g.addColorStop(0, "#e9fbff"); g.addColorStop(1, "#93d6f7"); c.fillStyle = g; c.fillRect(-1, -1, 2, 2);
-          const w = 0.4 * auf((k - 0.16) / 0.26);
-          auge(c, -0.37, -0.12, w * (d > 0 ? 0.92 : 1.12), d * x, 0.05, 0.55 + 0.35 * nah, "#9a63ff", d < 0 ? 0 : zw); auge(c, 0.37, -0.12, w * (d > 0 ? 1.12 : 0.92), d * x, 0.05, 0.55 + 0.35 * nah, "#9a63ff", d < 0 ? zw : 0);
-          c.beginPath(); if (nah > 0.4) { c.moveTo(-0.36, 0.4); c.quadraticCurveTo(0, 0.95, 0.36, 0.4); c.closePath(); c.fillStyle = "#7a1f2b"; c.fill(); } else c.ellipse(d * x * 0.12, 0.54, 0.1, 0.12, 0, 0, TAU), c.fillStyle = "#7a1f2b", c.fill();
-          c.lineJoin = "round"; c.strokeStyle = INK; c.lineWidth = 0.065; c.stroke(); if (nah > 0.4) { c.fillStyle = "#fff"; c.beginPath(); c.roundRect(-0.15, 0.4, 0.3, 0.16, 0.04); c.fill(); c.lineWidth = 0.045; c.stroke(); c.beginPath(); c.moveTo(0, 0.4); c.lineTo(0, 0.55); c.stroke(); }
-        });
-        glanz(c, 0.82, 0.24); funkel(c, d * 0.62, -0.66, 0.26 * Math.sin(cl((k - 1.72) / 0.4) * Math.PI), "#fff");
-      }),
-    };
-  },
-};
-export const varianten = [A, B, C];
+}];
