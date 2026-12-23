@@ -112,6 +112,7 @@ import baelle_orakel from "../baelle/orakel/bild.js";
 import baelle_donut from "../baelle/donut/bild.js";
 import baelle_drachenei from "../baelle/drachenei/bild.js";
 import baelle_hamster from "../baelle/hamster/bild.js";
+import baelle_igel from "../baelle/igel/bild.js";
 import baelle_kokos from "../baelle/kokos/bild.js";
 import baelle_kugelfisch from "../baelle/kugelfisch/bild.js";
 import baelle_melone from "../baelle/melone/bild.js";
@@ -259,6 +260,7 @@ export const BILDER = {
     "donut": baelle_donut,
     "drachenei": baelle_drachenei,
     "hamster": baelle_hamster,
+    "igel": baelle_igel,
     "kokos": baelle_kokos,
     "kugelfisch": baelle_kugelfisch,
     "melone": baelle_melone,
