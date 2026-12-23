@@ -88,8 +88,8 @@ export default (_c, p, r, k, _e, t, schuh) => {
   // Der Zipfel hängt weit nach hinten heraus, beim Schreck fliegt er hoch
   const zx = -1.05 + 0.03 * Math.sin(k * 6), zy = -0.3 - 0.9 * schreck + 0.06 * atem;
   const kopf = c => {
-    // Unter der Mütze verschwinden Frisur und Bänder: frei bleibt das Gesicht und alles, was seitlich herabhängt
-    const frei = () => { c.ellipse(0, 0, 1.08, 1.08, 0, -0.55, Math.PI + 0.55); c.closePath(); c.rect(-1.03, 0.2, 2.06, 4); },
+    // Unter der Mütze verschwinden Kronen und Schleifen: frei bleibt das Gesicht und alles, was seitlich absteht oder herabhängt
+    const frei = poly([[-1.7, 4], [-1.7, -1.6], [-1.02, -1.6], [-0.55, -1.05], [0.55, -1.05], [1.02, -1.6], [1.7, -1.6], [1.7, 4]]),
       zeig = () => figurKopf(c, p, 0, 0, 1, 0, p.dir, 1, { mood: k > 2.04 ? "happy" : "", blink: zu > 0.3, t });
     if (da > 0.8 && abflug < 0.1) inside(c, frei, zeig); else zeig();
     gesicht(c, zu, wach, atem, 0.13 * smooth((s - 0.36) / 0.1));
