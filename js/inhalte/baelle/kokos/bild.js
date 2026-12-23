@@ -1,5 +1,5 @@
 // Kokosnuss: oben aufgeschnitten, dickes weißes Fruchtfleisch, Halm und Schirmchen; beim Treffer schwappt die Milch über den Rand
-import { INK, TAU, ballBlick, ballPunkte, ballPupille, bei, clamp, ell, fuellen, hash, inside, linienLagen, mitDeckkraft, mix, poly, shape, smooth, strich, stroke, trefferFlug } from "../../zeichnen.js";
+import { INK, TAU, ballBand, ballBlick, ballPunkte, ballPupille, bei, clamp, ell, fuellen, hash, inside, linienLagen, mitDeckkraft, mix, poly, shape, smooth, strich, stroke, trefferFlug } from "../../zeichnen.js";
 
 const PI = Math.PI, PINK = "#ff3f7f", MILCH = "#e3f2fb", MILCH_SCHATTEN = "#a3cdea";
 // Milch schwillt weich aus dem Rand an und sinkt weich zurück
@@ -75,11 +75,11 @@ function gesicht(c, s) {
   const k = schwapp(s), [lx, ly] = ballBlick(s), a = 0.14 + 0.1 * k, b = 0.11 + 0.09 * k, mund = ell(0, 0.69, a, b);
   c.save(); c.translate(lx * 0.03, ly * 0.02);
   for (const d of [-1, 1]) {
-    shape(c, ell(d * 0.64, 0.58, 0.13, 0.085), "#ff6f61", null);
+    shape(c, ell(d * 0.64, 0.58, 0.13, 0.085), "#ff5a4f", null);
     if (k > 0.35) linienLagen(c, p => { p.moveTo(d * 0.55, 0.08); p.lineTo(d * 0.19, 0.25); p.lineTo(d * 0.55, 0.41); }, [0.25, "#ffe9c4"], [0.13, INK]);
     else { shape(c, ell(d * 0.33, 0.22, 0.265), "#fff", INK, 0.065); ballPupille(c, d * 0.33 + lx * 0.06, 0.22 + ly * 0.06, 0.165, true); }
   }
-  shape(c, mund, INK, "#d98a4c", 0.05); inside(c, mund, () => shape(c, ell(0, 0.69 + b * 0.85, a * 0.8, b * 0.75), "#ff5f6d", null));
+  shape(c, mund, INK, "#ffd9a0", 0.05); inside(c, mund, () => shape(c, ell(0, 0.69 + b * 0.85, a * 0.8, b * 0.75), "#ff5f6d", null));
   c.restore();
 }
 function bluete(c, farbe) {
@@ -106,12 +106,13 @@ export default {
     c.lineCap = c.lineJoin = "round";
     schaukel(c, r, s, a => {
       const g = c.createRadialGradient(-0.2, -0.1, 0.3, 0, 0, 1), umriss = schale(a);
-      g.addColorStop(0, "#b5672f"); g.addColorStop(0.65, "#8f4a1e"); g.addColorStop(1, "#5c2a10");
+      g.addColorStop(0, "#eba35c"); g.addColorStop(0.65, "#d0803c"); g.addColorStop(1, "#a3561f");
       shape(c, umriss, g, null); shape(c, umriss, null, INK, 0.09); gesicht(c, s); oeffnung(c, s); beiwerk(c, r, s, () => malHalm(c), () => malSchirm(c));
     });
   },
-  // Große Blüten, dazwischen Milchtropfen
+  // Milchspur, die zum Ende ausläuft, darauf große Blüten und einzelne Tropfen
   trail(c, pts, r, t) {
+    for (const [breit, farbe] of [[1.05, INK], [0.88, MILCH_SCHATTEN], [0.68, "#fff"]]) ballBand(c, pts, (u, p) => r * breit * (1 - u) * p.k, () => farbe);
     ballPunkte(pts, 3, (p, u) => mitDeckkraft(c, p.k * Math.min(1, (1 - u) * 2.5), () => {
       const y = p.y + ((hash(p.id * 3) - 0.5) * 0.9 + u * u * 0.7) * r;
       if (p.id % 6) tropfen(c, p.x, y, TAU / 4, r * (0.18 - 0.07 * u));
