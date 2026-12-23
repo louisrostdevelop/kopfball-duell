@@ -1,52 +1,50 @@
-// Tina: Wirbelwind. Türkise Lockenwolke, vom Wind nach hinten geweht, obenauf eine eingerollte Tolle.
-// Die Tolle lebt mit: beim Tor federt sie wild, bei Kummer hängt sie, vor Schreck streckt sie sich.
-import { flaeche, G, INK, kern, KOPFRUND, linie, oval, spurBand, stuecke, svgPfad, teil } from "../../zeichnen.js";
+// Tina: Wirbelwind. Runde türkise Lockenwolke, nach hinten voller, obenauf eine bauschige Tolle, die sich zur Schnecke dreht.
+// Jede Locke lebt mit: beim Tor hüpfen sie der Reihe nach, bei Kummer sacken sie zusammen, vor Schreck plustert sich die Wolke auf.
+import { flaeche, G, INK, kern, KOPFRUND, linie, oval, spurBand, stuecke, svgPfad } from "../../zeichnen.js";
 
 const HAAR = "#14b8a6", HELL = "#8df7e0", TIEF = "#0b7f78";
-const WOLKE = "M-.78 .72 A.24 .24 0 0 1 -1.21 .44 A.28 .28 0 0 1 -1.38 -.04 A.32 .32 0 0 1 -1.29 -.61 A.35 .35 0 0 1 -.84 -1.08 A.35 .35 0 0 1 -.22 -1.22 A.32 .32 0 0 1 .4 -1.14 A.29 .29 0 0 1 .84 -.79 A.24 .24 0 1 1 .74 -.34 Z";
-const KRINGEL = "M-.86 .57 A.14 .14 0 1 0 -1.1 .55 A.08 .08 0 0 0 -.98 .52 M-1.04 .24 A.17 .17 0 1 0 -1.32 .22 A.1 .1 0 0 0 -1.18 .19 M-1.04 -.2 A.19 .19 0 1 0 -1.36 -.23 A.11 .11 0 0 0 -1.2 -.27 M-.8 -.66 A.21 .21 0 1 0 -1.16 -.68 A.12 .12 0 0 0 -.98 -.72 M-.56 -.98 A.2 .2 0 0 1 -.22 -1.04 M.36 -1.02 A.2 .2 0 0 1 .62 -.9";
-const SCHEITEL = "M-.97 .02 C-1.05 -.74 -.58 -1.05 0 -1.05 C.53 -1.05 .88 -.82 .95 -.36", FRANSEN = "Q.8 -.36 .74 -.5 Q.6 -.4 .46 -.56 Q.28 -.44 .12 -.6 Q-.08 -.46 -.24 -.58 Q-.36 -.38 -.56 -.46 Q-.6 -.22 -.79 -.26 Q-.8 -.04 -.97 .02", PONY = `${SCHEITEL} ${FRANSEN} Z`;
-const ANSATZ = "M-.7 -.71 C-.5 -.92 -.25 -.995 0 -.995 C.25 -.995 .48 -.91 .62 -.77";
-const LOCKEN = "M-.69 -.58 A.11 .11 0 1 1 -.51 -.6 A.06 .06 0 0 1 -.6 -.62 M-.24 -.72 A.11 .11 0 1 1 -.05 -.74 A.06 .06 0 0 1 -.14 -.76 M.27 -.72 A.11 .11 0 1 1 .45 -.73 A.06 .06 0 0 1 .36 -.75";
-/**
- * Eingerollte Tolle: wächst breit aus (x, y) in Richtung ri (0 = nach oben), läuft spitz zu und rollt sich ein.
- * lang: Länge, rolle: 1 gerollt, 0 gestreckt, s: Drehsinn, b: halbe Breite am Ansatz, grund: dessen Neigung. Liefert Umriss, Glanz- und Schattenlinie.
- */
-function tolle(x, y, ri, lang, rolle, s, b, grund) {
-  const L = [], R = [], mitte = new Path2D(), innen = new Path2D(), n = 13; let a = ri;
-  for (let i = 0; i <= n; i++) {
-    const f = i / n, h = b * Math.pow(1 - f, 0.75) + 0.02, l = lang * (1 - f * 0.45 * rolle) / n, u = Math.cos(i ? a : grund) * h, v = Math.sin(i ? a : grund) * h;
-    L.push([x - u, y - v]); R.push([x + u, y + v]); if (f > 0.16 && f < 0.86) { mitte.lineTo(x - s * u * 0.35, y - s * v * 0.35); innen.lineTo(x + s * u * 0.72, y + s * v * 0.72); }
-    a += s * rolle * (0.04 + f * 0.8); x += Math.sin(a) * l; y -= Math.cos(a) * l;
-  }
-  const p = new Path2D(), E = [...L, ...R.reverse()]; p.moveTo(...E[0]);   // unten offen
-  for (let i = 1; i < E.length - 1; i++) p.quadraticCurveTo(...E[i], (E[i][0] + E[i + 1][0]) / 2, (E[i][1] + E[i + 1][1]) / 2);
-  p.lineTo(...E[E.length - 1]);
-  return { p, mitte, innen };
-}
+// Locken: x, y, Radius, Drehung des Kringels (0 = keiner); erst die Wolke von hinten unten nach vorn, dann der Pony, zuletzt dessen Mitte
+const LOCKEN = [[-0.96, 0.62, 0.21, 2.4], [-1.11, 0.27, 0.26, 2.9], [-1.15, -0.18, 0.29, 3.3], [-1.01, -0.6, 0.31, 3.9], [-0.68, -0.95, 0.32, 4.4], [-0.24, -1.13, 0.27, 0], [0.76, -0.86, 0.27, 5.6], [0.95, -0.52, 0.19, 0],
+  [-0.84, -0.2, 0.19, 0], [0.47, -0.74, 0.16, 0], [0.72, -0.63, 0.19, 1.2], [-0.89, 0.12, 0.17, 0], [-0.88, 0.44, 0.14, 0],
+  [-0.6, -0.5, 0.25, 2.6], [-0.2, -0.68, 0.18, 0], [0.13, -0.69, 0.23, 1.9]];
+const FUELLUNG = "M-1.1 .3 L-1.2 -.3 L-.9 -.85 L-.3 -1.1 L.45 -1.05 L.85 -.75 L.7 -.7 L.1 -.78 L-.6 -.6 L-.85 -.2 L-.88 .5 L-.98 .6 Z";
+const KRINGEL = "M-.62 .3 A.68 .68 0 1 1 .62 .3 A.42 .42 0 0 1 -.16 .24";
+const TOLLE = "M-.5 .16 C-.62 -.2 -.36 -.6 .08 -.62 C.5 -.64 .72 -.34 .64 -.06 C.58 .14 .4 .24 .24 .2 L.1 .3 L-.3 .34 Z", TOLLE_RAND = "M-.5 .16 C-.62 -.2 -.36 -.6 .08 -.62 C.5 -.64 .72 -.34 .64 -.06 C.58 .14 .4 .24 .24 .2";
+const SCHNECKE = "M.24 .2 C.06 .16 -.04 .02 0 -.14 C.05 -.33 .38 -.33 .42 -.12 C.44 .02 .24 .06 .2 -.06", WELLE = "M-.36 .1 C-.42 -.16 -.24 -.42 .06 -.46 C.3 -.48 .5 -.36 .54 -.18";
 
-/** Oben nur eine feine Haarlinie, damit das Pony nicht wie ein Stirnband wirkt */
-const scheitel = K => linie(K.c, svgPfad(SCHEITEL), K.w * 0.7, TIEF);
+/** Wolke aus den ersten n Locken: weite(i) schiebt Locke i nach außen und bläht sie auf (1 = Ruhe). Jede Locke ist ein eigener Pfad, ein gemeinsamer wäre beim Nachziehen viel teurer. */
+function wolke(K, n = LOCKEN.length, weite = () => 1) {
+  const rund = [], licht = new Path2D(), kringel = new Path2D();
+  LOCKEN.slice(0, n).forEach(([x, y, r, dreh], i) => {
+    const f = weite(i), u = x * f, v = y * f, q = r * f, g = q * 0.9, lx = u + (K?.li || 0) * q * 0.1;
+    rund.push(oval(u, v, q)); licht.moveTo(lx + g, v - q * 0.1); licht.arc(lx, v - q * 0.1, g, 0, 7);
+    if (dreh) kringel.addPath(svgPfad(KRINGEL), new DOMMatrix().translate(u, v).rotate(((dreh + f * 5 - 5) * 180) / Math.PI + 90).scale(q * 0.72));
+  });
+  return { rund, malen() {
+    const { c, w, klein } = K; for (const p of rund) linie(c, p, w * (klein ? 1.24 : 2)); flaeche(c, svgPfad(FUELLUNG), HAAR); for (const p of rund) flaeche(c, p, klein ? HAAR : TIEF);
+    if (!klein) { flaeche(c, licht, HAAR); linie(c, kringel, 0.05, TIEF); }
+  } };
+}
 
 export default {
   kopf: {
     form: KOPFRUND, wangen: "#f79c86",
     mienen: { ruhe: { oben: 0.03, s: 0.75, bh: 0.3, bt: -0.05, w: 0.95 }, gespannt: { o: 0.42, w: 1.05 }, jubel: { w: 1.6 }, kampf: { schief: 0.4 } },
-    augen: { x: 0.3, y: 0.05, rx: 0.285, ry: 0.34 }, braue: { x: 0.32, y: -0.39, l: 0.23, h: 0.085, col: TIEF }, mund: { y: 0.59, b: 0.27, h: 0.42 },
-    umriss: () => [svgPfad(WOLKE)],
-    hinten(K) { teil(K, svgPfad(WOLKE), HAAR, 1, 0.1, 0.3); if (!K.klein) linie(K.c, svgPfad(KRINGEL), 0.05, TIEF); },
-    vorn(K) {
-      const { c, w } = K;
-      teil(K, svgPfad(PONY), HAAR, 1, 0.08, 0.3, 0); linie(c, svgPfad(SCHEITEL), w * 1.3, HAAR); scheitel(K);
-    },
+    augen: { x: 0.3, y: 0.05, rx: 0.285, ry: 0.34 }, braue: { x: 0.32, y: -0.37, l: 0.23, h: 0.085, col: TIEF }, mund: { y: 0.59, b: 0.27, h: 0.42 },
+    orte: { kopf: [1.02, -0.72, -0.5], tropfen: [-0.7, -0.02], striche: [1.62, 1.6] },
+    umriss: () => wolke().rund,
+    vorn(K) { wolke(K).malen(); },
     bewegt(K) {
-      const { M, c, w } = K, t = K.ruhig ? 0 : K.t, wind = Math.max(M.bogen, M.z * 0.7), kummer = Math.max(M.traene, M.v * 0.55), strack = Math.max(M.striche, Math.min(1, Math.max(0, M.hoch - 1) * 4));
-      const wipp = Math.sin(t * 3.1) * 0.05 + Math.sin(t * 11) * 0.14 * wind, lang = 1 + strack * 0.12 + wind * 0.1 + Math.sin(t * 6.2) * 0.03 - M.kneif * 0.18, rolle = 0.93 - strack * 0.58 - kummer * 0.23;
-      const klein = tolle(-0.47, -0.95, -0.62 + wipp * 1.3 - kummer * 0.45 + strack * 0.25, lang * 0.95, rolle, -1, 0.21, -0.46), gross = tolle(0.1, -1.02, -0.25 + wipp + kummer * 0.95 + strack * 0.2, lang * 1.4, rolle, 1, 0.31, 0.13);
-      return { rand: [klein.p, gross.p], malen() {
-        // Schatten auf der Seite, zu der sich die Tolle rollt; unten offen, der Ansatz verschwindet unter dem Scheitel
-        for (const { p, mitte, innen } of [klein, gross]) { flaeche(c, p, HAAR); if (!K.klein) { linie(c, innen, 0.1, TIEF); linie(c, mitte, 0.045, HELL); } linie(c, p, K.klein ? w * 0.62 : w); }
-        linie(c, svgPfad(ANSATZ), 0.075, HAAR); scheitel(K); if (!K.klein) linie(c, svgPfad(LOCKEN), 0.05, HELL);
+      const { M, c, w } = K, t = K.ruhig ? 0 : K.t, kummer = Math.max(M.traene, M.v * 0.35), schreck = Math.max(M.striche, Math.min(1, Math.max(0, M.hoch - 1) * 4)), strich = K.klein ? w * 0.62 : w;
+      // nur wenn sich die Wolke regt, liegt eine größere über der ruhenden; die Mitte des Ponys bleibt liegen
+      const regung = schreck * 0.14 + M.z * 0.06 + M.bogen * 0.1, wild = regung > 0.01 && wolke(K, 13, i => 1 + (i > 7 ? 0.25 : 1) * (schreck * 0.14 + M.z * 0.06 + M.bogen * 0.055 * (1 + Math.sin(t * 11 - i * 0.8))));
+      const feder = Math.sin(t * 11 + 0.6) * M.bogen, tolle = new Path2D(), dreh = Math.sin(t * 2.4) * 0.03 + feder * 0.3 + kummer * 0.5 - schreck * 0.12 - M.z * 0.16 + M.wirbel * Math.sin(t * 5) * 0.2;
+      const lage = new DOMMatrix().translate(0.2 + kummer * 0.1, -0.94 + kummer * 0.12).rotate(dreh * 180 / Math.PI).scale(1 - feder * 0.07, (1 + feder * 0.16 + schreck * 0.16 - kummer * 0.1 - M.kneif * 0.14) * (K.uhr ? 1 : 0.8));
+      tolle.addPath(svgPfad(TOLLE), lage);
+      return { rand: wild ? [...wild.rund, tolle] : [tolle], malen() {
+        if (wild) wild.malen();
+        c.save(); c.transform(lage.a, lage.b, lage.c, lage.d, lage.e, lage.f);
+        flaeche(c, svgPfad(TOLLE), HAAR); if (!K.klein) linie(c, svgPfad(WELLE), 0.06, HELL); linie(c, svgPfad(TOLLE_RAND), strich); linie(c, svgPfad(SCHNECKE), strich * 0.85); c.restore();
       } };
     },
     nase({ c, w, gx, klein }) { linie(c, svgPfad("M.12 .37 Q.2 .43 .28 .37"), w * 0.8); if (!klein) for (const [x, y] of [[-0.56, 0.44], [-0.44, 0.52], [-0.4, 0.39], [0.46, 0.45], [0.56, 0.38]]) flaeche(c, oval(gx + x, y, 0.028), "#d4835a"); },
