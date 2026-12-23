@@ -1,0 +1,61 @@
+{
+ "wahl": {
+  "sieger": 1,
+  "begruendung": "Skizze 1 verschmilzt beide Vorgaben (Geister tragen den Ball, Bilder schauen zu) zu einer einzigen Idee: Die Geister wohnen in den Bildern, und ein leerer Rahmen heißt, dass sein Bewohner draußen ist. Das versteht man in einer Sekunde, und Kinder erzählen es weiter: \"Der König klettert aus dem Bild und klaut den Ball.\" Der leere Thron mit gestricheltem Umriss ist das stärkste Einzelbild aller drei Skizzen und erklärt die Mechanik ohne Text, auch in der Handygröße. Der Graf mit Krone, Monokel und lila Schnauzer ist eine eigene, lustige Figur. Vollmond, Spitzbogenfenster und Goldrahmen sagen sofort Spukschloss, und Ball und Spieler stehen klar auf dem dunklen Teppich. Sie hält mit den Referenzen mit. Schwächen: Die Wand ist gleichmäßig voll, die Mittelfigur ist kleiner als der Kürbis in 3, und das Licht ist zu brav.\n\nSkizze 3 ist knapp dahinter. Sie hat die beste Silhouette, das beste Licht (Orange vor Türkis) und die schönste Tor-Reaktion. Der Kürbis hat aber mit dem Balltragen nichts zu tun, wirkt nach Halloween statt Schloss und ist das erwartbarste Motiv. Die eigentlichen Geister sind klein und austauschbar. Bücherei, Kürbis und Geister sind drei Ideen statt einer.\n\nSkizze 2 ist liebevoll und farblich eigen, liest sich aber als Theater oder Puppenbühne und nicht als Spukschloss. Kapelle, Maestro, Tänzer, Rosette und Bilder konkurrieren miteinander. Der helle rosa Boden und der mintfarbene Maestro nehmen dem weißen Ball Kontrast. Die grau durchscheinenden Schlafgeister wirken schmutzig und stehen dicht über den Köpfen der Spieler.",
+  "uebernehmen": [
+   "Aus 3: starker Komplementärkontrast und warmes Licht aus der Mitte, das als Schein auf den Boden fällt. Beim Grafen warmes Gold aus dem Rahmen, das ausgeht, wenn er draußen ist",
+   "Aus 3: Tor-Reaktion mit klarer Parteinahme. Der Ritter der Torseite reißt Fahne und Arme hoch, der andere lässt den Kopf hängen, Hut und Rahmen hüpfen",
+   "Aus 3: der Geist sackt unter dem schweren Ball durch, zieht Tempostriche und trägt beim Tragen einen hellen Rand wie die Spieler",
+   "Aus 3: gestrichelter Zielring mit Pfeil am Ablageort, besser lesbar als der kleine gelbe Doppelpfeil allein",
+   "Aus 2: Kerzen als Uhr. An den beiden Wandleuchtern neben dem Grafen gehen die Kerzen nacheinander an, bei der letzten steigt er aus dem Bild",
+   "Aus 2: Abklatschen. Ein Spieler kann dem Geist den getragenen Ball wegköpfen, mit frechem Gesicht des Geistes als Antwort",
+   "Aus 2: farbiges Schleifenband als Spur der Tragebahn"
+  ],
+  "maengel": [
+   "Mitte zu klein für eine Silhouette auf Kürbis-Niveau: Rahmen und Graf rund 25 bis 30 Prozent größer, dafür Säulen und Leuchter nach außen rücken",
+   "Am Handy schneidet der Ausschnitt oben ab, und die Anzeige verdeckt den Kopf des Rahmens; Krone und Rahmenkante stoßen fast an die Anzeige. Das Bild tiefer hängen, damit Krone und Gesicht in 844x390 frei stehen",
+   "Goldfisch und Schaf sind am Handy fast ganz abgeschnitten: tiefer hängen oder weglassen",
+   "Wand zu voll: neun Bilder, zwei Ritter, zwei Fenster und zwei Leuchter sind fast gleich laut. Seitenbilder in Sättigung und Helligkeit zurücknehmen, klare Rangfolge Graf, Zwillinge, Rest",
+   "Ritter überschneiden die Rahmen von Lotta und Otto unsauber: Abstand schaffen",
+   "Tiefe schwach, alles klebt an einer Wandebene: Vordergrundelement am Rand, stärkere Schatten hinter den Rahmen, dunstigere Ferne im Fenster und Lichtkegel vom Mond",
+   "Violette Wand und violetter Boden verschwimmen: Teppich wärmer in Richtung Beerenrot und unten heller, damit sich Raum und Spielfeld trennen",
+   "Mondlichtflächen auf dem Boden sind hart, grau-türkis und wirken wie Glasscheiben: weicher, heller, mit Bezug zur Fensterform und ohne Kreuzung mit den Feldlinien",
+   "Der fliegende Graf hebt sich vor Säule, Fenster und Leuchter schlecht ab: heller Rand und Mintschein, solange er draußen ist",
+   "Der weiße Ball versinkt vor dem mintfarbenen Geist und seinen weißen Händen: dunklere Stelle oder Schatten hinter dem Ball, Hände seitlich",
+   "Die Vorwarnung aus gestricheltem Kreis und kleinen Mintpunkten ist am Handy zu fein: dickere Punkte, größerer Ring, deutlicher rappelnder Rahmen",
+   "In Layout 2 verdecken die Zwillinge bei der Übergabe den Grafen und bilden einen Mintklumpen: Graf rückt zur Seite oder duckt sich, die Zwillinge bekommen stärkere eigene Farben",
+   "Layout 3: die Kleinen auf Bodenhöhe dürfen nicht mit Spielern verwechselt werden und nicht an deren Köpfen kleben; Größe und Transparenz klar anders",
+   "Tor-Reaktion noch zu brav: Der Graf soll sich weit aus dem Rahmen lehnen, die Krone hüpfen, Rahmen schaukeln, die unterlegene Seite komisch schmollen",
+   "Schreckgesichter und blaue Kerzen beim Gegentor freundlich halten: verdutzt statt erschrocken, Farbwechsel weich und ohne Flackern"
+  ],
+  "noten": [
+   8.7,
+   7.5,
+   8.3
+  ]
+ },
+ "sieger": {
+  "datei": ".skizzen/schloss-1.js",
+  "bilder": [
+   "skizzen/schloss-1/ruhe.png",
+   "skizzen/schloss-1/ansage.png",
+   "skizzen/schloss-1/lauert.png",
+   "skizzen/schloss-1/aktion.png",
+   "skizzen/schloss-1/tor.png",
+   "skizzen/schloss-1/schreck.png",
+   "skizzen/schloss-1/layout2-0.png",
+   "skizzen/schloss-1/layout2-1.png",
+   "skizzen/schloss-1/layout2-2.png",
+   "skizzen/schloss-1/layout3.png",
+   "skizzen/schloss-1/klein-ruhe.png",
+   "skizzen/schloss-1/klein-ansage.png",
+   "skizzen/schloss-1/klein-aktion.png",
+   "skizzen/schloss-1/klein-layout2.png",
+   "skizzen/schloss-1/klein-tor.png"
+  ],
+  "idee": "Die Geister wohnen in den Porträts. Ist ein Rahmen leer, ist sein Bewohner draußen und spielt mit. Im Rittersaal bei Vollmond hängt in der Mitte das riesige Bild des Grafen (Bettlaken, Krone, Monokel, lila Schnauzer). Es rappelt, er legt die Hände auf den Rahmen, steigt heraus, trägt den Ball ein Stück und lässt ihn los. Zurück bleibt so lange ein leerer Thron mit gestricheltem Umriss.\n\nDaneben hängen die Zwillinge Lotta (Schleife, Punkte) und Otto (Zylinder, Streifen) und die Kleinen Mimi und Momo (Schlafmütze, Schnuller). Reine Zuschauer sind Mops, Eule, Goldfisch mit Krone und Schaf.\n\nFarben: violette Wand, beerenroter Teppich mit goldenen Feldlinien, Mondlicht in Grün, Kerzengold. Leuchtendes Mint gehört der Geistermagie: Geister, Bahn und Vorwarnung.",
+  "mechanik": "GRUNDREGEL\nEin neuer Baustein t:\"geist\". Alles hängt nur an der Spielzeit seit dem Anstoß und am Ballzustand, kein Zufall. Der Takt von 7,5 s beginnt mit jedem Anstoß neu:\n- 0 bis 3,2 s: Der Geist ist im Bild. Der Raum über dem Anstoßpunkt ist also frei.\n- 3,2 bis 4,6 s: Vorwarnung. Das Bild rappelt, er lehnt sich heraus. Fangkreis, gepunktete Bahn und gelber Pfeil am Ablageort sind sichtbar. Die letzten 0,7 s fliegt er zum Platz.\n- 4,6 bis 7,0 s: Er wartet. Kommt der Ball in den Fangkreis, greift er zu.\n- 7,0 bis 7,5 s: Ohne Ball geht er zurück ins Bild.\n\nTragen: feste Bahn und feste Dauer von höchstens 1,6 s, danach wird der Ball immer losgelassen. Deshalb kann er nicht klemmen. Höchstens ein Griff je Auftritt.\n\nZusätzlich für das Spiel vorgesehen:\n- Trifft ein Spieler den getragenen Ball, lässt der Geist sofort los und der Treffer zählt normal.\n- Superschüsse fliegen durch.\n- Geister berühren keine Spieler.\n\nLAYOUT 1 \"Der Graf geht um\" (Weitertragen)\n- Ein Geist: dx 0, y 315, Fangradius 72.\n- Trägt den Ball in Flugrichtung 350 Einheiten weit in 1,15 s, Bogen bis y 249.\n- Lässt ihn mit vx 140 in Flugrichtung und vy 60 los, außerhalb des Torraums.\n- Ist der Ball langsamer als 40, geht es in Angriffsrichtung des letzten Berührers. Gibt es keinen, fällt er senkrecht.\n\nLAYOUT 2 \"Zwillingspost\" (Seitenwechsel)\n- Lotta und Otto: dx ±330, y 330, Radius 62, beide gleichzeitig draußen.\n- Wer fängt, bringt den Ball zur Mitte und übergibt ihn. Der andere trägt ihn an seinen Platz. 1,6 s, 660 Einheiten.\n- Ablage auf der anderen Seite mit vx 110 nach außen, vy 40. Der Ball landet immer drüben, ein Befreiungsschlag kann zum Angriff werden.\n\nLAYOUT 3 \"Kinderlift\" (senkrecht, mit Block)\n- Mimi und Momo warten am Boden: dx ±265, y 560, Radius 58.\n- Sie heben den Ball in 0,95 s um 235 Einheiten auf y 325 und werfen ihn weich zur Mitte (vx 90, vy -150): eine Kopfballvorlage für beide.\n- In der Mitte steht eine Schatztruhe als Block (y 572, Breite 170), auf die man springen kann.\n\nGEMESSEN mit einem Probelauf (Computer gegen Computer, 40 Spiele je Layout; Vergleich ist das freie Feld mit 58,7 Kontakten/min):\n- Layout 1: 2,5 Griffe/min, Kontakte 95 %, Zufallstore 1,1 %\n- Layout 2: 3,8 Griffe/min, Kontakte 86 %, Zufallstore 1,8 %\n- Layout 3: 2,3 Griffe/min, Kontakte 95 %, Zufallstore 0,7 %\n- Totzeit praktisch 0, längstes Tragen 1,62 s.\n\nFairness mit gleichen Köpfen auf beiden Seiten, 240 Spiele, Tore links/rechts: Layout 1 817/810, Layout 2 754/777 (Kontakte hier 91 %).",
+  "reaktionen": "- Augen: Alle neun Bilder und der wartende Geist schauen dem Ball nach. Die Helme der beiden Ritterrüstungen drehen sich mit. Ab und zu blinzelt ein Bild.\n- Vorwarnung: Der Rahmen wackelt, der Bewohner streckt die Zunge heraus und legt die Hände auf den Rahmen. Der Fangkreis pulsiert.\n- Unterwegs: Der leere Rahmen schaukelt nach, der Geist hält den Ball sichtbar vor dem Bauch. Danach winkt er und fliegt mit Laken-Schweif zurück.\n- Tor, Teil 1 (0,7 s): Alle Bilder erschrecken lustig mit großen Augen und O-Mund, die Hüte hüpfen, die Rahmen schwingen.\n- Tor, Teil 2: Jubel mit hochgerissenen Armen. Die fünf Geister schwenken Fähnchen in der Farbe des Torschützen, Konfetti fliegt aus den Rahmen, die Kerzen brennen in Teamfarbe.\n- Rüstungen beim Tor: Das Visier klappt hoch, darin staunt eine Maus. Federbusch und Wappen sind links orange, rechts cyan.\n- Ruhig im Hintergrund: Fledermäuse im Mondfenster, Staub im Licht, weich wabernde Kerzen. Kein Blitzen.",
+  "schwaechen": "- Die Wand ist mit neun Bildern dicht besetzt. Der Ball bleibt durch seine Kontur klar, aber beim Tragen vor dem Kerzenleuchter und dem Fenster ist es kurz unruhig. Notfalls Fisch und Schaf weglassen; auf dem Handy sind sie ohnehin angeschnitten.\n- Auf dem Handy überdeckt die Anzeige oben Rahmen und Kronenspitzen. Die Gesichter bleiben frei.\n- Bei der Zwillingspost verdecken die beiden in der Mitte kurz den Grafen.\n- Noch nicht in der Skizze: Loslassen beim Kopfball, Superschuss-Ausnahme und die Regel für langsame Bälle nach dem letzten Berührer (die Skizze trägt dann immer nach rechts). Das Loslassen war im Probelauf nur grob nachgebildet: Jeder Ballkontakt beendet das Tragen.\n- Layout 2 liegt mit 86 % Ballkontakten knapp über der Grenze von 85 %. Falls nötig, Tragezeit auf 1,4 s kürzen.\n- Fairness von Layout 3 ist nur mit 40 Spielen und ungleichen Köpfen geprüft (151/135), der lange Lauf dafür wurde nicht fertig. Die Computergegner kennen die Geister nicht.\n- Je Bild werden neun Gesichter mit Beschneidung gezeichnet, dazu kleine Verläufe. Die Zeichenzeit auf schwachen Handys ist nicht gemessen; auf Stufe „Schnell“ könnten die reinen Zuschauer als feste Ebene mit nur bewegten Pupillen laufen."
+ }
+}

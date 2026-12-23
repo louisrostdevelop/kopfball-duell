@@ -1,0 +1,60 @@
+{
+ "wahl": {
+  "sieger": 1,
+  "begruendung": "Skizze 1 hat als einzige eine echte Figur, und diese Figur ist zugleich die Mechanik. Dicke Backen heißen: Gleich kommt eine Blase. Der Ball klebt, das Gummi wird zur langen Zunge, dann ploppt es und der Rest klebt im Gesicht. Das versteht ein Kind in einer Sekunde und erzählt es weiter (\"die Maschine, die den Ball mit Kaugummi fängt\"). Die Maschine ist als große, symmetrische Silhouette auch bei 844 px sofort lesbar. Sie hat den Charme der Katze vom Frühstückstisch und geht weiter, weil sie mitspielt. Das helle Fenster, der dunkle Beerenboden und das Türkis der Mechanik geben klare Ebenen, Ball und Köpfe heben sich gut ab.\n\nSkizze 2 hat mit der Torte als Spielstand den besten Nebeneinfall und den schönsten Boden. Das Bild zerfällt aber in Kessel, Torte, Watte und Kran, viele kleine Arbeiter machen es unruhig. Die Kaugummis hängen wie Requisiten davor und sehen unförmig aus. Bei 5:4 wird die Torte zum dünnen Streifenstapel.\n\nSkizze 3 ist farblich am eigenständigsten und sehr aufgeräumt, die Flugbahn-Perlen sind klug. Sie wirkt aber kühl und eher wie eine Spielhalle als eine Süßigkeitenfabrik. Die Ringe lesen sich nicht als Kaugummi, und die Bären schauen nur zu.",
+  "uebernehmen": [
+   "Aus 2: Der Spielstand wächst in der Kulisse mit. In 1 passend umsetzen: Jedes Tor schickt eine große Kugel in Orange oder Cyan durch das Glasrohr in die Kuppel, wo sie sichtbar oben liegen bleibt.",
+   "Aus 3: Zuckerperlen zeigen kurz vor dem Plopp die Flugbahn, damit Kinder planen können und das Loslassen fair wirkt.",
+   "Aus 3: Pink in kräftigem Ton nur für das, was klebt. Pink heißt dann überall: Vorsicht, klebt.",
+   "Aus 2: Die Bodentextur hat Charakter (Schokoladentafel mit Herzprägung). In 1 als dezente Bonbon- oder Waffelprägung in den Beerenboden übernehmen, statt nur blasser Karos.",
+   "Aus 3: Bei der Bandansage füllen sich die neuen Pfeile der Reihe nach auf, statt nur die Farbe zu wechseln.",
+   "Aus 2 und 3: Die Bären auf dem Band reagieren deutlich auf Tore, die Mannschaft des Schützen jubelt, die andere duckt sich. Dafür Bären links orange und rechts cyan färben.",
+   "Aus 2: Die Mechanik mit Computerspielen messen (Fänge je Spiel, längste Klemmzeit, Seitengleichheit) und Superschüsse durchfliegen lassen."
+  ],
+  "maengel": [
+   "Zu viel Rosa: Wand, Säulen, Schornsteine, Sockel, Boden und Kaugummi liegen im selben Farbton. Wand entsättigen und Richtung Pfirsich oder Vanille schieben, Zuckerstangen in der Kulisse auf Rot-Creme oder Türkis-Creme ändern. Das satte Kaugummipink bleibt dem klebenden Gummi vorbehalten.",
+   "Der rosa-creme gestreifte Sockel liegt genau hinter Blase, Zunge und Ball und stört dort am meisten. Sockel ruhig und dunkel machen (Türkis oder Pflaume), damit gedehnte Zunge und gefangener Ball frei stehen.",
+   "Am Handy quer schneidet der Bildrand die Glaskuppel ab und die Anzeigetafel verdeckt sie. Maschine für schmale Höhen kleiner oder tiefer setzen, Kuppel flacher und breiter, sodass die Kugeln unter der Anzeige sichtbar sind.",
+   "Die Dehnung wirkt mit rund 100 px zu brav. Deutlich länger ziehen, mit dünner werdendem Hals und sichtbarem Zittern vor dem Zurückschnellen. Die Maschine soll sich mitlehnen und die Augen dem Ball folgen.",
+   "Harmlose und scharfe Blase sehen gleich aus. Beim Aufblasen matt und durchscheinend zeigen, scharf dann prall mit weißem Rand und festem Glanz.",
+   "Der Ball darf nie ungefangen vor der Blase schweben (Bild schnell-grafik). Beim Einfangen muss er sofort sichtbar eindellen und von Gummi umschlossen sein, mit hellem Ring um den Ball.",
+   "Die Seiten sind überladen: Zahnräder, Gläser, Lampen, Rohr, Säulen und Förderband konkurrieren mit dem Gesicht. Hintere Ebene heller und kontrastärmer machen, das kleine Zahnrad und einige Süßigkeiten streichen, Trompeten nicht mit Bären und Bonbons überlappen lassen.",
+   "Zahnräder und Wandband mit dem Bodenband koppeln: Wechselt die Laufrichtung, bremsen und drehen sie sichtbar mit.",
+   "Die gelben Pfeile bei der Bandansage sind auf Türkis zu blass. Heller und größer zeichnen und die neue Richtung schon in der Ansage zeigen.",
+   "Layout 3 verliert die Hauptidee, weil die Maschine nur zusieht. Den Kaugummi auf dem Block von ihr ausspucken lassen, sie schaut dabei hin und pustet. Die Hochbänder heben sich vom türkisen Wandband dahinter kaum ab: andere Farbe oder andere Höhe.",
+   "Der Torjubel ist zu klein und nur Bonbonregen im Hintergrund. Die Maschine soll eine Kugelfontäne in der Farbe des Schützen aus Mund und Trompeten schießen, ohne Ball und Köpfe zu verdecken.",
+   "Der Boden wirkt neben den Referenzen flach. Klarer Lichtkegel vom runden Fenster, weiche Spiegelung der Maschine und Schatten der Blase am Boden geben Tiefe."
+  ],
+  "noten": [
+   9,
+   7.8,
+   7.5
+  ]
+ },
+ "sieger": {
+  "datei": ".skizzen/fabrik-1.js",
+  "bilder": [
+   "skizzen/fabrik-1/ruhe.png",
+   "skizzen/fabrik-1/ansage.png",
+   "skizzen/fabrik-1/aktion-1.png",
+   "skizzen/fabrik-1/aktion-3.png",
+   "skizzen/fabrik-1/aktion-7.png",
+   "skizzen/fabrik-1/bandwechsel.png",
+   "skizzen/fabrik-1/tor.png",
+   "skizzen/fabrik-1/layout2.png",
+   "skizzen/fabrik-1/layout2-ansage.png",
+   "skizzen/fabrik-1/layout2-aktion.png",
+   "skizzen/fabrik-1/layout3.png",
+   "skizzen/fabrik-1/layout3-aktion-1.png",
+   "skizzen/fabrik-1/schnell-grafik.png",
+   "skizzen/fabrik-1/klein-ruhe.png",
+   "skizzen/fabrik-1/klein-ansage.png",
+   "skizzen/fabrik-1/klein-aktion-0.png",
+   "skizzen/fabrik-1/klein-tor.png"
+  ],
+  "idee": "Die Blubbermaschine: Mitten hinter dem Feld steht ein riesiger Kaugummiautomat mit Gesicht, und er ist selbst die Spielmechanik. Er bekommt dicke Backen, schielt und pustet eine Kaugummiblase aus dem Mund ins Feld. Der Ball klebt darin, das Gummi zieht sich wie eine lange Zunge und ploppt; danach klebt der Rest der Maschine im Gesicht. Dicke Backen heißt also: gleich kommt eine Blase.\nSilhouette: Glaskuppel voller Kugeln, türkiser Leib mit Cremegesicht, zwei Schornsteine aus Zuckerstangen und zwei Trompetenarme vor einem runden Fenster mit Bonbonlandschaft.\nFarben: Wand von Pflaume nach Pfirsich, Boden in dunklem Beerenton, Türkis für alles Mechanische, Kaugummipink für alles, was klebt. Hintere Ebenen haben eine hellere Kontur, Spielteile die dunkle Tintenkontur.",
+  "mechanik": "Die Regel hängt nur von Spielzeit und Spielzustand ab und ist in der Skizze als schritt(), blase() und band() lauffähig. Alle dx-Werte gelten für die Bezugsbreite 1520 und werden skaliert.\n\nKAUGUMMIBLASE\n- Takt 9 s: 0 bis 2,6 s Ruhe, 1,4 s Aufblasen (Vorwarnung, harmlos), 4,4 s scharf, 0,6 s Einziehen.\n- Berührt der Ball die scharfe Blase (Mittelpunktabstand < r+4), klebt er höchstens 0,9 s.\n- Er zieht das Gummi in Flugrichtung um clamp(80 + 0,11 x Tempo, 100, 175) px lang, schnellt nach 0,66 s zurück und schwingt kurz über. Seine Höhe bleibt dabei zwischen y 262 und dem Boden.\n- Loslassen A: Berührt ihn ab 0,12 s ein Spieler, platzt die Blase sofort und der Ball fliegt mit vx 520 zum gegnerischen Tor, vy -600. Wer zuerst dran ist, gewinnt ihn. Berühren ihn beide im selben Schritt, gilt B.\n- Loslassen B: Sonst ploppt es nach 0,9 s: vy -600, vx = 30 % des Eingangstempos, höchstens 150.\n- Danach gibt es bis zum nächsten Takt keine Blase. Der Zeitdeckel und die verschwundene Blase verhindern, dass der Ball klemmt.\n- Vorschlag, noch nicht gebaut: Superschüsse zerplatzen die Blase und fliegen weiter. Der Takt startet bei jedem Anstoß neu.\n\nFÖRDERBAND\n- Bündig im Boden, also kein Hindernis.\n- Es schiebt Spieler, die darauf stehen, mit Bandtempo und zieht den rollenden Ball mit 900 px/s² auf Bandtempo.\n- Beide Bänder laufen immer spiegelbildlich.\n- Beim Wechsel bremst das Band 0,6 s und läuft 0,6 s wieder an. 1,4 s vorher werden die Pfeile gelb und blinken mit 1,25 Hz.\n\nLAYOUT 1 \"Große Blase\" (Wettlauf in der Mitte)\n- Blase dx 0, y 356, r 76.\n- Zwei Bodenbänder dx 270, Breite 300, 120 px/s, abwechselnd 8 s zur Mitte und 8 s zum Tor.\n\nLAYOUT 2 \"Trompeten\" (Gedränge unten, zwei Fallen auf den Flanken)\n- Zwei kleine Blasen dx 285, y 330, r 58, aus den Trompeten. Takt 7 s: 2 s Ruhe, 1,4 s Aufblasen, 3 s scharf, 0,6 s Einziehen.\n- Durchgehendes Bodenband dx 140, Breite 344 je Hälfte, ständig 95 px/s zur Mitte.\n- Hohe Flanken bleiben kleben, flaches Spiel läuft in der Mitte zusammen.\n\nLAYOUT 3 \"Hochbahn\" (Spiel von oben, ohne Blase)\n- Zwei Hochbänder nur für den Ball: dx 355, y 290, Breite 250, Höhe 32, 150 px/s zur Mitte.\n- In der Mitte Block dx 0, y 572, Breite 170, mit Kaugummi obendrauf.\n- Landet der Ball darauf, sinkt er 0,6 s ein und fliegt mit vy -940 hoch. Berührt ihn vorher ein Spieler, geht er wie bei der Blase zum Gegner. Danach ist der Block 3 s lang ein normaler Block.",
+  "reaktionen": "- Augen folgen dem Ball. Beim Pusten schielt die Maschine auf ihre Blase, kneift die Lider zu und die Backen schwellen an.\n- In Layout 2 läuft eine Beule durch die Trompetenrohre, bevor die Blasen herauskommen.\n- Klebt der Ball, lehnt sich die ganze Maschine in Zugrichtung. Ein weißer Ring um den Ball läuft bis zum Plopp ab, und das Gummi zittert die letzten 0,3 s.\n- Beim Plopp fliegen Gummifetzen. In Layout 1 klebt danach ein Klecks im Gesicht, die Augen werden groß, und er wird nach etwa 1,5 s eingesogen.\n- Bei einem Tor lacht die Maschine mit zugekniffenen Augen und spuckt Bonbons in den Farben der Seite, für die gejubelt wird. Der Leib hüpft, die Kugeln in der Kuppel springen, die Lampen am Kragen leuchten.\n- Gummibären mit Schutzhelm fahren auf dem hinteren Band zwischen Donuts, Törtchen und Lollis und hüpfen beim Tor.\n- Die Zahnräder drehen in dieselbe Richtung und mit demselben Tempo wie die Bänder im Spiel und bleiben beim Wechsel stehen.\n- Dauernd in Bewegung: Kugeln rollen durch die Glasrohre in die Kuppel, Zuckerwatte steigt aus den Schornsteinen, Puderzucker schwebt im Licht.",
+  "schwaechen": "- Die Spielbalance ist nicht gemessen (tools/balance/arenas.mjs, layouts.test.mjs). Alle Zahlen sind Startwerte. In Layout 2 könnte das Band zur Mitte zu viel Gedränge machen.\n- Die große Blase liegt über dem Anstoßpunkt (y 280 bis 432). Das verletzt die Layoutregel \"Mitte y 200 bis 360 frei\". Es braucht eine Ausnahme wie beim Pendelstein und den Taktstart beim Anstoß; diesen Neustart enthält die Skizze noch nicht.\n- Der Computergegner muss lernen, zum klebenden Ball zu springen. Für Online und Wiederholung müssen fang, popT und popN in den Spielstand.\n- Auf dem Handy verdeckt die Anzeige den größten Teil der Glaskuppel. Gesicht, Trompeten und Blase bleiben frei.\n- Beim Spucken fliegen einzelne Bonbons kurz dicht an den Augen vorbei.\n- Die Kulisse ist dicht und bunt. Falls das am Gerät unruhig wirkt, zuerst die Bonbongläser am Rand abdunkeln.\n- Die Zeichenzeit ist auf keinem echten Handy gemessen. Mehrere große Ebenen (Leib, Kuppel, Rohre) belegen den Zwischenspeicher.\n- Die Hochbänder liegen auf Höhe des hinteren Laufbands. Sie heben sich nur durch weißen Rand und Goldgehäuse ab."
+ }
+}

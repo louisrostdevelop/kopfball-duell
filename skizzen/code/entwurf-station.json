@@ -1,0 +1,64 @@
+{
+ "wahl": {
+  "sieger": 3,
+  "begruendung": "Skizze 3 gewinnt knapp vor 2. Sie hat als einzige eine Lichtstimmung, die mit Strand und Tempel mithält: Sonnenaufgang auf der Erdkante, Goldlicht auf dem Boden, Petrol gegen Magenta und Gold. Die Ebenen Boden, Maschine und Roboter, Tor, Erde und Sterne sind klar getrennt. Der Ort ist sofort eine Raumstation und nie der Mond.\n\nDie Mechanik ist am klarsten sichtbar: Die Hand greift zum Stecker, der Stecker ist raus, alles schwebt. Dabei kippt das ganze Bild von Petrol und Gold nach Violett und Pink, und die Pfeile drehen sich. Das liest man auch bei 844 x 390. Der Satz zum Weitererzählen lautet: Der Putzroboter zieht immer den Stecker der Schwerkraft. Der Roboter hat Silhouette, Mimik und eine Rolle.\n\nSkizze 2 hat die liebenswerteste Figur und die witzigsten Schwebedetails. Sie wirkt aber wie Kinderzimmer mit Waschküche. Erde und Sterne sind auf ein Guckloch geschrumpft, das der Hamster halb verdeckt. Die Wand ist gleichmäßig voll, das Licht flach, und Violett mit Minz liegt nah am Frühstückstisch. Am Handy schneidet die Anzeige das Rad oben an.\n\nSkizze 1 zeigt den Ort und die Erde am klarsten, bleibt aber brav. Der Hamster ist im Rad klein, blau steht auf blau, und das Schweben verändert das Bild zu wenig. Vier gleich große Helmtiere konkurrieren miteinander, und die flache Erde wirkt wie eine Landkarte.",
+  "uebernehmen": [
+   "Aus 2: mehr Schwebewitz mit eigener Bewegung je Ding, etwa eine Zahnpastaschlange, Teetropfen als Kugeln oder eine Sockenleine, die nach oben steht. Davon zwei oder drei Stücke an den Hangarrändern.",
+   "Aus 2: Lampen und Kabel hängen in der Ruhe und werden im Schweben schlaff und wellig. Das zeigt fehlende Schwerkraft sofort.",
+   "Aus 2: deutliche Mimik in Stufen (wach, müde, schlafend). Der Roboter bekommt ebenso klar getrennte Gesichter: putzen, Stecker entdecken, ups, zurückstecken.",
+   "Aus 1: der Lampenkranz, der sichtbar leer läuft. Den Ring der Maschine als große, zählbare Lampenuhr bauen.",
+   "Aus 1: das leuchtende Bodenraster, das im Alarm orange und im Schweben türkis wird, als dezente Fugenlinien im Hangarboden.",
+   "Aus 1: eine Figur draußen an der Leine, die winkt und auf Tore reagiert, klein vor den Sternen anstelle des unauffälligen Satelliten.",
+   "Aus 2: die Uhr startet bei jedem Anstoß neu, und der Ball wird weich auf Kopfhöhe gehalten, damit er spielbar bleibt."
+  ],
+  "maengel": [
+   "Der Stecker ist der Held, aber zu klein und in der Ruhe halb versteckt. Stecker und Dose etwa 1,4-mal so groß zeichnen, mit dickerem Kabel, und im gezogenen Zustand Stifte und leere Dose klar mit Lücke zeigen.",
+   "Der Alarm ist zu leise: Zwischen Ruhe und Griff ändert sich wenig, und die Seitenlampen sind klein und am Rand. Größere Lampen, warmes Orange über Wand und Torrahmen, Ring der Maschine kräftig, weich mit etwa 1,25-mal je Sekunde.",
+   "Der Roboter soll vor dem Griff sichtbar ausholen: Staub entdecken, wischen, zum Stecker schauen, greifen. Sonst fällt die Hand am Handy nicht auf.",
+   "Die Schwebehöhe der Kulisse ist zu gering. Roboter, Fähre und Staubsauger stehen fast am selben Platz. Deutlich höher heben, stärker drehen und einen Schatten am Boden zurücklassen.",
+   "Der Boden ist in der Ruhe trüb und graugrün. Petrol satter und heller machen, Spiegelung klarer formen, damit das Feld neben Strand und Stadion nicht stumpf wirkt.",
+   "Der helle Lichtstreifen rechts liegt genau unter dem Gegner und im Spielfeld nur auf einer Seite. Abschwächen oder breiter verteilen, damit weißer Ball und weiße Kontur sich überall gleich gut abheben.",
+   "Im Schweben liegen Ball und Spieler vor Pfeilfeldern, Maschinenfuß und Pfeilband. Pfeilfelder kleiner und matter, Maschinenfuß dunkler, Luftblasen weniger und nie über Gesichtern oder in Ballgröße.",
+   "In Layout 3 verschwinden die Drohnen hinter den Köpfen und im Muster. Größer, mit eigener heller Farbe und dicker Kontur. Die Kisten in Layout 2 sind im Schweben braun vor dunklem Band und brauchen mehr Kontrast.",
+   "Die Wolken sind harte Balkenstapel und wirken wie Bildfehler. Runde, zusammenhängende Wolken zeichnen und Landflächen klarer vom Meer trennen.",
+   "Die Sonne hat einen ausgebrannten weißen Fleck und liegt am Handy unter der Anzeige. Etwas tiefer setzen, Scheibe gelber und mit klarer Form.",
+   "Die Seitenwände sind leer und dunkel neben der reichen Mitte. Je Seite ein oder zwei große, lesbare Dinge, die mitschweben, statt kleiner Flaschen.",
+   "Der Ball liegt laut Messung bis zu 3,4 s am selben Fleck, gegenüber 1,1 s auf dem freien Feld. Sanften Zug zur Kopfhöhe nachstellen und Layout 2 mit echter Kistenkollision messen."
+  ],
+  "noten": [
+   7.4,
+   8.1,
+   8.6
+  ]
+ },
+ "sieger": {
+  "datei": ".skizzen/station-3.js",
+  "bilder": [
+   "skizzen/station-3/ruhe.png",
+   "skizzen/station-3/ansage.png",
+   "skizzen/station-3/griff.png",
+   "skizzen/station-3/aktion.png",
+   "skizzen/station-3/ende.png",
+   "skizzen/station-3/landung.png",
+   "skizzen/station-3/tor.png",
+   "skizzen/station-3/layout2.png",
+   "skizzen/station-3/layout2-aktion.png",
+   "skizzen/station-3/layout3.png",
+   "skizzen/station-3/layout3-aktion.png",
+   "skizzen/station-3/schnell.png",
+   "skizzen/station-3/klein-ruhe.png",
+   "skizzen/station-3/klein-ansage.png",
+   "skizzen/station-3/klein-aktion.png",
+   "skizzen/station-3/lauf-0.png",
+   "skizzen/station-3/lauf-1.png",
+   "skizzen/station-3/lauf-2.png",
+   "skizzen/station-3/lauf-3.png",
+   "skizzen/station-3/lauf-4.png",
+   "skizzen/station-3/lauf-5.png"
+  ],
+  "idee": "\"Stecker raus\": In der Mitte des Hangars steht die Schwerkraft-Maschine, und in ihr steckt ein riesiger pinker Stecker. Der große Putzroboter mit gepunktetem Kopftuch und Bildschirmgesicht zieht ihn beim Saubermachen immer wieder heraus. Stecker drin: Pfeile zeigen nach unten, alles steht. Stecker raus: Pfeile zeigen nach oben, alles schwebt.\n\nDie Regel hängt an einer einzigen Hand. Greift sie zum Stecker, geht es gleich los. Steckt sie ihn zurück, landet gleich alles. Das versteht man ohne Text und in jeder Sprache.\n\nKulisse: ein achteckiges Hangartor mit Waben-Kraftfeld, dahinter die riesige Erdkrümmung mit Stadtlichtern und der Sonnenaufgang genau auf der Erdkante. Rechts parkt eine Raumfähre, links steht ein Staubsauger mit Augen wie ein Haustier, dazu ein Putzeimer mit Ente. Der polierte Boden spiegelt das Goldlicht.\n\nUnterschied zum Mond: Innenraum statt grauer Kraterfläche, bunt in Petrol, Magenta und Gold. Die Schwerkraft ist normal und fällt nur kurz aus; der Mond hat dauerhaft 0,6.",
+  "mechanik": "**Neues Bauteil** `null` = { per, first, on, warn }. Der Zustand folgt allein aus der Spielzeit seit dem letzten Anstoß (t0 wird je Anstoß gesetzt, wie beim Pendelstein). Es gibt keinen Zufall. Nach jedem Tor startet die Uhr neu, ein Anstoß fällt nie in eine Pause.\n\n**Ablauf (Layout 1)**\n- 8 s nach dem Anstoß kommt die erste Pause, danach alle 14 s.\n- Vorwarnung 2,0 s: Blinken mit 1,25-mal je Sekunde, weich.\n- Die Pause dauert 3,4 s. In den letzten 0,5 s steckt der Roboter den Stecker sichtbar zurück, dann gilt sofort wieder normale Schwerkraft.\n\n**Ball in der Pause**\n- Liegt er zu Beginn tiefer als 160 px über dem Boden, bekommt er einmal vy = -240.\n- Schwerkraft × 0,08, senkrechte Bremse 1,8/s.\n- Tiefer als 95 px über dem Boden: Auftrieb 700 px/s². Oberhalb von y 260: Zug nach unten mit 2400 px/s², damit er spielbar bleibt.\n- Tempo höchstens 1500 px/s. Schüsse fliegen fast gerade.\n\n**Spieler in der Pause**\n- Sie schweben von selbst 70 px über dem Boden.\n- Springen halten = steigen mit 300 px/s bis y 200, loslassen = sinken mit 170 px/s (Beschleunigung 1900 px/s²).\n- Laufen und Schießen bleiben gleich. Die Arschbombe soll gehen und führt sofort nach unten.\n\n**Fairness:** Für beide Seiten gilt derselbe Moment und dieselbe Regel, alle Teile sind gespiegelt. Roboter, Fähre und Eimer sind nur Kulisse.\n\n**Layouts**\n1. **Stecker raus:** freies Feld, per 14, first 8, on 3,4, warn 2. Lange Pausen, Duell in der Luft.\n2. **Frachtkisten:** per 14, first 8, on 4, warn 2. Dazu zwei Kisten bei dx ±180 (Breite 104, Oberkante y 575). Mit Schwerkraft sind sie Sprungblöcke. In der Pause steigen sie auf etwa y 290, geben den flachen Weg frei und sind oben Prellkissen nur für den Ball. Beim Sinken sind sie für alle durchlässig und werden erst fest, wenn niemand und kein Ball darin steckt. So wird nichts eingeklemmt.\n3. **Wackelkontakt:** per 7, first 5, on 1,7, warn 2. Kurze, häufige Hüpfer, dazu zwei Putzdrohnen als Bumper bei dx ±300, y 340, r 30, k 0,95. Das Spiel lebt vom Timing.\n\n**Gemessen** (Skizzenphysik, 40 Spiele Computer gegen Computer je Fall, Layout 1 und 3)\n\n| | freies Feld | Layout 1 | Layout 3 |\n|---|---|---|---|\n| Ballkontakte je Sekunde | 0,93 | 0,94 | 0,90 |\n| Tore | 231:197 | 203:179 | 146:158 |\n| Ball längstens am selben Fleck | 1,1 s | 3,4 s | 3,3 s |\n\nIn den Pausen selbst lag der Ball höchstens 2,1 s am selben Fleck. Layout 2 ist noch nicht gemessen, weil die Kisten-Kollision in der Skizze fehlt.",
+  "reaktionen": "**Normal**\n- Das Robotergesicht schaut dem Ball nach und blinzelt.\n- Der Ring der Maschine füllt sich bis zur nächsten Pause.\n- Goldene Pfeile laufen in der Leiste hinter dem Feld nach unten.\n- Die Ente wippt im Schaum, ein Satellit zieht vorbei, ab und zu kommt eine Sternschnuppe.\n\n**Vorwarnung**\n- Der Roboter schielt frech zum Stecker, greift zu und ruckelt daran.\n- Warnlampen, Torrahmen, Anzeige, Antenne, Pfeilleiste und Bodenplatten blinken gemeinsam golden. Die Maschine zittert.\n\n**Schwerelos**\n- Ein Funkenstern springt aus der Dose, die Pfeile drehen sich nach oben, der Boden leuchtet magenta.\n- Der Ring läuft als Restzeit leer.\n- Der Roboter schwebt mit großen Augen und hält den Stecker hoch.\n- Es schweben: Staubsauger, Raumfähre am Halteseil, Schraubenschlüssel, Mutter, Tasse, Ringelsocke und der Eimer. Sein Wasser wird zur wabernden Kugel, in der die Ente mitreist.\n- Seifenblasen steigen übers Feld.\n\n**Landung:** Alles fällt zurück, der Roboter guckt kurz schwindlig (> <) und federt nach.\n\n**Tor**\n- Sternaugen, Kraftfeld und Bullaugen der Fähre in der Farbe des Schützen.\n- Der Roboter hüpft mit beiden Armen oben. Aus Saugrohr und Eimer sprudeln Sterne, die Ente hüpft.\n\n**Treffer:** Die Putzdrohnen sind so gezeichnet, dass sie aufploppen und lächeln. Das braucht im Spiel den Trefferzeitpunkt hitT und ist in keinem Bild zu sehen.",
+  "schwaechen": "- **Kisten:** Kollision, Durchlässigkeit beim Sinken und die Regel \"erst fest, wenn frei\" sind nur entworfen, nicht programmiert.\n- **Steuerung in der Pause:** Halten = steigen ist nur in schritt() angenähert. Im Kern müssen Arschbombe, Magnetschuh, Supers (fxGravity) und das Power-up Schwerelos geklärt werden. Vorschlag: Supers fliegen unverändert.\n- **Computergegner:** Sie rechnen die Pause noch nicht ein (bot/world.js). Die Messwerte sind daher nur ein Anhalt.\n- **Liegender Ball:** Er blieb bis zu 3,4 s am selben Fleck statt 1,1 s im freien Feld. Er kommt von allein frei, sollte aber nach dem Einbau nochmals mit tools/balance/stuck.mjs geprüft werden.\n- **Ball sehr hoch bei Pausenbeginn:** Er kann kurz über dem Bildrand sein; der vorhandene Pfeil zeigt ihn an.\n- **Handy:** Decke und oberer Torrahmen sind abgeschnitten, die Roboterantenne auch beim Schweben. Der Sternenregen aus dem Saugrohr dürfte oben zum Teil aus dem Bild laufen (Torszene am Handy nicht gezeichnet). Kopf, Stecker und Maschine bleiben frei von der Anzeige.\n- **Grafik \"Schnell\":** Roboter, Maschine und Pfeile leben, aber Fähre, Eimer und loses Zeug bleiben stehen.\n- **Ähnlichkeiten:** Die Sonnenstrahlen erinnern etwas an den Strand, der Petrolboden etwas an den Güterzug. Erde, Waben und Spiegelung trennen sie.\n- **Rechenzeit:** Auf einem echten Handy nicht gemessen. In der Pause kommen einige Verläufe je Bild dazu."
+ }
+}

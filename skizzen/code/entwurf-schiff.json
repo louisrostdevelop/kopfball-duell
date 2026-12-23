@@ -1,0 +1,63 @@
+{
+ "wahl": {
+  "sieger": 1,
+  "begruendung": "Skizze 1 (Krakenschaukel) gewinnt, weil Figur und Mechanik dasselbe sind: Arm hoch heißt Achtung, Arm drückt auf die Reling heißt, dort geht es bergab. Das versteht ein Kind ohne Erklärung und erzählt es weiter (\"der Krake schaukelt das Schiff\"). Die Silhouette ist groß, mittig und symmetrisch. Koralle vor Türkis trägt auch bei 844x390. Die Mimik (Zunge raus, Jubel mit fliegendem Hut, Papageien) ist auf dem Niveau der Katze vom Frühstückstisch und durch die aktive Rolle stärker. Das helle, ruhige Deck hebt Ball und Spieler gut ab.\n\nSkizze 2 (Sternenwal) liegt knapp dahinter. Sie hat die schönste Lichtstimmung, und Ballmond und Laternenkette sind sehr stark. Aber der Wal liegt am Rand hinter Mast und Wanten, sein Lehnen wirkt eher wie Zuschauen als wie Drücken, und die Ansage (halb abgetauchter Wal, dazu Flosse und Konfetti) ist unruhig. Das dunkle Deck lässt das braune Gesicht und die Kokosnuss weniger klar stehen, und die Kokosnuss ist ein zweiter ballgroßer runder Körper neben dem Ball.\n\nSkizze 3 (Narwal) ist das reichste Einzelbild, aber überladen: Regenbogen, Sturm, Sonne, fünf Tiere, Truhe, Narwal, Krebs, Pfützen. Der Blick hat kein Ziel. Die Neigung hängt an einem kleinen Krebsfass, das vor dem roten Rumpf untergeht. Das Piratenschiff ist dort das andere Schiff, nicht unseres, und auf dem Handy verschwinden die Segel. Die Regenbogenpfützen sehen nach Spielwirkung aus, haben aber keine.",
+  "uebernehmen": [
+   "Aus 2: Laternenkette statt der flachen Wimpelkette (oder beides verbunden) quer über das Bild. Viele gleich schräg hängende Laternen zeigen die Neigung auf einen Blick.",
+   "Aus 2: geschnürte Teamflaggen in Orange und Türkis an den Masten, damit die Seiten klar zugeordnet sind.",
+   "Aus 2: bei Neigung treiben kleine Seesterne statt nur weißer Schaumtupfer über das Deck. Das ist eigenständiger und klarer lesbar.",
+   "Aus 2: Tor-Moment mit Fontäne. Der Krake spritzt beim Jubeln eine Wasserfontäne, in der kleine Fische oder Sterne fliegen.",
+   "Aus 2: klare Lichtquelle mit Lichtbahn auf dem Wasser. Als tiefe goldene Sonne hinter dem Kraken gibt sie der Szene mehr Stimmung.",
+   "Aus 3: Wasserwaage auf der Reling. Ein kleiner Krebs balanciert auf einem rollenden Fass oder einer Orange und ersetzt die unauffälligen Orangen am Deckrand.",
+   "Aus 3: Laterne auf der bald tiefen Seite glüht als zweite Vorwarnung warm auf, weich an- und abschwellend.",
+   "Aus 3: Tiere, die sich vor dem Kanonenschuss die Ohren zuhalten. Hier übernehmen das die Papageien und der Krake.",
+   "Aus 3: Figurenaugen folgen dem Ball, solange der Krake nicht gerade schaukelt.",
+   "Aus 3: gemessene Simulation Computer gegen Computer (Tore, Kontakte, Zufallstore, Seitenbilanz) als Prüfstein für alle drei Layouts."
+  ],
+  "maengel": [
+   "Handyformat 844x390: Die Anzeige verdeckt Hut und Stern des Kraken, Wimpel und Segelembleme sind abgeschnitten. Krake samt Hut dort tiefer setzen oder kleiner skalieren, damit der Hut unter der Anzeige frei steht. Embleme auf den Segeln nach unten rücken.",
+   "Drücken hat zu wenig Gewicht: Die Armspitze liegt nur auf der Reling. Mehr Wucht zeigen mit Ausholen, Klatschen, gestauchter Armspitze, Spritzern und kurz hüpfenden Fässern und Orangen. Der Körper lehnt sich deutlich mit. Reling, Horizont und Kamera bleiben dabei still.",
+   "Ansage und Ruhe unterscheiden sich auf dem Handy zu wenig: gehobenen Arm höher und mit klarer Pose vor freiem Himmel zeigen, nicht vor Felsentor, Laterne und Rah. Der Blick geht vorher zur neuen Seite.",
+   "Arm, Laterne, Palme, Papagei und Kanone ballen sich links und rechts auf engem Raum. Laternen weiter nach außen oder höher, Insel und Felsentor blasser und kleiner, Papageien weg von der Armspitze.",
+   "Licht ist noch zu gleichmäßig und das Orange-Holz liegt nah am Strand. Mehr Eigenständigkeit: tiefere goldene Sonne, Lichtkante am Kraken, Lichtbahn auf dem Meer, kühle Schatten der Segel und ein Schatten des Kraken auf dem hinteren Deck.",
+   "Der helle Lichtkreis auf dem Deck hat harte, unerklärte Kanten bei den Strafräumen. Als echte Segelschatten mit erkennbarer Form lösen oder weich auslaufen lassen.",
+   "Feldlinien sind auf dem hellen Holz schwach. Linien etwas kräftiger und die Planken in Feldmitte ruhiger, weniger Nägel und Fugen.",
+   "Rote Zielkreuze verschwinden unter Spieler und Ball und wirken wie ein Verbotszeichen. Größerer Ring mit heller Außenkante, der sich gut lesbar schließt, dazu ein Schatten der fallenden Nuss.",
+   "Kokosnuss ist in der Luft klein und dunkel vor Segel und Himmel. Größer, mit heller Kontur und Flugspur, klar vom Ball unterscheidbar. Aufprall mit mehr Wucht, denn die zwei Schalenhälften wirken verloren.",
+   "Tor-Moment ist zu dünn: deutlich mehr Konfetti sichtbar aus beiden Kanonenrohren mit Rückstoß und Rauch, beide Papageien fliegen auf, Fontäne vom Kraken.",
+   "Layout 2: Hängende Planken sind schmal, liegen vor der Reling und verdecken Papagei und Armspitze. Kräftigere Form und Farbe, klar als Bande erkennbar, Seile nicht quer durch Papagei und Kanone.",
+   "Layout 3: Rollfass hat fast Ballgröße und ähnliche Kreisform und liest sich als Schild. Größer, mit Holzdauben und Reifen klar als Fass, Punktlinie kräftiger.",
+   "Die Wirkung auf Ball und Spieler ist noch nicht in der Physik. Im Simulator prüfen, dass kein Ball ohne Berührung ins Tor rollt, nichts klemmt und keine Seite bevorzugt wird.",
+   "Kokosnuss trifft zwei Köpfe mit Stauchen und Schieben: sicherstellen, dass das lustig und nicht als Strafe wirkt, und dass der Treffer durch die 3 s Vorwarnung immer vermeidbar ist."
+  ],
+  "noten": [
+   8.8,
+   8.4,
+   7.6
+  ]
+ },
+ "sieger": {
+  "datei": ".skizzen/schiff-1.js",
+  "bilder": [
+   "skizzen/schiff-1/ruhe.png",
+   "skizzen/schiff-1/ansage.png",
+   "skizzen/schiff-1/klatsch.png",
+   "skizzen/schiff-1/aktion.png",
+   "skizzen/schiff-1/gegen.png",
+   "skizzen/schiff-1/kokos.png",
+   "skizzen/schiff-1/aufprall.png",
+   "skizzen/schiff-1/tor.png",
+   "skizzen/schiff-1/layout2.png",
+   "skizzen/schiff-1/layout3.png",
+   "skizzen/schiff-1/fassansage.png",
+   "skizzen/schiff-1/schnell.png",
+   "skizzen/schiff-1/klein-ruhe.png",
+   "skizzen/schiff-1/klein-aktion.png",
+   "skizzen/schiff-1/klein-kokos.png"
+  ],
+  "idee": "Krakenschaukel: Der Krake schaut nicht nur zu, er IST die Mechanik. Ein großer, freundlicher korallenroter Krake mit viel zu kleinem Kapitänshut sitzt mittig hinter der Reling, beide Arme auf dem Handlauf. Will er schaukeln, hebt er einen Arm hoch (Vorwarnung), klatscht ihn auf die Reling und drückt das Schiff auf dieser Seite nach unten. Ursache und Richtung sieht man in einer Sekunde: Wo der Arm drückt, dorthin rollt der Ball. Horizont, Masten, Segel und Reling stehen still. Kulisse: goldener Mittag mit Sonnenfächer hinter dem Kraken, türkises Meer, Palmeninsel und Felsentor, zwei rot-cremefarbene Rahsegel mit eigenem Emblem (lachender Fußball mit Augenklappe vor gekreuzten Fernrohren) als Rahmen, rote Reling mit Goldsternen, honigfarbene Längsplanken. Zwei gespiegelte Messingkanonen, daneben je ein Papagei in Mannschaftsfarbe (links orange, rechts cyan).",
+  "mechanik": "Alles folgt aus Spielzeit und Spielzustand. Umgesetzt sind Zeitfunktionen und Zeichnung (neigung, salve, kokosAt, fassAt in der Datei). Die Wirkung auf Ball und Spieler ist ein Vorschlag und noch nicht in der Physik.\n\nNEIGUNG: Takt = 2,5 s eben + 3,5 s Neigung, dann dasselbe zur anderen Seite (voller Zyklus 12 s). Vorwarnung: Arm hebt sich 1,2 s vor der Neigung. Auf- und Abbau je 0,8 s weich.\n- Wirkung nur auf den Ball und nur bei Bodenkontakt (Unterkante höchstens 12 px über dem Deck). Flugball, Spieler und Super-Schüsse bleiben unberührt.\n- Beschleunigung a*acc nur, solange der Ball langsamer als 320 px/s in Neigungsrichtung ist: Sie macht keine Schüsse schneller.\n- Zum Torraum läuft sie aus (|dx| 440 bis 520 auf 0): Die Neigung zieht im Torraum nicht mehr. Restschwung bleibt, daher im Simulator prüfen, ob ein Ball ohne Berührung ins Tor läuft.\n- Überschlagsrechnung mit Rollreibung 0,97: ruhender Ball aus der Mitte rollt je Neigung etwa 570 px (acc 180), 350 px (110) oder 470 px (200, 3 s), Spitze 170 bis 280 px/s.\n- Fairness: Seite der ersten Neigung per Los; bei jedem Anstoß startet der Takt neu mit 'eben', die erste Neigung geht zum Tor dessen, der gerade getroffen hat.\n\nKOKOSSALVE: Beide Kanonen schießen gleichzeitig und spiegelgleich je eine Nuss. Lunte 1,5 s mit rotem Schatzkarten-X am Landepunkt, dessen Ring sich bis zum Aufprall füllt (zusammen 3 s Vorwarnung), Flug 1,5 s, Schwerkraft 1300, Nussradius 26.\n- Wirkt nur im Fallen und unter y 230. Ball prallt ab wie von einem Bumper (k 0,9). Kopf wird 0,25 s gestaucht und mit 160 px/s zur Seite geschoben, keine Betäubung.\n- Zerspringt beim Aufprall sofort, die Hälften sind nur Deko: nichts bleibt liegen. Landung immer in der ebenen Phase, nie im Torraum, keine Salve in den ersten 4 s nach dem Anstoß.\nKONFETTI: Kommt nur beim Tor aus beiden Kanonen, ohne Wirkung.\n\nARENAWERTE: g 1, bounce 0,68, grip 1, roll 0,97, ballDrag 0,12.\n\nLAYOUT 1 'Krakenschaukel': freies Deck, acc 180, eine Salve alle 12 s auf dx ±140. Spielgefühl: Rollbälle, Timing, bergab kontern.\nLAYOUT 2 'Breitseite': sanfte Neigung acc 110, Salve alle 6 s abwechselnd auf dx ±140 und ±270, dazu zwei hängende Planken nur für den Ball (dx ±440, y 305, w 130). Spielgefühl: Luftspiel, Ausweichen, Abpraller.\nLAYOUT 3 'Rollfass': 2 s eben + 3 s Neigung, acc 200, keine Kokosnüsse. Ein Fass (r 42) startet in der Mitte und rollt bei jeder Neigung zur tiefen Seite (dx ±185, höchstens rund 185 px/s bei Normalfeld). Gelbe Pfeile zeigen vorher die Richtung, eine Punktlinie den Weg. Spielgefühl: wandernde Deckung, drüberspringen oder als Bande nutzen.\nKein Klemmen am Fass: Es ist rund, der Ball fällt immer herunter. Spieler schiebt es nur sanft. Liegt der Ball zwischen Fass und Spieler, springt er mit mindestens 380 px/s nach oben heraus.",
+  "reaktionen": "Vorwarnung: Krake hebt den Arm auf der kommenden Seite.\nNeigung: Arm klatscht auf den Handlauf, Wasserkrone spritzt dahinter hoch; Krake lehnt sich hinein, Backen dick, Zunge im Mundwinkel, der andere Arm hebt ab. Laternen und Wimpel schwingen, Orangen rollen an der Fußleiste entlang, Wasserzungen mit Schaumkopf laufen übers Deck zur tiefen Seite, Papageien lehnen sich dagegen.\nKanone: Lunte wird kürzer, Rohr bläht sich, Papageien kneifen die Augen zu und halten sich die Flügel an den Kopf, dann Rückstoß und Rauchring. Die Kokosnuss zerspringt in zwei Hälften mit Milchspritzern.\nTor: Krake reißt beide Arme hoch, lacht mit geschlossenen Augen, der Hut hüpft; Doppelsalve Konfetti in Farbe des Torschützen, dessen Papagei flattert, der andere bleibt sitzen.\nRuhe: Augen folgen dem Ball und blinzeln, Glitzer auf dem Wasser, Möwen ziehen hinter den Segeln vorbei.\nGrafik 'Schnell': Arme, Laternen, Kanonen, Orangen und Wasserzungen bewegen sich weiter, der Körper steht. Bei reduzierter Bewegung entfallen Wasser und Konfetti.",
+  "schwaechen": "- Physik fehlt noch: Neigung, Kokosnuss und Fass brauchen Code in js/core/sim und eine Messung der Zufallstore; alle Wirkungszahlen sind Startwerte.\n- Auf dem Handy (844x390) verdeckt die Anzeige den Hut und die Wimpelleine, das Segel-Emblem ist oben angeschnitten. Gesicht, Arme und Laternen bleiben frei.\n- Der angehobene Arm kreuzt Insel und Laterne, dort ist es kurz unruhig.\n- In Layout 2 hängen die Planken vor Reling und Armspitzen. Sie sind deshalb creme-türkis, aber es bleibt die vollste Szene.\n- Warmes Deck und helle Hauttöne liegen farblich nah beieinander; die weiße Kontur der Spieler trägt den Kontrast.\n- Die Arme werden je Bild als Pfad gezeichnet (2 mal rund 34 Punkte plus Saugnäpfe). Die Bildrate habe ich nicht gemessen, auf schwachen Handys prüfen.\n- In Stufe 'Schnell' folgt das Gesicht nicht dem Ball und lacht beim Tor nicht.\n- Der nötige Anstoß-Neustart des Takts ist im Skizzencode nicht eingebaut (Takt läuft dort ab Spielzeit 0)."
+ }
+}
