@@ -89,6 +89,7 @@ import schuhe_clog from "../schuhe/clog/bild.js";
 import schuhe_blink from "../schuhe/blink/bild.js";
 import schuhe_zehen from "../schuhe/zehen/bild.js";
 import schuhe_gold from "../schuhe/gold/bild.js";
+import schuhe_dino from "../schuhe/dino/bild.js";
 import schuhe_flossen from "../schuhe/flossen/bild.js";
 import schuhe_ritter from "../schuhe/ritter/bild.js";
 import schuhe_rollschuh from "../schuhe/rollschuh/bild.js";
@@ -241,6 +242,7 @@ export const BILDER = {
     "blink": schuhe_blink,
     "zehen": schuhe_zehen,
     "gold": schuhe_gold,
+    "dino": schuhe_dino,
     "flossen": schuhe_flossen,
     "ritter": schuhe_ritter,
     "rollschuh": schuhe_rollschuh,
