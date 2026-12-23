@@ -4,9 +4,11 @@
 // Spiel selbst so nicht erzeugen kann. In der Gegnersuche gibt es keine Korrektur: eine Abweichung macht das Spiel
 // ungültig (rbpeer.js strict, app/matchmaking.js).
 import { G, GOAL_W, POWERUPS, W } from "../content/config.js";
+import { WHEEL } from "../content/layouts.js";
 import { LIE } from "./sim/ball.js";
 import { maxBall } from "./sim/rules.js";
 import { LATCH_MAX } from "./sim/match.js";
+import { TOSS } from "./sim/obstacles.js";
 import { GLIDE } from "./sim/player.js";
 import { PU } from "./sim/tuning.js";
 
@@ -84,6 +86,16 @@ function swingOk(own, fix, o, q, dt) {
   return ((a === null || kick) && fresh(fix, b, 0)) || (kick && a !== null && fresh(own, a, 0));
 }
 
+/** Fahrt im Tassenkarussell für sich genommen möglich (obstacles.js rideBall)? */
+function rideRange({ b, obs, el }) {
+  if (b.rideCD !== undefined && !(num(b.rideCD) && b.rideCD <= el + TOSS.lock + 1e-9)) return false;
+  const q = b.ride;
+  if (q === null || q === undefined) return true;
+  const o = typeof q === "object" && Array.isArray(obs) ? obs[q.n] : null;
+  return !!o && o.t === "wheel" && num(q.t) && q.t <= el + 1e-9 && el - q.t <= WHEEL.ride + 0.1 && num(q.cup) && num(q.off) && Math.abs(q.off) <= Math.PI / WHEEL.cups + 1e-9
+    && (q.on === undefined || (q.on === 1 && num(q.vx) && num(q.vy)));
+}
+
 /** Werte im Rahmen dessen, was das Spiel erzeugt (Zeiten, Größen, Lage im Feld)? */
 function inRange(f) {
   if (!f.p.every(q => Object.keys(P_MAX).every(k => q[k] === undefined || within(q[k], P_MAX[k])) && within(q.x, W) && num(q.y) && q.y > -900 && q.y <= G
@@ -91,6 +103,7 @@ function inRange(f) {
   const b = f.b, bv = ballV(f);
   if (!num(b.vx) || !num(b.vy) || Math.abs(b.vx) > bv || Math.abs(b.vy) > bv) return false;
   if (!Object.keys(B_MAX).every(k => b[k] === undefined || within(b[k], B_MAX[k])) || !num(b.x) || b.x < -60 || b.x > W + 60 || !num(b.y) || b.y < -600 || b.y > G + 20) return false;
+  if (!rideRange(f)) return false;
   if (!Object.keys(S_MAX).every(k => f[k] === undefined || within(f[k], S_MAX[k]))) return false;
   if (!Array.isArray(f.wall) || f.wall.length !== 2 || !f.wall.every(v => within(v, D("wall")))) return false;
   if (!Array.isArray(f.bigGoal) || f.bigGoal.length !== 2 || !f.bigGoal.every(v => within(v, D("goal")))) return false;

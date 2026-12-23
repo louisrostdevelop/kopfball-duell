@@ -45,7 +45,7 @@ export function powerups(st, dt) {
 }
 
 // Platz frei von Hindernissen? Beim Pendelstein zählt nur, wo er gerade hängt: seine Bahn deckt fast die ganze Fläche ab
-const free = (st, x, y) => !(st.obs || []).some(o => o.t === "wind" ? false : o.t === "jelly" ? nearObs(o, x, y, 45) : o.t === "plat" ? x > o.x - o.w / 2 - 50 && x < o.x + o.w / 2 + 50 && y > o.y - 50 && y < o.y + o.h + 50 : dhypot(x - o.x, y - o.y) < o.r + 60);
+const free = (st, x, y) => !(st.obs || []).some(o => o.t === "wind" ? false : o.t === "jelly" || o.t === "tramp" ? nearObs(o, x, y, 45) : o.t === "plat" ? x > o.x - o.w / 2 - 50 && x < o.x + o.w / 2 + 50 && y > o.y - 50 && y < o.y + o.h + 50 : dhypot(x - o.x, y - o.y) < o.r + 60);
 
 /**
  * Nächste Kugel: das PU.goldFirst-te Erscheinen und danach jedes PU.gold-te golden (5., 15., 25. …; das erste ist
@@ -142,18 +142,18 @@ const PORTAL_OUT = grid([220, 150, 320], [230, 300, 170, 370, 440]);
 
 /**
  * Liegt (x, y) mit Rand m an Hindernis o? Alle Arten aus layouts.js, bewegte über ihre ganze Bahn (der Platz gilt 6 s):
- * Plattform/Block und Noclip-Tür als Rechteck, Bumper als Quadrat um die Bahn, Geysir und Blasen als Säule bis zum
- * Boden, Rampe und Wackelpudding als Rechteck bis zum Boden, Pendelstein als ganze Bahn nach oben; Fahrtwind stört nicht
+ * Plattform/Block und Noclip-Tür als Rechteck, Bumper und Karussell als Quadrat um die Bahn, Geysir, Blasen und Lüftungsschacht als Säule bis zum
+ * Boden, Rampe und Wackelpudding und Trampolin als Rechteck bis zum Boden, Pendelstein als ganze Bahn nach oben; Fahrtwind stört nicht
  */
 export function nearObs(o, x, y, m) {
   const mv = o.mv, ax = mv ? Math.abs(mv.ax || 0) + (mv.orbit || 0) : 0, ay = mv ? Math.abs(mv.ay || 0) + (mv.orbit || 0) * 0.45 : 0;
   switch (o.t) {
     case "wind": return false;
     case "pend": return Math.abs(x - o.cx) < o.len * dsin(o.amp) + o.r + m && y < o.low + o.r + m;
-    case "jelly": return Math.abs(x - o.cx) < o.w / 2 + m && y > G - o.h - m;
+    case "jelly": case "tramp": return Math.abs(x - o.cx) < o.w / 2 + m && y > G - o.h - m;
     case "plat": case "portal": return Math.abs(x - o.cx) < o.w / 2 + ax + m && y > o.cy - ay - m && y < o.cy + o.h + ay + m;
-    case "bump": return Math.abs(x - o.cx) < o.r + ax + m && Math.abs(y - o.cy) < o.r + ay + m;
-    case "geyser": case "bubbles": return Math.abs(x - o.cx) < o.w / 2 + m && y > o.top - m;
+    case "bump": case "wheel": return Math.abs(x - o.cx) < o.r + ax + m && Math.abs(y - o.cy) < o.r + ay + m;
+    case "geyser": case "bubbles": case "vent": return Math.abs(x - o.cx) < o.w / 2 + m && y > o.top - m;
     case "ramp": return x > o.cx - o.top / 2 - o.L - m && x < o.cx + o.top / 2 + o.R + m && y > G - o.h - m;
   }
   return false;

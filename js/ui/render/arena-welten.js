@@ -3,19 +3,15 @@
 //                   fehlt im ruhenden Hintergrund (s.still ohne Spielstand) und kommt je Bild dazu
 //   obs(c, o, q, t, el)  Hindernis der Arena; false = render.js zeichnet es
 //   air(c, s)       Teilchen vor den Spielern, nur bei hoher Grafikstufe
-import { W, W0, G } from "../../content/config.js";
+import { W, G } from "../../content/config.js";
 import { pendSwing, windAt, windWarn } from "../../content/layouts.js";
+import { JUBEL } from "./arena-plus.js";
+import { FT, VY, at, kAt, px, wx } from "./feld.js";
 import { INK, TAU, shade } from "./paint.js";
 import { blit, box, clamp, ell, glow, inside, layer, lin, linX, poly, rng, shape, tile } from "./layers.js";
 
-const FT = 330, VY = G - (G - FT) / 0.18;           // hintere Feldkante, Fluchtpunkt (wie render.js)
-const JUBEL = 3.4;                                  // so lange feiert die Kulisse (wie arena-plus.js)
 let M = W / 2;                                      // Feldmitte; folgt der Feldgröße (frisch)
 const frisch = () => { M = W / 2; };
-const wx = x => x * W / W0;                         // Ort bei normaler Feldbreite → Ort jetzt
-const px = x => M + (x - M) * 0.82;                 // x an der hinteren Feldkante
-const kAt = y => 1 - 0.18 * (G - y) / (G - FT);
-const at = (x, y) => M + (x - M) * kAt(y);          // x in der Bodenebene auf Bildhöhe y
 /** Rundes Rechteck an den Pfad (ältere Browser: eckig) */
 const rr = (c, x, y, w, h, r) => box(x, y, w, h, r)(c);
 

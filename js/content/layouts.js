@@ -17,6 +17,11 @@
 //          und springen von dort höher.
 //   pend:  Pendelstein (Dschungeltempel): r = Größe, y = tiefster Punkt der Mitte, len = Kettenlänge, amp = Ausschlag (Bogenmaß),
 //          per = Takt. Hängt bis zum Anpfiff ganz außen; ein einzelner Stein wechselt je Anstoß die Seite.
+//   vent:  Lüftungsschacht im Boden (Dachterrasse): w = Breite, top = so hoch schwebt der Ball, per = Takt, on = so lange bläst
+//          er, ph = Versatz. Kündigt sich 1,2 s vorher an. Trägt Ball und Köpfe hoch und hält sie oben, bis er aufhört.
+//   tramp: Trampolin (Jahrmarkt): w = Breite, h = Höhe. Wirft den Ball hoch; Köpfe federn nach und springen von dort höher.
+//   wheel: Tassenkarussell (Jahrmarkt): r = Radius der Scheibe, per = eine Umdrehung. Nimmt den Ball in der nächsten Tasse
+//          mit und wirft ihn nach WHEEL.ride Sekunden wieder heraus. Köpfe laufen daran vorbei und holen ihn vorher heraus.
 //   portal: Noclip-Tür (Backrooms): y = Oberkante, h = Höhe, w = Breite. Fliegt der Ball Richtung Tor durch die Tür, kommt
 //          er aus der gespiegelten Tür auf der anderen Seite mit gleichem Tempo wieder raus (Richtung Mitte und Spieler: durch).
 // Regeln fürs Design (geprüft in tests/sim/layouts.test.mjs, gemessen mit tools/balance/arenas.mjs):
@@ -27,7 +32,7 @@
 //     nicht unter 85 %
 import { W, FIELD_REF, G, GOAL_W } from "./config.js";
 import { t as tr } from "./i18n.js";
-import { dcos, dsin } from "./dmath.js";
+import { datan2, dcos, dsin } from "./dmath.js";
 
 export const LAYOUTS = {
   stadion: [
@@ -85,6 +90,16 @@ export const LAYOUTS = {
     { items: [{ t: "pend", dx: 0, y: 380, r: 52, len: 800, amp: 0.5, per: 5.6 }, { t: "plat", dx: 180, y: 580, w: 100 }] },
     { items: [{ t: "pend", dx: 270, y: 380, r: 38, len: 600, amp: 0.24, per: 4 }] },
   ],
+  dach: [
+    { items: [{ t: "vent", dx: 215, w: 120, top: 285, per: 6, on: 1.5, ph: 2.5 }] },
+    { items: [{ t: "vent", dx: 0, w: 170, top: 270, per: 7, on: 1.6, ph: 2 }, { t: "plat", dx: 190, y: 580, w: 100 }] },
+    { items: [{ t: "vent", dx: 150, w: 110, top: 300, per: 5, on: 1.3, ph: 1.5 }, { t: "plat", dx: 440, y: 300, w: 120 }] },
+  ],
+  jahrmarkt: [
+    { items: [{ t: "tramp", dx: 0, w: 180, h: 42 }, { t: "wheel", dx: 300, y: 345, r: 52, per: 3.4 }] },
+    { items: [{ t: "tramp", dx: 180, w: 150, h: 42 }, { t: "wheel", dx: 430, y: 330, r: 48, per: 3.4 }] },
+    { items: [{ t: "tramp", dx: 0, w: 150, h: 42 }, { t: "wheel", dx: 215, y: 345, r: 48, per: 3 }, { t: "plat", dx: 440, y: 300, w: 120 }] },
+  ],
   backrooms: [
     { items: [{ t: "portal", dx: 240, y: 520, h: 120, w: 46 }] },
     { items: [{ t: "plat", dx: 300, y: 300, w: 170 }] },
@@ -96,8 +111,8 @@ for (const [ar, list] of Object.entries(LAYOUTS)) list.forEach((l, i) => {
   for (const f of ["name", "desc"]) Object.defineProperty(l, f, { enumerable: true, get: () => tr(`layout.${ar}.${i}.${f}`) });
 });
 export const layoutsFor = arena => LAYOUTS[arena] || [];
-/** Arenen, deren Besonderheit (Fahrtwind, Wackelpudding, Pendelstein) immer mitspielt: ohne gewählte Hindernisse gilt Layout 0 */
-const ALWAYS = new Set(["zug", "tisch", "tempel"]);
+/** Arenen, deren Besonderheit (Fahrtwind, Wackelpudding, Pendelstein, Lüftungsschacht, Karussell) immer mitspielt: ohne gewählte Hindernisse gilt Layout 0 */
+const ALWAYS = new Set(["zug", "tisch", "tempel", "dach", "jahrmarkt"]);
 /** Layout, das bei der Regel „Hindernisse: aus“ gilt, oder -1 (freies Feld) */
 export const baseLayout = arena => (ALWAYS.has(arena) ? 0 : -1);
 
@@ -110,10 +125,11 @@ export function buildObstacles(arena, idx) {
   const add = (it, sign) => {
     const o = { t: it.t, cx: W / 2 + sign * it.dx * sx, cy: it.y ?? G, w: it.w || 0, h: it.h || (it.y >= 480 ? G - it.y : 18), block: it.t === "plat" && it.y >= 480, r: it.r || 0, k: it.k || 1, slick: !!it.slick, icicle: !!it.icicle, mv: null, sign };
     if (it.t === "ramp") { o.h = it.h; o.top = it.top || 0; o.L = sign > 0 ? it.inR : it.outR; o.R = sign > 0 ? it.outR : it.inR; o.w = o.top + o.L + o.R; o.cy = G - it.h; }
-    if (it.t === "geyser" || it.t === "bubbles") { o.top = it.top; o.cy = G; o.per = it.per || 6; o.on = it.on || 0.8; o.ph = it.ph || 0; }
+    if (it.t === "geyser" || it.t === "bubbles" || it.t === "vent") { o.top = it.top; o.cy = G; o.per = it.per || 6; o.on = it.on || 0.8; o.ph = it.ph || 0; }
     if (it.t === "portal") { o.h = it.h || 120; o.w = it.w || 46; }
     if (it.t === "wind") { o.x = W / 2; o.top = it.top; o.acc = it.acc; o.per = it.per; o.dir = 1; }
-    if (it.t === "jelly") { o.h = it.h; o.top = it.w * 0.5; o.L = o.R = it.w * 0.25; o.cy = G - it.h; }
+    if (it.t === "wheel") o.per = it.per;
+    if (it.t === "jelly" || it.t === "tramp") { o.h = it.h; o.top = it.w * 0.5; o.L = o.R = it.w * 0.25; o.cy = G - it.h; }
     if (it.t === "pend") { o.len = it.len; o.low = it.y; o.amp = it.amp * sx; o.per = it.per; o.solo = !it.dx; o.sg = sign; o.hold = 1; o.a0 = sign * o.amp; o.tk = -1; o.t0 = 0; }
     if (it.mv) o.mv = { ...it.mv, ax: (it.mv.ax || 0) * sign * sx, orbit: (it.mv.orbit || 0) * sx };
     o.x = o.cx; o.y = o.cy; o.vx = 0; o.vy = 0;
@@ -137,7 +153,7 @@ export function rampY(o, x) {
   if (x > b) return G - o.h * (x1 - x) / o.R;
   return G - o.h;
 }
-/** Geysir zur Zeit t: Phase im Takt, Ausbruch läuft, kündigt sich an (letzte 1,2 s vor dem Ausbruch) */
+/** Geysir, Blasensäule, Lüftungsschacht zur Zeit t: Phase im Takt, Ausbruch läuft, kündigt sich an (letzte 1,2 s vor dem Ausbruch) */
 export function geyserState(o, t) {
   const ph = (((t + o.ph) % o.per) + o.per) % o.per;
   return { ph, active: ph < o.on, warn: ph > o.per - 1.2, k: ph < o.on ? ph / o.on : 0 };
@@ -150,6 +166,19 @@ export function windAt(o, t) {
 }
 /** Gleich dreht der Fahrtwind (letzte 2 s) */
 export const windWarn = (o, t) => o.per - (t - Math.floor(t / o.per) * o.per) < 2;
+
+/** Tassenkarussell: Tassen, Fahrzeit des Balls (s), so schnell rutscht er in die Tasse (s) */
+export const WHEEL = { cups: 5, ride: 1.1, slip: 0.15 };
+const CUP = 2 * Math.PI / WHEEL.cups;
+/** Drehung des Karussells zur Zeit t; das rechte dreht im Uhrzeigersinn, das linke ist sein Spiegelbild */
+export const wheelAng = (o, t) => 2 * Math.PI * (t / o.per);
+/** Ort (x, y) am Karussell: Winkel in dessen eigener Richtung (o.sign spiegelt links) */
+export const wheelDir = (o, x, y) => datan2(y - o.y, o.sign * (x - o.x));
+/** Nächste Tasse zum Winkel a: ihr Winkel gegen die Scheibe und wie weit a daneben liegt */
+export function nearCup(o, t, a) {
+  const rel = a - wheelAng(o, t), cup = CUP * Math.round(rel / CUP);
+  return { cup, off: rel - cup };
+}
 
 const SWING_BACK = 0.8;   // so lange schwingt der Stein vor dem Anstoß nach außen
 /** Pendelstein zur Zeit t: Auslenkung a und Winkeltempo da */

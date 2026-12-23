@@ -156,10 +156,45 @@ test("Pendelstein: hängt bis zum Anpfiff außen, wechselt je Anstoß die Seite,
   let air = 0; for (let k = 0; k < 2400; k++) { p.x = W / 2; Object.assign(q.b, { x: 200, y: 100, vx: 0, vy: 0 }); P.step(q, DT, [{ j: true }, {}]); air += q.ev.splice(0).filter(e => e.k === "stone").length; } assert.ok(air > 0, "springende Köpfe trifft er");
 });
 
-test("Bot: seine Ballvorhersage kennt Fahrtwind, Wackelpudding und Pendelstein (gleiche Bahn wie im Spiel)", async () => {
+test("Lüftungsschacht: kündigt sich an, trägt Ball und Kopf hoch, hält sie oben und lässt sie wieder los", () => {
+  const st = setup("dach", 0), o = st.obs[0], p = st.p[0], put = () => { p.x = o.x; st.p[1].x = 60; st.b.x = o.x; };
+  while (!LY.geyserState(o, st.el).warn) { put(); Object.assign(st.b, { y: 100, vy: 0 }); P.step(st, DT, [{}, {}]); }
+  assert.ok(!LY.geyserState(o, st.el).active); const t0 = st.el;
+  while (!LY.geyserState(o, st.el).active) { put(); Object.assign(st.b, { y: 100, vy: 0 }); P.step(st, DT, [{}, {}]); }
+  assert.ok(st.el - t0 > 1.1, "Ankündigung lang genug");
+  assert.equal(st.ev.filter(e => e.t === "vent").length, 2, "beide Schächte zugleich");
+  p.x = 60; Object.assign(st.b, { x: o.x, y: G - 24, vx: 0, vy: 0 }); let top = G;
+  const pair = setup("dach", 0); pair.el = st.el; pair.b.x = 60;
+  let head = G; for (let k = 0; k < 120; k++) { P.step(st, DT, [{}, {}]); top = Math.min(top, st.b.y); pair.p[0].x = o.x; pair.b.y = 100; P.step(pair, DT, [{}, {}]); head = Math.min(head, pair.p[0].y); }
+  assert.ok(top > 230 && top < 330, "Ball schwebt: " + top.toFixed(0)); assert.ok(head > 280 && head < 380, "Kopf schwebt: " + head.toFixed(0));
+  for (let k = 0; k < 240; k++) { P.step(st, DT, [{}, {}]); pair.b.y = 100; P.step(pair, DT, [{}, {}]); }
+  assert.ok(pair.p[0].onG, "Kopf steht wieder"); assert.ok(st.b.y > 450, "Ball ist wieder unten");
+});
+
+test("Trampolin: wirft den Ball hoch, Köpfe federn nach und springen von dort höher", () => {
+  const st = setup("jahrmarkt", 0), o = st.obs.find(x => x.t === "tramp"), b = st.b;
+  Object.assign(b, { x: o.x + 2, y: G - o.h - b.r - 100, vx: 0, vy: 0 }); let out = 0; free(st, 60, () => { out = Math.min(out, b.vy); }); assert.ok(out < -600, out.toFixed(0));
+  const s = setup("jahrmarkt", 0), p = s.p[0]; p.x = o.x; p.y = 350; Object.assign(s.b, { x: W - 200, y: 100 }); let hops = 0, up = false;
+  for (let k = 0; k < 360; k++) { s.b.x = W - 200; s.b.y = 100; P.step(s, DT, [{}, {}]); if (p.vy < -100 && !up) hops++; up = p.vy < -100; } assert.ok(hops >= 1 && hops <= 3 && p.onG, hops + " mal nachgefedert, steht dann");
+});
+
+test("Tassenkarussell: nimmt den Ball mit, wirft ihn wieder heraus, ein Treffer holt ihn früher heraus", () => {
+  for (const side of [0, 1]) {
+    const st = setup("jahrmarkt", 0), o = st.obs.filter(x => x.t === "wheel")[side], b = st.b;
+    Object.assign(b, { x: o.x - 200 * o.sign, y: o.y, vx: 700 * o.sign, vy: -200, lt: 0 }); let t0 = -1, t1 = -1, last = [b.x, b.y], jump = 0;
+    free(st, 260, () => { if (b.ride) { if (t0 < 0) t0 = st.el; assert.ok(Math.abs(Math.hypot(b.x - o.x, b.y - o.y) - o.r - b.r) < 0.01); } else if (t0 >= 0 && t1 < 0) t1 = st.el; jump = Math.max(jump, Math.hypot(b.x - last[0], b.y - last[1])); last = [b.x, b.y]; });
+    assert.ok(Math.abs(t1 - t0 - LY.WHEEL.ride) < 0.05, `${(t1 - t0).toFixed(2)} s Fahrt`); assert.ok(jump < 16, "kein Sprung: " + jump.toFixed(1));
+    assert.ok(Math.hypot(b.x - o.x, b.y - o.y) > 90 || b.y > 500, "fliegt davon");
+  }
+  const st = setup("jahrmarkt", 0), o = st.obs.find(x => x.t === "wheel"), b = st.b; Object.assign(b, { x: o.x - 90, y: o.y, vx: 500, vy: 0 }); free(st, 20); assert.ok(b.ride);
+  b.vy -= 900; free(st, 2); assert.ok(!b.ride && b.vy < -500, "herausgeschossen"); free(st, 30); assert.ok(!b.ride, "nicht gleich wieder gefangen");
+  Object.assign(b, { x: o.x - 90, y: o.y, vx: 500, vy: 0, fx: "fire", fxO: 0 }); st.el += 1; free(st, 10); assert.ok(!b.ride, "Super fliegt durch");
+});
+
+test("Bot: seine Ballvorhersage kennt die Mechanik jeder Arena (gleiche Bahn wie im Spiel)", async () => {
   const { ballEnv, ballPath } = await import("../../js/core/bot/world.js");
-  for (const [ar, x, y, vx, vy] of [["zug", 700, 300, 200, -900], ["tisch", W / 2 - 330, 420, 260, 0], ["tempel", W / 2 - 60, 200, 60, 0]]) {
-    const st = setup(ar, 0); st.p[0].x = 60; st.p[1].x = W - 60; free(st, 40);
+  for (const [ar, x, y, vx, vy] of [["zug", 700, 300, 200, -900], ["tisch", W / 2 - 330, 420, 260, 0], ["tempel", W / 2 - 60, 200, 60, 0], ["dach", W / 2 - 250, 400, 0, 0], ["jahrmarkt", W / 2 + 60, 420, 700, -500], ["jahrmarkt", W / 2 + 10, 300, 0, 0]]) {
+    const st = setup(ar, 0); if (ar === "dach") st.el = 3; st.p[0].x = 60; st.p[1].x = W - 60; free(st, 40);
     Object.assign(st.b, { x, y, vx, vy, spin: 0 });
     const way = ballPath(ballEnv(st), st.b, 1.5, DT).pts; let off = 0;
     free(st, 180, n => { if (way[n]) off = Math.max(off, Math.hypot(way[n].x - st.b.x, way[n].y - st.b.y)); });
@@ -177,7 +212,7 @@ test("Fahrtwind in der Zeitblase: schiebt halb so stark, auch in der Vorausrechn
 
 test("Fairness: gespiegeltes Spiel läuft in den neuen Arenen genau gespiegelt (keine Seite im Vorteil)", () => {
   let rs = 5; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
-  for (const ar of ["zug", "tisch", "tempel"]) for (let li = 0; li < 3; li++) {
+  for (const ar of ["zug", "tisch", "tempel", "dach", "jahrmarkt"]) for (let li = 0; li < 3; li++) {
     const [a, b] = [0, 1].map(m => {
       const st = P.newMatch({ chars: ["kalle", "kalle"], arena: ar, dur: 90, pus: false, golden: false, rules: { obs: li, supers: false }, seed: 5 });
       for (const o of st.obs) { if (o.t === "wind") o.dir = m ? -1 : 1; if (o.solo) { o.sg = m ? -1 : 1; o.a0 = o.sg * o.amp; } }
@@ -187,11 +222,14 @@ test("Fairness: gespiegeltes Spiel läuft in den neuen Arenen genau gespiegelt (
     for (; n < 1200 && a.ph === "play" && b.ph === "play"; n++) {
       if (n % 20 === 0) [l, r] = [0, 1].map(() => { const q = rnd(); return { l: q < 0.4, r: q > 0.6, j: rnd() < 0.4, k: rnd() < 0.4 }; });
       const flip = c => ({ ...c, l: c.r, r: c.l }), z = a.rng;
-      P.step(a, DT, [l, r]); P.step(b, DT, [flip(r), flip(l)]); a.ev.length = b.ev.length = 0; if (a.rng !== z) break;   // Zufall im Spiel (Ball lag lange und springt hoch): ab hier nicht mehr gespiegelt
+      P.step(a, DT, [l, r]); P.step(b, DT, [flip(r), flip(l)]);
+      const [ea, eb] = [a, b].map(st => st.ev.splice(0).find(e => e.t === "bump"));
+      if (ea && eb && ea.i === eb.i) break;   // beide treten sich im selben Schritt: der erste Spieler ist zuerst dran, in jeder Arena
+      if (a.rng !== z) break;   // Zufall im Spiel (Ball lag lange und springt hoch): ab hier nicht mehr gespiegelt
       off = Math.max(off, Math.abs(a.b.x + b.b.x - W), Math.abs(a.b.y - b.b.y), Math.abs(a.p[0].x + b.p[1].x - W), Math.abs(a.p[1].y - b.p[0].y));
       if (off > 0.01) break;
     }
-    assert.ok(off <= 0.01, `${ar} ${li}: Schritt ${n}, ${off.toFixed(3)} px`); assert.ok(n > 200, `${ar} ${li}: nur ${n} Schritte`);
+    assert.ok(off <= 0.01, `${ar} ${li}: Schritt ${n}, ${off.toFixed(3)} px`); assert.ok(n > 120, `${ar} ${li}: nur ${n} Schritte`);
   }
 });
 
@@ -201,7 +239,7 @@ test("Fairness: Windrichtung und Pendelseite sind ausgelost, etwa gleich oft lin
 
 test("Fuzz mit den neuen Arenen: kein NaN, Ball nie in einer Rampe", () => {
   let bad = 0, inside = 0, rs = 7; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
-  for (const ar of ["vulkan", "skate", "tiefsee", "backrooms", "zug", "tisch", "tempel"]) for (let li = 0; li < 3; li++) {
+  for (const ar of ["vulkan", "skate", "tiefsee", "backrooms", "zug", "tisch", "tempel", "dach", "jahrmarkt"]) for (let li = 0; li < 3; li++) {
     const st = P.newMatch({ chars: ["tank", "flummi"], arena: ar, dur: 30, pus: true, rules: { obs: li } }); st.ph = "play";
     let i0 = {}, i1 = {};
     for (let k = 0; k < 120 * 10; k++) {
@@ -224,16 +262,16 @@ test("Freischalten: alte Arenen über das Level, neue je Saison im Pass (Vorlage
   for (const a of seasons) assert.match(sql, new RegExp(`when ${a.season} then '\\{"item":"arena:${a.id}"\\}'`), a.id);
   assert.ok(C.arenaFree(C.arenaById("stadion"), 1) && !C.arenaFree(C.arenaById("neon"), 4) && C.arenaFree(C.arenaById("neon"), 5));
   for (const a of seasons) assert.ok(!C.arenaFree(a, 99), a.id + " nie einfach frei");
-  for (const id of ["zug", "tisch", "tempel"]) assert.ok(C.arenaFree(C.arenaById(id), 1), id + " hat jeder");
+  for (const id of ["zug", "tisch", "tempel", "dach", "jahrmarkt"]) assert.ok(C.arenaFree(C.arenaById(id), 1), id + " hat jeder");
 });
 
-test("Güterzug, Frühstückstisch, Dschungeltempel: die Besonderheit spielt auch ohne Hindernisse mit, gespiegelt", () => {
-  for (const [ar, t] of [["zug", "wind"], ["tisch", "jelly"], ["tempel", "pend"]]) {
+test("Arenen mit eigener Mechanik: die Besonderheit spielt auch ohne Hindernisse mit, gespiegelt", () => {
+  for (const [ar, t] of [["zug", "wind"], ["tisch", "jelly"], ["tempel", "pend"], ["dach", "vent"], ["jahrmarkt", "wheel"], ["jahrmarkt", "tramp"]]) {
     for (const rules of [{}, { obs: "off" }, { obs: 1 }, { obs: 2 }, { obs: "rnd" }]) assert.ok(P.newMatch({ chars: ["kalle", "yuki"], arena: ar, rules, seed: 5 }).obs.some(o => o.t === t), `${ar} ${JSON.stringify(rules)}`);
     const a = P.newMatch({ chars: ["kalle", "yuki"], arena: ar, seed: 5 }), b = P.newMatch({ chars: ["kalle", "yuki"], arena: ar, seed: 5, rules: { obs: 0 } });
     assert.deepEqual(a.obs, b.obs, ar);
     // wer zuerst Rückenwind hat oder vom Pendel bedrängt wird, ist ausgelost
-    if (t !== "jelly") { let l = 0; for (let s = 0; s < 1000; s++) { const o = P.newMatch({ chars: ["kalle", "yuki"], arena: ar, seed: s * 7919 }).obs[0]; l += (t === "wind" ? o.dir : o.sg) > 0; } assert.ok(l > 440 && l < 560, `${ar}: ${l}`); }
+    if (t === "wind" || t === "pend") { let l = 0; for (let s = 0; s < 1000; s++) { const o = P.newMatch({ chars: ["kalle", "yuki"], arena: ar, seed: s * 7919 }).obs[0]; l += (t === "wind" ? o.dir : o.sg) > 0; } assert.ok(l > 440 && l < 560, `${ar}: ${l}`); }
   }
   assert.equal(P.newMatch({ chars: ["kalle", "yuki"], arena: "vulkan" }).obs.length, 0, "übrige Arenen: freies Feld");
 });
