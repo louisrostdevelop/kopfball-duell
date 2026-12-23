@@ -155,6 +155,7 @@ import rahmen_lichter from "../rahmen/lichter/bild.js";
 import rahmen_orbit from "../rahmen/orbit/bild.js";
 import rahmen_regenbogen from "../rahmen/regenbogen/bild.js";
 import rahmen_steuerrad from "../rahmen/steuerrad/bild.js";
+import rahmen_zauber from "../rahmen/zauber/bild.js";
 import emotes_67 from "../emotes/67/bild.js";
 import emotes_crash from "../emotes/crash/bild.js";
 import emotes_lockin from "../emotes/lockin/bild.js";
@@ -356,6 +357,7 @@ export const BILDER = {
     "orbit": rahmen_orbit,
     "regenbogen": rahmen_regenbogen,
     "steuerrad": rahmen_steuerrad,
+    "zauber": rahmen_zauber,
   },
   emotes: {
     "67": emotes_67,
