@@ -43,6 +43,7 @@ import tore_vulkan from "../tore/vulkan/ton.js";
 import tore_waschmaschine from "../tore/waschmaschine/ton.js";
 import emotes_gitarre from "../emotes/gitarre/ton.js";
 import emotes_highfive from "../emotes/highfive/ton.js";
+import emotes_idee from "../emotes/idee/ton.js";
 import emotes_kiste from "../emotes/kiste/ton.js";
 import emotes_lupe from "../emotes/lupe/ton.js";
 import emotes_popcorn from "../emotes/popcorn/ton.js";
@@ -108,6 +109,7 @@ export const TOENE = {
   emotes: {
     "gitarre": emotes_gitarre,
     "highfive": emotes_highfive,
+    "idee": emotes_idee,
     "kiste": emotes_kiste,
     "lupe": emotes_lupe,
     "popcorn": emotes_popcorn,
