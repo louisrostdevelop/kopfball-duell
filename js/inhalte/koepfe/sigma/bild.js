@@ -1,42 +1,73 @@
-// Sigma: nach hinten gegelt, schmale schwarze Brille, Grinsen nur auf einer Seite, lächelt nie richtig
-import { INK, TAU, shade, stroke, shape, stuecke, kern, mouthStd } from "../../zeichnen.js";
+// Sigma: zurückgegelt, schmale schwarze Brille, halbes Lächeln, Rollkragen. Er zeigt nichts, aber der Kragen verrät ihn: Je mulmiger
+// ihm wird, desto höher zieht er ihn, und eine Strähne fällt aus der Frisur. Mehr als ein halbes Grinsen gibt es auch beim Tor nicht.
+import { augenpaar, brauen, clamp, drin, flaeche, INK, kern, linie, shape, stuecke, svgPfad, TAU, teil } from "../../zeichnen.js";
+
+const FORM = "M0 -.95 Q.88 -.95 .9 -.2 L.88 .34 Q.84 .6 .5 .86 Q.32 .98 .1 .98 Q-.2 .98 -.42 .86 Q-.84 .62 -.88 .34 L-.9 -.2 Q-.88 -.95 0 -.95 Z";
+const HAAR = "M.9 -.3 Q.8 -.6 .5 -.66 Q.1 -.7 -.3 -.5 Q-.6 -.34 -.7 .04 L-.96 .14 Q-1.02 -.02 -1 -.16 L-1.26 -.1 Q-1.12 -.32 -1.12 -.48 L-1.38 -.5 Q-1.18 -.76 -1 -.92 Q-.6 -1.24 .1 -1.2 Q.78 -1.16 .96 -.72 Q1 -.5 .9 -.3 Z";
+const SCHWARZ = "#20222e", GLANZ = "#6f7ba3", WOLLE = "#38425c", RIPPE = "#6b7899", SAUM = "#f3d3b4", BRAUE = { x: 0.31, y: -0.34, l: 0.29, h: 0.14, col: "#16161a", kante: "#f3d3b4" }, E = { x: 0.29, y: -0.13, rx: 0.19, ry: 0.21 };
+const GLAS = s => svgPfad(s < 0 ? "M-.58 -.12 L-.05 -.12 L-.08 .08 Q-.11 .14 -.2 .14 L-.44 .14 Q-.54 .13 -.56 .06 Z" : "M.55 -.12 L.05 -.12 L.08 .08 Q.11 .14 .2 .14 L.42 .14 Q.5 .13 .53 .06 Z");
+/** Rollkragen, h: 0 unten am Kinn bis 1 über dem Mund */
+function kragen(h) {
+  const o = 0.84 - h * 0.46, b = 0.66 + h * 0.23, p = new Path2D(); p.moveTo(-b, o); p.quadraticCurveTo(0.04, o + 0.3 - h * 0.08, b + 0.05, o); p.lineTo(0.72, 1.04); p.quadraticCurveTo(0.04, 1.36, -0.66, 1.04); p.closePath(); return p;
+}
+
+/** Eigene Lage aus der Miene: kragen 0 bis 1 hochgezogen, rutsch: Brille hängt tiefer, straehne: gelöste Strähne */
+function lage(M) {
+  const traurig = clamp(-M.lidT / 0.6, 0, 1), pfosten = clamp(-M.s * M.o * 1.4 - 0.2, 0, 1), gespannt = clamp((M.pup - 1) * 7, 0, 1);
+  return {
+    kragen: clamp(M.tropfen * 0.95 + traurig * 0.5 + M.striche * 0.12 + (M.kneif + M.wirbel) * 0.1, 0, 1.05),
+    rutsch: clamp(gespannt * 0.35 + M.tropfen * 0.1 + traurig * 0.45 + pfosten * 0.95 + M.striche * 1.05 + M.wirbel * 0.9, 0, 1.1),
+    straehne: clamp(M.tropfen * 0.6 + traurig + pfosten + M.striche * 0.9 + M.kneif * 0.3 + M.wirbel, 0, 1.1),
+  };
+}
 
 export default {
   kopf: {
-    face: {
-      eye: "slim", brow: "heavy", blush: false,
-      mienen: { ruhe: { s: 0.25, schief: 0.8, w: 0.9 }, jubel: { s: 0.55, schief: 0.9, o: 0.5, z: 1, w: 1.35, hoch: 0 }, kampf: { s: -0.25, w: 1.45, o: 0.6 }, traurig: { traene: 0, s: -0.7, schief: 0.5 } },
-      mouth(ctx, c, x, y, r, dir, lw, o, P) {
-        ctx.beginPath(); ctx.arc(x, y + r * 0.05, r * 0.78, Math.PI * 0.22, Math.PI * 0.78); ctx.strokeStyle = shade(c.skin, -0.18); ctx.lineWidth = lw * 0.7; ctx.stroke();
-        mouthStd(ctx, P.fx, y + r * 0.42, r, dir, lw, P.M, 1);
+    form: FORM, wangen: false,
+    mienen: {
+      ruhe: { oben: 0, s: 0.25, schief: 0.9, w: 0.9, bt: 0.42, ba: 0.75, bh: -0.1 },
+      gespannt: { ba: 1.9, bh: 0.1, bt: 0.15, o: 0, s: 0.4, schief: 1 },
+      angst: { w: 0.8, v: 0, s: 0 },
+      jubel: { s: 0.5, schief: 1, o: 0.42, z: 1, w: 1.35, hoch: 0, bh: 0.45, ba: 1.5, bt: 0.1 },
+      traurig: { traene: 0, s: -0.7, schief: 0.5, bt: -0.8 },
+      pfosten: { hoch: 0, o: 0.8, w: 0.8 },
+      erleichtert: { s: 0.4, o: 0.16, schief: 0.8, w: 0.9 },
+      kampf: { s: -0.2, w: 1.35, o: 0.55 },
+      schreck: { hoch: 0, o: 0.75 },
+    },
+    augen: E, mund: { y: 0.5, b: 0.27, h: 0.4, unten: 0.86 }, braue: BRAUE,
+    umriss: () => [svgPfad(HAAR), kragen(0)],
+    vorn(K) {
+      teil(K, svgPfad(HAAR), SCHWARZ, 1, 0.1);
+      if (!K.klein) for (const d of ["M.66 -.86 Q0 -1.08 -.86 -.42", "M.3 -1.06 Q-.5 -1.08 -1.04 -.62", "M.3 -.78 Q-.3 -.8 -.72 -.22"]) linie(K.c, svgPfad(d), 0.05, GLANZ);
+    },
+    gesicht: {
+      augen(K) {
+        const { c, M, w, gx } = K, tief = lage(M).rutsch;
+        if (tief > 0.3) augenpaar(K, E, K.C);
+        c.save(); c.translate(gx, -0.03 + tief * 0.22);
+        for (const s of [-1, 1]) {
+          const p = GLAS(s), x = s * 0.31; flaeche(c, p, "#101014");
+          // Glanz: ein Lichtstreifen, der ab und zu durchläuft; beim Blinzeln nur ein Strich
+          if (M.oben > 0.45) linie(c, svgPfad(`M${x - 0.14} .03 L${x + 0.14} .03`), 0.045, "#8d9ac4");
+          else { const u = K.ruhig || !K.uhr ? 0.3 : Math.min(1, ((K.t * 0.4) % 1) * 2.4), m = x + (u - 0.5) * 0.3; linie(c, svgPfad(`M${(m - 0.05).toFixed(2)} .05 L${(m + 0.05).toFixed(2)} -.05`), 0.06, "#dbe4ff"); }
+          linie(c, p, w);
+        }
+        linie(c, svgPfad("M-.62 -.11 L.6 -.11 M-.6 -.1 L-.96 -.03"), w * 1.2); c.restore();
+      },
+      brauen(K) {
+        const { c, M } = K, { rutsch, straehne: f } = lage(M);
+        c.save(); c.translate(0, M.oben * 0.05 - (rutsch > 0.3 ? 0.05 : 0)); brauen(K, BRAUE); c.restore();
+        if (f < 0.08) return;
+        // gelöste Strähne, fällt über die Stirn
+        c.save(); c.translate(0.34, -0.72); c.rotate((K.ruhig ? 0 : Math.sin(K.t * 4) * 0.05) - 0.5 * (1 - f)); c.scale(0.7 + 0.3 * f, f);
+        const p = svgPfad("M-.12 0 Q.04 .06 .14 .02 Q.26 .34 0 .66 Q.05 .4 -.02 .26 Q-.1 .16 -.12 0 Z"); drin(c, svgPfad("M-.4 .14 L.5 .14 L.5 .9 L-.4 .9 Z"), () => linie(c, p, K.w * 1.7, SAUM)); linie(c, p, K.w * 0.9); flaeche(c, p, SCHWARZ); if (!K.klein) linie(c, svgPfad("M.05 .14 Q.13 .28 .08 .42"), 0.045, GLANZ); c.restore();
       },
     },
-    front(ctx, c, x, y, r, dir, lw) {
-      ctx.beginPath(); ctx.moveTo(x - dir * r * 0.97, y - r * 0.05);
-      ctx.quadraticCurveTo(x - dir * r * 1.05, y - r * 1.12, x + dir * r * 0.15, y - r * 1.12);
-      ctx.quadraticCurveTo(x + dir * r * 0.85, y - r * 1.08, x + dir * r * 0.9, y - r * 0.5);
-      ctx.quadraticCurveTo(x + dir * r * 0.3, y - r * 0.68, x - dir * r * 0.55, y - r * 0.45);
-      ctx.quadraticCurveTo(x - dir * r * 0.8, y - r * 0.3, x - dir * r * 0.97, y - r * 0.05);
-      ctx.fillStyle = c.hair; ctx.fill(); stroke(ctx, lw);
-      ctx.strokeStyle = shade(c.hair, 0.3); ctx.lineWidth = lw * 0.5;
-      [0, 0.16].forEach(k => { ctx.beginPath(); ctx.moveTo(x + dir * r * (0.55 - k), y - r * (0.72 - k * 0.15)); ctx.quadraticCurveTo(x - dir * r * (0.05 + k), y - r * (1.0 - k * 0.2), x - dir * r * (0.7 - k * 0.3), y - r * (0.45 - k * 0.6)); ctx.stroke(); });
-      const fx = x + dir * r * 0.14, ey = y - r * 0.02, gap = r * 0.27;
-      ctx.beginPath(); ctx.moveTo(fx - gap - r * 0.26, ey - r * 0.06); ctx.lineTo(fx + gap + r * 0.26, ey - r * 0.06); stroke(ctx, lw);
-      [-1, 1].forEach(s => {
-        const ex = fx + s * gap;
-        ctx.beginPath(); ctx.roundRect(ex - r * 0.21, ey - r * 0.08, r * 0.42, r * 0.17, r * 0.05); ctx.fillStyle = "#101014"; ctx.fill(); stroke(ctx, lw * 0.7);
-        ctx.beginPath(); ctx.moveTo(ex - r * 0.12, ey - r * 0.03); ctx.lineTo(ex - r * 0.04, ey - r * 0.03); ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = lw * 0.6; ctx.stroke();
-      });
-      // Rollkragen: schmaler Strickbund auf dem weißen Rand unten am Kopf
-      const cy = y + r * 0.06, cr = r * 1.04, w = r * 0.075;
-      ctx.beginPath(); ctx.arc(x, cy, cr, Math.PI * 0.36, Math.PI * 0.64);
-      ctx.lineWidth = w + lw * 1.4; ctx.strokeStyle = INK; ctx.stroke();
-      ctx.lineWidth = w; ctx.strokeStyle = c.acc; ctx.stroke();
-      ctx.strokeStyle = shade(c.acc, 0.22); ctx.lineWidth = lw * 0.45;
-      for (let k = 0; k <= 5; k++) {
-        const a = Math.PI * (0.38 + 0.24 * k / 5), ca = Math.cos(a), sa = Math.sin(a);
-        ctx.beginPath(); ctx.moveTo(x + ca * (cr - w * 0.32), cy + sa * (cr - w * 0.32)); ctx.lineTo(x + ca * (cr + w * 0.32), cy + sa * (cr + w * 0.32)); ctx.stroke();
-      }
+    nase({ c, w, gx, M }) { if (lage(M).rutsch < 0.3) linie(c, svgPfad(`M${(gx + 0.02).toFixed(2)} .14 L${(gx + 0.09).toFixed(2)} .27 L${(gx - 0.02).toFixed(2)} .29`), w * 0.7); },
+    ueber(K) {
+      const { c, M, w } = K, h = lage(M).kragen, p = kragen(h), o = 0.84 - h * 0.46; teil(K, p, WOLLE, 1, 0.07);
+      if (!K.klein) { for (const x of [-0.42, -0.18, 0.06, 0.3, 0.54]) { const a = Math.abs(x - 0.05); linie(c, svgPfad(`M${(x * (1 + h * 0.2)).toFixed(2)} ${(o + 0.2 - a * 0.22 + h * 0.02).toFixed(2)} L${x} ${(1.15 - a * 0.2).toFixed(2)}`), w * 0.55, RIPPE); } }
     },
   },
   // Ghosting: gelesen, aber keine Antwort: Sprechblasen verblassen
