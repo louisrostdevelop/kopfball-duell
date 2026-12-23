@@ -172,6 +172,7 @@ import emojis_fair from "../emojis/fair/bild.js";
 import emojis_frech from "../emojis/frech/bild.js";
 import emojis_lachen from "../emojis/lachen/bild.js";
 import emojis_muede from "../emojis/muede/bild.js";
+import emojis_nervoes from "../emojis/nervoes/bild.js";
 import emojis_schmelzen from "../emojis/schmelzen/bild.js";
 import emojis_schwindel from "../emojis/schwindel/bild.js";
 import emojis_staunen from "../emojis/staunen/bild.js";
@@ -367,6 +368,7 @@ export const BILDER = {
     "frech": emojis_frech,
     "lachen": emojis_lachen,
     "muede": emojis_muede,
+    "nervoes": emojis_nervoes,
     "schmelzen": emojis_schmelzen,
     "schwindel": emojis_schwindel,
     "staunen": emojis_staunen,

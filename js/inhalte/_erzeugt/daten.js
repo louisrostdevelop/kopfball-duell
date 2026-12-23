@@ -208,6 +208,7 @@ export const DATEN = {
     { id: "frech", status: "vorrat", rarity: "selten", col: "#74dc30", glyph: "😜", gezeichnet: true },
     { id: "lachen", status: "vorrat", rarity: "selten", col: "#ff4f9a", glyph: "🤣", gezeichnet: true },
     { id: "muede", status: "vorrat", rarity: "selten", col: "#ffe795", glyph: "😴", gezeichnet: true },
+    { id: "nervoes", status: "vorrat", rarity: "selten", col: "#cf9bff", glyph: "😬", gezeichnet: true },
     { id: "schmelzen", status: "vorrat", rarity: "episch", col: "#5fe6da", glyph: "🍦", gezeichnet: true },
     { id: "schwindel", status: "vorrat", rarity: "episch", col: "#ff4f86", glyph: "😵", gezeichnet: true },
     { id: "staunen", status: "vorrat", rarity: "episch", col: "#4cc94a", glyph: "😲", gezeichnet: true },
