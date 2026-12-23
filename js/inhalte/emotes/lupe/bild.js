@@ -50,14 +50,14 @@ function kaefer(c, flug, k, rand) {
 }
 /** Gesicht ab dem Fund: Staunen mit offenem Mund, dann (nase 0..1) Schielen auf die Nase mit breitem Grinsen; gross = Aufploppen */
 function gesicht(c, nase, gross) {
-  const mitte = mix(-0.12, 0.14, nase), y = mix(-0.08, -0.25, nase);
+  const mitte = mix(-0.12, 0.14, nase), y = mix(-0.08, -0.27, nase);
   for (const v of [-1, 1]) {
-    const x = mitte + v * mix(0.28, 0.34, nase), px = x + mix(0.09, -v * 0.13, nase), py = y + mix(-0.05, 0.11, nase);
+    const x = mitte + v * mix(0.28, 0.42, nase), px = x + mix(0.09, -v * 0.1, nase), py = y + mix(-0.05, 0.11, nase);
     c.beginPath(); ell(x, y, 0.25, 0.3 * gross)(c); fuellen(c, "#fff", 0.06);
     punkt(c, px, py, mix(0.09, 0.11, nase), INK); punkt(c, px - 0.035, py - 0.04, 0.035, "#fff");
     linienLagen(c, q => { q.moveTo(x - 0.17, y - 0.43 + v * 0.03); q.quadraticCurveTo(x, y - 0.52, x + 0.17, y - 0.43 - v * 0.03); }, [0.1, INK]);
   }
-  const mundX = mix(-0.08, 0.14, nase), breit = mix(0.25, 0.27, nase), oben = mix(0.32, 0.72, nase), tief = mix(0.44, 0.14, nase) * gross;
+  const mundX = mix(-0.08, 0.14, nase), breit = mix(0.25, 0.42, nase), oben = mix(0.32, 0.5, nase), tief = mix(0.44, 0.3, nase) * gross;
   const rund = nase > 0.5 ? 0 : 0.14, unten = oben + tief * 1.2;
   const mund = q => {
     q.moveTo(mundX - breit, oben + rund); q.bezierCurveTo(mundX - breit, oben - rund * 0.6, mundX + breit, oben - rund * 0.6, mundX + breit, oben + rund);
@@ -91,7 +91,7 @@ export default (_c, p, r, k, e) => {
     const w = Math.PI * (0.84 - 0.8 * smooth((z - 0.24) / 0.6)), n = smooth((z - FUND + 0.16) / 0.16);
     return [mix(0.05 + Math.cos(w) * 0.92, glasX, n), mix(-0.68 - Math.sin(w) * 0.92 + Math.sin(z * 17) * 0.05, glasY, n)];
   };
-  const [ox, oy] = ort(Math.min(k, FUND)), [nx, ny] = ort(k + 0.03), x = mix(ox, 0.14, nase), y = mix(oy, 0.3, nase) - huegel(nase) * 0.45;
+  const [ox, oy] = ort(Math.min(k, FUND)), [nx, ny] = ort(k + 0.03), x = mix(ox, 0.14, nase), y = mix(oy, 0.13, nase) - huegel(nase) * 0.45;
   const folgt = smooth((k - 0.5) / 0.14), weit = Math.hypot(x - glasX, y - glasY) || 1;
   const suche = zeitkurve(k, [[0.18, 0], [0.3, 1], [0.42, 1], [0.54, -1]]);
   const inhalt = c => {
@@ -107,7 +107,7 @@ export default (_c, p, r, k, e) => {
       if (!da) for (let z = 0.27; z < k - 0.09; z += 0.05) if (z > k - 0.34) punkt(c, ...ort(z), 0.05, "#fff", 0.045);   // gepunktete Flugspur
       if (k > 0.24 && (!da || k >= AB)) {
         const kurs = da ? Math.sin(k * 11) * 0.1 : Math.atan2(nx - x, y - ny) * (1 - smooth((k - FUND + 0.14) / 0.12));
-        bei(c, x, y, kurs, mix(0.4, 0.35, nase) * back((k - 0.24) / 0.16) * aus, () => kaefer(c, da ? huegel(nase) : 1, k, nase < 0.9));
+        bei(c, x, y, kurs, mix(0.4, 0.27, nase) * back((k - 0.24) / 0.16) * aus, () => kaefer(c, da ? huegel(nase) : 1, k, nase < 0.9));
       }
     },
   };
