@@ -1233,6 +1233,7 @@ export default {
   "coach.kick": "Бий у праві ворота!",
   "coach.key": "Клавіша {k}",
   "coach.goal": "Сюди!",
+  "coach.here": "Влуч сюди м’ячем!",
   "coach.clock": "Нове: тепер іде час!",
   "coach.orb": "Нове: влуч у кулю, вона допоможе!",
   "coach.fire": "Тепер бий по м’ячу!",

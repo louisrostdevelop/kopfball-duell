@@ -51,6 +51,7 @@ export function coachEvent(c, e, me) {
   if (e.t === "jump" && c.cur !== "jump" && ++c.jumps < JUMPS) return;
   did(c, TOLD[e.t]);
   if (e.t === "super") c.still = 0;
+  if (e.t === "pu") c.got = "orb";
 }
 function did(c, k) {
   if (c.done[k]) return;
@@ -61,10 +62,10 @@ function did(c, k) {
 function wanted(c, st, p) {
   if (st.ph !== "play") return st.ph === "goal" || st.ph === "end" ? "" : !c.done.run ? "run" : c.done.clock ? "" : "clock";
   if (p.armed > 0 && !c.done.super) return "fire";
+  if (!c.done.orb && c.done.run && st.pu.some(u => u.t >= 0)) return "orb";   // die Kugel ist gleich wieder weg
   if (!c.done.run) return "run";
   const open = k => !c.done[k] && (c.seen[k] || 0) < TURN, late = st.s[0] + st.s[1] > 0 ? JUMP_CALM : JUMP_LATER;
   if (open("kick")) return "kick";
-  if (!c.done.orb && st.pu.some(u => u.t >= 0)) return "orb";   // die Kugel ist gleich wieder weg
   if (open("jump") && c.done.kick && c.still <= late) return "";   // ohne Tor etwas später
   if (open("jump")) return "jump";
   if (p.full && !c.done.super) return "super";

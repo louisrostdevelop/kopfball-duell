@@ -41,15 +41,14 @@ export function hideCoach() {
   key = ""; $("coach").hidden = true; delete document.body.dataset.coach;
 }
 
-/** Pfeil über dem Tor des Gegners: dorthin muss der Ball */
+/** Pfeil im Feld: über dem Tor des Gegners ("goal") oder unter der ersten Kugel ("orb", at: ihr Platz); "" = keiner */
 let markKey = "";
-export function goalMark(on) {
-  const el = $("coachGoal"), k = on ? String(viewStamp()) : "";
+export function pointAt(what, at) {
+  const el = $("coachGoal"), k = what ? [what, viewStamp(), at && at.id].join(":") : "";
   if (k === markKey) return;
-  markKey = k; el.hidden = !on; if (!on) return;
-  const v = viewInfo();
+  markKey = k; el.hidden = !what; if (!what) return;
+  const v = viewInfo(), x = at ? at.x : W - GOAL_W / 2, y = at ? at.y + 56 : G - GOAL_H - 14;
   el.innerHTML = `<b></b><svg viewBox="0 0 24 24"><path d="M12 21 3 11h5V3h8v8h5Z"/></svg>`;   // i18n-ok: Pfeil
-  el.firstChild.textContent = t("coach.goal");
-  el.style.left = Math.min(v.ox + (W - GOAL_W / 2) * v.s, innerWidth - el.offsetWidth / 2 - 8) + "px";
-  el.style.top = v.oy + (G - GOAL_H - 14) * v.s + "px";
+  el.firstChild.textContent = t(at ? "coach.here" : "coach.goal"); el.classList.toggle("up", !!at);
+  el.style.left = Math.min(v.ox + x * v.s, innerWidth - el.offsetWidth / 2 - 8) + "px"; el.style.top = v.oy + y * v.s + "px";
 }

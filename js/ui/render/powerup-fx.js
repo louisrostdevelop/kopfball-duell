@@ -729,10 +729,10 @@ export function drawPuBanner(c, y0) {
   const name = String(info.name || k).toUpperCase(), tag = String((banner.op ? info.tagOp : info.tag) || ""), by = y0 + 44 - (reducedMotion() ? 0 : (1 - Math.min(1, tt * 5)) * 30);
   c.save(); c.globalAlpha = a; c.translate(W / 2, by); c.rotate(-0.04); c.scale(s, s);
   c.textAlign = "center"; c.textBaseline = "alphabetic"; c.lineJoin = "round"; c.font = `44px ${displayFont()}`;
-  const hw = Math.max(c.measureText(name).width, tag ? tag.length * 9 : 0) / 2 + 8;
-  bannerBox = { x0: W / 2 - hw, x1: W / 2 + hw, y0: by - 44, y1: by + (tag ? 38 : 10) };
+  const hw = Math.max(c.measureText(name).width, tag ? tag.length * 13 : 0) / 2 + 8;
+  bannerBox = { x0: W / 2 - hw, x1: W / 2 + hw, y0: by - 44, y1: by + (tag ? 44 : 10) };
   c.lineWidth = 11; c.strokeStyle = INK; c.strokeText(name, 0, 0); c.lineWidth = 4.5; c.strokeStyle = "#fff"; c.strokeText(name, 0, 0); c.fillStyle = col; c.fillText(name, 0, 0);
-  if (tag) { c.rotate(0.04); c.font = "900 18px Nunito, sans-serif"; c.lineWidth = 5; c.strokeStyle = INK; c.strokeText(tag, 0, 30); c.fillStyle = "#fff"; c.fillText(tag, 0, 30); }
+  if (tag) { c.rotate(0.04); c.font = "900 26px Nunito, sans-serif"; c.lineWidth = 7; c.strokeStyle = INK; c.strokeText(tag, 0, 34); c.fillStyle = "#fff"; c.fillText(tag, 0, 34); }
   c.restore();
 }
 let bannerBox = null;

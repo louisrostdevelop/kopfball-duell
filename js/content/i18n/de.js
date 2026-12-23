@@ -1233,6 +1233,7 @@ export default {
   "coach.kick": "Schieß ins rechte Tor!",
   "coach.key": "Taste {k}",
   "coach.goal": "Hier rein!",
+  "coach.here": "Ball hier drauf!",
   "coach.clock": "Neu: Jetzt läuft die Uhr mit!",
   "coach.orb": "Neu: Triff die Kugel, sie hilft dir!",
   "coach.fire": "Jetzt den Ball treffen!",

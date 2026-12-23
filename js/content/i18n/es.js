@@ -1232,6 +1232,7 @@ export default {
   "coach.kick": "¡Tira a la portería derecha!",
   "coach.key": "Tecla {k}",
   "coach.goal": "¡Aquí!",
+  "coach.here": "¡Dale con el balón!",
   "coach.clock": "Nuevo: ¡corre el reloj!",
   "coach.orb": "Nuevo: ¡dale a la esfera, te ayuda!",
   "coach.fire": "¡Ahora dale al balón!",

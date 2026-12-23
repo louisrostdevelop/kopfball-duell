@@ -4,7 +4,7 @@
 import { coachEvent, coachTick, FIRST_RULES, helpTick, learned, newCoach, newHelp, NEWS, openFirst, STEPS, taught } from "../core/first.js";
 import { matchLen } from "../core/physics.js";
 import { t } from "../content/i18n.js";
-import { goalMark, hideCoach, showCoach } from "../ui/coach.js";
+import { hideCoach, pointAt, showCoach } from "../ui/coach.js";
 import { $ } from "../ui/dom.js";
 import { beginMatch } from "./game.js";
 import { cpuNames } from "./modes.js";
@@ -35,11 +35,12 @@ export function startFirst() {
 export const firstHide = () => { if (mine && !S.tutorial) mark(0); };
 
 const LESSONS = ["cpu", "career", "cup", "endless", "daily"];   // Spiele, in denen offene Hinweise und Neues kommen
+const TELL = 3;   // so oft wird auf die Kugel gezeigt, solange man noch keine getroffen hat
 const NEW_LEVEL = 3, NEW_GAMES = 10;   // danach kennt man Uhr und Power-ups
 function news() {
   if (App.cfg.first || !LESSONS.includes(App.mode) || S.level > NEW_LEVEL || S.stats.games >= NEW_GAMES) return [];
   const has = { clock: !App.st.rules.win, orb: App.st.pus };
-  return NEWS.filter(k => has[k] && !(S.news && S.news[k]));
+  return NEWS.filter(k => has[k] && !(S.news && (S.news[k] === true || S.news[k] >= TELL)));
 }
 
 /** Zum Anpfiff (game.js). In einem gesuchten Online-Spiel nie: dort steht die Steuerung vorher auf der Gegnerkarte */
@@ -67,14 +68,21 @@ export function coachFrame(dt, run) {
   const seen = inGame() && $("rotate").hidden && $("warmHint").hidden;
   if (coach.cur && seen) showCoach(coach.cur, coach.ok > 0); else hideCoach();
   // erstes Spiel, bis zum ersten Tor: wohin der Ball muss
-  goalMark(!!help && hints && seen && !(App.st.s[0] + App.st.s[1]) && App.st.ph !== "goal");
+  if (help) pointAt(hints && seen && !(App.st.s[0] + App.st.s[1]) && App.st.ph !== "goal" ? "goal" : "");
+  else { const u = coach.cur === "orb" && !(coach.ok > 0) && seen && App.st.pu.find(o => o.t >= 0); pointAt(u ? "orb" : "", u); }
 }
-function stopCoach() { if (coach) keepTodo(); coach = help = null; hideCoach(); goalMark(false); }
+function stopCoach() { if (coach) keepTodo(); coach = help = null; hideCoach(); pointAt(""); }
 function known() { if (!S.tutorial) { S.tutorial = true; S.firstAt = 0; save(); } }
 /** Noch nicht Geschafftes merken */
 function keepTodo() { const l = STEPS.filter(k => !coach.done[k]); if (S.tutorial && l.join() !== (S.todo || []).join()) { S.todo = l; save(); } }
-/** Gezeigtes Neues merken: kommt nicht noch einmal */
-function told() { for (const k of NEWS) if (coach.seen[k] > 2 && !(S.news && S.news[k])) { S.news = { ...S.news, [k]: true }; save(); } }
+/** Gezeigtes Neues merken: die Uhr einmal, die Kugel, bis man eine getroffen hat */
+function told() {
+  for (const k of NEWS) {
+    const was = S.news && S.news[k], v = k === "clock" || coach.got === k ? true : typeof was === "number" ? was + 1 : 1;
+    if (was === true || !(coach.seen[k] > 2 || coach.got === k) || coach.noted === v) continue;
+    coach.noted = v; S.news = { ...S.news, [k]: v }; save();
+  }
+}
 
 /** Spiel vorbei oder verlassen: das erste Spiel gilt damit als gehabt, sonst reicht erst ein beendetes Spiel */
 export function coachOver(done) {
