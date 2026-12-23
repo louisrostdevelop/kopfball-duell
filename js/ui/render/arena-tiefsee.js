@@ -12,6 +12,7 @@ const FT = 330, VY = G - (G - FT) / 0.18;           // hintere Feldkante, Flucht
 const JUBEL = 3.4;                                  // so lange feiert die Kulisse (wie arena-plus.js)
 const TEAM = [COL.p1, COL.p2], RGB = ["255,107,26", "34,211,238"];
 const NACHT = "#0b0d2b", LAMPE = "255,232,150";
+let schnell = false;                                // Grafik „Schnell“: kleinere Lichtflecke, kein ziehender Schwarm
 let M = W / 2;                                      // Feldmitte; folgt der Feldgröße (frisch)
 const frisch = () => { M = W / 2; };
 const wx = x => x * W / W0;                         // Ort bei normaler Feldbreite → Ort jetzt
@@ -25,7 +26,7 @@ function strang(c, path, col, lw, line = NACHT, rand = 4) {
 }
 /** Lichtfleck aus dem Speicher: ein Verlauf je Farbe, je Bild nur kopiert */
 function licht(c, x, y, r, rgb, a, sy = 1) {
-  if (a <= 0.01) return;
+  if (a <= 0.01) return; if (schnell) r *= 0.62;
   const l = layer("ts-licht" + rgb, -64, -64, 64, 64, b => {
     const g = b.createRadialGradient(0, 0, 0, 0, 0, 64); for (const [o, k] of [[0, 1], [0.25, 0.62], [0.5, 0.28], [0.75, 0.08], [1, 0]]) g.addColorStop(o, `rgba(${rgb},${k})`);
     b.fillStyle = g; b.fillRect(-64, -64, 128, 128);
@@ -40,7 +41,7 @@ function schau(s) {
   const b = (!s.still && s.view && s.view.b) || { x: M + wx(90), y: 440 }, dt = s.t - folge.t, neu = s.still || dt < 0 || dt > 0.5;
   const gefahr = !s.still && s.view && s.view.ph === "play" && s.goalT >= JUBEL && Math.min(b.x, W - b.x) < GOAL_W + wx(210);
   const zieh = (von, zu, tempo) => (neu ? zu : von + (zu - von) * (1 - Math.exp(-dt * tempo)));
-  const x = zieh(folge.x, b.x, s.calm ? 2 : 7), staun = zieh(folge.staun, gefahr ? 1 : 0, 8);
+  const x = zieh(folge.x, b.x, s.calm ? 2 : 12), staun = zieh(folge.staun, gefahr ? 1 : 0, 8);
   if (!s.still) Object.assign(folge, { t: s.t, x, staun });
   return { b, x, staun };
 }
@@ -68,10 +69,10 @@ export const makeArenaTiefsee = ({ pitch, fieldLines, front }) => ({
     for (const d of [-1, 1]) ecke(b, d, oben);
   },
   mid(c, s) {
-    frisch(); fernQuallen(c, s.calm ? 2 : s.t);
+    frisch(); schnell = false; fernQuallen(c, s.calm ? 2 : s.t);
     if (!s.still || s.st) szene(c, s);
   },
-  lite(c, s) { frisch(); szene(c, s); },
+  lite(c, s) { frisch(); schnell = true; szene(c, s); },
   obs(c, o, q, t, el, s) {
     if (o.t === "bubbles") { saeule(c, o, q, t, el, s); return true; }
     if (o.t === "bump") { qualle(c, o, q, t, s.calm); return true; }
@@ -215,16 +216,16 @@ function pflanze(b, x, y, art, s, col) {
   b.restore();
 }
 /** Der Saum im Bereich, den die Welle schon erreicht hat, in Teamfarbe; an ihrer Spitze ein heller Kamm */
-function wellenteil(c, s, j, key, malen) {
+function wellenteil(c, s, j, key, h, malen) {
   if (!j.ab) return;
   const vorn = (W + 260) * j.welle, x = j.i ? -130 : W + 130 - vorn; c.save(); c.beginPath(); c.rect(x, FT - 200, vorn, 220); c.clip(); c.globalAlpha = j.ab;
-  blit(c, layer(key + j.i, s.x0, FT - 160, s.x1, FT + 16, b => malen(b, TEAM[j.i]))); c.restore();
+  blit(c, layer(key + j.i, s.x0, FT - h, s.x1, FT + 12, b => malen(b, TEAM[j.i]))); c.restore();
 }
 function leuchtwelle(c, s, j) {
-  wellenteil(c, s, j, "ts-saum", saum);
+  wellenteil(c, s, j, "ts-saum", 142, saum);
   const kopf = j.i ? -130 + (W + 260) * j.welle : W + 130 - (W + 260) * j.welle, d = j.i ? -1 : 1, k = s.calm ? 0 : 1 - smooth((s.goalT - 0.8) / 0.3);
   licht(c, kopf, FT - 40, 230, j.rgb, 0.95 * k, 0.8); licht(c, kopf + d * 190, FT - 30, 260, j.rgb, 0.55 * k, 0.6);
-  licht(c, M, FT + 40, W * 0.62, j.rgb, 0.3 * j.farbe, 0.16);
+  licht(c, M, FT + 36, 640, j.rgb, 0.32 * j.farbe, 0.15);
 }
 
 // ---------- Licht der Laterne ----------
@@ -233,36 +234,42 @@ function kegel(c, l, u, j) {
   const { lx, ly, k } = l, by = Math.min(u.b.y, G - 20), f = clamp((by - ly) / (G - 14 - ly), 0.35, 1);
   // der Strahl zielt so, dass er auch einen hohen Ball noch trifft
   const zx = u.x + clamp((lx + (u.x - lx) / f - u.x) * 0.6, -120, 120), aus = 1 - smooth(j.farbe * 1.6);
-  strahl(c, LAMPE, lx, ly, 0.8 * aus, 210 / 100, (zx - lx) / 200, (G + 40 - ly) / 200); licht(c, u.x, G - 10, 240, LAMPE, 0.42 * aus, 0.22);
-  if (!j.ab) return;
-  const dx = l.px - lx, dy = l.py - ly, len = 1.5, br = 1.05 * k;   // gedreht statt geschert: dieser Strahl liegt fast waagerecht
-  c.save(); c.translate(lx, ly); c.rotate(Math.atan2(dy, dx) - Math.PI / 2); strahl(c, j.rgb, 0, 0, 0.8 * j.farbe, br, 0, Math.hypot(dx, dy) * len / 200); c.restore();
+  strahl(c, LAMPE, lx, ly, zx, G + 40, 205, 0.62 * aus); licht(c, u.x, G - 10, 230, LAMPE, 0.42 * aus, 0.2);
+  if (j.ab) strahl(c, j.rgb, lx, ly, lx + (l.px - lx) * 1.5, ly + (l.py - ly) * 1.5, 175 * k, 0.8 * j.farbe);
 }
-/** Lichtkegel ab (x, y): br, sx, h verzerren die gespeicherte Vorlage (Breite, Schräge, Länge) */
-function strahl(c, rgb, x, y, a, br, sx, h) {
+/** Lichtkegel von (x, y) nach (zx, zy), am Ende br breit nach jeder Seite; als Fläche statt Ebene, die wäre halb leer */
+function strahl(c, rgb, x, y, zx, zy, br, a) {
   if (a <= 0.01) return;
-  const l = layer("ts-kegel" + rgb, -100, 0, 100, 200, z => { for (const [o, d] of [[1, 0.1], [0.86, 0.12], [0.7, 0.12]]) { z.fillStyle = lin(z, 0, 200, [[0, `rgba(${rgb},${d * 2.6})`], [0.6, `rgba(${rgb},${d})`], [1, `rgba(${rgb},0)`]]); z.beginPath(); z.moveTo(-7, 0); z.lineTo(7, 0); z.lineTo(99 * o, 200); z.lineTo(-99 * o, 200); z.fill(); } });
-  c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = a; c.transform(br, 0, sx, h, x, y); blit(c, l); c.restore();
+  const l = Math.hypot(zx - x, zy - y) || 1, flach = Math.abs(zx - x) > Math.abs(zy - y), nx = flach ? -(zy - y) / l : 1, ny = flach ? (zx - x) / l : 0;
+  const g = c.createLinearGradient(x, y, zx, zy); for (const [o, h] of [[0, 0.5], [0.55, 0.21], [1, 0]]) g.addColorStop(o, `rgba(${rgb},${h * a})`);
+  c.save(); c.globalCompositeOperation = "lighter"; c.fillStyle = g;
+  for (const b of schnell ? [1] : [1, 0.76]) { const n = 7, m = br * b; c.beginPath(); c.moveTo(x - nx * n, y - ny * n); c.lineTo(x + nx * n, y + ny * n); c.lineTo(zx + nx * m, zy + ny * m); c.lineTo(zx - nx * m, zy - ny * m); c.fill(); }
+  c.restore();
 }
 
 // ---------- Bewohner ----------
-/** Auge, das deutlich zum Ball schaut. zu: 0 offen, 1 vor Freude zugekniffen; lid: 0..1 Blinzeln; gross: Pupille beim Staunen kleiner */
-function auge(c, x, y, r, b, { zu = 0, lid = 0, staun = 0, lw = 3, line = NACHT, haut = "#8f7be0" } = {}) {
-  if (zu > 0.5 || lid > 0.6) { c.strokeStyle = line; c.lineWidth = lw * 1.5; c.lineCap = "round"; c.beginPath(); if (zu > 0.5) c.arc(x, y + r * 0.42, r * 0.8, Math.PI * 1.12, Math.PI * 1.88); else c.arc(x, y - r * 0.3, r * 0.85, Math.PI * 0.15, Math.PI * 0.85); c.stroke(); return; }
-  const a = Math.atan2(b.y - y, b.x - x), d = Math.min(1, Math.hypot(b.x - x, b.y - y) / 160) * r * 0.42, X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d, p = r * (0.52 - staun * 0.14);
-  const rund = ell(x, y, r * (1 + staun * 0.1)); shape(c, rund, "#fffdf2", line, lw);
-  c.fillStyle = line; c.beginPath(); c.arc(X, Y, p, 0, TAU); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(X - p * 0.34, Y - p * 0.36, p * 0.36, 0, TAU); c.arc(X + p * 0.36, Y + p * 0.34, p * 0.17, 0, TAU); c.fill();
-  if (staun < 0.5 && r > 20) { inside(c, rund, () => { c.fillStyle = haut; c.beginPath(); c.ellipse(x, y - r * 1.16, r * 1.3, r * 0.5, -0.12, 0, TAU); c.fill(); c.strokeStyle = line; c.lineWidth = lw; c.stroke(); }); shape(c, rund, null, line, lw); }
+/** Auge, das deutlich zum Ball schaut (b = null: ohne Pupille). zu: vor Freude zugekniffen; lid: Blinzeln; staun: weit offen */
+function auge(c, x, y, r, b, { zu = 0, lid = 0, staun = 0, lw = 3 } = {}) {
+  if (zu > 0.5 || lid > 0.6) { c.strokeStyle = NACHT; c.lineWidth = lw * 1.5; c.lineCap = "round"; c.beginPath(); if (zu > 0.5) c.arc(x, y + r * 0.42, r * 0.8, Math.PI * 1.12, Math.PI * 1.88); else c.arc(x, y - r * 0.3, r * 0.85, Math.PI * 0.15, Math.PI * 0.85); c.stroke(); return; }
+  shape(c, ell(x, y, r * (1 + staun * 0.1)), "#fffdf2", NACHT, lw); if (b) pupille(c, x, y, r, b, staun);
 }
+function pupille(c, x, y, r, b, staun = 0) {
+  const a = Math.atan2(b.y - y, b.x - x), d = Math.min(1, Math.hypot(b.x - x, b.y - y) / 160) * r * 0.42, X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d, p = r * (0.52 - staun * 0.14);
+  c.fillStyle = NACHT; c.beginPath(); c.arc(X, Y, p, 0, TAU); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(X - p * 0.34, Y - p * 0.36, p * 0.36, 0, TAU); c.arc(X + p * 0.36, Y + p * 0.34, p * 0.17, 0, TAU); c.fill();
+}
+/** Lid über dem oberen Rand eines großen Auges */
+const lider = (c, x, y, r) => shape(c, b => { b.arc(x, y, r, Math.PI * 1.16, Math.PI * 1.84); b.quadraticCurveTo(x, y - r * 0.72, x + Math.cos(Math.PI * 1.16) * r, y + Math.sin(Math.PI * 1.16) * r); b.closePath(); }, "#8f7be0", NACHT, 6);
 const LEIB = q => { q.moveTo(-196, 10); q.bezierCurveTo(-172, -150, -40, -186, 58, -150); q.bezierCurveTo(144, -116, 176, -52, 170, 8); q.bezierCurveTo(168, 120, 66, 168, -20, 162); q.bezierCurveTo(-112, 154, -176, 104, -196, 10); q.closePath(); };
 /** Laternenfisch links, schaut ins Feld; k: Größe */
 function fisch(c, l, u, j) {
   const { k, t, x, y, lx, ly } = l, froh = j.farbe, L = NACHT, F2 = "#6b4fc0", flap = Math.sin(t * (froh > 0.3 ? 11 : 3)) * (9 + froh * 12), punkt = froh > 0.4 ? j.rgb : "150,255,232";
   c.save(); c.translate(x, y); c.rotate(Math.sin(t * 5.6) * 0.05 * froh); c.scale(k, k);
-  shape(c, q => { q.moveTo(-164, -14); q.quadraticCurveTo(-216, -40, -276 + flap, -112); q.quadraticCurveTo(-292, -58, -246, 0); q.quadraticCurveTo(-296, 46, -274 - flap, 104); q.quadraticCurveTo(-214, 64, -164, 38); q.closePath(); }, F2, L, 6);
-  c.strokeStyle = "rgba(214,190,255,.35)"; c.lineWidth = 5; c.beginPath(); for (const [Y, Y2] of [[-4, -78], [10, 0], [24, 74]]) { c.moveTo(-196, Y); c.lineTo(-250, Y2); } c.stroke();
-  shape(c, q => { q.moveTo(-104, -122); q.quadraticCurveTo(-134, -188, -84 + flap * 0.4, -212); q.quadraticCurveTo(-62, -204, -50, -186); q.quadraticCurveTo(-36, -214, -8, -216); q.quadraticCurveTo(12, -190, 14, -150); q.closePath(); }, F2, L, 6);
-  blit(c, layer("ts-leib", -206, -196, 186, 176, b => {
+  c.save(); c.translate(-170, 10); c.rotate(flap * 0.012); c.scale(1 - Math.abs(flap) * 0.006, 1); blit(c, layer("ts-schwanz", -134, -130, 16, 106, b => {
+    shape(b, q => { q.moveTo(8, -26); q.quadraticCurveTo(-46, -50, -106, -122); q.quadraticCurveTo(-122, -68, -76, -10); q.quadraticCurveTo(-126, 36, -104, 94); q.quadraticCurveTo(-44, 54, 8, 28); q.closePath(); }, F2, L, 6);
+    b.strokeStyle = "rgba(214,190,255,.35)"; b.lineWidth = 5; b.beginPath(); for (const [Y, Y2] of [[-14, -88], [0, -10], [14, 64]]) { b.moveTo(-26, Y); b.lineTo(-80, Y2); } b.stroke();
+  })); c.restore();
+  blit(c, layer("ts-leib", -206, -226, 186, 176, b => {
+    shape(b, q => { q.moveTo(-104, -122); q.quadraticCurveTo(-134, -188, -84, -212); q.quadraticCurveTo(-62, -204, -50, -186); q.quadraticCurveTo(-36, -214, -8, -216); q.quadraticCurveTo(12, -190, 14, -150); q.closePath(); }, F2, L, 6);
     shape(b, LEIB, lin(b, -170, 160, [[0, "#a78cf2"], [0.45, "#7a60d2"], [1, "#4c3c9e"]]), L, 7);
     inside(b, LEIB, () => {
       b.fillStyle = "#c9b8f4"; b.beginPath(); b.ellipse(36, 166, 178, 74, -0.1, 0, TAU); b.fill(); b.strokeStyle = "rgba(76,60,158,.35)"; b.lineWidth = 5; for (const X of [-60, -18, 26, 70]) { b.beginPath(); b.moveTo(X, 104); b.quadraticCurveTo(X + 10, 132, X + 4, 168); b.stroke(); }
@@ -271,25 +278,25 @@ function fisch(c, l, u, j) {
     });
     shape(b, LEIB, null, L, 7);
   }));
-  for (let i = 0; i < 6; i++) { const a = 0.55 + 0.45 * Math.sin(t * 2 - i * 0.8), X = -166 + i * 27, Y = 24 + Math.sin(i * 0.9) * 10; licht(c, X, Y, 26, punkt, a * 0.7); c.fillStyle = `rgba(${punkt},${a})`; c.beginPath(); c.arc(X, Y, 8 - i * 0.6, 0, TAU); c.fill(); }
+  for (let i = 0; i < 6; i++) { const a = 0.55 + 0.45 * Math.sin(t * 2 - i * 0.8), X = -166 + i * 27, Y = 24 + Math.sin(i * 0.9) * 10; for (const [m, h] of [[1.9, 0.25], [1, 1]]) { c.fillStyle = `rgba(${punkt},${a * h})`; c.beginPath(); c.arc(X, Y, (8 - i * 0.6) * m, 0, TAU); c.fill(); } }
   c.fillStyle = "rgba(255,130,190,.55)"; c.beginPath(); c.ellipse(6, 22, 27, 15, 0, 0, TAU); c.fill();
-  maul(c, froh, u.staun);
-  c.save(); c.translate(-56, 60); c.rotate(0.3 + Math.sin(t * (froh > 0.3 ? 12 : 2.4)) * (0.2 + froh * 0.35) - froh * 0.5); shape(c, q => { q.moveTo(6, -16); q.bezierCurveTo(-30, -46, -92, -40, -112, -8); q.quadraticCurveTo(-94, -4, -100, 14); q.quadraticCurveTo(-80, 14, -78, 32); q.quadraticCurveTo(-56, 28, -44, 42); q.quadraticCurveTo(-12, 34, 6, 16); q.quadraticCurveTo(14, 0, 6, -16); q.closePath(); }, "#a78cf2", L, 6); c.strokeStyle = "rgba(76,60,158,.5)"; c.lineWidth = 4; c.beginPath(); c.moveTo(-20, -8); c.quadraticCurveTo(-56, -20, -84, -10); c.moveTo(-20, 2); c.quadraticCurveTo(-50, 0, -74, 10); c.moveTo(-18, 12); c.lineTo(-48, 24); c.stroke(); c.restore();
+  if (froh || u.staun > 0.5) maul(c, froh, u.staun); else blit(c, layer("ts-maul", -14, 20, 180, 104, b => maul(b, 0, 0)));
+  c.save(); c.translate(-56, 60); c.rotate(0.3 + Math.sin(t * (froh > 0.3 ? 12 : 2.4)) * (0.2 + froh * 0.35) - froh * 0.5); blit(c, layer("ts-flosse", -120, -46, 18, 50, b => { shape(b, q => { q.moveTo(6, -16); q.bezierCurveTo(-30, -46, -92, -40, -112, -8); q.quadraticCurveTo(-94, -4, -100, 14); q.quadraticCurveTo(-80, 14, -78, 32); q.quadraticCurveTo(-56, 28, -44, 42); q.quadraticCurveTo(-12, 34, 6, 16); q.quadraticCurveTo(14, 0, 6, -16); q.closePath(); }, "#a78cf2", L, 6); b.strokeStyle = "rgba(76,60,158,.5)"; b.lineWidth = 4; b.beginPath(); b.moveTo(-20, -8); b.quadraticCurveTo(-56, -20, -84, -10); b.moveTo(-20, 2); b.quadraticCurveTo(-50, 0, -74, 10); b.moveTo(-18, 12); b.lineTo(-48, 24); b.stroke(); })); c.restore();
   // Augen: das hintere lugt über die Stirn
   const bl = { x: (u.b.x - x) / k, y: (u.b.y - y) / k }, lid = u.staun < 0.3 && t * 0.21 % 1 < 0.03 ? 1 : 0, o = { zu: froh, lid, staun: u.staun, lw: 6 }, h = -58 - u.staun * 8;
   if (froh <= 0.5 && !lid) shape(c, ell(138, h - 6, 38), "#8f7be0", L, 6);
-  auge(c, 138, h - 4, 32, bl, o); auge(c, 60, h + 6, 48, bl, o);
+  for (const [X, Y, R] of [[138, h - 4, 32], [60, h + 6, 48]]) { auge(c, X, Y, R, bl, o); if (froh <= 0.5 && !lid && u.staun < 0.5) lider(c, X, Y, R); }
   c.restore();
   // Angel und Lampe
   const ax = x + 22 * k, ay = y - 146 * k, ey = ly - 40 * k, yc = Math.min((l.top + 20 - (ay + ey) / 8) * 4 / 3, ay - 20 * k);
   strang(c, q => { q.moveTo(ax, ay); q.bezierCurveTo(ax + (lx - ax) * 0.1, yc, lx - (lx - ax) * 0.06, yc, lx, ey); }, "#a78cf2", 8 * k, L, 4.5 * k);
-  licht(c, lx, ly, 190 * k, LAMPE, 0.9 * (1 - froh)); licht(c, lx, ly, 190 * k, j.rgb, froh);
+  licht(c, lx, ly, 165 * k, LAMPE, 1 - froh); licht(c, lx, ly, 165 * k, j.rgb, froh);
   c.save(); c.translate(lx, ly); c.scale(k, k); if (froh) c.rotate(Math.sin(t * 5.6) * 0.2 * froh);
-  shape(c, ell(0, 0, 36), froh > 0.5 ? TEAM[j.i] : "#ffdf7a", L, 6); c.fillStyle = "rgba(255,255,255,.9)"; c.beginPath(); c.arc(0, 4, 21, 0, TAU); c.fill(); c.fillStyle = "rgba(255,255,255,.75)"; c.beginPath(); c.ellipse(-17, -16, 9, 5, -0.7, 0, TAU); c.fill(); shape(c, box(-19, -46, 38, 17, 7), "#a78cf2", L, 5); c.restore();
+  const glas = froh > 0.5 ? TEAM[j.i] : "#ffdf7a"; blit(c, layer("ts-lampe" + glas, -40, -50, 40, 40, b => { shape(b, ell(0, 0, 36), glas, L, 6); b.fillStyle = "rgba(255,255,255,.9)"; b.beginPath(); b.arc(0, 4, 21, 0, TAU); b.fill(); b.fillStyle = "rgba(255,255,255,.75)"; b.beginPath(); b.ellipse(-17, -16, 9, 5, -0.7, 0, TAU); b.fill(); shape(b, box(-19, -46, 38, 17, 7), "#a78cf2", L, 5); })); c.restore();
 }
 /** Breites Grinsen mit runden Zähnchen; weit offen vor Freude, rund vor Staunen */
 function maul(c, froh, staun) {
-  const L = NACHT; if (staun > 0.5 && froh < 0.3) { shape(c, ell(112, 74, 25, 31 * staun), "#3a1a52", L, 6); c.fillStyle = "#ff8fae"; c.beginPath(); c.ellipse(112, 92, 15, 9, 0, 0, TAU); c.fill(); return; }
+  const L = NACHT; if (staun > 0.5 && froh < 0.3) { shape(c, ell(112, 74, 25, 31 * staun), "#3a1a52", L, 6); c.fillStyle = "#ff8fae"; c.beginPath(); c.ellipse(112, 74 + 18 * staun, 15, 9 * staun, 0, 0, TAU); c.fill(); return; }
   const auf = 16 + froh * 58, p = q => { q.moveTo(10, 46); q.quadraticCurveTo(88, 70, 160, 30); q.quadraticCurveTo(170, 58 + auf * 0.5, 136, 66 + auf); q.quadraticCurveTo(56, 84 + auf, 10, 46); q.closePath(); };
   shape(c, p, "#3a1a52", L, 6);
   inside(c, p, () => { c.fillStyle = "#ff8fae"; c.beginPath(); c.ellipse(92, 88 + auf * 0.85, 52, 24, -0.2, 0, TAU); c.fill(); c.fillStyle = "#fff6dd"; for (const [X, Y] of [[48, 56], [78, 58], [108, 52], [136, 41]]) { c.beginPath(); box(X - 11, Y - 12, 22, 24, 9)(c); c.fill(); } });
@@ -311,40 +318,53 @@ function boot(c, s, l, u, j) {
     shape(b, rumpf, null, L, 7);
   }));
   const bl = { x: (u.b.x - x) / g, y: (u.b.y - y) / g };
-  for (const [i, X, r, haut, haar] of [[0, -92, 45, "#d79a6a", "#41345c"], [1, 9, 45, "#f6cfaa", "#b04f36"], [2, 100, 33, "#9c6644", "#2b2340"]]) {
-    const Y = -16, hop = Math.abs(Math.sin(t * 6 + i)) * 9 * froh * (s.calm ? 0 : 1), Y2 = Y + r * 0.2 - hop, q = r * 0.62;
-    shape(c, ell(X, Y, r), "#d98f2c", L, 5); inside(c, ell(X, Y, r - 7), () => {
-      c.fillStyle = froh > 0.4 ? shade(TEAM[j.i], 0.62) : "#fff3bd"; c.fillRect(X - r, Y - r, r * 2, r * 2);
-      shape(c, ell(X, Y2, q), haut, L, 4); shape(c, b => { b.arc(X, Y2 - q * 0.16, q * 0.98, Math.PI * 1.02, Math.PI * 1.98); b.quadraticCurveTo(X, Y2 - q * 0.62, X - q * 0.96, Y2 - q * 0.22); b.closePath(); }, haar, L, 3);
-      for (const d of [-1, 1]) auge(c, X + d * q * 0.4, Y2 + q * 0.04, q * 0.31, { x: bl.x, y: bl.y }, { zu: froh, lw: 2.4, line: L });
-      if (froh > 0.4) shape(c, b => { b.arc(X, Y2 + q * 0.4, q * 0.32, 0, Math.PI); b.closePath(); }, "#7c2440", L, 2.4); else { c.strokeStyle = L; c.lineWidth = 3; c.beginPath(); c.arc(X, Y2 + q * 0.34, q * 0.26, 0.3, Math.PI - 0.3); c.stroke(); }
-    });
-    shape(c, ell(X, Y, r - 7), null, L, 4); c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 4; c.beginPath(); c.arc(X, Y, r - 13, 3.5, 4.3); c.stroke();
-  }
+  if (froh > 0.02) luken(c, froh, s.calm ? 0 : t, bl, j.i);
+  else { blit(c, layer("ts-luken", -146, -70, 142, 36, b => luken(b, 0, 0, null, 0))); for (const [X, r] of LUKEN) for (const d of [-1, 1]) pupille(c, X + d * r * 0.25, -16 + r * 0.22, r * 0.19, bl); }
   c.restore();
+}
+const LUKEN = [[-92, 45, "#d79a6a", "#41345c"], [9, 45, "#f6cfaa", "#b04f36"], [100, 33, "#9c6644", "#2b2340"]];
+/** Bullaugen mit Besatzung; bl = null: ohne Pupillen */
+function luken(c, froh, t, bl, team) {
+  for (const [i, [X, r, haut, haar]] of LUKEN.entries()) {
+    const Y = -16, y = Y + r * 0.2 - Math.abs(Math.sin(t * 6 + i)) * 9 * froh * (t ? 1 : 0), q = r * 0.62;
+    shape(c, ell(X, Y, r), "#d98f2c", NACHT, 5); inside(c, ell(X, Y, r - 7), () => {
+      c.fillStyle = froh > 0.4 ? shade(TEAM[team], 0.62) : "#fff3bd"; c.fillRect(X - r, Y - r, r * 2, r * 2);
+      shape(c, ell(X, y, q), haut, NACHT, 4); shape(c, b => { b.arc(X, y - q * 0.16, q * 0.98, Math.PI * 1.02, Math.PI * 1.98); b.quadraticCurveTo(X, y - q * 0.62, X - q * 0.96, y - q * 0.22); b.closePath(); }, haar, NACHT, 3);
+      for (const d of [-1, 1]) auge(c, X + d * r * 0.25, y + r * 0.02, r * 0.19, bl, { zu: froh, lw: 2.4 });
+      if (froh > 0.4) shape(c, b => { b.arc(X, y + q * 0.4, q * 0.32, 0, Math.PI); b.closePath(); }, "#7c2440", NACHT, 2.4); else { c.strokeStyle = NACHT; c.lineWidth = 3; c.beginPath(); c.arc(X, y + q * 0.34, q * 0.26, 0.3, Math.PI - 0.3); c.stroke(); }
+    });
+    shape(c, ell(X, Y, r - 7), null, NACHT, 4); c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 4; c.beginPath(); c.arc(X, Y, r - 13, 3.5, 4.3); c.stroke();
+  }
 }
 // Publikum: [Abstand von der Mitte, Team]; Krabbe, Oktopus, Kugelfisch im Wechsel
 const PLAETZE = [[-800, 0], [-655, 0], [-512, 0], [-376, 0], [380, 1], [520, 1], [668, 1], [806, 1]];
 function publikum(c, s, l, u, j) {
-  PLAETZE.forEach(([X, i], n) => {
-    const mein = j.farbe * (j.i === i ? 1 : 0.3), f = n * 1.7, x = M + wx(X), y = FT - 10 - (s.calm ? 0 : Math.abs(Math.sin(l.t * 6.2 + f)) * 36 * mein + Math.sin(l.t * 1.7 + f) * 2.5);
-    c.save(); c.translate(x, y); c.scale(1.12, 1.12); zuschauer(c, n % 3, i, l.t + f, { x: (u.b.x - x) / 1.12, y: (u.b.y - y) / 1.12 }, mein); c.restore();
+  const reihe = (b, f) => PLAETZE.forEach(([X, team], n) => { b.save(); b.translate(M + wx(X), FT - 10); f(n % 3, team, n); b.restore(); });
+  const rand = (key, malen) => { for (const d of [-1, 1]) { const a = M + d * wx(315), e = M + d * (W / 2 + 60); blit(c, layer(key + d, Math.min(a, e), FT - 92, Math.max(a, e), FT + 16, malen)); } };
+  // Grafik „Schnell“: Publikum und vorderste Pflanzen als ein Bild, solange kein Tor fällt
+  if (schnell && !j.ab) { rand("ts-rang", b => { reihe(b, (art, team) => { b.scale(1.12, 1.12); zuschauer(b, art, team, 0, { x: 0, y: 200 }, 0); }); saumVorn(b, null); }); return; }
+  reihe(c, (art, team, n) => {
+    const mein = j.farbe * (j.i === team ? 1 : 0.3), f = n * 1.7, dy = s.calm ? 0 : -Math.abs(Math.sin(l.t * 6.2 + f)) * 36 * mein - Math.sin(l.t * 1.7 + f) * 2.5;
+    c.translate(0, dy); c.scale(1.12, 1.12); const bl = { x: (u.b.x - M - wx(PLAETZE[n][0])) / 1.12, y: (u.b.y - FT + 10 - dy) / 1.12 };
+    if (mein > 0.02) { zuschauer(c, art, team, l.t + f, bl, mein); return; }
+    blit(c, layer(`ts-ruhig${art}${team}`, -62, -74, 62, 26, b => zuschauer(b, art, team, 0, null, 0))); const [ax, ay, ar] = AUGEN[art]; for (const d of [-1, 1]) pupille(c, d * ax, ay, ar, bl);
   });
-  blit(c, layer("ts-vorn", s.x0, FT - 60, s.x1, FT + 16, b => saumVorn(b, null))); wellenteil(c, s, j, "ts-vornfarbe", saumVorn);
+  rand("ts-vorn", b => saumVorn(b, null)); wellenteil(c, s, j, "ts-vornfarbe", 50, saumVorn);
 }
-/** Ein Zuschauer, sitzt bei (0,0); Schal in Teamfarbe, froh: Arme hoch */
+const AUGEN = [[11, -52, 11], [11, -32, 10.5], [12, -34, 10.5]];   // je Art: Abstand, Höhe, Größe
+/** Körper: Krabbe, Oktopus, Kugelfisch */
+const KOERPER = [
+  b => { for (const d of [-1, 1]) for (const k of [0, 1]) strang(b, q => { q.moveTo(d * 20, -10); q.lineTo(d * (36 + k * 4), -4 - k * 9); }, "#ff8f7a", 3, NACHT, 3); shape(b, ell(0, -20, 31, 21), "#ff9a80", NACHT, 4.5); b.fillStyle = "rgba(255,255,255,.4)"; b.beginPath(); b.ellipse(-10, -32, 11, 4, -0.2, 0, TAU); b.fill(); },
+  b => { shape(b, q => { q.moveTo(-23, 4); q.bezierCurveTo(-42, -76, 42, -76, 23, 4); q.closePath(); }, "#c58bf0", NACHT, 4.5); b.fillStyle = "rgba(255,255,255,.4)"; b.beginPath(); b.ellipse(-10, -46, 8, 4, -0.6, 0, TAU); b.fill(); },
+  b => { for (let k = 0; k < 11; k++) { const a = k / 11 * TAU + 0.2, e = q => [Math.cos(a + q) * 27, -28 + Math.sin(a + q) * 27]; shape(b, poly([e(-0.17), [Math.cos(a) * 40, -28 + Math.sin(a) * 40], e(0.17)]), "#fff0c0", NACHT, 3.4); } shape(b, ell(0, -28, 29), "#ffd166", NACHT, 4.5); b.fillStyle = "#fff6dc"; b.beginPath(); b.ellipse(0, -14, 20, 13, 0, 0, TAU); b.fill(); },
+];
+/** Ein Zuschauer, sitzt bei (0,0); Schal in Teamfarbe, froh: Arme hoch; b = null: ohne Pupillen */
 function zuschauer(c, art, i, t, b, froh) {
   const L = NACHT, T = TEAM[i], arm = -16 - froh * 34 + Math.sin(t * 6) * 7 * froh, o = { zu: froh, lw: 3.4 };
-  const koerper = [
-    b2 => { for (const d of [-1, 1]) for (const k of [0, 1]) strang(b2, q => { q.moveTo(d * 20, -10); q.lineTo(d * (36 + k * 4), -4 - k * 9); }, "#ff8f7a", 3, L, 3); shape(b2, ell(0, -20, 31, 21), "#ff9a80", L, 4.5); b2.fillStyle = "rgba(255,255,255,.4)"; b2.beginPath(); b2.ellipse(-10, -32, 11, 4, -0.2, 0, TAU); b2.fill(); },
-    b2 => { shape(b2, q => { q.moveTo(-23, 4); q.bezierCurveTo(-42, -76, 42, -76, 23, 4); q.closePath(); }, "#c58bf0", L, 4.5); b2.fillStyle = "rgba(255,255,255,.4)"; b2.beginPath(); b2.ellipse(-10, -46, 8, 4, -0.6, 0, TAU); b2.fill(); },
-    b2 => { for (let k = 0; k < 11; k++) { const a = k / 11 * TAU + 0.2, e = q => [Math.cos(a + q) * 27, -28 + Math.sin(a + q) * 27]; shape(b2, poly([e(-0.17), [Math.cos(a) * 40, -28 + Math.sin(a) * 40], e(0.17)]), "#fff0c0", L, 3.4); } shape(b2, ell(0, -28, 29), "#ffd166", L, 4.5); b2.fillStyle = "#fff6dc"; b2.beginPath(); b2.ellipse(0, -14, 20, 13, 0, 0, TAU); b2.fill(); },
-  ][art];
   if (art === 0) for (const d of [-1, 1]) { strang(c, q => { q.moveTo(d * 24, -22); q.lineTo(d * 41, arm - 14); }, "#ff8f7a", 4, L, 3); shape(c, ell(d * 43, arm - 24, 12, 11), "#ff9a80", L, 4); c.fillStyle = L; c.beginPath(); c.moveTo(d * 43, arm - 22); c.lineTo(d * 38, arm - 37); c.lineTo(d * 49, arm - 36); c.fill(); strang(c, q => { q.moveTo(d * 11, -36); q.lineTo(d * 11, -46); }, "#ff8f7a", 4, L, 3); }
   if (art === 1) for (const d of [-1, 1]) strang(c, q => { q.moveTo(d * 14, -8); q.quadraticCurveTo(d * 34, -4, d * 40, arm - 6); }, "#c58bf0", 7, L, 3.4);
   if (art === 2) for (const d of [-1, 1]) { const fl = Math.sin(t * 12) * 8 * froh; shape(c, poly([[d * 24, -34], [d * 50, -44 + fl], [d * 48, -24 + fl], [d * 26, -20]]), "#f0a23c", L, 4); }
-  blit(c, layer("ts-fan" + art, -46, -76, 46, 16, koerper));
-  const [ax, ay, ar] = [[11, -52, 11], [11, -32, 10.5], [12, -34, 10.5]][art]; for (const d of [-1, 1]) auge(c, d * ax, ay, ar, b, o);
+  KOERPER[art](c); const [ax, ay, ar] = AUGEN[art]; for (const d of [-1, 1]) auge(c, d * ax, ay, ar, b, o);
   if (froh > 0.4) shape(c, q => { q.arc(0, ay + (art ? 13 : 26), 7, 0, Math.PI); q.closePath(); }, "#7c2440", L, 3); else { c.strokeStyle = L; c.lineWidth = 3; c.beginPath(); c.arc(0, ay + (art ? 11 : 24), 5.5, 0.3, Math.PI - 0.3); c.stroke(); }
   // Schal; beim Tor weht das Ende hoch
   shape(c, box(-25, -9, 50, 11, 4), T, L, 3.6); c.save(); c.translate(15, -4); c.rotate(-froh * 2.2 + Math.sin(t * 8) * 0.3 * froh); shape(c, box(-6, 0, 12, 24, 3), T, L, 3.6); c.fillStyle = "rgba(255,255,255,.75)"; c.fillRect(-4, 14, 8, 4); c.restore();
@@ -363,40 +383,50 @@ const POKAL = []; {   // Kelch, Stiel, Fuß in einem gleichmäßigen Raster, daz
   for (const d of [-1, 1]) for (let k = 0; k < 7; k++) { const a = -1.35 + k * 0.45; POKAL.push([d * (88 + Math.cos(a) * 34), -56 + Math.sin(a) * 36]); }
 }
 const kelch = c => { c.moveTo(-86, -108); c.lineTo(86, -108); c.quadraticCurveTo(84, 6, 16, 28); c.lineTo(15, 64); c.lineTo(60, 68); c.lineTo(60, 98); c.lineTo(-60, 98); c.lineTo(-60, 68); c.lineTo(-15, 64); c.lineTo(-16, 28); c.quadraticCurveTo(-84, 6, -86, -108); };
-const RUHIG = 26;   // so viele Fische ziehen im Ruhezustand vorbei, der Rest kommt beim Tor von den Seiten
+const henkel = c => { for (const d of [-1, 1]) { c.moveTo(d * 74, -92); c.bezierCurveTo(d * 144, -96, d * 134, -10, d * 72, -22); } };
+const RUHIG = 26, STEHT = 1.05;   // Fische, die im Ruhezustand vorbeiziehen (der Rest kommt beim Tor von den Seiten); ab wann der Pokal steht
+function leuchtfisch(c, i) {
+  shape(c, poly([[-6, 0], [-15, -8], [-15, 8]]), TEAM[i], NACHT, 2); shape(c, ell(2, 0, 11.5, 7), ["#ff9a4d", "#6ff0ff"][i], NACHT, 2);
+  c.fillStyle = "#fff"; c.beginPath(); c.arc(7, -1.4, 2.8, 0, TAU); c.fill(); c.fillStyle = NACHT; c.beginPath(); c.arc(7.8, -1.4, 1.5, 0, TAU); c.fill();
+}
 function schwarm(c, s, l, j) {
-  const { t, k } = l, bild = (key, col, line) => layer("ts-fisch" + key, -17, -11, 17, 11, z => { shape(z, poly([[-6, 0], [-15, -8], [-15, 8]]), line ? TEAM[j.i] : col, line, 2); shape(z, ell(2, 0, 11.5, 7), col, line, 2); z.fillStyle = line ? "#fff" : "rgba(30,30,90,.6)"; z.beginPath(); z.arc(7, -1.4, line ? 2.8 : 1.8, 0, TAU); z.fill(); if (line) { z.fillStyle = line; z.beginPath(); z.arc(7.8, -1.4, 1.5, 0, TAU); z.fill(); } });
-  const blass = bild("", "#a9b4f4", null), bunt = j.ab ? bild("t" + j.i, ["#ff9a4d", "#6ff0ff"][j.i], NACHT) : null, da = i => (j.pokal <= 0 ? 0 : s.calm ? 1 : smooth((j.pokal - i % 13 * 0.035) / 0.6)) * j.ab;
-  if (j.pokal > 0) { const an = smooth((j.pokal - 0.4) / 0.5) * j.ab; licht(c, l.px, l.py, 300 * k, j.rgb, 0.7 * an); c.save(); c.globalAlpha = 0.42 * an; c.translate(l.px, l.py); c.scale(1.22 * k, 1.22 * k); c.fillStyle = TEAM[j.i]; c.strokeStyle = TEAM[j.i]; c.lineWidth = 13; c.beginPath(); kelch(c); c.fill(); c.beginPath(); for (const d of [-1, 1]) { c.moveTo(d * 74, -92); c.bezierCurveTo(d * 144, -96, d * 134, -10, d * 72, -22); } c.stroke(); c.restore(); }
-  for (let i = 0; i < (j.pokal > 0 ? POKAL.length : RUHIG); i++) {
-    const [u, v] = streu(i + 5), w = da(i), d = i % 2 ? 1 : -1;
-    // locker gestreutes Band, das langsam nach rechts zieht
-    const zug = ((u * 900 + t * (20 + i % 5)) % (W + 300)) - 150, ruheX = i < RUHIG ? zug : M + d * (W / 2 + 80 + v * 200), ruheY = i < RUHIG ? l.py + 20 + (v - 0.5) * 190 * k + Math.sin(zug * 0.006 + i % 4) * 34 * k : FT - 60 - v * 330 * k;
-    if (w <= 0.01 && i >= RUHIG) continue;
-    const zx = l.px + POKAL[i][0] * 1.22 * k, zy = l.py + (POKAL[i][1] * 1.22 + Math.sin(t * 4 + POKAL[i][0] * 0.05) * 4) * k, x = s.calm && w ? zx : ruheX + (zx - ruheX) * w, y = s.calm && w ? zy : ruheY + (zy - ruheY) * w - Math.sin(w * Math.PI) * 40 * k;
-    c.save(); c.translate(x, y); if (w > 0 && zx < x - 20) c.scale(-1, 1); c.scale(k, k);
-    if (w < 0.5 && i < RUHIG) { c.globalAlpha = 0.5 * (1 - w * 2); c.save(); c.scale(0.8, 0.8); blit(c, blass); c.restore(); }
-    if (w > 0) { c.globalAlpha = s.calm ? j.ab : Math.min(1, w * 2.5); c.scale(0.8 + 0.35 * w, 0.8 + 0.35 * w); blit(c, bunt); }
+  const { t, k, px, py } = l, an = smooth((j.pokal - 0.4) / 0.5) * j.ab;
+  if (an) {   // Schimmer in Pokalform hinter den Fischen
+    licht(c, px, py, 250 * k, j.rgb, 0.7 * an); c.save(); c.globalAlpha = 0.42 * an; c.translate(px, py); c.scale(1.22 * k, 1.22 * k); c.fillStyle = c.strokeStyle = TEAM[j.i]; c.lineWidth = 13; c.beginPath(); kelch(c); c.fill(); c.beginPath(); henkel(c); c.stroke(); c.restore();
+  }
+  // Steht der Pokal, ist er ein einziges Bild und wiegt sich als Ganzes
+  if (j.pokal > 0 && (s.calm || j.pokal > STEHT && j.ab === 1)) {
+    c.save(); c.globalAlpha = j.ab; c.translate(px, py); if (!s.calm) c.rotate(Math.sin((j.pokal - STEHT) * 4) * 0.025); c.scale(k, k);
+    blit(c, layer("ts-pokal" + j.i, -170, -142, 170, 132, b => { for (const [x, y] of POKAL) { b.save(); b.translate(x * 1.22, y * 1.22); b.scale(1.15, 1.15); leuchtfisch(b, j.i); b.restore(); } })); c.restore(); return;
+  }
+  for (let i = 0; i < (j.pokal > 0 ? POKAL.length : schnell ? 0 : RUHIG); i++) {
+    const zieht = i < RUHIG, [u, v] = streu(i + 5), w = smooth((j.pokal - i % 13 * 0.035) / 0.6) * j.ab; if (!zieht && w <= 0.01) continue;
+    // Ruheplatz: locker gestreutes Band, das langsam nach rechts zieht, oder neben dem Bild
+    const rx = zieht ? ((u * 900 + t * (20 + i % 5)) % (W + 300)) - 150 : M + (i % 2 ? 1 : -1) * (W / 2 + 80 + v * 200), ry = zieht ? py + 20 + ((v - 0.5) * 190 + Math.sin(rx * 0.006 + i % 4) * 34) * k : FT - 60 - v * 330 * k;
+    const x = rx + (px + POKAL[i][0] * 1.22 * k - rx) * w, y = ry + (py + POKAL[i][1] * 1.22 * k - ry) * w - Math.sin(w * Math.PI) * 40 * k;
+    c.save(); c.translate(x, y); c.scale(k * (w > 0 && px + POKAL[i][0] * k < x - 20 ? -1 : 1), k);
+    if (w < 0.5 && zieht && !schnell) { c.globalAlpha = 0.5 * (1 - w * 2); blit(c, layer("ts-blass", -14, -9, 14, 9, b => { b.fillStyle = "#a9b4f4"; b.beginPath(); poly([[-5, 0], [-12, -6.4], [-12, 6.4]])(b); b.fill(); b.beginPath(); ell(1.6, 0, 9.2, 5.6)(b); b.fill(); b.fillStyle = "rgba(30,30,90,.6)"; b.beginPath(); b.arc(5.6, -1.1, 1.5, 0, TAU); b.fill(); })); }
+    if (w > 0) { c.globalAlpha = Math.min(1, w * 2.5); c.scale(0.8 + 0.35 * w, 0.8 + 0.35 * w); blit(c, layer("ts-fisch" + j.i, -17, -11, 17, 11, b => leuchtfisch(b, j.i))); }
     c.restore();
   }
 }
 
 // ---------- Hindernisse (Maße genau wie die Physik) ----------
-/** Luftblase mit Glanz */
-function blase(c, x, y, r, a = 1, fuell = "rgba(200,240,255,.18)", rand = "rgba(236,252,255,.95)") {
-  const vor = c.globalAlpha; c.globalAlpha = vor * a; c.fillStyle = fuell; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.strokeStyle = rand; c.lineWidth = Math.max(1.6, r * 0.15); c.stroke();
-  c.fillStyle = "rgba(255,255,255,.9)"; c.beginPath(); c.ellipse(x - r * 0.36, y - r * 0.4, r * 0.26, r * 0.15, -0.7, 0, TAU); c.fill(); c.globalAlpha = vor;
+/** Luftblase mit Glanz, aus dem Speicher */
+function blase(c, x, y, r, a = 1) {
+  const l = layer("ts-blase", -24, -24, 24, 24, b => { b.fillStyle = "rgba(200,240,255,.18)"; b.beginPath(); b.arc(0, 0, 20, 0, TAU); b.fill(); b.strokeStyle = "rgba(236,252,255,.95)"; b.lineWidth = 3.6; b.stroke(); b.fillStyle = "rgba(255,255,255,.9)"; b.beginPath(); b.ellipse(-7.2, -8, 5.2, 3, -0.7, 0, TAU); b.fill(); });
+  c.save(); c.globalAlpha *= a; c.translate(x, y); c.scale(r / 20, r / 20); blit(c, l); c.restore();
 }
 /** Blasensäule über einem Glutschlot: Breite o.w, von o.top bis zum Boden. Vor dem Ausbruch glüht der Schlot auf */
 function saeule(c, o, q, t, el, s) {
   const g = geyserState(o, el), on = g.active, x = q.x, w = o.w, H = G - o.top, k = on ? clamp(g.ph / 0.35, 0, 1) * clamp((o.on - g.ph) / 0.35, 0, 1) : 0, tt = s.calm ? el : t;
   const glut = on ? 1 : g.warn ? 0.55 + 0.35 * Math.sin(tt * 8) : 0.3, b = s.view && s.view.b;
-  licht(c, x, G - 14, w * 1.7, "255,120,110", 0.75 * glut, 0.6);
+  licht(c, x, G - 14, w * 1.5, "255,120,110", 0.75 * glut, 0.6);
   if (k > 0) {   // Auftrieb: zarter Schlauch, unten warm, mit welligen Rändern
     c.globalAlpha = k; c.fillStyle = lin(c, o.top, G, [[0, "rgba(190,240,255,0)"], [0.18, "rgba(170,232,255,.2)"], [0.7, "rgba(190,220,255,.24)"], [1, "rgba(255,170,150,.5)"]]); c.fillRect(x - w / 2, o.top, w, H);
     c.strokeStyle = "rgba(240,252,255,.6)"; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); for (const d of [-1, 1]) for (let y = G - 18; y >= o.top + 40; y -= 15) { const X = x + d * (w / 2 - 4 + Math.sin(y * 0.05 + tt * 8) * 3); if (y === G - 18) c.moveTo(X, y); else c.lineTo(X, y); } c.stroke(); c.globalAlpha = 1;
   }
-  const n = on ? 17 : g.warn ? 8 : 4;
+  const n = (on ? 17 : g.warn ? 8 : 4) * (schnell ? 0.6 : 1);
   for (let i = 0; i < n; i++) { const [u, v] = streu(i + 1), ph = (tt * (on ? 0.7 + i % 4 * 0.12 : 0.2) + v) % 1, r = (on ? 6 + i % 5 * 3 : 4 + i % 3 * 2) * (0.7 + ph * 0.5); blase(c, x + (u - 0.5) * (w - r * 2.4) + Math.sin(tt * 3 + i * 2) * 3 * (1 - Math.abs(u - 0.5) * 2), G - 22 - ph * (H - 30), r, Math.min(1, (1 - ph) * 3) * 0.9); }
   c.fillStyle = "#ffd08a"; for (let i = 0; i < (on ? 9 : 3); i++) { const [u, v] = streu(i + 40), ph = (tt * (0.5 + i % 3 * 0.12) + v) % 1; c.globalAlpha = (1 - ph) * (0.4 + glut * 0.6); c.beginPath(); c.arc(x + (u - 0.5) * w * 0.7 + Math.sin(tt * 4 + i) * 5, G - 18 - ph * (on ? 230 : 70), 3.4 - ph * 1.6, 0, TAU); c.fill(); } c.globalAlpha = 1;
   if (on && b && Math.abs(b.x - x) < w / 2 + b.r && b.y > o.top - b.r) platzen(c, b, tt);
