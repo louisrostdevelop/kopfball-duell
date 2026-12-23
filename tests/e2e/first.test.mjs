@@ -123,6 +123,7 @@ test("Hochkant am Handy: wartet hinter „Handy drehen“; dann Finger-Hinweise,
   // Springen: das Steuerfeld ist wieder da und zeigt die Geste, bei „Weniger Bewegung“ ohne Flackern
   await page.evaluate(async () => (await import("/js/app/first.js")).coachOn({ t: "kick", i: 0 })); await hint(page, "jump");
   assert.equal(await glow(".sh-pad"), "solid"); assert.match(await page.innerText("#coach"), /Links hochziehen/);
+  await page.waitForTimeout(150);   // Deckkraft schaltet erst im nächsten Bild um
   const pad = await page.evaluate(() => { const h = document.querySelector(".stickhint"), p = document.querySelector(".sh-pad"); return { gone: h.classList.contains("gone"), op: getComputedStyle(h).opacity, up: getComputedStyle(p, "::before").content, anim: [getComputedStyle(p).animationName, getComputedStyle(p, "::after").animationName, getComputedStyle(document.querySelector("#coachGoal")).animationName] }; });
   assert.deepEqual(pad, { gone: true, op: "1", up: '"▲"', anim: ["none", "none", "none"] });
   assert.deepEqual(errors, []);

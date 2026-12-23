@@ -193,7 +193,7 @@ test("Bot-Vorhersage der Ballbahn rechnet wie die echte Ballphysik (alle Arenen,
       Object.assign(st.b, { x, y, vx, vy, lt: 0 });
       const P1 = W0.ballPath(W0.ballEnv(st), st.b, 0.8, DT);
       for (let k = 0; k < P1.pts.length; k++) {
-        ballPhysics(st, DT, true);
+        st.el += DT; ballPhysics(st, DT, true);   // die Mechanik der Arenen folgt der Spielzeit
         worst = Math.max(worst, Math.hypot(st.b.x - P1.pts[k].x, st.b.y - P1.pts[k].y));
       }
     }
@@ -232,7 +232,7 @@ test("Bot-Vorhersage der Ballbahn rechnet wie die echte Ballphysik (alle Arenen,
       set(st);
       const P1 = W0.ballPath(W0.ballEnv(st), st.b, 0.8, DT);
       for (let k = 0; k < P1.pts.length; k++) {
-        ballPhysics(st, DT, false); tail(st);
+        st.el += DT; ballPhysics(st, DT, false); tail(st);
         hits += st.ev.splice(0).filter(e => ["wallcrack", "wallbreak", "clonehit", "clonebreak", "portal"].includes(e.t)).length;
         const d = Math.hypot(st.b.x - P1.pts[k].x, st.b.y - P1.pts[k].y);
         if (d > worstPu) worstPu = d;
@@ -251,7 +251,7 @@ test("Bot-Vorhersage der Ballbahn rechnet wie die echte Ballphysik (alle Arenen,
     for (let k = 0; k < P1.pts.length; k++) {
       U.magnetStep(st, p, { k: true }, DT);
       if (!st.b.stick) p.y = -5000;   // losgelassen: Spieler aus dem Weg
-      ballPhysics(st, DT, false); tail(st);
+      st.el += DT; ballPhysics(st, DT, false); tail(st);
       const d = Math.hypot(st.b.x - P1.pts[k].x, st.b.y - P1.pts[k].y);
       if (d > worstPu) worstPu = d;
       assert.ok(d < 1, `${ar} Magnetschuh: nach ${k + 1} Schritten ${d.toFixed(3)} px daneben`);
