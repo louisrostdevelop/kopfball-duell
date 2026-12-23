@@ -200,6 +200,7 @@ const beiseite = (c, s) => feld(c, s, () => {
 const WEG = { dy: 4000, feet: true };   // aus dem Bild
 
 export default {
+  vorschau: [340, 1400],
   dur: ENDE, still: 1.41, hoch: 358, ball: true,
   react: {   // merkt sich die echten Figuren für front, das später zeichnet
     /** Hopst bei der Landung und beugt sich vor, bis ihn die Wolke trifft */

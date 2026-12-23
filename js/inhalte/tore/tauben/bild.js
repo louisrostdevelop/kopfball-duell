@@ -190,6 +190,7 @@ function stand(s) {
 }
 
 export default {
+  vorschau: [340, 1330],
   dur: ENDE, still: 0.98, hoch: 430,
   react: {
     // Der echte Gegner ist aus dem Bild, solange ihn front zeichnet; dafür Platz (er läuft noch aus) und Größe merken

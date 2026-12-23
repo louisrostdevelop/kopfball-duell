@@ -277,6 +277,7 @@ function reiheBauen(s, X) {
 }
 
 export default {
+  vorschau: [130, 1030],
   dur: ENDE, still: 1.33, hoch: 402, ball: true, react: { opp: imLoch, me: kopfball },
   start(s, a) {
     s.calm = a.calm; s.gx = Math.abs(s.pos[1 - s.i] - (s.dir > 0 ? GOAL_W : W - GOAL_W));

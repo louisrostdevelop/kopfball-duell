@@ -227,6 +227,7 @@ function verputzen(c, s) {
 }
 
 export default {
+  vorschau: [340, 1250],
   dur: ENDE, still: 1.12, hoch: 392, react: { opp: opfer, me: lacher },
   start(s, a) {
     [s.erX, s.ichX] = s.pos.length ? [abstand(s, s.pos[1 - s.i]), abstand(s, s.pos[s.i])] : [650, 300];

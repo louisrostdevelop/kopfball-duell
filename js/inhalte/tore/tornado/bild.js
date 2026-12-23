@@ -340,6 +340,7 @@ const reaktion = (hebtAb, mood, andenken) => (p, r, k, e, s) => {
 };
 
 export default {
+  vorschau: [150, 1010],
   dur: ENDE, still: 1, hoch: 434, ball: true,
   react: {
     me: reaktion(HEBT[0], "happy", (c, k, dir) => horn(c, dir * 14, 6, dir * 40, -82, 19)),

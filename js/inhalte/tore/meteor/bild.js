@@ -23,6 +23,7 @@ const huegel = k => Math.sin(Math.PI * clamp(k, 0, 1));
 const hopser = t => ({ feet: true, dy: -34 * huegel((t - AUFPRALL - 0.02) / 0.2) - 9 * huegel((t - PLATZT) / 0.13) });
 
 export default {
+  vorschau: [350, 1320],
   dur: ENDE, still: 1.18, hoch: 384, ball: true, react: { opp: helmLandet, me: (_p, _r, _k, _e, s) => hopser(s.t) },
   start(s) {
     s.ort = frei(s, [200, 520, 610, 700, 780, 820, 860, 910, 950, 330].map(x => x / s.ende), 268) * s.ende;

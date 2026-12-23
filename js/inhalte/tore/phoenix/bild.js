@@ -362,6 +362,7 @@ function gegner(p, r, _k, _e, s) {
 }
 
 export default {
+  vorschau: [330, 1420],
   dur: ENDE, still: STILL, hoch: 404, ball: true, react: { opp: gegner },
   start(s, a) {
     a.shake(12); s.X = platz(s);

@@ -430,6 +430,7 @@ function mitSpiegelei(p, r, t, _e, s) {
 }
 
 export default {
+  vorschau: [140, 1390],
   dur: ENDE, still: 1.2, hoch: 386, ball: true, react: { opp: mitSpiegelei },
   start(s, a) {
     s.calm = a.calm;

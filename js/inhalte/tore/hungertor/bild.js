@@ -213,6 +213,7 @@ function nachzuegler(c, s, k) {
 }
 
 export default {
+  vorschau: [0, 1240],
   dur: ENDE, still: 0.98, hoch: 400, ball: true, react: { opp: behuetet, me: jubel },
   start(s, a) {
     // Setzen die Reaktionen je Bild: s.wer Köpfe [x, y, r] nach Spieler, s.hut zeichnet das Hütchen

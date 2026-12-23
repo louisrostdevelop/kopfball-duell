@@ -200,6 +200,7 @@ function spieler(c, s, i) {
 }
 
 export default {
+  vorschau: [340, 1340],
   dur: ENDE, still: 1, hoch: HOCH, react: { opp: imPulli(false), me: imPulli(true) },
   start(s) {
     // Abstände zum Tor: Pulli zwischen beiden, im Bild und nicht zu weit vom Gegner

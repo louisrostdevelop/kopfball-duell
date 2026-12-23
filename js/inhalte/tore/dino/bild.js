@@ -371,6 +371,7 @@ function bodenwelle(c, x, weite, q) {
 }
 
 export default {
+  vorschau: [0, 1060],
   dur: ENDE, still: POINTE, hoch: 398, ball: true, react: { opp: geschleckt, me: huepft },
   start(s, a) {
     // Der Rex landet so, dass die Schnauze vor dem Gegner steht; von der Torseite aus dreht er sich dafür um

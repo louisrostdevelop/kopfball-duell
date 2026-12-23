@@ -198,6 +198,7 @@ const plaetze = Array.from({ length: 52 }, (_, k) => 270 + k * 15);
 const HAMSTER = { bis: 960, breit: 205 }, BIRNE = { bis: 1035, breit: 110 }, ABSTAND = 390;   // letzter Platz, halbe Breite; Mindestabstand der beiden Mitten
 
 export default {
+  vorschau: [350, 1330],
   dur: ENDE, still: 1.02, hoch: 362,
   react: {
     // So hell, dass dem Gegner eine Sonnenbrille auf die Nase fällt

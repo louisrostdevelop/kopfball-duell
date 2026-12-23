@@ -198,6 +198,7 @@ function mitlachen(p, r, k, e, s) {
 }
 
 export default {
+  vorschau: [340, 1320],
   dur: ENDE, still: 1.02, hoch: 455, ball: true, react: { opp: [mitlachen, 0.1], me: [mitlachen, 0.1] },
   start(s, a) {
     a.shake(10);
