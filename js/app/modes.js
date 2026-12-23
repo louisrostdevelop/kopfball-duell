@@ -16,6 +16,7 @@ import { toast } from "../ui/dom.js";
 import { t } from "../content/i18n.js";
 import { CAREER } from "../content/career.js";
 import { gameRules } from "../core/career.js";
+import { easeIn } from "../core/first.js";
 import { matchLen } from "../core/physics.js";
 import { careerScreen } from "../ui/screens/career.js";
 import { firstDue, startFirst } from "./first.js";
@@ -46,10 +47,13 @@ export function startMode(id) {
   }
 }
 
-/** Schnelles Spiel mit den gewählten Einstellungen gegen einen zufälligen Gegner */
+/** Spiel der ersten Level gewonnen: danach kommt gleich das nächste, einen Schritt weiter, statt der Revanche */
+export const goesOn = cfg => !!cfg && (!!cfg.first || cfg.bot != null);
+/** Schnelles Spiel mit den gewählten Einstellungen gegen einen zufälligen Gegner; auf den ersten Leveln sanfter (core/first.js) */
 export function quickMatch() {
+  const { rules, bot } = easeIn(S.level, S.diff, S.rules);
   const pool = CHARS.filter(c => c.id !== S.char), opp = pool[Math.floor(Math.random() * pool.length)].id;
-  beginMatch({ mode: "cpu", chars: [S.char, opp], arena: S.arena, dur: matchLen(S.rules).dur, rules: { ...S.rules }, golden: true, diff: S.diff, names: cpuNames(opp), labels: [t("hud.you"), null], ball: S.ball });
+  beginMatch({ mode: "cpu", chars: [S.char, opp], arena: S.arena, dur: matchLen(rules).dur, rules, golden: true, diff: S.diff, bot, names: cpuNames(opp), labels: [t("hud.you"), null], ball: S.ball });
 }
 
 // Karriere: festes Spiel aus js/content/career.js

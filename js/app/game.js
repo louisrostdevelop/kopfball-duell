@@ -34,7 +34,7 @@ export function startDemo() {
   I.setLayout("none");
 }
 
-// cfg: { mode, chars, arena, dur, rules, mod, golden, diff, names, labels, ball, keeper, train, first (geführtes erstes Spiel) }
+// cfg: { mode, chars, arena, dur, rules, mod, golden, diff, bot (mildere Stufe als diff, core/first.js), names, labels, ball, keeper, train, first (geführtes erstes Spiel) }
 export function resolveObs(cfg) {
   if (cfg.rules && cfg.rules.obs === "rnd") {
     const n = layoutsFor(cfg.arena).length;
@@ -54,7 +54,7 @@ export function beginMatch(cfg, { resume = false } = {}) {
   App.netBye = false;   // ein „bye“ der vorigen Verbindung gilt nicht für dieses Spiel
   const orig = cfg; cfg = resolveObs(cfg);
   // Computer-Gegner: rechnet im Physikschritt (im Training als Torwart)
-  if (CPU_MODES.includes(cfg.mode)) cfg = { ...cfg, bots: [null, cfg.keeper ? { level: cfg.diff ?? 1, keeper: true } : cfg.first ? FIRST : cfg.diff ?? 1] };
+  if (CPU_MODES.includes(cfg.mode)) cfg = { ...cfg, bots: [null, cfg.keeper ? { level: cfg.diff ?? 1, keeper: true } : cfg.first ? FIRST : cfg.bot ?? cfg.diff ?? 1] };
   // Gegen den Computer zählt nur das eigene Level, zu zweit beide; online bringt der Host die Level mit
   if (!cfg.levels && cfg.mode !== "guest" && cfg.mode !== "host") cfg = { ...cfg, levels: [headLevel(cfg.chars[0]), cfg.mode === "local" ? headLevel(cfg.chars[1]) : 1] };
   // Kosmetik: eigene aus der Ausrüstung, online bringt der Host beide mit, der Computer trägt nichts

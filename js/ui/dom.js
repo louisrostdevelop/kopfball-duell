@@ -81,17 +81,19 @@ export function lockBehind() {
   if (!busy) { if (backTo && backTo.offsetParent) backTo.focus({ preventScroll: true }); backTo = null; }
 }
 
-// Dialog mit sticky: bleibt, bis man ihn schließt; Dialoge, die solange kommen (z. B. Tagesbonus), warten dahinter.
-// Ein sichtbarer normaler Dialog, den ein sticky-Dialog verdrängt, kommt danach wieder.
+// Immer nur ein Dialog: kommt einer, während ein anderer oder das Kisten-Öffnen zu sehen ist (z. B. Level und Tagesbonus),
+// wartet er dahinter. Mit sticky geht er vor, der verdrängte normale Dialog kommt danach wieder. Von selbst folgen höchstens
+// MAX_ROW aufeinander, der Rest kommt beim nächsten Weg ins Menü (nextModals).
 // dismiss: ein Tipp daneben schließt ihn. onCancel: zweiter Knopf (nicht beim Schließen per Taste oder Tipp daneben).
 // Nacharbeit am Inhalt (Bilder einsetzen, Fokus) gehört in onShow: läuft erst, wenn der Dialog wirklich zu sehen ist.
-let held = false, shownOpts = null; const waiting = [];
+const MAX_ROW = 2;
+let held = false, shownOpts = null, row = 0; const waiting = [];
 export function modal(o) {
   const { title, icon, body, btn = t("ui.next"), onOk, onShow, cancel, onCancel, danger = false, ribbon = "gold", cls = "", sticky = false, dismiss = false } = o;
   const m = $("modal"), c = $("modalCard");
-  if (held && !m.hidden) { waiting.push(o); return; }
-  if (sticky && !m.hidden && shownOpts) waiting.unshift(shownOpts);
-  held = sticky; shownOpts = o;
+  if (!$("chestOpen").hidden || (!m.hidden && (held || !sticky))) { waiting.push(o); return; }
+  if (!m.hidden && shownOpts) waiting.unshift(shownOpts);
+  held = sticky; shownOpts = o; row++;
   c.className = "modalcard" + (cls ? " " + cls : "");
   c.innerHTML = `<div class="ribbon ${ribbon}${longTitle(title)}">${esc(title)}</div>` + (icon ? `<svg class="bigic"><use href="#${icon}"/></svg>` : "") + body + `<button class="btn yellow big" id="modalOk">${btn}</button>` + (cancel ? `<button class="btn ghost small${danger ? " danger" : ""}" id="modalCancel">${cancel}</button>` : "");
   m.hidden = false; lockBehind();
@@ -104,8 +106,12 @@ export function modal(o) {
 /** Dialog schließen (auch per Taste/Controller); ein wartender Dialog kommt danach */
 export function closeModal() {
   $("modal").hidden = true; held = false; shownOpts = null; lockBehind();
-  if (waiting.length) setTimeout(() => { if ($("modal").hidden && waiting.length) modal(waiting.shift()); }, 0);
+  if (!waiting.length || row >= MAX_ROW) { row = 0; return; }
+  pump();
 }
+const pump = () => setTimeout(() => { if (waiting.length && $("modal").hidden && $("chestOpen").hidden) modal(waiting.shift()); else if (!waiting.length) row = 0; }, 0);
+/** Wartende Dialoge zeigen: auf dem Weg ins Menü und nach dem Kisten-Öffnen */
+export function nextModals() { if (waiting.length) pump(); }
 
 /** Nur diesen Dialog (cls) schließen, falls er offen ist: seine Frage hat sich erledigt */
 export function dropModal(cls) { if (!$("modal").hidden && $("modalCard").classList.contains(cls)) closeModal(); }

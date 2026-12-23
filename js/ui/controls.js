@@ -22,7 +22,9 @@ export function onKey(code) {
     if (code === "Escape" && App.screen && !["home", "end"].includes(App.screen)) { goBack(); return; }
   }
   if (/^(Digit|Numpad)[1-4]$/.test(code)) pickEmote(+code.slice(-1) - 1);
-  if (inGame() && App.st.ph === "goal" && (code === "Space" || code === "Enter") && App.mode !== "guest" && App.st.pt < REPLAY_START) skipGoal();
+  // in der Wiederholung geht jede Taste, kurz nach ihrem Beginn aber nur Leertaste und Enter: die Lauftasten sind da oft noch vom Spiel
+  const at = App.st.pt, any = !/^(Tab|Escape|(Digit|Numpad)[1-4])$/.test(code) && at < REPLAY_START - 0.5;
+  if (inGame() && App.st.ph === "goal" && (code === "Space" || code === "Enter" || any) && App.mode !== "guest" && at < REPLAY_START) skipGoal();
 }
 
 export function onTab() { A.unlock(); tabEmotes(); }

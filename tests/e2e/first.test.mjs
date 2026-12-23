@@ -32,9 +32,9 @@ test("Neuer Spieler: ein Klick, dann laufen, schießen, Super, springen; Sieg; n
   await hint(page, "run"); assert.match(await page.innerText("#coach"), /A\s*D\s*Lauf zum Ball/);
   await page.waitForTimeout(1500); await hint(page, "run");
   await page.keyboard.down("KeyD"); await hint(page, "ok"); await page.keyboard.up("KeyD");
-  await hint(page, "kick"); assert.match(await page.innerText("#coach"), /Leertaste\s*Schieß/);
+  await hint(page, "kick"); assert.match(await page.innerText("#coach"), /Leertaste\s*Schieß ins rechte Tor/);
   await page.evaluate(() => { const s = window.__kd.st; s.p[0].vx = 0; s.b.x = s.p[0].x + 90; s.b.vx = 0; });
-  await page.keyboard.press("Space", { delay: 80 }); await hint(page, "ok"); await hint(page, "");
+  await page.keyboard.press("Space", { delay: 80 }); await hint(page, "ok");
   if ((await app(page)).ph === "play") await goal(page, 0);
   await kickoff(page);
   await hint(page, "super"); assert.match(await page.innerText("#coach"), /E\s*Zünde den Super/);
@@ -49,8 +49,14 @@ test("Neuer Spieler: ein Klick, dann laufen, schießen, Super, springen; Sieg; n
   assert.equal(await S(page, "tutorial"), true);
   assert.equal(await page.innerText("#endNote"), "Noch 1 Spiel bis zum neuen Kopf"); assert.match(await page.innerText("#btnEndAgain"), /Nächstes Spiel/i);
   await page.click("#btnEndAgain");
-  const next = await app(page); assert.deepEqual([next.mode, next.screen, next.first, next.lvl, next.len], ["cpu", null, false, 0, 90], "ohne Umweg, auf Locker");
+  const next = await app(page); assert.deepEqual([next.mode, next.screen, next.first, next.lvl, next.len], ["cpu", null, false, -1, "w3"], "ohne Umweg, noch mild und bis 3 Tore");
   await page.waitForTimeout(600); assert.equal(await page.isVisible("#coach"), false);
+  // Power-ups sind neu: ein Hinweis zur ersten Kugel. Danach Level 2: mit Uhr, etwas stärker, wieder ein Hinweis
+  await page.waitForFunction(() => window.__kd.st.ph === "play"); await page.evaluate(() => { window.__kd.st.puT = 0.01; }); await hint(page, "orb"); assert.match(await page.innerText("#coach"), /Neu: Ball auf die Kugel/);
+  await finish(page, true); assert.equal(await S(page, "level"), 2); assert.match(await page.innerText("#btnEndAgain"), /Nächstes Spiel/i);
+  await page.click("#btnEndAgain"); const third = await app(page); assert.deepEqual([third.lvl, third.len], [-2, 90]);
+  await hint(page, "clock"); assert.match(await page.innerText("#coach"), /Neu: Jetzt läuft die Uhr/); await page.waitForTimeout(2200);
+  assert.equal((await S(page, "news")).clock, true, "gemerkt");
   await page.keyboard.press("Escape"); await page.click("#btnQuit");
   await page.locator("#modal").waitFor({ state: "visible" }); assert.equal((await S(page, "daily")).streak, 1, "Tagesbonus im Menü");
   await page.click("#modalOk"); await page.click("#btnPlay"); assert.equal((await app(page)).screen, "setup", "danach wie immer");
@@ -62,7 +68,7 @@ test("Wer es kann, sieht nach dem Laufen nichts mehr", async () => {
   await page.evaluate(() => { window.__h = new Set(); setInterval(() => { const c = document.body.dataset.coach; if (c && c !== "ok") window.__h.add(c); }, 20); });
   await page.click("#btnPlay"); await page.waitForFunction(() => window.__kd.st.ph === "play");
   await page.keyboard.down("KeyD"); await page.waitForTimeout(260); await page.evaluate(() => { const s = window.__kd.st; s.b.x = s.p[0].x + 90; }); await page.keyboard.press("Space", { delay: 60 }); await page.keyboard.up("KeyD");
-  await page.keyboard.press("KeyW", { delay: 60 }); await page.waitForTimeout(3000);
+  await page.keyboard.press("KeyW", { delay: 60 }); await page.waitForTimeout(900); await page.keyboard.press("KeyW", { delay: 60 }); await page.waitForTimeout(3000);
   assert.deepEqual(await page.evaluate(() => [...window.__h]), ["run"]); assert.deepEqual(errors, []);
 });
 
@@ -113,6 +119,50 @@ test("Hochkant am Handy: wartet hinter „Handy drehen“; dann Finger-Hinweise,
   const [x, y] = await center(page, ".sh-pad"); await pointer(page, ".stickzone", "pointerdown", x, y, 5); await pointer(page, ".stickzone", "pointermove", x + 50, y, 5);
   await hint(page, "ok"); await pointer(page, ".stickzone", "pointerup", x, y, 5); await hint(page, "kick");
   assert.equal(await glow(".kck"), "solid"); assert.equal(await glow(".sup"), "none");
+  // Springen: das Steuerfeld ist wieder da und zeigt die Geste, bei „Weniger Bewegung“ ohne Flackern
+  await page.evaluate(async () => (await import("/js/app/first.js")).coachOn({ t: "kick", i: 0 })); await hint(page, "jump");
+  assert.equal(await glow(".sh-pad"), "solid"); assert.match(await page.innerText("#coach"), /Links hochziehen/);
+  const pad = await page.evaluate(() => { const h = document.querySelector(".stickhint"), p = document.querySelector(".sh-pad"); return { gone: h.classList.contains("gone"), op: getComputedStyle(h).opacity, up: getComputedStyle(p, "::before").content, anim: [getComputedStyle(p).animationName, getComputedStyle(p, "::after").animationName, getComputedStyle(document.querySelector("#coachGoal")).animationName] }; });
+  assert.deepEqual(pad, { gone: true, op: "1", up: '"▲"', anim: ["none", "none", "none"] });
+  assert.deepEqual(errors, []);
+});
+
+test("Vorgelesen wird jeder Hinweis einmal und ganz; der Pfeil zeigt bis zum ersten Tor auf das rechte Tor", async () => {
+  const { page, errors } = await fresh(PC, { init: [() => { window.__said = []; addEventListener("DOMContentLoaded", () => new MutationObserver(() => window.__said.push(document.querySelector("#mmLive").textContent)).observe(document.querySelector("#mmLive"), { childList: true, characterData: true, subtree: true })); }] });
+  await page.click("#btnPlay"); await hint(page, "run"); await page.waitForTimeout(600);
+  assert.equal(await page.getAttribute("#coach", "role"), null); assert.equal(await page.getAttribute("#coach", "aria-hidden"), "true");
+  assert.deepEqual(await page.evaluate(() => window.__said), ["Taste A / D: Lauf zum Ball!"]);
+  assert.match(await page.innerText("#coachGoal"), /Hier rein/); const at = await page.locator("#coachGoal").boundingBox(); assert.ok(at.x > 1100 && at.x + at.width <= 1280, JSON.stringify(at));
+  await page.waitForFunction(() => window.__kd.st.ph === "play"); await page.keyboard.down("KeyD"); await hint(page, "kick"); await page.keyboard.up("KeyD");
+  assert.equal(await page.evaluate(() => window.__said.at(-1)), "Leertaste: Schieß ins rechte Tor!");
+  await goal(page, 0); await page.waitForFunction(() => window.__kd.st.ph === "goal"); await page.locator("#coachGoal").waitFor({ state: "hidden" }); await kickoff(page); await page.waitForTimeout(300);
+  assert.equal(await page.isVisible("#coachGoal"), false); assert.deepEqual(errors, []);
+});
+
+test("Nicht noch einmal: zweiter Tab, abgemeldet, angemeldet", async () => {
+  const { page, ctx, errors } = await fresh(); const B = await ctx.newPage();
+  await B.goto(env.url + "/index.html"); await B.waitForSelector("#loading.done", { state: "attached" }); await B.waitForTimeout(300);
+  await page.bringToFront(); await page.click("#btnPlay"); assert.equal((await app(page)).first, true);
+  await B.bringToFront(); await B.click("#btnPlay"); assert.equal((await app(B)).screen, "setup", "läuft schon in Tab 1");
+  await page.bringToFront(); await page.reload(); await page.waitForSelector("#loading.done", { state: "attached" }); await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(async () => (await import("/js/app/first.js")).firstDue()), true, "neu geladen: von vorn");
+  // angemeldet (kein Gast): nie; nach dem Abmelden bleibt es dabei
+  assert.deepEqual(await page.evaluate(async () => {
+    const { auth } = { auth: { user: () => ({ id: "x", guest: false }), onChange() {} } }, s = await import("/js/app/services.js"), f = await import("/js/app/first.js"), p = await import("/js/app/profile.js");
+    s.provide({ auth }); const on = f.firstDue(); s.provide({ auth: { user: () => null, onChange() {} } }); const off = f.firstDue(); await p.reset({ tutorial: true }); return [on, off, f.firstDue()];
+  }), [false, true, false]);
+  assert.deepEqual(errors, []);
+});
+
+test("Ein Fenster nach dem anderen: Tagesbonus und Level nacheinander, höchstens zwei, der Freundes-Link erst im Menü", async () => {
+  const { page, errors } = await fresh(PC, { save: { tutorial: true, daily: { last: new Date().toISOString().slice(0, 10), streak: 1 } } });
+  const title = () => page.innerText("#modalCard .ribbon");
+  await page.evaluate(async () => { const m = await import("/js/ui/modals.js"); m.dailyModal({ streak: 2, amount: 50 }); m.levelModal(3); m.trophyModal(); });
+  assert.match(await title(), /Tagesbonus/i); await page.click("#modalOk"); await page.waitForTimeout(100); assert.match(await title(), /Level 3/i);
+  await page.click("#modalCancel"); await page.waitForTimeout(200); assert.equal(await page.isVisible("#modal"), false, "kein drittes hintereinander");
+  await page.click("#navTasks"); await page.click("#scr-tasks [data-back]"); await page.waitForTimeout(200); assert.match(await title(), /Pokalsieger/i, "beim nächsten Weg ins Menü"); await page.click("#modalOk");
+  await page.evaluate(async () => { const { App } = await import("/js/app/state.js"); (await import("/js/app/modes.js")).quickMatch(); App.linkLater = () => { window.__asked = true; }; (await import("/js/ui/screens/home.js")).laterAtHome(); });
+  assert.equal(await page.evaluate(() => !!window.__asked), false, "im Spiel nicht"); await page.keyboard.press("Escape"); await page.click("#btnQuit"); await page.waitForFunction(() => window.__asked);
   assert.deepEqual(errors, []);
 });
 
@@ -125,7 +175,7 @@ for (const [name, view] of [["1280x720", PC], ["1024x600", { viewport: { width: 
         const { showCoach, hideCoach } = await import("/js/ui/coach.js"), { startFirst } = await import("/js/app/first.js"), { viewInfo } = await import("/js/ui/render/render.js"), { G } = await import("/js/content/config.js");
         if (window.__kd.mode !== "cpu") startFirst();
         window.__kd.paused = true; const out = [], el = document.querySelector("#coach");
-        for (const step of ["run", "kick", "super", "jump"]) {
+        for (const step of ["run", "kick", "super", "jump", "clock", "orb"]) {
           hideCoach(); showCoach(step, false); el.style.animation = "none";
           const a = el.getBoundingClientRect(), v = viewInfo(), lines = el.lastChild.getClientRects().length;
           if (a.left < 0 || a.right > innerWidth || a.bottom > innerHeight) out.push(step + " ragt hinaus");

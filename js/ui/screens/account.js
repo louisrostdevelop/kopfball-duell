@@ -51,7 +51,8 @@ export function initAccountUI() {
 }
 
 /** Nach Anmelden auf einem anderen Konto: lokalen Stand verwerfen und neu laden */
-async function switched() { await resetProfile(); location.reload(); }
+const PLAYED = { tutorial: true };   // wer schon ein Konto hatte, kennt das Spiel: das erste Spiel kommt nicht wieder
+async function switched() { await resetProfile(PLAYED); location.reload(); }
 
 // Konto löschen (DSGVO): auch als Gast, die Daten liegen ja schon auf dem Server. Danach startet das Spiel frisch.
 function wireDelete() {
@@ -122,6 +123,6 @@ export function accountUI() {
   wireDelete();
   $("accOut").onclick = async () => {
     if (!confirm(t("acc.confirmLogout"))) return;
-    await auth.signOut(); await resetProfile(); location.reload();
+    await auth.signOut(); await resetProfile(PLAYED); location.reload();
   };
 }

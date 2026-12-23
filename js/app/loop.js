@@ -80,7 +80,7 @@ function frame(now) {
     const blur = !["", "end", "pause"].includes(document.body.dataset.scr || "");
     const key = viewStamp() + ":" + st.arena + ":" + (document.fonts ? document.fonts.status : "") + ":" + blur;   // Schrift nachgeladen: neu zeichnen
     if (App.stillKey !== key) { App.stillKey = key; render(st, simT, { dt, still: true, noHud: true, blur }); }
-  } else render(App.rb ? rbView(st) : st, simT, { dt, frozen: !!(App.paused || rotated || netWait), names: App.names, labels, ballSkin: App.ball, replay, replayFrac: frac, noHud: App.mode === "demo", canSkip: App.mode !== "guest", series: seriesText(), warm: warm && warmFrame(st), modName: st.mod ? (MODS.find(m => m.id === st.mod) || {}).name : "" });
+  } else render(App.rb ? rbView(st) : st, simT, { dt, frozen: !!(App.paused || rotated || netWait), names: App.names, labels, ballSkin: App.ball, replay, replayFrac: frac, noHud: App.mode === "demo", canSkip: App.mode !== "guest", keys: I.lastInput !== "touch", series: seriesText(), warm: warm && warmFrame(st), modName: st.mod ? (MODS.find(m => m.id === st.mod) || {}).name : "" });
   if (PH) PH.drawEnd($("cv"));
   if (App.mode !== "demo") I.touchHud(st);
   tickEmotes();

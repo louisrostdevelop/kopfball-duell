@@ -21,4 +21,9 @@ export const LEVELS = [
  */
 export const FIRST = -1;
 const FIRST_LEVEL = { react: 0.45, think: 1, perr: 140, tjit: 0.09, best: 0.3, hes: 1, slide: 0, sup: 0, tap: 3, go: 0.3, guard: 0.35, wise: false, ease: 3, leap: 0.8 };
-export const levelOf = n => (n === FIRST ? FIRST_LEVEL : LEVELS[Math.max(0, Math.min(LEVELS.length - 1, n | 0))]);
+/** Zwischen dem ersten Spiel und Locker: Schnelles Spiel auf Level 2 und 3 (core/first.js easeIn) */
+export const SOFT = -2, SOFT2 = -3;
+const SOFT_LEVEL = { react: 0.42, think: 0.95, perr: 130, tjit: 0.085, best: 0.31, hes: 0.9, slide: 0, sup: 0.05, tap: 3, go: 0.28, guard: 0.34, wise: false, ease: 4 };
+const SOFT2_LEVEL = { react: 0.34, think: 0.75, perr: 100, tjit: 0.07, best: 0.34, hes: 0.65, slide: 0.05, sup: 0.1, tap: 3.5, go: 0.16, guard: 0.34, wise: false, ease: 3 };
+const EASY = { [FIRST]: FIRST_LEVEL, [SOFT]: SOFT_LEVEL, [SOFT2]: SOFT2_LEVEL };
+export const levelOf = n => EASY[n] || LEVELS[Math.max(0, Math.min(LEVELS.length - 1, n | 0))];

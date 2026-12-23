@@ -1,10 +1,11 @@
 // Hinweis zur Steuerung (app/first.js): Taste, Knopf oder Geste des zuletzt benutzten Geräts und ein kurzer Satz. Liegt im
 // Rasenstreifen unter dem Feld, dorthin kommen Ball und Spieler nie; am Handy im Streifen zwischen den Daumen
-import { G, H } from "../content/config.js";
+import { G, GOAL_H, GOAL_W, H, W } from "../content/config.js";
 import { t } from "../content/i18n.js";
 import { input as I } from "../app/services.js";
 import { $, svg } from "./dom.js";
 import { viewInfo, viewStamp } from "./render/render.js";
+import { announce } from "./warmhud.js";
 
 const KEYS = { run: ["A", "D"], jump: ["W"], super: ["E"] };   // i18n-ok: Tasten
 // Controller: die vier Knöpfe rechts als Raute, der gemeinte ist gefüllt (heißt je nach Hersteller anders); Laufen: Stick
@@ -16,16 +17,21 @@ const ARROWS = { run: "M9 5 2 12l7 7ZM15 5l7 7-7 7Z", jump: "M12 3 4 13h5v8h6v-8
 const touch = step => (ARROWS[step] ? `<svg viewBox="0 0 24 24"><path d="${ARROWS[step]}"/></svg>` : svg(step === "kick" ? "i-ball" : "i-bolt"));
 const keys = step => (KEYS[step] || [t("coach.space")]).map(k => `<kbd>${k}</kbd>`).join("");
 
+const NEWS = { clock: "i-clock", orb: "i-bolt" };
+/** Für Screenreader: mit der Taste bzw. dem Knopf in Worten, je Schritt einmal */
+const words = (step, kind) => [NEWS[step] || kind === "touch" ? "" : kind === "pad" ? t("coach.pad." + step) : KEYS[step] ? t("coach.key", { k: KEYS[step].join(" / ") }) : t("coach.space"), text(step, kind)].filter(Boolean).join(": ");
+const text = (step, kind) => t("coach." + step + (kind === "touch" && !NEWS[step] ? "Touch" : ""));   // i18n-ok: Schlüssel
+
 let key = "";
 export function showCoach(step, ok) {
   const kind = I.lastInput, k = [step, ok, kind, viewStamp()].join(":");
   if (k === key) return;
   const fresh = !key.startsWith(step + ":"), el = $("coach"), v = viewInfo();
   key = k;
-  el.innerHTML = `<span class="cic">${ok ? svg("i-check") : { keys, pad, touch }[kind](step)}</span><span></span>`;
-  el.lastChild.textContent = t("coach." + step + (kind === "touch" ? "Touch" : ""));   // i18n-ok: Schlüssel
-  el.classList.toggle("ok", ok); el.hidden = false;
-  if (fresh) { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; }
+  el.innerHTML = `<span class="cic">${ok ? svg("i-check") : NEWS[step] ? svg(NEWS[step]) : { keys, pad, touch }[kind](step)}</span><span></span>`;
+  el.lastChild.textContent = text(step, kind);
+  el.classList.toggle("ok", ok); el.classList.toggle("news", !!NEWS[step]); el.hidden = false;
+  if (fresh) { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; if (!ok) announce(words(step, kind)); }
   // Höhe des Rasenstreifens: danach richtet sich die Schriftgröße
   el.style.setProperty("--ch", (H - G) * v.s + "px");
   document.body.dataset.coach = ok ? "ok" : step;   // style.css: passender Knopf am Handy
@@ -33,4 +39,17 @@ export function showCoach(step, ok) {
 export function hideCoach() {
   if (!key) return;
   key = ""; $("coach").hidden = true; delete document.body.dataset.coach;
+}
+
+/** Pfeil über dem Tor des Gegners: dorthin muss der Ball */
+let markKey = "";
+export function goalMark(on) {
+  const el = $("coachGoal"), k = on ? String(viewStamp()) : "";
+  if (k === markKey) return;
+  markKey = k; el.hidden = !on; if (!on) return;
+  const v = viewInfo();
+  el.innerHTML = `<b></b><svg viewBox="0 0 24 24"><path d="M12 21 3 11h5V3h8v8h5Z"/></svg>`;   // i18n-ok: Pfeil
+  el.firstChild.textContent = t("coach.goal");
+  el.style.left = Math.min(v.ox + (W - GOAL_W / 2) * v.s, innerWidth - el.offsetWidth / 2 - 8) + "px";
+  el.style.top = v.oy + (G - GOAL_H - 14) * v.s + "px";
 }

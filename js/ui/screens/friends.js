@@ -167,6 +167,7 @@ async function askLink(link) {
   try { r = await peekLink(link); }
   catch (e) { if (e && e.status !== 404) toast(t(e.code === "link_expired" ? "fr.linkBad" : e.status ? "err.tryAgain" : "fr.offline"), "i-close"); return; }
   if (r.status === "own") { toast(t("fr.linkOwn"), "i-share"); return; }
+  if (App.mode !== "demo" || App.screen === null) { App.linkLater = () => friendLinkModal(link); return; }   // inzwischen im Spiel: im Menü fragen
   const name = nameOf(r.friend);
   if (r.status === "accepted") { toast(t("fr.areFriends", { name }), "i-users", true); return; }
   modal({ title: t("fr.linkTitle"), sticky: true, cls: "frmodal", ribbon: "blue", body: `<div class="fr-big"></div><p>${esc(t("fr.linkAsk", { name }))}</p><p class="hint">${t("fr.linkWhat")}</p>`, btn: t("fr.linkYes"), cancel: t("fr.linkNo"),

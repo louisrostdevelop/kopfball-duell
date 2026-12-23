@@ -6,7 +6,7 @@ import { gainedSince, snapshot } from "./receipt.js";
 
 import { fx } from "../ui/render/render.js";
 import { beginMatch, quitToMenu } from "./game.js";
-import { endlessOpp, quickMatch } from "./modes.js";
+import { endlessOpp, goesOn, quickMatch } from "./modes.js";
 import { coachOver } from "./first.js";
 import { backToLobby, hostStart, netEnded } from "./online.js";
 import { afterRemote, netState, rbBestState, stopRb } from "./rbnet.js";
@@ -290,7 +290,7 @@ export function endAgain() {
   if (App.mode === "cup" || App.mode === "endless") { if (App.run && App.run.done && App.run.kind === "cup" && App.run.round >= 3) trophyModal(); runScreen(); return; }
   if (App.mode === "guest") { Net.send({ t: "rematch" }); $("endNote").textContent = t("end.rematchSent"); $("btnEndAgain").disabled = true; return; }
   if (App.mode === "host") { afterRemote(hostStart); return; }
-  if (App.lastCfg.first && App.st.s[0] > App.st.s[1]) { quickMatch(); return; }   // geführtes erstes Spiel gewonnen: ohne Umweg weiter
+  if (goesOn(App.lastCfg) && App.st.s[0] > App.st.s[1]) { quickMatch(); return; }   // auf den ersten Leveln gewonnen: ohne Umweg weiter
   beginMatch({ ...App.lastCfg, chars: [...App.lastCfg.chars] });
 }
 

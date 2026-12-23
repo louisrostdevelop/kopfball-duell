@@ -721,6 +721,10 @@ kbd { display: inline-block; font-family: var(--body); font-weight: 900; font-si
 .endstats .v.r { color: #0a9bbd; }
 .rewards { display: flex; flex-direction: column; gap: 8px; background: #fff; border: 2.5px solid var(--ink); border-radius: 16px; padding: 10px 14px; }
 .rewards:empty { display: none; }
+.rewards.late > * { animation: rwIn .35s var(--late) ease-out both; }
+
+@keyframes rwIn { from { opacity: 0; transform: translateY(10px); } }
+
 .rw-line { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 17px; animation: scrIn .3s both; }
 .rw-line b { font-family: var(--display); font-weight: 400; font-size: 21px; }
 .rw-line span { opacity: .6; }
@@ -1815,7 +1819,7 @@ body.warm #toasts { top: calc(var(--wb, 60px) + var(--wi, 0px) + var(--wh, 0px) 
 .is-touch:has(#emoteBar.open) #warmHint { opacity: 0; }   /* dort liegt dann die Emote-Leiste */
 
 /* Hinweis zur Steuerung (js/ui/coach.js): im Rasen unter dem Feld; am Handy wie #warmHint, dazu leuchtet der passende Knopf */
-#coach { position: fixed; z-index: 22; bottom: calc(5px + var(--sb)); left: 50%; translate: -50% 0; width: max-content; max-width: 92vw; gap: .55em; padding: .15em .8em .2em; font-size: clamp(13px, calc(var(--ch) * .28), 28px); line-height: 1.2; pointer-events: none; animation: coachIn .3s ease-out; }
+#coach { position: fixed; z-index: 22; bottom: calc(5px + var(--sb)); left: 50%; translate: -50% 0; width: max-content; max-width: 92vw; gap: .55em; padding: .15em .8em .2em; font-size: clamp(15px, calc(var(--ch) * .4), 38px); line-height: 1.2; pointer-events: none; animation: coachIn .3s ease-out; }
 #coach[hidden], #rotate:not([hidden]) ~ #coach { display: none; }
 #coach .cic { display: flex; align-items: center; gap: .2em; }
 #coach svg { width: 1.4em; height: 1.4em; fill: currentcolor; }
@@ -1825,11 +1829,40 @@ body.warm #toasts { top: calc(var(--wb, 60px) + var(--wi, 0px) + var(--wh, 0px) 
 body:has(#emoteBar.open) #coach { opacity: 0; }
 .is-touch #coach { inset: auto calc(212px + var(--sr)) calc(18px + var(--sb)) calc(max(112px, 22vw) + var(--sl)); translate: none; width: auto; justify-content: center; font-size: 17px; }
 body[data-coach] .stickhint > span:last-child { visibility: hidden; }
+
+/* das Steuerfeld kommt dafür zurück, auch wenn man schon gelaufen ist */
+body:is([data-coach="run"], [data-coach="jump"]) .stickhint.gone { opacity: 1; }
 body[data-coach="run"] .sh-pad, body[data-coach="jump"] .sh-pad, body[data-coach="kick"] .kck, body[data-coach="super"] .sup { opacity: 1; outline: 4px solid var(--yellow); outline-offset: 3px; animation: coachPulse .5s infinite alternate; }
 
 @keyframes coachIn { from { transform: translateY(12px) scale(.9); opacity: 0; } }
 
 @keyframes coachPulse { to { outline-offset: 9px; } }
+
+/* Geste im Steuerfeld: ein Punkt zieht wie der Daumen, zum Laufen zur Seite, zum Springen nach oben */
+body:is([data-coach="run"], [data-coach="jump"]) .sh-pad { position: relative; }
+body:is([data-coach="run"], [data-coach="jump"]) .sh-pad::after { content: ""; position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--yellow); border: 3px solid var(--ink); animation: coachRun 1.4s ease-in-out infinite; }
+body[data-coach="jump"] .sh-pad { font-size: 0; }
+body[data-coach="jump"] .sh-pad::before { content: "▲"; position: absolute; left: 0; right: 0; top: 0; text-align: center; font-size: 24px; line-height: 1; }
+body[data-coach="jump"] .sh-pad::after { animation-name: coachJump; }
+
+@keyframes coachRun { 0%, 100% { transform: translateX(-24px); } 50% { transform: translateX(24px); } }
+
+@keyframes coachJump { 0%, 15% { transform: translateY(16px); } 55%, 80% { transform: translateY(-30px); } 100% { transform: translateY(16px); } }
+
+/* erstes Spiel: Pfeil über dem Tor, in das der Ball muss */
+#coachGoal { position: fixed; z-index: 21; translate: -50% -100%; display: grid; justify-items: center; gap: 2px; pointer-events: none; color: var(--yellow); animation: coachGoal .9s ease-in-out infinite alternate; }
+#coachGoal[hidden], #rotate:not([hidden]) ~ #coachGoal { display: none; }
+#coachGoal b { font-family: var(--display); font-weight: 400; font-size: clamp(19px, 4.4vh, 36px); line-height: 1; white-space: nowrap; text-shadow: var(--o); }
+#coachGoal svg { width: clamp(34px, 9vh, 70px); height: clamp(34px, 9vh, 70px); fill: currentcolor; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+
+@keyframes coachGoal { to { transform: translateY(-10px); } }
+
+/* Weniger Bewegung: der Knopf leuchtet ruhig, der Punkt steht am Ziel der Geste */
+@media (prefers-reduced-motion: reduce) {
+  body[data-coach] :is(.sh-pad, .kck, .sup), #coachGoal { animation: none !important; }
+  body[data-coach="run"] .sh-pad::after { animation: none !important; transform: translateX(24px); }
+  body[data-coach="jump"] .sh-pad::after { animation: none !important; transform: translateY(-30px); }
+}
 #pauseWarm { margin: 0; text-align: center; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
 .pausecard:has(#pauseWarm:not([hidden])) { --rf: 26px; }
 #mmLive { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

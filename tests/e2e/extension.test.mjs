@@ -329,7 +329,8 @@ async function reopened(version, act) {
 }
 const inMatch = async page => {
   await click(page, "#modeCard"); await click(page, "#modeGrid [data-mode=quick]");
-  await click(page, "#btnPlay", 200); await click(page, "#btnKickoff", 1500);
+  await click(page, "#btnPlay", 200);
+  if (await page.locator("#btnKickoff").isVisible()) await click(page, "#btnKickoff", 1500); else await page.waitForTimeout(1500);   // ganz neu: das erste Spiel läuft schon
 };
 const quit = async page => { await page.keyboard.press("Escape"); await page.waitForTimeout(200); await click(page, "#btnQuit", 100); };
 

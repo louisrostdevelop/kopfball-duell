@@ -2,6 +2,7 @@
 import { ARENAS, CHARS, DIFFS } from "../../content/config.js";
 import { baseLayout, buildObstacles, layoutsFor, moveObstacles } from "../../content/layouts.js";
 import { matchLen } from "../../core/physics.js";
+import { easeIn } from "../../core/first.js";
 import { arenaInShop, buy, owns, S, save, seasonNow, shopLevel } from "../../app/profile.js";
 import { arenaThumb, layoutPreview } from "../render/render.js";
 import { beginMatch } from "../../app/game.js";
@@ -53,7 +54,7 @@ export function refreshSetup() {
   renderArenas();
   renderObs();
   seg($("segDiff"), DIFFS.map(d => ({ v: d.id, t: d.name })), S.diff, v => { S.diff = v; save(); });
-  $("rulesSum").textContent = rulesSummary(S.rules);
+  $("rulesSum").textContent = rulesSummary(setupCtx.mode === "cpu" ? easeIn(S.level, S.diff, S.rules).rules : S.rules);
 }
 
 export function renderArenas() {

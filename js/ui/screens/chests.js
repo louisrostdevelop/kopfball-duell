@@ -7,7 +7,7 @@ import { App } from "../../app/state.js";
 import { avatarCanvas, shoeCanvas } from "../render/art.js";
 import { chestSvg } from "../render/chest-art.js";
 import { refreshTop } from "./home.js";
-import { $, esc, lockBehind, modal, RCOL, toast } from "../dom.js";
+import { $, esc, lockBehind, modal, nextModals, RCOL, toast } from "../dom.js";
 import { registerScreen, showScreen } from "../nav.js";
 import { audio as A } from "../../app/services.js";
 import { num, t } from "../../content/i18n.js";
@@ -157,5 +157,5 @@ export function initChests() {
   onSync(() => { if (App.screen === "chests" && !busy) render(); });
   $("btnChestOdds").onclick = () => { A.sfx("click"); oddsModal(); };
   $("btnLocker").onclick = () => { A.sfx("click"); showScreen("locker"); };
-  $("coDone").onclick = () => { A.sfx("click"); $("chestOpen").hidden = true; lockBehind(); if (App.screen === "chests") render(); };
+  $("coDone").onclick = () => { A.sfx("click"); $("chestOpen").hidden = true; lockBehind(); nextModals(); if (App.screen === "chests") render(); };
 }

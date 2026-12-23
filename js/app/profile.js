@@ -27,7 +27,10 @@ export function save() {
   S.updatedAt = Date.now(); Object.assign(S, oldSwitches(S.vol));
   try { const r = store.save(S); if (r && r.catch) r.catch(() => {}); } catch (_) {}
 }
-export async function reset() { S = defaultProfile(); S.updatedAt = Date.now(); if (store) await store.save(S); }
+/** Was gerade gespeichert ist (ein anderer Tab kann weiter sein), oder null */
+export function stored() { try { const p = store && store.load(); return p && typeof p.then !== "function" ? p : null; } catch (_) { return null; } }
+/** keep: was ein neues Profil behält (nach Abmelden und Kontowechsel, js/ui/screens/account.js) */
+export async function reset(keep = {}) { S = Object.assign(defaultProfile(), keep); S.updatedAt = Date.now(); if (store) await store.save(S); }
 
 export { xpFor };
 export function addXP(n) {

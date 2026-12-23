@@ -59,7 +59,7 @@ import { awaitPurchase, claimDaily, initAccount, onSync, online as serverOn, syn
 import { ensureRelay } from "./app/relay.js";
 import { reportOrigin } from "./app/track.js";
 import { awaitConsent, consentGiven } from "./app/consent.js";
-import { firstDue } from "./app/first.js";
+import { firstDue, firstHide } from "./app/first.js";
 
 // bekannte Fehler im Link aus der Mail, sonst Text von Supabase (nur eigene Schlüssel: error_code=constructor o. ä.;
 // hasOwnProperty statt Object.hasOwn, das fehlt in Safari vor 15.4)
@@ -165,7 +165,7 @@ async function boot() {
   showScreen("home", true);
   requestAnimationFrame(loop);
   let netClosed = false;
-  window.addEventListener("pagehide", () => { leaveQueue(); netClosed = sessionHide(true); });
+  window.addEventListener("pagehide", () => { firstHide(); leaveQueue(); netClosed = sessionHide(true); });
   // aus dem Zurück-Speicher des Browsers wiederhergestellt: Verbindung ist weg, Neustart setzt das Online-Spiel fort
   // (auch ohne Sitzung, z. B. mitten in der Gegnersuche: sonst hängt die Seite ohne Verbindung)
   window.addEventListener("pageshow", e => { if (e.persisted && (sessionRole() || netClosed)) location.reload(); });
@@ -230,7 +230,7 @@ async function boot() {
     if (pal && !invite) {
       const q = new URLSearchParams(location.search); q.delete("friend");
       history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : ""));
-      const ask = () => later(() => (synced || Promise.resolve()).then(() => friendLinkModal(pal)));
+      const ask = () => (synced || Promise.resolve()).then(() => { App.linkLater = () => friendLinkModal(pal); laterAtHome(); });   // wer schon spielt, wird erst im Menü gefragt
       if (asking) afterConsent.push(ask); else ask();
     }
     if (invite) {

@@ -38,7 +38,7 @@ export function makeBrain(i, level, seed, keeper = false) {
     sup: 0, slideCD: 0, switches: 0, tx: -1, jit: 0, jcd: 0, mag: 0, magW: 0, magX: 0, magJ: -1, iced: 0, tapT: 0, tapK: 0, still: 0, held: 0, sx: 0, px: 0, stuck: 0, blind: 0, bvx: 0, bvy: 0,
     plan: { ...NO_PLAN } };
   if (keeper) B.keeper = true;
-  if (level === FIRST) { B.open = OPEN_WAIT; B.leap = 1; B.leapT = 0; }
+  if (level === FIRST) { B.open = 0; B.openN = 0; B.leap = 1; B.leapT = 0; }
   return B;
 }
 /**
@@ -473,15 +473,36 @@ function superNow(st, B, p, E, dt) {
   return !j.block || B.plan.k === "save" || B.held > SUPER.wait || (st.t < SUPER.last && !st.gold && !st.rules.win);
 }
 
-/** Erstes Spiel, erster Anstoß: er wartet, bis der Spieler den Ball berührt hat (OPEN_WAIT), und dann noch so lange (s) */
+/**
+ * Erstes Spiel, erster Anstoß (openWait, core/first.js): er lauert, bis der Spieler den Ball berührt hat, sucht dann so
+ * lange (s) den Abstand und verschätzt sich beim Sprung. Er lauert wie ein Mensch: tänzelt vor seinem Tor und hüpft ab und zu
+ */
 const OPEN_WAIT = -1, OPEN_T = 2.5;
+export const openWait = B => { B.open = OPEN_WAIT; B.openN = 0; };
+const LURK = { x: [0, 70, 25, 95, 10, 60], hold: 0.75, hop: 3, hopT: 0.08 };   // Ziele (px vor dem Startplatz), je Ziel (s), jedes wievielte mit Hüpfer
+const HOME = 0.283;   // Startplatz (Anteil der Feldbreite, state.js mkPlayer)
+function lurk(st, B, p, dt) {
+  const c = {}, d = p.dir, home = d > 0 ? W * HOME : W - W * HOME;
+  if (B.open === OPEN_WAIT) {
+    B.openN += dt;
+    const n = Math.floor(B.openN / LURK.hold), to = home + d * LURK.x[n % LURK.x.length], gap = (to - p.x) - p.vx * 0.12;
+    if (Math.abs(gap) > 14) c[gap > 0 ? "r" : "l"] = true;
+    if (n % LURK.hop === LURK.hop - 1 && B.openN - n * LURK.hold < LURK.hopT) c.j = true;
+  } else {
+    // dem Ball entgegen, aber nicht zu weit; kommt er nah, weicht er zurück und springt daneben
+    const gap = (st.b.x - p.x) * d;
+    if (gap > 420 && (p.x - home) * d < 150) c[d > 0 ? "r" : "l"] = true;
+    else if (gap < 300 && (p.x - home) * d > -230) c[d > 0 ? "l" : "r"] = true;
+  }
+  return c;
+}
 /**
  * Sprung über einen flachen Schuss (L.leap, nur Stufe FIRST): kurz bevor der Ball da ist. Ob er springt, entscheidet sich bei
  * jeder Berührung des Gegners neu; am ersten Anstoß immer
  */
 const LEAP = { lead: 0.22, v: 150, high: 150 };
 function leap(st, B, p, L, dt, c) {
-  const b = st.b, gap = (b.x - p.x) * p.dir, vx = -b.vx * p.dir;
+  const b = st.b, gap = (b.x - p.x) * p.dir, vx = -(b.vx - p.vx) * p.dir;
   if (B.open === 0 && b.lt === 1 - B.i && b.tch <= dt * 1.01) B.leap = rnd(B) < L.leap ? 1 : 0;
   B.leapT -= dt;
   if (B.leap && !b.fx && p.onG && vx > LEAP.v && gap > 0 && (gap - pr(p) - b.r) / vx < LEAP.lead && b.y > p.y - LEAP.high) { B.leap = 0; B.leapT = 0.3; }
@@ -495,7 +516,7 @@ export function brainInput(st, B, dt) {
   if (st.ph !== "play") { if (B.open > 0) B.open = 0; B.leapT = 0; return brainMove(st, B, dt); }
   const p = st.p[B.i], open = B.open === OPEN_WAIT || B.open > 0;
   if (B.open === OPEN_WAIT) { if (st.b.lt !== -1) B.open = OPEN_T; } else if (B.open > 0) B.open = Math.max(0, B.open - dt);
-  const c = open ? {} : brainMove(st, B, dt);
+  const c = open ? lurk(st, B, p, dt) : brainMove(st, B, dt);
   leap(st, B, p, L, dt, c);
   return c;
 }

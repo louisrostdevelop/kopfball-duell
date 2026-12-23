@@ -10,7 +10,7 @@ import { juggleStage } from "../stage-juggle.js";
 import { dailyChallenge, startMode } from "../../app/modes.js";
 import { App } from "../../app/state.js";
 import { giveConsent } from "../../app/consent.js";
-import { $, $$, esc, RCOL, svg, toast } from "../dom.js";
+import { $, $$, esc, nextModals, RCOL, svg, toast } from "../dom.js";
 import { goBack, registerScreen, showScreen } from "../nav.js";
 import { selectScreen } from "./select.js";
 import { audio as A, auth, has, platform, server } from "../../app/services.js";
@@ -231,8 +231,9 @@ function friendsBtn() {
   if (n) $("navFriends").setAttribute("aria-label", tx("fr.openCount", { n })); else $("navFriends").removeAttribute("aria-label");
 }
 
-/** Aufgeschobene Tagesbelohnung (zurückgeholtes Online-Spiel, erstes Spiel): sobald man danach wieder im Menü ist */
+/** Aufgeschobenes, sobald man wieder im Menü ist: erst der Freundes-Link, dann die Tagesbelohnung (zurückgeholtes Online-Spiel, erstes Spiel) */
 export function laterAtHome() {
+  if (App.linkLater && App.screen === "home" && App.mode === "demo" && !App.netWait) { const f = App.linkLater; App.linkLater = null; f(); }
   if (!App.dailyLater || App.screen !== "home" || App.mode !== "demo" || App.netWait || firstDue()) return;
   const f = App.dailyLater; App.dailyLater = null; f();
 }
@@ -244,7 +245,7 @@ export function initHome() {
   registerScreen("home", { show: () => {
     homeScreen();
     checkAdmin();
-    laterAtHome();
+    laterAtHome(); nextModals();
     // Meldungen, die nach dem letzten Spiel nicht mehr auf den Endbildschirm passten (Revanche sofort gestartet)
     if (App.afterMatch && App.afterMatch.length && App.mode === "demo") { const l = App.afterMatch; App.afterMatch = null; l.forEach((f, n) => setTimeout(f, 400 + n * 900)); }
   } });

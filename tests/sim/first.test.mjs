@@ -16,9 +16,11 @@ const steps = (st, s, inp = {}) => { for (let n = 0; n < s / DT; n++) P.step(st,
 
 test("Anstoß gehört dem Spieler: der Ball ruht vor ihm, der Gegner wartet, bis er berührt ist", () => {
   const st = game(), x1 = st.p[1].x, h = F.newHelp();
-  for (let n = 0; n < 12 / DT; n++) { P.step(st, DT, [{}, {}]); F.helpTick(h, st); }   // wie im Spiel (app/first.js)
+  const seen = new Set(); let lo = 1e9, hop = false;
+  for (let n = 0; n < 12 / DT; n++) { P.step(st, DT, [{}, {}]); F.helpTick(h, st); const q = st.p[1]; seen.add(Math.round(q.x / 4)); lo = Math.min(lo, q.x); hop ||= !q.onG; }   // wie im Spiel (app/first.js)
   assert.equal(st.ph, "play"); assert.ok(st.b.x > st.p[0].x + 150 && st.b.x < C.W / 2);
-  assert.equal(st.p[1].x, x1); assert.ok(Math.abs(st.b.vx) < 5);
+  assert.ok(Math.abs(st.b.vx) < 5);
+  assert.ok(seen.size > 20 && lo > C.W / 2 + 60 && hop, "er tänzelt vor seinem Tor, statt dazustehen");
   steps(st, 0.8, { r: true }); assert.equal(st.b.lt, 0);
   let moved = 0; for (let n = 0; n < 90; n++) { steps(st, 0.1); moved = Math.max(moved, Math.abs(st.p[1].x - x1)); }
   assert.ok(moved > 40, "danach spielt er mit");
@@ -73,15 +75,37 @@ test("Hinweise: laufen, schießen, Super, springen; jeder bleibt, bis es getan i
   go(2, { ph: "goal", s: [1, 0] }); assert.equal(c.cur, "", "im Torjubel nichts");
   go(1, { ph: "ko" }, { full: true }); assert.equal(c.cur, ""); go(1, { ph: "play" }); assert.equal(c.cur, "super");
   did("arm"); go(4, {}, { full: false, armed: 1 }); assert.equal(c.cur, "", "wartet, bis der Super geflogen ist");
-  did("super"); go(1.4, {}, { armed: 0 }); assert.equal(c.cur, ""); go(1); assert.equal(c.cur, "jump");
+  did("super"); go(0.9, {}, { armed: 0 }); assert.equal(c.cur, ""); go(1); assert.equal(c.cur, "jump");
   did("jump"); go(1); assert.equal(c.cur, ""); assert.ok(F.learned(c));
   assert.deepEqual(log.filter(Boolean), ["run", "kick", "super", "jump"]);
 });
 
 test("Hinweise: wer alles von selbst kann, sieht nur kurz den ersten", () => {
   const { c, log, go, did } = lesson();
-  go(0.6); go(0.3, { ph: "play" }, { vx: 400 }); did("kick"); did("jump"); go(3); did("super"); go(3);
+  go(0.6); go(0.3, { ph: "play" }, { vx: 400 }); did("kick"); did("jump"); did("jump"); go(3); did("super"); go(3);
   assert.ok(F.learned(c)); assert.deepEqual(log.filter(Boolean), ["run"]);
+});
+
+test("Der Sprung-Hinweis erreicht jeden: ein Sprung aus Versehen zählt nicht, ein liegen gelassener Super hält ihn nicht auf", () => {
+  const { c, go, did } = lesson();
+  go(0.6); go(0.3, { ph: "play" }, { vx: 400 }); did("jump"); go(1, {}, { vx: 0 }); did("kick"); go(3.5); assert.equal(c.cur, "jump", "ohne Tor nach gut zwei Sekunden");
+  const q = lesson(); q.go(0.6); q.go(0.3, { ph: "play" }, { vx: 400 }); q.did("kick"); q.go(3, { s: [1, 0] }, { vx: 0, full: true }); assert.equal(q.c.cur, "super");
+  q.go(4); assert.equal(q.c.cur, "jump", "Super nicht benutzt"); q.did("jump"); q.go(1.5); assert.equal(q.c.cur, "super", "danach steht der Super wieder da");
+});
+
+test("Neues in den Spielen danach: erst die Uhr, dann die erste Kugel, je einmal und nie zu lang", () => {
+  const st = { ph: "cd", s: [0, 0], pu: [], p: [{ vx: 0, full: false }, { vx: 0 }] }, c = F.newCoach(false, ["clock", "orb"]), go = s => { for (let n = 0; n < s / 0.05; n++) F.coachTick(c, st, 0, 0.05); };
+  go(1); assert.equal(c.cur, "clock"); st.ph = "play"; st.pu = [{ t: 1 }]; go(1); assert.equal(c.cur, "clock", "nur eins zur Zeit");
+  go(5); assert.equal(c.cur, "orb"); F.coachEvent(c, { t: "pu", i: 1 }, 0); assert.equal(c.cur, "orb", "der Gegner war es"); F.coachEvent(c, { t: "pu", i: 0 }, 0); go(1); assert.ok(F.learned(c) && !c.cur);
+  const d = F.newCoach(false, ["orb"]); st.pu = []; for (let n = 0; n < 200; n++) F.coachTick(d, st, 0, 0.05); assert.equal(d.cur, "", "ohne Kugel nichts");
+  st.pu = [{ t: 0 }]; for (let n = 0; n < 240; n++) F.coachTick(d, st, 0, 0.05); assert.ok(F.learned(d), "läuft ab");
+});
+
+test("Schnelles Spiel steigt sanft an: Level 1 bis 3 Tore und mild, Level 2 und 3 mit Uhr, dann Locker; eigene Wahl gilt", () => {
+  assert.deepEqual(F.easeIn(1, 0, {}), { rules: { len: "w3" }, bot: FIRST });
+  assert.deepEqual(F.easeIn(2, 0, {}), { rules: {}, bot: -2 }); assert.equal(F.easeIn(3, 0, {}).bot, -3); assert.equal(F.easeIn(4, 0, {}).bot, null);
+  assert.deepEqual(F.easeIn(1, 2, { len: 60 }), { rules: { len: 60 }, bot: null });
+  const f = [FIRST, -2, -3, 0].map(n => levelOf(n)); for (let n = 1; n < 4; n++) assert.ok(f[n].react < f[n - 1].react && f[n].perr < f[n - 1].perr && f[n].best > f[n - 1].best, "Stufe " + n);
 });
 
 test("Hilfen: Super einmal nach dem ersten Tor, dazu Torwand und Super, solange der Spieler nicht führt", () => {

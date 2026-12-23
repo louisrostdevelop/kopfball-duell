@@ -10,7 +10,7 @@ export const App = {
   opp: null, pingT: 0, rtt: 0, pings: [], pingUi: 0, netCfg: null, mid: 0, lastRx: 0, lagWarn: false, netLost: null, netWait: null, netBye: false, oppMenu: false, dropTried: false, roomCode: "", joinH: null, netTok: "", guestCfg: null,
   career: null,   // laufendes Karriere-Spiel: { li, gi }
   modeTab: "",   // zuletzt offener Reiter der Modus-Wahl ("on" / "off")
-  dailyLater: null,
+  dailyLater: null, linkLater: null,   // wartet, bis man im Menü ist: Tagesbelohnung, Freundes-Link (home.js laterAtHome)
   afterMatch: null,   // Meldungen vom Endbildschirm (Level, Arena frei …), die erst im Menü kommen (screens/end.js)   // Tagesbelohnung nachholen, sobald man wieder auf der Startseite ist (main.js, home.js)
   rb: null, testPatch: null, matchKey: "", endedKey: "", leaving: null, endPend: null,   // Rollback-Sitzung (app/rbnet.js), Test-Startzustand
   mm: null,   // Gegnersuche: { mode, state, match, role, opp, started, kicked, ask, ownSaves, show } (app/matchmaking.js)

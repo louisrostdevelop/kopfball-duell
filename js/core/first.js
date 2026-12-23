@@ -3,6 +3,8 @@
 import { G, POWERUPS, W } from "../content/config.js";
 import { xpForLevel } from "../content/cosmetics.js";
 import { PU } from "./sim/tuning.js";
+import { openWait } from "./bot/brain.js";
+import { FIRST, SOFT, SOFT2 } from "./bot/levels.js";
 
 /** Erster bis 3 Tore, ohne Uhr und ohne Power-ups */
 export const FIRST_RULES = { len: "w3", pu: "off" };
@@ -13,38 +15,66 @@ export function openFirst(st) {
   st.ph = "ko"; st.pt = 0.6;
   st.p[0].x = W * (SPOT - RUN);
   Object.assign(st.b, { x: W * SPOT, y: G - st.b.r, vx: 0, vy: 0 });
+  if (st.bot && st.bot[1]) openWait(st.bot[1]);
+}
+
+const EASE = { 1: FIRST, 2: SOFT, 3: SOFT2 };
+/**
+ * Schnelles Spiel auf den ersten Leveln: Level 1 weiter bis 3 Tore gegen den milden Gegner (neu sind die Power-ups), Level 2 mit
+ * Uhr gegen einen etwas stärkeren, Level 3 noch einen Schritt weiter, danach Locker. Wer eine höhere Stufe wählt, bekommt sie
+ */
+export function easeIn(level, diff, rules) {
+  return { rules: level === 1 && rules.len === undefined ? { ...rules, len: FIRST_RULES.len } : { ...rules }, bot: diff === 0 ? EASE[level] ?? null : null };
 }
 
 // ---------- Hinweise: höchstens einer, weg, sobald es getan ist ----------
 export const STEPS = ["run", "kick", "super", "jump"];
+/** Neues in den Spielen danach: die Uhr und die erste Kugel (Power-up), jedes einmal erklärt */
+export const NEWS = ["clock", "orb"];
 const MOVED = 0.2;                                           // so lange (s) laufen gilt als verstanden
-const PAUSE = { run: 0, kick: 0.35, jump: 0.3, super: 0.5 };   // wer es von selbst tut, sieht den Hinweis nicht
-const PRAISE = 0.7, JUMP_CALM = 1.5, JUMP_LATER = 4;
-/** cur: gezeigter Schritt, ok: Restzeit des Hakens, still: Spielzeit seit dem letzten geschafften Schritt */
-export const newCoach = () => ({ done: { run: false, kick: false, jump: false, super: false }, cur: "", ok: 0, wait: 0, moved: 0, still: 0 });
-export const learned = c => STEPS.every(k => c.done[k]);
+const PAUSE = { run: 0, kick: 0.35, jump: 0.3, super: 0.5, clock: 0, orb: 0 };   // wer es von selbst tut, sieht den Hinweis nicht
+const PRAISE = 0.7, JUMP_CALM = 1, JUMP_LATER = 2;
+const JUMPS = 2;                                             // ein Sprung kann ein Versehen sein, zwei sind gekonnt
+const SUPER_MAX = 5;                                         // länger hält der Super den Sprung nicht auf
+const NEWS_MAX = { clock: 6, orb: 9 };                       // so lange (s) steht Neues höchstens
+/** cur: gezeigter Schritt, ok: Restzeit des Hakens, still: Spielzeit seit dem letzten geschafften Schritt, seen: gezeigt (s) */
+export const newCoach = (steps = true, news = []) => ({ done: Object.fromEntries([...STEPS.map(k => [k, !steps]), ...NEWS.map(k => [k, !news.includes(k)])]), cur: "", ok: 0, wait: 0, moved: 0, still: 0, jumps: 0, seen: {} });
+export const taught = c => STEPS.every(k => c.done[k]);
+export const learned = c => taught(c) && NEWS.every(k => c.done[k]);
 
-const TOLD = { kick: "kick", jump: "jump", arm: "super", super: "super" };
+const TOLD = { kick: "kick", jump: "jump", arm: "super", super: "super", pu: "orb" };
 /** Spielereignis: hat Spieler me es getan? */
-export function coachEvent(c, e, me) { if (e.i !== me || !TOLD[e.t]) return; did(c, TOLD[e.t]); if (e.t === "super") c.still = 0; }
+export function coachEvent(c, e, me) {
+  if (e.i !== me || !TOLD[e.t]) return;
+  if (e.t === "jump" && c.cur !== "jump" && ++c.jumps < JUMPS) return;
+  did(c, TOLD[e.t]);
+  if (e.t === "super") c.still = 0;
+}
 function did(c, k) {
   if (c.done[k]) return;
-  c.done[k] = true; c.still = 0;
+  c.done[k] = true;
+  if (STEPS.includes(k)) c.still = 0;
   if (c.cur === k) c.ok = PRAISE;
 }
 function wanted(c, st, p) {
-  if (st.ph !== "play") return !c.done.run && st.ph !== "goal" && st.ph !== "end" ? "run" : "";
-  if (p.full && !c.done.super && c.done.run) return "super";
+  if (st.ph !== "play") return st.ph === "goal" || st.ph === "end" ? "" : !c.done.run ? "run" : c.done.clock ? "" : "clock";
+  if (p.full && !c.done.super && c.done.run && (c.done.jump || (c.seen.super || 0) < SUPER_MAX)) return "super";
   if (!c.done.run) return "run";
   if (!c.done.kick) return "kick";
-  // nicht in den Super hinein, ohne Tor erst später
-  return !c.done.jump && !(p.armed > 0) && c.still > (st.s[0] + st.s[1] > 0 ? JUMP_CALM : JUMP_LATER) ? "jump" : "";
+  // nicht in den Super hinein, ohne Tor etwas später
+  if (!c.done.jump) return !(p.armed > 0) && c.still > (st.s[0] + st.s[1] > 0 ? JUMP_CALM : JUMP_LATER) ? "jump" : "";
+  if (!c.done.clock) return "clock";
+  return !c.done.orb && st.pu.some(u => u.t >= 0) ? "orb" : "";
 }
 /** Je Bild (dt: Spielzeit, in Pause 0) */
 export function coachTick(c, st, me, dt) {
   const p = st.p[me];
   if (st.ph === "play") { c.still += dt; if (Math.abs(p.vx) > 250 && (c.moved += dt) > MOVED) did(c, "run"); }
   if (c.ok > 0) { c.ok -= dt; if (c.ok > 0) return; c.cur = ""; }
+  if (c.cur) {
+    c.seen[c.cur] = (c.seen[c.cur] || 0) + dt;
+    if (c.seen[c.cur] > NEWS_MAX[c.cur]) { c.done[c.cur] = true; c.cur = ""; }
+  }
   const w = wanted(c, st, p);
   if (w === c.cur) { c.wait = 0; return; }
   c.cur = "";
