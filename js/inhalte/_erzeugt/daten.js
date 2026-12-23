@@ -203,6 +203,7 @@ export const DATEN = {
     { id: "salut", status: "aktiv", platz: 10, nr: 10, rarity: "episch", col: "#2fd6b0", glyph: "🫡" },
     { id: "steinkopf", status: "aktiv", platz: 11, nr: 11, rarity: "legend", col: "#e8c170", glyph: "🗿" },
     { id: "ziege", status: "aktiv", platz: 12, nr: 12, rarity: "legend", col: "#9aa7ff", glyph: "🐐" },
+    { id: "cool", status: "vorrat", rarity: "selten", col: "#5bc0f8", glyph: "🧊", gezeichnet: true },
     { id: "lachen", status: "vorrat", rarity: "selten", col: "#ff4f9a", glyph: "🤣", gezeichnet: true },
     { id: "staunen", status: "vorrat", rarity: "episch", col: "#4cc94a", glyph: "😲", gezeichnet: true },
     { id: "weinen", status: "vorrat", rarity: "selten", col: "#4fc0ff", glyph: "😢", gezeichnet: true },

@@ -1,0 +1,4 @@
+export default {
+  id: "cool", status: "vorrat",
+  rarity: "selten", col: "#5bc0f8", glyph: "🧊", gezeichnet: true,
+};
