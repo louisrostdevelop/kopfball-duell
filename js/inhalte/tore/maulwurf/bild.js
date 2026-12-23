@@ -210,7 +210,7 @@ const szene = (c, s) => buehne(c, s, () => {
 });
 
 export default {
-  dur: ENDE, still: 1.02, hoch: 345, ball: true, react: { opp: [() => ({ mood: "happy" }), 0.86], me: psst },
+  dur: ENDE, still: 1.02, hoch: 345, ball: true, react: { opp: (_p, _r, _k, _e, s) => (s.t < 0.86 ? null : { mood: "happy" }), me: psst },
   /** ort: Mitte ab der Torlinie, mass: größte Stufe, die neben oder zwischen die Spieler passt */
   start(s) {
     for (const mass of [1, 0.9, 0.8, 0.7, 0.6]) {
