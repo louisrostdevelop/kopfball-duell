@@ -7,6 +7,7 @@ import { GFX, REACT, REACT_DUR, drawEmoji } from "./goalfx.js";
 import { makeArenaArt } from "./arena-art.js";
 import { JUBEL, makeArenaPlus } from "./arena-plus.js";
 import { makeArenaWelten, WELTEN_STYLE } from "./arena-welten.js";
+import { makeArenaTiefsee } from "./arena-tiefsee.js";
 import { BALL_KLEID, drawSuperTrail } from "./super-trails.js";
 import * as MO from "./moments.js";
 import { blit, box, ell, freeLayers, layer as ebene, paintDirect, setLayerScale, shape, streu } from "./layers.js";
@@ -489,9 +490,9 @@ function bgMond(b, R) {
   b.fillStyle = "#ddd"; b.fillRect(W / 2 - 2, FT - 110, 4, 110); b.fillStyle = COL.p1; b.fillRect(W / 2 + 2, FT - 110, 50, 16); b.fillStyle = COL.p2; b.fillRect(W / 2 + 2, FT - 94, 50, 16);
   front(b, R, "#8a8c99", "#1d1e28", "rgba(255,255,255,.25)");
 }
-const ART = makeArenaArt({ srand, FT, front, pitch });   // Vulkan, Skatepark, Tiefsee, Backrooms
-const PLUS = { ...makeArenaPlus({ pitch, fieldLines, front }), ...makeArenaWelten({ pitch, fieldLines, front }) }; // mit eigenem Leben hinter dem Feld
-const ARENA_BG = { stadion: PLUS.stadion.bg, strand: PLUS.strand.bg, neon: bgNeon, eis: bgEis, mond: bgMond, ...ART.bg, zug: PLUS.zug.bg, tisch: PLUS.tisch.bg, tempel: PLUS.tempel.bg };
+const ART = makeArenaArt({ srand, FT, front, pitch });   // Vulkan, Skatepark, Backrooms
+const PLUS = { ...makeArenaPlus({ pitch, fieldLines, front }), ...makeArenaWelten({ pitch, fieldLines, front }), tiefsee: makeArenaTiefsee({ pitch, fieldLines, front }) }; // mit eigenem Leben hinter dem Feld
+const ARENA_BG = { stadion: PLUS.stadion.bg, strand: PLUS.strand.bg, neon: bgNeon, eis: bgEis, mond: bgMond, ...ART.bg, tiefsee: PLUS.tiefsee.bg, zug: PLUS.zug.bg, tisch: PLUS.tisch.bg, tempel: PLUS.tempel.bg };
 
 function drawCrowd(ar, t, dt) {
   if (!crowdCanvas) return;
@@ -1100,7 +1101,7 @@ function drawObstacles(st, view, t) {
     const q = pos[i] || o, x = q.x, y = q.y;
     ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
     if (o.t === "wind") { ctx.restore(); return; }   // zeigen Windsäcke und Luftstreifen der Kulisse
-    if (PLUS[ar] && PLUS[ar].obs && PLUS[ar].obs(ctx, o, q, t, view.el ?? st.el, { goalT: cheer.t, calm: reducedMotion() })) { ctx.restore(); return; }
+    if (PLUS[ar] && PLUS[ar].obs && PLUS[ar].obs(ctx, o, q, t, view.el ?? st.el, { view, goalT: cheer.t, calm: reducedMotion() })) { ctx.restore(); return; }
     if (ART.draw(ctx, o, q, t, view.el ?? st.el, ar, quality === "high")) { ctx.restore(); return; }
     if (o.t === "plat" && o.block) {
       const x0 = x - o.w / 2, w = o.w, h = G - y;
