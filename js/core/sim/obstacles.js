@@ -3,10 +3,12 @@ import { W, G, clamp } from "../../content/config.js";
 import { geyserState, pendAt, pendSwing, rampY, windAt } from "../../content/layouts.js";
 import { collideCircle, ev, pr } from "./base.js";
 import { ballG, gMul, maxBall } from "./rules.js";
+import { fxHaelt } from "./supers.js";
 import { bombLand, endSlide } from "./tricks.js";
 import { PG, bv, pv } from "./tuning.js";
 import { dhypot } from "../../content/dmath.js";
 import { footH } from "./shoe.js";
+import { bauteil, eigenBall } from "./eigen.js";
 
 // Wackelpudding: Rückstoß oben (mal Aufprall, mindestens), an der Seite, Schubs von der Mitte weg, Sprung vom Pudding,
 // höchster Punkt des Balls danach. Pendelstein: Mindesttempo des getroffenen Balls. Fahrtwind: weicher Übergang in der Höhe
@@ -88,7 +90,7 @@ export function obsPlayer(st, p, dt, rest) {
       if (vn < 0) { p.vx -= 1.5 * vn * nx; p.vy -= 1.5 * vn * ny; }
       if (ny < -0.6) { p.vy = Math.min(p.vy, -650); p.onG = false; p.coy = 0; p.jHeld = false; p.bomb = 0; } // oben drauf = Trampolin
       if (p.slide > 0) endSlide(p);
-    }
+    } else { const B = bauteil(o.t); if (B && B.spieler) B.spieler(st, p, o, dt, rest); }
   }
   p.x = clamp(p.x, r, W - r);
 }
@@ -101,6 +103,7 @@ export function obsBall(st, b, dt, bdt = dt) {
   if (!b.fx && !b.stick) for (const o of st.obs) if (o.t === "wind" && b.y < o.top) b.vx += windAt(o, st.el) * o.acc * Math.min(1, (o.top - b.y) / WIND_SOFT) * bdt;
   const vx = b.vx, vy = b.vy;
   hitObs(st, b, dt);
+  eigenBall(st, b, dt);
   if (b.vx !== vx || b.vy !== vy) b.spin = 0;
 }
 
@@ -109,7 +112,7 @@ function hitObs(st, b, dt) {
   const e = clamp(0.62 * (st.rules.bounce || 1), 0.35, 0.92);
   b.portT = Math.max(0, (b.portT || 0) - dt);
   for (const o of st.obs) if (o.t === "ramp") rampBall(st, b, o, e);   // Rampen sind Boden: auch für Spezialschüsse
-  if (b.fx && b.fx !== "bouncy" && b.fx !== "giant") return; // Spezialschüsse gehen durch Hindernisse
+  if (b.fx && !fxHaelt(b, "hindernis")) return; // Spezialschüsse gehen durch Hindernisse
   for (const o of st.obs) {
     if (o.t === "geyser") {
       // Tempo so, dass der Ball knapp über der Fontäne umkehrt (bleibt im Bild, auch auf dem Handy)
@@ -164,7 +167,7 @@ function hitObs(st, b, dt) {
       const sp = dhypot(b.vx, b.vy), want = Math.min(maxBall(st), Math.max(sp * o.k, 650 * o.k));
       if (sp > 0) { b.vx *= want / sp; b.vy *= want / sp; }
       ev(st, { t: "obs", x: b.x - hit.nx * b.r, y: b.y - hit.ny * b.r, v: want, k: "bump" });
-    }
+    } else { const B = bauteil(o.t); if (B && B.ball) B.ball(st, b, o, dt); }
   }
 }
 
@@ -216,7 +219,7 @@ export function obsTick(st) {
       if (wait && !o.hold) { o.a0 = pendSwing(o, st.el).a; o.hold = 1; o.tk = st.el; if (o.solo) o.sg = -o.sg; }
       else if (!wait && o.hold) { o.hold = 0; o.t0 = st.el; }
     }
-    if (o.t !== "geyser") continue;
+    if (o.t !== "geyser") { const B = bauteil(o.t); if (B && B.takt) B.takt(st, o); continue; }
     const on = geyserState(o, st.el).active;
     if (on && !o.was) ev(st, { t: "geyser", x: o.x, y: G });
     o.was = on;

@@ -1,5 +1,5 @@
 // Online-Spiel: Lobby-Protokoll, Anpfiff, Wiederverbinden, Sitzung über Neustarts (gerechnet wird mit Rollback, rbnet.js)
-import { charById, clamp, HEAD_MAX_LEVEL } from "../content/config.js";
+import { charById, clamp, HEAD_MAX_LEVEL, kennt } from "../content/config.js";
 import { matchLen } from "../core/physics.js";
 import { mmArena, sameMoment, sameStart, sameState, seedFrom, startCfg } from "../core/rbstart.js";
 import { owns, S } from "./profile.js";
@@ -707,6 +707,8 @@ export function guestData(d) {
       // Form prüfen: ein kaputter oder manipulierter Start darf den Gast nicht einfrieren (ohne Rollback-Startzustand: kein Spiel)
       const form = d.cfg && typeof d.cfg === "object" && Array.isArray(d.cfg.chars) && d.rb && d.rb.st && typeof d.rb.st === "object";
       let ok = null;
+      // Arena oder Kopf, den diese Seite nicht kennt (der Host ist neuer): lieber gar nicht anfangen als verschieden rechnen
+      if (form && !(kennt("arenen", d.cfg.arena) && d.cfg.chars.every(c => kennt("koepfe", c)))) { toast(t("net.versionMismatch"), "i-close"); if (App.mm) { if (App.mm.kicked) mmVoid(); else badStart(); } break; }
       if (!App.mm) { if (!form) break; ok = { cfg: d.cfg, st: d.rb.st }; }
       else if (!App.mm.kicked) {
         // Gegnersuche, Anpfiff: nur faire Bedingungen und genau den Startzustand, den sie ergeben (mmStart); sonst Abbruch

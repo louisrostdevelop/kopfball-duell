@@ -5,7 +5,8 @@
 // Mischpult: je Bereich (Spiel, Publikum, Menü) Kategorie-Busse (ui, body, fx, big) mit Pegeln nach einer Lautstärke-Leiter,
 // dahinter der Regler des Bereichs (auch vor dem Hall), ein kurzer Stadion-Hall als Send, leichte Sättigung, Bus-Kompressor
 // und Limiter, zuletzt der Regler „Gesamt“. Große Momente ducken die Musik.
-import { initSynth, play, MENU_TRACKS } from "./synth.js";
+import { fm, hiss, initSynth, mitBus, play, tone, MENU_TRACKS } from "./synth.js";
+import { TOENE } from "../../inhalte/_erzeugt/toene.js";
 
 let ac = null, verbIn, musVerb, musBus, crowdGain, noiseBuf, crowdNodes = [], musSrc = null;
 let cheerBus, cheerTone, crowdDuck, stingBus, sting = null, lastSting = -1;
@@ -113,9 +114,13 @@ function roar(sec, lvl = 0.55) {
   if (!crowdGain) return; const t = ac.currentTime;
   crowdGain.gain.cancelScheduledValues(t); crowdGain.gain.setTargetAtTime(lvl, t, 0.05); crowdGain.gain.setTargetAtTime(0.07, t + sec, 0.7);
 }
-export function crowd(level) { if (crowdGain && ac) crowdGain.gain.setTargetAtTime(0.03 + level * 0.12, ac.currentTime, 0.4); }
+export function crowd(level) {
+  if (!crowdGain || !ac) return;
+  crowdGain.gain.setTargetAtTime((0.03 + level * 0.12) * murmel(), ac.currentTime, 0.4);
+  if (!ortUhr) ortTakt();
+}
 /** Publikum aus, auch mitten im Jubel (roar plant sein Abklingen auf Gemurmel voraus: ohne Absagen murmelte es im Menü weiter) */
-export function crowdOff() { if (!crowdGain || !ac) return; const g = crowdGain.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.3); }
+export function crowdOff() { clearTimeout(ortUhr); ortUhr = 0; if (!crowdGain || !ac) return; const g = crowdGain.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.3); }
 
 // ---------- Echte Sound-Dateien ----------
 // sounds.json: { "kick": ["kick_1", "kick_2"], "goal": ["goal"] }. Je Name eine oder mehrere Varianten; das Spiel nimmt
@@ -243,56 +248,64 @@ function sound(kind, v) {
   // Abpfiff: kurz, kurz, lang (aus den Aufnahmen der Einzelpfiffe zusammengesetzt)
   if (kind === "whistle" && filesOn && files.whistle1 && files.whistle) { playFile("whistle1"); playFile("whistle1", 1, false, null, 0.45); playFile("whistle", 1, false, null, 0.9); return; }
   if (filesOn && files[kind]) { playFile(kind, kind === "bounce" ? 1 : v, false, null, 0, kind === "bounce" ? bounceLevel(v) : 1); return; }
+  if (inhaltTon(kind, v)) return;
   if (play(kind, v, desks[areaOf(kind)])) return;
-  legacy(kind);
+  if (kind.startsWith("gfx-m-")) klang(meisterKlang(kind), v);
 }
 
-// ---------- Torexplosionen (goalfx.js): eigene Sounds, unverändert übernommen, laufen jetzt durch das Mischpult ----------
-const GFX_TRIM = { "gfx-67": 8.5, "gfx-crash": -11.5, "gfx-peak": -8, "gfx-brainrot": 1.5, "gfx-dank": 6.5, "gfx-ko": -8, "gfx-aura": -0.5, "gfx-glitch": 3, "gfx-drache": -2, "gfx-achterbahn": 3, "gfx-tresor": -8, "gfx-ente": 4, "gfx-katze": 2, "gfx-netz": -10, "gfx-choreo": -6.5, "gfx-welle": -6, "gfx-denkmal": -10.5, "gfx-ufo": 2.5, "gfx-m": -6 };   // dB je Torexplosion, gfx-m für alle Meisterschafts-Explosionen
-let gfxVol = 1;
+// ---------- Klänge der Inhalte (js/inhalte/<art>/<id>/ton.js, Vertrag: docs/inhalte.md) ----------
+// Namen: gfx-<tor>, gfx-m-<kopf> (Meister-Torexplosion), super-<kopf>, treffer-<kopf>, obs-<bauteil>, emote-<id>
+let gfxVol = 1, ausgang = null;   // Pegel (laut) und Ziel von osc und noise, solange klang() läuft
+const KASTEN = { osc: (...a) => osc(...a), noise: (...a) => noise(...a), tone, fm, hiss };
+/** Klang im Modul: Funktion (K, v) oder { laut (dB), spiel(K, v) } */
+function klang(k, v, bereich = "game") {
+  const f = typeof k === "function" ? k : k && k.spiel; if (!f) return false;
+  gfxVol = dB(k.laut || 0); ausgang = desks[bereich].big;
+  try { mitBus(desks[bereich], () => f(KASTEN, v)); } finally { gfxVol = 1; ausgang = null; }
+  return true;
+}
+function inhaltTon(kind, v) {
+  const m = /^(gfx-m|gfx|super|treffer|obs|emote)-(.+)$/.exec(kind); if (!m) return false;
+  const [, was, id] = m, hol = art => (Object.hasOwn(TOENE[art], id) ? TOENE[art][id] : null);
+  if (was === "gfx") return klang(hol("tore"), v);
+  if (was === "emote") return klang(hol("emotes"), v);
+  if (was === "obs") return klang(Object.values(TOENE.arenen).map(a => a[id]).find(Boolean), v);
+  const kopf = hol("koepfe"); return !!kopf && klang(kopf[{ "gfx-m": "meister", super: "super", treffer: "treffer" }[was]], v);
+}
+
+// Umgebung einer Arena (js/inhalte/toene/<id>/ton.js): publikum = Lautstärke des Gemurmels (0 bis 1), dazu alle dauer
+// Sekunden takt(K, n) mit den Klängen für den nächsten Abschnitt; läuft nur, solange das Publikum läuft
+let ort = null, ortUhr = 0, ortN = 0;
+const murmel = () => TOENE.toene[ort]?.publikum ?? 1;
+/** Umgebung wählen (Feld ton in daten.js der Arena); unbekannt: Stadion */
+export function umgebung(id) { ort = Object.hasOwn(TOENE.toene, id) ? id : "stadion"; }
+function ortTakt() {
+  const m = TOENE.toene[ort]; ortUhr = 0;
+  if (!m || !m.takt || !ac) return;
+  if (!document.hidden) klang({ laut: m.laut, spiel: K => m.takt(K, ortN++) }, 1, "crowd");
+  ortUhr = setTimeout(ortTakt, m.dauer * 1000);
+}
 function env(g, t, a, peak, dec) { peak *= gfxVol; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
 function osc(type, f0, f1, dur, vol, t = 0) {
   const s = ac.currentTime + t, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, s); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), s + dur);
-  env(g, s, 0.005, vol, dur); o.connect(g); g.connect(desks.game.big); o.start(s); o.stop(s + dur + 0.05);
+  env(g, s, 0.005, vol, dur); o.connect(g); g.connect(ausgang); o.start(s); o.stop(s + dur + 0.05);
 }
 function noise(dur, vol, type, freq, q, t, f1) {
   q ??= 1; t ??= 0;
   const s = ac.currentTime + t, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   n.buffer = noiseBuf; f.type = type; f.frequency.setValueAtTime(freq, s); if (f1) f.frequency.exponentialRampToValueAtTime(f1, s + dur); f.Q.value = q;
-  env(g, s, 0.004, vol, dur); n.connect(f); f.connect(g); g.connect(desks.game.big); n.start(s, Math.random()); n.stop(s + dur + 0.05);
+  env(g, s, 0.004, vol, dur); n.connect(f); f.connect(g); g.connect(ausgang); n.start(s, Math.random()); n.stop(s + dur + 0.05);
 }
-function legacy(kind) {
-  gfxVol = dB(GFX_TRIM[kind.startsWith("gfx-m-") ? "gfx-m" : kind] || 0);
-  switch (kind) {
-    case "gfx-67": [0, 0.22, 0.44, 0.66, 0.88].forEach((t, i) => { const f = i % 2 ? 659 : 523; osc("square", f, f, 0.12, 0.09, t); osc("sine", f / 2, f / 4, 0.12, 0.2, t); }); break;
-    case "gfx-crash": noise(0.6, 0.55, "highpass", 3500, 0.7, 0, 9000); osc("sine", 110, 35, 0.4, 0.7); [0.02, 0.06, 0.11, 0.17, 0.24].forEach(t => osc("triangle", 2400 + Math.random() * 2600, 1800, 0.12, 0.08, t)); noise(1.2, 0.2, "highpass", 2500, 0.5, 0.3); break;
-    case "gfx-peak": osc("sine", 50, 120, 0.7, 0.6); noise(0.7, 0.4, "lowpass", 300, 1, 0, 900); [392, 494, 587].forEach(f => osc("sawtooth", f, f, 0.8, 0.07, 0.5)); osc("sawtooth", 784, 784, 0.6, 0.05, 0.7); break;
-    case "gfx-brainrot": [0, 0.35, 0.6, 0.9, 1.15, 1.4].forEach((t, i) => osc("sine", 180 + i * 40, 700 + i * 90, 0.18, 0.22, t)); osc("sine", 1800, 300, 0.9, 0.1, 0.1); break;
-    case "gfx-dank": [[0, 0.12], [0.18, 0.12], [0.36, 0.5]].forEach(([t, d]) => [440, 554, 659, 446].forEach(f => osc("sawtooth", f, f * 0.97, d, 0.07, t))); [0.05, 0.16, 0.27, 0.38, 0.49].forEach(t => osc("square", 1900, 1900, 0.02, 0.06, t)); break;
-    case "gfx-ko": noise(0.12, 0.5, "lowpass", 1200, 1, 0.12, 200); osc("sine", 95, 38, 0.3, 0.8, 0.12); osc("triangle", 1250, 1250, 0.5, 0.12, 0.45); osc("triangle", 1250, 1250, 0.6, 0.12, 0.7); break;
-    case "gfx-aura": [523, 659, 784, 988, 1175, 1319, 1568].forEach((f, i) => osc("sine", f, f, 0.3, 0.07, i * 0.07)); [262, 330, 392].forEach(f => osc("triangle", f, f, 1.6, 0.06, 0.2)); noise(1.4, 0.12, "highpass", 6000, 0.5, 0.1); break;
-    case "gfx-glitch": for (let i = 0; i < 14; i++) { const t = i * 0.06 + Math.random() * 0.03, f = 100 + Math.random() * 1600; osc("square", f, f * (Math.random() < 0.5 ? 0.5 : 2), 0.05, 0.07, t); } noise(0.2, 0.3, "bandpass", 1200, 4, 0.1); noise(0.15, 0.3, "highpass", 4000, 1, 0.5); break;
-    // Gezeichnete Szenen (goalfx-neu.js): Zeiten wie im Bild
-    case "gfx-drache": osc("sawtooth", 70, 150, 0.45, 0.25); osc("sawtooth", 160, 55, 0.7, 0.3, 0.5); noise(0.75, 0.6, "bandpass", 500, 0.6, 0.54, 1600); noise(0.7, 0.35, "lowpass", 300, 1, 0.55, 700); break;
-    case "gfx-achterbahn": for (let i = 0; i < 6; i++) osc("square", 900, 700, 0.03, 0.06, i * 0.05); osc("sine", 260, 900, 0.45, 0.16, 0.35); osc("sine", 900, 380, 0.5, 0.16, 0.85); noise(1.1, 0.3, "bandpass", 700, 1.2, 0.3, 2200); break;
-    case "gfx-tresor": osc("sine", 80, 34, 0.3, 0.7, 0.16); for (let i = 0; i < 6; i++) osc("square", 1500, 1300, 0.02, 0.07, 0.24 + i * 0.055); noise(0.35, 0.6, "lowpass", 1400, 1, 0.62, 200); osc("sine", 100, 36, 0.35, 0.7, 0.62); for (let i = 0; i < 9; i++) osc("triangle", 2100 + (i * 370) % 1300, 2000, 0.13, 0.07, 0.75 + i * 0.07); break;
-    case "gfx-ente": for (const t of [0.05, 0.2, 0.35]) osc("sine", 220, 140, 0.07, 0.25, t); for (const f of [2350, 2480]) osc("square", f, f * 1.02, 0.34, 0.07, 0.57); noise(0.34, 0.12, "bandpass", 2600, 5, 0.57); for (const t of [0.95, 1.12]) { osc("sawtooth", 520, 300, 0.13, 0.22, t); osc("square", 780, 470, 0.11, 0.08, t); } break;
-    case "gfx-katze": osc("triangle", 480, 860, 0.16, 0.24, 0.12); osc("triangle", 860, 430, 0.3, 0.24, 0.26); osc("sine", 300, 900, 0.1, 0.25, 0.6); for (let i = 0; i < 7; i++) osc("sine", 190, 90, 0.05, 0.3, 0.74 + i * 0.09); break;
-    case "gfx-netz": noise(0.6, 0.35, "highpass", 1800, 0.7, 0, 5000); noise(0.5, 0.35, "bandpass", 600, 0.7, 0.15, 1400); noise(0.6, 0.6, "lowpass", 900, 0.8, 0.6, 250); osc("sine", 120, 42, 0.45, 0.7, 0.6); for (let i = 0; i < 8; i++) noise(0.03, 0.25, "highpass", 3500, 1, 0.75 + i * 0.09); break;
-    case "gfx-choreo": for (const t of [0.1, 0.32, 0.54, 0.65, 0.76]) { osc("sine", 130, 60, 0.16, 0.6, t); noise(0.05, 0.25, "highpass", 2200, 0.8, t); } [392, 494, 587, 784].forEach((f, i) => osc("sawtooth", f, f, 0.55, 0.06, 0.88 + i * 0.03)); noise(0.8, 0.18, "bandpass", 1100, 0.7, 0.6); break;
-    case "gfx-welle": noise(1.4, 0.6, "lowpass", 350, 0.7, 0, 1800); noise(1, 0.3, "highpass", 2600, 0.6, 0.4, 5200); osc("sine", 70, 45, 0.9, 0.4, 0.1); osc("sine", 700, 260, 0.13, 0.16, 0.86); break;
-    case "gfx-denkmal": osc("sine", 95, 32, 0.45, 0.8, 0.2); noise(0.3, 0.5, "lowpass", 900, 1, 0.2, 160); [1046, 1318, 1568].forEach((f, i) => osc("sine", f, f, 0.35, 0.07, 0.42 + i * 0.06)); for (const t of [0.72, 0.82]) osc("sine", 330, 410, 0.09, 0.2, t); osc("sine", 900, 240, 0.12, 0.2, 0.96); break;
-    case "gfx-ufo": osc("sine", 1300, 420, 0.4, 0.18); for (let i = 0; i < 7; i++) osc("sine", 380 + i * 70, 620 + i * 70, 0.09, 0.2, 0.4 + i * 0.08); [784, 1046].forEach((f, i) => osc("triangle", f, f, 0.14, 0.16, 0.97 + i * 0.1)); osc("sine", 420, 2200, 0.28, 0.2, 1.3); break;
-    default:
-      // Meisterschafts-Torexplosion (gfx-m-<kopf>): Fanfare in C, je Kopf etwas anders gestimmt, bis echte Sounds kommen
-      if (kind.startsWith("gfx-m-")) {
-        const h = [...kind].reduce((x, ch) => x + ch.charCodeAt(0), 0) % 4, root = [523, 587, 659, 784][h];
-        [1, 1.25, 1.5, 2].forEach((m, i) => { osc("triangle", root * m, root * m, 0.3, 0.09, i * 0.08); osc("square", root * m, root * m, 0.12, 0.04, i * 0.08); });
-        noise(0.8, 0.18, "highpass", 3000, 0.6, 0, 8000); osc("sine", 110, 55, 0.4, 0.4);
-      }
-  }
-}
+/** Meister-Torexplosion (gfx-m-<kopf>) ohne eigenen Klang im Kopf-Ordner: Fanfare in C, je Kopf etwas anders gestimmt */
+const meisterKlang = kind => ({
+  laut: -6,
+  spiel(K) {
+    const h = [...kind].reduce((x, ch) => x + ch.charCodeAt(0), 0) % 4, root = [523, 587, 659, 784][h];
+    [1, 1.25, 1.5, 2].forEach((m, i) => { K.osc("triangle", root * m, root * m, 0.3, 0.09, i * 0.08); K.osc("square", root * m, root * m, 0.12, 0.04, i * 0.08); });
+    K.noise(0.8, 0.18, "highpass", 3000, 0.6, 0, 8000); K.osc("sine", 110, 55, 0.4, 0.4);
+  },
+});
 
 // ---------- Musik: Sequenzer, Stücke und Instrumente aus synth.js ----------
 // Menü-Musik: Name aus MENU_TRACKS (die anderen Stücke lassen sich im Sound-Labor vergleichen)

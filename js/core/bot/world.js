@@ -4,9 +4,10 @@
 import { W, G, GOAL_W, BAR_T, HR, POWERUPS, STEP, arenaById, charById, clamp } from "../../content/config.js";
 import { barY, collideCircle, collideRect, pr } from "../sim/base.js";
 import { ballVsPlayer } from "../sim/ball.js";
+import { eigenAmBall } from "../sim/eigen.js";
 import { obsBall } from "../sim/obstacles.js";
 import { gMul, headStats, maxBall, wgt } from "../sim/rules.js";
-import { endFx, fireSuper, fxGravity, stoneRoll, superStep } from "../sim/supers.js";
+import { endFx, fireSuper, fxGravity, fxHaelt, superMech, superStep } from "../sim/supers.js";
 import { BG, KICK, MOVE, PU } from "../sim/tuning.js";
 import { movePlayer } from "../sim/player.js";
 import { footH } from "../sim/shoe.js";
@@ -27,32 +28,32 @@ export function ballEnv(st) {
     // Latte ohne Riesentor (das rechnet die Bahn selbst mit, es kann unterwegs ablaufen)
     bar: [barY(st, 0) + (st.bigGoal[0] > 0 ? PU.goalUp : 0), barY(st, 1) + (st.bigGoal[1] > 0 ? PU.goalUp : 0)],
     hb: clamp(0.82 * Math.sqrt(st.rules.bounce || 1), 0.6, 0.95),   // Abprall am Doppelgänger (wie an einem Kopf)
-    obs: st.obs && st.obs.length ? { obs: st.obs, rules: st.rules, arena: st.arena, mod: st.mod, el: st.el, ev: [] } : null,
+    obs: (st.obs && st.obs.length) || eigenAmBall(st) ? { obs: st.obs || [], p: st.p, ix: st.ix, rules: st.rules, arena: st.arena, mod: st.mod, el: st.el, ev: [] } : null,
     F: fieldNow(st), pu: orbsNow(st),
     // Zustand für superStep und endFx (Flugphasen der Supers), der Ball der Bahn kommt je Schritt dazu
-    sup: PHASED.has(st.b.fx) ? { b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal } : null,
+    sup: phased(st.b.fx) ? { b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal, el: st.el } : null,
   };
 }
 
-// Supers, deren Bahn nicht nur aus Tempo und Schwerkraft folgt (steigen, warten, dann aufs Tor): die Vorhersage rechnet
-// ihre Flugphasen mit superStep nach
-const PHASED = new Set(["meteor", "stone", "crypto", "tornado", "wool", "spike"]);
+// Bahn nicht nur aus Tempo und Schwerkraft (steigen, warten, dann aufs Tor)? Dann rechnet die Vorhersage die Flugphasen des
+// Supers mit superStep nach; phasen: false im Super heißt, sie schätzt ihn einfach
+const phased = fx => !!fx && superMech(fx).phasen;
 /**
  * Ein Schritt eines solchen Supers: erst die Flugphase, dann die Bewegung wie sonst. Boden, Wand, Latte, Torwand und
- * Doppelgänger beenden ihn wie in ballPhysics (Steinschlag rollt nach dem Einschlag weiter)
+ * Doppelgänger beenden ihn wie in ballPhysics (boden: er läuft am Boden weiter, z. B. der rollende Stein)
  */
 function phasedStep(E, b, dt, t, f) {
   const S = E.sup;
   S.b = b; superStep(S, b, dt); S.ev.length = 0;
   const vx = b.vx, vy = b.vy, gs = ballMove(E, b, dt, t, f);
   if (!b.fx) return gs;
-  // Flummi und Riesenball laufen nach dem Aufprall weiter. Nur für die Eigentor-Regel (ball.js goesIn) genau gerechnet: der
-  // Bot schätzt sie wie bisher vorsichtiger, darauf sind Stufen und Köpfe eingestellt
-  if (S.run && (b.fx === "bouncy" || b.fx === "giant")) return gs;
+  // Supers mit einfacher Bahn (phasen: false), die nach dem Aufprall weiterlaufen: nur für die Eigentor-Regel (ball.js
+  // goesIn, S.run) genau gerechnet. Der Bot schätzt sie vorsichtiger, darauf sind Stufen und Köpfe eingestellt
+  const M = superMech(b.fx), exact = S.run || M.phasen;
+  if (S.run && !M.phasen && M.haelt.length) return gs;
   const floor = b.y + b.r >= G - 1e-6, top = b.y - b.r <= -260 + 1e-6;   // (die Decke beendet keinen Super)
-  if (floor && b.fx === "stone" && b.fxP === 2) stoneRoll(S, b);
-  else if (b.fx === "spike" && b.fxP === 1) { /* steckt im Boden */ }
-  else if (floor ? b.fx !== "stone" || b.fxP !== 3 : !top && (Math.abs(b.vx - vx) > 40 || Math.abs(b.vy - vy) > 60) && !atPost(E, b)) endFx(S);   // abgeprallt
+  if (floor) { if (!(exact && M.boden && M.boden(S, b))) endFx(S); }
+  else if (!top && (Math.abs(b.vx - vx) > 40 || Math.abs(b.vy - vy) > 60) && !atPost(E, b) && !(exact && fxHaelt(b, "wand") && fxHaelt(b, "latte"))) endFx(S);   // abgeprallt
   return gs;
 }
 // berührt nur den Pfosten (er steht 4 px vor der Latte)? Der lenkt einen Super ab, beendet ihn aber nicht
@@ -167,7 +168,7 @@ function ballMove(E, b, dt, t, f) {
   if (b.y + b.r > G && b.vy < 0) b.y = G - b.r;
   if (b.y + b.r > G && b.vy >= 0) {
     const imp = b.vy;
-    b.y = G - b.r; b.vy = -b.vy * (b.fx === "bouncy" ? 1.06 : E.bounce); b.spin = 0;
+    b.y = G - b.r; b.vy = -b.vy * ((b.fx && superMech(b.fx).abprall) || E.bounce); b.spin = 0;
     if (imp > 140) b.vx *= E.roll; else b.vx *= 1 - (1 - E.roll) * KICK.rollFric * bdt;
     if (Math.abs(b.vy) < 70) b.vy = 0;
   }
@@ -248,7 +249,7 @@ function plainStep(E, b, dt, t) {
   if (y + r > G && vy < 0) y = G - r;
   if (y + r > G && vy >= 0) {
     const imp = vy;
-    y = G - r; vy = -vy * (b.fx === "bouncy" ? 1.06 : E.bounce);
+    y = G - r; vy = -vy * ((b.fx && superMech(b.fx).abprall) || E.bounce);
     if (imp > 140) vx *= E.roll; else vx *= 1 - (1 - E.roll) * KICK.rollFric * dt;
     if (Math.abs(vy) < 70) vy = 0;
   }
@@ -405,6 +406,6 @@ export function judge(E, st, b, i, T = 1.6, t0 = 0) {
 export function superValue(E, st, p, rng) {
   const S = { ...st, b: copyBall(st.b), ev: [], rng, stats: [{ supers: 0 }, { supers: 0 }] };
   fireSuper(S, p, charById(p.ch).super);
-  const sup = { b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal };
+  const sup = { b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal, el: st.el };
   return judge({ ...E, sup }, st, S.b, p.i, 2.4);
 }

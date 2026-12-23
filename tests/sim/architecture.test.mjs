@@ -1,6 +1,9 @@
 // Schichten-Regeln: wer darf wen importieren? Verhindert, dass der Kern an Browser oder Server gebunden wird.
 //   content/  Spielinhalte           -> nichts außer content/
 //   core/     Spiellogik, KI, Regeln -> content/, core/
+//   inhalte/  steckbare Inhalte      -> daten.js, texte.js: nichts; mechanik.js: werkzeug.js; ton.js: nichts; bild.js: zeichnen.js, content/, core/, ui/
+//             Die übrigen Schichten greifen nur auf die erzeugten Listen zu, jede auf ihre: content/ Daten und Texte,
+//             core/ Mechanik, ui/ Bilder, adapters/ Töne
 //   ports/    Schnittstellen         -> nichts
 //   adapters/ Browser, Netz, Speicher-> nichts aus app/, ui/, core/ (eigenständig austauschbar)
 //   app/, ui/ Ablauf und Oberfläche  -> alles außer adapters/ (Adapter nur über app/services.js)
@@ -27,15 +30,20 @@ const ALLOWED = {
   bridge: ["bridge", "content", "adapters"],
   "main.js": null,
 };
+const LISTEN = { content: ["daten.js", "texte.js"], core: ["mechanik.js"], ui: ["bilder.js"], adapters: ["toene.js"] };
+const INHALT = { "daten.js": [], "texte.js": [], "ton.js": [], "mechanik.js": ["werkzeug.js"], "bild.js": ["zeichnen.js", "content", "core", "ui"], "werkzeug.js": ["content", "core"], "zeichnen.js": ["content", "core", "ui"] };
 
 for (const file of walk(JS)) {
-  const from = layer(file), allowed = ALLOWED[from];
+  const from = layer(file), r = relative(JS, file).split("/"), erzeugt = r[1] === "_erzeugt";
+  const allowed = from === "inhalte" ? (erzeugt ? null : INHALT[r.at(-1)]) : ALLOWED[from];
   if (allowed === null) continue;
   const src = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const specs = [...src.matchAll(/(?:^|\n)\s*import[^"'\n]*["'](\.[^"']+)["']/g)].map(m => m[1]);
   test(`${relative(JS, file)} hält sich an die Schichten`, () => {
     for (const s of specs) {
-      const to = layer(normalize(join(dirname(file), s)));
+      const ziel = normalize(join(dirname(file), s)), rel = relative(JS, ziel).split("/");
+      if (rel[0] === "inhalte" && rel[1] === "_erzeugt") { assert.ok((LISTEN[from] || []).includes(rel[2]), `${relative(JS, file)} darf ${s} nicht importieren`); continue; }
+      const to = rel[0] === "inhalte" ? rel.at(-1) : layer(ziel);
       assert.ok(allowed.includes(to), `${relative(JS, file)} darf ${s} (${to}) nicht importieren`);
     }
   });

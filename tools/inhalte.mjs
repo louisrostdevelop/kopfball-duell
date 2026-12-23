@@ -1,0 +1,42 @@
+// Inhalte (js/inhalte, Anleitung docs/inhalte.md): alles Erzeugte auf einmal.
+//   npm run inhalte                      Listen, Texte, sw.js, index.html und supabase/catalog.sql schreiben
+//   npm run inhalte -- --pruefen         nur prüfen (läuft im Lint)
+//   npm run inhalte -- neu <art> <id>    neuen Ordner aus der Vorlage anlegen (auf Vorrat)
+//   npm run inhalte -- aktiv <art> <id>  freischalten: nächster freier Platz (zurück: vorrat <art> <id>)
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { ARTEN, inhalte } from "./inhalte/lesen.mjs";
+import { listen } from "./inhalte/erzeugen.mjs";
+import { pruefe } from "./inhalte/pruefen.mjs";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url)), at = f => join(ROOT, f);
+const [befehl, art, id] = process.argv.slice(2).filter(a => a !== "--");
+const ende = text => { console.error(text); process.exit(1); };
+
+if (befehl === "neu") { const { neu } = await import("./inhalte/vorlage.mjs"); neu(art, id); }
+if (befehl === "aktiv" || befehl === "vorrat") {
+  const x = inhalte().find(q => q.art === art && q.id === id); if (!x) ende(`Gibt es nicht: ${art}/${id}`);
+  const f = at(x.pfad + "/daten.js"), s = readFileSync(f, "utf8").replace(/status: "(?:aktiv|vorrat)"(?:, platz: \d+)?/, () => {
+    if (befehl === "vorrat") return 'status: "vorrat"';
+    const platz = inhalte().filter(q => q.art === art && q.id !== id).map(q => +(/platz: (\d+)/.exec(readFileSync(at(q.pfad + "/daten.js"), "utf8")) || [0, 0])[1]);
+    return `status: "aktiv", platz: ${Math.max(0, ...platz) + 1}`;
+  });
+  writeFileSync(f, s); console.log(`${art}/${id}: ${befehl}`);
+}
+if (befehl && !["neu", "aktiv", "vorrat", "--pruefen"].includes(befehl)) ende(`Unbekannt: ${befehl}\nArten: ${Object.keys(ARTEN).join(", ")}`);
+
+// Was von den Listen abhängt, läuft in eigenen Prozessen: sie sollen die frisch geschriebenen Dateien lesen
+const folge = (prog, ...args) => { const r = spawnSync(process.execPath, [at(prog), ...args], { stdio: "inherit" }); if (r.status) process.exit(r.status); };
+const fehler = await pruefe();
+if (fehler.length) ende("Inhalte nicht in Ordnung:\n  " + fehler.join("\n  "));
+const soll = await listen(), alt = Object.entries(soll).filter(([f, s]) => !existsSync(at(f)) || readFileSync(at(f), "utf8") !== s).map(([f]) => f);
+if (befehl === "--pruefen") {
+  if (alt.length) ende(`Nicht aktuell (npm run inhalte): ${alt.join(", ")}`);
+  folge("tools/sw-files.mjs", "--pruefen"); folge("tools/gen-catalog.mjs", "--pruefen");
+} else {
+  for (const f of alt) writeFileSync(at(f), soll[f]);
+  console.log(alt.length ? "geschrieben: " + alt.join(", ") : "Listen waren aktuell");
+  folge("tools/sw-files.mjs"); folge("tools/gen-catalog.mjs");
+}

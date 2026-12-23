@@ -1,9 +1,9 @@
-// Erzeugt supabase/catalog.sql aus den Spielinhalten (js/content, js/core/economy.js).
+// Erzeugt supabase/catalog.sql aus den Spielinhalten (js/inhalte, js/content, js/core/economy.js), ohne den Vorrat.
 // Gegenstände heißen auf dem Server "art:id" (head:kalle, ball:neon, arena:neon), damit gleiche Namen nicht kollidieren.
 // So gibt es nur EINE Quelle für Köpfe, Bälle, Arenen, Preise, Aufgaben, Erfolge und die Karriere.
 //   node tools/gen-catalog.mjs          schreibt die Datei
 // tests/sim/catalog.test.mjs prüft, dass sie aktuell ist.
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CHARS, BALLS, ARENAS, ACHIEVEMENTS, rarityOf, GEM_PRICE, SHOP_LEVEL, PAYMENTS } from "../js/content/config.js";
 import { TASKS, WEEKLY } from "../js/core/economy.js";
@@ -73,6 +73,7 @@ export function catalogSql() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  writeFileSync(new URL("../supabase/catalog.sql", import.meta.url), catalogSql());
-  console.log("supabase/catalog.sql geschrieben");
+  const f = new URL("../supabase/catalog.sql", import.meta.url), neu = catalogSql(), alt = existsSync(f) ? readFileSync(f, "utf8") : "";
+  if (process.argv.includes("--pruefen")) { if (neu !== alt) { console.error("Nicht aktuell (npm run inhalte): supabase/catalog.sql"); process.exit(1); } }
+  else { if (neu !== alt) writeFileSync(f, neu); console.log(neu !== alt ? "supabase/catalog.sql geschrieben" : "supabase/catalog.sql war aktuell"); }
 }

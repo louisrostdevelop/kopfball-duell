@@ -2,9 +2,10 @@
 import { W, G, GOAL_W, BAR_T, HR, SR, STEP, arenaById, clamp } from "../../content/config.js";
 import { addMeter, barY, collideCircle, collideRect, ev, pr, shoePos, unstick } from "./base.js";
 import { goal } from "./goal.js";
+import { eigenAmBall } from "./eigen.js";
 import { obsBall } from "./obstacles.js";
 import { baseBR, gMul, maxBall, wgt } from "./rules.js";
-import { endFx, fxGravity, meteorImpact, stoneRoll, superStep, touch } from "./supers.js";
+import { endFx, fxGravity, fxHaelt, superMech, superStep, touch } from "./supers.js";
 import { bombBall, slideBall } from "./tricks.js";
 import { pinBall } from "./powerups.js";
 import { magnetReady, shoeBall, touchesBall } from "./shoe.js";
@@ -40,8 +41,8 @@ export function unjam(st, dt) {
 export function ballPhysics(st, dt, postGoal) {
   const b = st.b, ar = arenaById(st.arena);
   // Größe
-  const tr = baseBR(st) * (b.fx === "giant" || b.grow > 1 ? b.grow : 1);
-  if (b.fx !== "giant" && b.grow > 1) b.grow = Math.max(1, b.grow - dt * 0.8);
+  const tr = baseBR(st) * (b.grow > 1 ? b.grow : 1);
+  if (b.grow > 1 && !(b.fx && superMech(b.fx).groesse)) b.grow = Math.max(1, b.grow - dt * 0.8);
   b.r += (tr - b.r) * Math.min(1, dt * 10);
   const fxGrav = fxGravity(b);
   // Tempo-Gedächtnis: wie schnell war der Ball kurz vor einer Berührung?
@@ -81,22 +82,21 @@ export function ballPhysics(st, dt, postGoal) {
   if (b.y + b.r > G && b.vy >= 0) {
     const imp = b.vy;
     b.y = G - b.r; b.spin = 0;
-    const bounce = b.fx === "bouncy" ? 1.06 : clamp((ar.bounce + wgt(st).bounce) * (st.rules.bounce || 1), 0.2, 0.95);
+    const M = superMech(b.fx), bounce = M && M.abprall ? M.abprall : clamp((ar.bounce + wgt(st).bounce) * (st.rules.bounce || 1), 0.2, 0.95);
     b.vy = -b.vy * bounce;
     // Aufprall kostet einmal etwas Tempo, Rollen nur wenig pro Sekunde (nicht jeder Schritt wie ein Aufprall)
     const roll = st.rules.floor === "ice" ? 0.995 : ar.roll;
     if (imp > 140) b.vx *= roll; else b.vx *= 1 - (1 - roll) * KICK.rollFric * bdt;
     if (Math.abs(b.vy) < 70) b.vy = 0;
     if (imp > 220) ev(st, { t: "bounce", x: b.x, y: G, v: imp });
-    if ((b.fx === "meteor" || b.fx === "stone") && b.fxP === 2) { meteorImpact(st, b); if (b.fx === "stone") stoneRoll(st, b); }
-    if (b.fx && !["bouncy", "giant"].includes(b.fx) && !(b.fx === "stone" && b.fxP === 3) && !(b.fx === "spike" && b.fxP === 1)) endFx(st);
+    if (M && !(M.boden && M.boden(st, b))) endFx(st);
   }
-  if (st.obs && st.obs.length) obsBall(st, b, dt, bdt);
+  if ((st.obs && st.obs.length) || eigenAmBall(st)) obsBall(st, b, dt, bdt);
   // Decke & Wände (Effet: jede Berührung löscht ihn)
   const wb = clamp(0.7 * (st.rules.bounce || 1), 0.45, 0.95);
   if (b.y - b.r < -260) { b.y = -260 + b.r; b.vy = Math.abs(b.vy) * wb; b.spin = 0; }
-  if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx) * wb; b.spin = 0; if (b.fx && b.fx !== "bouncy") endFx(st); }
-  if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * wb; b.spin = 0; if (b.fx && b.fx !== "bouncy") endFx(st); }
+  if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx) * wb; b.spin = 0; if (b.fx && !fxHaelt(b, "wand")) endFx(st); }
+  if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * wb; b.spin = 0; if (b.fx && !fxHaelt(b, "wand")) endFx(st); }
   // Latten
   for (let side = 0; side < 2; side++) {
     const by = barY(st, side);
@@ -106,7 +106,7 @@ export function ballPhysics(st, dt, postGoal) {
       if (dhypot(b.vx, b.vy) > 200) ev(st, { t: "post", x: b.x, y: by });
       // Ball liegt auf der Latte: sanft zurück ins Feld rollen lassen
       if (b.y < by && Math.abs(b.vy) < 90) b.vx += (side ? -1 : 1) * 40;
-      if (b.fx && b.fx !== "bouncy" && b.fx !== "giant") endFx(st);
+      if (b.fx && !fxHaelt(b, "latte")) endFx(st);
     }
     // Pfosten vorne (dünn)
     const px = side ? W - GOAL_W : GOAL_W;
@@ -122,7 +122,7 @@ export function ballPhysics(st, dt, postGoal) {
       if (hit && !postGoal) {
         ev(st, { t: "wallhit", x: wx, y: b.y });
         b.spin = 0;
-        if (b.fx && b.fx !== "giant") endFx(st);
+        if (b.fx && !fxHaelt(b, "torwand")) endFx(st);
         if (sp0 >= PU.wallHard && hardHit(st, b, "wallCD", side)) {
           st.wallHp[side]--;
           ev(st, { t: "wallcrack", i: side, x: wx, y: b.y, hp: Math.max(0, st.wallHp[side]) });
@@ -180,7 +180,7 @@ function cloneBall(st, b, side, postGoal) {
   if (b.y + b.r > G) b.y = G - b.r;   // nie in den Boden drücken (der Boden ist schon gerechnet)
   b.spin = 0; unstick(st);
   if (postGoal) return;
-  if (b.fx && b.fx !== "giant") endFx(st);
+  if (b.fx && !fxHaelt(b, "torwand")) endFx(st);
   if (hc.imp < PU.cloneHard || !hardHit(st, b, "cloneCD", side)) return;
   c.hp--;
   ev(st, { t: "clonehit", i: side, x: cx, y: cy, hp: Math.max(0, c.hp) });
@@ -217,7 +217,7 @@ function shotAt(b, p) {
 /** Fliegt der Ball ohne weitere Berührung ins Tor, für das Spieler i trifft? */
 function goesIn(st, b, i) {
   const E = ballEnv(st);
-  E.sup = { run: true, b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal };   // Flugphasen jedes Supers
+  E.sup = { run: true, b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal, el: st.el };   // Flugphasen jedes Supers
   return ballPath(E, b, 3, STEP).goal === i;
 }
 

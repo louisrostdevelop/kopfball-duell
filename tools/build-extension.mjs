@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { adapt, problems } from "./extension-code.mjs";
-import { ROOT, gameFiles } from "./files.mjs";
+import { ROOT, ausgeliefert, gameFiles } from "./files.mjs";
 
 // Öffentlicher Schlüssel der Dev-Erweiterung (darf ins Repo). Den privaten Schlüssel gibt es nicht mehr: zum Laden
 // entpackter Erweiterungen braucht Chrome nur diesen. ID = erste 32 Hex-Zeichen von SHA-256(Schlüssel), 0-f → a-p.
@@ -28,9 +28,9 @@ const ZIP = join(DIST, `headstars-extension-${version}.zip`);
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 if (!dev) for (const f of readdirSync(DIST)) if (/^headstars-extension-.*\.zip$/.test(f)) rmSync(join(DIST, f));
-const game = gameFiles();
+const game = gameFiles(), anders = await ausgeliefert();
 for (const f of game) {
-  const src = readFileSync(join(ROOT, f), "utf8"), out = adapt(f, src);
+  const src = readFileSync(join(ROOT, f), "utf8"), out = adapt(f, anders[f] ?? src);
   cpSync(join(ROOT, f), join(OUT, f));
   if (out !== src) writeFileSync(join(OUT, f), out);
 }

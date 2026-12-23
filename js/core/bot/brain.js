@@ -5,10 +5,13 @@ import { W, G, GOAL_W, arenaById, clamp } from "../../content/config.js";
 import { pr } from "../sim/base.js";
 import { aimAngle, footH, shoeDims, shoeGeoAt, shotH, swingAt, swingVelAt, swingAngles, tUpOf } from "../sim/shoe.js";
 import { kickMul, maxBall } from "../sim/rules.js";
+import { superMech } from "../sim/supers.js";
 import { MOVE, PU, SHOE } from "../sim/tuning.js";
 import { datan2, dcos, dhypot, dsin, rnd } from "../../content/dmath.js";
 import { ballEnv, ballPath, contact, glide, glideStep, judge, jumpProfile, runSpeed, slipAcc, superValue } from "./world.js";
 import { FIRST, levelOf } from "./levels.js";
+import { eigenBot } from "../sim/eigen.js";
+import { sprunglos } from "../sim/player.js";
 
 const DT = 1 / 120;
 let thinkPath = null;
@@ -114,7 +117,7 @@ function simPlan(st, p, F, pl, sp, rest, prof) {
 }
 
 /** Eingewickelt (Super Strickmuster)? Dann kann er nicht springen (movePlayer) */
-const tied = p => p.yarnT > 0;
+const tied = sprunglos;
 /** Ruht der Ball schon länger? (Zähler in brainInput) */
 const resting = B => !B.keeper && B.still > REST.t;
 
@@ -509,9 +512,9 @@ function brainMove(st, B, dt) {
   const hitNow = b.fx ? b.fxO !== B.i && b.fxT <= dt * 1.5 : b.lt === 1 - B.i && b.tch <= dt * 1.01;
   if (hitNow && dhypot(b.vx - B.bvx, b.vy - B.bvy) > NEWS) { B.blind = L.react; B.thinkT = L.react; B.wait = 0; } else B.blind -= dt;
   B.bvx = b.vx; B.bvy = b.vy;
-  // Meteor und Steinschlag des Gegners: wo sie herunterkommen, sieht auch er erst, wenn sie da sind; bis dahin
+  // Super des Gegners, der erst noch von oben kommt (Meteor, Steinschlag): wo, sieht auch er erst, wenn er da ist; bis dahin
   // bleibt er stehen, danach braucht er seine Reaktionszeit wie bei einem Schuss
-  const sky = b.fxO === 1 - B.i && b.fxP === 0 && (b.fx === "meteor" || b.fx === "stone");
+  const sky = !!b.fx && b.fxO === 1 - B.i && !!superMech(b.fx).verdeckt?.(b);
   if (sky) { B.blind = L.react; B.thinkT = L.react; B.wait = 0; B.plan = { ...NO_PLAN, k: "guard", tx: p.x }; }
   B.thinkT -= dt; B.wait -= dt; B.press -= dt; B.slideCD -= dt; B.kErrT -= dt; B.sup -= dt; B.jcd -= dt;
   if (iceTap(B, p, L, dt, c)) return c;
@@ -548,7 +551,9 @@ function brainMove(st, B, dt) {
   // Laufen mit Bremsweg (während der Reaktionszeit läuft der alte Weg weiter)
   // (schwingt der Schuh gerade nach oben, bleibt das Ziel: pressNow hat mit ihm gerechnet, sonst läuft er dem Schuss davon)
   if ((B.wait <= 0 || pl.k === "none") && !(p.lgS === 1 && !p.lgHit)) B.tx = pl.tx;
-  const tx = keeperBrake(st, B, p, B.tx < 0 ? p.x : B.tx), dx = tx - p.x, dead = 6 + Math.abs(p.vx) * 0.03;
+  // Arenen und Köpfe mit eigener Mechanik geben einen Hinweis (bot in mechanik.js): anderes Ziel oder springen
+  const rat = eigenBot(st, p, B.tx < 0 ? p.x : B.tx);
+  const tx = keeperBrake(st, B, p, rat.x), dx = tx - p.x, dead = 6 + Math.abs(p.vx) * 0.03;
   // Eis: rechtzeitig loslassen (ohne Taste bremst er am besten), sonst rutscht er am Ziel vorbei
   const ice = slipAcc(st), brake = ice && p.vx * dx > 0 && p.vx * p.vx >= 2 * (p.onG ? ice : ice * AIR_GRIP) * MOVE.stopG * Math.abs(dx);
   if (brake) { /* rollt aus */ } else if (dx > dead) c.r = true; else if (dx < -dead) c.l = true;
@@ -562,6 +567,7 @@ function brainMove(st, B, dt) {
   }
   // Ball liegt auf meinem Kopf: nach vorne und springen (Torwart: nur in seinem Bereich)
   if (Math.abs(b.x - p.x) < r * 0.6 && b.y < p.y - r && b.y > p.y - r - b.r - 30 && Math.abs(b.vy) < 120 && !outOfZone(B, p.x + dir * 80)) { c.r = dir > 0; c.l = dir < 0; if (p.onG) { B.jHold = 0.3; } }
+  if (rat.spring && p.onG && B.jHold <= 0) B.jHold = 0.3;
   // Sprung zum geplanten Zeitpunkt
   if (pl.jumpAt >= 0 && p.onG && st.el >= pl.jumpAt) {
     // nur springen, wenn der Ball noch in der Nähe des geplanten Treffpunkts ist (sonst ist der Plan veraltet)

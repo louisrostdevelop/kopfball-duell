@@ -2,7 +2,7 @@
 // Funken, Ring, fliegendes Symbol, Banner, Rand), sichtbare Wirkungen am Spieler und auf dem Feld, Abzeichen über dem
 // Kopf. Vorlage: tools/powerups/schauraum.html. Liest den Spielzustand nur. Eigene Teilchen
 // (gedeckelt) und kurze Abläufe liegen hier; render.js ruft die Ebenen in der richtigen Reihenfolge auf.
-import { W, G, GOAL_W, HR, BAR_T, POWERUPS } from "../../content/config.js";
+import { arenaById, W, G, GOAL_W, HR, BAR_T, POWERUPS } from "../../content/config.js";
 import { pr, shoeGeo } from "../../core/physics.js";
 import { PU } from "../../core/sim/tuning.js";
 import { displayFont, t as trn } from "../../content/i18n.js";
@@ -304,8 +304,8 @@ export function drawPuOrbs(c, st, t) {
 // ---------- Feld ----------
 // Schwerelos je Arena: draußen lila Himmel mit Sternen, im Innenraum lila Lichtschimmer ohne Sterne, auf dem Mond (dort
 // ist der Himmel schon dunkel und voller Sterne) kräftiger getönt und mit Leuchten am Ball, in der Tiefsee Schimmer
-const SKY = { backrooms: "in", tiefsee: "in", mond: "space" };
-const skyKind = st => SKY[st.arena] || "out";
+const SKY = { innen: "in", weltraum: "space" };   // himmel in daten.js der Arena
+const skyKind = st => SKY[arenaById(st.arena).himmel] || "out";
 // Verläufe als 1 px schmale Streifen (einmal gezeichnet, gestreckt): viel billiger als eine Verlaufsfläche je Bild
 const STRIPS = {
   skyout: [0, [[0, "#2a0f5e"], [1, "rgba(122,59,208,.35)"]]],

@@ -1,5 +1,5 @@
 // Spielereignisse in Effekte, Sound und Vibration übersetzen
-import { clamp, COL, G, GOAL_W, POWERUPS, SUPERS, W } from "../content/config.js";
+import { CELEB, clamp, COL, G, GOAL_W, KOEPFE, POWERUPS, SUPERS, W } from "../content/config.js";
 import { emote } from "../core/physics.js";
 import { cosById } from "../content/cosmetics.js";
 import { fx, viewInfo } from "../ui/render/render.js";
@@ -9,7 +9,8 @@ import { simT } from "./loop.js";
 import { replayOf } from "./recorder.js";
 import { App, isHuman, myIdx, vsCpu } from "./state.js";
 import { audio as A, input as I } from "./services.js";
-import { t } from "../content/i18n.js";
+import { has, t } from "../content/i18n.js";
+import { BAUTEILE } from "../content/layouts.js";
 import { hushWarm, warmHints } from "../ui/warmhud.js";
 import { coachOn } from "./first.js";
 
@@ -17,9 +18,6 @@ import { coachOn } from "./first.js";
 const PU_SND = { boot: "puBoing", head: "puBoing", goal: "puBoing", mini: "puPuff", float: "puFloat", wind: "puWind", time: "puTime" };
 
 export const PHRASES = [0, 1, 2, 3, 4, 5, 6, 7].map(i => "fx.phrase." + i);   // Schlüssel, übersetzt beim Anzeigen
-
-export const CELEB = { kalle: "🔥", yuki: "❄️", bolt: "⚡", rocco: "🚀", nala: "🍌", flummi: "🎈", phantom: "👻", tank: "💪", tina: "🌪️", magnus: "🧲", max: "☄️", kaiser: "👑",
-  emo: "🖤", rapper: "💸", raver: "🎧", gamer: "🎮", npc: "💬", moai: "🗿", crypto: "📈", sigma: "😎", chad: "💎", brezel: "🥨", oma: "🧶", kaktus: "🌵" };
 
 export function onEvent(e) {
   const demo = App.mode === "demo", st = App.st;
@@ -72,7 +70,7 @@ export function onEvent(e) {
     case "goal": onGoal(e); break;
     case "super": {
       const sc = SUPERS[e.k].col;
-      fx.burst("super", e.x, e.y, { col: sc }); snd("super"); fx.shake(18);
+      fx.burst("super", e.x, e.y, { col: sc }); snd("super"); snd("super-" + st.p[e.i].ch); fx.shake(18);   // eigener Klang des Kopfs dazu (ton.js)
       if (!demo) fx.super({ i: e.i, k: e.k, x: e.x, y: e.y });
       if (isHuman(e.i)) I.vibrate(60);
       break;
@@ -107,6 +105,13 @@ export function onEvent(e) {
     case "bass": snd("quake"); fx.shake(10); fx.burst("text", e.x, e.y - 70, { text: t("fx.bass"), col: "#5effc8", size: 24 }); break;
     case "yarn": snd("puPuff"); fx.burst("text", e.x, e.y - 70, { text: t("fx.yarn"), col: "#ff8fbb", size: 24 }); break;
     case "prick": snd("bump", 1.2); fx.burst("text", e.x, e.y - 70, { text: t("fx.prick"), col: "#7fe08f", size: 26 }); break;
+    // Nachwirkung eines Supers aus js/inhalte: Klang des Schützen, Wort aus seinen Texten (super.<id>.treffer)
+    case "wirkung": {
+      const kopf = KOEPFE.find(c => c.super === e.k), wort = `super.${e.k}.treffer`;
+      snd("head"); snd("treffer-" + kopf.id);
+      if (has(wort)) fx.burst("text", e.x, e.y - 70, { text: t(wort), col: SUPERS[e.k].col, size: 24 });
+      break;
+    }
     case "stuck": snd("pound", 0.5); fx.burst("dust", e.x, e.y, { n: 8 }); break;
     case "lag": snd("tick"); fx.burst("text", e.x, e.y - 70, { text: t("fx.lag"), col: "#ff3d6e", size: 26 }); break;
     case "rug": snd("bump", 1.2); fx.burst("dust", e.x, G, { n: 10 }); fx.burst("text", e.x, e.y - 70, { text: t("fx.rug"), col: "#ff3d6e", size: 24 }); break;
@@ -121,7 +126,7 @@ export function onEvent(e) {
     case "ten": if (!demo) { fx.callout(t("fx.tenSec"), "#ff5a5a", "", 1.1, 0.55); snd("tick"); } break;
     case "golden": snd("whistle"); fx.hype(0.8); break;
     case "end": snd("whistle"); fx.hype(1); break;
-    case "emote": snd("emote"); break;
+    case "emote": { snd("emote"); const c = cosById(st.p[e.i]?.emo); if (c?.kind === "emote") snd("emote-" + c.fx); break; }
     case "bump": fx.burst("stomp", e.x, e.y); snd("bump", e.pow); fx.shake(3 + 4 * (e.pow - 1)); if (e.pow > 1.6) fx.burst("text", e.x, e.y - 40, { text: t("fx.shove"), col: "#fff", size: 24 }); if (isHuman(1 - e.i)) I.vibrate(20); break;
     case "pop": fx.burst("dust", e.x, e.y + 10, { n: 10 }); snd("pop"); break;
     case "obs":
@@ -134,7 +139,10 @@ export function onEvent(e) {
         const own = (st.obs || []).filter(o => o.t === (jelly ? "jelly" : "pend")); if (own.length) own.reduce((m, o) => (Math.abs(o.x - e.x) < Math.abs(m.x - e.x) ? o : m)).hitT = simT;
       } else if (e.k === "geyser") fx.burst("dust", e.x, e.y, { n: 6, col: "rgba(255,200,160,.5)" });
       else if (e.k === "ramp") { snd("grind", e.v / 900); fx.burst("dust", e.x, e.y, { n: 5 }); }
-      else { snd("wallhit"); if (e.v > 700) fx.burst("post", e.x, e.y); }
+      else if (!BAUTEILE.has(e.k)) {   // eigenes Bauteil einer Arena: eigener Klang, das nächste leuchtet auf (hitT)
+        snd("obs-" + e.k, e.v / 900); fx.burst("head", e.x, e.y);
+        const own = (st.obs || []).filter(o => o.t === e.k); if (own.length) own.reduce((m, o) => (Math.abs(o.x - e.x) < Math.abs(m.x - e.x) ? o : m)).hitT = simT;
+      } else { snd("wallhit"); if (e.v > 700) fx.burst("post", e.x, e.y); }
       break;
     case "geyser": snd("geyser"); fx.burst("geyser", e.x, e.y); fx.shake(4); break;
     case "noclip": {

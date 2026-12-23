@@ -5,6 +5,7 @@ import { ballPhysics, unjam } from "./ball.js";
 import { addMeter, ev } from "./base.js";
 import { shoeLeg, shoePush } from "./shoe.js";
 import { brainInput } from "../bot/brain.js";
+import { eigenSchritt } from "./eigen.js";
 import { obsTick } from "./obstacles.js";
 import { glide, movePlayer, playerVsPlayer, tickCosmetics } from "./player.js";
 import { fieldTimers, magnetStep, powerups } from "./powerups.js";
@@ -120,6 +121,7 @@ function play(st, dt, inp) {
     handleSuper(st, p, c);
     magnetStep(st, p, c, dt);   // Magnetschuh: Ball auf der Schuhspitze, loslassen = Schuss
   });
+  eigenSchritt(st, dt);
   playerVsPlayer(st);
   st.p.forEach(p => shoePush(st, p));
   const trips = st.p.map(p => slideTripHit(st, p)); // erst beide prüfen, dann anwenden: keiner gewinnt nur wegen der Reihenfolge

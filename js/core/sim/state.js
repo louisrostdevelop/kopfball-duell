@@ -7,6 +7,7 @@ import { keepSuper, pr } from "./base.js";
 import { DEFAULT_RULES, baseBR, matchLen } from "./rules.js";
 import { newSeed, rnd, rrange } from "../../content/dmath.js";
 import { makeBrain } from "../bot/brain.js";
+import { bauteil, eigenStart } from "./eigen.js";
 
 export function newMatch(o) {
   const ar = arenaById(o.arena);
@@ -36,9 +37,11 @@ export function newMatch(o) {
   // Fahrtwind und einzelner Pendelstein: wer zuerst im Vorteil ist, folgt aus dem Startwert (kostet keinen Zufallszug)
   const flip = (Math.imul(st.rng, 0x9E3779B1) >>> 31) ? -1 : 1;
   for (const ob of st.obs) { if (ob.t === "wind") ob.dir = flip; if (ob.solo) { ob.sg = flip; ob.a0 = flip * ob.amp; } }
+  for (const ob of st.obs) { const B = bauteil(ob.t); if (B && B.start) B.start(st, ob); }
   moveObstacles(st.obs, 0, 0);
   placeSpawns(st);
   st.b = mkBall(st);
+  eigenStart(st, true);   // eigene Mechanik von Arena und Köpfen
   return st;
 }
 
@@ -68,6 +71,7 @@ export function kickoff(st) {
   st.p.forEach((p, i) => { p.meter = keep[i].meter; p.full = keep[i].full; p.emo = keep[i].emo; p.emoT = keep[i].emoT; });
   st.b = mkBall(st); resetField(st, true);   // alle Spieler- und Feldwirkungen weg; Kugeln bleiben (außer am Anstoßpunkt), Topf und Zähler auch
   placeSpawns(st);
+  eigenStart(st, false);
 }
 
 // Startplätze nie in oder direkt an einem Block

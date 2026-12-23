@@ -39,6 +39,11 @@ const RULES = [
   [/^js\/(app\/cosmetics|content\/cosmetics|ui\/screens\/locker)|^js\/ui\/render\/(frames|shoes|goalfx)/, ["cosmetics", "online", "ui"]],
   [/^js\/ui\/render\/balls/, ["balls", "ui"]],
   [/^js\/ui\/render\/(powerup-|render\.js$|art\.js$)|^js\/app\/(effects|loop|rbnet)\.js$|^js\/adapters\/audio\//, ["powerups"]],   // Power-ups: Darstellung und Ton
+  [/^js\/inhalte\/_erzeugt\//, []],   // erzeugt: zählt über die Inhalte selbst
+  [/^js\/inhalte\/[a-z]+\/[^/]+\/(bild|ton|daten|texte)\.js$|^tools\/(labor|inhalte)/, ["inhalte", "ui"]],
+  [/^js\/inhalte\/([a-z]+\/[^/]+\/mechanik|werkzeug)\.js$/, ["inhalte", "ui", "bot", "rollback"]],
+  [/^js\/(inhalte\/zeichnen|ui\/render\/.*-werkzeug|ui\/render\/(figuren|inhalt-bilder|super-trails|layers)|content\/bestand)\.js$/, ["inhalte", "arenas", "balls", "cosmetics", "ui"]],
+  [/^js\/inhalte\/.*\.test\.mjs$/, []],
   [/^js\/(content\/layouts|core\/sim\/obstacles)|^js\/ui\/render\/(arena|field)/, ["arenas", "ui"]],
   [/^js\/(core\/chests|ui\/screens\/chests)/, ["chests", "server", "ui"]],
   [/^js\/(ui\/controls|adapters\/input)/, ["controls", "ui"]],

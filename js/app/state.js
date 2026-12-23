@@ -1,6 +1,10 @@
 // Laufzeitzustand der App (Modus, aktuelles Spiel, Online-Puffer) und Abfragen darauf
 
-export const VERSION = 17;   // Online-Protokoll: beide Seiten müssen gleich sein; erhöhen bei jeder Änderung an Physik, Zustand oder Nachrichten
+import { TESTFASSUNG } from "../content/bestand.js";
+
+// Online-Protokoll: beide Seiten müssen gleich sein; erhöhen bei jeder Änderung an Physik, Zustand oder Nachrichten.
+// Die Testfassung kennt Inhalte, die anderen fehlen: sie spielt nur mit ihresgleichen
+export const VERSION = 17 + (TESTFASSUNG ? 1000 : 0);
 
 export const App = {
   mode: "demo", st: null, cfg: null, acc: 0, paused: false, endShown: false,

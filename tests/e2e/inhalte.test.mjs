@@ -1,0 +1,87 @@
+// Vertrag der Inhalte im Browser (docs/inhalte.md), automatisch für jeden Ordner in js/inhalte: jede Szene des Labors
+// zeichnet ohne Fehler in allen Größen und Grafikstufen, blitzt nicht, räumt den Canvas auf und kostet nicht viel mehr
+// als Vergleichbares. Aktive Inhalte laufen verkürzt, Vorrat vollständig. Nur einen: KD_INHALT=tore/ente
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { start, openPage } from "./lib.mjs";
+import { buehne, messen } from "../../tools/labor.mjs";
+import { ARTEN, inhalte } from "../../tools/inhalte/lesen.mjs";
+
+const NUR = process.env.KD_INHALT || "", ALLE = inhalte().filter(x => !NUR || NUR === `${x.art}/${x.id}`);
+let env; before(async () => { env = await start(); }); after(() => env.close());
+const oeffne = o => buehne({ ...o, url: env.url, browser: env.browser });
+
+/** Szene bis zum Foto: ist etwas zu sehen, ist der Canvas danach wieder im Grundzustand? */
+const PROBE = ([art, id, hoch, alle]) => {
+  const L = window.labor, out = [], c = L.cv.getContext("2d");
+  const klein = document.createElement("canvas"); klein.width = 32; klein.height = 18; const k = klein.getContext("2d", { willReadFrequently: true });
+  const szenen = L.szenen(art, id);
+  for (const s of alle ? szenen : [szenen[0], szenen.at(-1)]) {
+    try {
+      L.foto(s, { hoch }); k.drawImage(L.cv, 0, 0, 32, 18); const d = k.getImageData(0, 0, 32, 18).data, farben = new Set(); for (let i = 0; i < d.length; i += 4) farben.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4));
+      if (farben.size < 6) out.push(`${s.name}: fast einfarbig (${farben.size} Farben)`);
+      if (c.globalAlpha !== 1 || c.globalCompositeOperation !== "source-over" || c.filter !== "none" || c.getLineDash().length) out.push(`${s.name}: lässt globalAlpha, Mischmodus, Filter oder Strichelung verstellt zurück`);
+    } catch (e) { out.push(`${s.name}: ${e.message} ${(e.stack || "").split("\n")[1]}`); }
+  }
+  return out;
+};
+/**
+ * Blitze (wie WCAG 2.3.1): Hell-dunkel-hell um mindestens 10 % der größten Helligkeit auf einem Viertel des Bildes. Liefert
+ * die höchste Zahl in einer Sekunde
+ */
+const BLITZE = ([art, id]) => {
+  const L = window.labor, k = document.createElement("canvas").getContext("2d", { willReadFrequently: true }), N = 16 * 9; k.canvas.width = 16; k.canvas.height = 9;
+  const lin = v => (v <= 10 ? v / 3294 : ((v / 255 + 0.055) / 1.055) ** 2.4); let schlimm = 0, wo = "";
+  for (const s of L.szenen(art, id)) {
+    L.beginne(s); const reihe = [];
+    for (let t = 0; t < Math.min(s.takte, 150); t += 2) { L.weiter(s, 2, 2); k.drawImage(L.cv, 0, 0, 16, 9); const d = k.getImageData(0, 0, 16, 9).data; reihe.push(Array.from({ length: N }, (_, i) => 0.2126 * lin(d[i * 4]) + 0.7152 * lin(d[i * 4 + 1]) + 0.0722 * lin(d[i * 4 + 2]))); }
+    // je Feld die Umkehrpunkte mit genug Hub, dann je Bild zählen, wie viele Felder gleichzeitig umkehren
+    const kehr = reihe.map(() => 0);
+    for (let i = 0; i < N; i++) { let ext = reihe[0][i], dir = 0; for (let n = 1; n < reihe.length; n++) { const v = reihe[n][i]; if (dir >= 0 && v > ext) ext = v; else if (dir <= 0 && v < ext) ext = v; const hub = Math.abs(v - ext); if (hub >= 0.1 && Math.min(v, ext) < 0.8) { kehr[n]++; dir = v > ext ? 1 : -1; ext = v; } } }
+    for (let n = 0; n < kehr.length; n++) { let w = 0; for (let q = n; q < Math.min(kehr.length, n + 30); q++) { const um = kehr[q] + (kehr[q + 1] || 0); if (um >= N / 4) { w++; q++; } } if (w / 2 > schlimm) { schlimm = w / 2; wo = s.name; } }
+  }
+  return { schlimm, wo };
+};
+
+for (const [art] of Object.entries(ARTEN)) {
+  const da = ALLE.filter(x => x.art === art && art !== "toene"); if (!da.length) continue;
+  test(`${art}: jede Szene zeichnet ohne Fehler (hohe und schnelle Grafik, 1280x720 und 568x320, mit und ohne Bewegung)`, async () => {
+    const maengel = [];
+    for (const [breit, hoch, ruhig, stufe, nurVorrat] of [[1280, 720, false, true, false], [568, 320, false, false, false], [844, 390, true, true, true], [568, 320, true, false, true]]) {
+      const liste = da.filter(x => !nurVorrat || NUR || x.status === "vorrat"); if (!liste.length) continue;
+      const b = await oeffne({ breit, hoch, ruhig });
+      for (const x of liste) { const r = await b.page.evaluate(PROBE, [art, x.id, stufe, !!NUR || x.status === "vorrat"]); r.push(...b.fehler.splice(0)); maengel.push(...r.map(t => `${art}/${x.id} (${breit}x${hoch}${ruhig ? ", ruhig" : ""}${stufe ? "" : ", schnell"}): ${t}`)); }
+      await b.close();
+    }
+    assert.deepEqual(maengel, []);
+  });
+}
+
+test("nichts blitzt öfter als dreimal in der Sekunde", async () => {
+  const b = await oeffne({ breit: 640, hoch: 360 }), zu = [];
+  for (const x of ALLE.filter(q => ["arenen", "koepfe", "tore"].includes(q.art) && (NUR || q.status === "vorrat" || q.art === "tore"))) { const r = await b.page.evaluate(BLITZE, [x.art, x.id]); if (r.schlimm > 3) zu.push(`${x.art}/${x.id}, ${r.wo}: ${r.schlimm} in einer Sekunde`); }
+  await b.close(); assert.deepEqual(zu, []);
+});
+
+test("neue Inhalte kosten höchstens das Anderthalbfache vergleichbarer vorhandener", async () => {
+  const b = await oeffne({ breit: 844, hoch: 390 }), zu = [];
+  for (const art of ["arenen", "koepfe", "tore", "baelle", "schuhe", "emotes"]) {
+    const ids = ALLE.filter(x => x.art === art && (NUR || x.status === "vorrat")).map(x => x.id); if (!ids.length) continue;
+    let r = await messen(b.page, art, ids, 3); const lang = r.werte.filter(w => w.verhaeltnis > 1.5).map(w => w.id);
+    if (lang.length) { r = await messen(b.page, art, lang, 7); zu.push(...r.werte.filter(w => w.verhaeltnis > 1.5).map(w => `${art}/${w.id}: ${w.verhaeltnis.toFixed(2)}-mal so lang (${w.ms.toFixed(1)} ms)`)); }   // Ausreißer nachmessen
+  }
+  await b.close(); assert.deepEqual(zu, []);
+});
+
+test("Freigabe: die normale Seite zeigt nur Aktives, die Testfassung alles; Unbekanntes im Spielstand fällt zurück", { skip: !!NUR }, async () => {
+  const zaehle = p => p.evaluate(async () => { const C = await import("/js/content/config.js"), K = await import("/js/content/cosmetics.js"), D = await import("/js/content/bestand.js"), { S } = await import("/js/app/profile.js"); return { koepfe: C.CHARS.length, arenen: C.ARENAS.length, baelle: C.BALLS.length, tore: K.COSMETICS.filter(c => c.kind === "goalfx").length, alle: Object.fromEntries(["koepfe", "arenen", "baelle", "tore"].map(a => [a, D.jeder(a).length])), test: D.TESTFASSUNG, char: S.char, arena: S.arena, besitz: S.chars.length, cos: S.cos }; });
+  const soll = Object.fromEntries(["koepfe", "arenen", "baelle", "tore"].map(a => [a, inhalte().filter(x => x.art === a && x.status === "aktiv").length]));
+  const a = await openPage(env, {}, { save: { char: "gibtsnicht", arena: "gibtsnicht", ball: "gibtsnicht", chars: ["kalle", "yuki", "bolt", "gibtsnicht"], cos: ["goalfx:gibtsnicht"], equip: { goalfx: "goalfx:gibtsnicht", shoes: "shoes:gibtsnicht", frame: "frame:gibtsnicht", emotes: ["emote:gibtsnicht", null, null, null] } } });
+  const n = await zaehle(a.page); assert.equal(n.test, false); for (const k of Object.keys(soll)) assert.equal(n[k], soll[k], k);
+  assert.equal(n.char, "kalle"); assert.equal(n.arena, "stadion"); assert.ok(n.cos.includes("goalfx:gibtsnicht"), "Besitz bleibt stehen");
+  await a.page.evaluate(async () => { const { startMode } = await import("/js/app/modes.js"); startMode?.("quick"); }); await a.page.waitForTimeout(800);
+  assert.deepEqual(a.errors, []); await a.ctx.close();
+  const t = await openPage(env, {}, { query: "?inhalte=alle" }), m = await zaehle(t.page);
+  assert.equal(m.test, true); for (const k of Object.keys(soll)) assert.equal(m[k], m.alle[k], k); assert.equal(m.besitz, m.alle.koepfe, "Testfassung: alles gehört einem");
+  assert.deepEqual(t.errors, []); await t.ctx.close();
+});

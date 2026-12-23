@@ -40,13 +40,13 @@ export default [
   { ignores: ["node_modules/**", "dist/**", "_site/**", "vendor/**", "test-results/**", "supabase/functions/**", "**/*.min.js"] },
   js.configs.recommended,
   {
-    files: ["js/**/*.js", "support/**/*.js", "workers/**/*.js", "sw.js", "tools/sound-lab/**/*.js", "tools/arena-lab/**/*.js", "tools/goal-lab/**/*.js"],
+    files: ["js/**/*.js", "support/**/*.js", "workers/**/*.js", "sw.js", "tools/sound-lab/**/*.js", "tools/arena-lab/**/*.js", "tools/goal-lab/**/*.js", "tools/labor/**/*.js"],
     languageOptions: { ecmaVersion: 2023, sourceType: "module", globals: { ...globals.browser } },
     rules: strict,
   },
   { files: ["sw.js"], languageOptions: { sourceType: "script", globals: { ...globals.serviceworker } } },
   {
-    files: ["tools/**/*.mjs", "tests/**/*.mjs", "eslint.config.js"],
+    files: ["tools/**/*.mjs", "tests/**/*.mjs", "js/**/*.test.mjs", "eslint.config.js"],
     languageOptions: { ecmaVersion: 2023, sourceType: "module", globals: { ...globals.node, ...globals.browser } },
     rules: strict,
   },

@@ -1,8 +1,9 @@
 // Spielerprofil zur Laufzeit: Münzen, Level, Freischaltungen, Statistik, Erfolge, Einstellungen.
 // Wo gespeichert wird, entscheidet der eingesteckte ProfileStore (siehe ports/storage.js):
 // heute der Browser-Speicher, später zusätzlich ein Server. Die Regeln selbst liegen in core/economy.js.
-import { ACHIEVEMENTS, ARENAS, arenaById, arenaFree, BALLS, CHARS, rarityOf, SHOP_LEVEL } from "../content/config.js";
-import { COSMETICS, cosById, COS_PRICE, LEVEL_SURE_HEAD, levelChest, levelCoins, MASTERY, masteryReward, SHARDS } from "../content/cosmetics.js";
+import { ACHIEVEMENTS, ARENAS, arenaById, arenaFree, BALLS, CHARS, kennt, rarityOf, SHOP_LEVEL } from "../content/config.js";
+import { TESTFASSUNG } from "../content/bestand.js";
+import { COSMETICS, cosById, COS_PRICE, FRAMES, LEVEL_SURE_HEAD, levelChest, levelCoins, MASTERY, masteryReward, SHARDS } from "../content/cosmetics.js";
 import { rollChest } from "../core/chests.js";
 import { defaultProfile, migrateProfile, xpFor, today, yesterday, dailyBonus, dailyTaskList, taskText, challengeFor, dealFor, earnedAchievements, weekOf, weeklyList, weeklyText } from "../core/economy.js";
 import { oldSwitches } from "../core/volume.js";
@@ -12,14 +13,29 @@ let store = null;
 /** Das aktuelle Profil. Wird nur über die Funktionen hier verändert und dann mit save() gesichert. */
 export let S = defaultProfile();
 
+/**
+ * Gewähltes, das diese Fassung nicht kennt (z. B. aus einer neueren), wird zum ersten Eintrag; der Besitz bleibt stehen.
+ * Testfassung: alles gehört einem, damit sich jeder Inhalt sofort ausprobieren lässt
+ */
+function bereit(p) {
+  if (TESTFASSUNG) {
+    const dazu = (liste, ids) => [...new Set([...(liste || []), ...ids])];
+    p.chars = dazu(p.chars, CHARS.map(c => c.id)); p.arenas = dazu(p.arenas, ARENAS.map(a => a.id)); p.balls = dazu(p.balls, BALLS.map(b => b.id));
+    p.cos = dazu(p.cos, [...COSMETICS, ...FRAMES].map(c => c.id));
+  }
+  if (!kennt("koepfe", p.char)) p.char = CHARS[0].id;
+  if (!kennt("arenen", p.arena)) p.arena = ARENAS[0].id;
+  return p;
+}
+
 /** Lädt das Profil aus dem Speicher (vor allem anderen beim Start aufrufen). */
 export async function initProfile(profileStore) {
   store = profileStore;
   let raw = null;
   try { raw = await store.load(); } catch (_) {}
-  S = migrateProfile(raw);
+  S = bereit(migrateProfile(raw));
   // Ein Server-Speicher kann später ein neueres Profil nachliefern (anderes Gerät)
-  if (store.onRemoteChange) store.onRemoteChange(p => { S = migrateProfile(p); });
+  if (store.onRemoteChange) store.onRemoteChange(p => { S = bereit(migrateProfile(p)); });
   return S;
 }
 export function save() {
