@@ -1090,6 +1090,8 @@ export default {
   "leave.casual": "Seu adversário fica com a vitória. Sua pontuação na Ranqueada não muda.",
   "leave.host": "A partida acaba para vocês dois e não conta. Vocês voltam para a sala.",
   "leave.guest": "A partida acaba para vocês dois e não conta. Você também sai da sala.",
+  "leave.cupTitle": "Desistir da copa?",
+  "leave.cup": "Você será eliminado e a copa vai acabar.",
   "leave.stay": "Continuar jogando",
   "pause.oppOff": "Emotes do adversário: não",
   "pause.oppOn": "Emotes do adversário: sim",

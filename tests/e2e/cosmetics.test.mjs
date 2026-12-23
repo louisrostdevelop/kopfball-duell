@@ -18,7 +18,7 @@ for (const [name, view] of [["Desktop", VIEW.desktop], ["Handy quer", VIEW.phone
   assert.equal((await S(page)).equip.shoes, "shoes:3");
   // Herstellen: Schuhe 2 (selten, 50 Splitter)
   await click(page, '#lockerGrid [data-id="shoes:2"]', 200);
-  assert.equal((await S(page)).shards, 60, "erst fragen"); await page.locator("#modalCard button", { hasText: "Herstellen" }).click(); await page.waitForTimeout(300);
+  assert.equal((await S(page)).shards, 60, "erst fragen"); await page.waitForTimeout(400); await page.locator("#modalCard button", { hasText: "Herstellen" }).click(); await page.waitForTimeout(300);
   let s = await S(page);
   assert.ok(s.cos.includes("shoes:2")); assert.equal(s.shards, 10); assert.equal(s.equip.shoes, "shoes:2", "gleich getragen");
   // zu wenig Splitter
@@ -110,7 +110,7 @@ test("Meisterschaft und Kosmetik-Shop (ohne Server)", async () => {
   assert.equal(await page.locator("#shopGrid .sitem:not(.sinfo)").count(), 6);
   assert.equal(await page.locator('#shopGrid [data-id^="shoes:"]').count(), 0, "Schuhe nicht im Wochenangebot");
   const first = await page.getAttribute("#shopGrid .sitem .buy2 .btn.yellow >> xpath=../..", "data-id");
-  await click(page, "#shopGrid .sitem .buy2 .btn.yellow", 400);
+  await click(page, "#shopGrid .sitem .buy2 .btn.yellow", 400); assert.ok(!(await S(page)).cos.includes(first), "erst fragen"); await click(page, "#modalOk", 400);
   assert.ok((await S(page)).cos.includes(first), "gekauft: " + first);
   assert.deepEqual(errors, []);
 });
@@ -123,7 +123,7 @@ test("Schuh-Shop (ohne Server): alle 10 immer da, Level-Sperre, kaufen trägt gl
   assert.match(await page.textContent('#shopGrid [data-id="shoes:6"]'), /ab Level 5/);
   assert.match(await page.textContent('#shopGrid [data-id="shoes:10"]'), /ab Level 10/);
   assert.equal(await page.locator('#shopGrid [data-id="shoes:1"] .btn.pink').count(), 0, "ohne Server keine Juwelen");
-  await click(page, '#shopGrid [data-id="shoes:2"] .buy2 .btn.yellow', 400);
+  await click(page, '#shopGrid [data-id="shoes:2"] .buy2 .btn.yellow', 400); await click(page, "#modalOk", 400);
   let s = await S(page);
   assert.ok(s.cos.includes("shoes:2")); assert.equal(s.coins, 350); assert.equal(s.equip.shoes, "shoes:2", "gleich getragen");
   assert.match(await page.textContent('#shopGrid [data-id="shoes:2"]'), /Getragen/);
@@ -132,6 +132,46 @@ test("Schuh-Shop (ohne Server): alle 10 immer da, Level-Sperre, kaufen trägt gl
   assert.equal(s.equip.shoes, "shoes:3");
   // Wochenangebot: keine Schuhe
   assert.ok(!(await page.evaluate(async () => (await import("/js/core/economy.js")).cosOffer("2026-W46"))).some(x => x.startsWith("shoes:")));
+  assert.deepEqual(errors, []);
+});
+
+const asking = page => page.evaluate(() => !document.getElementById("modal").hidden && document.getElementById("modalCard").classList.contains("askcost"));
+
+test("Shop: jeder Reiter fragt vor dem Kauf; Doppelklick kauft nicht, Escape bricht ab, die Tastatur kauft einmal", async () => {
+  const { page, errors } = await openPage(env, VIEW.desktop, { save: { coins: 30000, level: 10 } });
+  await click(page, "#navShop", 400);
+  const buyable = "#shopGrid .btn.yellow:not(:disabled)";
+  for (const tab of ["chars", "balls", "arenas", "shoes", "cos"]) {
+    await click(page, `#shopTabs [data-tab="${tab}"]`, 300);
+    const { coins } = await S(page), btn = page.locator(buyable).first(), price = +(await btn.innerText());
+    await btn.dblclick();
+    assert.ok(await asking(page), tab + ": Frage bleibt nach dem Doppelklick stehen"); assert.equal((await S(page)).coins, coins, tab + ": noch nichts bezahlt");
+    assert.equal(await page.locator(".askprev > *").count(), 1, tab + ": Vorschau");
+    assert.match(await page.innerText("#modalOk"), new RegExp("Kaufen ·\\s*" + price)); assert.match(await page.innerText("#modalCancel"), /Abbrechen/);
+    await page.keyboard.press("Escape"); assert.equal(await asking(page), false); assert.equal((await S(page)).coins, coins, tab + ": Escape kauft nicht");
+    await btn.focus(); await page.keyboard.press("Enter"); await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "modalOk"); await page.keyboard.press("Enter"); await page.waitForTimeout(300);
+    assert.equal((await S(page)).coins, coins - price, tab + ": einmal bezahlt"); assert.equal(await asking(page), false);
+  }
+  assert.deepEqual(errors, []);
+});
+
+test("Shop: Tagesangebot am Handy, Doppeltipp auf „Kaufen“ zahlt einmal; Controller kann abbrechen und kaufen", async () => {
+  const { page, errors } = await openPage(env, VIEW.phone, { save: { coins: 30000, level: 10 } });
+  await click(page, "#navShop", 400);
+  const tap = async (sel, n = 1) => { const b = await page.locator(sel).first().boundingBox(); for (let i = 0; i < n; i++) await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
+  const { coins } = await S(page), price = +(await page.innerText("#dealBox .btn.yellow"));
+  await tap("#dealBox .btn.yellow", 2); assert.ok(await asking(page)); await page.waitForTimeout(450);
+  await page.touchscreen.tap(8, 180); assert.equal(await asking(page), false, "daneben getippt"); assert.equal((await S(page)).coins, coins);
+  await tap("#dealBox .btn.yellow"); await page.waitForTimeout(450); await tap("#modalOk", 2); await page.waitForTimeout(400);
+  assert.equal((await S(page)).coins, coins - price);
+  if (await page.locator("#modal").isVisible()) await click(page, "#modalOk");
+  await click(page, '#shopTabs [data-tab="shoes"]', 300);
+  const pad = (...b) => page.evaluate(async l => { const { onPad } = await import("/js/ui/controls.js"); l.forEach(x => onPad(x)); }, b);
+  const buyBtn = () => page.locator("#shopGrid .btn.yellow:not(:disabled)").first(), shoe = +(await buyBtn().innerText()), had = (await S(page)).coins;
+  await buyBtn().focus(); await pad(0); assert.ok(await asking(page)); await pad(1); assert.equal(await asking(page), false, "B bricht ab");
+  await pad(0); await page.focus("#modalOk"); await pad(13, 0); assert.equal(await asking(page), false, "„Abbrechen“ mit A"); assert.equal((await S(page)).coins, had);
+  await pad(0, 0); await page.waitForTimeout(300); assert.equal((await S(page)).coins, had - shoe);
   assert.deepEqual(errors, []);
 });
 

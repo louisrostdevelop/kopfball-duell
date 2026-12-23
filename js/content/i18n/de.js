@@ -1091,6 +1091,8 @@ export default {
   "leave.casual": "Dein Gegner bekommt den Sieg. Deine Ranked-Wertung bleibt, wie sie ist.",
   "leave.host": "Das Spiel endet für euch beide und zählt nicht. Ihr kommt zurück in die Lobby.",
   "leave.guest": "Das Spiel endet für euch beide und zählt nicht. Du verlässt auch den Raum.",
+  "leave.cupTitle": "Cup aufgeben?",
+  "leave.cup": "Damit scheidest du aus und der Cup ist vorbei.",
   "leave.stay": "Weiterspielen",
   "pause.oppOff": "Gegner-Emotes: aus",
   "pause.oppOn": "Gegner-Emotes: an",

@@ -279,5 +279,9 @@ export function initHome() {
   syncBadge();
   $("btnSettings").onclick = () => { A.sfx("click"); showScreen("settings"); };
   $("homeCoins").onclick = () => { A.sfx("click"); showScreen("shop"); };
-  $("homeGems").onclick = () => { A.sfx("click"); setShopTab(PAYMENTS ? "gems" : "chars"); showScreen("shop"); };
+  if (!PAYMENTS) {   // Juwelen gibt es nicht zu kaufen: nur Anzeige, wie in der Kopfzeile im Shop
+    const g = $("homeGems"); g.disabled = true; g.classList.add("static"); g.querySelector(".chip-plus").hidden = true;
+    g.removeAttribute("aria-label"); delete g.dataset.i18nAttr;
+  }
+  $("homeGems").onclick = () => { A.sfx("click"); setShopTab("gems"); showScreen("shop"); };
 }

@@ -16,6 +16,7 @@ export function showScreen(id, root) {
   if (id && !root && App.screen && App.screen !== id && !["end", "pause"].includes(App.screen)) App.stack.push(App.screen);
   if (root) App.stack = [];
   dropModal("leaveask");   // „Spiel verlassen?“ (hud.js): das Spiel ist inzwischen von selbst vorbei
+  dropModal("askcost");    // Rückfrage vor dem Ausgeben: gehört zum Bildschirm davor (z. B. Gegner gefunden)
   if (!["home", "end"].includes(id)) closeFeedback();   // Spiel oder Lobby beginnt; Startseite und Ergebnis kommen auch von selbst und warten dahinter
   $$(".screen").forEach(s => s.hidden = s.id !== "scr-" + id);
   App.screen = id;

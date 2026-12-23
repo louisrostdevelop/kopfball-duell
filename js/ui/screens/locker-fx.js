@@ -25,9 +25,9 @@ export const fxPicked = id => pickedGoalfx(target()) === id;
 /** Hier wählen: für alle oder für den Kopf; null: keine bzw. wieder wie alle */
 export const pickFx = id => setGoalfx(id, target());
 /** Bewegtes Bild einer einzelnen (vor dem Kaufen) */
-export function fxPreview(id) {
+export function fxPreview(id, who = actor()) {
   const p = goalPreview(...(innerHeight < 360 ? [150, 96] : innerHeight < 430 ? [200, 128] : [240, 154]));
-  p.zeige([id], actor(), S.equip.shoes);
+  p.zeige([id], who, S.equip.shoes);
   return p.cv;
 }
 

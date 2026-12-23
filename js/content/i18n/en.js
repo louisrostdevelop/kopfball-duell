@@ -1090,6 +1090,8 @@ export default {
   "leave.casual": "Your opponent gets the win. Your Ranked rating stays the same.",
   "leave.host": "The match ends for both of you and won’t count. You both go back to the lobby.",
   "leave.guest": "The match ends for both of you and won’t count. You also leave the room.",
+  "leave.cupTitle": "Give up the cup?",
+  "leave.cup": "You’ll be knocked out and the cup will be over.",
   "leave.stay": "Keep playing",
   "pause.oppOff": "Opponent emotes: off",
   "pause.oppOn": "Opponent emotes: on",

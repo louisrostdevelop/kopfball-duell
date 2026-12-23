@@ -6,16 +6,24 @@ import { cosIcon } from "./chests.js";
 import { avatarCanvas, drawBall, shoeShowcase } from "../render/art.js";
 import { arenaThumb } from "../render/render.js";
 import { $, $$, RCOL, svg, toast } from "../dom.js";
-import { unlockModal } from "../modals.js";
+import { askCost, unlockModal } from "../modals.js";
+import { fxPreview } from "./locker-fx.js";
 import { refreshTop } from "./home.js";
 import { audio as A } from "../../app/services.js";
 import { registerScreen, showScreen } from "../nav.js";
 import { equip as wear, isEquipped } from "../../app/cosmetics.js";
 import { buyCos, buyWithGems, cosOfferNow, online as serverOn, retryState, shopProducts, startCheckout } from "../../app/account.js";
-import { legalHref, money, t } from "../../content/i18n.js";
+import { legalHref, money, num, t } from "../../content/i18n.js";
 import { today } from "../../core/economy.js";
 
 export let shopTab = "chars";
+
+const COIN = '<span class="coin"></span>', GEM = '<span class="gem"></span>';
+/** Vor jedem Kauf fragen, wie in der Ausrüstung. cur: "coins", "gems" oder ein Preis in Euro als Text */
+function askBuy(name, preview, price, cur, go) {
+  const have = cur === "coins" ? COIN + num(S.coins) : GEM + num(S.gems || 0), cost = cur === "coins" ? COIN + price : cur === "gems" ? GEM + price : cur;
+  A.sfx("click"); askCost({ title: name, preview, have, first: { text: `${t("locker.buy")} · ${cost}`, go } });
+}
 
 export function setShopTab(tab) {
   if (tab !== shopTab) $("shopGrid").scrollLeft = 0;   // quer wischt man seitlich: neuer Reiter beginnt vorn
@@ -41,12 +49,11 @@ function renderDeal() {
   const dl = deal(), db = $("dealBox"); db.innerHTML = "";
   if (dl) {
     const c = document.createElement("div"); c.className = "dealcard";
-    const av = document.createElement("div"); av.className = "dav";
-    if (dl.kind === "chars") av.append(avatarCanvas(dl.id, 90)); else { const cv = ballCanvas(dl.id, 90); av.append(cv); }
+    const av = document.createElement("div"); av.className = "dav"; const pic = () => (dl.kind === "chars" ? avatarCanvas : ballCanvas)(dl.id, 90); av.append(pic());
     c.append(av);
     c.insertAdjacentHTML("beforeend", `<div class="dtxt"><small>${t("shop.deal")}</small><b>${dl.name}</b><em><s>${dl.old}</s>${t("shop.coins", { n: dl.price })}</em></div><span class="off">-30%</span>`);
     const bb = document.createElement("button"); bb.className = "btn yellow"; bb.innerHTML = `<span class="coin"></span>${dl.price}`; bb.disabled = S.coins < dl.price;
-    bb.onclick = () => { if (buyDeal(dl)) { A.sfx("levelup"); if (dl.kind === "chars") { S.char = dl.id; unlockModal(charById(dl.id)); } else { S.ball = dl.id; toast(t("shop.bought", { name: dl.name }), "i-ball", true); } save(); checkAch({}); refreshTop(); shopScreen(); } };
+    bb.onclick = () => askBuy(dl.name, pic, dl.price, "coins", () => { if (buyDeal(dl)) { A.sfx("levelup"); if (dl.kind === "chars") { S.char = dl.id; unlockModal(charById(dl.id)); } else { S.ball = dl.id; toast(t("shop.bought", { name: dl.name }), "i-ball", true); } save(); checkAch({}); refreshTop(); shopScreen(); } });
     c.append(bb); db.append(c);
   }
 }
@@ -70,7 +77,7 @@ function shopGrid() {
     d.insertAdjacentHTML("beforeend", `<b>${it.name}</b><small>${desc}</small>`);
     const btn = document.createElement("button");
     const equip = () => { if (kind === "chars") S.char = it.id; else if (kind === "balls") S.ball = it.id; else S.arena = it.id; save(); };
-    const need = shopLevel(kind, it.id);
+    const need = shopLevel(kind, it.id), pic = () => (kind === "chars" ? avatarCanvas(it.id, 90) : kind === "balls" ? ballCanvas(it.id, 90) : arenaThumb(it.id, 170, 91));
     if (eq) { btn.className = "btn ghost small"; btn.innerHTML = svg("i-check") + t("shop.selected"); btn.disabled = true; }
     else if (!own && kind === "arenas" && !arenaInShop(it)) { btn.className = "btn ghost small"; btn.innerHTML = svg("i-lock") + (seasonNow() === it.season ? t("shop.inPass") : t("shop.fromSeason", { n: it.season })); btn.disabled = true; }
     else if (!own && S.level < need) { btn.className = "btn ghost small"; btn.innerHTML = svg("i-lock") + t("shop.fromLevel", { n: need }); btn.disabled = true; }
@@ -79,19 +86,19 @@ function shopGrid() {
       // Seltene Köpfe auch für Juwelen (Euro-Wert daneben)
       const gp = gemPrice(it), row = document.createElement("div"); row.className = "buy2";
       const bc = document.createElement("button"); bc.className = "btn yellow small"; bc.innerHTML = `<span class="coin"></span>${it.price}`; bc.disabled = S.coins < it.price;
-      bc.onclick = () => { if (buy(kind, it.id, it.price)) { A.sfx("levelup"); equip(); unlockModal(it); checkAch({}); refreshTop(); shopScreen(); } };
+      bc.onclick = () => askBuy(it.name, pic, it.price, "coins", () => { if (buy(kind, it.id, it.price)) { A.sfx("levelup"); equip(); unlockModal(it); checkAch({}); refreshTop(); shopScreen(); } });
       const bg = document.createElement("button"); bg.className = "btn pink small"; bg.innerHTML = `<span class="gem"></span>${gp}`; if (PAYMENTS) bg.title = "≈ " + gemsInEuro(gp);
       bg.disabled = (S.gems || 0) < gp;
-      bg.onclick = async () => {
+      bg.onclick = () => askBuy(it.name, pic, gp, "gems", async () => {
         bg.disabled = true; bc.disabled = true;   // während der Anfrage beide Knöpfe sperren
         try { await buyWithGems(kind, it.id); A.sfx("levelup"); equip(); unlockModal(it); refreshTop(); shopScreen(); }
         catch (_) { toast(t("shop.buyFailed"), "i-close"); bg.disabled = false; bc.disabled = S.coins < it.price; }
-      };
+      });
       row.append(bc, bg); d.append(row);
       if (PAYMENTS) d.insertAdjacentHTML("beforeend", `<small class="euro">≈ ${gemsInEuro(gp)}</small>`);
       g.append(d); return;
     }
-    else { btn.className = "btn yellow small"; btn.innerHTML = `<span class="coin"></span>${it.price}`; btn.disabled = S.coins < it.price; btn.onclick = () => { if (buy(kind, it.id, it.price)) { A.sfx("levelup"); equip(); if (kind === "chars") unlockModal(it); else toast(t("shop.bought", { name: it.name }), kind === "balls" ? "i-ball" : "i-stadium", true); checkAch({}); refreshTop(); shopScreen(); } }; }
+    else { btn.className = "btn yellow small"; btn.innerHTML = `<span class="coin"></span>${it.price}`; btn.disabled = S.coins < it.price; btn.onclick = () => askBuy(it.name, pic, it.price, "coins", () => { if (buy(kind, it.id, it.price)) { A.sfx("levelup"); equip(); if (kind === "chars") unlockModal(it); else toast(t("shop.bought", { name: it.name }), kind === "balls" ? "i-ball" : "i-stadium", true); checkAch({}); refreshTop(); shopScreen(); } }); }
     d.append(btn); g.append(d);
   });
   $$(".coinNum").forEach(e => e.textContent = S.coins);
@@ -119,11 +126,13 @@ async function gemShop() {
     const btn = document.createElement("button"); btn.className = "btn green small";
     btn.textContent = p.buyable || guest ? euro(p.priceCents) : t("shop.owned");
     btn.disabled = !p.buyable && !guest;
-    btn.onclick = async () => {
-      A.sfx("click");
-      if (guest) { showScreen("profile"); return; }
+    const pay = async () => {
       btn.disabled = true; btn.textContent = "…";
       try { await startCheckout(p.id); } catch (_) { toast(t("shop.checkoutDown"), "i-close"); btn.disabled = false; btn.textContent = euro(p.priceCents); }
+    };
+    btn.onclick = () => {
+      if (guest) { A.sfx("click"); showScreen("profile"); return; }
+      askBuy(d.querySelector("b").textContent, () => Object.assign(document.createElement("span"), { className: "gem big" }), 0, euro(p.priceCents), pay);
     };
     d.append(btn); g.append(d);
   });
@@ -145,6 +154,7 @@ export function initShop() {
 // Kosmetik kaufen: Münzen, mit Server auch Juwelen. done() nach dem Kauf (z. B. gleich tragen)
 function cosBuyRow(c, done) {
   const pr = COS_PRICE[c.rarity], row = document.createElement("div"); row.className = "buy2";
+  const pic = () => (c.kind === "goalfx" ? fxPreview(c.id, S.char) : cosIcon(c.id, 84));
   const go = async cur => {
     // während der Anfrage alle Knöpfe der Karte sperren (sonst zweimal gekauft: Münzen und Juwelen)
     const btns = [...row.querySelectorAll("button")], was = btns.map(x => x.disabled);
@@ -156,9 +166,9 @@ function cosBuyRow(c, done) {
       if (code === "not_in_offer") shopScreen(); else btns.forEach((x, i) => { x.disabled = was[i]; });
     }
   };
-  const bc = document.createElement("button"); bc.className = "btn yellow small"; bc.innerHTML = `<span class="coin"></span>${pr.coins}`; bc.disabled = S.coins < pr.coins; bc.onclick = () => go("coins");
+  const bc = document.createElement("button"); bc.className = "btn yellow small"; bc.innerHTML = `<span class="coin"></span>${pr.coins}`; bc.disabled = S.coins < pr.coins; bc.onclick = () => askBuy(c.name, pic, pr.coins, "coins", () => go("coins"));
   row.append(bc);
-  if (serverOn()) { const bg = document.createElement("button"); bg.className = "btn pink small"; bg.innerHTML = `<span class="gem"></span>${pr.gems}`; if (PAYMENTS) bg.title = "≈ " + gemsInEuro(pr.gems); bg.disabled = (S.gems || 0) < pr.gems; bg.onclick = () => go("gems"); row.append(bg); }
+  if (serverOn()) { const bg = document.createElement("button"); bg.className = "btn pink small"; bg.innerHTML = `<span class="gem"></span>${pr.gems}`; if (PAYMENTS) bg.title = "≈ " + gemsInEuro(pr.gems); bg.disabled = (S.gems || 0) < pr.gems; bg.onclick = () => askBuy(c.name, pic, pr.gems, "gems", () => go("gems")); row.append(bg); }
   return row;
 }
 const lockedBtn = html => { const b = document.createElement("button"); b.className = "btn ghost small"; b.innerHTML = html; b.disabled = true; return b; };

@@ -9,7 +9,8 @@ import { avatarCanvas } from "../render/art.js";
 import { cosIcon } from "./chests.js";
 import { fxCards, fxPicked, fxPreview, fxScope, pickFx, startFx } from "./locker-fx.js";
 import { selCtx } from "./select.js";
-import { $, emptyState, esc, modal, toast } from "../dom.js";
+import { $, emptyState, esc, toast } from "../dom.js";
+import { askCost } from "../modals.js";
 import { refreshTop } from "./home.js";
 import { registerScreen, showScreen } from "../nav.js";
 import { audio as A } from "../../app/services.js";
@@ -47,8 +48,7 @@ function askGet(c) {
   };
   const buyIt = { text: `${t("locker.buy")} · ${COIN}${coins}`, go: () => get(buyCos, "shop.bought", "shop.buyFailed") }, craftIt = { text: `${t("locker.make")} · ${SHARD}${shards}`, go: () => get(craft, "locker.crafted", "locker.craftFailed") };
   const first = canBuy ? buyIt : craftIt, second = canBuy && canCraft ? craftIt : null;
-  modal({ title: c.name, ribbon: "blue", cls: "askcost", body: `<div class="askprev"></div><p>${COIN}${num(S.coins)} &nbsp; ${SHARD}${num(S.shards || 0)}</p>`, btn: first.text, onOk: first.go, cancel: second ? second.text : t("ui.cancel"), onCancel: second && second.go, dismiss: true,
-    onShow: m => m.querySelector(".askprev").append(c.kind === "goalfx" ? fxPreview(c.id) : cosIcon(c.id, 84)) });
+  askCost({ title: c.name, have: `${COIN}${num(S.coins)} &nbsp; ${SHARD}${num(S.shards || 0)}`, first, second, preview: () => (c.kind === "goalfx" ? fxPreview(c.id) : cosIcon(c.id, 84)) });
 }
 
 /** Noch kein Titel oder Rahmen: wie man den ersten bekommt, mit Stand für den gewählten Kopf */

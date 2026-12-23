@@ -1,4 +1,4 @@
-// Dialoge: Tagesbonus, Level, neuer Kopf, Pokal
+// Dialoge: Tagesbonus, Level, neuer Kopf, Pokal, Rückfrage vor dem Ausgeben
 import { RARITY, rarityOf, SUPERS } from "../content/config.js";
 import { S } from "../app/profile.js";
 import { LEVEL_SURE_HEAD, levelChest, levelCoins } from "../content/cosmetics.js";
@@ -54,6 +54,15 @@ export function linkErrorModal(text) {
 export function onlineBlockedModal(retry) {
   modal({ title: t("online.blocked.title"), icon: "i-offline", body: `<p>${t(platform.siteBase() ? "online.blocked.textExt" : "online.blocked.text")}</p>`,
     btn: t("online.blocked.retry"), cancel: t("ui.later"), ribbon: "blue", cls: "onlineblocked", dismiss: true, onOk: retry });
+}
+
+/** Vor dem Ausgeben fragen (Shop, Ausrüstung): Vorschau, was man hat, Preis auf dem Knopf.
+ *  first, second: { text, go }; ohne zweiten Weg zu bezahlen steht dort „Abbrechen“ */
+export function askCost({ title, preview, have, first, second }) {
+  const once = f => { let done = false; return () => { if (!done) { done = true; f(); } }; };
+  modal({ title, ribbon: "blue", cls: "askcost", body: `<div class="askprev"></div><p>${have}</p>`, btn: first.text, onOk: once(first.go),
+    cancel: second ? second.text : t("ui.cancel"), onCancel: second && once(second.go), dismiss: true, calm: true,
+    onShow: m => m.querySelector(".askprev").append(preview()) });
 }
 
 export function trophyModal() { A.sfx("levelup"); modal({ title: t("trophy.title"), icon: "i-trophy", body: `<p>${t("trophy.text")}</p>`, btn: t("trophy.ok") }); }

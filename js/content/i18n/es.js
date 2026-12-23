@@ -1090,6 +1090,8 @@ export default {
   "leave.casual": "Tu rival se lleva la victoria. Tu puntuación de Ranked no cambia.",
   "leave.host": "El partido termina para los dos y no cuenta. Vuelven a la sala.",
   "leave.guest": "El partido termina para los dos y no cuenta. También sales de la sala.",
+  "leave.cupTitle": "¿Abandonar la copa?",
+  "leave.cup": "Quedarás eliminado y la copa habrá terminado.",
   "leave.stay": "Seguir jugando",
   "pause.oppOff": "Emotes del rival: no",
   "pause.oppOn": "Emotes del rival: sí",
