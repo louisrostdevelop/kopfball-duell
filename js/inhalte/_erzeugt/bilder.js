@@ -166,6 +166,7 @@ import emotes_popcorn from "../emotes/popcorn/bild.js";
 import emotes_schlaf from "../emotes/schlaf/bild.js";
 import emotes_tanz from "../emotes/tanz/bild.js";
 import emotes_trampolin from "../emotes/trampolin/bild.js";
+import emotes_vorhang from "../emotes/vorhang/bild.js";
 /** Zeichnung je Art und id, nur für js/ui */
 export const BILDER = {
   arenen: {
@@ -348,6 +349,7 @@ export const BILDER = {
     "schlaf": emotes_schlaf,
     "tanz": emotes_tanz,
     "trampolin": emotes_trampolin,
+    "vorhang": emotes_vorhang,
   },
   emojis: {
   },

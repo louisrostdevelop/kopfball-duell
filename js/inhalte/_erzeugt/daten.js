@@ -188,6 +188,7 @@ export const DATEN = {
     { id: "schlaf", status: "vorrat", rarity: "selten", col: "#3f6bff", ic: "😴" },
     { id: "tanz", status: "vorrat", rarity: "episch", col: "#ff5cba", ic: "🪩" },
     { id: "trampolin", status: "vorrat", rarity: "episch", col: "#ff4f9a", ic: "🤸" },
+    { id: "vorhang", status: "vorrat", rarity: "legend", col: "#e8283f", ic: "🎭" },
   ],
   emojis: [
     { id: "heulen", status: "aktiv", platz: 1, nr: 1, rarity: "selten", col: "#ff5a4f", glyph: "😭" },

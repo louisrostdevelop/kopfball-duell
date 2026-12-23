@@ -52,6 +52,7 @@ import emotes_popcorn from "../emotes/popcorn/ton.js";
 import emotes_schlaf from "../emotes/schlaf/ton.js";
 import emotes_tanz from "../emotes/tanz/ton.js";
 import emotes_trampolin from "../emotes/trampolin/ton.js";
+import emotes_vorhang from "../emotes/vorhang/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
 /** Klang je Art und id, nur für js/adapters/audio */
 export const TOENE = {
@@ -121,6 +122,7 @@ export const TOENE = {
     "schlaf": emotes_schlaf,
     "tanz": emotes_tanz,
     "trampolin": emotes_trampolin,
+    "vorhang": emotes_vorhang,
   },
   emojis: {
   },

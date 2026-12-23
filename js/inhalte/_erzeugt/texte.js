@@ -300,6 +300,7 @@ export const TEXTE = {
     "emote.schlaf": "Nickerchen",
     "emote.tanz": "Discofieber",
     "emote.trampolin": "Trampolin",
+    "emote.vorhang": "Vorhang auf!",
   },
   en: {
     "arena.stadion.name": "Floodlight",
@@ -600,6 +601,7 @@ export const TEXTE = {
     "emote.schlaf": "Nap time",
     "emote.tanz": "Disco Fever",
     "emote.trampolin": "Trampoline",
+    "emote.vorhang": "Curtain Call",
   },
   es: {
     "arena.stadion.name": "Reflectores",
@@ -900,6 +902,7 @@ export const TEXTE = {
     "emote.schlaf": "Siesta",
     "emote.tanz": "Fiebre disco",
     "emote.trampolin": "Trampolín",
+    "emote.vorhang": "¡Arriba el telón!",
   },
   pt: {
     "arena.stadion.name": "Holofotes",
@@ -1200,6 +1203,7 @@ export const TEXTE = {
     "emote.schlaf": "Soneca",
     "emote.tanz": "Febre disco",
     "emote.trampolin": "Pula-pula",
+    "emote.vorhang": "Abram as cortinas!",
   },
   uk: {
     "arena.stadion.name": "Прожектори",
@@ -1500,6 +1504,7 @@ export const TEXTE = {
     "emote.schlaf": "Дрімота",
     "emote.tanz": "Диско",
     "emote.trampolin": "Батут",
+    "emote.vorhang": "Завіса!",
   },
   ru: {
     "arena.stadion.name": "Прожекторы",
@@ -1800,5 +1805,6 @@ export const TEXTE = {
     "emote.schlaf": "Тихий час",
     "emote.tanz": "Диско",
     "emote.trampolin": "Батут",
+    "emote.vorhang": "Занавес!",
   },
 };
