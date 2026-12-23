@@ -151,7 +151,7 @@ test("Kisten, Ausrüstung und Profil sagen, wie es weitergeht", async () => {
   await show(page, "locker"); await click(page, '#lockerTabs [data-tab="title"]'); assert.match(await page.textContent("#lockerGrid"), /Kalle-Fan.*4\/5/s);
   await click(page, '#lockerTabs [data-tab="shoes"]'); assert.match(await page.textContent('#lockerGrid [data-id="shoes:1"]'), /150\s*50/);
   await click(page, '#lockerGrid [data-id="shoes:1"]', 200); assert.equal((await S(page)).coins, 200, "erst fragen");
-  await page.click("#modalOk"); await page.waitForTimeout(200);
+  await page.waitForTimeout(400); await page.click("#modalOk"); await page.waitForTimeout(200);
   const s = await S(page); assert.deepEqual([s.coins, s.equip.shoes], [50, "shoes:1"]);
   await show(page, "profile"); assert.match(await page.textContent("#profStats"), /75\s?%.*Kalle.*2,5/s);
   assert.deepEqual(errors, []);

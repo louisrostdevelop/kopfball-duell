@@ -277,13 +277,15 @@ function resumed() { if (App.rb && App.rb.ended) App.rb.endAt = performance.now(
 
 // ---------- Sitzung über einen App-Neustart (session.js) ----------
 let sessT = 0, sessSync = -1, shut = false;
+globalThis.addEventListener?.("pageshow", () => { shut = false; });
 /**
  * Jeden Frame: Lebenszeichen jede Sekunde, Host mit Spielstand (Rollback: alle 0,25 s, damit ein Host-Neustart wenig
  * zurückdreht, aber nur, wenn der endgültige Stand weiter ist); nach dem Abpfiff Lobby (Freunde) bzw. Ende (Gegnersuche)
  */
 export function sessionTick(dt) {
-  if (!sessionRole()) return;
-  shut = false; sessT += dt;
+  // nach „pagehide“ kommt beim Schließen oft noch ein Bild: es darf den gesicherten Stand („schließend“) nicht überschreiben
+  if (!sessionRole() || shut) return;
+  sessT += dt;
   const fresh = App.rb && !App.rb.ended && savesState() && App.rb.peer.session.sync !== sessSync;
   if (sessT < 1 && !(fresh && sessT >= 0.25)) return;
   sessT = 0; if (App.rb) sessSync = App.rb.peer.session.sync;

@@ -88,6 +88,7 @@ function simulate(o) {
     for (const d of net.due(now)) peers[d.to].onMessage(d.msg);
     const dt = (1 / fps[k]) * drift[k] * (1 + (r() - 0.5) * 0.2);
     peers[k].update(dt, inp[k]);
+    if (o.look) o.look(k, peers[k].state(), finEv[k]);
     nextT[k] += dt * 1000 / drift[k];
     maxGap.v = Math.max(maxGap.v, Math.abs(peers[0].frame - peers[1].frame));
   }
@@ -336,4 +337,19 @@ test("Eingaben unplausibel weit in der Zukunft füllen den Speicher nicht (manip
   const s = RB.createSession({ me: 0, state: RB.clone(init), delay: 2, maxPred: 8, tick: (st, i) => gameTick(st, i) });
   for (let k = 0; k < 200; k++) s.addRemote(2 + k * 64, new Array(64).fill(0));
   assert.ok(s.remoteTop < 2 + 8 + 128 + 64, "nimmt nicht beliebig viel an: " + s.remoteTop);
+});
+
+test("Tor ist endgültig gemeldet, bevor Wiederholung oder Standbild beginnen, auch bei hoher Verzögerung", () => {
+  let looks = 0;
+  for (const net of [{ lat: 60 }, { lat: 250, jit: 120, loss: 0.1 }, { lat: 600, jit: 200, loss: 0.2 }]) for (let seed = 1; seed <= 4; seed++) {
+    const tore = [0, 0];
+    // look: nach jedem Bild einer Seite, wie es loop.js sieht
+    simulate({ secs: 40, ...net, seed, delay: 6, maxPred: 10, fps: [60, 20], setup: st => { st.ph = "play"; st.b.x = st.p[1].x + 110; st.b.y = 560; st.b.vx = 700; st.b.vy = 0; },
+      look(me, st, evs) {
+        tore[me] = evs.filter(e => e.startsWith("goal")).length;
+        if (st.ph !== "goal" || st.pt >= P.REPLAY_START || st.pt <= P.REPLAY_END) return;   // Fenster wie in loop.js
+        looks++; assert.equal(tore[me], st.s[0] + st.s[1], `Seite ${me}, ${net.lat} ms: letztes Tor noch nicht gemeldet`);
+      } });
+  }
+  assert.ok(looks > 200, "Jubel gesehen: " + looks);
 });

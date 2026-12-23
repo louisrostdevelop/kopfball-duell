@@ -234,6 +234,15 @@ test("Auf die Kugel wird in drei Spielen gezeigt, bis man eine getroffen hat; da
   const { page, errors } = await fresh(PC, { save: { tutorial: true, stats: { games: 1 }, daily: { last: new Date().toISOString().slice(0, 10), streak: 1 } } });
   const game = async () => { await page.evaluate(async () => { (await import("/js/app/modes.js")).quickMatch(); const s = window.__kd.st; s.ph = "play"; s.pu = [{ id: 9, k: "wings", x: 900, y: 300, t: 0 }]; s.b.x = 200; }); };
   await game(); await page.locator("#coachGoal").waitFor({ state: "visible" }); assert.match(await page.innerText("#coachGoal"), /Ball hier drauf/); assert.equal(await page.evaluate(() => document.body.dataset.coach), "orb");
+  // Schriftzüge des Spiels verschwinden unter „Ball hier drauf!“, daneben nicht
+  const words = await page.evaluate(async () => {
+    const { fx, viewInfo } = await import("/js/ui/render/render.js"), v = viewInfo(), r = document.querySelector("#coachGoal b").getBoundingClientRect(), seen = [], f = CanvasRenderingContext2D.prototype.fillText;
+    fx.burst("text", (r.x + r.width / 2 - v.ox) / v.s, (r.bottom - v.oy) / v.s, { text: "DARUNTER" }); fx.burst("text", 300, 300, { text: "DANEBEN" });
+    CanvasRenderingContext2D.prototype.fillText = function (s, ...a) { seen.push(s); return f.call(this, s, ...a); };
+    await new Promise(z => { setTimeout(z, 300); }); CanvasRenderingContext2D.prototype.fillText = f;
+    return ["DARUNTER", "DANEBEN"].map(w => seen.includes(w));
+  });
+  assert.deepEqual(words, [false, true]);
   await page.evaluate(() => { window.__hold = setInterval(() => { const s = window.__kd.st; s.pu[0].t = 0; s.b.x = 200; s.b.y = 500; s.b.vx = s.b.vy = 0; s.ph = "play"; }, 16); }); await page.waitForTimeout(3000); await page.evaluate(() => clearInterval(window.__hold));
   assert.deepEqual(await S(page, "news"), { orb: 1 }, "ein Spiel zählt einmal");
   await game(); await page.locator("#coachGoal").waitFor({ state: "visible" }); await page.evaluate(async () => { const s = window.__kd.st; (await import("/js/core/sim/powerups.js")).applyPu(s, 0, "wings", 900, 300); s.pu = []; });

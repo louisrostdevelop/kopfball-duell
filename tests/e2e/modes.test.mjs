@@ -71,3 +71,17 @@ test("Kopfzeile der Startseite passt auf schmale Handys (mit Juwelen)", async ()
     assert.ok(r <= w, `${w}px: Kopfzeile endet bei ${r}px`);
   }
 });
+
+test("Juwelen auf der Startseite: ohne Echtgeld nur Anzeige, mit Echtgeld „+“ und Weg in den Shop", async () => {
+  for (const pay of [false, true]) {
+    const { page, errors } = await openPage(env, VIEW.desktop);
+    await page.route("**/js/content/config.js", async r => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace(/PAYMENTS = \w+/, "PAYMENTS = " + pay) }); });
+    await page.reload(); await page.waitForSelector("#loading.done", { state: "attached" }); await page.waitForTimeout(300);
+    await page.evaluate(() => { document.getElementById("homeGems").hidden = false; });
+    assert.ok(await page.locator("#homeGems .gemNum").isVisible(), "Anzeige bleibt");
+    assert.equal(await page.locator("#homeGems .chip-plus").isVisible(), pay); assert.equal(await page.locator("#homeGems").isEnabled(), pay);
+    const b = await page.locator("#homeGems").boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(200);
+    assert.equal(await page.evaluate(() => window.__kd.screen), pay ? "shop" : "home");
+    assert.deepEqual(errors, []);
+  }
+});

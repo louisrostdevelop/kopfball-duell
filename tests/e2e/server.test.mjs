@@ -126,8 +126,9 @@ test("Saison-Pass abholen, Kopf aufwerten, Casual/Ranked in der Modus-Auswahl", 
   assert.ok(await page.locator("#modeGrid .mcard.locked", { hasText: "Ranked" }).count() === 1, "Ranked gesperrt für Gäste");
   await click(page, "#scr-modes [data-back]");
 
-  // Echtgeld zum Start aus (PAYMENTS): kein Juwelen-Tab, keine Euro-Preise, die Juwelen-Anzeige führt zu den Köpfen
-  await click(page, "#homeGems", 400);
+  // Echtgeld zum Start aus (PAYMENTS): kein Juwelen-Tab, keine Euro-Preise, die Juwelen-Anzeige ist kein Knopf
+  assert.ok(await page.locator("#homeGems").isVisible() && await page.locator("#homeGems").isDisabled());
+  await click(page, "#navShop", 400);
   assert.equal(await page.locator('#shopTabs [data-tab="gems"]').isVisible(), false, "kein Juwelen-Tab");
   assert.equal(await page.locator('#shopTabs [data-tab="chars"].on').count(), 1, "Köpfe offen");
   assert.ok(await page.locator("#shopGrid .btn.pink").count() > 0, "Köpfe für Juwelen kaufbar");
@@ -287,22 +288,31 @@ test("Schuhe mit Server: immer kaufbar (Münzen und Juwelen), gleich getragen; W
   await page.waitForTimeout(300);
   assert.equal(await page.locator("#shopGrid .sitem.shoe").count(), 10);
   // während der Anfrage sind beide Kaufknöpfe der Karte gesperrt
-  const locked = await page.evaluate(() => { const card = document.querySelector('#shopGrid [data-id="shoes:4"]'); card.querySelector(".btn.yellow").click(); return [...card.querySelectorAll(".buy2 button")].map(b => b.disabled); });
+  const locked = await page.evaluate(() => { const card = document.querySelector('#shopGrid [data-id="shoes:4"]'); card.querySelector(".btn.yellow").click(); document.getElementById("modalOk").click(); return [...card.querySelectorAll(".buy2 button")].map(b => b.disabled); });
   assert.deepEqual(locked, [true, true], "beide Knöpfe gesperrt");
   await page.waitForTimeout(900);
-  await click(page, '#shopGrid [data-id="shoes:7"] .buy2 .btn.pink', 900);
+  await click(page, '#shopGrid [data-id="shoes:7"] .buy2 .btn.pink', 400); await click(page, "#modalOk", 900);
   const s = await S(page);
   assert.ok(s.cos.includes("shoes:4") && s.cos.includes("shoes:7"), "beide im Profil");
   assert.equal(s.equip.shoes, "shoes:7", "zuletzt gekaufter getragen");
   assert.equal((await db("select count(*)::int n from game.inventory where player_id = $1 and item_id in ('shoes:4', 'shoes:7')", [id]))[0].n, 2, "auf dem Server");
   assert.equal((await db("select gems::int g from game.wallets where player_id = $1", [id]))[0].g, s.gems, "Juwelen wie auf dem Server");
   assert.match(await page.textContent('#shopGrid [data-id="shoes:7"]'), /Getragen/);
+  // Ball in der Ausrüstung kaufen: steht auf dem Server. Lehnt er ab, zeigt die Ausrüstung wieder seinen Stand
+  await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker")); await click(page, '#lockerTabs [data-tab="balls"]');
+  await db("select game.book($1, 'coins', 1000, 'test')", [id]); await page.evaluate(async () => { const a = await import("/js/app/account.js"); const v = await import("/js/app/services.js"); a.applyState(await v.server.state()); });
+  await click(page, '#lockerGrid [data-id="ball:beach"]', 400); await click(page, "#modalOk", 900);
+  assert.equal((await db("select count(*)::int n from game.inventory where player_id = $1 and item_id = 'ball:beach'", [id]))[0].n, 1); assert.match(await page.textContent('#lockerGrid [data-id="ball:beach"]'), /Ausgewählt/);
+  await page.evaluate(async () => { (await import("/js/app/profile.js")).S.coins = 50000; }); await db("update game.wallets set coins = 0 where player_id = $1", [id]);
+  await click(page, '#lockerGrid [data-id="ball:neon"]', 400); await click(page, "#modalOk", 1500);
+  assert.equal(await page.locator('#lockerGrid [data-id="ball:neon"].locked').count(), 1, "abgelehnt: wieder gesperrt"); assert.equal((await S(page)).coins, 0); assert.ok((await S(page)).balls.includes((await S(page)).ball), "gewählt ist ein eigener Ball");
+  await page.evaluate(async () => { (await import("/js/ui/nav.js")).showScreen("shop", true); }); await db("select game.book($1, 'coins', 5000, 'test')", [id]); await page.evaluate(async () => { const a = await import("/js/app/account.js"); const v = await import("/js/app/services.js"); a.applyState(await v.server.state()); });
   // Wochenangebot hat sich geändert (Client hat noch das alte): Server lehnt ab, Client holt das neue und zeichnet neu
   const off = (await db("select game.cos_offer() o"))[0].o;
   const old = (await db("select id from game.items where kind = 'emoji' and active and rarity = 'selten' and not (id = any(game.cos_offer())) limit 1"))[0].id;
   await page.evaluate(async x => { (await import("/js/app/account.js")).applyState({ offer: [x] }); (await import("/js/ui/screens/shop.js")).setShopTab("cos"); }, old);
   await page.waitForTimeout(200);
-  await click(page, `#shopGrid [data-id="${old}"] .buy2 .btn.yellow`, 1200);
+  await click(page, `#shopGrid [data-id="${old}"] .buy2 .btn.yellow`, 400); await click(page, "#modalOk", 1200);
   assert.match(await page.textContent("#toasts"), /Wochenangebot hat sich gerade geändert/);
   assert.deepEqual(await page.evaluate(async () => (await import("/js/app/account.js")).cosOfferNow()), off, "neues Angebot vom Server");
   assert.equal(await page.locator(`#shopGrid [data-id="${old}"]`).count(), 0, "Shop neu gezeichnet");

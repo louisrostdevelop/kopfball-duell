@@ -506,3 +506,41 @@ test("Ergebnis: Meldungen liegen nicht auf den Knöpfen", async () => {
     assert.equal(hit, false, `${w}x${h}`);
   }
 });
+
+test("Modus-Karte auf der Startseite: Angabe ganz zu lesen, Karte frei von Kopfzeile und Spielen-Knopf", async () => {
+  for (const [w, h] of [[568, 320], [667, 375], [844, 390], [360, 640]]) for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) for (const mode of ["quick", "daily"]) {
+    const { page, ctx } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { save: { lang, mode, stats: { games: 4 } } });
+    const bad = await page.evaluate(() => {
+      const e = document.querySelector("#mcSub"), box = q => document.querySelector(q).getBoundingClientRect(), c = box("#modeCard"), out = [];
+      if (e.scrollWidth > e.clientWidth + 1) out.push("abgeschnitten: " + e.textContent);
+      if (c.bottom > box("#btnPlay").top) out.push("auf dem Knopf");
+      for (const q of ["#btnSettings", "#homeCoins", "#btnProfile"]) { const r = box(q); if (r.right > c.left && r.left < c.right && r.bottom > c.top && r.top < c.bottom) out.push("auf " + q); }
+      return out;
+    });
+    assert.deepEqual(bad, [], `${w}x${h} ${lang} ${mode}`); await ctx.close();
+  }
+});
+
+test("Köpfe: beim gewählten Kopf steht „Ausgewählt“ wie im Shop, bei anderen „Auswählen“", async () => {
+  const { page } = await openPage(env, { viewport: { width: 780, height: 360 }, isMobile: true, hasTouch: true });
+  await page.click("#navHeads"); const label = () => page.innerText("#btnSelOk");
+  assert.match(await label(), /Ausgewählt/); await page.click('#charGrid [data-id="yuki"]'); assert.match(await label(), /Auswählen/);
+  await page.click("#btnSelOk"); await page.click("#navHeads"); assert.match(await label(), /Ausgewählt/);
+  await page.click("#btnSelOk"); assert.equal(await page.evaluate(() => window.__kd.screen), "home");
+});
+
+for (const [w, h] of [[568, 320], [844, 390], [360, 640], [390, 844], [1280, 720]]) test(`Ausrüstung ${w}x${h}: alle Reiter ganz im Bild, darunter bleibt Platz für Karten (alle Sprachen)`, async () => {
+  for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) {
+    const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: w < 1000, hasTouch: true }, { save: { lang } });
+    await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker"));
+    for (const tab of ["shoes", "balls", "goalfx"]) {
+      await page.evaluate(x => document.querySelector(`#lockerTabs [data-tab="${x}"]`).click(), tab); await page.waitForTimeout(60);
+      const m = await page.evaluate(() => {
+        const bar = document.getElementById("lockerTabs"), all = [...bar.children].map(b => b.getBoundingClientRect()), grid = document.getElementById("lockerGrid").getBoundingClientRect();
+        return { n: all.length, out: all.filter(r => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight).length, cut: bar.scrollWidth - bar.clientWidth, text: [...bar.children].filter(b => b.scrollWidth > b.clientWidth).length, room: innerHeight - grid.top };
+      });
+      assert.deepEqual([m.n, m.out, m.text], [6, 0, 0], `${lang} ${tab}: ${JSON.stringify(m)}`); assert.ok(m.cut <= 0 && m.room >= 100, `${lang} ${tab}: ${JSON.stringify(m)}`);
+    }
+    assert.deepEqual(errors, []); await ctx.close();
+  }
+});

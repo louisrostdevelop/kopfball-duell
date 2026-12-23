@@ -52,6 +52,17 @@ test("iPhone: Knopf öffnet die Anleitung", async () => {
   assert.deepEqual(errors, []);
 });
 
+test("Frage nach ein paar Spielen: kommt mit dem Menü, nicht später unter dem Finger; einmal; nicht beim Laden", async () => {
+  const { page, errors } = await openPage(env, VIEW.desktop, { init: [FAKE_BIP], save: { stats: { games: 3 } } });
+  const show = s => page.evaluate(async x => { (await import("/js/ui/nav.js")).showScreen(x); }, s);
+  await page.evaluate(() => window.__bip()); await page.waitForTimeout(1200);
+  assert.equal(await visible(page, "#modal"), false, "nicht mitten im offenen Menü");
+  await show("tasks"); await show("home"); await page.waitForTimeout(50);
+  assert.match(await page.innerText("#modalCard"), /App installieren/); await page.click("#modalCancel");
+  await show("tasks"); await show("home"); await page.waitForTimeout(1200);
+  assert.equal(await visible(page, "#modal"), false, "nur einmal"); assert.deepEqual(errors, []);
+});
+
 test("iPhone als installierte App: kein Installieren, kein Vollbild-Schalter", async () => {
   const { page, errors } = await openPage(env, IPHONE, { init: [STANDALONE] });
   assert.equal(await visible(page, "#btnInstall"), false);

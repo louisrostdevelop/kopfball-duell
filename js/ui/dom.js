@@ -84,12 +84,13 @@ export function lockBehind() {
 // Immer nur ein Dialog: kommt einer, während ein anderer, das Kisten-Öffnen oder „Schreib uns“ zu sehen ist,
 // wartet er dahinter. Mit sticky geht er vor, der verdrängte normale Dialog kommt danach wieder. Von selbst folgen höchstens
 // MAX_ROW aufeinander, der Rest kommt beim nächsten Weg ins Menü (nextModals).
-// dismiss: ein Tipp daneben schließt ihn. onCancel: zweiter Knopf (nicht beim Schließen per Taste oder Tipp daneben).
+// dismiss: ein Tipp daneben schließt ihn. calm: der zweite Tipp eines Doppeltipps auf den Knopf davor zählt hier nicht.
+// onCancel: zweiter Knopf (nicht beim Schließen per Taste oder Tipp daneben).
 // Nacharbeit am Inhalt (Bilder einsetzen, Fokus) gehört in onShow: läuft erst, wenn der Dialog wirklich zu sehen ist.
-const MAX_ROW = 2;
+const MAX_ROW = 2, DOUBLE_TAP = 350;   // ms
 let held = false, shownOpts = null, row = 0; const waiting = [], home = [];   // home: erst wieder im Menü
 export function modal(o) {
-  const { title, icon, body, btn = t("ui.next"), onOk, onShow, cancel, onCancel, danger = false, ribbon = "gold", cls = "", sticky = false, dismiss = false } = o;
+  const { title, icon, body, btn = t("ui.next"), onOk, onShow, cancel, onCancel, danger = false, ribbon = "gold", cls = "", sticky = false, dismiss = false, calm = false } = o;
   const m = $("modal"), c = $("modalCard");
   if (!$("chestOpen").hidden || !$("feedback").hidden || (!m.hidden && (held || !sticky))) { waiting.push(o); return; }
   if (!m.hidden && shownOpts) waiting.unshift({ ...shownOpts, again: true });
@@ -97,9 +98,10 @@ export function modal(o) {
   c.className = "modalcard" + (cls ? " " + cls : "");
   c.innerHTML = `<div class="ribbon ${ribbon}${longTitle(title)}">${esc(title)}</div>` + (icon ? `<svg class="bigic"><use href="#${icon}"/></svg>` : "") + body + `<button class="btn yellow big" id="modalOk">${btn}</button>` + (cancel ? `<button class="btn ghost small${danger ? " danger" : ""}" id="modalCancel">${cancel}</button>` : "");
   m.hidden = false; lockBehind();
-  $("modalOk").onclick = () => { A.sfx("click"); closeModal(); onOk && onOk(); };
-  if (cancel) $("modalCancel").onclick = () => { A.sfx("click"); closeModal(); if (onCancel) onCancel(); };
-  m.onclick = e => { if (dismiss && e.target === m) closeModal(); };
+  const t0 = performance.now(), early = e => calm && e.detail > 0 && performance.now() - t0 < DOUBLE_TAP;   // detail 0: Taste oder Controller
+  $("modalOk").onclick = e => { if (early(e)) return; A.sfx("click"); closeModal(); onOk && onOk(); };
+  if (cancel) $("modalCancel").onclick = e => { if (early(e)) return; A.sfx("click"); closeModal(); if (onCancel) onCancel(); };
+  m.onclick = e => { if (dismiss && e.target === m && !early(e)) closeModal(); };
   if (I.usedPad) $("modalOk").focus();
   if (onShow) onShow(c);
 }

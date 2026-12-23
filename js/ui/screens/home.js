@@ -36,15 +36,22 @@ function modeLine(m = curMode()) {
   $("mcSub").textContent = dc ? (dc.done ? tx("mode.daily.done") : tx("home.dailyToday", { name: charById(dc.opp).name, rules: dc.presetName })) : modeInfo(m).info || m.desc;
 }
 
+/**
+ * Einmal nach ein paar Spielen fragen, ob man die App installieren will (nie über einem anderen Fenster). Kommt sofort mit dem
+ * Menü: später läge die Frage unter dem Finger, der gerade etwas anderes antippt. Nicht beim Laden der Seite, da kommt
+ * vielleicht noch ein Online-Spiel zurück. Auf dem iPhone gibt es im Browser kein Vollbild: dort schon nach dem ersten Spiel
+ */
+function askInstall() {
+  const askAfter = canFullscreen() ? 3 : 1;
+  if (!$("loading").classList.contains("done") || !canInstall() || S.installAsked || !((S.stats && S.stats.games) >= askAfter)) return;
+  setTimeout(() => {   // nach nextModals: wartende Dialoge gehen vor
+    if (!$("modal").hidden || !$("chestOpen").hidden || App.screen !== "home") return;
+    S.installAsked = true; save(); installAsk();
+  }, 0);
+}
+
 export function homeScreen() {
   refreshTop();
-  // einmal nach ein paar Spielen fragen, ob man die App installieren will (nie über einem anderen Fenster)
-  // Auf dem iPhone gibt es im Browser kein Vollbild: dort schon nach dem ersten Spiel fragen, sonst nach drei
-  const askAfter = canFullscreen() ? 3 : 1;
-  if (canInstall() && !S.installAsked && (S.stats && S.stats.games) >= askAfter) setTimeout(() => {
-    if (!$("modal").hidden || App.screen !== "home" || S.installAsked) return;
-    S.installAsked = true; save(); installAsk();
-  }, 900);
   // Plattform mit Zustimmung: der Klick gilt auch für die Daten, auf der Webseite nur für die Nutzungsbedingungen
   if (platform.consentBeforeData !== false) $("playLegal").textContent = tx("legal.agreePlay", { btn: tx("html.home.spielen") });
   const c = charById(S.char), rar = rarityOf(c);
@@ -82,7 +89,7 @@ export function homeScreen() {
     const av = $("nuAv"); av.innerHTML = ""; av.style.setProperty("--rc", RCOL[nr]); av.append(avatarCanvas(next.id, 52));
     nu.classList.toggle("ready", S.coins >= next.price);
     nu.querySelector("small").textContent = tx(S.coins >= next.price ? "home.unlockNow" : "home.nextHead");
-    nu.onclick = () => { A.sfx("click"); selectScreen({ title: tx("nav.heads"), cur: next.id, okText: tx("ui.select"), onDone: id => { S.char = id; save(); goBack(); } }); };
+    nu.onclick = () => { A.sfx("click"); selectScreen({ title: tx("nav.heads"), cur: next.id, onDone: id => { S.char = id; save(); goBack(); } }); };
   }
 }
 
@@ -245,14 +252,14 @@ export function initHome() {
   registerScreen("home", { show: () => {
     homeScreen();
     checkAdmin();
-    laterAtHome(); nextModals(true);
+    laterAtHome(); nextModals(true); askInstall();
     // Meldungen, die nach dem letzten Spiel nicht mehr auf den Endbildschirm passten (Revanche sofort gestartet)
     if (App.afterMatch && App.afterMatch.length && App.mode === "demo") { const l = App.afterMatch; App.afterMatch = null; l.forEach((f, n) => setTimeout(f, 400 + n * 900)); }
   } });
   $("btnPlay").onclick = () => { if (!giveConsent()) startMode(S.mode); };
   new ResizeObserver(fitTasks).observe($("hsTasks").parentElement);
   $("modeCard").onclick = () => { A.sfx("click"); showScreen("modes"); };
-  $("navHeads").onclick = () => { A.sfx("click"); selectScreen({ title: tx("nav.heads"), okText: tx("ui.select"), onDone: id => { S.char = id; save(); goBack(); } }); };
+  $("navHeads").onclick = () => { A.sfx("click"); selectScreen({ title: tx("nav.heads"), onDone: id => { S.char = id; save(); goBack(); } }); };
   $("showcase").addEventListener("pointerdown", showcase.tap);
   $("hsDaily").onclick = () => { A.sfx("click"); dailyBriefing(); };
   $("hsTasks").onclick = () => { A.sfx("click"); showScreen("tasks"); };
@@ -272,5 +279,9 @@ export function initHome() {
   syncBadge();
   $("btnSettings").onclick = () => { A.sfx("click"); showScreen("settings"); };
   $("homeCoins").onclick = () => { A.sfx("click"); showScreen("shop"); };
-  $("homeGems").onclick = () => { A.sfx("click"); setShopTab(PAYMENTS ? "gems" : "chars"); showScreen("shop"); };
+  if (!PAYMENTS) {   // Juwelen gibt es nicht zu kaufen: nur Anzeige, wie in der Kopfzeile im Shop
+    const g = $("homeGems"); g.disabled = true; g.classList.add("static"); g.querySelector(".chip-plus").hidden = true;
+    g.removeAttribute("aria-label"); delete g.dataset.i18nAttr;
+  }
+  $("homeGems").onclick = () => { A.sfx("click"); setShopTab("gems"); showScreen("shop"); };
 }

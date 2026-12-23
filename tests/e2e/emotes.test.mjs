@@ -90,11 +90,12 @@ test("Tor: Leiste bleibt; Leertaste überspringt nur den Jubel; Hinweis nur beim
   const goal = () => score(page);
   const tips = () => page.locator("#toasts .toast", { hasText: "Tab: Emote" }).count();
   await K.press("Tab"); await goal(); await page.waitForTimeout(80);
-  assert.equal(await isOpen(page), true, "Tor schließt nicht"); assert.equal(await tips(), 1, "Hinweis");
+  assert.equal(await isOpen(page), true, "Tor schließt nicht"); assert.equal(await tips(), 0, "beim Jubel liegt nichts auf dem Stand");
   await page.waitForFunction(() => window.__kd.st.pt < 2.7);
   await K.press("Space"); await page.waitForFunction(() => window.__kd.st.ph !== "goal", null, { timeout: 2000 }); assert.equal(await isOpen(page), true, "nur der Jubel ist weg");
   await K.press("Digit3"); assert.equal(await emo(page), "😤");
-  await page.waitForFunction(() => window.__kd.st.ph === "play"); await page.waitForTimeout(3300); await goal(); await page.waitForTimeout(100);
+  await page.waitForFunction(() => window.__kd.st.ph === "play"); await page.waitForTimeout(100); assert.equal(await tips(), 1, "Hinweis nach dem Anstoß");
+  await page.waitForTimeout(3400); await goal(); await page.waitForFunction(() => window.__kd.st.ph === "play", null, { timeout: 8000 }); await page.waitForTimeout(100);
   assert.equal(await tips(), 0, "kein zweites Mal");
   assert.deepEqual(errors, []);
 });
