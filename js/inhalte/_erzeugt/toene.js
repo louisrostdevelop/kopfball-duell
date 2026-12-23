@@ -18,6 +18,7 @@ import tore_denkmal from "../tore/denkmal/ton.js";
 import tore_einkaufswagen from "../tore/einkaufswagen/ton.js";
 import tore_hamster from "../tore/hamster/ton.js";
 import tore_klo from "../tore/klo/ton.js";
+import tore_kuh from "../tore/kuh/ton.js";
 import tore_maulwurf from "../tore/maulwurf/ton.js";
 import tore_oma from "../tore/oma/ton.js";
 import tore_pinguine from "../tore/pinguine/ton.js";
@@ -52,6 +53,7 @@ export const TOENE = {
     "einkaufswagen": tore_einkaufswagen,
     "hamster": tore_hamster,
     "klo": tore_klo,
+    "kuh": tore_kuh,
     "maulwurf": tore_maulwurf,
     "oma": tore_oma,
     "pinguine": tore_pinguine,
