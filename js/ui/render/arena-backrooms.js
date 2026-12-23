@@ -1,7 +1,7 @@
 // Backrooms „Stuhlherde“: endlose gelbe Bürohalle. Eine Herde Drehstühle mit Augen (links orange, rechts türkis) und ein
 // mürrischer Kopierer sehen dem Ball zu; beim Tor kreiselt die Herde des Torschützen, der Kopierer spuckt Smiley-Zettel.
 //   bg         alles Unbewegte (Halle, Pfeiler, Türen, Teppich) in einem Bild
-//   mid, lite  Bewohner davor; ohne Spielstand (s.still ohne s.st) nichts, das Unbewegte steckt schon in bg
+//   mid, lite  Bewohner davor. Bei Grafik „Schnell“ steht die hintere Reihe still im Hintergrund (mid ohne Spielstand)
 //   obs        Noclip-Türen und Leuchtstoffröhren, Maße wie in der Physik
 //   air        Staub im Lampenlicht, nur bei hoher Grafikstufe
 // Orte u sind Abstände zur Feldmitte bei normaler Feldbreite; Tiefe k: 1 = Feldkante, 0 = Fluchtpunkt.
@@ -67,8 +67,8 @@ function lichttuer(b, u, y, w, h, [rgb, hell, voll, blatt], auf = 1) {
   b.restore();
 }
 const MINT = ["120,255,214", "#eafff4", "#7df0cf", "#3aa79c"], ROSA = ["255,150,196", "#fff0f6", "#ff9cc6", "#c9668f"];
-// Türen, durch die der Ausreißer rollt: Ort, Tiefe, Maße
-const TUER = { rosa: [-246, 0.68, 58, 122], minz: [250, 0.68, 58, 122], oben: [428, 0.45, 50, 98] };
+// Türen, durch die der Ausreißer rollt (Ort, Tiefe, Maße), und Plätze, an denen sich später etwas bewegt
+const TUER = { rosa: [-246, 0.68, 58, 122], minz: [250, 0.68, 58, 122], oben: [428, 0.45, 50, 98] }, UHR = [-246, 62], SPENDER = [-816, 268];
 
 function haengelampe(b, u, y, w) {
   const x = X(u);
@@ -87,7 +87,7 @@ function halle(b, R) {
     const an = i % 2 && j % 2; shape(b, q(decke), an ? "#fffdea" : null, `rgba(118,82,24,${an ? 0.6 : 0.45 * a})`, 0.8 + 2.4 * a);
     if (e < 1.2) shape(b, q(boden), (i + j) % 2 ? "rgba(255,255,230,.09)" : "rgba(10,60,70,.07)", null);
   }
-  glow(b, W / 2, FY, 320, "255,255,230", 0.95, 0.62);
+  glow(b, W / 2, FY, 320, "246,250,214", 0.72, 0.62);
   for (const [k, stuecke] of [[0.13, [[-1200, -78], [70, 1200]]], [0.2, [[-1200, -186], [168, 1200]]], [0.3, [[-1200, -128], [140, 1200]]]]) {
     if (k === 0.2) treppe(b);
     for (const [a, e] of stuecke) { flanke(b, a > 0 ? a : e, k, 0.86); wand(b, a, e, k); }
@@ -103,8 +103,8 @@ function halle(b, R) {
   for (const [a, e] of [[-2400, -835], [-302, -190], [194, 306], [835, 2400]]) { flanke(b, a > 0 ? a : e, 0.68); wand(b, a, e, 0.68); }
   lichtbahnen(b, R);
   lichttuer(b, TUER.rosa[0], boden(0.68), TUER.rosa[2], TUER.rosa[3], ROSA); lichttuer(b, TUER.minz[0], boden(0.68), TUER.minz[2], TUER.minz[3], MINT);
-  uhr(b, X(-246), 62); bild(b, X(250), 58); fluchtschild(b, X(590), 62);
-  spender(b, X(-816), 268); schrank(b, X(818), 270);
+  uhr(b, X(UHR[0]), UHR[1]); bild(b, X(250), 58); fluchtschild(b, X(590), 62);
+  spender(b, X(SPENDER[0]), SPENDER[1]); schrank(b, X(818), 270);
 }
 /** Blasse Treppe ganz hinten: führt in die Decke und sonst nirgends hin */
 function treppe(b) {
@@ -116,7 +116,7 @@ function treppe(b) {
 function lichtbahnen(b, R) {
   b.save(); b.globalCompositeOperation = "lighter";
   for (const [u, br] of [[-980, 130], [-640, 90], [-300, 150], [130, 80], [480, 140], [860, 90]]) for (const d of [0, 10, 20, 30]) {
-    b.fillStyle = lin(b, R.y0, 250, [[0, "rgba(255,226,140,.09)"], [0.6, "rgba(255,232,150,.045)"], [1, "rgba(255,232,150,0)"]]);
+    b.fillStyle = lin(b, R.y0, 250, [[0, "rgba(255,226,140,.075)"], [0.6, "rgba(255,232,150,.045)"], [1, "rgba(255,232,150,0)"]]);
     b.beginPath(); poly([[X(u) + d, R.y0], [X(u + br) - d, R.y0], [X(u + br) - d - 190, 250], [X(u) + d - 190, 250]])(b); b.fill();
   }
   b.restore();
@@ -170,7 +170,7 @@ function teppich(b, R, kit) {
 }
 
 // ---------- Die Herde ----------
-// Lehne und Sitz je Art und Farbe einmal gezeichnet; beim Drehen werden sie nur schmaler
+// Oberteil je Art, Farbe und Haltung einmal gezeichnet; beim Drehen wird es nur schmaler
 const NORMAL = 0, CHEF = 1, HOCKER = 2, STUETZE = 3, SCHLEIFE = 4;
 const LEHNE = [[80, 78], [88, 104], [74, 46], [72, 66], [76, 72]];          // Breite, Höhe der Lehne
 const AUGE = [-122, -138, -96, -114, -118];                                  // Augenhöhe
@@ -183,9 +183,17 @@ function lehne(b, art, col, dun) {
   if (art === CHEF) for (const [u, v] of [[-22, 16], [0, 13], [22, 16]]) shape(b, ell(u, y + v, 3.2), dun, null);
   if (art === SCHLEIFE) { for (const d of [-1, 1]) shape(b, poly([[0, y - 2], [d * 27, y - 17], [d * 27, y + 13]]), "#ffe27a", INK, 4.5); shape(b, ell(0, y - 2, 7), "#ffbf3a", INK, 4); }
 }
-const teil = (art, i) => layer(`br-lehne-${art}-${i}`, -58, -226, 58, -66, b => lehne(b, art, ...FARBE[i]));
-const sitz = i => layer(`br-sitz-${i}`, -50, -76, 50, -44, b => shape(b, box(-45, -71, 90, 21, 10), lin(b, -71, -50, [[0, shade(FARBE[i][0], 0.3)], [1, FARBE[i][0]]]), INK, 5));
-const fuss = () => layer("br-fuss", -56, -58, 56, 16, b => {
+/** Oberteil mit Sitz und Armlehnen (Ärmchen): laune 1 hochgerissen, 0 ruhig, -1 hängend; hinten: Rückseite */
+const oberteil = (art, i, laune, hinten) => layer(`br-stuhl-${art}-${i}-${laune}-${hinten}`, laune > 0 ? -74 : -63, -80 - LEHNE[art][1] - [0, 0, 0, 40, 20][art], laune > 0 ? 74 : 63, -40, b => {
+  const [col, dun] = FARBE[i], sitz = () => shape(b, box(-45, -71, 90, 21, 10), lin(b, -71, -50, [[0, shade(col, 0.3)], [1, col]]), INK, 5);
+  if (hinten) sitz();
+  lehne(b, art, col, dun);
+  if (hinten) shape(b, box(-20, AUGE[art] - 14, 40, 34, 8), dun, null); else sitz();
+  if (art === HOCKER) return;
+  const arme = z => { for (const d of [-1, 1]) { z.moveTo(d * 41, -60); z.lineTo(d * 55, [-66, -82, -94][laune + 1]); z.lineTo(d * (laune > 0 ? 66 : 48), [-48, -88, -128][laune + 1]); } };
+  kurve(b, INK, 12.5, arme); kurve(b, "#9aa1b8", 5.5, arme);
+});
+const fuss = () => layer("br-fuss", -52, -54, 52, 12, b => {
   schatten(b, 0, 3, 50); shape(b, box(-6, -50, 12, 30, 3), "#c3c8d8", INK, 4);
   for (const d of [-1, -0.45, 0.45, 1]) { kurve(b, INK, 13, z => { z.moveTo(0, -25); z.lineTo(d * 38, -11); }); kurve(b, "#8d93a8", 6, z => { z.moveTo(0, -25); z.lineTo(d * 38, -11); }); shape(b, ell(d * 38, -5, 7), "#3a3d52", INK, 3.5); }
 });
@@ -193,27 +201,19 @@ const fuss = () => layer("br-fuss", -56, -58, 56, 16, b => {
 function stuhl(c, x, y, s, art, i, { spin = 0, look = 0, lookY = 0, zu = false, laune = 0, hop = 0, lift = 0, neig = 0, weit = 1 }) {
   c.save(); c.translate(x, y); c.scale(s, s); c.translate(0, -hop); blit(c, fuss());
   const q = Math.cos(spin), aw = Math.max(0.32, Math.abs(q)), auge = AUGE[art];
-  shape(c, box(-7, -64 - lift, 14, Math.max(8, 26 + lift), 3), "#69708a", INK, 4);
+  c.fillStyle = INK; c.fillRect(-9, -66 - lift, 18, 30 + lift); c.fillStyle = "#69708a"; c.fillRect(-5, -66 - lift, 10, 27 + lift);
   c.translate(0, -lift); c.rotate(neig);
-  const breit = (l, a) => { c.save(); c.scale(a, 1); blit(c, l); c.restore(); };
-  if (q < 0) breit(sitz(i), 0.6 + 0.4 * aw);
-  breit(teil(art, i), aw);
-  if (q < 0) shape(c, box(-20 * aw, auge - 14, 40 * aw, 34, 8 * aw), FARBE[i][1], null);
-  else {
+  c.save(); c.scale(aw, 1); blit(c, oberteil(art, i, laune, q < 0)); c.restore();
+  if (q >= 0) {
     c.lineCap = "round"; const ew = 14 * aw * weit, eh = (laune < 0 ? 14 : 16) * weit;
     if (zu || laune > 0) kurve(c, INK, 5, z => { for (const d of [-1, 1]) { const ex = d * 17 * aw + look * 4 * aw; if (laune > 0) { z.moveTo(ex - 10 * aw, auge + 4); z.arc(ex, auge + 4, 10 * aw, Math.PI, TAU); } else { z.moveTo(ex - 9 * aw, auge + 2); z.lineTo(ex + 9 * aw, auge + 2); } } });
     else {
-      shape(c, z => { for (const d of [-1, 1]) { const ex = d * 17 * aw + look * 4 * aw; z.moveTo(ex + ew, auge); z.ellipse(ex, auge, ew, eh, 0, 0, TAU); } }, "#fff", INK, 3.6);
+      for (const [f, r] of [[INK, 1.8], ["#fff", -1.8]]) shape(c, z => { for (const d of [-1, 1]) { const ex = d * 17 * aw + look * 4 * aw; z.moveTo(ex + ew + r, auge); z.ellipse(ex, auge, ew + r, eh + r, 0, 0, TAU); } }, f, null);
       shape(c, z => { for (const d of [-1, 1]) { const ex = d * 17 * aw + look * 10 * aw, py = auge + lookY * 7; z.moveTo(ex, py); z.ellipse(ex, py, 6.6 * aw, 7.4, 0, 0, TAU); } }, INK, null);
     }
     if (laune > 0) shape(c, z => { z.arc(0, auge + 15, 12 * aw, 0, Math.PI); z.closePath(); }, "#7b2130", INK, 3.5);
     else if (laune < 0) kurve(c, INK, 4, z => { z.arc(0, auge + 27, 8 * aw, Math.PI * 1.15, Math.PI * 1.85); for (const d of [-1, 1]) { z.moveTo(d * 28 * aw, auge - 15); z.lineTo(d * 10 * aw, auge - 22); } });
     else if (weit > 1) shape(c, ell(0, auge + 25, 5 * aw, 6), "#7b2130", INK, 3);
-  }
-  if (q >= 0) breit(sitz(i), 0.6 + 0.4 * aw);
-  if (art !== HOCKER) { // Armlehnen als Ärmchen, beim Jubel hoch, geknickt nach unten
-    const arme = z => { for (const d of [-1, 1]) { const ax = d * (28 + 20 * aw), hoch = laune > 0; z.moveTo(ax * 0.86, -60); z.lineTo(ax * 1.14, hoch ? -94 : laune < 0 ? -66 : -82); z.lineTo(ax * (hoch ? 1.38 : 1), hoch ? -128 : laune < 0 ? -48 : -88); } };
-    c.lineCap = "round"; kurve(c, INK, 12.5, arme); kurve(c, "#9aa1b8", 5.5, arme);
   }
   c.restore();
 }
@@ -222,12 +222,15 @@ const HERDE = [
   [-742, 0.5, STUETZE, 0, 2], [742, 0.5, SCHLEIFE, 1, 3], [-508, 0.52, SCHLEIFE, 0, 3.3], [510, 0.52, STUETZE, 1, 2.4], [-925, 0.62, NORMAL, 0, 0.6], [925, 0.62, NORMAL, 1, 1.6],
   [-640, 0.97, CHEF, 0, 0.2], [640, 0.97, NORMAL, 1, 5], [-376, 0.97, NORMAL, 0, 1.1], [376, 0.97, CHEF, 1, 4.1], [-510, 1, HOCKER, 0, 4.7], [512, 1, HOCKER, 1, 0.9],
 ];
+const VORN = 0.9;
 const AUSWEICHEN = { 640: 628, 376: 905, 510: 756, 512: 756 };
-const blick = (s, x, y) => { const b = (s.view ?? s.st).b ?? { x: W / 2, y: 400 }; return { b, look: clamp((b.x - x) / 320, -1, 1), lookY: clamp((b.y - y) / 260, -1, 1) }; };
-function herde(c, s) {
-  const t = s.t, g = s.goalT, eng = (s.st.obs ?? []).some(o => o.y < FT + 10);
+const blick = (s, x, y) => { const b = (s.view ?? s.st)?.b ?? { x: W / 2, y: 400 }; return { b, look: clamp((b.x - x) / 320, -1, 1), lookY: clamp((b.y - y) / 260, -1, 1) }; };
+/** ab, bis: nur Stühle dieser Tiefe */
+function herde(c, s, ab = 0, bis = 2) {
+  const t = s.t, g = s.goalT, eng = (s.st?.obs ?? []).some(o => o.y < FT + 10);
   HERDE.forEach(([u0, k, art, seite, ph], i) => {
-    const vorn = k > 0.9, u = vorn && eng ? Math.sign(u0) * AUSWEICHEN[Math.abs(u0)] : u0, rollt = s.calm ? 0 : Math.sin(t * 0.5 + ph) * (vorn && !eng ? 13 : 9);
+    if (k < ab || k >= bis) return;
+    const vorn = k > VORN, u = vorn && eng ? Math.sign(u0) * AUSWEICHEN[Math.abs(u0)] : u0, rollt = s.calm ? 0 : Math.sin(t * 0.5 + ph) * (vorn && !eng ? 13 : 9);
     const x = X(u + rollt), y = boden(k) + (vorn ? 6 : 2), gs = g - i * 0.05, jubel = g < JUBEL ? (seite === s.goalI ? 1 : -1) : 0, { b, look, lookY } = blick(s, x, y - 120 * k);
     if (x < s.x0 - 60 || x > s.x1 + 60) return;
     const o = { look, lookY, laune: jubel, neig: 0, lift: clamp((230 - b.y) / 300, 0, 1) * 20, zu: !s.calm && Math.sin(t * 1.05 + ph * 3) > 0.985, weit: b.x < 330 || b.x > W - 330 ? 1.14 : 1 };
@@ -307,18 +310,21 @@ function papierregen(c, s, n) {
   for (let i = 0; i < n; i++) {
     const seit = r(-1, 1), v = r(330, 760), rot = r(-0.5, 0.5), takt = r(1.6, 3), gr = r(0.95, 1.35), art = i % 5 === 3 ? 1 : i % 7 === 5 ? 2 : 0, wem = i % 9 === 8 ? 1 - s.goalI : s.goalI;
     const d = g - Math.floor(i / n * 4) * 0.62 - r(0, 0.22); if (d < 0) continue;
-    const weg = (1 - Math.exp(-d * 2.7)) / 1.7, x = x0 + seit * v * 1.7 * weg + Math.sin(d * 2.6 + i) * 18 * Math.min(d, 1), y = y0 - (v * 1.05 - Math.abs(seit) * 90) * weg + d * d * 38;
+    const weg = (1 - Math.exp(-d * 2.7)) / 1.7, x = x0 + seit * (70 + v * 1.6 * weg) + Math.sin(d * 2.6 + i) * 18 * Math.min(d, 1), y = y0 - (v * 1.05 - Math.abs(seit) * 90) * weg + d * d * 38;
     const a = clamp((FT - 24 - y) / 60, 0, 1) * clamp((JUBEL - g) / 0.4, 0, 1); if (!a) continue;
     c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(rot * Math.cos(d * takt) + seit * 0.25); const q = gr * Math.min(1, 0.4 + d * 3); c.scale(q, q * (0.4 + 0.6 * Math.abs(Math.cos(d * takt + rot)))); blit(c, zettel(art, wem)); c.restore();
   }
 }
-/** Kleinigkeiten, die ohne Tor leben: rückwärts laufender Zeiger, blubbernder Spender, sanft atmende Lampe, ein loser Zettel */
+/** Die Uhr läuft rückwärts */
+function zeiger(c, t) {
+  const x = X(UHR[0]), y = UHR[1], strich = (w, l) => z => { z.moveTo(x, y); z.lineTo(x + Math.cos(w) * l, y + Math.sin(w) * l); };
+  c.lineCap = "round"; kurve(c, INK, 4, strich(-t * 0.04 - 2, 11)); kurve(c, "#e0562f", 3, strich(-Math.floor(t) * TAU / 60 - 1, 18));
+}
+/** Kleinigkeiten, die ohne Tor leben: blubbernder Spender, sanft atmende Lampe, ein loser Zettel */
 function kleinkram(c, s) {
-  const t = s.t, g = s.goalT, x = X(-246), y = 62, h = -t * 0.35, m = -Math.floor(t) * TAU / 60 - 1;
-  c.lineCap = "round"; kurve(c, INK, 4, z => { z.moveTo(x, y); z.lineTo(x + Math.cos(h * 0.12 - 2) * 11, y + Math.sin(h * 0.12 - 2) * 11); }); kurve(c, "#e0562f", 3, z => { z.moveTo(x, y); z.lineTo(x + Math.cos(m) * 18, y + Math.sin(m) * 18); });
   if (s.calm) return;
-  const an = g < JUBEL, sx = X(-816);
-  if (an || t % 7 < 1.6) { c.fillStyle = "rgba(255,255,255,.85)"; for (let i = 0; i < (an ? 7 : 3); i++) { const p = (t * (an ? 1.5 : 0.8) + i * 0.37) % 1; c.beginPath(); c.arc(sx + Math.sin(i * 4 + t * 2) * 9, 268 - 88 - p * 28, 2.4 + (i % 3), 0, TAU); c.fill(); } }
+  const t = s.t, an = s.goalT < JUBEL, sx = X(SPENDER[0]);
+  if (an || t % 7 < 1.6) { c.fillStyle = "rgba(255,255,255,.85)"; for (let i = 0; i < (an ? 7 : 3); i++) { const p = (t * (an ? 1.5 : 0.8) + i * 0.37) % 1; c.beginPath(); c.arc(sx + Math.sin(i * 4 + t * 2) * 9, SPENDER[1] - 88 - p * 28, 2.4 + (i % 3), 0, TAU); c.fill(); } }
   c.save(); c.globalAlpha = 0.45 + 0.4 * Math.sin(t * 1.4) * Math.sin(t * 0.5); c.globalCompositeOperation = "lighter"; blit(c, layer("br-schein", -130, -90, 130, 90, b => glow(b, 0, 0, 125, "255,246,190", 0.75, 0.68), 0.3), X(620), -20); c.restore();
   const p = (t % 11) / 5; if (!an && p < 1) { c.save(); c.globalAlpha = clamp((1 - p) * 4, 0, 1) * clamp(p * 12, 0, 1); c.translate(W / 2 - 118 - p * 60 + Math.sin(p * 9) * 26, KY - 100 - Math.sin(p * Math.PI) * 74 + p * 40); c.rotate(p * 5); c.scale(0.7, 0.7 * (0.5 + 0.5 * Math.abs(Math.cos(p * 9)))); blit(c, zettel(0, Math.floor(t / 11) % 2)); c.restore(); }
 }
@@ -327,18 +333,15 @@ function kleinkram(c, s) {
 /** Noclip-Tür: Türen in Türen, die endlos nach innen laufen. Öffnung = Trefferfläche der Physik. */
 function noclip(c, o, q, t, calm) {
   const { w, h } = o, x = q.x, y = q.y, hit = clamp(1 - (t - (o.hitT ?? -9)) / 0.6, 0, 1), cy = y + h * 0.52;
-  c.save(); c.globalCompositeOperation = "lighter"; blit(c, layer("br-tuerlicht", -110, -120, 110, 120, b => glow(b, 0, 0, 105, "110,255,210", 0.55, 1.1), 0.3), x, cy); if (hit) glow(c, x, cy, 130, "190,255,230", hit * 0.8); c.restore();
-  inside(c, box(x - w / 2, y, w, h, 2), () => {
-    c.fillStyle = "#0c3f49"; c.fillRect(x - w / 2, y, w, h);
-    const lauf = calm ? 0.3 : (t * 0.5 + hit * hit * 1.5) % 1, F = ["#13646c", "#1f9c94", "#46d3b7", "#92f2d2", "#dcfff0", "#ffffff"];
-    for (let i = 0; i < 6; i++) {
-      const u = 0.64 ** (i - lauf + 0.6) * 1.2; if (u > 1.5) continue;
-      const bw = w * u, bh = h * u, by = cy - h * 0.52 * u, f = clamp(i - lauf + 0.5, 0, 5), a = Math.floor(f);
-      shape(c, box(x - bw / 2, by, bw, bh, 2), misch(F[a], F[Math.min(5, a + 1)], f - a), i % 2 ? "#ffe07a" : "#0b3a45", 1 + 2.6 * u);
-      shape(c, ell(x + bw * 0.34, by + bh * 0.52, 2.6 * u), "#ffe07a", null);
-    }
-  });
-  shape(c, box(x - w / 2 - 2, y - 2, w + 4, h + 4, 4), null, INK, 14); shape(c, box(x - w / 2 - 2, y - 2, w + 4, h + 4, 4), null, hit > 0.3 ? "#fffbe0" : "#ffcf3a", 7);
+  blit(c, layer("br-tuerlicht", -68, -92, 68, 92, b => glow(b, 0, 0, 68, "110,255,210", 0.8, 1.35), 0.3), x, cy); if (hit) glow(c, x, cy, 130, "190,255,230", hit * 0.8);
+  c.fillStyle = "#0c3f49"; c.fillRect(x - w / 2, y, w, h);
+  const lauf = calm ? 0.3 : (t * 0.5 + hit * hit * 1.5) % 1, F = ["#0c3f49", "#1f9c94", "#46d3b7", "#92f2d2", "#dcfff0", "#ffffff"];
+  for (let i = 0; i < 5; i++) {
+    const u = 0.62 ** (i + 1 - lauf), bw = w * u, bh = h * u, by = cy - h * 0.52 * u, f = i + 1 - lauf, n = Math.floor(f);
+    c.fillStyle = misch(F[n], F[n + 1] ?? F[n], f - n); c.fillRect(x - bw / 2, by, bw, bh); c.strokeStyle = "#ffe07a"; c.lineWidth = 1 + 2.6 * u; c.strokeRect(x - bw / 2, by, bw, bh);
+    if (i < 3) shape(c, ell(x + bw * 0.34, by + bh * 0.52, 2.6 * u), "#ffe07a", null);
+  }
+  c.lineJoin = "round"; for (const [f, d] of [[INK, 14], [hit > 0.3 ? "#fffbe0" : "#ffcf3a", 7]]) { c.strokeStyle = f; c.lineWidth = d; c.strokeRect(x - w / 2 - 2, y - 2, w + 4, h + 4); }
   kurve(c, "rgba(255,255,255,.75)", 2, z => { z.moveTo(x - w / 2 - 3, y + 4); z.lineTo(x - w / 2 - 3, y + h * 0.6); });
   // Klinke am Rahmen
   shape(c, box(x + w / 2 - 3, y + h * 0.5, 12, 6, 3), "#f4f7fb", INK, 3);
@@ -365,8 +368,8 @@ export const BACKROOMS_STYLE = { backrooms: { plat: "#2c6f78", edge: "#fffbd6", 
 /** Zeichenhilfen aus render.js hinein, Arena heraus (Vertrag wie arena-plus.js) */
 export const makeArenaBackrooms = kit => ({ backrooms: {
   bg(b, R) { halle(b, R); teppich(b, R, kit); },
-  mid(c, s) { if (!s.st) return; beruehrt(s); kleinkram(c, s); ausreisser(c, s); kopierer(c, s); if (s.goalT < JUBEL && !s.calm) papierregen(c, s, 40); herde(c, s); },
-  lite(c, s) { beruehrt(s); kopierer(c, s); if (s.goalT < JUBEL && !s.calm) papierregen(c, s, 18); herde(c, s); },
+  mid(c, s) { if (!s.st) { herde(c, s, 0, VORN); return; } beruehrt(s); zeiger(c, s.t); kleinkram(c, s); ausreisser(c, s); kopierer(c, s); if (s.goalT < JUBEL && !s.calm) papierregen(c, s, 40); herde(c, s); },
+  lite(c, s) { beruehrt(s); zeiger(c, s.t); kopierer(c, s); if (s.goalT < JUBEL && !s.calm) papierregen(c, s, 18); herde(c, s, VORN); },
   obs(c, o, q, t, el, s) {
     if (o.t === "portal") noclip(c, o, q, t, s.calm); else if (o.t === "plat" && !o.block) roehre(c, o, q, t, s.calm); else return false;
     return true;
