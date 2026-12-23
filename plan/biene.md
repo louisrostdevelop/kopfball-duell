@@ -1,7 +1,7 @@
 # biene: Königin Summ
 Satz: Ihre Frisur ist ein Bienenkorb, und darin wohnt ihre Hofbiene.
 Super-id: honig. Startwerte spd 1.02, jmp 1.05, pow 1.05. Episch.
-Skizze: Kopf skizzen/biene-2.png und kopf.js; Super, Farben, Honigpony skizzen/biene-1.png, kopf.js, super.js (Bahn dort ist überholt, es gilt dieses Blatt)
+Skizze: Kopf skizzen/biene-2/bogen.png und kopf.js; Super, Farben, Honigpony skizzen/biene-1/bogen.png, kopf.js, super.js (Rolle, Teppich und Bienchen übernehmen; Bahn und Rampe dort sind überholt)
 
 ## Farben
 Leitfarbe Honiggold #ffc93d (Schatten #e07a00), Super-Farbe #ffb31f, Zweitfarbe Königslila #8b3fe0 (Fühlerkugeln, Kronenstein, Lider, Schuh, Fransen). Braun #6b3a1a nur als Schattenringe, Pink nur am Mund, Flügel Hellblau #d9f4ff. Königslila hat von den sechs nur sie.
@@ -17,40 +17,42 @@ Gestufter Korb mit geraden Rändern (nie weiche Spirale oder Kuppe, auch ohne Kr
 - Wütend: Korb breiter, Zickzack-Fühler, Krone nach vorn.
 Krone wippt beim Laufen nach.
 
-## Super „Honigteppich“ (UMGEBAUT)
-Grund: Im Entwurf glitt der Ball flach bis kurz vors Tor. Wer klebte und dastand, hielt ihn automatisch. Jetzt springt er über eine Rampe im Feld über die Klebenden hinweg.
-1. 0 bis 0,35 s: Fanfare, Schatten auf der ganzen Strecke. Ab 0,35 s rollen zwei Hofbienen die Honigrolle mit 1600 px/s bis 330 px vor die Torlinie (front = min(L - 330, 1600*(t - 0,35))).
-2. 0 bis 0,55 s: Ball hüpft am Ort (Bogen 120 px) auf y 602, verkleidet als gestreiftes Bienchen.
-3. Ab 0,55 s: gleitet mit 1300 px/s bis zur Rampe, die D vor der Linie steht: D = clamp(L - 140, 260, 620). Letzte 110 px steigt er quadratisch auf y 546.
-4. Absprung: Parabel mit g = 2600 aus y 546 über Scheitel yP bis y 470 an der Torlinie (by + 56). yP = 300, für D < 500 gleitend bis 400 bei D = 260. Flugzeit bei D = 620 etwa 0,8 s, waagerecht knapp 780 px/s.
-L < 300: kein Teppich, 0,35 s Fanfare, dann 1450 px/s auf target(). Ende spätestens 2,9 s.
-Felder: fxBX/fxBY Start, fxP 0 bis 3. Teppich folgt ganz aus Start, side und fxT, kein neuer Feldzustand. Mit dem Super endet auch das Kleben, das Trocknen (0,5 s) ist nur Bild.
-Probe in einer Kopie der Spielphysik (224 Starts je Fall, beide Seiten): freies Feld 224 Tore, Zeit bis 2,0 s; Gegner steht bei 1300: 176 Tore; steht bei 900 im Weg: 96; Sprung vor dem Tor etwa zwischen 1,1 und 1,3 s hält (Start x 486).
+## Super „Honigteppich“ (UMGEBAUT: Teppich wegziehen statt Rampe)
+Grund: Rampe, Absprung und Bogen ins Tor sind genau der „Schanzenschlitten“ des Yetis im Nachbarlauf. Neu und eigen ist der alte Streich mit dem weggezogenen Teppich. Merksatz: „Spring, wenn die Bienen ziehen!“
+1. 0 bis 0,35 s: Fanfare. Der Ball steigt am Ort auf y = by + 56 (Standard 470) und schwebt dort als gestreiftes Bienchen (6 px auf und ab).
+2. Ab 0,35 s rollen zwei Hofbienen die Honigrolle mit 1600 px/s aus, vom Start bis 330 px vor die Torlinie (Länge L - 330).
+3. Liegt sie, packen die Bienen am Anfang des Teppichs an: 0,2 s Falten und Summton als Ansage.
+4. Zug, 0,3 s: Wer als Gegner auf dem Teppich am Boden steht, rutscht mit 620 px/s vom eigenen Tor weg (rund 180 px). Im selben Augenblick fliegt das Bienchen los: gerade mit 1300 px/s auf Höhe y 470 ins Tor, über Stehende hinweg, unter der Latte durch.
+L < 450: kein Teppich, 0,35 s Schweben, dann derselbe Schuss. Ende spätestens 2,9 s.
+Probe mit dem echten Spiel (56 Starts je Fall, beide Seiten): Gegner fern oder irgendwo stehend immer Tor nach 1,2 bis 2,3 s; springende Gegner vor dem Tor halten 32 bis 48 von 56.
 
 ## Kleben auf dem Teppich
-Nur Gegner, nur am Boden (onG) zwischen Start und front: Lauf mal 0,55, Absprung mal 0,75. Aus Lage und b berechnet, kein Zähler. Die letzten 330 px bleiben trocken und sind hell markiert.
+Nur Gegner, nur am Boden zwischen Start und Rollenkante: höchstens 280 px/s statt rund 505. Springen geht normal und befreit auch vom Zug. Mit Schutzblase wirkt der Teppich nicht (sie wird dabei nicht verbraucht). Die letzten 330 px bleiben trocken und sind hell markiert.
 
 ## Spur
-Goldene Waben, tropfender Rand mit dunkler Kontur, lila Fransen am Anfang. Rampe als Honigschnecke, wippt 0,2 s vor dem Absprung. Gepunkteter Bogen von der Rampe ins Tor ab 0,55 s. Auch auf Sand und Gelb durch Kontur abgesetzt.
+Goldene Waben, tropfender Rand mit dunkler Kontur, lila Fransen am Anfang. Beim Zug wellt sich der Teppich und schnurrt in 0,3 s zur Königin zurück, danach 0,3 s Honigtropfen. Gepunktete waagerechte Linie vom Bienchen ins Tor ab dem ersten Bild. Auch auf Sand und Gelb durch Kontur abgesetzt.
 
 ## Abwehr und Preis
-Über die Rolle springen oder zum trockenen Streifen laufen, dort zum fallenden Ball springen. Wer vor der Rampe im Weg steht, hält auch.
-Preis Klebeschuh: glueT 0,6 s, Füße stehen fest (Laufen 0), Schießen und Köpfen gehen, jeder Sprung reißt sofort los (glueT = 0, Absprung mal 0,75). Kein Gummiband. P_MAX glueT 0,6. Anders als Wolle (kein Sprung) und Regenwolke (langsam).
+Beim Zug hochspringen (man bleibt stehen und kommt an den Ball) oder vorher auf den trockenen Streifen laufen und dort zum Ball springen. Wer nah dran ist, pflückt das schwebende Bienchen im Sprung.
+Preis Klebeschuh, 0,6 s: Laufen mal 0,3 (der Vertrag verbietet ganz festhalten), Schießen und Köpfen gehen, der erste Sprung (mal 0,75) reißt sofort los. Anders als Wolle (kein Sprung) und Fisch der Piratin (länger, nur langsam).
 
 ## Bot
-Einsatz: Gegner am Boden zwischen Rampe und Mittelfeld. Abwehr: Rolle erreicht ihn bei 0,35 + Abstand/1600; springen oder gleich in den trockenen Streifen, dann den Bogen abpassen. runSpeed und Sprungprofil müssen das Kleben kennen. Zu stark: yP 330 oder Flugzeit länger (g 2200).
+Einsatz: Gegner auf der Strecke des Teppichs. Die Bahn kennt er über flug, Zug und Bremse nicht; bei Bedarf rät bot(st, z, p, x, i) dem Gegner { spring: true } im ersten Zehntel des Zugs. Gemessen (Stufe Schwer): 46 % Siege, gegen Torwart 15 %, wie die anderen Köpfe. Zu stark: Schuss 1150. Zu schwach: 1450.
 
 ## Meister (2,4 s) und Tor (1,1 bis 1,6 s)
 Meister: Verbeugung, Hofbienen lüften die Krone, Honiglicht aus dem Korb, Wabenthron wächst dahinter, Zwinkern.
 Tor: Turm staucht sich und schnellt hoch, Hofbiene schießt heraus, fängt die Krone, setzt sie schief auf. Gegentor: Loch leer, Biene lugt vorsichtig.
 
-## Technik (gilt für alle sechs Köpfe)
-- Maße absolut in Welt-px, G = 640, HR 54, Ballradius 24; W und GOAL_W aus config, nie 1763 fest einbauen. side = b.fxO ? -1 : 1, gl = Torlinie des Gegners, L = (gl - Start.x) * side, by = barY(st, Gegnerseite). Mit kleinem Tor (Regel) rutschen Zielhöhen über by mit.
-- Nur + - * /, Math.sqrt und dmath (dhypot, dsin, dcos), kein Math.hypot/sin, kein Zufall. Feste Bahn wie bei clone: b.vx = (x - b.x) / dt, b.vy = (y - b.y) / dt, Bahn aus b.fxT und den b.fx-Feldern. fxGravity = 0, solange die Bahn vorgegeben ist.
-- fireSuper darf NUR b beschreiben (und ev/stats/hs/slow), nie p, st-Listen oder Gegner: superValue zündet auf einer flachen Kopie mit den echten Spielern.
-- superStep liest in der Vorhersage ein kleines S ohne Spieler. Braucht der Super Spieler: `p: st.p` an allen drei Stellen ergänzen, an denen dieses Objekt entsteht (ballEnv und superValue in bot/world.js, goesIn in sim/ball.js), nur lesend. Super in PHASED aufnehmen.
-- Eigene Berührung: Der Schütze trifft seinen Ball sonst nach 0,25 s wieder. Solange die Bahn vorgegeben ist, den Schützen in hitPlayer überspringen.
-- Weicht der Ball mehr als 30 px von der vorgegebenen Bahn ab (Hindernis, Torwand, Doppelgänger, Zeitblase am Tempolimit), endet der Super mit endFx.
-- fxT höchstens 4 (rbfix B_MAX). Neue Spielerzeiten: mkPlayer = 0, Abbau in movePlayer, P_MAX in js/core/rbfix.js, Nullen in jumpProfile (bot/world.js). Kopie und Prüfsumme laufen dann von selbst; mit Rollback-Zufallsprüfung belegen.
-- Preis über HURT und blockFx (Schutzblase fängt ihn ab). Balance: 47 bis 53 % Siege aus mindestens 600 Spielen; als Bot-Schütze etwa 20 bis 36 % Super-Tore (Stufe 2 und 3).
-- Bietet der Baukasten (docs/inhalte.md) dafür eigene Haken, diese benutzen. Prüfen: links und rechts, Feld klein/groß, Tor klein/Riesentor, Mond, Eis, Tiefsee, Hindernisse, 568x320, „Weniger Bewegung“.
+## Technik: Regel → Haken
+- super.start: b.fxBX/fxBY = Start, fxTX = Teppichlänge (L < 450 ? 0 : L - 330), fxDX = Zeitpunkt des Zugs (0,35 + fxTX/1600 + 0,2; ohne Teppich 0,35), fxTY = by + 56, Tempo 0.
+- super.flug: fxP 0 schweben auf (fxBX, fxTY), ab fxDX fxP 1 mit aim(b, gl + side*60, fxTY, 1300); true ab 2,9 s. Teppich und Rolle folgen ganz aus diesen Feldern und fxT.
+- spieler: für den Gegner bei onG, shieldT 0 und 0 <= u <= min(fxTX, 1600*(fxT - 0,35)), u = (p.x - fxBX)*side: im Zug (fxDX bis fxDX + 0,3) p.vx = -side*620, sonst p.vx auf ±280 klemmen.
+- super.wirkung: { dauer: 0.6, tempo: 0.3, sprung: 0.75 }; spieler löscht p.wk, sobald der Getroffene abspringt (!onG, vy < 0, jHeld).
+- Alles in js/inhalte/koepfe/biene/ (daten, texte, bild, mechanik, ton, eigene *.test.mjs), kein Kern. daten.js: super: "honig" (so heißt b.fx). mechanik.js importiert nur ../../werkzeug.js.
+- side = b.fxO ? -1 : 1, gl = b.fxO ? GOAL_W : W - GOAL_W, L = (gl - Start.x) * side, by = barY(st, b.fxO ? 0 : 1). W nie fest einbauen. Feste Bahn: b.vx = (x - b.x) / dt, b.vy = (y - b.y) / dt; schwerkraft weglassen (0). Die Zeitblase bremst so nur den freien Schuss.
+- flug, boden und ende laufen auch in der Vorhersage, dort fehlt st.p (st.rules und barY gehen): nur b ändern. Was von Spielern abhängt, schreibt schritt (nur bei b.fx === "honig" && b.fxO === i) in ein b.fx-Feld. start darf st.p lesen, aber nur b ändern.
+- Wand, Latte, Torwand und Doppelgänger beenden den Super von selbst (haelt weglassen), Bauteile durchfliegt er.
+- p.wk = { k, t } ist die Uhr der wirkung; touch setzt sie nach preis und fragt vorher die Schutzblase. Solange p.wk.k === "honig", darf spieler am Getroffenen eingreifen.
+- bild.js: spur liegt hinter den Spielern und bekommt den Ball als o.b (Felder fx…), dazu liegt direkt hinter dem Ball, wirkung am Getroffenen. texte.js: super.name, super.desc, super.treffer in sechs Sprachen.
+- Geprüfte Rechenprobe (besteht den Vertrags-Test mit Rollback, als Start übernehmen): proben/biene.mechanik.js
+- Prüfen: links und rechts, Feld klein, Tor klein und groß, Mond, Eis, Tiefsee, Hindernisse, 568x320, „Weniger Bewegung“. Balance am Ende mit mindestens 600 Spielen.

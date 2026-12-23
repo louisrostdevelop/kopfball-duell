@@ -1,7 +1,7 @@
 # opa: Opa Zwirbel
 Satz: Wer zuerst springt, verliert.
-Super-id: zwirbel. Startwerte spd 1.0, jmp 1.02, pow 1.15. Legendär.
-Skizze: skizzen/opa-2.png, kopf.js, super.js (Zeichnung und geprüfte Werte SCH)
+Super-id: zwirbel. Startwerte spd 1.02, jmp 1.06, pow 1.17. Legendär.
+Skizze: skizzen/opa-2/bogen.png, kopf.js, super.js (Zeichnung und geprüfte Werte SCH)
 
 ## Farben
 Leitfarbe Cognac-Leder #a8562a (abgewetzt dunkler #6e3216), Bart Reinweiß #ffffff mit Kontur, Akzent Flaschengrün #1f6b46 (Mützenknopf, Schirmunterseite, Flicken) passend zu grünen Augen, Garn Creme #ffe9bd. Super-Farbe Cognac-Hell #d98a4a, Ansage und Schweif Creme mit Cognac-Kontur (nicht Honiggold, das gehört der Biene).
@@ -24,32 +24,36 @@ Schiebermütze aus seinem ersten Lederball: Streifenfelder wie beim alten Ball, 
 3a. Gegner ab 0,54 s mehr als 50 px über dem Boden und noch steigend (vy < 0) oder über 90 px: sofort flach, 2000 px/s auf y 602, unter ihm durch.
 3b. Sonst fxP 2 ab 0,80 s Ansage oben, IMMER gleiche Zeit: Ball hebt sich in 0,26 s auf y = max(470, by + 50). Schuss fxP 3 bei 1,06 s waagerecht mit 2000 px/s über Stehende hinweg, unter der Latte durch.
 Nach der Ansage wird nicht mehr umentschieden. Ende spätestens 2,6 s. L < 260: ohne Finte, Ansage sofort (0,40 s), Schuss auf dieselbe Höhe.
-Felder: fxBX/fxBY Start, fxTX Reichweite a, fxTY Schusshöhe, fxDX Zeitpunkt des Schusses. superStep liest st.p[1 - fxO] (y, vy, footH): `p` in S ergänzen, siehe Technik. In der Vorhersage gilt der Gegner, wie er jetzt ist.
-Der Ball zieht durch Opa hindurch: Schütze die ganze Zeit ohne Berührung. Bei 2000 px/s bleibt das Tempolimit (2300) eingehalten; in Wandnähe darf der Zug nicht an x < r reichen (sonst endFx).
+Unterschied zum Roboter im Nachbarlauf (hohes oder tiefes Ende je nach Stand): Hier entscheidet nicht der Ort beim Zünden, sondern ob der Gegner auf die Finte hereinfällt und springt. Das bleibt.
+Der Ball zieht durch Opa hindurch, ohne ihn zu berühren.
+Probe mit dem echten Spiel (56 Starts je Fall, beide Seiten): Stehende nie gehalten (Tor nach 1,5 bis 1,9 s); wer bei 0,6 s springt, verliert immer; wer zur Ansage bei 1,0 bis 1,2 s springt, hält immer.
 
 ## Spur
 Zwei weiße Haarbänder mit Kontur und Strähnen von der Lippe zum Ball, Kringel greifen ihn; beim Spannen dünner, leichtes Zittern. Untere Punktlinie kräftig weiß = flach möglich. Obere Ansage dick mit laufenden Pfeilen und Ton, Ball hebt sich sichtbar. Im Schuss Ball groß und frei vorn, Bart quer davor wie ein Gesicht, kurze Kringel dahinter. Kein Text „ruhig bleiben“, keine Nahaufnahmen.
 
 ## Abwehr und Preis
 Ruhig bleiben, bei der Ansage springen (0,26 s plus Flugzeit). Oder mit kurzem Hopser den flachen Schuss locken, landen, blocken. Ganz nah: Ball bei der Finte von der Leine pflücken. Nur dastehen kostet das Tor.
-Preis Hatschi: Bart klebt am Blocker, sneezeT 0,9 s. Nase zuckt sichtbar, beim Rest 0,3 s genau einmal: steht er am Boden, Hüpfer vy = -pv(700), vx = -p.dir*160, knock 0,3 (kein Betäuben; in der Luft nur das Bild). Nie weiter als bis 60 px vor die eigene Torlinie schieben. Danach hüpft der Bart zu Opa zurück. P_MAX sneezeT 0,9. Bart an Kaktus, Brezel, Kapuze prüfen.
+Preis „Schwebebart“ (NEU, 1,1 s): Der Bart klebt am Blocker und flattert wie zwei Flügel. Springt oder fällt er, sinkt er nur noch mit 170 px/s: Ein voller Sprung dauert 1,3 statt 0,7 s, solange ist der freie Ball für Opa da. Laufen, Schießen, Köpfen normal, die Bombe bricht das Schweben ab. Danach hüpft der Bart zu Opa zurück. Bart an Kaktus, Brezel, Kapuze prüfen.
+Grund: „Hatschi“ mit Hüpfer ist im Nachbarlauf Name, Bild und Preis der Köchin. Der Schwebebart passt auch besser zum Satz: Wer springt, bleibt oben hängen.
 
 ## Bot
-Einsatz ab 450 px Abstand zum Gegner. Abwehr: bis zur Ansage keine Sprünge, je nach Stufe zuckt er mit einer Fehlerquote aus B.rng; ab fxP 2 rechnet die Vorhersage genau.
-Der Entwurf traf als Bot-Schütze nur 1 von 24: Zuerst Abstandswahl, dann Wartezeit, zuletzt Tempo (bis 2200) abstimmen. Die Ansage nie unter 0,24 s.
+Einsatz ab 450 px Abstand zum Gegner. Die Vorhersage rechnet mit dem Gegner, wie er jetzt ist; ab der Ansage stimmt sie genau. Gemessen (Stufe Schwer): 42 % Siege, gegen Torwart 9 bis 20 %: eher schwach, zuerst WARTE auf 0,72 s, dann Tempo bis 2200. Die Ansage nie unter 0,24 s.
 Hoher Schuss darf nie die Latte treffen (kleines Tor: by + 50 hat Vorrang).
 
 ## Meister (2,4 s) und Tor (1,6 s)
 Meister „Der alte Trick“: Bartspitze zieht die Mütze, sie plustert sich mit deutlicher Zwischenform zum Ball auf, tanzt von Spitze zu Spitze, plopp, wieder Mütze, Zwinkern.
 Tor: Bart schlägt wie Flügel, Opa hebt lachend ab, landet mit schiefer Mütze. Gegentor: Bart fällt lang, er zwirbelt ihn wieder hoch. Kringel federn beim Laufen nach; Weniger Bewegung: ruhig.
 
-## Technik (gilt für alle sechs Köpfe)
-- Maße absolut in Welt-px, G = 640, HR 54, Ballradius 24; W und GOAL_W aus config, nie 1763 fest einbauen. side = b.fxO ? -1 : 1, gl = Torlinie des Gegners, L = (gl - Start.x) * side, by = barY(st, Gegnerseite). Mit kleinem Tor (Regel) rutschen Zielhöhen über by mit.
-- Nur + - * /, Math.sqrt und dmath (dhypot, dsin, dcos), kein Math.hypot/sin, kein Zufall. Feste Bahn wie bei clone: b.vx = (x - b.x) / dt, b.vy = (y - b.y) / dt, Bahn aus b.fxT und den b.fx-Feldern. fxGravity = 0, solange die Bahn vorgegeben ist.
-- fireSuper darf NUR b beschreiben (und ev/stats/hs/slow), nie p, st-Listen oder Gegner: superValue zündet auf einer flachen Kopie mit den echten Spielern.
-- superStep liest in der Vorhersage ein kleines S ohne Spieler. Braucht der Super Spieler: `p: st.p` an allen drei Stellen ergänzen, an denen dieses Objekt entsteht (ballEnv und superValue in bot/world.js, goesIn in sim/ball.js), nur lesend. Super in PHASED aufnehmen.
-- Eigene Berührung: Der Schütze trifft seinen Ball sonst nach 0,25 s wieder. Solange die Bahn vorgegeben ist, den Schützen in hitPlayer überspringen.
-- Weicht der Ball mehr als 30 px von der vorgegebenen Bahn ab (Hindernis, Torwand, Doppelgänger, Zeitblase am Tempolimit), endet der Super mit endFx.
-- fxT höchstens 4 (rbfix B_MAX). Neue Spielerzeiten: mkPlayer = 0, Abbau in movePlayer, P_MAX in js/core/rbfix.js, Nullen in jumpProfile (bot/world.js). Kopie und Prüfsumme laufen dann von selbst; mit Rollback-Zufallsprüfung belegen.
-- Preis über HURT und blockFx (Schutzblase fängt ihn ab). Balance: 47 bis 53 % Siege aus mindestens 600 Spielen; als Bot-Schütze etwa 20 bis 36 % Super-Tore (Stufe 2 und 3).
-- Bietet der Baukasten (docs/inhalte.md) dafür eigene Haken, diese benutzen. Prüfen: links und rechts, Feld klein/groß, Tor klein/Riesentor, Mond, Eis, Tiefsee, Hindernisse, 568x320, „Weniger Bewegung“.
+## Technik: Regel → Haken
+- super.start: fxBX/fxBY Start, fxTX = a (liest den Gegner), fxTY = max(470, by + 50), fxDY = Spannpunkt clamp(Start - side*190, GOAL_W + 40, W - GOAL_W - 40). L < 260: gleich fxP 2, fxDX = 0,40.
+- schritt: jeden Schritt b.fxK = 1, wenn der Gegner h = G - footH(q) - q.y über 50 und steigend (vy < 0) oder über 90 ist, sonst 0. Dazu b.ghost = 0.02, solange der Ball näher als pr + r + 14 an Opa ist (kein Kern, keine Eigenberührung).
+- super.flug: fxP 0 Finte und Spannen (dsin(Math.PI*fxT/0,42)), fxP 1 warten: fxK 1 → fxP 3 flach; ab 0,80 s → fxP 2 Ansage mit fxDX = fxT + 0,26 und ev obs k „ansage“, dann fxP 3 waagerecht mit 2000 px/s. true ab 2,6 s.
+- super.wirkung: { dauer: 1.1 } nur als Uhr; spieler begrenzt beim Getroffenen p.vy auf 170, außer bei p.bomb.
+- Alles in js/inhalte/koepfe/opa/ (daten, texte, bild, mechanik, ton, eigene *.test.mjs), kein Kern. daten.js: super: "zwirbel" (so heißt b.fx). mechanik.js importiert nur ../../werkzeug.js.
+- side = b.fxO ? -1 : 1, gl = b.fxO ? GOAL_W : W - GOAL_W, L = (gl - Start.x) * side, by = barY(st, b.fxO ? 0 : 1). W nie fest einbauen. Feste Bahn: b.vx = (x - b.x) / dt, b.vy = (y - b.y) / dt; schwerkraft weglassen (0). Die Zeitblase bremst so nur den freien Schuss.
+- flug, boden und ende laufen auch in der Vorhersage, dort fehlt st.p (st.rules und barY gehen): nur b ändern. Was von Spielern abhängt, schreibt schritt (nur bei b.fx === "zwirbel" && b.fxO === i) in ein b.fx-Feld. start darf st.p lesen, aber nur b ändern.
+- Wand, Latte, Torwand und Doppelgänger beenden den Super von selbst (haelt weglassen), Bauteile durchfliegt er.
+- p.wk = { k, t } ist die Uhr der wirkung; touch setzt sie nach preis und fragt vorher die Schutzblase. Solange p.wk.k === "zwirbel", darf spieler am Getroffenen eingreifen.
+- bild.js: spur liegt hinter den Spielern und bekommt den Ball als o.b (Felder fx…), dazu liegt direkt hinter dem Ball, wirkung am Getroffenen. texte.js: super.name, super.desc, super.treffer in sechs Sprachen.
+- Geprüfte Rechenprobe (besteht den Vertrags-Test mit Rollback, als Start übernehmen): proben/opa.mechanik.js
+- Prüfen: links und rechts, Feld klein, Tor klein und groß, Mond, Eis, Tiefsee, Hindernisse, 568x320, „Weniger Bewegung“. Balance am Ende mit mindestens 600 Spielen.
