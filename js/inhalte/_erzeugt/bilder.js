@@ -100,6 +100,7 @@ import schuhe_pirat from "../schuhe/pirat/bild.js";
 import schuhe_rakete from "../schuhe/rakete/bild.js";
 import schuhe_raupe from "../schuhe/raupe/bild.js";
 import schuhe_ritter from "../schuhe/ritter/bild.js";
+import schuhe_robo from "../schuhe/robo/bild.js";
 import schuhe_rollschuh from "../schuhe/rollschuh/bild.js";
 import schuhe_torte from "../schuhe/torte/bild.js";
 import schuhe_wolke from "../schuhe/wolke/bild.js";
@@ -264,6 +265,7 @@ export const BILDER = {
     "rakete": schuhe_rakete,
     "raupe": schuhe_raupe,
     "ritter": schuhe_ritter,
+    "robo": schuhe_robo,
     "rollschuh": schuhe_rollschuh,
     "torte": schuhe_torte,
     "wolke": schuhe_wolke,
