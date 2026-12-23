@@ -33,9 +33,9 @@ const KOPF = [
   [WACH + 0.06, STARR, "auf"], [WACH + 0.25, STARR], [WACH + 0.32, SAUER, "auf"], [ZU, SAUER], [ZU + 0.08, DRUNTER, "auf"], [WEG + 0.03, DRUNTER],
   [WEG + 0.16, [-84, 92, 0, 14, -180], "auf"],
 ];
-/** Das Auge nach dem Aufprall: Größe, Lidkante, Blick zum Schaf, Pupille. */
-const AUGE = [
-  [0, [14, -20, 0, 0.3]], [0.06, [48, -56, 9, 0.16], "auf"], [0.25, [48, -56, 9, 0.16]], [0.31, [40, 0, 12, 0.42], "auf"], [0.36, [40, 6, 17, 0.42]],
+/** Die Augen nach dem Aufprall: Größe, Lidkante, Blick zum Schaf, Pupille */
+const AUGEN = [
+  [0, [14, -20, 0, 0.3]], [0.06, [34, -46, 6, 0.24], "auf"], [0.25, [34, -46, 6, 0.24]], [0.31, [29, -4, 7, 0.42], "auf"], [0.36, [29, 0, 10, 0.42]],
 ];
 /** Decke: x von (Hand) bis (Fußende), neun Höhen */
 const BETT = [-20, 210, -66, -112, -134, -130, -106, -90, -96, -80, -24], HAUBE = [-256, 190, -38, -165, -236, -230, -190, -112, -112, -124, -22];
@@ -68,14 +68,13 @@ const lidauge = (c, x, r, [lid, blick, pup], schief) => {
   shape(c, rund, "#fff", null); shape(c, ell(x + blick, -1, p), INK, null); shape(c, ell(x + blick + p * 0.3, -1 - p * 0.3, p * 0.35), "#fff", null);
   inside(c, rund, () => shape(c, poly([[x - 50, -70], [x + 50, -70], [x + 50, lid - 6 + schief], [x - 50, lid - 6 - schief]]), FELLD, INK, 6)); shape(c, rund, null, INK, L);
 };
-/** Gesicht: wach, zu, boese (das offene Auge kommt je Bild dazu) */
+/** Gesicht: wach, zu, boese (die offenen Augen kommen je Bild dazu) */
 const gesicht = (c, art) => blit(c, layer("maulwurf-" + art, -84, -110, 116, 82, q => {
   const kontur = form([-68, 4], [-70, -72, 40, -84, 62, -32], [78, -12, 90, -8], [106, 12, 88, 34], [66, 58, 34, 62], [-10, 78, -66, 58, -68, 4]);
   gefuellt(q, kontur, FELL, () => { shape(q, ell(-50, 52, 66, 34, 0.5), FELLD, null); shape(q, ell(56, 36, 54, 31, -0.2), "#d9cdf0", null); }, L);
   q.beginPath();
   linie(...(art === "zu" ? [[18, 36], [44, 62, 74, 38]] : art === "wach" ? [[26, 50], [48, 30, 72, 46]] : [[22, 58], [46, 24, 76, 50]]))(q);
   if (art === "zu") for (const [x, r] of [[-8, 24], [43, 18]]) linie([x - r, -8], [x, 16, x + r, -8])(q);
-  if (art === "boese") linie([64, -22], [38, -8], [62, 6])(q);
   strich(q, 7, INK);
   if (art === "wach") { lidauge(q, -8, 25, [-4, 5, 0.42], 5); lidauge(q, 43, 22, [-4, 5, 0.42], -5); }
   shape(q, ell(88, 10, 23, 20), "#ff6f8c", INK, L);
@@ -191,7 +190,7 @@ const rumpf = (c, { li, kx, ky }) => {
 const kopf = (c, { t, wach, atem, liegt, kx, ky, krot, zx, zy }) => inside(c, q => q.rect(-500, -700, 1000, liegt ? 712 : 670), () => bei(c, kx, ky, krot, 1.4, () => {
   const w = t < 0.25 ? Math.sin((t - 0.05) * 17) * -16 : atem * 8;
   zipfel(c, zx + w * 0.4, zy + w); gesicht(c, t < LIEGT - 0.03 ? "wach" : wach < 0 ? "zu" : "boese");
-  if (wach >= 0) { const [r, ...rest] = lage(AUGE, wach); lidauge(c, -12, r, rest, 10); }
+  if (wach >= 0) { const [r, ...rest] = lage(AUGEN, wach); lidauge(c, -16, r, rest, 8); lidauge(c, 44, r * 0.88, rest, -8); }
   haube(c);
 }));
 /** Saum, Arm, Pfoten */
@@ -213,10 +212,10 @@ export default {
   dur: ENDE, still: 1.02, hoch: 345, ball: true, react: { opp: (_p, _r, _k, _e, s) => (s.t < 0.86 ? null : { mood: "happy" }), me: psst },
   /** ort: Mitte ab der Torlinie, mass: größte Stufe, die neben oder zwischen die Spieler passt */
   start(s) {
-    for (const mass of [1, 0.9, 0.8, 0.7, 0.6]) {
-      const halb = HALB * mass * s.ende, orte = Array.from({ length: 60 }, (_, i) => 580 + (i % 2 ? -10 : 10) * i).filter(x => x > 40 + halb && x < 1300 - halb);
+    for (const mass of [1, 0.94, 0.875, 0.8, 0.7]) {
+      const halb = HALB * mass * s.ende, orte = Array.from({ length: 60 }, (_, i) => 580 + (i % 2 ? -10 : 10) * i).filter(x => x > 40 + halb && x < 1350 - halb);
       s.mass = mass; s.ort = frei(s, orte.map(x => x / s.ende), halb) * s.ende;
-      if (s.pos.every(p => Math.abs(abstand(s, p) - s.ort) >= halb + 55)) break;
+      if (s.pos.every(p => Math.abs(abstand(s, p) - s.ort) >= halb + 40)) break;
     }
   },
   back(c, s, a) {
