@@ -179,6 +179,7 @@ export const DATEN = {
     { id: "aura", status: "aktiv", platz: 8, nr: 8, rarity: "legend", col: "#ffffff", ic: "✨", label: "+1000 AURA" },
     { id: "gitarre", status: "vorrat", rarity: "episch", col: "#ff2f7d", ic: "🎸" },
     { id: "kiste", status: "vorrat", rarity: "episch", col: "#8a4cf5", ic: "🧰" },
+    { id: "lupe", status: "vorrat", rarity: "selten", col: "#ffc62e", ic: "🔍" },
     { id: "popcorn", status: "vorrat", rarity: "selten", col: "#ff3b45", ic: "🍿" },
     { id: "schlaf", status: "vorrat", rarity: "selten", col: "#3f6bff", ic: "😴" },
     { id: "trampolin", status: "vorrat", rarity: "episch", col: "#ff4f9a", ic: "🤸" },
