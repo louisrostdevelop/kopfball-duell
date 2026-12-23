@@ -1,0 +1,49 @@
+<script type=module>
+import { player, shadow, goal, text, drawBall, lin, linX, glow, shape, box, ell, poly, star, inside, rng, INK, TAU, shade, TEAM, start } from "/skizze/common.js";
+const G = 600, HZ = 486;
+function gear(c, x, y, R, n, col, rot = 0, sp = 5, lw = 5) {
+  c.save(); c.translate(x, y); c.rotate(rot); const p = q => { for (let i = 0; i < n; i++) { const a = i * TAU / n, w = TAU / n; for (const [f, r] of [[-0.28, R * 0.86], [-0.18, R], [0.18, R], [0.28, R * 0.86]]) q.lineTo(Math.cos(a + f * w) * r, Math.sin(a + f * w) * r); } q.closePath(); };
+  c.beginPath(); p(c); for (let i = 0; i < sp; i++) { const a = i * TAU / sp, w = TAU / sp; c.moveTo(Math.cos(a + 0.13 * w) * R * 0.3, Math.sin(a + 0.13 * w) * R * 0.3); c.arc(0, 0, R * 0.66, a + 0.13 * w, a + 0.87 * w); c.arc(0, 0, R * 0.3, a + 0.8 * w, a + 0.2 * w, true); c.closePath(); }
+  const g = c.createLinearGradient(-R, -R, R, R); g.addColorStop(0, shade(col, 0.35)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.35)); c.fillStyle = g; c.fill("evenodd"); c.lineWidth = lw; c.strokeStyle = INK; c.stroke();
+  shape(c, ell(0, 0, R * 0.15), shade(col, 0.3), INK, lw * 0.8); c.restore();
+}
+start(c => {
+  c.fillStyle = lin(c, 0, HZ, [[0, "#0b2a3f"], [0.6, "#14566a"], [1, "#1f7a80"]]); c.fillRect(0, 0, 1280, HZ);
+  const far = "#17607a"; for (const [x, y, R, n] of [[60, 90, 150, 18], [330, -10, 120, 14], [1010, 0, 130, 16], [1240, 170, 130, 16], [420, 420, 90, 12], [900, 430, 80, 12]]) { c.globalAlpha = 0.55; gear(c, x, y, R, n, far, x, 6, 3); c.globalAlpha = 1; }
+  for (const x of [196, 1084]) { c.fillStyle = linX(c, x - 26, x + 26, [[0, "#0d3448"], [0.4, "#2b7f8d"], [1, "#0a2738"]]); c.fillRect(x - 24, 0, 48, HZ); c.strokeStyle = INK; c.lineWidth = 4; c.strokeRect(x - 24, -10, 48, HZ + 20); }
+  // Zifferblatt, von hinten beleuchtet
+  const X = 640, Y = 262, R = 236; glow(c, X, Y, 560, "255,190,90", 0.85);
+  shape(c, ell(X, Y, R + 26), lin(c, Y - R, Y + R, [[0, "#ffd87a"], [0.5, "#c9782a"], [1, "#7a3b1c"]]), INK, 6);
+  const g = c.createRadialGradient(X, Y - 20, 20, X, Y, R); g.addColorStop(0, "#fffbe0"); g.addColorStop(0.6, "#ffe7a0"); g.addColorStop(1, "#ffbf5e"); shape(c, ell(X, Y, R), g, INK, 5);
+  // zurückgedrehtes Stück
+  c.beginPath(); c.moveTo(X, Y); c.arc(X, Y, R - 4, -Math.PI / 2 - 1.25, -Math.PI / 2 + 0.55); c.closePath(); c.fillStyle = "rgba(0,196,214,.42)"; c.fill();
+  for (let i = 0; i < 60; i++) { const a = i * TAU / 60, l = i % 5 ? 9 : 20; c.beginPath(); c.moveTo(X + Math.cos(a) * (R - 10), Y + Math.sin(a) * (R - 10)); c.lineTo(X + Math.cos(a) * (R - 10 - l), Y + Math.sin(a) * (R - 10 - l)); c.strokeStyle = "#5a2c3a"; c.lineWidth = i % 5 ? 3 : 7; c.stroke(); }
+  for (let i = 1; i <= 12; i++) { if (i === 6) continue; const a = -Math.PI / 2 - i * TAU / 12; text(c, String(i), X + Math.cos(a) * (R - 54), Y + Math.sin(a) * (R - 54), 36, "#5a2c3a", null); }
+  // Pfeil gegen den Uhrzeigersinn
+  c.lineCap = "butt"; for (const [w, s] of [[30, INK], [20, "#00c4d6"]]) { c.beginPath(); c.arc(X, Y, 128, -0.35, -2.55, true); c.strokeStyle = s; c.lineWidth = w; c.stroke(); } c.lineCap = "round";
+  c.save(); c.translate(X + Math.cos(-2.55) * 128, Y + Math.sin(-2.55) * 128); c.rotate(-2.55 - Math.PI / 2); shape(c, poly([[40, 0], [-8, -31], [-8, 31]]), "#00c4d6", INK, 5); c.fillStyle = "#00c4d6"; c.fillRect(-14, -10, 14, 20); c.restore();
+  const hand = (a, l, w) => { c.save(); c.translate(X, Y); c.rotate(a); shape(c, poly([[0, -w], [l * 0.72, -w], [l * 0.72, -w * 2.4], [l, 0], [l * 0.72, w * 2.4], [l * 0.72, w], [0, w]]), "#5a2c3a", INK, 4); c.restore(); };
+  hand(-Math.PI / 2 - 1.25, 165, 5); hand(-2.95, 96, 7); shape(c, ell(X, Y, 17), "#ffc93d", INK, 5);
+  // Stand als Messingschilder
+  for (const [x, s, f] of [[X - 44, "3", TEAM[0]], [X + 44, "3", TEAM[1]]]) { shape(c, box(x - 38, Y + 122, 76, 76, 14), f, INK, 5); c.fillStyle = "rgba(255,255,255,.25)"; c.fillRect(x - 34, Y + 126, 68, 28); text(c, s, x, Y + 162, 60); }
+  // Messing-Zahnräder vorn
+  gear(c, 92, 330, 116, 16, "#d98f35", 0.1, 5); gear(c, 262, 420, 78, 12, "#b8653a", 0.13, 4); gear(c, 1190, 330, 116, 16, "#d98f35", 0.2, 5); gear(c, 1020, 420, 78, 12, "#b8653a", 0.05, 4); gear(c, 250, 92, 84, 12, "#e8b04a", 0.3, 5); gear(c, 1036, 92, 84, 12, "#e8b04a", 0.1, 5);
+  // Boden: Holzbohlen auf Messing
+  c.fillStyle = "#a35a34"; c.fillRect(0, HZ, 1280, 240); for (let i = -10; i < 11; i++) { const f = (x, y) => 640 + x * 100 * (0.8 + 0.28 * (y - HZ) / (G - HZ)); if (i & 1) { c.beginPath(); c.moveTo(f(i, HZ), HZ); c.lineTo(f(i + 1, HZ), HZ); c.lineTo(f(i + 1, 720), 720); c.lineTo(f(i, 720), 720); c.fillStyle = "#b86a3e"; c.fill(); } c.beginPath(); c.moveTo(f(i, HZ), HZ); c.lineTo(f(i, 720), 720); c.strokeStyle = "rgba(60,18,30,.55)"; c.lineWidth = 3; c.stroke(); }
+  c.save(); c.translate(640, 548); c.scale(1, 0.24); c.strokeStyle = "rgba(255,226,160,.8)"; c.lineWidth = 9; c.beginPath(); c.arc(0, 0, 150, 0, TAU); c.stroke(); c.restore(); glow(c, 640, 540, 460, "255,205,110", 0.5, 0.2);
+  c.fillStyle = lin(c, HZ, 720, [[0, "rgba(40,8,30,.5)"], [0.3, "rgba(40,8,30,0)"], [0.55, "rgba(40,8,30,.1)"], [1, "rgba(30,8,40,.7)"]]); c.fillRect(0, HZ, 1280, 240);
+  shape(c, box(-10, HZ - 8, 1300, 16, 0), "#e8b04a", INK, 4); for (let x = 20; x < 1280; x += 56) shape(c, ell(x, HZ, 4), "#8a4a22", null);
+  goal(c, 0, G, 205, 98, 0); goal(c, 1, G, 205, 98, 0);
+  // Rückspul-Bahn: von rechts zurück nach links
+  const P0 = [1090, 420], P1 = [780, 165], P2 = [384, 440], B = t => [(1 - t) ** 2 * P0[0] + 2 * t * (1 - t) * P1[0] + t * t * P2[0], (1 - t) ** 2 * P0[1] + 2 * t * (1 - t) * P1[1] + t * t * P2[1]];
+  const band = (w0, w1, f) => { const L = [], Q = []; for (let i = 0; i <= 40; i++) { const t = i / 40 * 0.8, [x, y] = B(t), [u, v] = B(t + 0.01), l = Math.hypot(u - x, v - y), w = w0 + (w1 - w0) * i / 40, nx = -(v - y) / l * w, ny = (u - x) / l * w; L.push([x + nx, y + ny]); Q.unshift([x - nx, y - ny]); } shape(c, poly([...L, ...Q]), f, null); };
+  band(3, 34, "rgba(0,60,90,.35)"); band(1, 28, "rgba(0,214,232,.75)"); band(0, 12, "rgba(210,255,255,.75)");
+  for (let i = 0; i < 6; i++) { const [x, y] = B(0.02 + i * 0.12); drawBall(c, "klassik", x, y, 24, 2 - i * 0.5, 0.3 + i * 0.08, null, { t: 0 }); }
+  for (const t of [0.13, 0.29, 0.45, 0.61]) { const [x, y] = B(t), [u, v] = B(t + 0.02); c.save(); c.translate(x, y); c.rotate(Math.atan2(v - y, u - x)); for (const d of [-9, 9]) shape(c, poly([[d + 11, 0], [d - 7, -15], [d - 7, 15]]), "#fff", INK, 4); c.restore(); }
+  const [bx, by] = B(0.8); glow(c, bx, by, 80, "150,250,255", 1);
+  shadow(c, bx, G + 2, 24); drawBall(c, "klassik", bx, by, 29, 0.4, 1, null, { t: 0 });
+  shadow(c, 372, G + 4, 60, TEAM[0]); player(c, "yuki", 0, 372, 526, 60, { dir: 1, look: -0.4, leg: 0.55, mood: "happy" });
+  shadow(c, 880, G + 4, 60, TEAM[1]); player(c, "rocco", 1, 880, 492, 60, { dir: -1, rot: 0.12, look: 3.6, leg: 0.1, mood: "sad" });
+  goal(c, 0, G, 205, 98, 1); goal(c, 1, G, 205, 98, 1);
+});
+</script>

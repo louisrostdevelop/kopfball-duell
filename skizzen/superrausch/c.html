@@ -1,0 +1,53 @@
+<!doctype html><script type=module>
+import * as S from "./lib.js"; const {INK,TAU,G,shape,box,ell,poly,lin,linX,glow,inside,rng,star}=S;
+S.start(c=>{
+ const z=rng(99);
+ c.fillStyle=lin(c,0,430,[[0,"#04143a"],[.6,"#0b4a6e"],[1,"#2fb59a"]]);c.fillRect(0,0,1280,720);
+ // Milchstraße und Sterne
+ c.save();c.translate(640,130);c.rotate(-.18);glow(c,0,0,760,"120,220,255",.35,.16);c.restore();
+ for(let i=0;i<150;i++){c.fillStyle=`rgba(230,250,255,${z(.35,1)})`;c.beginPath();c.arc(z(0,1280),z(0,330),z(.8,2.8),0,TAU);c.fill()}
+ // Berge
+ for(const [y,col,seed] of [[330,"#0f5872",5],[372,"#0a3f58",9]]){const q=rng(seed);c.beginPath();c.moveTo(-10,430);for(let x=-10;x<1300;x+=70)c.lineTo(x,y-q(-26,56));c.lineTo(1300,430);c.fillStyle=col;c.fill()}
+ // Sternwarte: Kuppel mit offenem Spalt
+ const mx=640,my=372,R=206;
+ c.save();c.globalCompositeOperation="lighter";c.fillStyle=lin(c,0,330,[[0,"rgba(255,190,70,.12)"],[.75,"rgba(255,190,70,.75)"]]);c.beginPath();poly([[600,220],[690,220],[860,-10],[470,-10]])(c);c.fill();c.restore();
+ shape(c,box(mx-190,my-10,380,60,6),lin(c,360,420,[[0,"#e7eef7"],[1,"#8fa6c4"]]),INK,6);
+ const dome=q=>{q.arc(mx,my-6,R,Math.PI,0);q.closePath()};
+ shape(c,dome,linX(c,mx-R,mx+R,[[0,"#f7fbff"],[.45,"#c6d6ea"],[1,"#6d86ad"]]),INK,7);
+ inside(c,dome,()=>{c.strokeStyle="rgba(20,40,90,.28)";c.lineWidth=4;for(const k of [.38,.78]){c.beginPath();c.ellipse(mx,my,R*k,R,0,Math.PI,0);c.stroke()}
+  shape(c,box(mx-66,140,132,240,10),lin(c,150,370,[[0,"#fff0a8"],[1,"#ff9a3c"]]),INK,6);
+  // drei Lampen
+ });
+ // Fernrohr
+ shape(c,poly([[mx-46,372],[mx-14,268],[mx+14,268],[mx+46,372]]),"#3b5b8f",INK,6);c.save();c.translate(mx,290);c.rotate(.42);shape(c,box(-20,8,40,44,6),"#33507f",INK,6);shape(c,box(-28,46,56,20,8),"#ffd21f",INK,6);shape(c,box(-34,-190,68,200,8),linX(c,-34,34,[[0,"#ff7aa8"],[.5,"#e23a78"],[1,"#8d1750"]]),INK,6);shape(c,box(-46,-222,92,44,10),"#ffd21f",INK,6);shape(c,ell(0,-222,44,13),"#bff4ff",INK,5);shape(c,box(-40,-70,80,16,6),"#ffd21f",INK,5);c.restore();
+ shape(c,box(mx-222,my-14,444,22,10),"#ffd21f",INK,6);
+ // Fenster mit Zuschauern
+ for(let i=0;i<7;i++){const x=mx-150+i*50;if(0)continue;shape(c,box(x-16,386,32,30,8),"#ffe28a",INK,4)}
+ // kleine Kuppeln seitlich
+ for(const [x,r] of [[330,62],[954,62],[216,40],[1068,40]]){shape(c,box(x-r*.9,390,r*1.8,40,4),"#9db3cf",INK,5);shape(c,q=>{q.arc(x,392,r,Math.PI,0);q.closePath()},linX(c,x-r,x+r,[[0,"#e9f2fb"],[1,"#6d86ad"]]),INK,5);shape(c,box(x-r*.16,392-r,r*.32,r*.8,4),"#ffd97a",INK,4)}
+ shape(c,box(-10,402,1300,20,0),"#123b66",INK,5);
+ S.pitch(c,"#0d6b74","#118089","rgba(190,255,240,.95)","#0b3a5e","#051a36");
+ S.goal(c,0,0);S.goal(c,1,0);
+ // Kometenbahnen: 1 dünn, 2 dicker, 3 riesig
+ const w=(i,s)=>Math.sin(i*.7+s*2)*4;
+ c.globalAlpha=.75;S.band(c,[[250,560],[480,600],[760,600],[1000,520]],k=>5+k*7,"#ff7a2a",0,60,w);
+ S.band(c,[[1010,510],[820,360],[520,330],[316,462]],k=>8+k*13,"#ff3f9a",0,60,w);c.globalAlpha=1;
+ const P=[[316,462],[470,560],[640,560],[846,392]];
+ c.globalCompositeOperation="lighter";glow(c,870,372,340,"255,170,60",.6);c.globalCompositeOperation="source-over";
+ S.band(c,P,k=>10+k*62,"#ff3f9a",7,70,(i,s)=>Math.sin(i*.75+s*2)*8);
+ S.band(c,P,k=>7+k*46,"#ff9a2a",0,70,(i,s)=>Math.sin(i*.8+s*2)*6);
+ S.band(c,P,k=>4+k*30,"#ffe14d",0,70,(i,s)=>Math.sin(i*.9+s)*4);
+ S.band(c,P,k=>1+k*15,"#fff",0,70);
+ for(let i=0;i<16;i++){const k=z(.15,.95),u=1-k,x=u**3*316+3*u*u*k*470+3*u*k*k*640+k**3*846,y=u**3*462+3*u*u*k*560+3*u*k*k*560+k**3*392;shape(c,star(x+z(-70,70),y+z(-80,80),z(11,19),5,4),i%3?"#fff6c8":"#ff9ad0",INK,2.5)}
+ // Komet
+ shape(c,star(866,374,82,58,11,.2),"#ffe14d",INK,6);shape(c,ell(866,374,53),"#fff",null);S.drawBall(c,"klassik",866,374,42,.5,1,null,{t:0});
+ S.player(c,"raver",268,478,58,0,{ang:1.5,rot:-.2,mood:"happy"});
+ S.player(c,"max",1062,552,58,1,{ang:.2,look:-2.4,effort:true});
+ // Trefferzeichen am Abwehrpunkt
+ for(let i=0;i<7;i++){const a=-1.3+i*.42;for(const [lw,col] of [[12,INK],[6,"#fff"]]){c.lineWidth=lw;c.strokeStyle=col;c.beginPath();c.moveTo(352+Math.cos(a)*30,484+Math.sin(a)*30);c.lineTo(352+Math.cos(a)*54,484+Math.sin(a)*54);c.stroke()}}
+ S.goal(c,0,1);S.goal(c,1,1);
+ shape(c,ell(250,574,24),"#ff7a2a",INK,5);S.txt(c,"1",250,575,31,"#fff",0);shape(c,ell(984,468,30),"#ff3f9a",INK,5);S.txt(c,"2",984,469,39,"#fff",0);
+ for(let i=0;i<27;i++)shape(c,star(i*50,684,i%3?5:13,i%3?2.5:5.5,i%3?4:5),i%3?"#4fb7c9":"#ffe14d",i%3?null:INK,3);
+ S.txt(c,"3",866,246,88,"#ffe14d",14,-.1);
+ S.txt(c,"1",470,48,62,"#ff6b1a",12);S.txt(c,"1",810,48,62,"#22d3ee",12);shape(c,box(596,24,88,46,23),INK,null);S.txt(c,"0:18",640,48,30,"#fff",0);
+});</script>

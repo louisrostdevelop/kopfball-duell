@@ -1,0 +1,51 @@
+<canvas id=cv width=1280 height=720></canvas><style>body{margin:0;overflow:hidden}</style><script type=module>
+import * as L from "./lib.js"; const {shape,box,ell,poly,inside,lin,linX,glow,rng,star,INK,TAU,W,G,M,FT,at,shade,drawHead,drawBall}=L;
+const c=await L.start(cv), S=1280/W; L.cam(c,S,0,135);const Y0=-186,Y1=806;
+const bx=1010,by=470,R=88;
+c.fillStyle=lin(c,Y0,FT,[[0,"#140a3a"],[.55,"#3a1470"],[1,"#8a2a9a"]]);c.fillRect(0,Y0,W,FT-Y0);
+// Lichtbögen der Bühne
+for(let k=0;k<4;k++){const r=560-k*105;c.strokeStyle=INK;c.lineWidth=30;c.beginPath();c.arc(M,FT,r,Math.PI,TAU);c.stroke();c.strokeStyle=["#ff4fd8","#ffb02e","#5effc8","#7f7cff"][k];c.lineWidth=16;c.stroke();c.strokeStyle="rgba(255,255,255,.65)";c.lineWidth=4;c.stroke();}
+glow(c,M,FT-60,700,"255,90,210",.5,.6);
+// Boxentürme
+const boxen=(x,k)=>{for(let j=0;j<3;j++){const y=FT-134-j*138;shape(c,box(x-74,y,148,134,10),"#2a1b5c",INK,6);c.fillStyle="#3b2880";c.beginPath();c.roundRect(x-66,y+7,132,10,5);c.fill();shape(c,ell(x,y+76,47),"#120a30",INK,5);c.strokeStyle=k;c.lineWidth=6;c.beginPath();c.arc(x,y+76,47,0,TAU);c.stroke();shape(c,ell(x,y+76,19),"#5a43b8",INK,4);}};
+boxen(290,"#ff8a3c");boxen(W-290,"#22d3ee");
+// DJ-Pult
+drawHead(c,"gamer",M,FT-150,62,{dir:1,look:.8,mood:"happy",t:1});
+shape(c,poly([[M-170,FT-90],[M+170,FT-90],[M+140,FT+4],[M-140,FT+4]]),"#ffd23f",INK,6);shape(c,poly([[M-150,FT-76],[M+150,FT-76],[M+127,FT-6],[M-127,FT-6]]),"#241456",INK,4);
+for(let i=0;i<11;i++){const h=[20,38,52,30,46,56,34,50,28,42,18][i];c.fillStyle=i<4?"#ff8a3c":i<7?"#ff4fd8":"#22d3ee";c.fillRect(M-112+i*21,FT-12-h,14,h);}
+for(const k of [-1,1]){shape(c,ell(M+k*105,FT-93,46,11),"#120a30",INK,4);c.fillStyle="#ff4fd8";c.beginPath();c.ellipse(M+k*105,FT-93,14,4,0,0,TAU);c.fill();}
+// tanzende Menge (Umrisse mit Lichtkante)
+{const r=rng(31);for(let x=-10;x<W+40;x+=62){if(Math.abs(x-M)<170)continue;const y=FT-26-r(0,22),q=r(20,26);c.fillStyle="#1a0d46";c.strokeStyle=x<M?"#ff8a5c":"#58d8ff";c.lineWidth=4;c.beginPath();c.arc(x,y,q,0,TAU);c.fill();c.stroke();c.lineWidth=11;for(const k of [-1,1])if(r()>.35){c.beginPath();c.moveTo(x+k*q,y+22);c.quadraticCurveTo(x+k*(q+16),y-8,x+k*(q+6),y-46-r(0,18));c.strokeStyle="#1a0d46";c.stroke();}c.fillRect(x-32,y+18,64,70);}}
+// Strahlen der Discokugel
+c.save();c.globalCompositeOperation="lighter";const cols=["255,90,190","255,170,60","80,240,255","140,120,255","255,240,140"];for(let k=0;k<13;k++){const a=Math.PI+.14+k*(Math.PI-.28)/12,w=.05,l=1150,g=c.createRadialGradient(bx,by,R,bx,by,l);g.addColorStop(0,`rgba(${cols[k%5]},.55)`);g.addColorStop(1,`rgba(${cols[k%5]},0)`);c.fillStyle=g;c.beginPath();c.moveTo(bx+Math.cos(a)*R*.8,by+Math.sin(a)*R*.8);c.lineTo(bx+Math.cos(a-w)*l,by+Math.sin(a-w)*l);c.lineTo(bx+Math.cos(a+w)*l,by+Math.sin(a+w)*l);c.fill();}
+{const r=rng(77);for(let i=0;i<70;i++){c.fillStyle=`rgba(${cols[i%5]},.55)`;c.save();c.translate(r(0,W),r(Y0,FT));c.rotate(-.2);c.fillRect(-9,-6,18,12);c.restore();}}c.restore();
+// Tanzboden: 14 Felder, je Spalte eine Farbe
+const own=[0,0,0,0,1,0,0,2,0,1,1,2,1,1],TW=(W-224)/14;
+c.fillStyle="#170c3e";c.fillRect(0,FT,W,Y1-FT);
+const zeile=[FT+4,FT+58,FT+124,FT+204,G+6];
+for(let i=-2;i<16;i++){const o=i<0?0:i>13?1:own[i],a=112+i*TW,b=a+TW,neu=i===8;
+ for(let j=0;j<4;j++){const y0=zeile[j]+3,y1=zeile[j+1]-3,hell=(i+j)%2?0:-.14,f=neu?["#ff7a22","#ff8b36"][j%2]:o===2?["#3a2a78","#33246c"][(i+j+20)%2]:shade(L.TEAM[o],i<0||i>13?-.55:hell);
+  c.beginPath();c.moveTo(at(a+4,y0),y0);c.lineTo(at(b-4,y0),y0);c.lineTo(at(b-4,y1),y1);c.lineTo(at(a+4,y1),y1);c.closePath();c.fillStyle=f;c.fill();
+  if(o<2){c.strokeStyle=o?"rgba(190,250,255,.75)":"rgba(255,225,170,.75)";c.lineWidth=3;c.stroke();}
+  if(o<2&&i>=0&&i<14){const X=at((a+b)/2,(y0+y1)/2),Y=(y0+y1)/2;c.fillStyle="rgba(255,255,255,.20)";c.beginPath();c.ellipse(X,Y,TW*.3,(y1-y0)*.28,0,0,TAU);c.fill();}}
+ // Vorderkante leuchtet mit
+ shape(c,box(a+3,G+8,TW-6,44,7),o===2?"#2b1d60":neu?"#ff8b36":shade(L.TEAM[o],i<0||i>13?-.6:-.25),INK,5);if(o<2&&i>=0&&i<14){c.fillStyle="rgba(255,255,255,.5)";c.fillRect(a+13,G+15,TW-26,6);}}
+c.save();c.globalCompositeOperation="lighter";for(let i=0;i<14;i++)if(own[i]<2)glow(c,112+(i+.5)*TW,G+66,130,own[i]?"20,150,190":"200,80,10",.55,.7);glow(c,bx,G-10,330,"255,140,40",.4,.32);c.restore();
+c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=6;c.beginPath();c.moveTo(M,FT+6);c.lineTo(M,G);c.stroke();
+const go={cols:["#fff","#ff4fd8"],w:14,net:"230,200,255"};L.goal(c,0,0,go);L.goal(c,1,0,go);
+// Aufprallwelle
+c.strokeStyle="#fff";c.lineWidth=8;c.beginPath();c.ellipse(bx,G-12,150,24,0,0,TAU);c.stroke();c.strokeStyle="rgba(255,200,110,.9)";c.lineWidth=6;c.beginPath();c.ellipse(bx,G-12,215,36,0,0,TAU);c.stroke();
+for(const [a,l] of [[-2.9,60],[-2.5,46],[-.64,46],[-.24,60]]){c.strokeStyle="#ffe14d";c.lineWidth=9;c.beginPath();c.moveTo(bx+Math.cos(a)*160,G-20+Math.sin(a)*70);c.lineTo(bx+Math.cos(a)*(160+l),G-20+Math.sin(a)*(70+l*.8));c.stroke();}
+c.strokeStyle="rgba(255,120,30,.55)";c.lineWidth=60;c.beginPath();c.moveTo(735,470);c.quadraticCurveTo(870,250,bx,by);c.stroke();c.strokeStyle="rgba(255,230,170,.8)";c.lineWidth=20;c.stroke();L.schatten(c,bx,64,.35);L.schatten(c,640,50,.35);L.schatten(c,1330,42,.3);
+c.save();c.globalCompositeOperation="lighter";glow(c,bx,by,200,"255,190,255",.45);c.restore();
+drawBall(c,"disco",bx,by,R,.3,1,null,{t:1});
+for(const [x,y,r] of [[bx-34,by-44,40],[bx+42,by+18,24],[bx-10,by+50,17]]){c.fillStyle="#fff";c.beginPath();c.moveTo(x,y-r);c.quadraticCurveTo(x,y,x+r,y);c.quadraticCurveTo(x,y,x,y+r);c.quadraticCurveTo(x,y,x-r,y);c.quadraticCurveTo(x,y,x,y-r);c.fill();}
+// Läufer auf der eigenen Farbe: schnell
+for(const [x,a] of [[475,.22],[535,.36],[595,.55]])L.nachbild(c,a,q=>L.spieler(q,0,"rapper",x,G-54,{rot:.1,mood:"happy"}));
+c.strokeStyle="#ffe14d";c.lineWidth=8;for(const [y,l] of [[-92,120],[-58,170],[-22,140]]){c.beginPath();c.moveTo(560,G+y);c.lineTo(560-l,G+y);c.stroke();}
+L.spieler(c,0,"rapper",660,G-54,{rot:.14,look:-.3,a:20,mood:"happy"});
+L.spieler(c,1,"raver",1330,G-190,{rot:-.12,a:40,look:2.7,effort:1});
+L.goal(c,0,1,go);L.goal(c,1,1,go);
+L.hud(c,"rapper","raver","RAPPER","RAVER",[2,3],"0:27","Riesenball-Party",[64,90]);
+window.fertig=true;
+</script>

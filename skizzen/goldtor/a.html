@@ -1,0 +1,61 @@
+<!DOCTYPE html><meta charset=utf-8><style>body{margin:0;background:#000}</style><canvas width=1280 height=720></canvas><script type=module>
+import * as K from "./kit.js";
+const { lin, linX, glow, shape, box, ell, poly, star, inside, rng, INK, TAU, G, txt } = K;
+// Sanduhr: f = Rest oben (0..1), an = läuft
+function sanduhr(c, x, y, s, f, team, an) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  if (an) { c.globalCompositeOperation = "lighter"; glow(c, 0, 0, 250, "255,190,60", 0.75); c.globalCompositeOperation = "source-over"; }
+  const glas = k => { k.moveTo(-72, -132); k.bezierCurveTo(-74, -50, -16, -34, -10, 0); k.bezierCurveTo(-16, 34, -74, 50, -72, 132); k.lineTo(72, 132); k.bezierCurveTo(74, 50, 16, 34, 10, 0); k.bezierCurveTo(16, -34, 74, -50, 72, -132); k.closePath(); };
+  shape(c, glas, an ? "rgba(80,30,70,.85)" : "rgba(52,34,92,.9)", INK, 9);
+  inside(c, glas, () => {
+    const sand = lin(c, -132, 132, an ? [[0, "#fff3a6"], [1, "#ffb300"]] : [[0, "#c9a86a"], [1, "#9a7440"]]);
+    c.fillStyle = sand; const t = -4 - 118 * f;
+    c.beginPath(); c.moveTo(-90, t); c.quadraticCurveTo(0, t + 26, 90, t); c.lineTo(90, 0); c.lineTo(-90, 0); c.fill();
+    const b = 132 - 92 * (1 - f); c.beginPath(); c.moveTo(-90, 140); c.lineTo(-90, b + 34); c.quadraticCurveTo(0, b - 34, 90, b + 34); c.lineTo(90, 140); c.fill();
+    if (an) { c.strokeStyle = "#fff3a6"; c.lineWidth = 6; c.setLineDash([9, 9]); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 110); c.stroke(); c.setLineDash([]); }
+  });
+  c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 9; c.beginPath(); c.moveTo(-53, -112); c.quadraticCurveTo(-52, -70, -34, -52); c.stroke(); c.beginPath(); c.moveTo(-53, 112); c.quadraticCurveTo(-52, 72, -36, 54); c.stroke();
+  for (const q of [-1, 1]) { shape(c, box(q * 92 - 9, -134, 18, 268, 8), linX(c, q * 92 - 9, q * 92 + 9, [[0, "#ffe88a"], [1, "#c97a10"]]), INK, 6); shape(c, ell(q * 92, 0, 14), team, INK, 6); }
+  for (const q of [-1, 1]) { shape(c, box(-116, q * 148 - 18, 232, 36, 12), lin(c, q * 148 - 18, q * 148 + 18, [[0, "#ffe88a"], [1, "#d98a12"]]), INK, 8); shape(c, box(-92, q * 148 - 7, 184, 14, 7), team, null); }
+  c.restore();
+}
+K.start(c => {
+  c.fillStyle = lin(c, 0, 480, [[0, "#3b1a6b"], [0.35, "#a12f7d"], [0.68, "#ff7044"], [1, "#ffd06a"]]); c.fillRect(0, 0, 1280, 720);
+  glow(c, 640, 400, 460, "255,240,160", 0.95); c.fillStyle = "#fff3bd"; c.beginPath(); c.arc(640, 385, 104, 0, TAU); c.fill();
+  // Wolkenbänder
+  c.fillStyle = "rgba(255,190,130,.5)"; for (const [x, y, w] of [[130, 150, 210], [500, 118, 170], [830, 170, 220], [1200, 120, 180], [660, 235, 120]]) { c.beginPath(); c.ellipse(x, y, w, 12, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(x + 40, y - 14, w * 0.5, 11, 0, 0, TAU); c.fill(); }
+  // Schloss
+  const turm = (x, w, h, f, d) => { const y = 470 - h; shape(c, poly([[x - w / 2, 480], [x - w / 2, y], [x + w / 2, y], [x + w / 2, 480]]), linX(c, x - w / 2, x + w / 2, [[0, f], [1, "#4a1f63"]]), INK, 5); shape(c, poly([[x - w / 2 - 12, y + 4], [x, y - w * 1.25], [x + w / 2 + 12, y + 4]]), d, INK, 5); c.fillStyle = "#ffd76a"; for (let q = y + 28; q < 440; q += 52) { c.beginPath(); c.roundRect(x - 7, q, 14, 24, 7); c.fill(); }
+    c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.moveTo(x, y - w * 1.25); c.lineTo(x, y - w * 1.25 - 34); c.stroke(); shape(c, poly([[x, y - w * 1.25 - 34], [x + 34, y - w * 1.25 - 24], [x, y - w * 1.25 - 12]]), x < 640 ? "#ff6b1a" : "#22d3ee", INK, 3.5); };
+  const zinnen = (x0, x1, y, f) => { const p = [[x0, 490], [x0, y]]; for (let x = x0; x < x1; x += 40) p.push([x, y - 16], [x + 22, y - 16], [x + 22, y], [x + 40, y]); p.push([x1, 490]); shape(c, poly(p), f, INK, 5); };
+  turm(130, 60, 150, "#a0447f", "#5b2a86"); turm(1150, 60, 150, "#a0447f", "#5b2a86"); turm(552, 48, 130, "#a0447f", "#6c33a0"); turm(728, 48, 130, "#a0447f", "#6c33a0"); turm(640, 74, 205, "#a0447f", "#5b2a86");
+  zinnen(-20, 1300, 398, lin(c, 380, 480, [[0, "#8b3a78"], [1, "#54235f"]]));
+  c.fillStyle = "rgba(30,8,50,.35)"; const q = rng(5); for (let i = 0; i < 70; i++) { c.beginPath(); c.roundRect(q(0, 1280), 412 + Math.floor(q(0, 3)) * 18, q(18, 34), 9, 3); c.fill(); }
+  // Hofstaat
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 52; i++) { const x = i * 25 + r * 12, y = 462 + r * 16 + q(-3, 3); c.fillStyle = ["#3a1650", "#2a0f40"][r]; c.beginPath(); c.arc(x, y, 12, 0, TAU); c.fill(); c.fillRect(x - 12, y, 24, 30); if ((i * 7 + r) % 6 === 0) { shape(c, poly([[x, y - 12], [x, y - 48], [x + 26, y - 40], [x, y - 30]]), x < 640 ? "#ff8a3c" : "#39d6ee", INK, 2.5); } }
+  K.rasen(c, "#46a04a", "#23683f", "rgba(255,246,210,.6)", 488);
+  glow(c, 640, 560, 560, "255,190,90", 0.35, 0.3);
+  // Banner-Sockel und Uhren
+  for (const [x, t] of [[352, "#ff6b1a"], [928, "#22d3ee"]]) shape(c, poly([[x - 100, 512], [x - 84, 428], [x + 84, 428], [x + 100, 512]]), lin(c, 428, 512, [[0, "#b98bd0"], [1, "#5b2f7e"]]), INK, 6);
+  sanduhr(c, 352, 276, 0.92, 0.13, "#ff6b1a", true); sanduhr(c, 928, 276, 0.92, 0.55, "#22d3ee", false);
+  // Zahlen
+  shape(c, box(288, 441, 128, 50, 14), "#1a0c34", INK, 4); txt(c, "2", 352, 468, 46, "#ffe14d", { lw: 6 });
+  shape(c, box(874, 441, 108, 50, 14), "#1a0c34", INK, 4); txt(c, "17", 928, 468, 34, "#9fb3c9", { lw: 5 });
+  K.tor(c, 0, 205, { teil: "hinten" }); K.tor(c, 1, 205, { teil: "hinten" });
+  // Szene: Ball fliegt auf das Tor des Königs, der springt zurück
+  const bx = 330, by = 540;
+  K.schweif(c, [[bx, by], [420, 512], [510, 503], [600, 515], [690, 545], [748, 578]], "255,255,255");
+  K.kopf(c, "nala", 206, 524, { dir: 1, team: "#ff6b1a", rot: -0.22, effort: true, sx: 44, sy: 40, sr: -0.7, look: 0 });
+  K.krone(c, 198, 452, 0.95, -0.02);
+  c.strokeStyle = "#fff"; c.lineWidth = 4; for (const [a, b, d, e] of [[134, 398, 118, 382], [262, 400, 278, 384]]) { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); }
+  K.drawBall(c, "klassik", bx, by, 27, 0.6, 1, { ang: 0.1, k: 1.12 }, { t: 0 });
+  K.schatten(c, bx, 22);
+  K.kopf(c, "bolt", 812, 566, { dir: -1, team: "#22d3ee", rot: -0.15, mood: "happy", look: Math.PI, sx: -52, sy: 34, sr: 0.9 });
+  // Luftspur: hierher würde die Krone fliegen
+  c.strokeStyle = "rgba(255,225,77,.85)"; c.lineWidth = 6; c.setLineDash([2, 17]); c.beginPath(); c.moveTo(262, 440); c.quadraticCurveTo(560, 330, 772, 462); c.stroke(); c.setLineDash([]);
+  c.save(); c.globalAlpha = 0.5; K.krone(c, 812, 490, 0.72, 0.1); c.restore();
+  K.tor(c, 0, 205, { teil: "vorn" }); K.tor(c, 1, 205, { teil: "vorn" });
+  K.leiste(c, ["nala", "DU"], ["bolt", "BOLT"], () => { K.krone(c, 592, 46, 0.52); txt(c, "2", 640, 44, 46, "#ffe14d", { lw: 6 }); txt(c, "17", 700, 44, 26, "#8fa0b8", { lw: 4 }); });
+  txt(c, "NOCH 2 SEKUNDEN KÖNIG!", 640, 104, 36, "#ffe14d", { skew: -0.12 });
+});
+</script>

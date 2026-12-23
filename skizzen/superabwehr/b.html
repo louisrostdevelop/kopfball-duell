@@ -1,0 +1,73 @@
+<canvas id=cv width=1280 height=720></canvas><style>body{margin:0;overflow:hidden}</style><script type=module>
+import * as L from "./lib.js"; import * as A from "./sa.js"; const {shape,box,ell,poly,inside,lin,linX,glow,rng,star,INK,TAU,W,G,M,FT,at,shade,drawHead,drawBall}=L;
+const c=await L.start(cv); L.cam(c,A.S,0,A.OY); const VX=A.VX,Y0=-20,Y1=800;
+// Waschküche: Kacheln, Kellerfenster
+c.fillStyle=lin(c,Y0,FT,[[0,"#0f8f93"],[1,"#5fd6c4"]]);c.fillRect(0,Y0,VX,FT+20);
+{const r=rng(8);for(let j=0;j<6;j++)for(let i=0;i<26;i++){const v=r();c.fillStyle=v>.8?"rgba(255,255,255,.2)":v>.5?"rgba(255,255,255,.09)":"rgba(255,255,255,.03)";c.beginPath();c.roundRect(i*60-20+3,j*60-24+3,54,54,7);c.fill();}}
+shape(c,box(-20,238,VX+40,20,0),"#ff6b57",INK,4);
+const fen=(x)=>{shape(c,box(x,50,190,112,10),"#fff7e0",INK,6);shape(c,box(x+13,63,164,86,5),lin(c,60,150,[[0,"#ffd76a"],[1,"#fff3bd"]]),INK,4);c.strokeStyle=INK;c.lineWidth=5;c.beginPath();c.moveTo(x+95,63);c.lineTo(x+95,149);c.stroke();c.fillStyle="#38a34f";for(let i=0;i<9;i++){c.beginPath();c.moveTo(x+14+i*18,148);c.lineTo(x+22+i*18,122+(i%3)*8);c.lineTo(x+31+i*18,148);c.fill();}};
+fen(500);fen(1180);
+c.save();c.globalCompositeOperation="screen";for(const x of [500,1180]){c.fillStyle=lin(c,60,640,[[0,"rgba(255,230,140,.45)"],[1,"rgba(255,230,140,0)"]]);c.beginPath();c.moveTo(x+14,64);c.lineTo(x+176,64);c.lineTo(x-60,660);c.lineTo(x-420,660);c.fill();}c.restore();
+// Boden: Schachbrett in Perspektive
+c.fillStyle="#fff1d6";c.fillRect(0,FT,VX,Y1);
+{const ys=[FT];let h=26;while(ys.at(-1)<Y1){ys.push(ys.at(-1)+h);h*=1.21;}for(let j=0;j<ys.length-1;j++)for(let i=-6;i<22;i++)if((i+j)%2){c.fillStyle="#f8b98c";const y=ys[j],y2=ys[j+1];c.beginPath();c.moveTo(at(i*92,y),y);c.lineTo(at(i*92+92,y),y);c.lineTo(at(i*92+92,y2),y2);c.lineTo(at(i*92,y2),y2);c.fill();}
+c.fillStyle=lin(c,FT,Y1,[[0,"rgba(20,60,110,.28)"],[.25,"rgba(20,60,110,0)"],[.8,"rgba(120,30,60,0)"],[1,"rgba(120,30,60,.35)"]]);c.fillRect(0,FT,VX,Y1);}
+shape(c,box(-20,FT-14,VX+40,18,0),"#fff7e0",INK,4);
+// Leine mit Wäsche
+c.strokeStyle=INK;c.lineWidth=5;c.beginPath();c.moveTo(-10,130);c.quadraticCurveTo(300,196,700,120);c.stroke();
+const klam=(x,y)=>shape(c,box(x-5,y-14,10,26,3),"#ffd23f",INK,3.5);
+const trikot=(x,y,f,f2,n,r)=>{c.save();c.translate(x,y);c.rotate(r);const p=poly([[-34,0],[-16,0],[0,12],[16,0],[34,0],[62,28],[44,48],[32,36],[32,100],[-32,100],[-32,36],[-44,48],[-62,28]]);shape(c,p,f,INK,5);inside(c,p,()=>{c.fillStyle=f2;c.fillRect(-10,0,20,110);});L.txt(c,n,0,56,36,"#fff",{line:7});c.restore();klam(x-24,y);klam(x+24,y);};
+trikot(90,146,"#ff6b1a","#ffd23f","7",.06);trikot(396,162,"#6a5cff","#b9a9ff","10",-.05);
+const socke=(x,y,f,f2,r=0,s=1)=>{c.save();c.translate(x,y);c.rotate(r);c.scale(s,s);const p=q=>{q.moveTo(-14,0);q.lineTo(14,0);q.lineTo(14,44);q.quadraticCurveTo(44,50,42,68);q.quadraticCurveTo(38,78,12,76);q.quadraticCurveTo(-16,76,-14,44);q.closePath();};shape(c,p,f,INK,5);inside(c,p,()=>{c.fillStyle=f2;c.fillRect(-20,10,40,9);c.fillRect(-20,28,40,9);c.beginPath();c.arc(40,72,15,0,TAU);c.fill();});c.restore();};
+socke(196,160,"#fff","#ff5c8a");klam(196,162);socke(270,164,"#ffe14d","#1f8fd6");klam(270,166);
+// Zuschauer im Wäschekorb
+{const x=1310,y=400;drawHead(c,"yuki",x-44,y-62,42,{dir:-1,t:1,mood:"happy"});drawHead(c,"tank",x+48,y-60,46,{dir:-1,t:1});const p=poly([[x-112,y-42],[x+112,y-42],[x+92,y+62],[x-92,y+62]]);L.schatten(c,x,110,.25,y+60);shape(c,p,"#4f8df5",INK,6);inside(c,p,()=>{c.fillStyle="rgba(10,20,80,.35)";for(let j=0;j<4;j++)for(let i=0;i<9;i++){c.beginPath();c.roundRect(x-104+i*24,y-22+j*22,13,13,3);c.fill();}});shape(c,box(x-122,y-52,244,20,9),"#7fb0ff",INK,6);}
+// Hüpfspur: Startplatz und Bodenmarken
+const lab=(x,s)=>{};
+for(const [x,n] of [[1240,"5"],[1010,"4"],[780,"3"],[550,"2"],[330,"1"]]){const on=n<=3;c.save();c.strokeStyle=n<=2?"#f0315c":"rgba(255,255,255,.95)";c.lineWidth=10;c.beginPath();c.moveTo(at(x-90,590),590);c.lineTo(x-90,G+34);c.stroke();c.restore();}
+for(const [x,n] of [[440,"1 m"],[675,"2 m"],[905,"3 m"],[1140,"4 m"]])L.txt(c,n,x-8,G+58,30,x<500?"#ff8f80":"#fff",{line:8});
+c.strokeStyle="#fff";c.lineWidth=8;c.setLineDash([4,20]);for(const [a,b] of [[1310,1080]]){c.beginPath();c.moveTo(a,G-8);c.quadraticCurveTo((a+b)/2,G-190,b,G-8);c.stroke();}c.setLineDash([]);
+for(const x of [1310]){shape(c,ell(x,G,62,13),"rgba(90,40,60,.35)",null);c.strokeStyle=INK;c.lineWidth=4;for(const s of [-1,1]){c.beginPath();c.moveTo(x+s*50,G);c.lineTo(x+s*74,G-9);c.lineTo(x+s*84,G+3);c.lineTo(x+s*104,G-4);c.stroke();}}
+const go={cols:["#fffaf2","#22a7c9"],w:17,net:"255,255,255"};L.goal(c,0,0,go);
+// ---- Waschmaschine im Sprung
+L.schatten(c,850,170,.34);
+// Schlauch und Stecker
+const sch=(P,w,f)=>{const Q=A.spl(P,14);for(const [k,g] of [[w+10,INK],[w,f]]){c.strokeStyle=g;c.lineWidth=k;c.beginPath();Q.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke();}return Q;};
+{const Q=sch([[1000,470],[1080,500],[1110,420],[1060,360],[1120,300],[1180,340]],24,"#c9d6e6");c.strokeStyle="rgba(10,18,48,.35)";c.lineWidth=4;Q.forEach((q,i)=>{if(i%4==2){c.beginPath();c.arc(q[0],q[1],7,0,TAU);c.stroke();}});for(const [x,y,r] of [[1206,356,16],[1222,392,11],[1194,404,9],[1236,430,7]])shape(c,ell(x,y,r),"#7fd8ff",INK,4);}
+{sch([[1000,540],[1070,570],[1130,540],[1176,566]],8,"#39415f");c.save();c.translate(1190,570);c.rotate(.3);shape(c,box(-10,-16,30,32,7),"#39415f",INK,5);c.strokeStyle=INK;c.lineWidth=7;c.beginPath();c.moveTo(22,-8);c.lineTo(38,-8);c.moveTo(22,8);c.lineTo(38,8);c.stroke();c.restore();}
+c.save();c.translate(850,350);c.rotate(-.13);const w=340,h=400;
+for(const x of [-120,120]){shape(c,box(x-24,h/2-8,48,34,8),"#39415f",INK,6);}
+shape(c,poly([[w/2-8,-h/2+4],[w/2+44,-h/2+26],[w/2+44,h/2-20],[w/2-8,h/2]]),"#a9b8d4",INK,8);
+shape(c,box(-w/2,-h/2,w,h,34),linX(c,-w/2,w/2,[[0,"#ffffff"],[.7,"#eef3fb"],[1,"#ccd8ec"]]),INK,8);
+// Bedienfeld = Stirn
+shape(c,box(-w/2+16,-h/2+16,w-32,112,22),"#ff5a4d",INK,6);
+for(const [x,s] of [[-86,1],[40,1]]){shape(c,ell(x,-h/2+72,50,50),"#fff",INK,6);shape(c,ell(x-17,-h/2+80,25),"#22b8d6",INK,5);c.fillStyle=INK;c.beginPath();c.arc(x-21,-h/2+82,13,0,TAU);c.fill();c.fillStyle="#fff";c.beginPath();c.arc(x-26,-h/2+75,5,0,TAU);c.fill();}
+for(const [a,b,d,e] of [[-146,16,-52,48],[100,16,6,48]]){c.strokeStyle=INK;c.lineWidth=20;c.beginPath();c.moveTo(a,-h/2+b);c.lineTo(d,-h/2+e);c.stroke();}
+shape(c,box(98,-h/2+48,50,50,9),"#0d1b3e",INK,5);L.txt(c,"1400",123,-h/2+66,18,"#5effc8",{line:0});L.txt(c,"U/min",123,-h/2+84,13,"#5effc8",{line:0});
+// Bullauge = Maul, Trommel dreht
+const py=62,pr=116;shape(c,ell(0,py,pr+17),"#93a5c6",INK,8);shape(c,ell(0,py,pr),"#17245a",INK,6);
+inside(c,ell(0,py,pr-3),()=>{c.translate(0,py);for(let k=0;k<14;k++){c.rotate(TAU/14);c.fillStyle=k%2?"rgba(110,200,255,.55)":"rgba(255,255,255,.12)";c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(70,10,pr+10,-46);c.lineTo(pr+20,0);c.quadraticCurveTo(70,40,0,0);c.fill();}
+ glow(c,0,0,80,"255,200,90",.8);c.translate(0,-py);});
+socke(56,96,"#ffe14d","#1f8fd6",.9,.8);drawBall(c,"klassik",44,24,27,1,1,null,{t:1});
+c.save();c.translate(-34,py+58);shape(c,q=>{q.moveTo(-54,-6);q.quadraticCurveTo(0,20,54,-6);q.lineTo(70,48);q.lineTo(-40,48);q.closePath();},"#ff7fa8",INK,5);c.restore();
+// Zähne oben
+for(const x of [-44,-14,16])shape(c,box(x-1,py-pr+2+Math.abs(x+0)*.18,30,30,[2,2,9,9]),"#fff",INK,5);
+// Tür weggeklappt
+c.restore();
+// Rütteln
+c.strokeStyle="#fff";c.lineWidth=9;for(const [x,y,a] of [[640,150,2.6],[660,116,2.2],[1066,190,.2],[1070,232,.35]]){c.beginPath();c.arc(x,y,34,a-.6+Math.PI*0,a+.6);c.stroke();}
+for(const [x,y,l] of [[790,612,34],[850,622,44],[912,606,32]]){c.beginPath();c.moveTo(x,y-l*.5);c.lineTo(x,y+8);c.stroke();}
+// Schüsse
+A.flug(c,"bouncy",t=>{const x=800-t*290;return[x,G-30-Math.abs(Math.sin(t*Math.PI*2.35+.25))*150];},30,{rgb:"255,139,209"});
+A.flug(c,"wool",t=>{const p=A.bz([800,400],[600,330],[352,424])(t),k=Math.max(0,Math.min(1,(t-.3)/.34)),q=k*Math.PI*2;return[p[0]+Math.sin(q)*74,p[1]-(1-Math.cos(q))*62];},32,{rgb:"255,92,154",n:60});
+// Spieler
+L.schatten(c,250,56,.3);
+L.spieler(c,0,"oma",258,404,{rot:.12,a:52,look:-.45,mood:"",effort:1});
+// Schaum vorn und Seifenblasen
+{const r=rng(12);for(let i=0;i<20;i++){const x=1000+i*24,rr=r(26,48);shape(c,ell(x,Y1-6-(i/20)*46,rr),"#fff",INK,4);}c.fillStyle="#fff";for(let i=0;i<20;i++){c.beginPath();c.arc(1010+i*24,Y1+8-(i/20)*46,34,0,TAU);c.fill();}
+for(let i=0;i<17;i++){const x=r(560,1400),y=r(170,560),q=r(7,20);c.fillStyle="rgba(220,250,255,.35)";c.strokeStyle="rgba(255,255,255,.95)";c.lineWidth=3;c.beginPath();c.arc(x,y,q,0,TAU);c.fill();c.stroke();c.beginPath();c.arc(x,y,q*.6,3.6,4.6);c.stroke();}}
+L.goal(c,0,1,go);
+L.txt(c,"SCHLEUDERGANG!",1130,74,68,"#ffe14d",{rot:.03});
+A.anzeige(c,"0:26",.58,"17","gehalten","Rekord 19");
+window.fertig=true;
+</script>

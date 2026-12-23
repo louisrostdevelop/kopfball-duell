@@ -1,0 +1,78 @@
+<canvas id=cv width=1280 height=720></canvas><style>body{margin:0;overflow:hidden}</style><script type=module>
+import * as L from "./lib.js"; import * as A from "./sa.js"; const {shape,box,ell,poly,inside,lin,linX,glow,rng,star,INK,TAU,W,G,M,FT,at,shade,drawHead,drawBall}=L;
+const c=await L.start(cv); L.cam(c,A.S,0,A.OY); const VX=A.VX,Y0=-20,Y1=800;
+// Abendhimmel, Riesensonne, Wolkenbänke
+c.fillStyle=lin(c,Y0,300,[[0,"#5b2a8c"],[.35,"#d8436f"],[.7,"#ff8a3d"],[1,"#ffd25e"]]);c.fillRect(0,Y0,VX,340);
+glow(c,1090,190,620,"255,236,140",.9);c.fillStyle="#fff3b0";c.beginPath();c.arc(1090,170,262,0,TAU);c.fill();
+{const g=c.createRadialGradient(1090,170,280,1090,170,950);g.addColorStop(0,"rgba(255,225,130,.6)");g.addColorStop(1,"rgba(255,225,130,0)");c.fillStyle=g;}for(let k=0;k<16;k++){const a=k*TAU/16+.1;c.beginPath();c.moveTo(1090+Math.cos(a)*285,170+Math.sin(a)*285);c.lineTo(1090+Math.cos(a-.05)*900,170+Math.sin(a-.05)*900);c.lineTo(1090+Math.cos(a+.05)*900,170+Math.sin(a+.05)*900);c.fill();}
+const wo=(x,y,s,f)=>{c.fillStyle=f;c.beginPath();for(const [dx,dy,r] of [[-90,0,26],[-50,-16,34],[0,-26,44],[52,-12,34],[92,2,24]])c.arc(x+dx*s,y+dy*s,r*s,0,TAU),c.closePath();c.rect(x-90*s,y-4*s,182*s,30*s);c.fill();};
+wo(610,70,1.1,"rgba(255,196,170,.8)");wo(330,170,.8,"rgba(255,176,150,.7)");wo(730,190,.6,"rgba(255,226,180,.8)");
+// Meer
+c.fillStyle=lin(c,286,Y1,[[0,"#ffb35c"],[.08,"#2aa7a4"],[.4,"#10768f"],[1,"#0b3b66"]]);c.fillRect(0,286,VX,Y1);
+{const r=rng(5);c.lineCap="round";for(let i=0;i<95;i++){const y=300+(i/95)**1.6*470,x=r(0,VX),k=(y-280)/200;c.strokeStyle=i%3?"rgba(160,240,230,.4)":"rgba(255,220,140,.75)";c.lineWidth=2+k*2.4;c.beginPath();c.moveTo(x-22*k-8,y);c.quadraticCurveTo(x,y-6*k,x+22*k+8,y);c.stroke();}}
+// Leuchtturm auf Fels
+shape(c,q=>{q.moveTo(20,300);q.quadraticCurveTo(60,240,120,246);q.quadraticCurveTo(190,240,230,300);q.closePath();},"#5a2f6b",INK,4);
+shape(c,poly([[92,250],[102,122],[146,122],[156,250]]),"#fff4dc",INK,5);inside(c,poly([[92,250],[102,122],[146,122],[156,250]]),()=>{c.fillStyle="#f0315c";c.fillRect(80,150,90,28);c.fillRect(80,206,90,28);});glow(c,124,106,110,"255,246,170",1);shape(c,box(106,92,36,32,4),"#ffe98a",INK,5);shape(c,poly([[98,92],[150,92],[124,66]]),"#f0315c",INK,5);
+// Kutter mit Zuschauern
+{const x=560,y=300;shape(c,box(x+48,y-128,66,64,6),"#fff4dc",INK,5);shape(c,box(x+40,y-142,82,18,6),"#f0315c",INK,5);shape(c,box(x+62,y-112,38,26,4),"#7fe3ff",INK,4);
+c.strokeStyle=INK;c.lineWidth=7;c.beginPath();c.moveTo(x-10,y-60);c.lineTo(x-10,y-190);c.stroke();shape(c,poly([[x-6,y-188],[x+48,y-172],[x-6,y-154]]),"#ffe14d",INK,4);
+drawHead(c,"rocco",x-84,y-74,30,{dir:1,t:1,mood:"happy"});drawHead(c,"oma",x-36,y-72,30,{dir:1,t:1,mood:"happy"});drawHead(c,"npc",x+20,y-74,28,{dir:1,t:1});
+shape(c,q=>{q.moveTo(x-150,y-62);q.lineTo(x+150,y-62);q.quadraticCurveTo(x+130,y+10,x+96,y+14);q.lineTo(x-104,y+14);q.quadraticCurveTo(x-136,y,x-150,y-62);},"#1f5fae",INK,5);c.fillStyle="#fff";c.fillRect(x-139,y-42,280,9);}
+// ---- Krake: hintere Arme
+const V="#8b45f0",D="#ff9ad5",dk="#6a2bc4";
+const base=(x,y,x2,y2)=>[[1160,430],[x,y],[x2,y2]];
+const ko=(b,k,r,s,sd=1,col=V)=>A.knoten(c,b,k,r,s*1.32,78,17,col,D,sd,{dot:"#ffe3f4",dz:-1,pow:.5});
+ko([[1230,420],[1330,330]],[1350,100],.35,.95,-1);
+ko([[1240,460],[1350,440]],[1378,315],.1,.8,-1);
+ko([[1080,400],[1000,300],[985,200]],[1000,42],-.3,.95,1);
+// Körper
+const bx=1165,by=262;
+shape(c,q=>{q.moveTo(bx-120,by+250);q.bezierCurveTo(bx-160,by+150,bx-210,by+60,bx-190,by-40);q.bezierCurveTo(bx-170,by-190,bx+170,by-190,bx+190,by-40);q.bezierCurveTo(bx+210,by+60,bx+160,by+150,bx+120,by+250);q.closePath();},linX(c,bx-200,bx+200,[[0,"#a863ff"],[.55,V],[1,"#5a20b0"]]),INK,8);
+c.fillStyle="rgba(255,255,255,.35)";c.beginPath();c.ellipse(bx-108,by-88,40,18,-.75,0,TAU);c.fill();
+c.fillStyle="rgba(255,154,213,.55)";for(const [x,y,r] of [[96,-98,16],[132,-58,11],[60,-122,9]]){c.beginPath();c.arc(bx+x,by+y,r,0,TAU);c.fill();}
+// Matrosenmütze
+c.save();c.translate(bx+18,by-140);c.rotate(.13);shape(c,ell(0,-34,96,34),"#fffaf0",INK,6);shape(c,box(-74,-26,148,36,12),"#1f3f8f",INK,6);L.txt(c,"HMPF",0,-7,24,"#ffe14d",{line:0});shape(c,ell(0,-68,14),"#f0315c",INK,5);c.restore();
+// Gesicht: wütend, dicke Backen
+for(const [x,s] of [[-78,1],[62,.92]]){shape(c,ell(bx+x,by-16,56*s,62*s),"#fff",INK,6);shape(c,ell(bx+x-22*s,by-6,25*s,29*s),"#ffd23f",INK,4);c.fillStyle=INK;c.beginPath();c.roundRect(bx+x-42*s,by-13,40*s,14,7);c.fill();c.fillStyle="#fff";c.beginPath();c.arc(bx+x-28*s,by-20,6,0,TAU);c.fill();}
+for(const [x1,y1,x2,y2] of [[-146,-90,-34,-46],[122,-90,16,-46]]){c.strokeStyle=INK;c.lineWidth=26;c.beginPath();c.moveTo(bx+x1,by+y1);c.lineTo(bx+x2,by+y2);c.stroke();c.strokeStyle=dk;c.lineWidth=14;c.stroke();}
+c.fillStyle="rgba(255,60,120,.6)";for(const x of [-136,128]){c.beginPath();c.ellipse(bx+x,by+68,34,24,0,0,TAU);c.fill();}
+shape(c,q=>{q.moveTo(bx-62,by+92);q.quadraticCurveTo(bx-10,by+56,bx+44,by+92);q.quadraticCurveTo(bx+40,by+116,bx-8,by+112);q.quadraticCurveTo(bx-56,by+118,bx-62,by+92);},"#fff",INK,6);c.lineWidth=4;c.beginPath();for(const x of [-36,-10,18]){c.moveTo(bx+x,by+77);c.lineTo(bx+x,by+112);}c.stroke();
+// Dampf aus den Ohren
+for(const [x,y,r] of [[222,-60,20],[252,-84,26]])shape(c,ell(bx+x-10,by+y+30,r*.8),"#fff",INK,4);
+// ---- Steg
+const steg=q=>{q.moveTo(-20,FT+20);q.lineTo(at(1010,FT+20),FT+20);q.lineTo(985,G+44);q.lineTo(-20,G+44);q.closePath();};
+c.fillStyle="rgba(5,30,60,.35)";c.fillRect(0,G+60,1000,70);
+for(const x of [120,430,740,950]){shape(c,box(x-24,G+50,48,170,8),"#6b3a24",INK,6);c.fillStyle="rgba(255,255,255,.55)";c.beginPath();c.ellipse(x,752,46,9,0,0,TAU);c.fill();}
+shape(c,steg,lin(c,FT,G+40,[[0,"#d98a4a"],[1,"#f0a95c"]]),INK,6);
+inside(c,steg,()=>{for(let i=-2;i<14;i++){if(i%2){c.fillStyle="rgba(120,50,20,.13)";c.beginPath();c.moveTo(at(i*84,FT),FT);c.lineTo(at(i*84+84,FT),FT);c.lineTo(i*84+84+2,G+50);c.lineTo(i*84,G+50);c.fill();}c.strokeStyle="rgba(90,36,20,.6)";c.lineWidth=3.5;c.beginPath();c.moveTo(at(i*84,FT),FT);c.lineTo(i*84,G+50);c.stroke();c.fillStyle="rgba(90,36,20,.7)";for(const y of [380,520,615]){c.beginPath();c.arc(at(i*84+14,y),y,3.5,0,TAU);c.fill();}}
+ c.strokeStyle="rgba(255,250,230,.85)";c.lineWidth=7;c.beginPath();c.moveTo(at(330,FT),FT);c.lineTo(330,G+50);c.stroke();
+ glow(c,860,470,300,"120,40,200",.25);});
+shape(c,box(-20,G+38,1012,30,6),"#a85a30",INK,6);
+// Pfosten und Möwe
+for(const x of [960]){shape(c,box(x-17,G-46,34,92,9),"#7b452b",INK,6);shape(c,ell(x,G-46,17,7),"#f7d9a8",INK,5);}
+{const x=960,y=G-84;shape(c,q=>{q.moveTo(x+44,y+4);q.quadraticCurveTo(x+10,y+40,x-22,y+20);q.quadraticCurveTo(x-34,y-10,x-22,y-26);q.quadraticCurveTo(x-6,y-40,x+6,y-22);q.quadraticCurveTo(x+8,y-4,x+44,y+4);},"#fff",INK,5);shape(c,poly([[x-26,y-22],[x-50,y-12],[x-24,y-10]]),"#ffb21f",INK,4);c.fillStyle=INK;c.beginPath();c.arc(x-12,y-20,4.5,0,TAU);c.fill();}
+// Schaum am Krakenleib
+// ---- Tor aus Bojen und Fischernetz
+const go={cols:["#fffaf2","#f0315c"],w:17,net:"230,255,240"};L.goal(c,0,0,go);
+// ---- vordere Arme
+A.arm(c,[[1090,430],[985,440],[925,330],[850,250],[790,268],[776,200],[822,164]],74,20,V,D,-1,{dot:"#ffe3f4"});       // hält Blitzball hoch
+A.arm(c,[[1120,480],[1020,530],[960,470],[900,440],[820,476],[752,452],[716,410]],78,18,V,D,-1,{dot:"#ffe3f4"});     // hat gerade geworfen
+A.arm(c,[[1120,500],[1050,560],[1030,640],[985,668],[935,640],[915,655]],66,20,V,D,1,{dot:"#ffe3f4"});
+ko([[1200,500],[1270,600],[1330,560]],[1330,520],.5,.95,-1);
+ko([[1130,520],[1090,640]],[1140,640],.95,.95,-1);
+for(let i=0;i<13;i++){const x=1010+i*36;shape(c,ell(x,714+(i%3)*9,30,20),"#e8fffb",INK,4);}c.fillStyle="#13748c";c.fillRect(996,722,440,80);c.fillStyle="#e8fffb";for(let i=0;i<13;i++){c.beginPath();c.ellipse(1010+i*36,716+(i%3)*9,27,17,0,0,TAU);c.fill();}
+// Ball in der Hand: Blitz kündigt sich an
+glow(c,812,122,130,"255,240,90",.95);drawBall(c,"klassik",812,122,36,.3,1,null,{t:1});c.strokeStyle=INK;for(const [w,f] of [[13,INK],[6,"#ffe14d"]]){c.strokeStyle=f;c.lineWidth=w;for(const [a,b] of [[-2.5,1],[-1.2,1],[2.7,1]]){c.save();c.translate(812,122);c.rotate(a);c.beginPath();c.moveTo(48,0);c.lineTo(64,-10);c.lineTo(68,8);c.lineTo(88,-4);c.stroke();c.restore();}}
+// Feuerball unterwegs, Bananenball dahinter
+A.flug(c,"fire",A.bz([800,440],[640,470],[452,556]),30,{rgb:"255,120,30",len:.8});
+// Parade: Ball fliegt zurück und zieht den Knoten fest
+const zur=A.bz([318,318],[600,30],[905,34]);
+{for(let i=1;i<=26;i++){const a=zur((i-1)/26),b=zur(i/26);c.strokeStyle=`rgba(255,255,255,${.15+.75*i/26})`;c.lineWidth=5+i*.7;c.lineCap="butt";c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();}c.lineCap="round";}
+A.knall(c,930,34,46,"#fff6c8");drawBall(c,"klassik",918,36,28,1,1,null,{t:1});
+L.schatten(c,262,50);L.spieler(c,0,"nala",262,392,{rot:-.12,a:40,look:-.5,mood:"happy",effort:1});
+c.strokeStyle="#fff";c.lineWidth=8;for(const a of [-1.5,-1,-.5,0]){c.beginPath();c.moveTo(318+Math.cos(a)*24,326+Math.sin(a)*24);c.lineTo(318+Math.cos(a)*52,326+Math.sin(a)*52);c.stroke();}
+L.goal(c,0,1,go);
+L.txt(c,"KNOTEN 5!",545,388,66,"#ffe14d",{rot:-.07});
+A.anzeige(c,"0:18",.4,"21","gehalten","Rekord 24");
+window.fertig=true;
+</script>

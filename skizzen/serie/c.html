@@ -1,0 +1,55 @@
+<script type=module>
+import * as K from "./k.js"; const { shape, box, ell, poly, star, glow, inside, INK, TAU, OR, CY, txt, rng } = K;
+const c = await K.start(), r = rng(31), R = "#ff5a3c", B = "#2f6bff", Y = "#ffd42a", P = "#fff4dc";
+// Schreibtisch
+c.fillStyle = "#e0457b"; c.fillRect(0, 0, 1280, 720); c.fillStyle = "#cf3468"; for (let i = -10; i < 30; i++) { c.beginPath(); c.moveTo(i * 90, 0); c.lineTo(i * 90 + 45, 0); c.lineTo(i * 90 - 315, 720); c.lineTo(i * 90 - 360, 720); c.fill(); }
+// Heft
+c.save(); c.translate(640, 362); c.rotate(-0.018); c.translate(-640, -362);
+c.fillStyle = "rgba(60,0,50,.45)"; c.fillRect(72, 40, 1156, 668); for (let i = 3; i > 0; i--) shape(c, box(56 + i * 5, 22 + i * 4, 1156, 664, 6), "#e9d6b4", INK, 3); shape(c, box(56, 22, 1156, 664, 6), P, INK, 5);
+const punkte = (x, y, w, h, col, st, f) => { c.fillStyle = col; for (let j = 0, n = 0; j < h + st; j += st * 0.8, n++) for (let i = (n % 2) * st / 2; i < w + st; i += st) { const q = f(i / w, j / h) * st * 0.62; if (q > 0.4) { c.beginPath(); c.arc(x + i, y + j, q, 0, TAU); c.fill(); } } };
+const strahl = (x, y, n, col, off = 0) => { c.fillStyle = col; for (let i = 0; i < n; i++) { const a = off + i * TAU / n; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 1200, y + Math.sin(a) * 1200); c.lineTo(x + Math.cos(a + TAU / n / 2) * 1200, y + Math.sin(a + TAU / n / 2) * 1200); c.fill(); } };
+// Titel
+txt(c, "OMA GEGEN KING", 84, 62, 47, Y, INK, 12, 0, "left"); 
+txt(c, "4", 1006, 62, 60, OR, INK, 14); txt(c, ":", 1050, 58, 48, INK, null); txt(c, "3", 1094, 62, 60, CY, INK, 14); K.drawHead(c, "oma", 944, 60, 25, { dir: 1, mood: "happy", t: 0 }); K.drawHead(c, "kaiser", 1160, 65, 25, { dir: -1, t: 0 });
+// Ein Bild
+const bild = (pts, bg, draw, nr, erg, sieg) => { const p = poly(pts); c.fillStyle = bg; c.beginPath(); p(c); c.fill(); inside(c, p, draw); shape(c, p, null, INK, 6); const [x, y] = pts[0], b = pts[3]; shape(c, box(x - 5, y - 5, 36, 32, 4), "#fff", INK, 4); txt(c, nr, x + 13, y + 12, 23, INK, null); const f = sieg ? CY : OR, bx = b[0] + 40, by = b[1] - 18; shape(c, box(bx - 45, by - 17, 82, 40, 5), f, INK, 4); txt(c, erg, bx - 4, by + 3, 29, "#fff", INK, 6); };
+const boden = (y, x0, x1, col) => { c.fillStyle = col; c.fillRect(x0, y, x1 - x0, 300); c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); };
+const pow = (x, y, a, s, z, col = Y, rot = -0.1) => { shape(c, star(x, y, a, a * 0.66, 11, 0.2, 0.72), col, INK, 5); txt(c, s, x, y + 2, z, "#fff", INK, z * 0.26, rot); };
+const H = (id, x, y, q, d, m, rot = 0) => { c.save(); c.translate(x, y); c.rotate(rot); K.drawHead(c, id, 0, 0, q, { dir: d, mood: m, t: 0 }); c.restore(); };
+const tor = (x, y, w, h) => { K.net(c, [x, y], [x + w, y], [x + w, y + h], [x, y + h], 14, 0.9); c.strokeStyle = INK; c.lineWidth = 13; c.beginPath(); c.moveTo(x, y + h); c.lineTo(x, y); c.lineTo(x + w + 40, y); c.stroke(); c.strokeStyle = "#fff"; c.lineWidth = 6; c.stroke(); };
+const zug = (x, y, n, l, col) => { c.strokeStyle = col; c.lineWidth = 6; for (let i = 0; i < n; i++) { c.beginPath(); c.moveTo(x - (i % 2) * 14, y + i * 15); c.lineTo(x - l + (i % 3) * 18, y + i * 15 + 4); c.stroke(); } };
+// Reihe 1: vier Spiele
+const y0 = 100, y1 = 292;
+bild([[82, y0], [288, y0], [270, y1], [82, y1]], "#7fd8ff", () => { punkte(82, y0, 210, 130, "#4db4f0", 13, (u, v) => 1 - v); boden(258, 80, 300, "#4bc46a"); tor(206, 166, 60, 92); H("oma", 126, 208, 38, 1, "happy"); K.drawBall(c, "klassik", 232, 206, 17, 0, 1, null, { t: 0 }); zug(212, 196, 2, 36, "#fff"); pow(190, 136, 48, "TOR!", 25, R); }, "1", "3:1", 0);
+bild([[302, y0], [540, y0], [556, y1], [284, y1]], Y, () => { strahl(420, 210, 18, "#ffb52e"); H("kaiser", 460, 196, 54, -1, "happy", 0.16); K.drawBall(c, "klassik", 352, 142, 21, 0, 1, null, { t: 0 }); zug(430, 128, 3, 48, INK); pow(338, 208, 48, "ZACK", 23, B); }, "2", "0:4", 1);
+bild([[554, y0], [768, y0], [750, y1], [570, y1]], "#ff8d6a", () => { strahl(660, 200, 14, "#ff5a3c", 0.1); H("oma", 616, 226, 38, 1, "angry"); c.strokeStyle = INK; c.lineWidth = 11; const f = () => { c.beginPath(); c.moveTo(640, 208); c.bezierCurveTo(690, 110, 750, 200, 690, 200); c.bezierCurveTo(640, 200, 670, 140, 722, 142); c.stroke(); }; f(); c.strokeStyle = "#ff8fd0"; c.lineWidth = 5; f(); K.drawBall(c, "klassik", 722, 142, 20, 0, 1, null, { t: 0 }); }, "3", "2:1", 0);
+bild([[782, y0], [980, y0], [980, y1], [764, y1]], "#2b3a86", () => { punkte(764, y0, 220, 192, "#4559b8", 14, (u, v) => v); boden(262, 760, 990, "#5a4bb0"); H("kaiser", 906, 222, 38, -1, "happy"); H("oma", 830, 226, 34, 1, "sad", -0.2); pow(890, 140, 52, "0:01", 26, R); }, "4", "4:5", 1);
+// Reihe 2
+const z0 = 308, z1 = 492, w = 184;
+bild([[994, y0], [1186, y0], [1186, y1], [994, y1]], "#b7f07a", () => { strahl(1090, 220, 16, "#8fdc55"); H("oma", 1084, 206, 50, 1, "happy", -0.18); pow(1146, 130, 36, "HA!", 20, R); }, "5", "6:2", 0);
+bild([[82, z0], [262, z0], [274, z1], [82, z1]], "#ffb0d2", () => { punkte(82, z0, 200, 190, "#ff7fb4", 14, (u, v) => 1 - v); boden(462, 80, 280, "#d95a90"); H("kaiser", 200, 416, 42, -1, "happy"); K.drawBall(c, "klassik", 142, 352, 22, 0, 1, null, { t: 0 }); }, "6", "1:2", 1);
+bild([[276, z0], [452, z0], [432, z1], [288, z1]], "#ffd42a", () => { punkte(270, z0, 190, 190, "#ff9c2e", 15, (u, v) => u); boden(462, 260, 460, "#e0762a"); tor(384, 366, 60, 96); H("oma", 330, 402, 36, 1, "angry", 0.1); K.drawBall(c, "klassik", 412, 398, 17, 0, 1, null, { t: 0 }); zug(396, 338, 2, 50, INK); }, "7", "3:2", 0);
+shape(c, poly([[82, 508], [430, 508], [412, 666], [82, 666]]), "#f3e3c2", null); c.save(); c.setLineDash([14, 13]); shape(c, poly([[84, 510], [426, 510], [410, 664], [84, 664]]), null, "#9a86a8", 5); c.restore(); txt(c, "9", 142, 588, 104, "#cdb09e", null); txt(c, "NUR WENN KING", 288, 572, 30, "#8d7291", null); txt(c, "JETZT GEWINNT", 288, 608, 30, "#8d7291", null);
+// Großes Bild: Spiel 8, Matchball, wird gerade gezeichnet
+const gp = [[468, 308], [1186, 308], [1186, 666], [430, 666]], gr = poly(gp);
+inside(c, gr, () => {
+  c.fillStyle = "#fffaf0"; c.fillRect(420, 300, 780, 380);
+  // linke Hälfte farbig (Oma), rechte (King) noch Bleistift
+  c.save(); c.beginPath(); c.moveTo(420, 300); c.lineTo(850, 300); c.lineTo(796, 430); c.lineTo(842, 446); c.lineTo(770, 680); c.lineTo(420, 680); c.clip(); c.fillStyle = OR; c.fillRect(420, 300, 440, 380); strahl(640, 520, 26, "#ff9a3d"); punkte(420, 300, 440, 380, "rgba(160,20,30,.55)", 17, (u, v) => 1 - u * 1.9); c.restore();
+  c.save(); c.beginPath(); c.moveTo(862, 300); c.lineTo(1200, 300); c.lineTo(1200, 680); c.lineTo(782, 680); c.lineTo(854, 446); c.lineTo(808, 430); c.clip(); c.fillStyle = "#c9f5fb"; c.fillRect(780, 300, 250, 380); strahl(990, 520, 26, "#8fe6f5"); c.fillStyle = "#fffaf0"; c.beginPath(); c.moveTo(1010, 290); for (let i = 0; i < 9; i++) c.lineTo(1010 - i * 6 + (i % 2) * 34, 300 + i * 48); c.lineTo(1210, 700); c.lineTo(1210, 290); c.fill(); c.strokeStyle = "rgba(60,70,120,.35)"; c.lineWidth = 2.5; for (let i = 0; i < 26; i++) { const a = -1 + i * 0.09; c.beginPath(); c.moveTo(990 + Math.cos(a) * 130, 540 + Math.sin(a) * 130); c.lineTo(990 + Math.cos(a) * 330, 540 + Math.sin(a) * 330); c.stroke(); } c.restore();
+  shape(c, poly([[850, 296], [862, 296], [808, 430], [856, 446], [782, 684], [768, 684], [840, 450], [794, 434]]), "#fff", INK, 5);
+  H("oma", 624, 546, 104, 1, "angry", 0.05);
+  // King: links fertig, rechts Bleistift
+  c.save(); c.beginPath(); c.rect(800, 300, 190, 400); c.clip(); H("kaiser", 988, 550, 98, -1, "angry", -0.04); c.restore();
+  c.save(); c.beginPath(); c.rect(990, 300, 220, 400); c.clip(); c.filter = "grayscale(1) contrast(.35) brightness(1.62)"; H("kaiser", 988, 550, 98, -1, "angry", -0.04); c.filter = "none"; c.globalAlpha = 0.5; c.strokeStyle = "#4a5590"; c.lineWidth = 2; for (let i = 0; i < 16; i++) { c.beginPath(); c.moveTo(1000 + i * 9, 640 - i * 2); c.lineTo(1030 + i * 7, 560); c.stroke(); } c.restore();
+  K.drawBall(c, "gold", 806, 556, 40, 0.3, 1, null, { t: 0 });
+});
+shape(c, gr, null, INK, 8);
+txt(c, "MATCHBALL!", 792, 374, 92, "#fff", INK, 24, -0.05); txt(c, "MATCHBALL!", 792, 374, 92, Y, null, 0, -0.05);
+shape(c, box(462, 302, 40, 36, 4), "#fff", INK, 5); txt(c, "8", 482, 321, 27, INK, null);
+c.restore();
+// Bleistift
+c.save(); c.translate(1090, 590); c.rotate(-0.86); c.fillStyle = "rgba(40,0,50,.25)"; c.fillRect(30, 26, 330, 36);
+shape(c, poly([[0, 0], [66, -30], [66, 30]]), "#ffdcae", INK, 6); shape(c, poly([[0, 0], [24, -11], [24, 11]]), INK, INK, 4); shape(c, box(64, -30, 250, 60, 2), "#27c08a", INK, 6); c.fillStyle = "rgba(255,255,255,.45)"; c.fillRect(68, -20, 242, 11); c.fillStyle = "rgba(0,40,60,.25)"; c.fillRect(68, 10, 242, 17); shape(c, box(300, -32, 40, 64, 3), "#dfe6f2", INK, 6); shape(c, box(338, -30, 60, 60, 16), "#ff8fb0", INK, 6); c.restore();
+window.fertig = true;
+</script>

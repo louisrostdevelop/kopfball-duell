@@ -1,0 +1,66 @@
+<canvas width=1280 height=720></canvas><script type=module>
+import * as L from "./lib.js"; const { shape, box, ell, poly, glow, lin, inside, rng, INK, TAU } = L; const c = await L.start();
+const BALL = [957, 394], P = [948, 512], R = rng(5);
+// Himmel
+c.fillStyle = lin(c, 0, 600, [[0, "#0e1147"], [.55, "#2c2a86"], [1, "#6a4bb0"]]); c.fillRect(0, 0, 1280, 720);
+for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(255,255,255,${R(.25, .9)})`; c.beginPath(); c.arc(R(0, 1280), R(0, 380), R(.8, 2.3), 0, TAU); c.fill(); }
+glow(c, 1160, 110, 230, "255,240,190", .55); shape(c, ell(1160, 110, 52), "#fff3c4", null); c.fillStyle = "#ead9a0"; for (const [x, y, r] of [[1142, 96, 11], [1176, 126, 14], [1172, 86, 6]]) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+// ferne Stadt
+c.fillStyle = "#3b3591"; for (let x = -20, i = 0; x < 1300; i++) { const w = R(50, 110), h = R(120, 300); c.fillRect(x, 600 - h, w, h); x += w + 4; }
+// Haus mit Raster; m: Muster
+function haus(x, y, w, h, m, col, dunkel, s, an, dach) {
+  const n = m[0].length, z = m.length; shape(c, box(x, y, w, h, [10, 10, 0, 0]), col, INK, 6);
+  inside(c, box(x + 3, y + 3, w - 6, h, 8), () => { c.fillStyle = "rgba(255,255,255,.07)"; c.fillRect(x, y, w * .08, h); c.fillStyle = "rgba(10,6,50,.28)"; c.fillRect(x + w * .93, y, w * .07, h); });
+  shape(c, box(x - 10, y - 12, w + 20, 22, 6), dunkel, INK, 5); dach && dach();
+  const gx = w / (n + .6), gy = s * 1.22, ox = x + (w - gx * (n - 1)) / 2, oy = y + 26 + s / 2;
+  return m.flatMap((r, j) => [...r].map((q, i) => ({ q, x: ox + i * gx, y: oy + j * gy, i, j })));
+}
+// Nachbarhäuser, schon wach
+const klein = (x, y, w, h, m, col, licht) => { for (const f of haus(x, y, w, h, m, col, "#251f63", 27)) { const on = f.q === "#"; if (on) glow(c, f.x, f.y, 34, licht, .5); shape(c, box(f.x - 11, f.y - 12, 22, 24, 4), on ? `rgb(${licht})` : "#231d5c", INK, 3); } };
+klein(8, 250, 196, 420, ["......", "#.#..#", ".#..#.", "#.#..#", "......", ".####.", "......", "......", "......", "......"], "#40509e", "120,235,255");
+klein(1084, 290, 190, 380, ["......", ".#..#.", "......", "..##..", "..##..", "......", "......", "......", "......"], "#7b3f8f", "255,150,200");
+// Straße
+c.fillStyle = lin(c, 590, 720, [[0, "#4b3f96"], [.4, "#372d7a"], [1, "#1d1850"]]); c.fillRect(0, 590, 1280, 130);
+// großes Haus
+const M = ["...........", "..##...##..", "..##...##..", "...........", ".#.......o.", ".##.....##.", "..#######..", "..........."];
+const fs = haus(236, 88, 808, 508, M, "#a53f6b", "#6d2558", 46, 0, () => {
+  // Dach: Wassertank als Hut, Antenne, Wäsche
+  c.translate(0, 24); for (const dx of [0, 60]) shape(c, box(822 + dx, 34, 8, 20, 1), "#5a3a2c", INK, 4);
+  shape(c, box(808, 0, 96, 40, 6), "#b9764a", INK, 5); c.fillStyle = "#8d5232"; for (const k of [24, 48, 72]) c.fillRect(808 + k, 4, 3, 32);
+  c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.moveTo(330, 50); c.lineTo(330, 4); c.moveTo(306, 14); c.lineTo(354, 14); c.moveTo(314, 28); c.lineTo(346, 28); c.stroke();
+  shape(c, ell(330, 2, 7), "#ff5a5a", INK, 4); c.translate(0, -24);
+});
+// Putzfugen
+c.strokeStyle = "rgba(90,20,60,.28)"; c.lineWidth = 4; for (const f of fs) if (!f.i) { c.beginPath(); c.moveTo(243, f.y + 28); c.lineTo(1037, f.y + 28); c.stroke(); }
+const koepfe = ["yuki", "nala", "oma", "rocco", "flummi", "tina", "gamer", "tank", "rapper", "raver", "kaiser", "magnus", "kaktus", "emo", "bolt", "max", "chad", "brezel", "sigma", "crypto", "moai", "phantom"]; let n = 0;
+for (const f of fs) if (f.q === "#") glow(c, f.x, f.y, 100, "255,190,70", .8);
+for (const f of fs) {
+  const { x, y, q } = f, w = 52, h = 47, p = box(x - w / 2, y - h / 2, w, h, 7);
+  if (q === "#") {
+    shape(c, p, "#ffd84a", INK, 5); inside(c, box(x - w / 2 + 2, y - h / 2 + 2, w - 4, h - 4, 5), () => { c.fillStyle = "#fff0a0"; c.fillRect(x - 25, y - 26, 50, 18); L.drawHead(c, koepfe[n], x, y + 13, 18, { dir: x < BALL[0] ? 1 : -1, t: n, mood: n % 3 ? "happy" : "", look: Math.atan2(BALL[1] - y, BALL[0] - x) }); });
+    shape(c, p, null, INK, 5); n++;
+  } else if (q === "o") { // das letzte
+    shape(c, box(x - w / 2 - 6, y - h / 2 - 6, w + 12, h + 12, 11), null, "#fff", 5); shape(c, p, "#2b2168", INK, 5);
+  } else { // Rollladen zu / schlafend
+    shape(c, p, "#833060", "#4a1a4e", 4); c.fillStyle = "rgba(40,8,50,.33)"; for (let k = 0; k < 4; k++) c.fillRect(x - w / 2 + 3, y - h / 2 + 7 + k * 10, w - 6, 4);
+    if ((f.i * 7 + f.j * 5) % 9 === 0 && f.j < 7) { shape(c, box(x - 25, y + 20, 50, 11, 3), "#7a4a2e", INK, 3.5); for (const [d, k] of [[-15, "#ffd84a"], [0, "#ff8ac0"], [15, "#7ff0c0"]]) shape(c, ell(x + d, y + 15, 7), k, INK, 3); }
+  }
+}
+// Haustür
+shape(c, box(585, 556, 110, 44, [12, 12, 0, 0]), "#39206b", INK, 5); shape(c, box(566, 544, 148, 14, 6), "#35c4ff", INK, 5);
+// Lichtschein aufs Pflaster, Kante
+glow(c, 640, 640, 520, "255,195,90", .5, .16); c.fillStyle = "rgba(255,255,255,.13)"; for (let i = 0; i < 9; i++) c.fillRect(60 + i * 140, 676, 76, 7); shape(c, box(-10, 594, 1300, 13, 2), "#8d7bd0", INK, 4);
+// Laternen
+for (const x of [218, 1062]) { shape(c, box(x - 5, 440, 10, 196, 3), "#2a2560", INK, 4); glow(c, x, 430, 90, "255,225,140", .7); shape(c, poly([[x - 20, 408], [x + 20, 408], [x + 13, 444], [x - 13, 444]]), "#ffeeb0", INK, 4); shape(c, box(x - 24, 399, 48, 11, 4), "#2a2560", INK, 4); }
+// Flug
+const pts = L.bez([1002, 250], [990, 330], [P[0] + 14, P[1] - 80], 20).slice(0, 0); L.schweif(c, pts, "255,255,255", 26);
+c.fillStyle = "rgba(10,6,40,.4)"; c.beginPath(); c.ellipse(P[0], 645, 46, 9, 0, 0, TAU); c.fill();
+c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 5; for (const d of [-36, 0, 36]) { c.beginPath(); c.moveTo(P[0] + d, 600); c.lineTo(P[0] + d, 624); c.stroke(); }
+L.spieler(c, "kalle", ...P, 54, ...BALL, { mood: "happy", rot: -.3, dir: -1 }); c.save(); c.setLineDash([1, 13]); c.strokeStyle = "#fff"; c.lineWidth = 6; c.beginPath(); c.moveTo(940, 366); c.quadraticCurveTo(930, 352, 918, 336); c.stroke(); c.restore(); c.strokeStyle = "#fff"; c.lineWidth = 6; for (const [a, b] of [[-2.7, 1], [-2.95, 1], [-.45, 1], [-.2, 1]]) { c.beginPath(); c.moveTo(957 + Math.cos(a) * 42, 416 + Math.sin(a) * 34); c.lineTo(957 + Math.cos(a) * 64, 416 + Math.sin(a) * 50); c.stroke(); } L.drawBall(c, "klassik", ...BALL, 24, .5, 1, null, { t: 0 });
+for (const [x, y, r] of [[P[0] + 56, P[1] - 70, 15], [P[0] + 6, P[1] - 92, 10], [BALL[0] - 42, BALL[1] - 34, 13]]) L.funke(c, x, y, r);
+// Anzeige
+L.platte(c, 24, 22, 178, 58); L.txt(c, "0:07", 113, 53, 36, "#ff8a7a", "center", 0);
+L.platte(c, 24, 92, 178, 46); L.txt(c, "Rekord 46", 113, 116, 24, "#ffd84a", "center", 0);
+L.txt(c, "47 Lichter", 1160, 205, 38, "#ffe36b"); L.txt(c, "Neuer Rekord", 1160, 242, 23, "#fff", "center", 6);
+window.fertig = true;
+</script>

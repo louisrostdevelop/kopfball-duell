@@ -1,0 +1,65 @@
+<canvas width=1280 height=720></canvas><script type=module>
+import * as L from "./lib.js"; const { shape, box, ell, poly, glow, lin, inside, rng, INK, TAU } = L; const c = await L.start(); const R = rng(3);
+c.fillStyle = lin(c, 0, 380, [[0, "#1ba6e0"], [.6, "#7fdcf0"], [1, "#fdf3c4"]]); c.fillRect(0, 0, 1280, 720); glow(c, 210, 90, 300, "255,250,200", .9); shape(c, ell(210, 90, 46), "#fffbe0", null);
+// Wolken, Inseln
+c.fillStyle = "#fff"; for (const [x, y, k] of [[430, 70, 1], [930, 60, 1.3], [1190, 150, .9]]) for (const [dx, dy, r] of [[-50, 8, 22], [-14, -8, 32], [30, -2, 28], [60, 10, 18]]) { c.beginPath(); c.arc(x + dx * k, y + dy * k, r * k, 0, TAU); c.fill(); }
+shape(c, q => { q.moveTo(560, 384); q.quadraticCurveTo(620, 300, 700, 330); q.quadraticCurveTo(760, 280, 830, 340); q.quadraticCurveTo(900, 345, 930, 384); }, "#3fae7e", "#1d6a62", 4);
+shape(c, q => { q.moveTo(20, 384); q.quadraticCurveTo(80, 330, 150, 356); q.lineTo(210, 384); }, "#58c08a", "#1d6a62", 4);
+// Leuchtturm
+shape(c, poly([[92, 356], [100, 262], [124, 262], [132, 356]]), "#fff", "#1d4a62", 4); inside(c, poly([[92, 356], [100, 262], [124, 262], [132, 356]]), () => { c.fillStyle = "#ff5a4a"; for (const y of [276, 312, 346]) c.fillRect(80, y, 60, 16); }); shape(c, box(98, 242, 28, 20, 3), "#ffe36b", "#1d4a62", 4); shape(c, poly([[94, 242], [112, 226], [130, 242]]), "#ff5a4a", "#1d4a62", 4);
+// Meer
+c.fillStyle = lin(c, 380, 620, [[0, "#19b7c4"], [1, "#0a6f9e"]]); c.fillRect(0, 380, 1280, 340); c.strokeStyle = "rgba(255,255,255,.5)"; c.lineWidth = 4;
+for (let i = 0; i < 40; i++) { const y = 394 + (i * 37) % 200, x = R(-20, 1280), l = 14 + (y - 380) * .2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + l, y - 6, x + l * 2, y); c.stroke(); }
+// Körper: Spirale um eine Bogenachse
+const N = 4.5, HW = 108, achse = u => [250 + u * 730, 300 - Math.sin(Math.PI * (u * .9 + .05)) * 62], wind = [];
+for (let i = 0; i <= 600; i++) { const u = i / 600, th = Math.PI + u * N * TAU, [x, y] = achse(u); wind.push({ x: x + Math.cos(th) * 50, y: y + Math.sin(th) * HW, z: Math.cos(th), u, th }); }
+const GOLD = 3; // so viele Ringe sind geschafft
+const BW = 40; // Körperbreite
+function strang(p, col, hell, dunkel) { const zug = (w, k, cap, dx = 0, dy = 0) => { c.lineCap = cap; c.lineWidth = w; c.strokeStyle = k; c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q.x + dx, q.y + dy) : c.moveTo(q.x + dx, q.y + dy)); c.stroke(); };
+  zug(BW + 12, INK, "butt"); zug(BW, col, "round"); // Bauchstreifen und Flecken
+  c.save(); c.setLineDash([7, 15]); zug(BW - 4, dunkel, "butt"); c.restore(); zug(BW * .62, col, "round"); zug(8, hell, "round", -8, -5); c.lineCap = "round"; }
+function teile(vorn) { let a = []; const alle = []; wind.forEach(q => { if (vorn ? q.z > 0 : q.z < .3) a.push(q); else if (a.length) { alle.push(a); a = []; } }); if (a.length) alle.push(a); return alle; }
+const farbe = p => { const k = Math.floor((p[p.length >> 1].th - Math.PI / 2) / TAU + (p[p.length >> 1].th < 4.2 ? .2 : 0)); return k < GOLD ? ["#ffc928", "#fff3b0", "#f09a10"] : ["#ff5f6d", "#ffb0a8", "#d93a63"]; };
+for (let k = 0; k < GOLD; k++) { const [x, y] = achse((k + .25) / N); glow(c, x, y, 170, "255,226,90", .6); }
+// Schwanz aus dem Wasser und Hals
+const s0 = wind[0], tail = [...L.bez([188, 562], [s0.x, 470], [s0.x, s0.y], 30).map(([x, y]) => ({ x, y })), ...wind.slice(1, 14)];
+for (const p of teile(false)) strang(p, ...farbe(p));
+strang(tail, "#ffc928", "#fff3b0", "#f09a10");
+// Schwanzflosse
+shape(c, q => { q.moveTo(40, 500); q.quadraticCurveTo(34, 440, 6, 424); q.quadraticCurveTo(52, 420, 64, 452); q.quadraticCurveTo(82, 420, 128, 430); q.quadraticCurveTo(92, 450, 78, 500); }, "#22c3b5", INK, 5); shape(c, box(43, 490, 34, 74, 12), "#ffc928", INK, 5);
+const e = wind[600], hals = [...L.bez([e.x, e.y - 4], [e.x + 4, 418], [1062, 420], 20), ...L.bez([1062, 420], [1122, 418], [1128, 280], 20)].map(([x, y]) => ({ x, y })); 
+// Ball mitten im Tunnel
+const u = 3.25 / N, [bx, by0] = achse(u), BALL = [bx + 2, by0 + 10], P = [664, 505];
+L.schweif(c, L.bez([690, 424], [752, 340], BALL), "255,255,255", 28); L.drawBall(c, "klassik", ...BALL, 25, .7, 1, null, { t: 0 });
+glow(c, ...BALL, 70, "255,255,255", .7); L.drawBall(c, "klassik", ...BALL, 25, .7, 1, null, { t: 0 });
+for (const p of teile(true)) strang(p, ...farbe(p)); strang(hals, "#ff5f6d", "#ffb0a8", "#d93a63");
+// Rückenflossen oben auf den Windungen
+for (let k = 0; k < 5; k++) { const th = (k + .5 + .25 - .25) / N, i = Math.round((k + .25) / N * 600), q = wind[i]; if (q) { shape(c, q2 => { q2.moveTo(q.x - 20, q.y - 20); q2.quadraticCurveTo(q.x - 14, q.y - 52, q.x + 20, q.y - 56); q2.quadraticCurveTo(q.x + 8, q.y - 36, q.x + 22, q.y - 18); q2.closePath(); }, "#22c3b5", INK, 5); } }
+// Kopf der Seeschlange, freundlich, Blick zum Ball
+c.save(); c.translate(1122, 232);
+for (const [x, y, a] of [[52, -58, .5], [74, -18, 1.1], [70, 26, 1.7]]) { c.save(); c.translate(x, y); c.rotate(a); shape(c, q => { q.moveTo(-18, 12); q.quadraticCurveTo(-12, -34, 8, -46); q.quadraticCurveTo(12, -14, 20, 12); }, "#22c3b5", INK, 5); c.restore(); }
+shape(c, q => { q.moveTo(-128, 26); q.quadraticCurveTo(-60, 40, -30, 40); q.quadraticCurveTo(-60, 78, -112, 62); q.quadraticCurveTo(-138, 48, -128, 26); }, "#e14a68", INK, 6); // Unterkiefer
+shape(c, q => { q.moveTo(-126, 12); q.lineTo(-20, 20); q.lineTo(-24, 48); q.quadraticCurveTo(-90, 52, -122, 34); }, "#7a1f4a", INK, 4); shape(c, ell(-78, 40, 34, 11, .1), "#ff9ac0", null);
+shape(c, q => { q.moveTo(-134, 14); q.quadraticCurveTo(-158, -34, -108, -44); q.quadraticCurveTo(-74, -46, -56, -66); q.quadraticCurveTo(-10, -112, 48, -72); q.quadraticCurveTo(92, -30, 66, 32); q.quadraticCurveTo(40, 76, -14, 58); q.quadraticCurveTo(-22, 24, -46, 18); q.quadraticCurveTo(-90, 24, -134, 14); }, "#ff5f6d", INK, 6);
+c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.ellipse(-6, -78, 34, 8, -.25, 0, TAU); c.fill(); shape(c, ell(-128, -18, 5, 7), INK, null); shape(c, ell(-104, -26, 5, 7), INK, null);
+for (const [x, y, r] of [[-46, -48, 25], [8, -46, 29]]) { shape(c, ell(x, y, r, r * 1.12), "#fff", INK, 5); shape(c, ell(x - 10, y + 3, r * .5, r * .58), INK, null); shape(c, ell(x - 14, y - 4, 5), "#fff", null); }
+c.fillStyle = "rgba(255,200,90,.6)"; c.beginPath(); c.ellipse(22, 8, 17, 11, 0, 0, TAU); c.fill(); shape(c, poly([[-92, 21], [-86, 35], [-78, 22]]), "#fff", INK, 3);
+// Schirmmütze
+shape(c, q => { q.moveTo(-28, -82); q.quadraticCurveTo(-14, -152, 34, -134); q.quadraticCurveTo(70, -116, 62, -66); q.quadraticCurveTo(20, -98, -28, -82); }, "#2f6bff", INK, 5); shape(c, q => { q.moveTo(-24, -98); q.quadraticCurveTo(-72, -108, -90, -82); q.quadraticCurveTo(-52, -86, -26, -80); q.closePath(); }, "#ffd84a", INK, 5); c.restore();
+// Spritzer
+for (const x of [60, 186]) for (let i = 0; i < 5; i++) shape(c, ell(x - 44 + i * 22, 568 - (i % 2) * 10, 16, 12), "#e8fdff", "#0a6f9e", 3);
+// Steg
+c.fillStyle = "#0b5a86"; c.fillRect(0, 646, 1280, 74); for (const x of [90, 400, 730, 1060, 1230]) shape(c, box(x - 16, 640, 32, 90, 4), "#7a4a34", INK, 5);
+shape(c, poly([[-10, 594], [1290, 594], [1290, 652], [-10, 652]]), "#e8a765", INK, 6); c.fillStyle = "#c98548"; c.fillRect(-10, 640, 1300, 10); c.strokeStyle = "#a8683a"; c.lineWidth = 4; for (let i = 0; i < 21; i++) { const x = i * 66 - 20, d = (x - 640) * .06; c.beginPath(); c.moveTo(x, 598); c.lineTo(x + d, 640); c.stroke(); }
+// Zuschauer: Krabbe, Möwen, Rettungsring
+const moewe = (x, y, d) => { c.save(); c.translate(x, y); c.scale(d, 1); shape(c, q => { q.moveTo(-34, 4); q.quadraticCurveTo(-10, -20, 8, -18); q.quadraticCurveTo(12, -42, 28, -36); q.quadraticCurveTo(38, -26, 26, -8); q.quadraticCurveTo(14, 18, -34, 4); }, "#fff", INK, 4); shape(c, poly([[34, -32], [50, -25], [33, -23]]), "#ffb020", INK, 3); shape(c, ell(26, -29, 3), INK, null); shape(c, q => { q.moveTo(-28, 2); q.quadraticCurveTo(-8, -14, 12, -8); q.quadraticCurveTo(0, 8, -28, 2); }, "#9fb4c8", INK, 3); c.restore(); };
+for (const x of [300, 1000]) { shape(c, box(x - 17, 520, 34, 92, 6), "#9a5f3e", INK, 5); shape(c, box(x - 21, 512, 42, 13, 5), "#fff", INK, 4); } moewe(298, 500, 1); moewe(1002, 500, -1);
+c.save(); c.translate(864, 612); for (const s of [-1, 1]) { c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.moveTo(s * 20, 0); c.lineTo(s * 38, -22); c.stroke(); shape(c, ell(s * 42, -30, 13, 11, s * .5), "#ff8a2b", INK, 4); shape(c, box(s * 9 - 3, -30, 6, 16, 2), "#ff8a2b", INK, 3); shape(c, ell(s * 9, -32, 7), "#fff", INK, 3); shape(c, ell(s * 9 - 2, -34, 3), INK, null); } shape(c, ell(0, 0, 30, 19), "#ff8a2b", INK, 5); c.restore();
+c.fillStyle = "rgba(40,20,20,.3)"; c.beginPath(); c.ellipse(P[0], 622, 48, 9, 0, 0, TAU); c.fill();
+L.spieler(c, "nala", ...P, 54, ...BALL, { mood: "happy", rot: .3, shoe: "#2f6bff" });
+for (const [x, y, r, k] of [[330, 180, 16, "#fff"], [480, 130, 14, "#fff"], [610, 122, 20, "#fff"], [560, 330, 12, "#fff6b0"], [410, 380, 14, "#fff"], [735, 440, 14, "#fff"], [600, 436, 11, "#fff"]]) L.funke(c, x, y, r, k);
+for (let k = 0; k < 3; k++) { const [x, y] = achse((k + .25) / N); if (k < 3) L.txt(c, k + 1, x + 2, y + 2, 40, "#fff"); }
+L.platte(c, 1080, 22, 176, 54); L.txt(c, "0:09", 1168, 51, 34, "#ff9a8a", "center", 0);
+L.txt(c, "28 Ringe", 110, 40, 42, "#ffe36b"); L.txt(c, "Rekord 26", 110, 80, 23);
+window.fertig = true;
+</script>

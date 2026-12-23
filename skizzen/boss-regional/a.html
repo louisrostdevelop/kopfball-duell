@@ -1,0 +1,74 @@
+<body><script type=module>
+import * as L from "./lib.js"; const { INK, TAU, G, W, M, FT, shape, box, ell, poly, glow, lin, linX, inside, star, rng, at } = L;
+const { c, R } = await L.start(.8, 800, 706), w = R.x1 - R.x0;
+// Himmel, Sonne
+c.fillStyle = lin(c, R.y0, 340, [[0, "#3b2a78"], [.35, "#a83f8d"], [.66, "#ff7a56"], [1, "#ffd27a"]]); c.fillRect(R.x0, R.y0, w, 540);
+glow(c, 520, 130, 480, "255,226,140", .9); c.fillStyle = "#fff0b0"; c.beginPath(); c.arc(520, 130, 150, 0, TAU); c.fill();
+for (const [x, y, k] of [[80, 20, 1], [560, -60, .8], [1240, 60, 1.1]]) for (const [dx, dy, rw] of [[0, 0, 150], [60, -16, 90], [-50, 14, 110]]) { c.fillStyle = "rgba(255,190,170,.35)"; c.beginPath(); c.ellipse(x + dx, y + dy, rw * k, 13 * k, 0, 0, TAU); c.fill(); }
+// Ferne Schrottberge und Schornsteine
+const r = rng(41);
+c.fillStyle = "#b34f74"; c.beginPath(); c.moveTo(R.x0, 340); for (let x = R.x0; x <= R.x1; x += 46) { c.lineTo(x, 215 + 46 * Math.sin(x / 170) + r(-20, 20)); c.lineTo(x + 30, 215 + 46 * Math.sin(x / 170) + r(-20, 20)); } c.lineTo(R.x1, 340); c.fill();
+// Gepresste Autowürfel als Stapel
+const cols = ["#2f9a94", "#d9483f", "#e9a62b", "#5b6fd0", "#c65a9c", "#7a8596"];
+function cube(x, y, s, col, a) { shape(c, box(x, y, s, s * .62, 7), col, INK, 5); inside(c, box(x, y, s, s * .62, 7), () => { c.fillStyle = "rgba(255,236,190,.35)"; c.fillRect(x, y, s, 9); c.fillStyle = "rgba(30,10,60,.25)"; c.fillRect(x, y + s * .42, s, s * .3);
+    c.strokeStyle = "rgba(20,10,50,.4)"; c.lineWidth = 3; c.beginPath(); for (let i = 1; i < 4; i++) { c.moveTo(x + s * i / 4 + r(-8, 8), y + 8); c.lineTo(x + s * i / 4 + r(-12, 12), y + s * .3); c.lineTo(x + s * i / 4 + r(-8, 8), y + s * .6); } c.stroke(); });
+  if (a) { shape(c, ell(x + s * .22, y + s * .3, 13), "#fff3b8", INK, 4); shape(c, ell(x + s * .78, y + s * .3, 13), "#fff3b8", INK, 4); c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.arc(x + s * .5, y + s * .3, 15, .3, Math.PI - .3); c.stroke(); } }
+const stack = (x, n, s, o) => { for (let i = 0; i < n; i++) cube(x + r(-8, 8), 338 - (i + 1) * s * .62, s, cols[(o + i * 2) % 6], (i + o) % 3 == 0); };
+stack(-30, 4, 120, 0); stack(98, 2, 110, 1); stack(690, 1, 105, 2); stack(1010, 2, 110, 3); stack(1128, 3, 114, 0); 
+// Kran: Fahrwerk, Kabine, Ausleger
+const wheel = [1240, 338];
+shape(c, box(1238, 262, 330, 78, 38), "#33314f", INK, 7); for (let i = 0; i < 5; i++) shape(c, ell(1280 + i * 61, 301, 22), "#6b6990", INK, 5);
+shape(c, box(1262, 112, 290, 156, 18), lin(c, 112, 268, [[0, "#ffd23f"], [1, "#e88a00"]]), INK, 7);
+inside(c, box(1262, 226, 290, 42, 0), () => { c.fillStyle = INK; for (let x = 1240; x < 1600; x += 54) { c.beginPath(); c.moveTo(x, 268); c.lineTo(x + 27, 268); c.lineTo(x + 62, 226); c.lineTo(x + 35, 226); c.fill(); } });
+shape(c, box(1284, 134, 116, 82, 12), "#8fe6f2", INK, 6); c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = 9; c.beginPath(); c.moveTo(1304, 194); c.lineTo(1346, 146); c.stroke();
+// Werkstattkatze am Steuer
+shape(c, q => { q.moveTo(1356, 214); q.lineTo(1352, 166); q.lineTo(1366, 178); q.lineTo(1380, 178); q.lineTo(1394, 166); q.lineTo(1392, 214); }, "#ff9f43", INK, 4); for (const x of [1365, 1381]) shape(c, ell(x, 192, 4), INK, null);
+const A = [1330, 112], B = [452, -118], n = 14; // Gitterausleger
+const nx = -.25 * 30, ny = .97 * 30, P = (k, s) => [A[0] + (B[0] - A[0]) * k + nx * s * (1 - k * .45), A[1] + (B[1] - A[1]) * k + ny * s * (1 - k * .45)];
+for (const [lw, col] of [[17, INK], [8, "#ffc52e"]]) { c.lineWidth = lw; c.strokeStyle = col; c.beginPath(); for (const s of [-1, 1]) { c.moveTo(...P(0, s)); c.lineTo(...P(1, s)); } for (let i = 0; i < n; i++) { c.moveTo(...P(i / n, i % 2 ? 1 : -1)); c.lineTo(...P((i + 1) / n, i % 2 ? -1 : 1)); } c.stroke(); }
+// Warnlampe
+glow(c, 1470, 88, 150, "255,79,216", .85); shape(c, q => { q.arc(1470, 104, 28, Math.PI, 0); q.closePath(); }, "#ff4fd8", INK, 6); shape(c, box(1436, 102, 68, 14, 5), "#33314f", INK, 5);
+// Boden
+c.fillStyle = lin(c, FT, G, [[0, "#c07a4a"], [.25, "#a8683e"], [1, "#8d5434"]]); c.fillRect(R.x0, FT, w, G - FT);
+inside(c, poly([at(0, 1), at(W, 1), at(W, 0), at(0, 0)]), () => { for (let i = 0; i < 14; i++) { const x0 = i * W / 14, x1 = x0 + W / 14; shape(c, poly([at(x0, 1), at(x1, 1), at(x1, 0), at(x0, 0)]), i % 2 ? "#8aa544" : "#9ab64e", null); } for (let i = 0; i < 9; i++) { const [x, y] = at(r(200, 1560), r(.1, .9)); shape(c, ell(x, y, r(40, 90), r(8, 18)), "rgba(150,96,52,.45)", null); } });
+c.fillStyle = lin(c, FT, FT + 60, [[0, "rgba(60,20,70,.55)"], [1, "rgba(60,20,70,0)"]]); c.fillRect(R.x0, FT, w, 60);
+L.lines(c, "rgba(255,248,225,.75)");
+// Bande aus Blech mit Roboter-Fans
+for (let i = 0; i < 9; i++) { const x = 60 + i * 150 + r(-14, 14); if (x > 1200 || (x > 330 && x < 580)) continue; const y = 292 - (i % 2) * 8, k = cols[(i * 5 + 1) % 6]; c.lineWidth = 7; c.strokeStyle = INK; c.beginPath(); c.moveTo(x - 24, y + 8); c.lineTo(x - 44, y - 34); c.moveTo(x + 24, y + 8); c.lineTo(x + 46, y - 30); c.moveTo(x, y - 34); c.lineTo(x, y - 52); c.stroke();
+  shape(c, ell(x, y - 56, 7), i % 2 ? "#ff4fd8" : "#ffe14d", INK, 4); shape(c, box(x - 28, y - 34, 56, 46, 9), k, INK, 5); for (const d of [-12, 12]) { shape(c, ell(x + d, y - 15, 9), "#fff8d0", INK, 4); shape(c, ell(x + d + 2, y - 17, 3.6), INK, null); } }
+shape(c, box(R.x0 - 10, 304, 1230, 32, 4), "#7a6f96", INK, 5); c.strokeStyle = "rgba(20,10,50,.35)"; c.lineWidth = 4; for (let x = R.x0; x < 1215; x += 26) { c.beginPath(); c.moveTo(x, 309); c.lineTo(x, 331); c.stroke(); }
+shape(c, q => { q.arc(1470, 102, 32, Math.PI, 0); q.closePath(); }, "#ff4fd8", INK, 6); shape(c, ell(1460, 88, 7), "#fff", null); shape(c, box(1430, 100, 80, 15, 5), "#33314f", INK, 5);
+L.goalBack(c, 0); L.goalBack(c, 1);
+// Lichtkegel des Magneten
+const mx = 452, my = 62, lx = 452;
+c.fillStyle = lin(c, 150, G, [[0, "rgba(255,120,225,.75)"], [1, "rgba(255,79,216,.18)"]]); c.beginPath(); c.moveTo(mx - 92, 172); c.lineTo(mx + 92, 172); c.lineTo(lx + 200, 596); c.lineTo(lx - 200, 596); c.fill();
+shape(c, ell(lx, 596, 200, 42), "rgba(255,79,216,.32)", null); c.setLineDash([34, 20]); c.lineWidth = 8; c.strokeStyle = "#ff8be6"; c.beginPath(); c.ellipse(lx, 596, 200, 42, 0, 0, TAU); c.stroke(); c.setLineDash([]);
+// Seil und Hufeisenmagnet
+c.strokeStyle = INK; c.lineWidth = 15; c.beginPath(); c.moveTo(B[0], B[1]); c.lineTo(mx, my - 118); c.stroke(); c.strokeStyle = "#aeb6cc"; c.lineWidth = 6; c.stroke();
+shape(c, box(mx - 34, my - 152, 68, 50, 10), "#ffc52e", INK, 6);
+c.save(); c.translate(mx, my); c.rotate(-.05); L.magnet(c, 240, 118, "#ea2f45", 9); c.restore();
+// Schrott hängt mit dran
+c.save(); c.translate(mx - 118, 200); c.rotate(.5); shape(c, star(0, 0, 30, 21, 9), "#9aa6bf", INK, 5); shape(c, ell(0, 0, 9), "#4a4870", INK, 4); c.restore();
+c.save(); c.translate(mx + 122, 208); c.rotate(-.35); shape(c, box(-19, -26, 38, 54, 7), "#46c26b", INK, 5); c.fillStyle = "#fff"; c.fillRect(-16, -6, 32, 14); shape(c, ell(0, -26, 19, 6), "#d6dcea", INK, 4); c.restore();
+c.save(); c.translate(mx - 44, 222); c.rotate(-.2); shape(c, box(-5, 0, 10, 48, 5), "#d6dcea", INK, 4); shape(c, ell(0, 58, 13, 18), "#d6dcea", INK, 4); c.restore();
+// Magnetlinien um den Ball
+const bx = 470, by = 344; for (let i = 0; i < 3; i++) { c.strokeStyle = `rgba(255,255,255,${.85 - i * .22})`; c.lineWidth = 6 - i; for (const d of [-1, 1]) { c.beginPath(); c.moveTo(bx + d * (34 + i * 12), by - 10); c.quadraticCurveTo(bx + d * (72 + i * 22), by - 62, mx + d * (82), 194); c.stroke(); } }
+glow(c, bx, by, 95, "255,255,255", .8);
+// Spieler köpft den Ball los
+L.trail(c, [[282, 622], [300, 560], [336, 500], [392, 440]], 44, "255,255,255");
+L.impact(c, bx, by, 46, 7, "#ffe14d", -2.5, 3.4);
+L.player(c, "kalle", 0, 408, 424, 60, { rot: .2, look: -.9, foot: 55, sx: .97, sy: 1.05, mood: "happy" });
+L.drawBall(c, "klassik", bx, by, 27, .5, 1, null, { t: 0 });
+// Zielbahn: wohin der Kopfball geht
+c.setLineDash([2, 24]); c.lineWidth = 11; c.strokeStyle = "rgba(255,255,255,.95)"; c.beginPath(); c.moveTo(556, 330); c.quadraticCurveTo(1000, 250, 1490, 500); c.stroke(); c.setLineDash([]);
+// Magnus: Helm, Warnweste, Fernsteuerung
+L.player(c, "magnus", 1, 1150, 572, 60, { look: Math.PI + .55, rot: .1, foot: 8, mood: "sad", under(c, r) { shape(c, q => { q.moveTo(-r * .95, r * .45); q.quadraticCurveTo(0, r * 1.7, r * .95, r * .45); q.lineTo(r * .7, r * 1.02); q.quadraticCurveTo(0, r * 1.5, -r * .7, r * 1.02); q.closePath(); }, "#ff8a1f", INK, 5); },
+  hat(c, r) { shape(c, q => { q.moveTo(-r * 1.04, -r * .42); q.quadraticCurveTo(-r * 1.05, -r * 1.42, 0, -r * 1.42); q.quadraticCurveTo(r * .95, -r * 1.42, r * .98, -r * .52); q.closePath(); }, lin(c, -r * 1.4, -r * .4, [[0, "#ffe465"], [1, "#f2a100"]]), INK, 6);
+    shape(c, box(-r * .16, -r * 1.52, r * .34, r * 1.02, 9), "#ffd23f", INK, 5); shape(c, box(-r * 1.14, -r * .56, r * 2.5, r * .2, 6), "#ffd23f", INK, 5); c.save(); c.translate(r * .56, -r * .86); c.scale(1, -1); c.translate(0, -r*.12); L.magnet(c, r * .42, r * .24, "#ff4fd8", 4); c.restore(); } });
+c.save(); c.translate(1066, 602); c.rotate(-.2); c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.moveTo(18, -20); c.lineTo(30, -66); c.stroke(); shape(c, ell(30, -68, 8), "#ff4fd8", INK, 4); shape(c, box(-34, -22, 68, 46, 10), "#33314f", INK, 5); shape(c, ell(-14, 0, 10), "#ff4fd8", INK, 4); shape(c, box(8, -10, 16, 20, 4), "#ffe14d", INK, 4); c.restore();
+L.text(c, "?!", 1222, 455, 62, "#ffe14d", { rot: .16 });
+L.goalFront(c, 0); L.goalFront(c, 1);
+c.fillStyle = "#6d3f2b"; c.fillRect(R.x0, G + 12, w, 70); c.fillStyle = "rgba(255,240,210,.5)"; c.fillRect(R.x0, G + 12, w, 3);
+L.vig(c, .28, "50,10,60"); L.hud(c, ["DU", "MAGNUS"], ["kalle", "magnus"], "3 : 3", [.7, .45], "BOSS DER REGIONALLIGA", "#c0269c");
+window.fertig = true;
+</script>

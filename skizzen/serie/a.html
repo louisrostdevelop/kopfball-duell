@@ -1,0 +1,72 @@
+<script type=module>
+import * as K from "./k.js"; const { shape, box, ell, poly, glow, lin, inside, INK, TAU, OR, CY, txt, chalk, tube, net, rng } = K;
+const c = await K.start(), G = 612, FT = 344;
+// Himmel: letzter Abendstreif
+c.fillStyle = lin(c, 0, 230, [[0, "#131a4a"], [0.55, "#3d2f7d"], [1, "#e0607e"]]); c.fillRect(0, 0, 1280, 344);
+const r = rng(11); for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(255,250,220,${r(0.3, 0.95)})`; c.beginPath(); c.arc(r(200, 1080), r(0, 95), r(0.8, 2.2), 0, TAU); c.fill(); }
+glow(c, 890, 46, 90, "255,240,190", 0.5); shape(c, b => { b.arc(890, 46, 26, 0.75, 5.0); b.quadraticCurveTo(880, 48, 909, 64); b.closePath(); }, "#fff3c4", null);
+// ferne Dächer
+c.fillStyle = "#5b3277"; c.beginPath(); c.moveTo(150, 200); for (const [x, y] of [[230, 118], [300, 150], [300, 118], [322, 118], [322, 140], [390, 92], [470, 142], [560, 104], [700, 108], [790, 140], [860, 98], [930, 138], [1010, 110], [1120, 150], [1120, 220]]) c.lineTo(x, y); c.fill();
+// Häuser links und rechts
+function haus(x, w, col, dark, ws) {
+  shape(c, box(x, -20, w, 380, 2), col, INK, 5);
+  c.fillStyle = dark; for (let y = 0; y < 340; y += 22) for (let k = 0; k < w; k += 46) if ((k * 7 + y * 3) % 5 < 2) c.fillRect(x + k + (y / 22 % 2) * 20, y, 26, 8);
+  for (const [wx, wy, id, on] of ws) {
+    if (on) glow(c, wx + 38, wy + 42, 100, "255,196,90", 0.55);
+    shape(c, box(wx - 7, wy - 7, 90, 98, 5), "#f5e3c8", INK, 4); shape(c, box(wx, wy, 76, 84, 3), on ? "#ffd467" : "#262a5c", INK, 3);
+    if (on) inside(c, box(wx + 1, wy + 1, 74, 82, 3), () => { c.fillStyle = "#ffeaa0"; c.fillRect(wx, wy, 76, 30); if (id) K.drawHead(c, id, wx + 38, wy + 58, 27, { dir: x < 600 ? 1 : -1, mood: "happy", t: 0 }); });
+    shape(c, box(wx - 14, wy + 84, 104, 12, 3), "#c96d4c", INK, 4);
+    if (!on) { c.fillStyle = "rgba(160,170,255,.25)"; c.fillRect(wx + 10, wy + 8, 12, 66); }
+  }
+}
+haus(-20, 252, "#a34a5b", "rgba(60,14,60,.35)", [[24, 74, "oma", 1], [130, 74, null, 0], [130, 206, "flummi", 1], [24, 206, null, 0]]);
+haus(1048, 260, "#3f5f9e", "rgba(14,20,80,.38)", [[1072, 74, "rapper", 1], [1180, 74, null, 0], [1072, 206, null, 0], [1180, 206, "gamer", 1]]);
+// Mauer mit den Strichen
+shape(c, box(228, 134, 824, 214, 2), "#4a3f78", INK, 5);
+c.save(); c.beginPath(); c.rect(231, 150, 818, 196); c.clip();
+for (let y = 150, n = 0; y < 346; y += 20, n++) for (let x = 208 - (n % 2) * 24; x < 1060; x += 48) { c.fillStyle = ["#574a8a", "#53468a", "#5e4f8e", "#504383"][Math.floor(r(0, 4))]; c.fillRect(x + 2, y + 2, 44, 16); }
+c.restore(); shape(c, box(218, 124, 844, 24, 4), "#7a6aa8", INK, 5);
+// Licht der Laterne auf der Mauer
+c.save(); c.beginPath(); c.rect(231, 148, 818, 198); c.clip(); c.globalCompositeOperation = "soft-light"; glow(c, 640, 180, 430, "255,214,120", 1); c.globalCompositeOperation = "lighter"; glow(c, 640, 160, 400, "255,170,70", 0.42); c.restore();
+// Strichliste
+const strich = (x0, col, n, seed) => { for (let i = 0; i < n; i++) { const x = x0 + i * 46; chalk(c, [[x + (i % 2) * 5, 176], [x + 3 - i, 246], [x - 3 + (i % 3) * 3, 318]], 21, col, seed + i); chalk(c, [[x + (i % 2) * 5, 176], [x - 3 + (i % 3) * 3, 318]], 13, col, seed + 90 + i, 1); chalk(c, [[x + 2, 178], [x, 316]], 6, "#fff", seed + 20 + i, 0.6); } };
+strich(368, "#ff9a4a", 4, 1); strich(774, "#6fefff", 4, 40);
+// gepunktete Vorzeichnung des fünften Strichs, beide
+for (const [a, b, col] of [[338, 538, "#ffd9b0"], [744, 944, "#d4fbff"]]) for (let k = 0; k < 11; k += 2) { const u = k / 11, v = (k + 1) / 11; chalk(c, [[a + (b - a) * u, 306 - 118 * u], [a + (b - a) * v, 306 - 118 * v]], 13, col, 70 + k, 1); }
+K.drawHead(c, "kalle", 290, 246, 33, { dir: 1, t: 0, mood: "angry" }); K.drawHead(c, "yuki", 990, 246, 33, { dir: -1, t: 0, mood: "angry" });
+// Wäscheleine mit Trikots
+c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(232, 60); c.quadraticCurveTo(400, 104, 640, 74); c.moveTo(640, 74); c.quadraticCurveTo(880, 112, 1048, 60); c.stroke();
+const trikot = (x, y, col, nr, a) => { c.save(); c.translate(x, y); c.rotate(a); shape(c, poly([[-15, 0], [-34, 12], [-26, 28], [-18, 22], [-18, 48], [18, 48], [18, 22], [26, 28], [34, 12], [15, 0], [0, 7]]), col, INK, 4); txt(c, nr, 0, 27, 21, "#fff", INK, 5); c.restore(); };
+trikot(330, 82, OR, "4", 0.08); trikot(478, 88, "#ffe14d", "9", -0.05); trikot(850, 92, CY, "4", 0.06); trikot(740, 86, "#8be06a", "7", -0.08);
+// Asphalt mit Kreidefeld
+c.fillStyle = lin(c, FT, 720, [[0, "#4b4683"], [1, "#2a2a5e"]]); c.fillRect(0, FT, 1280, 400); shape(c, box(-10, FT - 8, 1300, 17, 2), "#8d83b8", INK, 4);
+for (let i = 0; i < 500; i++) { c.fillStyle = r() > 0.5 ? "rgba(255,255,255,.08)" : "rgba(0,0,30,.16)"; c.fillRect(r(0, 1280), r(FT + 12, 720), r(2, 6), 2); }
+c.save(); c.translate(640, 520); c.scale(1, 0.42); glow(c, 0, 0, 520, "255,190,90", 0.95); c.fillStyle = "rgba(255,226,140,.24)"; c.beginPath(); c.arc(0, 0, 420, 0, TAU); c.fill(); c.restore();
+chalk(c, [[90, 384], [1190, 384]], 6, "#fff", 80, 0.7); chalk(c, [[640, 384], [640, 660]], 7, "#fff", 81, 0.7); chalk(c, [[0, 662], [1280, 662]], 8, "#fff", 82, 0.7);
+{ const p = []; for (let i = 0; i <= 40; i++) p.push([640 + Math.cos(i / 40 * TAU) * 150, 512 + Math.sin(i / 40 * TAU) * 62]); chalk(c, p, 7, "#fff", 83, 0.75); }
+// Laterne
+shape(c, box(633, 138, 14, 226, 4), "#27335e", INK, 4); shape(c, box(620, 346, 40, 22, 5), "#27335e", INK, 4); shape(c, ell(640, 142, 20, 7), "#27335e", INK, 4);
+c.save(); c.globalCompositeOperation = "lighter"; const g = c.createLinearGradient(0, 110, 0, 600); g.addColorStop(0, "rgba(255,214,120,.5)"); g.addColorStop(0.6, "rgba(255,190,90,.17)"); g.addColorStop(1, "rgba(255,190,90,0)"); c.fillStyle = g; c.beginPath(); c.moveTo(612, 108); c.lineTo(668, 108); c.lineTo(1050, 600); c.lineTo(230, 600); c.fill(); c.restore();
+glow(c, 640, 110, 150, "255,226,140", 0.95); shape(c, poly([[612, 96], [668, 96], [658, 138], [622, 138]]), "#fff4b8", INK, 5); shape(c, poly([[600, 98], [640, 72], [680, 98]]), "#27335e", INK, 5);
+for (const [x, y] of [[578, 126], [700, 104], [692, 158], [590, 168]]) { c.fillStyle = "#fff6cf"; c.save(); c.translate(x, y); c.rotate(x); c.beginPath(); c.ellipse(-4, 0, 6, 3, 0.7, 0, TAU); c.ellipse(4, 0, 6, 3, -0.7, 0, TAU); c.fill(); c.restore(); }
+// Katze auf der Mauer
+{ const P = b => { b.moveTo(1010, 126); b.quadraticCurveTo(1000, 88, 970, 92); b.lineTo(968, 76); b.lineTo(958, 85); b.lineTo(944, 85); b.lineTo(935, 76); b.quadraticCurveTo(928, 102, 942, 108); b.lineTo(944, 126); b.closePath(); }; shape(c, P, "#1a1c44", INK, 4); c.strokeStyle = "#1a1c44"; c.lineWidth = 9; c.beginPath(); c.moveTo(1004, 124); c.quadraticCurveTo(1034, 130, 1026, 162); c.stroke(); c.fillStyle = "#ffe14d"; for (const x of [943, 957]) { c.beginPath(); c.ellipse(x, 95, 3.6, 4.6, 0, 0, TAU); c.fill(); } }
+// Tore aus Kisten und Netz
+for (const s of [0, 1]) { const X = x => s ? 1280 - x : x, by = G - 205; net(c, [X(118), by - 38], [X(18), by - 38], [X(18), G - 46], [X(118), G - 46], 15, 0.42); net(c, [X(104), by], [X(0), by], [X(18), by - 38], [X(118), by - 38], 15, 0.32); tube(c, X(118), G - 46, X(118), by - 38, 7, "#c9cfe8"); tube(c, X(118), by - 38, X(10), by - 38, 6, "#c9cfe8"); }
+// lange Schatten vom Laternenlicht
+const sch = (x, y, w, h, d) => { c.fillStyle = "rgba(14,10,60,.5)"; c.beginPath(); c.ellipse(x + d * 46, y, w, h, d * 0.12, 0, TAU); c.fill(); };
+sch(470, 622, 92, 15, -1); sch(842, 622, 104, 15, 1); sch(655, 616, 24, 7, 0);
+// Ball mit Flugspur
+c.save(); c.globalCompositeOperation = "lighter"; for (let i = 0; i < 14; i++) { const u = i / 14; c.fillStyle = `rgba(255,220,120,${0.05 + 0.24 * u})`; c.beginPath(); c.arc(468 + 172 * u, 505 - 178 * Math.sin(u * 1.45), 7 + 22 * u, 0, TAU); c.fill(); } c.restore();
+glow(c, 655, 338, 90, "255,236,160", 0.9); K.drawBall(c, "leder", 655, 338, 32, 0.5, 1, null, { t: 0 });
+K.player(c, "kalle", 462, 524, 64, 1, OR, { mood: "angry", look: -0.8, rot: 0.08, srot: -0.5, sx: 14, sy: -4 });
+K.player(c, "yuki", 796, 420, 64, -1, CY, { mood: "angry", look: -2.6, rot: 0.16 });
+c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 5; for (const [x, a, b] of [[770, 530, 572], [800, 522, 584], [830, 530, 568]]) { c.beginPath(); c.moveTo(x, a); c.lineTo(x, b); c.stroke(); }
+for (const s of [0, 1]) { const X = x => s ? 1280 - x : x, by = G - 205; net(c, [X(104), by], [X(-4), by], [X(-4), G], [X(104), G], 17, 0.25); tube(c, X(104), by, X(118), by - 38, 8); tube(c, X(104), by, X(-10), by, 10); tube(c, X(104), by, X(104), G, 11); }
+// Nacht an den Rändern
+const v = c.createRadialGradient(640, 390, 330, 640, 390, 800); v.addColorStop(0, "rgba(12,8,50,0)"); v.addColorStop(1, "rgba(8,6,40,.78)"); c.fillStyle = v; c.fillRect(0, 0, 1280, 720);
+// Anzeige
+shape(c, box(536, 8, 208, 52, 26), "rgba(10,18,48,.92)", "#ffd467", 4); txt(c, "2", 574, 35, 34, OR, null); txt(c, "2", 706, 35, 34, CY, null); txt(c, "0:21", 640, 35, 30, "#fff", null);
+c.save(); c.translate(640, 676); shape(c, box(-262, -25, 524, 50, 12), "#ffd467", INK, 5); txt(c, "LETZTES SPIEL. DANN GEHT'S HEIM!", 0, 1, 30, INK, null); c.restore();
+window.fertig = true;
+</script>

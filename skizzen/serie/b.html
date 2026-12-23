@@ -1,0 +1,67 @@
+<script type=module>
+import * as K from "./k.js"; const { shape, box, ell, poly, glow, lin, linX, inside, star, INK, TAU, OR, CY, txt, rng } = K;
+const c = await K.start(), r = rng(23);
+c.fillStyle = lin(c, 0, 560, [[0, "#0b1f4f"], [0.4, "#12617f"], [0.75, "#3fb8a4"], [1, "#ffe08a"]]); c.fillRect(0, 0, 1280, 720);
+for (let i = 0; i < 80; i++) { c.fillStyle = `rgba(255,255,230,${r(0.3, 1)})`; c.beginPath(); c.arc(r(0, 1280), r(0, 240), r(0.8, 2.6), 0, TAU); c.fill(); }
+// Mond mit Gesicht aus Kratern und leerem Fahnenmast
+glow(c, 850, 128, 240, "255,246,200", 0.6); const mond = ell(850, 128, 92); shape(c, mond, "#fff0bd", INK, 6); inside(c, mond, () => { c.fillStyle = "rgba(214,164,96,.42)"; c.beginPath(); c.arc(876, 154, 112, 0, TAU); c.arc(820, 100, 112, 0, TAU, true); c.fill(); for (const [x, y, a] of [[806, 142, 17], [888, 106, 20], [858, 176, 14], [836, 76, 9], [912, 148, 9]]) shape(c, ell(x, y, a, a * 0.85), "#e6c684", "#b88d50", 3.5); });
+
+// Wolkenbänke und Berge
+const wolk = (x, y, k, col) => { c.fillStyle = col; c.beginPath(); for (const [dx, dy, q] of [[-90, 4, 34], [-40, -18, 48], [30, -26, 56], [92, 2, 38]]) { c.moveTo(x + dx * k + q * k, y + dy * k); c.arc(x + dx * k, y + dy * k, q * k, 0, TAU); } c.rect(x - 90 * k, y, 182 * k, 38 * k); c.fill(); };
+wolk(130, 330, 1, "#8fe0cb"); wolk(1190, 300, 0.8, "#6fcdbd"); wolk(640, 372, 0.7, "#a9ead0");
+c.fillStyle = "#1f7f86"; c.beginPath(); c.moveTo(0, 560); for (const [x, y] of [[0, 430], [130, 372], [260, 440], [420, 396], [600, 452], [760, 402], [900, 446], [1090, 380], [1280, 436], [1280, 600], [0, 600]]) c.lineTo(x, y); c.fill();
+// Zuschauer als Reihe von Köpfen am Zaun
+c.fillStyle = "#0f4a5c"; c.fillRect(0, 498, 1280, 70);
+["oma", "flummi", "gamer", "bolt", "kaktus", "yuki", "rapper", "phantom", "magnus", "kalle"].forEach((id, i) => { const x = [40, 118, 520, 590, 662, 734, 806, 1150, 1210, 502][i]; K.drawHead(c, id, x, 494 - (i % 3) * 9, 27, { dir: x < 400 ? 1 : -1, mood: "happy", look: -1, t: 0 }); });
+shape(c, box(-10, 512, 1300, 14, 3), "#e8f2ef", INK, 4); for (let x = 20; x < 1280; x += 74) shape(c, box(x, 506, 12, 58, 3), "#e8f2ef", INK, 4);
+// Startplatz
+c.fillStyle = lin(c, 556, 720, [[0, "#d98f58"], [1, "#8f4b48"]]); c.fillRect(0, 556, 1280, 170); c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.moveTo(0, 556); c.lineTo(1280, 556); c.stroke();
+c.fillStyle = "rgba(255,240,190,.5)"; c.beginPath(); c.ellipse(350, 640, 330, 50, 0, 0, TAU); c.fill();
+// Rakete: Teile 1 Düse, 2 Flossen, 3 Tank, 4 Kabine, 5 Spitze; Nullpunkt = unten Mitte
+function rakete(x, y, k, rot, col, dunkel, hell, n, id, mood, erg) {
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(k, k);
+  shape(c, poly([[-34, -26], [34, -26], [50, 14], [-50, 14]]), "#56627e", INK, 6); c.fillStyle = "rgba(255,255,255,.28)"; c.beginPath(); c.moveTo(-24, -20); c.lineTo(-8, -20); c.lineTo(-16, 8); c.lineTo(-34, 8); c.fill();
+  const flo = s => shape(c, b => { b.moveTo(s * 62, -128); b.quadraticCurveTo(s * 138, -92, s * 134, 22); b.quadraticCurveTo(s * 104, -22, s * 58, -26); b.closePath(); }, dunkel, INK, 6); flo(-1); flo(1);
+  const teil = (y0, y1, w0, w1, f) => { const p = b => { b.moveTo(-w0, y0); b.lineTo(w0, y0); b.lineTo(w1, y1); b.lineTo(-w1, y1); b.closePath(); }; shape(c, p, f, INK, 6); inside(c, p, () => { c.fillStyle = "rgba(255,255,255,.4)"; c.fillRect(-w0 + 9, y1 - 4, 15, y0 - y1 + 8); c.fillStyle = "rgba(20,10,60,.2)"; c.fillRect(w0 * 0.42, y1 - 4, w0, y0 - y1 + 8); }); };
+  teil(-26, -106, 60, 74, col); teil(-106, -196, 74, 80, "#fff6e2");
+  // Kabine mit Kugelfenster
+  teil(-196, -334, 80, 68, col); 
+  if (n === 5) {
+    const sp = b => { b.moveTo(-68, -334); b.quadraticCurveTo(-56, -424, 0, -470); b.quadraticCurveTo(56, -424, 68, -334); b.closePath(); }; shape(c, sp, "#ffd42a", INK, 6); inside(c, sp, () => { c.fillStyle = "rgba(255,255,255,.55)"; c.beginPath(); c.ellipse(-32, -372, 9, 40, 0.3, 0, TAU); c.fill(); c.fillStyle = "rgba(170,70,0,.25)"; c.fillRect(20, -480, 60, 160); });
+    shape(c, star(0, -376, 24, 11), "#fff", INK, 5); shape(c, ell(0, -474, 11), "#ff4a5e", INK, 5);
+    shape(c, ell(0, -262, 62), "#ffd42a", INK, 6); shape(c, ell(0, -262, 50), "#bdf3ff", INK, 5); K.drawHead(c, id, 0, -258, 43, { dir: 1, mood, t: 0 });
+  } else {
+    // offene Kabine, Kopf schaut oben heraus
+    shape(c, ell(0, -334, 68, 14), "#123a55", INK, 6); K.drawHead(c, id, 0, -384, 50, { dir: -1, mood, look: -2.4, t: 0 });
+    const vorn = b => { b.moveTo(-68, -334); b.quadraticCurveTo(0, -308, 68, -334); b.lineTo(70, -312); b.lineTo(-70, -312); b.closePath(); }; c.fillStyle = col; c.beginPath(); vorn(c); c.fill(); c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.moveTo(-68, -334); c.quadraticCurveTo(0, -308, 68, -334); c.stroke();
+    shape(c, ell(0, -256, 36), "#fff6e2", INK, 5); txt(c, "4", 0, -254, 46, dunkel, null);
+  }
+  erg.forEach((e, i) => txt(c, e, n === 5 ? 0 : 9, [-62, -150][i], [32, n === 5 ? 40 : 32][i], i ? dunkel : "#fff", i ? null : INK, 8));
+  const pl = (x, y, s) => { shape(c, ell(x, y, 17), "#fff", INK, 4.5); txt(c, s, x, y + 1, 23, INK, null); }; pl(0, -6, "1"); pl(0, -66, "2"); pl(-72, -186, "3"); if (n === 5) { pl(56, -212, "4"); pl(0, -424, "5"); }
+  if (n !== 5) for (const [bx, by] of [[-60, -40], [60, -40]]) shape(c, ell(bx, by, 4), "#fff", null);
+  c.restore();
+}
+// Startturm rechts mit hängender Spitze am Kran
+c.strokeStyle = INK; c.lineWidth = 12; const turm = () => { c.beginPath(); c.moveTo(1150, 590); c.lineTo(1150, 104); c.moveTo(1200, 590); c.lineTo(1200, 104); for (let y = 104; y < 560; y += 54) { c.moveTo(1150, y); c.lineTo(1200, y + 52); c.moveTo(1200, y); c.lineTo(1150, y); } c.moveTo(1230, 104); c.lineTo(990, 104); c.moveTo(1175, 50); c.lineTo(1020, 104); c.moveTo(1175, 50); c.lineTo(1230, 104); c.moveTo(1175, 50); c.lineTo(1175, 104); c.stroke(); }; turm(); c.strokeStyle = "#ff5a5a"; c.lineWidth = 6; turm();
+shape(c, box(960, 588, 270, 22, 5), "#445070", INK, 5);
+rakete(1040, 578, 0.72, 0, CY, "#1173a8", 0, 4, "rocco", "", ["", "ROCCO"]);
+c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.moveTo(1040, 104); c.lineTo(1036, 134); c.stroke(); { const sp = b => { b.moveTo(-46, 82); b.quadraticCurveTo(-38, 26, 0, 0); b.quadraticCurveTo(38, 26, 46, 82); b.closePath(); }; c.save(); c.translate(1036, 136); c.rotate(0.14); shape(c, sp, "#ffd42a", INK, 5); inside(c, sp, () => { c.fillStyle = "rgba(170,70,0,.25)"; c.fillRect(14, 0, 40, 90); c.fillStyle = "rgba(255,255,255,.55)"; c.beginPath(); c.ellipse(-20, 54, 6, 22, 0.3, 0, TAU); c.fill(); }); txt(c, "5", 0, 56, 36, "#fff", INK, 9); c.restore(); }
+// Rakete der Siegerin: Feuerstrahl, Rauch, Schub
+const RX = 432, RY = 500, ROT = 0.16;
+c.save(); c.globalCompositeOperation = "lighter"; glow(c, RX - 30, RY + 60, 330, "255,150,40", 0.75); c.restore();
+const rau = (x, y, q, f) => shape(c, ell(x, y, q), f, "#a8583f", 4);
+for (const s of [0, 1]) for (const [x, y, q] of [[60, 640, 62], [150, 612, 58], [240, 636, 64], [560, 634, 62], [650, 618, 54], [735, 642, 46], [330, 652, 66], [450, 654, 64], [10, 668, 60], [800, 664, 36]]) { if (!s) rau(x, y, q, "#ffe0b0"); else { c.fillStyle = "#ffe9c4"; c.beginPath(); c.arc(x, y + 5, q - 4, 0, TAU); c.fill(); c.fillStyle = "#fffaf0"; c.beginPath(); c.arc(x - 8, y - 12, q * 0.62, 0, TAU); c.fill(); } }
+c.save(); c.translate(RX, RY); c.rotate(ROT);
+const fl = (w, l, col, ln) => shape(c, b => { b.moveTo(-w, 10); b.quadraticCurveTo(-w * 1.7, l * 0.45, -w * 0.5, l * 0.72); b.quadraticCurveTo(-w * 0.35, l * 0.62, 0, l); b.quadraticCurveTo(w * 0.35, l * 0.62, w * 0.5, l * 0.72); b.quadraticCurveTo(w * 1.7, l * 0.45, w, 10); b.closePath(); }, col, ln, 6);
+fl(46, 170, "#ff6b1a", "#a02a12"); fl(32, 128, "#ffc22e", null); fl(17, 84, "#fffbe0", null); c.restore();
+rakete(RX, RY, 0.98, ROT, OR, "#b8321a", 0, 5, "nala", "happy", ["", "NALA"]);
+// Bahn zum Mond
+c.save(); c.setLineDash([2, 22]); c.lineWidth = 9; c.strokeStyle = "#fff"; c.beginPath(); c.moveTo(560, 34); c.quadraticCurveTo(640, 10, 716, 74); c.stroke(); c.restore(); 
+// Konfetti in Teamfarbe
+for (let i = 0; i < 70; i++) { const x = r(0, 1280), y = r(150, 500); if (Math.abs(x - 470) < 130 || Math.abs(x - 1040) < 90) continue; c.save(); c.translate(x, y); c.rotate(r(0, 6)); c.fillStyle = ["#ff6b1a", "#ffd42a", "#fff", "#ff8fb0"][i % 4]; c.fillRect(-7, -4, 14, 8); c.restore(); }
+// Siegerband
+c.save(); c.translate(770, 318); c.rotate(-0.045);
+txt(c, "5:4", 0, -14, 128, "#fff", INK, 26); 
+shape(c, poly([[-176, 58], [176, 58], [160, 87], [176, 116], [-176, 116], [-160, 87]]), "#ffd42a", INK, 6); txt(c, "NALA FLIEGT ZUM MOND!", 0, 88, 26, INK, null); c.restore();
+window.fertig = true;
+</script>

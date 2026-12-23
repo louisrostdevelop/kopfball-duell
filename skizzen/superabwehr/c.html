@@ -1,0 +1,81 @@
+<canvas id=cv width=1280 height=720></canvas><style>body{margin:0;overflow:hidden}</style><script type=module>
+import * as L from "./lib.js"; import * as A from "./sa.js"; const {shape,box,ell,poly,inside,lin,linX,glow,rng,star,INK,TAU,W,G,M,FT,at,shade,drawHead,drawBall}=L;
+const c=await L.start(cv); L.cam(c,A.S,0,A.OY); const VX=A.VX,Y0=-20,Y1=800;
+// Winternacht mit Polarlicht
+c.fillStyle=lin(c,Y0,FT,[[0,"#111a4d"],[.6,"#27479c"],[1,"#6f9be0"]]);c.fillRect(0,Y0,VX,FT+20);
+{const r=rng(3);c.fillStyle="#fff";for(let i=0;i<70;i++){c.globalAlpha=r(.3,1);c.beginPath();c.arc(r(0,VX),r(Y0,200),r(1,2.6),0,TAU);c.fill();}c.globalAlpha=1;}
+c.save();c.globalCompositeOperation="screen";for(const [o,rgb,a] of [[0,"70,255,190",.5],[70,"120,130,255",.45]]){for(let x=300;x<VX+40;x+=9){const y=70+o*.5+Math.sin(x/130+o)*38;const g=lin(c,y-110,y+30,[[0,`rgba(${rgb},0)`],[.8,`rgba(${rgb},${a*(0.7+.3*Math.sin(x/23))})`],[1,`rgba(${rgb},0)`]]);c.fillStyle=g;c.fillRect(x,y-110,9.5,140);}}c.restore();
+const berg=(P,f,s)=>{shape(c,poly(P),f,INK,4);};
+for(const [x,h,b] of [[640,190,210],[1400,150,240],[960,160,220]]){shape(c,poly([[x-b,FT],[x,FT-h],[x+b,FT]]),"#3f62b8",INK,4);shape(c,poly([[x-b*.36,FT-h*.64],[x,FT-h],[x+b*.36,FT-h*.64],[x+b*.14,FT-h*.54],[x,FT-h*.68],[x-b*.16,FT-h*.52]]),"#eef6ff",INK,4);}
+for(let i=0;i<13;i++){const x=470+i*82,y=FT+6,s=.8+((i*7)%5)*.1;for(const [d,k] of [[0,34],[-26,28],[-50,20]])shape(c,poly([[x-k*s,y+d*s],[x,y+(d-44)*s],[x+k*s,y+d*s]]),"#1f6a72",INK,4);c.fillStyle="#eef6ff";c.beginPath();c.moveTo(x-10*s,y-76*s);c.lineTo(x,y-94*s);c.lineTo(x+10*s,y-76*s);c.fill();}
+// Schneefeld
+c.fillStyle=lin(c,FT,Y1,[[0,"#a9c8f5"],[.35,"#dcebff"],[1,"#ffffff"]]);c.fillRect(0,FT,VX,Y1);
+glow(c,820,560,520,"255,150,60",.55,.42);
+c.strokeStyle="rgba(60,100,190,.4)";c.lineWidth=8;c.beginPath();c.moveTo(at(400,FT),FT);c.lineTo(400,G);c.moveTo(0,G);c.lineTo(VX,G);c.stroke();
+{const r=rng(6);c.fillStyle="rgba(90,130,210,.22)";for(let i=0;i<26;i++){const y=r(360,G-10);c.beginPath();c.ellipse(r(300,VX),y,r(20,60),r(3,8),0,0,TAU);c.fill();}}
+// ---- Burg: das Tor ist das Burgtor
+const stein=(x,y,w,h,f)=>{const p=box(x,y,w,h,4);shape(c,p,f,INK,6);inside(c,p,()=>{for(let j=0;j*30<h;j++)for(let i=-1;i*54<w+54;i++){c.fillStyle=(i*3+j*5)%7==0?"rgba(255,255,255,.14)":(i+j)%5==0?"rgba(10,10,60,.16)":"rgba(0,0,0,0)";c.fillRect(x+i*54+(j%2)*27,y+j*30,54,30);c.strokeStyle="rgba(15,15,70,.28)";c.lineWidth=3;c.strokeRect(x+i*54+(j%2)*27,y+j*30,54,30);}});};
+const burg="#8f8ac4";
+// Zinnen mit Volk
+for(const [ch,x,m,d] of [["tina",60,"happy",1],["brezel",142,"",1],["moai",224,"",1]])drawHead(c,ch,x,146,38,{dir:d,t:1,mood:m,look:.1});
+stein(-20,190,300,236,burg);for(let i=0;i<4;i++){stein(-14+i*82,164,46,40,burg);shape(c,q=>{q.moveTo(-18+i*82,168);q.quadraticCurveTo(9+i*82,142,36+i*82,168);q.quadraticCurveTo(22+i*82,178,9+i*82,170);q.quadraticCurveTo(-6+i*82,180,-18+i*82,168);},"#fff",INK,4);}
+stein(236,150,120,282,"#a19cd6");
+shape(c,poly([[214,156],[296,72],[378,156]]),"#e23b5a",INK,6);shape(c,q=>{q.moveTo(263,106);q.lineTo(296,72);q.lineTo(329,106);q.quadraticCurveTo(316,124,306,108);q.quadraticCurveTo(294,128,282,110);q.quadraticCurveTo(272,120,263,106);},"#fff",INK,4);
+shape(c,q=>{q.moveTo(268,244);q.lineTo(268,200);q.arc(296,200,28,Math.PI,0);q.lineTo(324,244);q.closePath();},"#ffd76a",INK,5);glow(c,296,212,90,"255,210,100",.6);drawHead(c,"yuki",296,220,24,{dir:1,t:1});
+// Torbogen dunkel
+const go={cols:["#ffd23f","#e23b5a"],w:17,net:"255,255,255"};
+c.fillStyle="#2a2560";c.beginPath();c.moveTo(-20,432);c.lineTo(-20,300);c.arc(100,330,120,Math.PI*1.1,0);c.lineTo(220,432);c.fill();c.strokeStyle=INK;c.lineWidth=6;c.stroke();
+L.goal(c,0,0,go);
+// ---- Drache
+const g1="#2fc48d",g2="#1b8d74",be="#fff0b8",or="#ff8a3d";
+L.schatten(c,1180,230,.28,G+20);
+// Schwanz
+A.arm(c,[[1200,590],[1330,640],[1410,560],[1380,470],[1330,440]],96,26,g1,g2,1,{dot:"rgba(0,0,0,0)"});shape(c,q=>{q.moveTo(1330,464);q.quadraticCurveTo(1270,440,1290,380);q.quadraticCurveTo(1350,384,1356,440);q.closePath();},or,INK,6);
+// Flügel
+for(const s of [1]){shape(c,q=>{q.moveTo(1270,410);q.quadraticCurveTo(1300,260,1410,226);q.quadraticCurveTo(1398,270,1420,310);q.quadraticCurveTo(1386,316,1384,356);q.quadraticCurveTo(1346,352,1336,400);q.quadraticCurveTo(1310,392,1270,440);},or,INK,7);c.strokeStyle="rgba(120,30,20,.5)";c.lineWidth=5;c.beginPath();c.moveTo(1290,410);c.quadraticCurveTo(1330,310,1400,240);c.stroke();}
+// Rumpf
+shape(c,q=>{q.moveTo(1080,400);q.bezierCurveTo(1010,480,990,640,1060,654);q.lineTo(1290,654);q.bezierCurveTo(1370,640,1340,470,1260,390);q.closePath();},linX(c,1010,1340,[[0,"#4fe0a5"],[.5,g1],[1,g2]]),INK,8);
+const bau=q=>{q.moveTo(1070,420);q.bezierCurveTo(1020,500,1010,620,1072,648);q.lineTo(1160,648);q.bezierCurveTo(1200,560,1180,480,1130,420);q.closePath();};shape(c,bau,be,INK,5);inside(c,bau,()=>{c.strokeStyle="rgba(200,120,40,.45)";c.lineWidth=6;for(let y=470;y<650;y+=36){c.beginPath();c.moveTo(1000,y);c.quadraticCurveTo(1090,y+18,1200,y-4);c.stroke();}});
+// Füße, Arm mit Taschentuch
+for(const x of [1068,1250]){shape(c,ell(x,646,66,34),g1,INK,7);c.fillStyle="#fff7dc";for(const d of [-46,-20,6]){shape(c,ell(x+d,660,11,13),"#fff7dc",INK,4);}}
+// Rückenzacken
+for(const [x,y,a] of [[1238,134,.75],[1282,196,1.15],[1292,274,1.55]]){c.save();c.translate(x,y);c.rotate(a);shape(c,poly([[-32,10],[0,-52],[32,10]]),or,INK,6);c.restore();}
+// Kopf, leicht nach vorn geschleudert
+c.save();c.translate(1130,240);c.rotate(-.1);
+for(const [x,r] of [[30,.2],[112,.55]]){c.save();c.translate(x,-126);c.rotate(r);shape(c,q=>{q.moveTo(-24,20);q.quadraticCurveTo(-18,-50,22,-78);q.quadraticCurveTo(30,-20,24,20);q.closePath();},"#fff0b8",INK,6);c.restore();}
+// Unterkiefer
+shape(c,q=>{q.moveTo(60,120);q.quadraticCurveTo(-60,196,-190,150);q.quadraticCurveTo(-206,120,-170,104);q.lineTo(20,60);q.closePath();},g1,INK,8);
+shape(c,q=>{q.moveTo(36,40);q.quadraticCurveTo(40,130,-60,138);q.quadraticCurveTo(-130,146,-172,122);q.lineTo(-190,36);q.closePath();},"#7a1630",INK,6);
+glow(c,-120,88,130,"255,190,70",1);shape(c,q=>{q.moveTo(0,122);q.quadraticCurveTo(-40,70,-120,104);q.quadraticCurveTo(-140,130,-100,136);q.quadraticCurveTo(-40,142,0,122);},"#ff7f9f",INK,4);
+shape(c,q=>{q.moveTo(-190,50);q.bezierCurveTo(-256,30,-250,-64,-180,-74);q.bezierCurveTo(-130,-84,-110,-60,-90,-84);q.bezierCurveTo(-50,-170,150,-170,164,-10);q.bezierCurveTo(170,90,110,146,50,130);q.bezierCurveTo(70,90,30,46,-30,52);q.quadraticCurveTo(-120,66,-190,50);},linX(c,-240,160,[[0,"#5debb0"],[.6,g1],[1,g2]]),INK,8);
+for(const x of [-168,-128])shape(c,poly([[x-13,50],[x+13,54],[x,80]]),"#fff",INK,5);
+// rote Schnupfennase
+glow(c,-196,-22,80,"255,60,70",.9);shape(c,ell(-196,-24,46,40),"#ff5a5f",INK,6);c.fillStyle=INK;c.beginPath();c.ellipse(-214,-20,8,12,.2,0,TAU);c.ellipse(-184,-16,8,12,.2,0,TAU);c.fill();c.fillStyle="rgba(255,255,255,.7)";c.beginPath();c.ellipse(-200,-48,14,6,-.2,0,TAU);c.fill();
+// zugekniffene Augen
+c.strokeStyle=INK;c.lineWidth=13;for(const [x,s] of [[-48,1],[62,1]]){c.beginPath();c.moveTo(x-28,-62);c.lineTo(x+20,-34);c.lineTo(x-28,-10);c.stroke();}
+c.lineWidth=15;c.strokeStyle=g2;c.beginPath();c.moveTo(-84,-102);c.lineTo(-24,-88);c.moveTo(30,-94);c.lineTo(94,-96);c.stroke();
+c.fillStyle="rgba(255,90,110,.55)";c.beginPath();c.ellipse(70,34,34,22,0,0,TAU);c.fill();shape(c,q=>{q.moveTo(-16,2);q.quadraticCurveTo(4,26,-14,34);q.quadraticCurveTo(-32,28,-16,2);},"#8fe3ff",INK,4);
+c.restore();
+// Schal
+shape(c,q=>{q.moveTo(1046,392);q.quadraticCurveTo(1170,450,1288,360);q.quadraticCurveTo(1306,392,1296,420);q.quadraticCurveTo(1170,506,1044,444);q.closePath();},"#e23b5a",INK,7);shape(c,q=>{q.moveTo(1236,440);q.quadraticCurveTo(1310,470,1370,424);q.lineTo(1392,476);q.quadraticCurveTo(1310,530,1220,470);q.closePath();},"#e23b5a",INK,7);
+c.strokeStyle="#fff";c.lineWidth=11;for(const [a,b,d,e] of [[1100,426,1092,464],[1160,430,1160,474],[1220,412,1230,452],[1290,462,1300,498],[1340,450,1356,484]]){c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke();}
+shape(c,ell(1040,500,42,26,.5),g1,INK,7);shape(c,q=>{q.moveTo(1030,486);q.quadraticCurveTo(1000,452,964,470);q.quadraticCurveTo(972,506,944,540);q.quadraticCurveTo(972,540,984,566);q.quadraticCurveTo(1000,540,1022,556);q.quadraticCurveTo(1014,516,1030,486);},"#fff",INK,5);c.strokeStyle="#6fb4ff";c.lineWidth=5;c.beginPath();c.moveTo(978,482);c.quadraticCurveTo(984,512,964,534);c.moveTo(964,534);c.quadraticCurveTo(984,536,990,548);c.stroke();
+// Nieser: Wolke
+const px=905,py=330;c.save();
+c.lineCap="round";for(const [x1,y1,x2,y2,w] of [[800,240,660,120,8],[790,300,640,262,10],[790,440,640,436,9],[800,480,690,560,9],[770,268,700,238,6],[770,500,720,590,6]]){c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();}
+for(const [x,y,r] of [[930,290,34],[890,262,38],[838,226,42],[930,392,34],[884,430,40],[826,476,44],[872,340,52]])shape(c,ell(x,y,r),"#fff",INK,5);c.fillStyle="#fff";for(const [x,y,r] of [[930,300,32],[890,300,56],[850,300,70],[900,390,56],[850,410,68],[850,340,80]]){c.beginPath();c.arc(x,y,r,0,TAU);c.fill();}glow(c,900,340,120,"255,200,90",.8);c.restore();
+// drei Schüsse aus einem Nieser
+A.flug(c,"ice",A.bz([840,280],[700,160],[560,220]),30,{rgb:"127,227,255"});
+A.flug(c,"meteor",A.bz([830,350],[680,350],[520,382]),32,{rgb:"255,122,26"});
+A.flug(c,"fire",A.bz([830,430],[640,470],[372,556]),30,{rgb:"255,90,31",len:.8});
+// Pfefferstreuer-Feder
+c.save();c.translate(935,150);c.rotate(-.9);shape(c,q=>{q.moveTo(0,40);q.bezierCurveTo(-34,10,-24,-50,8,-66);q.bezierCurveTo(30,-40,30,10,0,40);},"#c9a4ff",INK,5);c.lineWidth=4;c.beginPath();c.moveTo(0,62);c.quadraticCurveTo(4,0,8,-50);c.stroke();c.restore();
+// König hält
+L.schatten(c,236,56,.3);L.spieler(c,0,"kaiser",262,520,{rot:.14,a:58,look:.05,effort:1});
+{const r=rng(17);c.fillStyle="#fff";for(let i=0;i<46;i++){const q=r(2.5,6);c.beginPath();c.arc(r(380,VX),r(Y0,G),q,0,TAU);c.fill();}}
+L.goal(c,0,1,go);
+shape(c,q=>{q.moveTo(-20,Y1);q.lineTo(-20,716);q.quadraticCurveTo(240,676,520,724);q.quadraticCurveTo(840,768,1100,712);q.quadraticCurveTo(1280,680,1440,716);q.lineTo(1440,Y1);q.closePath();},"#fff",INK,5);
+L.txt(c,"HA",452,144,44,"#fff",{rot:-.2});L.txt(c,"HA",556,122,62,"#ffe9a0",{rot:-.14});L.txt(c,"HATSCHI!",866,62,90,"#ffe14d",{rot:-.05});
+A.anzeige(c,"0:13",.28,"32","gehalten","Neuer Rekord");
+window.fertig=true;
+</script>

@@ -1,0 +1,60 @@
+<!doctype html><script type=module>
+import * as S from "./lib.js"; const {INK,TAU,G,shape,box,ell,poly,lin,linX,glow,inside,rng,star}=S;
+S.start(c=>{
+ const z=rng(77);
+ // Himmel
+ c.fillStyle=lin(c,0,430,[[0,"#12b5c9"],[.5,"#62dccb"],[1,"#fff2b8"]]);c.fillRect(0,0,1280,720);
+ // Zitronensonne
+ const lx=640,ly=236,lr=172; glow(c,lx,ly,420,"255,246,170",.95);
+ shape(c,ell(lx,ly,lr),"#ffd21f",INK,6);shape(c,ell(lx,ly,lr-17),"#fffbe2",null);
+ for(let k=0;k<10;k++){c.save();c.translate(lx,ly);c.rotate(k*TAU/10+.16);c.beginPath();c.moveTo(0,-14);c.lineTo(38,-118);c.quadraticCurveTo(38,-146,0,-147);c.quadraticCurveTo(-38,-146,-38,-118);c.closePath();c.lineJoin="round";c.fillStyle=k%2?"#ffe04a":"#ffe968";c.fill();c.fillStyle="rgba(255,255,255,.6)";c.beginPath();c.ellipse(-14,-108,5,15,.2,0,TAU);c.fill();c.restore()}
+ // Eiswürfelberge
+ const eis=(x,y,s,rot,col)=>{c.save();c.translate(x,y);c.rotate(rot);shape(c,box(-s,-s,2*s,2*s,s*.22),lin(c,-s,s,[[0,"#f3ffff"],[1,col]]),INK,5);c.fillStyle="rgba(255,255,255,.75)";c.beginPath();box(-s*.72,-s*.72,s*.3,s*.95,s*.14)(c);c.fill();c.strokeStyle="rgba(60,160,200,.35)";c.lineWidth=4;c.beginPath();c.moveTo(-s*.2,s*.6);c.lineTo(s*.6,-s*.2);c.stroke();c.restore()};
+ for(const [x,y,s,r] of [[420,372,46,.2],[505,392,34,-.25],[860,372,46,-.3],[776,394,32,.2],[36,356,58,.15],[1246,356,58,-.2],[600,402,24,.1],[690,404,22,-.2]])eis(x,y,s,r,"#9fe3f2");
+ // Strohhalm-Masten
+ for(const s of [0,1]){c.save();if(s){c.translate(1280,0);c.scale(-1,1)}for(const [w,col] of [[32,INK],[22,"#fff"]]){c.lineWidth=w;c.strokeStyle=col;c.lineCap="butt";c.beginPath();c.moveTo(408,410);c.lineTo(378,96);c.lineTo(446,52);c.stroke()}
+  c.save();c.beginPath();c.lineWidth=22;poly([[397,410],[419,410],[389,100],[450,60],[440,43],[366,90]])(c);c.clip();c.strokeStyle="#ff4f7b";c.lineWidth=12;for(let i=0;i<13;i++){c.beginPath();c.moveTo(350,60+i*32);c.lineTo(460,20+i*32);c.stroke()}c.restore();c.restore()}
+ // Flaschen
+ const fl=(x,fill,cols,open)=>{const p=q=>{q.moveTo(x-28,96);q.lineTo(x-28,150);q.bezierCurveTo(x-30,196,x-88,204,x-88,268);q.lineTo(x-88,404);q.quadraticCurveTo(x-88,424,x-66,424);q.lineTo(x+66,424);q.quadraticCurveTo(x+88,424,x+88,404);q.lineTo(x+88,268);q.bezierCurveTo(x+88,204,x+30,196,x+28,150);q.lineTo(x+28,96);q.closePath()};
+  shape(c,p,"rgba(235,255,255,.55)",null);
+  inside(c,p,()=>{const y=424-fill*330;c.fillStyle=linX(c,x-88,x+88,[[0,cols[0]],[.55,cols[1]],[1,cols[2]]]);c.beginPath();c.moveTo(x-90,y);c.quadraticCurveTo(x-45,y-14,x,y);c.quadraticCurveTo(x+45,y+14,x+90,y);c.lineTo(x+90,430);c.lineTo(x-90,430);c.fill();
+   for(let i=0;i<46;i++){const bx=x+z(-80,80),by=z(y+8,420),r=z(2,8);c.strokeStyle="rgba(255,255,255,.85)";c.fillStyle="rgba(255,255,255,.35)";c.lineWidth=2;c.beginPath();c.arc(bx,by,r,0,TAU);c.fill();c.stroke()}
+   if(!open)for(let i=-4;i<5;i++){c.fillStyle="#fff";c.beginPath();c.arc(x+i*21,y,13+(i&1)*4,0,TAU);c.fill()}
+   c.fillStyle="rgba(255,255,255,.55)";c.beginPath();box(x-74,262,15,130,8)(c);c.fill();c.fillStyle="rgba(0,20,60,.16)";c.fillRect(x+58,100,40,330)});
+  shape(c,p,null,INK,7);
+  shape(c,box(x-34,88,68,22,8),cols[2],INK,5);
+  // Etikett: Blitzstern
+  shape(c,ell(x,318,54,50),"#fff",INK,5);shape(c,star(x,320,42,20,5),cols[1],INK,4)};
+ // Fontäne hinter Flasche links
+ fl(214,.4,["#ff9a2e","#ff7a1a","#e2540c"],true); fl(1066,.8,["#46e6f2","#22c4e6","#0f8fc4"],false);
+ shape(c,poly([[1040,92],[1046,44],[1086,44],[1092,92]]),"#d99a5b",INK,5);shape(c,box(1036,30,60,22,9),"#f0bb7c",INK,5);
+ for(const [a,b,d,e] of [[1012,60,994,50],[1018,34,1004,16],[1120,60,1138,50],[1114,34,1128,16]]){c.strokeStyle=INK;c.lineWidth=11;c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke();c.strokeStyle="#fff";c.lineWidth=5;c.stroke()}
+ // Schaumfontäne
+ const F=[];for(let i=0;i<9;i++){F.push([214+Math.sin(i*2.1)*6,96-i*4.5,21+i*1.6])}
+ for(let i=0;i<15;i++){const k=i/14;F.push([214+(k-.5)*232,56+Math.pow(Math.abs(k-.5)*2,2)*104+z(-5,5),20+z(0,9)-Math.abs(k-.5)*16])}
+ S.foam(c,F,"#fff","#ffd9a8");
+ for(let i=0;i<20;i++){const x=214+z(-190,190),y=z(90,250);if(Math.abs(x-214)<96)continue;shape(c,ell(x,y,z(4,10)),"#fff",INK,3.5)}
+ // Korken fliegt
+ c.save();c.translate(322,34);c.rotate(.9);shape(c,poly([[-19,-8],[-14,34],[14,34],[19,-8]]),"#d99a5b",INK,5);shape(c,box(-26,-28,52,22,8),"#f0bb7c",INK,5);c.restore();
+ c.strokeStyle="#fff";c.lineWidth=6;for(const d of [-16,0,16]){c.beginPath();c.moveTo(252+d*.5,58+d*.9);c.lineTo(278+d*.5,46+d*.9);c.stroke()}
+ // Bande
+ shape(c,box(-10,392,1300,30,0),"#ff4f7b",INK,5);for(let i=0;i<33;i++){shape(c,ell(20+i*40,407,7),i%2?"#fff":"#ffd21f",null)}
+ S.pitch(c,"#2fc48d","#43d79b","rgba(255,255,255,.95)","#ff9a2e","#d8570f");
+ for(let i=0;i<26;i++){const x=i*52+10;shape(c,q=>{q.moveTo(x-30,644);q.lineTo(x+30,644);q.quadraticCurveTo(x+22,668+(i%3)*9,x,668+(i%3)*9);q.quadraticCurveTo(x-22,668+(i%3)*9,x-30,644)},"#fff",null)}c.fillStyle=INK;c.fillRect(0,G,1280,5);
+ S.goal(c,0,0);S.goal(c,1,0);
+ // Schaumwelle als Superspur
+ const P=[[330,585],[470,640],[640,430],[842,478]];
+ S.band(c,P,k=>16+k*34,"#ff8a1f",6,80,(i,s)=>Math.sin(i*.9+s*2)*7);
+ S.band(c,P,k=>7+k*20,"#ffc14d",0,80,(i,s)=>Math.sin(i*1.1+s)*5);
+ const W=[];for(let i=0;i<26;i++){const k=i/25,u=1-k,x=u**3*330+3*u*u*k*470+3*u*k*k*640+k**3*842,y=u**3*585+3*u*u*k*640+3*u*k*k*430+k**3*478;W.push([x-6+z(-6,6),y+18+k*24+z(-5,8),9+k*17+z(0,7)]);if(k>.72)W.push([x-34,y-34-(k-.72)*110,15+(k-.72)*52+z(0,6)])}
+ S.foam(c,W,"#fff","#ffd9a8",4.5);
+ S.player(c,"kalle",286,556,58,0,{ang:1.25,rot:-.14,effort:true});
+ S.player(c,"yuki",1064,470,58,1,{ang:.5,rot:.16,look:Math.PI,effort:true});
+ // Ball reitet vorn
+ glow(c,862,474,96,"255,255,255",.9);S.drawBall(c,"klassik",862,474,33,.5,1,null,{t:0});
+ for(let i=0;i<9;i++){const a=-.9+i*.24;c.strokeStyle="#fff";c.lineWidth=6;c.beginPath();c.moveTo(862+Math.cos(a)*50,474+Math.sin(a)*50);c.lineTo(862+Math.cos(a)*(66+i%2*14),474+Math.sin(a)*(66+i%2*14));c.stroke()}
+ for(const [x,y,r] of [[520,470,13],[560,436,8],[640,416,15],[700,372,9],[742,340,14],[600,470,7],[800,330,8],[930,420,11],[948,396,6],[470,520,8]]){shape(c,ell(x,y,r),"rgba(255,255,255,.55)",INK,3.5);c.fillStyle="#fff";c.beginPath();c.arc(x-r*.35,y-r*.35,r*.28,0,TAU);c.fill()}
+ S.goal(c,0,1);S.goal(c,1,1);
+ // Anzeige
+ S.txt(c,"3",560,50,66,"#ff6b1a",12);S.txt(c,"2",720,50,66,"#22d3ee",12);shape(c,box(596,26,88,46,23),INK,null);S.txt(c,"0:24",640,50,30,"#fff",0);
+});</script>

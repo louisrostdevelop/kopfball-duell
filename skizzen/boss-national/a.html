@@ -1,0 +1,45 @@
+<!doctype html><body><script type="module">import * as L from "/skizze/lib.js"; const {G,FT,INK,TAU,TEAM,shape,box,ell,poly,lin,glow,star,inside,rng,drawHead,drawBall,txt,player,goal,pitch,foam,zack,line,bezier,tempo,hud,band,shade}=L; L.start(c=>{
+// A: Stecker raus
+c.fillStyle=lin(c,0,FT,[[0,"#1a1050"],[1,"#5a2a9e"]]);c.fillRect(0,0,1280,FT);
+// Kacheln der Riesenwand
+c.strokeStyle="rgba(20,12,60,.45)";c.lineWidth=4;for(let y=-10;y<FT;y+=70){c.beginPath();c.moveTo(0,y);c.lineTo(1280,y);c.stroke();for(let x=(y/70|0)%2*70-30;x<1300;x+=140){c.beginPath();c.moveTo(x,y);c.lineTo(x,y+70);c.stroke();}}
+glow(c,640,240,520,"255,170,70",.55);
+// Lampenketten: links aus, rechts noch an
+const kette=(x0,x1,y,sag,an)=>{const P=[];for(let i=0;i<=20;i++){const k=i/20;P.push([x0+(x1-x0)*k,y+Math.sin(k*Math.PI)*sag]);}line(c,P,4,INK,0);for(let i=1;i<20;i+=3){const[x,yy]=P[i],on=an(i);if(on)glow(c,x,yy+26,70,"255,214,90",.75);shape(c,box(x-9,yy,18,14,3),"#3a3560",INK,4);shape(c,c2=>c2.ellipse(x,yy+30,16,19,0,0,TAU),on?"#ffe98a":"#4b4478",INK,4);c.strokeStyle=on?"#ff9d1e":"#2f2a58";c.lineWidth=3;c.beginPath();c.moveTo(x-5,yy+34);c.lineTo(x-2,yy+24);c.lineTo(x+2,yy+34);c.lineTo(x+5,yy+24);c.stroke();}};
+kette(-20,440,70,70,i=>i>15);kette(840,1300,70,70,()=>true);
+// Sicherungskasten links, Batterie rechts
+shape(c,box(60,210,210,198,14),"#2f8fa8",INK,6);shape(c,box(74,224,182,170,8),"#1f6c86",INK,4);
+for(let i=0;i<6;i++){const x=94+(i%3)*54,y=242+(i/3|0)*72;shape(c,box(x,y,36,54,6),"#e8f6f2",INK,4);shape(c,box(x+8,i==1||i==3?y+26:y+7,20,20,4),i==1||i==3?"#ff4a4a":"#35d07f",INK,3);}
+shape(c,box(1040,190,60,26,6),"#c8cfe6",INK,6);shape(c,box(1000,212,140,196,18),"#262050",INK,6);
+for(let i=0;i<4;i++)shape(c,box(1014,358-i*44,112,34,8),i<1?"#ff4a4a":"#3b3470",INK,3);shape(c,zack(1070,268,38),"#ffe14d",INK,5);
+// Steckdose mit Gesicht
+c.fillStyle="rgba(10,5,40,.4)";c.beginPath();c.roundRect(480,98,340,310,50);c.fill();
+shape(c,box(466,86,348,316,54),"#fff3dc",INK,8);c.strokeStyle="#e3c79c";c.lineWidth=8;c.beginPath();c.roundRect(482,102,316,284,42);c.stroke();
+shape(c,ell(640,244,132,132),lin(c,112,376,[[0,"#d9b88c"],[1,"#ffe9c6"]]),INK,6);
+for(const s of[-1,1]){shape(c,ell(640+s*54,222,27,33),"#1b1538",INK,5);c.fillStyle="#fff";c.beginPath();c.ellipse(640+s*54-8,210,8,11,0,0,TAU);c.fill();line(c,[[640+s*30,152],[640+s*58,146],[640+s*86,164]],9,INK,0);c.fillStyle="rgba(255,120,110,.5)";c.beginPath();c.ellipse(640+s*92,272,19,12,0,0,TAU);c.fill();}
+shape(c,ell(640,310,24,32),"#8f2440",INK,6);c.fillStyle="#ff8a94";c.beginPath();c.ellipse(640,328,15,10,0,0,TAU);c.fill();
+for(const[x,y]of[[640,126],[640,363]])shape(c,box(x-12,y-7,24,14,3),"#b9c3dc",INK,4);
+pitch(c,"#23687f","#2a7890","rgba(190,250,255,.75)","#e8622a","#a83a1c");
+for(let i=0;i<14;i++){shape(c,zack(46+i*92,682,18),"#ffd23f",INK,3);}
+// Ende des Kabels
+c.save();c.setLineDash([26,16]);c.lineCap="butt";line(c,[[L.at(560,FT),FT],[560,G]],13,"#ffe14d",0);c.restore();
+goal(c,0,false);goal(c,1,false);
+// Kabel: Stecker fliegt, peitscht zu Bolt
+const kb="M 820 371 C 850 412 880 268 952 318 C 1040 385 990 470 900 468 C 820 462 780 450 740 500 C 690 550 760 610 660 606 C 580 602 560 560 470 566";
+c.fillStyle="rgba(0,0,30,.0)";bezier(c,kb,17,"#ff8a1f",6);bezier(c,kb,4,"#ffd08a",0);
+// Stecker
+c.save();c.translate(792,338);c.rotate(-2.62+.35);for(const s of[-1,1])shape(c,box(30,s*17-6,46,12,6),"#dfe6f7",INK,5);shape(c,c=>{c.moveTo(-34,-14);c.lineTo(-6,-34);c.lineTo(32,-34);c.lineTo(32,34);c.lineTo(-6,34);c.lineTo(-34,14);c.closePath();},"#ff8a1f",INK,6);shape(c,box(-46,-13,16,26,5),"#c65a0c",INK,5);c.fillStyle="#ffc27a";c.fillRect(-2,-26,26,8);c.restore();
+for(const[x,y,s,r]of[[700,270,22,.6],[742,248,28,.9],[690,330,18,2.2],[846,268,20,.5],[826,404,20,2.6]])shape(c,zack(x,y,s,r),"#ffe14d",INK,4);
+// Bolt gebremst
+player(c,"bolt",440,582,56,1,{dir:-1,mood:"sad",rot:-.28,ang:1.1,look:3.6});
+// Stirnband mit Ladeanzeige am Rücken
+c.save();c.translate(488,560);c.rotate(.2);shape(c,box(-16,-28,34,54,9),"#ff8a1f",INK,5);shape(c,box(-8,-19,18,36,4),"#241c4c",INK,3);c.fillStyle="#ff4a4a";c.fillRect(-5,8,12,6);c.restore();
+// Spieler lupft
+band(c,[[214,560],[330,330],[560,300],[770,452]].slice(0,4),k=>3+k*13,"rgba(255,255,255,.55)");
+player(c,"nala",196,560,54,0,{mood:"happy",rot:-.12,ang:1.35,look:-.4});
+drawBall(c,"klassik",778,456,27,.5);
+goal(c,0,true);goal(c,1,true);
+for(const a of[-1.9,-1.45,-1])line(c,[[440+Math.cos(a)*96,576+Math.sin(a)*96],[440+Math.cos(a)*116,576+Math.sin(a)*116]],6,"#ffe14d",3);
+txt(c,"STECKER RAUS!",316,440,48,"#ffe14d",12,-.06);
+hud(c,"nala","bolt","2","2","0:21");
+});</script>

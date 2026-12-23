@@ -1,0 +1,52 @@
+<canvas width=1280 height=720></canvas><style>body{margin:0}canvas{display:block}</style><script type=module>
+import * as K from "./gemein.js"; const { INK, TAU, L, W, G, FT, M } = K; const { shape, box, poly, ell, glow, lin, linX, rng, inside } = L;
+const c = await K.start(), S = .645, GY = 540; K.view(c, S, GY); const A = -240, B = W + 240, T = -240, U = 950, D = "#08233a";
+// Himmel vor dem Sturm: gelber Streif am Horizont
+c.fillStyle = lin(c, T, 330, [[0, "#0d4a5e"], [.45, "#1d8a8e"], [.78, "#8fd3a4"], [1, "#ffe08a"]]); c.fillRect(A, T, B - A, 600);
+glow(c, 420, 300, 520, "255,232,140", .9, .6);
+for (const [x, y, k] of [[60, -120, 1.5], [560, -190, 1.7], [1240, -160, 1.9], [1760, -70, 1.4]]) { c.beginPath(); for (const [dx, dy, r] of [[-110, 10, 48], [-50, -16, 66], [30, -20, 76], [110, 6, 54]]) { c.moveTo(x + dx * k + r * k, y + dy * k); c.arc(x + dx * k, y + dy * k, r * k, 0, TAU); } c.fillStyle = "#0f5b6b"; c.fill(); c.beginPath(); c.ellipse(x, y + 34 * k, 170 * k, 14 * k, 0, 0, TAU); c.fillStyle = "#177080"; c.fill(); }
+// Leuchtturm auf Fels
+shape(c, poly([[40, 330], [80, 280], [190, 268], [260, 330]]), "#234b5c", D, 4); shape(c, poly([[118, 274], [128, 130], [172, 130], [182, 274]]), "#fff6e2", D, 4); for (const y of [160, 212]) { c.fillStyle = "#e8486a"; c.fillRect(127 - (y - 160) * .05, y, 46 + (y - 160) * .1, 24); } shape(c, box(126, 100, 48, 30, 4), "#ffe14d", D, 4); shape(c, poly([[118, 102], [150, 74], [182, 102]]), "#e8486a", D, 4); c.fillStyle = linX(c, 172, 760, [[0, "rgba(255,244,170,.6)"], [1, "rgba(255,244,170,0)"]]); poly([[172, 112], [760, 20], [760, 150]])((c.beginPath(), c)); c.fill();
+// Meer
+const welle = (y, h, l, ph, col, line = D) => { c.beginPath(); c.moveTo(A, U); c.lineTo(A, y); for (let x = A; x < B; x += l) { c.quadraticCurveTo(x + l * .42 + ph, y - h * 1.1, x + l * .62 + ph, y - h * .1); c.quadraticCurveTo(x + l * .8 + ph, y + h * .5, x + l + ph, y); } c.lineTo(B, U); c.closePath(); c.fillStyle = col; c.fill(); if (line) { c.lineWidth = 4; c.strokeStyle = line; c.stroke(); } };
+welle(330, 12, 90, 0, "#1f8d93", null); welle(366, 26, 170, 30, "#17767f"); welle(430, 36, 240, -40, "#116470");
+// ---------- Scholle, gekippt ----------
+c.save(); c.translate(M, G); c.rotate(.095); c.translate(-M, -G);
+// Mast und Segel (hinten)
+const MY = 344; for (const [x, y] of [[90, 352], [W - 90, 352]]) { c.strokeStyle = D; c.lineWidth = 7; c.beginPath(); c.moveTo(M, -215); c.lineTo(x, y); c.stroke(); c.strokeStyle = "#ffe9c4"; c.lineWidth = 3; c.stroke(); }
+for (const s of [-1, 1]) for (let i = 1; i < 9; i++) { const k = i / 9, x = M + s * (M - 90) * k, y = -215 + 567 * k; shape(c, poly([[x - 11, y - 4], [x + 11, y + (s > 0 ? 10 : -14)], [x + 54, y + 12 - (i % 2) * 14]]), ["#ff5f7e", "#ffe14d", "#fff"][i % 3], D, 3.5); }
+shape(c, box(M - 13, -330, 26, MY + 330, 8), "#a85a34", D, 6);
+const segel = c => { c.moveTo(M + 8, -196); c.bezierCurveTo(M + 300, -210, M + 470, -60, M + 520, 60); c.bezierCurveTo(M + 560, 170, M + 510, 240, M + 440, 268); c.quadraticCurveTo(M + 210, 200, M + 8, 262); c.bezierCurveTo(M + 60, 120, M + 60, -60, M + 8, -196); };
+shape(c, segel, linX(c, M, M + 540, [[0, "#ff5a2a"], [.55, "#ff9a35"], [.85, "#ffd05e"], [1, "#ff9a35"]]), D, 8);
+inside(c, segel, () => { c.strokeStyle = "rgba(140,30,20,.35)"; c.lineWidth = 7; for (const k of [.25, .5, .75]) { c.beginPath(); c.moveTo(M + 40, -196 + 458 * k); c.bezierCurveTo(M + 220, -200 + 440 * k, M + 380, -140 + 430 * k, M + 560, -30 + 380 * k); c.stroke(); }
+  for (const [x, y, w, h, r, f] of [[M + 110, 110, 92, 70, .1, "#22c1c9"], [M + 390, 20, 84, 78, .4, "#e8486a"]]) { c.save(); c.translate(x, y); c.rotate(r); shape(c, box(0, 0, w, h, 6), f, D, 4); c.setLineDash([8, 7]); c.strokeStyle = "#fff"; c.lineWidth = 3; c.strokeRect(8, 8, w - 16, h - 16); c.setLineDash([]); c.restore(); }
+  shape(c, ell(M + 270, -10, 70), "#fff6e2", D, 6); shape(c, L.star(M + 270, -10, 48, 21, 6), "#1d8a8e", D, 4); });
+shape(c, segel, null, D, 8); shape(c, box(M - 24, 252, 480, 18, 8), "#a85a34", D, 5); c.strokeStyle = D; c.lineWidth = 6; c.beginPath(); c.moveTo(M + 440, 266); c.lineTo(M + 520, 350); c.stroke();
+shape(c, poly([[M + 6, -330], [M + 130, -312], [M + 6, -286]]), "#ff5f7e", D, 5);
+// Eisplatte
+const E0 = -62, E1 = W + 62; const rand = [[E0, 610], [E0 + 40, 520], [70, 400], [120, 342], [420, 334], [900, 338], [1400, 333], [W - 120, 342], [W - 66, 410], [E1 - 36, 530], [E1, 612], [E1 - 30, 700], [1560, 736], [1300, 722], [1020, 746], [700, 726], [420, 744], [160, 724], [E0 + 24, 696]];
+const unten = [[E0, 612], [E0 + 24, 696], [160, 724], [420, 744], [700, 726], [1020, 746], [1300, 722], [1560, 736], [E1 - 30, 700], [E1, 612], [E1 - 40, 760], [1500, 826], [1180, 800], [860, 850], [520, 808], [200, 820], [E0 + 50, 750]];
+shape(c, poly(unten), lin(c, 690, 850, [[0, "#6fe3df"], [1, "#17858f"]]), D, 6); c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 5; for (const x of [130, 380, 640, 930, 1240, 1500]) { c.beginPath(); c.moveTo(x, 750); c.lineTo(x + 24, 778); c.lineTo(x + 14, 800); c.stroke(); }
+shape(c, poly(rand), lin(c, 334, 750, [[0, "#fff4cf"], [.3, "#d9fbf1"], [1, "#8fe6e2"]]), D, 6);
+inside(c, poly(rand), () => { const r = rng(8); glow(c, M + 330, 380, 420, "255,150,70", .5, .4); c.strokeStyle = "rgba(255,255,255,.9)"; for (let i = 0; i < 26; i++) { const x = r(0, W), y = r(360, 720), l = r(70, 240); c.lineWidth = r(2, 5); c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y + r(-5, 5)); c.stroke(); } K.lines(c, "rgba(18,110,130,.55)"); });
+shape(c, poly(rand), null, D, 6);
+K.goalBack(c, 0); K.goalBack(c, 1);
+// Rutschspuren bergab
+c.lineWidth = 9; for (const [x, y, l, a] of [[1010, 636, 330, .9], [930, 662, 260, .7], [1300, 652, 200, .8]]) { c.strokeStyle = linX(c, x - l * .3, x + l, [[0, "rgba(255,255,255,0)"], [1, `rgba(255,255,255,${a})`]]); c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y); c.stroke(); }
+K.ballTrail(c, [[1080, 614], [1200, 614], [1330, 614], [1470, 614]]);
+// Schneestaub vor dem Schuh, Slapstick: rechts rudert King bergab ins eigene Tor
+K.player(c, { ch: "flummi", i: 0, x: 1190, y: 566, rot: -.32, look: .05, sx: 1.04, sy: .95, shoe: [40, 44, -.15], effort: true });
+{ const r = rng(3); for (let i = 0; i < 22; i++) { const q = r(4, 15); shape(c, ell(1130 - r(0, 190), G - r(-6, 60) * (i / 22 + .3), q), "#fff", q > 8 ? D : null, 3); } }
+K.player(c, { ch: "kaiser", i: 1, x: 1600, y: 470, dir: -1, rot: .28, look: Math.PI - .6, shoe: [-30, 52, .5], mood: "sad" });
+K.drawBall(c, "klassik", 1470, 614, 27, 2.2, 1, null, { t: 0 });
+K.goalFront(c, 0); K.goalFront(c, 1);
+c.restore();
+// Wellen vorn, Gischt an der tiefen Seite
+const wv = (y, h, l, ph, col, neig) => { c.save(); c.translate(M, 0); c.rotate(neig); c.translate(-M, 0); welle(y, h, l, ph, col); c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 6; for (let x = A; x < B; x += l) { c.beginPath(); c.moveTo(x + l * .2 + ph, y - h * .62); c.quadraticCurveTo(x + l * .42 + ph, y - h * .98, x + l * .56 + ph, y - h * .34); c.stroke(); } c.restore(); };
+wv(808, 40, 250, 20, "#157c86", 0); wv(862, 40, 300, -60, "#0d5c69", 0);
+for (const [x, y, r] of [[1720, 810, 36], [1780, 782, 34], [1838, 800, 46], [1670, 826, 26], [1880, 744, 26], [1850, 690, 14], [1815, 722, 11], [1905, 790, 34], [1886, 650, 8]]) shape(c, ell(x, y, r), "#fff", D, 4); c.fillStyle = "#fff"; for (const [x, y, r] of [[1740, 822, 34], [1790, 812, 38], [1850, 822, 42]]) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+// Wind von links
+for (const [x, y, l, r, w] of [[560, 60, 420, 34, 10], [420, 170, 330, 26, 8], [700, 200, 300, 22, 7], [300, -20, 300, 24, 7]]) K.swirl(c, x, y, l, r, "rgba(255,255,255,.92)", w);
+K.hud(c, { ch: ["flummi", "kaiser"], n: ["BOUNCY", "KING"], m: [.55, .62], s: [1, 2], t: "0:23" });
+window.fertig = true;
+</script>

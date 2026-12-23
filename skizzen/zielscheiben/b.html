@@ -1,0 +1,51 @@
+<canvas width=1280 height=720></canvas><style>body{margin:0;overflow:hidden}canvas{display:block}</style><script type=module>
+import * as L from "./lib.js"; const { box, ell, glow, inside, lin, linX, poly, rng, shape, star, INK, TAU, drawHead, drawBall, txt } = L;
+const c = await L.start(), r = rng(11);
+c.fillStyle = lin(c, 0, 620, [[0, "#1fa6a0"], [.45, "#7fdcb0"], [.8, "#e9f7a8"], [1, "#fff3b8"]]); c.fillRect(0, 0, 1280, 720);
+glow(c, 610, 300, 620, "255,252,200", .9);
+c.save(); c.translate(610, 300); c.fillStyle = "rgba(255,255,220,.2)"; for (let i = 0; i < 14; i++) { c.rotate(TAU / 14); c.beginPath(); c.moveTo(0, 0); c.lineTo(900, -70); c.lineTo(900, 70); c.fill(); } c.restore();
+// Riesengräser in Ebenen
+const blade = (x, y, h, w, b, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x - w * .4 + b * .3, y - h * .6, x + b, y - h); c.quadraticCurveTo(x + w * .9 + b * .3, y - h * .5, x + w, y); c.fill(); };
+for (let i = 0; i < 26; i++) blade(i * 52 + r(-20, 20), 640, r(170, 430), r(14, 26), r(-90, 90), "rgba(92,196,140,.6)");
+for (let i = 0; i < 9; i++) { const x = i < 5 ? i * 52 : 1010 + (i - 5) * 80; blade(x, 650, r(300, 520), r(22, 34), r(-90, 90), "#2f9f72"); }
+// Pilz links
+shape(c, q => { q.moveTo(70, 640); q.quadraticCurveTo(92, 540, 76, 460); q.lineTo(142, 460); q.quadraticCurveTo(132, 550, 156, 640); q.closePath(); }, "#fff1d2", INK, 6);
+const hut = q => { q.moveTo(-40, 470); q.bezierCurveTo(-30, 330, 240, 320, 260, 466); q.quadraticCurveTo(110, 510, -40, 470); q.closePath(); }; shape(c, hut, "#ff5a4e", INK, 7); inside(c, hut, () => { c.fillStyle = "#d63a4c"; c.beginPath(); c.ellipse(110, 505, 180, 44, 0, 0, TAU); c.fill(); c.fillStyle = "#fff6e0"; for (const [x, y, q] of [[60, 400, 20], [130, 380, 15], [186, 424, 19], [20, 446, 12]]) { c.beginPath(); c.ellipse(x, y, q, q * .75, 0, 0, TAU); c.fill(); } });
+// Boden
+c.fillStyle = lin(c, 590, 720, [[0, "#6cc94f"], [1, "#1f7d4b"]]); c.fillRect(0, 612, 1280, 110); c.fillStyle = "#8ee05f"; c.fillRect(0, 612, 1280, 10); c.strokeStyle = "rgba(255,255,255,.65)"; c.lineWidth = 5; c.beginPath(); c.moveTo(0, 646); c.lineTo(1280, 646); c.stroke();
+// Ranke, darauf die nächste Raupe
+const P = t => [1330 - t * 390, 175 + t * 300 + Math.sin(t * 7.2) * 62];
+c.lineCap = "round"; for (const [w, col] of [[34, INK], [22, "#2f8f4e"], [8, "#73cf67"]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let t = 0; t <= 1.001; t += .02) { const [x, y] = P(t); c.lineTo(x, y + 58); } const [ex, ey] = P(1); c.bezierCurveTo(ex - 40, ey + 100, ex + 10, ey + 150, ex + 40, ey + 190); c.stroke(); }
+const seg = 6; for (let i = 0; i < seg; i++) { const [x, y] = P(.1 + i * .152), lit = i > 3; for (const s of [-14, 14]) shape(c, ell(x + s, y + 40, 9, 12), "#ff9f43", INK, 4); L.disc(c, x, y, 40, lit ? ["#ffd02b", "#ff5ca8", "#fff3b8", "#ff5ca8"] : ["#d6f58a", "#58b95a", "#eaffb5", "#58b95a"], 6); if (lit) L.burst(c, x, y - 4, 48, 60, 12, "#fff6c0", 4); }
+{ const [x, y] = [P(1)[0] - 8, P(1)[1] - 22]; c.strokeStyle = INK; c.lineWidth = 7; c.beginPath(); c.moveTo(x - 14, y - 40); c.quadraticCurveTo(x - 20, y - 74, x - 46, y - 78); c.moveTo(x + 14, y - 40); c.quadraticCurveTo(x + 12, y - 76, x + 32, y - 86); c.stroke(); for (const [a, b] of [[-46, -78], [32, -86]]) shape(c, ell(x + a, y + b, 9), "#ff5ca8", INK, 4);
+  shape(c, ell(x, y, 52, 49), "#a8e65a", INK, 6); c.fillStyle = "#ff9fb8"; for (const s of [-34, 26]) { c.beginPath(); c.ellipse(x + s, y + 14, 10, 7, 0, 0, TAU); c.fill(); } for (const s of [-22, 14]) { shape(c, ell(x + s, y - 8, 13, 16), "#fff", INK, 4); c.fillStyle = INK; c.beginPath(); c.arc(x + s - 4, y - 10, 7, 0, TAU); c.fill(); } shape(c, q => { q.moveTo(x - 20, y + 16); q.quadraticCurveTo(x - 4, y + 46, x + 14, y + 16); q.closePath(); }, "#8b2346", INK, 4); }
+// Schmetterling
+const bx = 612, by = 318; c.save(); c.translate(bx, by); c.rotate(-.07);
+const wing = (s, hit) => { c.save(); c.scale(s, 1);
+  const lo = q => { q.moveTo(8, 20); q.bezierCurveTo(120, 10, 250, 60, 228, 150); q.bezierCurveTo(214, 232, 100, 232, 62, 160); q.quadraticCurveTo(20, 90, 8, 40); q.closePath(); };
+  const up = q => { q.moveTo(6, 6); q.bezierCurveTo(40, -120, 170, -228, 292, -206); q.bezierCurveTo(372, -188, 330, -40, 262, 20); q.bezierCurveTo(190, 66, 70, 50, 6, 30); q.closePath(); };
+  const g1 = c.createRadialGradient(0, 0, 20, 0, 0, 260); g1.addColorStop(0, "#ffe14d"); g1.addColorStop(.55, "#ff8a3b"); g1.addColorStop(1, "#ff3f7f"); const g2 = c.createRadialGradient(0, 0, 40, 0, 0, 370); g2.addColorStop(0, "#ffd02b"); g2.addColorStop(.45, "#ff5ca8"); g2.addColorStop(1, "#8a3df0");
+  for (const [p, g] of [[lo, g1], [up, g2]]) { shape(c, p, g, INK, 20); inside(c, p, () => { c.strokeStyle = "rgba(60,14,90,.38)"; c.lineWidth = 6; c.beginPath(); for (const [x, y] of [[300, -240], [360, -120], [320, 10], [260, 130], [150, 240], [60, 240]]) { c.moveTo(4, 14); c.quadraticCurveTo(x * .5, y * .4 - 14, x, y); } c.stroke(); }); shape(c, p, null, INK, 9); }
+  c.fillStyle = "#fff6d8"; for (const [x, y, q] of [[318, -166, 8], [324, -128, 7], [316, -90, 7], [300, -54, 6], [205, 170, 7], [180, 194, 6], [150, 206, 5]]) { c.beginPath(); c.arc(x, y, q, 0, TAU); c.fill(); }
+  c.restore(); };
+wing(-1); wing(1);
+const T = ["#fff", "#ff3b57", "#fff", "#ff3b57"], TL = ["#fff6a8", "#ffb01f", "#fff", "#ffb01f"];
+L.disc(c, -212, -106, 62, T, 7); glow(c, 212, -106, 100, "255,250,180", .8); L.disc(c, 212, -106, 62, TL, 7); L.disc(c, -142, 122, 46, T, 6); glow(c, 142, 122, 80, "255,250,180", .8); L.disc(c, 142, 122, 46, TL, 6);
+// Körper
+shape(c, q => { q.ellipse(0, 70, 26, 104, 0, 0, TAU); }, "#5a2ea0", INK, 7); c.strokeStyle = "#ffd02b"; c.lineWidth = 9; c.beginPath(); for (const y of [40, 74, 108, 140]) { c.moveTo(-17, y); c.quadraticCurveTo(0, y + 9, 17, y); } c.stroke();
+c.strokeStyle = INK; c.lineWidth = 8; c.beginPath(); c.moveTo(-16, -82); c.bezierCurveTo(-24, -140, -64, -150, -76, -128); c.moveTo(16, -82); c.bezierCurveTo(24, -140, 64, -150, 76, -128); c.stroke(); for (const s of [-1, 1]) shape(c, ell(s * 76, -126, 10), "#ffd02b", INK, 4);
+shape(c, ell(0, -44, 50, 47), "#a8e65a", INK, 7); c.fillStyle = "#ff9fb8"; for (const s of [-33, 33]) { c.beginPath(); c.ellipse(s, -28, 10, 7, 0, 0, TAU); c.fill(); }
+for (const s of [-19, 19]) { shape(c, ell(s, -52, 14, 17), "#fff", INK, 4); c.fillStyle = INK; c.beginPath(); c.arc(s - 5, -50, 8, 0, TAU); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(s - 8, -54, 3, 0, TAU); c.fill(); } shape(c, q => { q.moveTo(-17, -28); q.quadraticCurveTo(0, 2, 17, -28); q.closePath(); }, "#8b2346", INK, 4);
+c.restore();
+// Treffer am linken oberen Flügel
+const hx = 393, hy = 227; L.burst(c, hx, hy, 74, 112, 16, "#fff", 8);
+const p = L.quad([300, 505], [286, 380], [362, 262]); L.trail(c, p, 42, "255,255,255"); drawBall(c, "klassik", 366, 256, 25, .5, 1, { ang: -1, k: 1.1 }, { t: 0 });
+txt(c, "+300", 300, 150, 46, "#ffd02b", { rot: -.1 });
+// Kokonreste und Glitzer
+for (let i = 0; i < 34; i++) { const a = r(0, TAU), d = r(150, 430), x = bx + Math.cos(a) * d * 1.2, y = by + Math.sin(a) * d * .72; if (y > 600 || c.isPointInPath && Math.abs(x - bx) < 330 && y > 120 && y < 530) continue; shape(c, star(x, y, r(5, 11), 2.5, 4, 0), ["#fff", "#ffe14d", "#ff9fd0"][i % 3], null); }
+for (const [x, y, q] of [[560, 598, -.4], [668, 602, .5], [622, 610, 0]]) { c.save(); c.translate(x, y); c.rotate(q); shape(c, q => { q.moveTo(-34, 10); q.quadraticCurveTo(-20, -32, 0, -14); q.lineTo(10, -28); q.quadraticCurveTo(34, -10, 32, 14); q.closePath(); }, "#e8f0b8", INK, 5); c.strokeStyle = "rgba(90,130,70,.55)"; c.lineWidth = 3; c.beginPath(); for (const k of [-8, 0]) { c.moveTo(-26, k + 8); c.quadraticCurveTo(0, k, 26, k + 8); } c.stroke(); c.restore(); }
+L.player(c, "nala", 262, 566, { mood: "happy", rot: 0, look: -.9, kick: .75 });
+for (const [x, h, w, b] of [[1180, 130, 20, 40], [1220, 190, 24, -30], [1262, 150, 22, 30], [30, 90, 18, -24], [64, 60, 14, 20]]) { blade(x, 730, h + 8, w + 5, b, INK); blade(x, 730, h, w, b, "#1f8f55"); }
+L.hud(c, { time: "0:21", pts: "3 400", rek: "Rekord 4 100", serie: "x5", k: .55, bg: "rgba(12,60,70,.82)" });
+window.fertig = true;
+</script>

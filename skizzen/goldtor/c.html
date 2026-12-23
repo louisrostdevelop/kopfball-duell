@@ -1,0 +1,55 @@
+<!DOCTYPE html><meta charset=utf-8><style>body{margin:0;background:#000}</style><canvas width=1280 height=720></canvas><script type=module>
+import * as K from "./kit.js";
+const { lin, linX, glow, shape, box, ell, poly, star, inside, rng, INK, TAU, G, txt } = K;
+const barren = (c, x, y, s = 1) => { c.save(); c.translate(x, y); c.scale(s, s); shape(c, poly([[-34, 0], [-25, -22], [25, -22], [34, 0]]), lin(c, -22, 0, [[0, "#ffe25a"], [1, "#e89a10"]]), INK, 4.5); shape(c, poly([[-25, -22], [-17, -31], [32, -31], [25, -22]]), "#fff6b0", INK, 3.5); c.restore(); };
+// Tresortür im Tor: auf = Öffnung oben in px
+function tuer(c, side, auf, zacken) {
+  const X = side ? 1280 - 112 : 0, t = 435 + auf, w = 112, m = X + w / 2 + (side ? 0 : 0);
+  c.save(); const d = side ? -1 : 1, x0 = side ? 1168 : 112;
+  c.fillStyle = linX(c, x0, x0 + d * 430, [[0, "rgba(255,236,160,.85)"], [1, "rgba(255,222,120,0)"]]); c.beginPath(); c.moveTo(x0, 437); c.lineTo(x0 + d * 430, 437 - 170); c.lineTo(x0 + d * 430, t + 60); c.lineTo(x0, t); c.fill(); c.restore();
+  c.fillStyle = lin(c, 435, t, [[0, "#fff8c8"], [1, "#ffc52e"]]); c.fillRect(X, 435, w, auf);
+  // Zackenkante
+  const p = [[X, G + 2], [X, t]]; for (let i = 0; i < 4; i++) p.push([X + i * 28 + 5, t - 11], [X + i * 28 + 19, t - 11], [X + i * 28 + 24, t]); p.push([X + w, t], [X + w, G + 2]);
+  shape(c, poly(p), linX(c, X, X + w, [[0, "#7fa9b5"], [0.5, "#d3e8ec"], [1, "#5b8796"]]), INK, 6);
+  shape(c, box(X + 9, t + 12, w - 18, 14, 4), "#2a5563", INK, 3);
+  c.save(); c.beginPath(); c.rect(X + 9, t + 12, w - 18, 14); c.clip(); c.strokeStyle = "#ffd02b"; c.lineWidth = 8; for (let i = -1; i < 7; i++) { c.beginPath(); c.moveTo(X + i * 22, t + 30); c.lineTo(X + i * 22 + 18, t + 8); c.stroke(); } c.restore();
+  // sechs Lampen: so weit ist die Tür
+  for (let i = 0; i < 6; i++) shape(c, ell(X + (side ? 21 : 20) + i * 13.5, 624, 5), i < zacken ? "#ffe14d" : "#27424d", INK, 2.5);
+  const r = 23, y = Math.min(t + 58, 596); shape(c, ell(m, y, r), "#ffd02b", INK, 5); shape(c, ell(m, y, r * 0.45), "#2a5563", INK, 4); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.5; c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.moveTo(m + Math.cos(a) * r * 0.45, y + Math.sin(a) * r * 0.45); c.lineTo(m + Math.cos(a) * r, y + Math.sin(a) * r); c.stroke(); }
+}
+K.start(c => {
+  c.fillStyle = lin(c, 0, 490, [[0, "#062a38"], [1, "#12717a"]]); c.fillRect(0, 0, 1280, 720);
+  // Stahlwand mit Schließfächern
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 20; x++) { const X = x * 64, Y = y * 60 + 6; if (Math.abs(X + 32 - 640) < 260 && Y > 40) continue; shape(c, box(X + 4, Y, 56, 52, 6), (x * 5 + y * 3) % 11 === 0 ? "#2aa0a3" : ["#146772", "#125b67", "#177480"][(x + y) % 3], "#062231", 4); c.fillStyle = "#e8b53a"; c.beginPath(); c.arc(X + 46, Y + 26, 4, 0, TAU); c.fill(); }
+  glow(c, 640, 270, 520, "255,205,90", 0.75);
+  // runde Haupttür, offen, dahinter Gold
+  shape(c, ell(640, 282, 226), lin(c, 56, 510, [[0, "#cfe6ea"], [1, "#4d7f8d"]]), INK, 8); shape(c, ell(640, 282, 186), "#1b4452", INK, 6);
+  for (let i = 0; i < 16; i++) { const a = i * TAU / 16 + 0.1; shape(c, ell(640 + Math.cos(a) * 206, 282 + Math.sin(a) * 206, 11), "#ffd02b", INK, 4); }
+  inside(c, ell(640, 282, 178), () => {
+    c.fillStyle = lin(c, 100, 460, [[0, "#ffb52e"], [0.6, "#fff0a0"], [1, "#ffd24a"]]); c.fillRect(440, 90, 400, 400);
+    c.save(); c.translate(640, 270); c.fillStyle = "rgba(255,255,255,.4)"; for (let i = 0; i < 14; i++) { c.rotate(TAU / 14); c.beginPath(); c.moveTo(0, 0); c.lineTo(-22, -300); c.lineTo(22, -300); c.fill(); } c.restore();
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 7 - r; i++) barren(c, 640 + (i - (6 - r) / 2) * 68, 462 - r * 32);
+    // der goldene Pokal
+    c.save(); c.translate(640, 262); c.scale(2.5, 2.5); const p = new Path2D("M-16 -15 H-24 Q-27 0 -11 4 M16 -15 H24 Q27 0 11 4"); c.lineWidth = 8; c.strokeStyle = INK; c.stroke(p); c.lineWidth = 3.6; c.strokeStyle = "#ffd02b"; c.stroke(p);
+    const g = new Path2D("M-17 -22 H17 V-9 Q17 9 0 13 Q-17 9 -17 -9 Z M-6 12 H6 V20 H-6 Z M-14 20 H14 V28 H-14 Z"); c.lineWidth = 5; c.strokeStyle = INK; c.stroke(g); c.fillStyle = linX(c, -17, 17, [[0, "#fff6b8"], [0.45, "#ffd02b"], [1, "#e08a00"]]); c.fill(g); shape(c, star(0, -6, 3, 7), "#fff", INK, 1.6); c.restore();
+  });
+  // Goldhaufen seitlich
+  for (const m of [250, 1030]) for (let r = 0; r < 4; r++) for (let i = 0; i < 5 - r; i++) barren(c, m + (i - (4 - r) / 2) * 68, 492 - r * 32);
+  K.rasen(c, "#2f9a5c", "#14584f", "rgba(255,240,180,.65)", 490);
+  glow(c, 640, 560, 520, "255,215,100", 0.4, 0.28);
+  K.tor(c, 0, 205, { teil: "hinten", innen: "#7a4f08", netz: "rgba(255,240,170,.6)" }); K.tor(c, 1, 205, { teil: "hinten", innen: "#7a4f08", netz: "rgba(255,240,170,.6)" });
+  tuer(c, 0, 60, 1); tuer(c, 1, 112, 3);
+  // Kopfball auf den Spalt
+  
+  K.schweif(c, [[1062, 462], [1010, 446], [950, 440], [890, 444], [850, 456]], "255,235,140");
+  K.kopf(c, "kalle", 790, 470, { dir: 1, team: "#ff6b1a", rot: 0.25, effort: true, look: 0, sx: 4, sy: 60, sr: 0.5 });
+  c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 5; for (const [a, b] of [[700, 500], [690, 530], [712, 556]]) { c.beginPath(); c.moveTo(a, b); c.lineTo(a - 40, b + 22); c.stroke(); }
+  K.kopf(c, "tina", 990, 584, { dir: -1, team: "#22d3ee", mood: "sad", look: -1.1, rot: 0.08 });
+  K.drawBall(c, "klassik", 1078, 466, 27, 0.4, 1, { ang: 0.2, k: 1.12 }, { t: 0 }); K.schatten(c, 1078, 20);
+  K.tor(c, 0, 205, { teil: "vorn", ohneNetz: true }); K.tor(c, 1, 205, { teil: "vorn", ohneNetz: true });
+  // Pfeile: die Türen sinken weiter
+  for (const [x, y] of [[178, 520], [1102, 566]]) shape(c, poly([[x - 9, y - 20], [x + 9, y - 20], [x + 9, y], [x + 20, y], [x, y + 22], [x - 20, y], [x - 9, y]]), "#ffe14d", INK, 5);
+  K.leiste(c, ["kalle", "DU"], ["tina", "TINA"], () => { txt(c, "0", 596, 42, 40, "#ff8a3c", { lw: 5 }); txt(c, "0", 684, 42, 40, "#22d3ee", { lw: 5 }); txt(c, "1.", 640, 34, 27, "#ffe14d", { lw: 4 }); c.font = "900 12px Nunito"; c.textAlign = "center"; c.fillStyle = "#ffe14d"; c.fillText("GEWINNT", 640, 58); });
+  txt(c, "DIE TÜREN SINKEN!", 640, 102, 36, "#ffe14d", { skew: -0.12 });
+});
+</script>

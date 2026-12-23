@@ -1,0 +1,53 @@
+<!DOCTYPE html><meta charset=utf-8><canvas width=1280 height=720></canvas><style>body{margin:0}</style><script type=module>
+import * as K from "./kit.js"; const { lin, linX, glow, shape, box, ell, poly, inside, INK, TAU, txt, rng } = K;
+import { drawShoe } from "/js/ui/render/art.js";
+let GOLD = "#ffd02b"; const DUNKEL = ["#8c62f0", "#5b2fc4", "#2f1378"], HELL = ["#fffdf2", "#f3e3bd", "#c79f68"];
+// Schachfiguren, Fuß bei (0,0), Höhe etwa 200
+function fuss(c, P, w) { const g = linX(c, -w, w, [[0, P[0]], [.45, P[1]], [1, P[2]]]); shape(c, box(-w, -24, w * 2, 24, 9), g, INK, 6); shape(c, box(-w * .82, -44, w * 1.64, 22, 9), g, INK, 6); shape(c, box(-w * .84, -40, w * 1.68, 7, 3), GOLD, null); return g; }
+function turm(c, P, auge) {
+  const g = fuss(c, P, 66); shape(c, k => { k.moveTo(-50, -44); k.quadraticCurveTo(-36, -90, -40, -148); k.lineTo(40, -148); k.quadraticCurveTo(36, -90, 50, -44); k.closePath(); }, g, INK, 6);
+  shape(c, box(-52, -164, 104, 18, 6), GOLD, INK, 6);
+  shape(c, poly([[-58, -164], [-62, -226], [-34, -226], [-34, -206], [-14, -206], [-14, -226], [14, -226], [14, -206], [34, -206], [34, -226], [62, -226], [58, -164]]), g, INK, 6);
+  if (auge) { for (const s of [-17, 17]) { shape(c, ell(s, -118, 13, 16), "#fff", INK, 4); shape(c, ell(s + auge[0], -118 + auge[1], 6), INK, null); } shape(c, ell(0, -80, 10, 13), "#3a0b3c", INK, 4); K.strich(c, [[-32, -146 + 6], [-8, -138]], INK, 6); K.strich(c, [[32, -140], [8, -138]], INK, 6); }
+}
+function springer(c, P) {
+  const g = fuss(c, P, 60); shape(c, k => { k.moveTo(-46, -44); k.quadraticCurveTo(-64, -120, -30, -168); k.quadraticCurveTo(-26, -196, -10, -212); k.lineTo(0, -188); k.quadraticCurveTo(48, -176, 82, -120); k.quadraticCurveTo(84, -98, 64, -96); k.quadraticCurveTo(44, -110, 20, -108); k.quadraticCurveTo(50, -76, 46, -44); k.closePath(); }, g, INK, 6);
+  for (let i = 0; i < 4; i++) shape(c, ell(-44 + i * 6, -86 - i * 27, 13, 16, .3), GOLD, INK, 5);
+  shape(c, ell(24, -146, 11, 13), GOLD === "#ffd02b" ? "#fff" : "#7fdcd0", INK, 4); shape(c, ell(28, -144, 5), INK, null); shape(c, ell(68, -112, 4), INK, null); K.strich(c, [[10, -166], [36, -160]], INK, 6);
+}
+function bauer(c, P, s, x, y, jub) { c.save(); c.translate(x, y); c.scale(s, s); const g = linX(c, -40, 40, [[0, P[0]], [.45, P[1]], [1, P[2]]]); shape(c, k => { k.moveTo(-36, 0); k.quadraticCurveTo(-14, -40, -14, -70); k.lineTo(14, -70); k.quadraticCurveTo(14, -40, 36, 0); k.closePath(); }, g, INK, 6); shape(c, ell(0, -92, 28), g, INK, 6); for (const e of [-10, 10]) shape(c, ell(e, -94, 5, 7), INK, null); if (jub) shape(c, ell(0, -78, 7, 6), INK, null); else K.strich(c, [[-6, -78], [6, -78]], INK, 4); c.restore(); }
+K.start(c => {
+  c.fillStyle = lin(c, 0, 480, [[0, "#061a3a"], [.55, "#0b5670"], [1, "#39b8a4"]]); c.fillRect(0, 0, 1280, 480);
+  const r = rng(5); for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(255,255,255,${r(.3, .9)})`; c.beginPath(); c.arc(r(0, 1280), r(0, 300), r(1, 2.6), 0, TAU); c.fill(); }
+  glow(c, 640, 270, 430, "255,240,190", .6); for (const [q, a] of [[210, .12], [180, .16]]) shape(c, ell(640, 270, q), `rgba(255,243,205,${a})`, null); shape(c, ell(640, 270, 150), "#fff3cd", null); for (const [x, y, q] of [[590, 220, 22], [700, 310, 30], [600, 340, 15]]) { c.fillStyle = "rgba(230,190,120,.35)"; c.beginPath(); c.arc(x, y, q, 0, TAU); c.fill(); }
+  // Riesen-Figuren als Berge am Horizont
+  c.save(); const SIL = ["#1d7d8e", "#14647a", "#0d4a63"]; GOLD = "#2b98a0";
+  for (const [f, x, s] of [[turm, 215, 1.3], [springer, 415, 1], [springer, 865, 1], [turm, 1075, 1.3]]) { c.save(); c.translate(x, 470); c.scale(x > 640 ? -s : s, s); f(c, SIL); c.restore(); } c.restore();
+  GOLD = "#ffd02b"; c.fillStyle = lin(c, 300, 480, [[0, "rgba(90,220,200,0)"], [1, "rgba(130,240,210,.6)"]]); c.fillRect(0, 300, 1280, 180);
+  // Zuschauer: Bauern, links helle (für dich), rechts dunkle (für den König)
+  for (let q = 0; q < 2; q++) for (let i = 0; i < 26; i++) { const x = i * 51 + q * 25 - 10, li = x < 640; bauer(c, li ? HELL : DUNKEL, .52, x, 462 + q * 22 - (li ? Math.abs(Math.sin(i * 2.3)) * 16 : 0), li); }
+  // Brett
+  const yT = 482, at = (x, y) => 640 + (x - 640) * (1 - .3 * (640 - y) / (640 - yT)), Y = [482, 508, 542, 588, 648, 720];
+  for (let j = 0; j < 5; j++) for (let i = -1; i < 11; i++) { const x0 = i * 128, x1 = x0 + 128; c.fillStyle = (i + j) % 2 ? "#0e7a68" : "#8fe0b8"; c.beginPath(); c.moveTo(at(x0, Y[j]), Y[j]); c.lineTo(at(x1, Y[j]), Y[j]); c.lineTo(at(x1, Y[j + 1]), Y[j + 1]); c.lineTo(at(x0, Y[j + 1]), Y[j + 1]); c.fill(); }
+  c.fillStyle = lin(c, 480, 720, [[0, "rgba(4,30,60,.35)"], [.4, "rgba(4,30,60,0)"], [1, "rgba(4,20,50,.45)"]]); c.fillRect(0, 480, 1280, 240); K.strich(c, [[0, 482], [1280, 482]], INK, 6);
+  // Warnfeld des Springers
+  c.save(); c.beginPath(); poly([[at(256, 588), 588], [at(384, 588), 588], [at(384, 690), 690], [at(256, 690), 690]])(c); c.fillStyle = "rgba(255,80,50,.85)"; c.fill(); c.setLineDash([18, 12]); c.lineWidth = 6; c.strokeStyle = "#ffe14d"; c.stroke(); c.restore();
+  K.tor(c, 0, 226); K.tor(c, 1, 226);
+  // Springer im Sprung
+  c.setLineDash([4, 18]); c.strokeStyle = "#ffe14d"; c.lineWidth = 8; c.beginPath(); c.moveTo(560, 420); c.bezierCurveTo(540, 250, 440, 210, 410, 236); c.stroke(); c.setLineDash([]);
+  c.fillStyle = "rgba(0,10,40,.4)"; c.beginPath(); c.ellipse(320, 640, 52, 10, 0, 0, TAU); c.fill();
+  for (const [x, y] of [[262, 500], [300, 520], [340, 520], [378, 500]]) K.strich(c, [[x, y], [x, y + 34]], "rgba(255,255,255,.8)", 6);
+  c.save(); c.translate(330, 478); c.rotate(-.12); c.scale(-1.05, 1.05); springer(c, DUNKEL); c.restore();
+  // Turm kippt, Volltreffer
+  c.fillStyle = "rgba(0,10,40,.4)"; c.beginPath(); c.ellipse(790, 650, 110, 13, 0, 0, TAU); c.fill();
+  c.save(); c.translate(790, 640); c.rotate(.52); c.scale(1.12, 1.12); turm(c, DUNKEL, [-3, 5]); c.restore();
+  K.blitz(c, 764, 462, 62, "#ffb02b", 11, .2); K.blitz(c, 764, 462, 38, "#fff6c0", 9);
+  K.schweif(c, [[748, 464], [690, 478], [620, 515], [556, 566]], "255,255,255"); K.drawBall(c, "klassik", 750, 463, 30, .8);
+  const q = rng(31); for (let i = 0; i < 12; i++) { const a = q(-2.8, .2), d = q(70, 130), x = 770 + Math.cos(a) * d, y = 460 + Math.sin(a) * d; shape(c, poly([[x - 8, y - 5], [x + 6, y - 9], [x + 9, y + 6], [x - 4, y + 8]]), i % 2 ? "#8c62f0" : "#ffd02b", INK, 3); }
+  // Spieler und König
+  K.schatten(c, 498, 50); c.save(); c.translate(498, 578); c.rotate(-.12); K.drawHead(c, "yuki", 0, 0, 54, { dir: 1, look: -.3, mood: "angry", t: 1 }); c.restore(); drawShoe(c, 555, 592, 25, 1, "#ff6b1a", -.9);
+  K.schatten(c, 1040, 50); c.save(); c.translate(1040, 576); c.rotate(.12); K.drawHead(c, "kaiser", 0, 0, 56, { dir: -1, look: Math.PI * 1.12, mood: "sad", t: 1 }); c.restore(); drawShoe(c, 1024, 642, 25, -1, "#22b8e0", 0);
+  txt(c, "!", 1118, 500, 62, "#ffe14d", { rot: .2 });
+  K.bossLeiste(c, "yuki", "DU", 3, 2); txt(c, "TURM FÄLLT!", 640, 106, 46, "#ffe14d", { skew: -.12 });
+});
+</script>

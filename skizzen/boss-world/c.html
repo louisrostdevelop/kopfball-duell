@@ -1,0 +1,44 @@
+<!DOCTYPE html><meta charset=utf-8><canvas width=1280 height=720></canvas><style>body{margin:0}</style><script type=module>
+import * as K from "./kit.js"; const { lin, linX, glow, shape, box, ell, poly, inside, INK, TAU, txt, rng } = K;
+import { drawShoe } from "/js/ui/render/art.js";
+function wolke(c, x, y, s) { c.fillStyle = "#fff"; for (const [a, b, r] of [[0, 0, 34], [36, -14, 40], [78, 0, 32], [40, 10, 40]]) { c.beginPath(); c.arc(x + a * s, y + b * s, r * s, 0, TAU); c.fill(); } }
+function kugel(c, x, y, r, L = "#1c6b3c") { shape(c, k => { const n = 14; for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, m = (a + b) / 2; if (!i) k.moveTo(x + r, y); k.quadraticCurveTo(x + Math.cos(m) * r * 1.16, y + Math.sin(m) * r * 1.16, x + Math.cos(b) * r, y + Math.sin(b) * r); } }, L, INK, 5); inside(c, ell(x, y, r), () => { c.fillStyle = "rgba(140,235,110,.55)"; c.beginPath(); c.arc(x - r * .3, y - r * .4, r * .8, 0, TAU); c.fill(); }); }
+/** Hecke, geschnitten als Kopf des Königs */
+function hecke(c, x, y, s, d) { c.save(); c.translate(x, y); c.scale(s * d, s); shape(c, poly([[-46, 0], [-34, 62], [34, 62], [46, 0]]), "#f08a4b", INK, 6); shape(c, box(-52, -10, 104, 18, 6), "#ffb06b", INK, 6); kugel(c, 0, -66, 62, "#1d8a45"); shape(c, poly([[-46, -112], [-56, -170], [-26, -142], [0, -184], [26, -142], [56, -170], [46, -112]]), "#2fae54", INK, 6); for (const [a, b] of [[-56, -172], [0, -188], [56, -172]]) shape(c, ell(a, b, 8), "#ff6fae", INK, 4); for (const e of [-14, 22]) shape(c, ell(e, -76, 7, 9), "#0c3d22", null); c.fillStyle = "#0c3d22"; c.beginPath(); c.ellipse(-14, -46, 20, 7, .2, 0, TAU); c.ellipse(24, -46, 20, 7, -.2, 0, TAU); c.fill(); c.restore(); }
+function schloss(c, x, w, h, d) { shape(c, box(x - w / 2, 440 - h, w, h, 2), linX(c, x - w / 2, x + w / 2, [[0, "#fff"], [1, "#d8d4f4"]]), INK, 5); shape(c, poly([[x - w / 2 - 12, 440 - h], [x, 440 - h - d], [x + w / 2 + 12, 440 - h]]), linX(c, x - w / 2, x + w / 2, [[0, "#ff8fc0"], [1, "#e0488d"]]), INK, 5); K.strich(c, [[x, 440 - h - d], [x, 440 - h - d - 34]], INK, 5); shape(c, poly([[x, 440 - h - d - 34], [x + 34, 440 - h - d - 24], [x, 440 - h - d - 12]]), "#ffd02b", INK, 4); for (let y = 440 - h + 26; y < 390; y += 56) shape(c, k => { k.moveTo(x - 9, y + 26); k.lineTo(x - 9, y + 8); k.arc(x, y + 8, 9, Math.PI, 0); k.lineTo(x + 9, y + 26); k.closePath(); }, "#5b6fd0", INK, 4); }
+function ballon(c, x, y, r, col) { c.strokeStyle = INK; c.lineWidth = 3; shape(c, ell(x, y, r, r * 1.15), col, INK, 5); c.fillStyle = "rgba(255,255,255,.6)"; c.beginPath(); c.ellipse(x - r * .35, y - r * .45, r * .16, r * .28, .5, 0, TAU); c.fill(); }
+K.start(c => {
+  c.fillStyle = lin(c, 0, 470, [[0, "#1aa7e8"], [.6, "#7fdcf5"], [1, "#e6fbe8"]]); c.fillRect(0, 0, 1280, 480);
+  glow(c, 640, 200, 600, "255,255,220", .7); wolke(c, 60, 150, 1.1); wolke(c, 1040, 120, 1.2); wolke(c, 300, 230, .7);
+  for (const [x, w, h, d] of [[330, 66, 150, 74], [950, 66, 150, 74], [430, 80, 210, 90], [850, 80, 210, 90]]) schloss(c, x, w, h, d);
+  shape(c, box(300, 340, 680, 110, 2), "#efeafc", INK, 5); for (let i = 0; i < 17; i++) shape(c, box(302 + i * 41, 322, 24, 22, 2), "#efeafc", INK, 4);
+  // Garten: Heckenwand, Blumen, Königshecken
+  c.fillStyle = lin(c, 400, 490, [[0, "#43c46a"], [1, "#1b8748"]]); c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.moveTo(-10, 490); c.lineTo(-10, 424); for (let i = 0; i < 27; i++) c.quadraticCurveTo(14 + i * 48, 396, 38 + i * 48, 424); c.lineTo(1290, 490); c.fill(); c.stroke();
+  const r = rng(12); for (let i = 0; i < 80; i++) { c.fillStyle = ["#ff6fae", "#fff", "#ffe14d"][i % 3]; c.beginPath(); c.arc(r(0, 1280), r(432, 474), r(3, 5.5), 0, TAU); c.fill(); }
+  hecke(c, 222, 420, .92, 1); hecke(c, 1010, 424, .8, -1);
+  K.rasen(c, "#59cf5d", "#2fae54", "rgba(255,255,255,.8)");
+  // Tore: links normal, rechts riesig
+  K.tor(c, 0, 226); K.tor(c, 1, 346);
+  for (let i = 0; i < 3; i++) { const y = 408 - i * 38; shape(c, poly([[1140, y], [1168, y - 30], [1196, y], [1180, y], [1168, y - 12], [1156, y]]), "#ffe14d", INK, 4); }
+  // Schriftrolle dreht sich an zwei Ballons
+  for (const [x, X, col] of [[492, 474, "#ff5a8a"], [788, 800, "#8a5cf0"]]) { K.strich(c, [[x, 210], [X, 236]], INK, 4); ballon(c, x, 174, 34, col); }
+  c.save(); c.translate(640, 316); c.rotate(-.09); c.scale(1.12, 1.12);
+  shape(c, k => { k.moveTo(-150, -66); k.quadraticCurveTo(0, -48, 150, -66); k.lineTo(142, 74); k.quadraticCurveTo(0, 92, -142, 74); k.closePath(); }, lin(c, -66, 80, [[0, "#fff6d8"], [1, "#f1d79c"]]), INK, 6);
+  for (const s of [-1, 1]) { shape(c, box(s * 150 - 15, -84, 30, 172, 14), linX(c, s * 150 - 15, s * 150 + 15, [[0, "#ffe9b0"], [1, "#cf9a4a"]]), INK, 6); for (const y of [-92, 88]) shape(c, ell(s * 150, y, 12, 10), "#ffd02b", INK, 5); }
+  // Bildzeichen: kleiner König + großes Tor
+  K.drawHead(c, "kaiser", -72, 8, 24, { dir: 1, t: 1, mood: "sad" }); for (const s of [-1, 1]) { shape(c, poly([[-72 + s * 47, -8], [-72 + s * 33, 8], [-72 + s * 47, 24]]), "#e0304f", INK, 4); }
+  txt(c, "+", 6, 6, 46, "#e0304f", { lw: 6 });
+  K.strich(c, [[36, 56], [36, -28], [112, -28], [112, 56]], INK, 15); K.strich(c, [[36, 56], [36, -28], [112, -28], [112, 56]], "#fff", 7); shape(c, poly([[74, -20], [96, 8], [82, 8], [82, 46], [66, 46], [66, 8], [52, 8]]), "#e0304f", INK, 4);
+  K.blitz(c, 0, 92, 30, "#d5203f", 12); K.krone(c, 0, 95, .32); c.restore();
+  // Drehpfeil um die Rolle
+  for (const s of [0, 1]) { c.save(); c.translate(640, 316); c.rotate(s * Math.PI - .09); for (const [f, w] of [[INK, 17], ["#fff", 9]]) { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.arc(0, 0, 222, -.36, .26); c.stroke(); } c.translate(Math.cos(.27) * 222, Math.sin(.27) * 222); c.rotate(.27); shape(c, poly([[-24, -4], [24, -4], [0, 30]]), "#fff", INK, 5); c.restore(); }
+  // Schuss trifft die Rolle
+  K.schweif(c, [[472, 432], [440, 462], [412, 504], [384, 566]], "255,255,255"); K.blitz(c, 478, 420, 54, "#ffe14d", 10, .2); K.drawBall(c, "klassik", 470, 432, 29, .3);
+  K.schatten(c, 318, 46); c.save(); c.translate(318, 556); c.rotate(-.16); K.drawHead(c, "tina", 0, 0, 54, { dir: 1, look: -.6, mood: "happy", t: 1 }); c.restore(); drawShoe(c, 374, 556, 25, 1, "#ff6b1a", -.9);
+  // Mini-König, daneben seine zu große Krone
+  K.schatten(c, 960, 60); K.drawHead(c, "kaiser", 960, 602, 32, { dir: -1, look: Math.PI * 1.25, mood: "sad", t: 1 }); drawShoe(c, 954, 638, 12, -1, "#22b8e0", 0);
+  K.krone(c, 962, 574, 1.1, .09);
+  for (const s of [-1, 1]) for (let i = 0; i < 2; i++) K.strich(c, [[960 + s * (76 + i * 16), 580 + i * 20], [960 + s * (58 + i * 14), 592 + i * 12]], "#fff", 5);
+  K.bossLeiste(c, "tina", "DU", 4, 3); txt(c, "GILT NUR NOCH FÜR DEN KÖNIG!", 640, 104, 40, "#ffe14d", { skew: -.12 });
+});
+</script>

@@ -1,0 +1,60 @@
+<!DOCTYPE html><meta charset=utf-8><canvas width=1280 height=720></canvas><style>body{margin:0}</style><script type=module>
+import * as K from "./kit.js"; const { lin, linX, glow, shape, box, ell, poly, inside, INK, TAU, txt, rng } = K;
+import { drawShoe as SCHUH } from "/js/ui/render/art.js";
+K.start(c => {
+  // Opernhaus: Rückwand, Logen, Vorhang
+  c.fillStyle = lin(c, 0, 480, [[0, "#2a0830"], [0.6, "#6d1440"], [1, "#a32a46"]]); c.fillRect(0, 0, 1280, 480);
+  glow(c, 640, 250, 520, "255,190,90", .75);
+  const r = rng(7);
+  for (const [y, h] of [[150, 78], [262, 78], [374, 90]]) for (const s of [0, 1]) for (let i = 0; i < 3; i++) {
+    const w = 128, x = s ? 1280 - 128 * (i + 1) - 8 : 128 * i + 8;
+    shape(c, k => { k.moveTo(x + 8, y + h); k.lineTo(x + 8, y + 20); k.quadraticCurveTo(x + w / 2, y - 22, x + w - 8, y + 20); k.lineTo(x + w - 8, y + h); k.closePath(); }, "#2b0a2c", INK, 4);
+    glow(c, x + w / 2, y + 40, 52, "255,170,80", .55);
+    inside(c, box(x, y - 30, w, h + 26, 4), () => { for (let j = 0; j < 3; j++) { const px = x + 32 + j * 32, py = y + 46 + r(-4, 4); shape(c, ell(px, py + 26, 17, 20), ["#7d2b8c", "#2b5fa8", "#c24a2a", "#2f8a6a"][Math.floor(r(0, 4))], INK, 3); shape(c, ell(px, py, 12), ["#f2c79b", "#8d5a3b", "#d9a374", "#ffe0c4"][Math.floor(r(0, 4))], INK, 3); if (r() > .5) shape(c, poly([[px - 9, py - 9], [px - 11, py - 21], [px - 3, py - 14], [px, py - 23], [px + 4, py - 14], [px + 11, py - 21], [px + 9, py - 9]]), "#ffd02b", INK, 2.5); } });
+    shape(c, box(x, y + h - 26, w, 28, 8), lin(c, y + h - 26, y + h, [[0, "#ffe07a"], [1, "#c9791a"]]), INK, 4);
+    for (let j = 0; j < 4; j++) shape(c, ell(x + 20 + j * 30, y + h - 12, 6), "#b32447", INK, 2);
+  }
+  // Bühne: Vorhang gerafft, Thron auf Stufen
+  const vor = s => { const X = x => s ? 1280 - x : x; for (let i = 0; i < 5; i++) shape(c, k => { k.moveTo(X(400 + i * 30), 60); k.quadraticCurveTo(X(425 + i * 12), 260, X(398 + i * 9), 330); k.quadraticCurveTo(X(400 + i * 14), 400, X(392 + i * 20), 480); k.lineTo(X(414 + i * 20), 480); k.quadraticCurveTo(X(420 + i * 14), 400, X(410 + i * 9), 330); k.quadraticCurveTo(X(455 + i * 12), 250, X(436 + i * 30), 60); k.closePath(); }, i % 2 ? "#a8142f" : "#e02a48", INK, 4); shape(c, box(X(422) - 40, 318, 80, 22, 11), "#ffd02b", INK, 4); };
+  c.fillStyle = lin(c, 60, 480, [[0, "#3a0f52"], [1, "#8b2b6b"]]); c.fillRect(410, 60, 460, 420);
+  for (let i = 0; i < 12; i++) { const a = -Math.PI + i * Math.PI / 11.5; c.fillStyle = "rgba(255,214,110,.13)"; c.beginPath(); c.moveTo(640, 330); c.arc(640, 330, 420, a, a + .13); c.fill(); }
+  glow(c, 640, 290, 230, "255,220,120", .7); vor(0); vor(1);
+  for (let i = 0; i < 9; i++) { const x = 380 + i * 58; shape(c, k => { k.moveTo(x, 78); k.lineTo(x + 58, 78); k.quadraticCurveTo(x + 52, 142, x + 29, 146); k.quadraticCurveTo(x + 6, 142, x, 78); }, i % 2 ? "#c21c3b" : "#e8364f", INK, 4); shape(c, ell(x + 29, 150, 6, 9), "#ffd02b", INK, 3); }
+  // Thron
+  for (let i = 0; i < 3; i++) shape(c, box(500 + i * 26, 452 - i * 20, 280 - i * 52, 24, 4), i % 2 ? "#f4d58a" : "#fff0c0", INK, 4);
+  shape(c, k => { k.moveTo(575, 412); k.lineTo(566, 230); k.quadraticCurveTo(640, 150, 714, 230); k.lineTo(705, 412); k.closePath(); }, lin(c, 180, 412, [[0, "#ffeb95"], [1, "#d8871c"]]), INK, 6);
+  shape(c, k => { k.moveTo(592, 350); k.lineTo(586, 244); k.quadraticCurveTo(640, 192, 694, 244); k.lineTo(688, 350); k.closePath(); }, "#6b2fd0", INK, 4);
+  for (const [x, y] of [[614, 260], [666, 260], [640, 292], [614, 324], [666, 324]]) shape(c, ell(x, y, 5), "#ffd02b", INK, 2.5);
+  shape(c, box(568, 350, 144, 30, 10), "#8a45f0", INK, 5); shape(c, box(552, 318, 26, 94, 9), "#ffc83a", INK, 5); shape(c, box(702, 318, 26, 94, 9), "#ffc83a", INK, 5); K.krone(c, 640, 180, .8);
+  // Bühnenrasen
+  K.rasen(c, "#1d9a5b", "#0f6b4b", "rgba(255,255,255,.55)"); glow(c, 700, 600, 480, "255,226,140", .4, .28);
+  c.fillStyle = "rgba(30,0,30,.35)"; c.fillRect(0, 466, 1280, 14); for (let i = 0; i < 20; i++) { shape(c, k => { k.arc(32 + i * 64, 480, 13, Math.PI, 0); k.closePath(); }, "#ffd86b", INK, 3); }
+  K.tor(c, 0, 226); K.tor(c, 1, 226);
+  // Teppich: liegt vorne noch, hebt sich in Wellen, läuft in die Rolle
+  const tep = [[395, 632], [462, 616], [530, 636], [612, 596], [700, 634], [790, 578], [878, 628]], kurve = (k, d) => { k.moveTo(tep[0][0], tep[0][1] + d); for (let i = 1; i < tep.length; i++) { const [a, b] = tep[i - 1], [e, f] = tep[i]; k.bezierCurveTo((a + e) / 2, b + d, (a + e) / 2, f + d, e, f + d); } };
+  c.fillStyle = "rgba(0,20,30,.35)"; c.beginPath(); c.ellipse(650, 668, 290, 13, 0, 0, TAU); c.fill();
+  const band = (o, h, f, l) => { c.beginPath(); kurve(c, o); const p = [...tep].reverse(); c.lineTo(p[0][0], p[0][1] + o + h); for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [e, g] = p[i]; c.bezierCurveTo((a + e) / 2, b + o + h, (a + e) / 2, g + o + h, e, g + o + h); } c.closePath(); c.fillStyle = f; c.fill(); if (l) { c.strokeStyle = INK; c.lineWidth = l; c.stroke(); } };
+  band(-6, 38, "#e3203f", 6); band(-1, 7, "#ffd02b"); band(20, 7, "#ffd02b");
+  for (let i = 0; i < 5; i++) { K.strich(c, [[393, 636 + i * 8], [374, 638 + i * 9]], INK, 8); K.strich(c, [[393, 636 + i * 8], [374, 638 + i * 9]], "#ffd02b", 4); }
+  // König im eigenen Teppich, taumelnd
+  c.save(); c.translate(935, 560); c.rotate(.2);
+  K.schatten(c, -10, 0);
+  SCHUH(c, -22, 96, 24, -1, "#22b8e0", .25); SCHUH(c, 34, 92, 24, -1, "#22b8e0", -.5);
+  shape(c, box(-74, -40, 148, 128, 24), linX(c, -74, 74, [[0, "#ff5168"], [.5, "#e3203f"], [1, "#96102f"]]), INK, 6);
+  inside(c, box(-74, -40, 148, 128, 24), () => { for (let i = 0; i < 5; i++) { K.strich(c, [[-90, -10 + i * 44 - 40], [90, -40 + i * 44 - 40]], "#ffd02b", 9); K.strich(c, [[-90, 0 + i * 44 - 40], [90, -30 + i * 44 - 40]], "rgba(90,0,30,.55)", 4); } });
+  K.drawHead(c, "kaiser", 0, -92, 58, { dir: -1, mood: "sad", look: Math.PI * .85, t: 1 });
+  for (const [w, y, f] of [[78, -30, "#ff5168"], [70, -44, "#ffd02b"], [70, -52, "#ff7d8e"]]) shape(c, k => { k.moveTo(-w, y); k.quadraticCurveTo(0, y + 34, w, y); k.lineTo(w, y + 14); k.quadraticCurveTo(0, y + 50, -w, y + 14); k.closePath(); }, f, INK, 5);
+  shape(c, k => { k.moveTo(-70, 40); k.quadraticCurveTo(-104, 60, -92, 92); k.lineTo(-40, 90); k.quadraticCurveTo(-52, 60, -40, 44); k.closePath(); }, "#e3203f", INK, 6);
+  c.restore();
+  for (const [x, y, a, b] of [[850, 440, 836, 470], [1028, 452, 1046, 478], [1040, 520, 1062, 530], [840, 520, 822, 520]]) K.strich(c, [[x, y], [a, b]], "#fff", 6);
+  // Ball wird vom Teppich hochgeschnippt, Richtung Tor des Königs
+  K.schweif(c, [[1046, 372], [960, 318], [860, 330], [770, 420], [730, 590]], "255,236,150"); K.drawBall(c, "klassik", 1052, 374, 30, .4);
+  // Spieler zieht in der Grätsche am Teppichende
+  for (let i = 0; i < 4; i++) K.strich(c, [[150 + i * 8, 560 + i * 24], [226 + i * 5, 560 + i * 24]], "rgba(255,255,255,.75)", 6);
+  K.schatten(c, 300, 60); c.save(); c.translate(300, 582); c.rotate(-.28); K.drawHead(c, "nala", 0, 0, 56, { dir: 1, look: 0, mood: "happy", t: 1 }); c.restore();
+  K.blitz(c, 402, 596, 32, "#fff3a0", 9); SCHUH(c, 368, 624, 25, 1, "#ff6b1a", -.15);
+  // Kronleuchter-Licht, Konfetti
+  const q = rng(99); for (let i = 0; i < 46; i++) { c.save(); c.translate(q(420, 1240), q(130, 400)); c.rotate(q(0, 3)); c.fillStyle = ["#ffd02b", "#ff8aa0", "#fff"][i % 3]; c.fillRect(-5, -3, 10, 6); c.restore(); }
+  K.bossLeiste(c, "nala", "DU", 4, 4); txt(c, "TEPPICH WEG, KÖNIG WEG!", 640, 104, 40, "#ffe14d", { skew: -.12 });
+});
+</script>

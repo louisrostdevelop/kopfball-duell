@@ -1,0 +1,51 @@
+<canvas id=cv width=1280 height=720></canvas><style>body{margin:0;overflow:hidden}</style><script type=module>
+import * as L from "./lib.js"; const {shape,box,ell,poly,inside,lin,linX,glow,rng,star,INK,TAU,W,G,M,FT,at,shade,drawHead,drawBall}=L;
+const c=await L.start(cv), S=1280/W; L.cam(c,S,0,158);const Y0=-218,Y1=775;
+c.fillStyle=lin(c,Y0,250,[[0,"#1f8fe8"],[.6,"#6fd0f5"],[1,"#fff0bd"]]);c.fillRect(0,Y0,W,480);
+glow(c,420,-60,480,"255,250,200",.95);c.fillStyle="#fffbe0";c.beginPath();c.arc(420,-60,62,0,TAU);c.fill();
+const wolke=(x,y,k)=>{c.fillStyle="rgba(255,255,255,.92)";c.beginPath();for(const [a,b,r] of [[-70,0,34],[-28,-22,46],[26,-14,42],[70,4,30]]){c.moveTo(x+a*k+r*k,y+b*k);c.arc(x+a*k,y+b*k,r*k,0,TAU);}c.rect(x-72*k,y,146*k,34*k);c.fill();};wolke(250,40,.8);wolke(1130,60,.8);wolke(760,30,.6);
+// Hecke, Palmen
+c.fillStyle="#1d8f6a";c.beginPath();c.moveTo(0,260);for(let x=0;x<=W;x+=60)c.quadraticCurveTo(x+30,150+((x*7)%50),x+60,196);c.lineTo(W,260);c.fill();
+const palme=(x,y,h,k)=>{shape(c,q=>{q.moveTo(x-14,y);q.quadraticCurveTo(x+k*30-10,y-h/2,x+k*50-8,y-h);q.lineTo(x+k*50+10,y-h);q.quadraticCurveTo(x+k*30+16,y-h/2,x+18,y);},"#b8743a",INK,5);for(const a of [-2.9,-2.3,-1.6,-.9,-.2,.35,2.8]){c.save();c.translate(x+k*50,y-h);c.rotate(a);shape(c,q=>{q.moveTo(0,0);q.quadraticCurveTo(70,-46,142,20);q.quadraticCurveTo(70,2,0,0);},a<-1.2&&a>-2.6?"#4fd07a":"#2bb068",INK,5);c.restore();}};
+palme(150,250,280,-.4);palme(640,240,190,.6);palme(1700,250,300,.3);
+// Wasserrutsche
+c.save();c.translate(355,10);{const p=q=>{q.moveTo(1010,-40);q.bezierCurveTo(1270,-30,1290,70,1130,92);q.bezierCurveTo(1000,112,1030,190,1230,214);};
+ for(const [x,y] of [[1000,-30],[1080,-30],[1230,40]]){c.strokeStyle=INK;c.lineWidth=17;c.beginPath();c.moveTo(x,y);c.lineTo(x,260);c.stroke();c.strokeStyle="#fff";c.lineWidth=9;c.stroke();}
+ for(const [w,f] of [[66,INK],[54,"#ff4f9a"],[30,"#ff8cc0"],[16,"#9ff0ff"]]){c.beginPath();p(c);c.strokeStyle=f;c.lineWidth=w;c.stroke();}
+ shape(c,box(960,-46,110,14,5),"#ffd23f",INK,5);shape(c,poly([[950,-120],[1080,-120],[1015,-180]]),"#ff6b1a",INK,5);for(const x of [968,1060]){c.strokeStyle=INK;c.lineWidth=8;c.beginPath();c.moveTo(x,-120);c.lineTo(x,-46);c.stroke();}}c.restore();
+// Becken
+c.fillStyle=lin(c,230,Y1,[[0,"#7ff0ec"],[.25,"#2fd0dc"],[1,"#0f86c4"]]);c.fillRect(0,232,W,Y1-232);c.fillStyle="#fff";c.fillRect(0,224,W,12);c.fillStyle="#e8d6b0";c.fillRect(0,214,W,10);
+c.strokeStyle="rgba(255,255,255,.55)";c.lineWidth=4;{const r=rng(5);for(let i=0;i<60;i++){const x=r(0,W),y=r(246,336),l=r(20,60);c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+l/2,y-7,x+l,y);c.stroke();}}
+// Zuschauer in Schwimmringen
+const ring=(ch,x,y,r,f,m)=>{shape(c,ell(x,y+r*.8,r*1.55,r*.6),f,INK,4);drawHead(c,ch,x,y,r,{dir:x<M?1:-1,look:x<M?-.5:-2.6,mood:m,t:1});c.save();c.beginPath();c.rect(x-r*2,y+r*.72,r*4,r*1.2);c.clip();shape(c,ell(x,y+r*.8,r*1.55,r*.6),f,INK,4);c.fillStyle="#fff";for(const a of [.35,1.25,2.1,2.9]){c.beginPath();c.ellipse(x+Math.cos(a)*r*1.28,y+r*.8+Math.sin(a)*r*.47,r*.2,r*.13,a,0,TAU);c.fill();}c.restore();};
+ring("gamer",330,262,31,"#ff6b1a","happy");ring("nala",520,250,29,"#ffd23f","");ring("tina",1330,258,30,"#5effc8","happy");ring("yuki",1520,262,32,"#ff4f9a","happy");ring("oma",905,246,28,"#b07cff","");
+// Badeente (aufblasbar)
+{const x=720,y=250;shape(c,q=>{q.moveTo(x-92,y+30);q.quadraticCurveTo(x-120,y-24,x-84,y-34);q.quadraticCurveTo(x-60,y-4,x-20,y-8);q.quadraticCurveTo(x-34,y-92,x+26,y-94);q.quadraticCurveTo(x+80,y-90,x+66,y-34);q.quadraticCurveTo(x+104,y+4,x+72,y+40);q.closePath();},"#ffd92e",INK,5);shape(c,q=>{q.moveTo(x+62,y-66);q.quadraticCurveTo(x+110,y-64,x+104,y-46);q.quadraticCurveTo(x+80,y-36,x+60,y-44);q.closePath();},"#ff7a1a",INK,4);c.fillStyle=INK;c.beginPath();c.arc(x+36,y-66,8,0,TAU);c.fill();c.fillStyle="#fff";c.beginPath();c.arc(x+39,y-69,3,0,TAU);c.fill();c.strokeStyle="#e0a800";c.lineWidth=6;c.beginPath();c.arc(x-20,y+4,30,.2,2.6);c.stroke();}
+// Feld: Riesen-Luftmatratze, Rippen in Perspektive
+c.fillStyle="rgba(5,60,110,.35)";c.fillRect(0,G+66,W,40);
+c.fillStyle="#fff4d6";c.fillRect(0,FT,W,G+30-FT);
+const mf=["#ffc928","#fff4d6"];for(let i=-3;i<19;i++){const a=i*110+1.5,b=a+110;c.beginPath();c.moveTo(at(a,FT),FT);c.lineTo(at(b,FT),FT);c.lineTo(b,G+24);c.lineTo(a,G+24);c.closePath();c.fillStyle=linX(c,a,b,i%2?[[0,"#ffcf52"],[.35,"#ffe48a"],[1,"#ffcb48"]]:[[0,"#fbeecb"],[.35,"#fffaf0"],[1,"#f8e8bd"]]);c.fill();}
+shape(c,box(-30,FT-13,W+60,25,12),"#ff4f7e",INK,5);c.fillStyle="rgba(255,255,255,.5)";c.fillRect(0,FT-7,W,5);
+c.strokeStyle="rgba(255,255,255,.95)";c.lineWidth=7;c.beginPath();c.moveTo(at(M,FT)-1,FT+14);c.lineTo(M,G);c.stroke();c.beginPath();c.ellipse(M,480,190,60,0,0,TAU);c.stroke();
+for(let i=-1;i<17;i++){const x=i*110+1.5;shape(c,box(x,G+14,110,62,28),i%2?"#ffc928":"#fff4d6",INK,5);c.fillStyle="rgba(255,255,255,.75)";c.beginPath();c.roundRect(x+20,G+24,56,9,5);c.fill();c.fillStyle="rgba(180,90,0,.18)";c.beginPath();c.roundRect(x+8,G+54,94,16,8);c.fill();}
+c.strokeStyle="rgba(255,255,255,.8)";c.lineWidth=6;c.beginPath();for(let x=0;x<W;x+=44){c.moveTo(x,G+90);c.quadraticCurveTo(x+22,G+80,x+44,G+90);}c.stroke();
+const go={gh:270,cols:["#5effc8","#ff4f9a"],w:21};L.goal(c,0,0,go);L.goal(c,1,0,go);
+// Ball, eben als Trampolin benutzt: flach gedrückt
+const bx=960,R=96;L.schatten(c,bx,140,.3);
+const px=1120,py=-12;
+// Flugbahn: Nachbilder von Bouncy
+c.lineCap="round";for(const [d,w,f] of [[0,60,"rgba(255,107,26,.30)"],[0,26,"rgba(255,255,255,.55)"]]){c.strokeStyle=f;c.lineWidth=w;c.beginPath();c.moveTo(975,430);c.quadraticCurveTo(1010,150,px-14,py+58);c.stroke();}
+L.nachbild(c,.34,q=>L.spieler(q,0,"flummi",988,325,{rot:.05,mood:"happy"}));L.nachbild(c,.55,q=>L.spieler(q,0,"flummi",1035,150,{rot:.1,mood:"happy"}));
+c.save();c.translate(bx,G);c.scale(1.36,.66);drawBall(c,"beach",0,-R,R,.55,1,null,{t:1});c.restore();
+c.strokeStyle="#fff";c.lineWidth=9;for(const k of [-1,1])for(const [a,b,q] of [[150,-20,40],[158,-62,46],[140,-104,40]]){c.beginPath();c.moveTo(bx+k*a,G+b);c.lineTo(bx+k*(a+q),G+b-(-b)*.28);c.stroke();}
+// Spritzer am Rand
+{const r=rng(12);for(const x0 of [bx-190,bx+190])for(let i=0;i<13;i++){const x=x0+r(-70,70),y=G-r(0,130),s=r(5,13);shape(c,ell(x,y,s,s*1.15),"#aef6ff",INK,3);}}
+L.schatten(c,px,34,.18);L.schatten(c,430,50);
+L.spieler(c,0,"flummi",px,py,{rot:.16,look:.9,mood:"happy",a:35,sy:1.08,sx:.95});
+L.spieler(c,1,"chad",430,G-54,{dir:1,look:-.9,mood:"sad"});
+c.strokeStyle="#fff";c.lineWidth=8;for(const [a,b,l] of [[-1.9,78,34],[-1.4,82,40],[-.9,80,34]]){c.beginPath();c.moveTo(px+Math.cos(a)*b,py+Math.sin(a)*b);c.lineTo(px+Math.cos(a)*(b+l),py+Math.sin(a)*(b+l));c.stroke();}
+L.goal(c,0,1,go);L.goal(c,1,1,go);
+L.txt(c,"BOING!",bx-250,G-170,96,"#ffe14d",{rot:-.14});
+L.hud(c,"flummi","chad","BOUNCY","CHIN CHAD",[3,1],"0:38","Riesenball-Party",[55,88]);
+window.fertig=true;
+</script>

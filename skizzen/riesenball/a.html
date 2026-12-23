@@ -1,0 +1,58 @@
+<canvas id=cv width=1280 height=720></canvas><style>body{margin:0;overflow:hidden}</style><script type=module>
+import * as L from "./lib.js"; const {shape,box,ell,poly,inside,lin,linX,glow,rng,star,INK,TAU,W,G,M,FT,at,shade,drawHead,drawBall}=L;
+const c=await L.start(cv), S=1280/W; L.cam(c,S,0,150);
+const X0=0,X1=W,Y0=-207,Y1=785;
+// Zimmer: warmes Halbdunkel, Punktetapete
+c.fillStyle=lin(c,Y0,FT,[[0,"#163a63"],[.6,"#1f6f8a"],[1,"#38a39b"]]);c.fillRect(0,Y0,W,FT-Y0+20);
+c.fillStyle="rgba(255,255,255,.06)";for(let j=0;j<8;j++)for(let i=0;i<20;i++){c.beginPath();c.arc(i*96+(j%2)*48,Y0+20+j*74,15,0,TAU);c.fill();}
+glow(c,M,170,900,"255,196,96",.75,.6);
+// Wimpelkette
+const F=["#ff5c8a","#ffd23f","#5effc8","#7f9cff","#ff9f43"];
+for(const [a,b,y,h] of [[-40,900,-206,120],[860,1810,-206,120]]){const p=t=>[a+(b-a)*t,y+Math.sin(t*Math.PI)*h*.62];c.strokeStyle=INK;c.lineWidth=5;c.beginPath();for(let t=0;t<=1.001;t+=.05)c.lineTo(...p(t));c.stroke();
+ for(let k=1;k<12;k++){const [x,y1]=p(k/12);shape(c,poly([[x-27,y1],[x+27,y1],[x,y1+58]]),F[k%5],INK,4);}}
+// Ballons
+const ballon=(x,y,r,f)=>{c.strokeStyle="rgba(255,255,255,.55)";c.lineWidth=3;c.beginPath();c.moveTo(x,y+r*1.2);c.bezierCurveTo(x+20,y+r*2,x-24,y+r*2.6,x,y+r*4);c.stroke();shape(c,poly([[x-9,y+r*1.34],[x+9,y+r*1.34],[x,y+r*1.12]]),f,INK,4);shape(c,ell(x,y,r,r*1.2),f,INK,5);c.fillStyle="rgba(255,255,255,.55)";c.beginPath();c.ellipse(x-r*.4,y-r*.5,r*.14,r*.3,.5,0,TAU);c.fill();};
+ballon(70,60,58,"#ff5c8a");ballon(178,-20,50,"#ffd23f");ballon(1690,50,60,"#7f9cff");ballon(1588,-30,48,"#ff9f43");
+// riesige Gäste mit Partyhut schauen über den Tortenrand
+const gast=(ch,x,y,r,dir,hut,mood)=>{drawHead(c,ch,x,y,r,{dir,look:Math.atan2(150-y,850-x),mood,t:1});
+ c.save();c.translate(x-dir*r*.1,y-r*.86);c.rotate(-dir*.12);shape(c,poly([[-r*.46,0],[r*.46,0],[0,-r*1.0]]),hut,INK,7);inside(c,poly([[-r*.46,0],[r*.46,0],[0,-r]]),()=>{c.fillStyle="rgba(255,255,255,.75)";for(let k=0;k<4;k++){c.save();c.rotate(-.3);c.fillRect(-r,-k*r*.36+5,r*2,r*.12);c.restore();}});
+ shape(c,star(0,-r*1.02,r*.2,r*.09,8),"#fff6c8",INK,4);c.restore();};
+gast("nala",340,112,150,1,"#ff5c8a","happy");gast("gamer",690,122,142,1,"#5effc8","");gast("tina",1075,122,142,-1,"#ffd23f","happy");gast("rocco",1425,112,150,-1,"#7f9cff","");
+c.fillStyle="rgba(20,30,90,.16)";c.fillRect(0,Y0,W,FT-Y0+30);glow(c,M,230,820,"255,170,70",.42,.4);
+// Torte: Zuckerguss in Perspektive
+c.fillStyle=lin(c,FT,G+40,[[0,"#ff9cc4"],[.5,"#ffb7d3"],[1,"#ffcfe1"]]);c.fillRect(0,FT,W,G+40-FT);
+for(let i=-6;i<26;i+=2){c.fillStyle="rgba(255,255,255,.20)";c.beginPath();c.moveTo(at(i*110,FT),FT);c.lineTo(at(i*110+110,FT),FT);c.lineTo(i*110+113,G+40);c.lineTo(i*110-3,G+40);c.fill();}
+c.strokeStyle="rgba(255,255,255,.9)";c.lineWidth=7;c.beginPath();c.moveTo(at(M,FT),FT);c.lineTo(M,G);c.stroke();c.beginPath();c.ellipse(M,480,190,62,0,0,TAU);c.stroke();
+{const r=rng(9),q=["#ff3d6e","#22b8d6","#ffd23f","#7a5cff","#2fbf7a"];for(let i=0;i<110;i++){const y=r(FT+30,G-20),x=r(-100,W+100);c.save();c.translate(at(x,y),y);c.rotate(r(0,3));c.strokeStyle=q[i%5];c.lineWidth=6*L.kAt(y);c.beginPath();c.moveTo(-8,0);c.lineTo(8,0);c.stroke();c.restore();}}
+// Kerzen: jede Berührung zündet eine an
+const kz=["#ff5c8a","#ffd23f","#5effc8","#7f9cff","#ff9f43"];
+for(let i=0;i<10;i++){const x=at(i*146+224,FT),y=FT+6,h=84,an=i<9,f=kz[i%5];
+ shape(c,box(x-17,y-h,34,h,7),f,INK,5);inside(c,box(x-15,y-h+2,30,h-4,5),()=>{c.fillStyle="rgba(255,255,255,.75)";for(let k=0;k<7;k++){c.save();c.translate(x,y-h+k*30);c.rotate(-.5);c.fillRect(-40,0,80,11);c.restore();}c.fillStyle="rgba(20,10,60,.18)";c.fillRect(x+4,y-h,20,h);});
+ c.strokeStyle=INK;c.lineWidth=5;c.beginPath();c.moveTo(x,y-h);c.lineTo(x+2,y-h-14);c.stroke();
+ if(an){c.save();c.globalCompositeOperation="lighter";glow(c,x,y-h-36,105,"255,150,40",.75);c.restore();shape(c,q=>{q.moveTo(x,y-h-80);q.bezierCurveTo(x+30,y-h-42,x+24,y-h-10,x,y-h-9);q.bezierCurveTo(x-24,y-h-10,x-24,y-h-40,x,y-h-80);},"#ff9a1f",INK,4.5);shape(c,q=>{q.moveTo(x,y-h-54);q.bezierCurveTo(x+16,y-h-30,x+12,y-h-15,x,y-h-14);q.bezierCurveTo(x-12,y-h-15,x-14,y-h-30,x,y-h-54);},"#fff3a0",0);}
+ else{glow(c,x,y-h-40,95,"255,255,255",.85);c.strokeStyle="#fff";c.lineWidth=7;c.setLineDash([10,11]);c.beginPath();c.moveTo(x,y-h-80);c.bezierCurveTo(x+30,y-h-42,x+24,y-h-10,x,y-h-9);c.bezierCurveTo(x-24,y-h-10,x-24,y-h-40,x,y-h-80);c.stroke();c.setLineDash([]);}}
+// Sahnetupfen als hintere Bande
+for(let x=-20;x<W+40;x+=58){shape(c,q=>{q.moveTo(x-31,FT+20);q.quadraticCurveTo(x-34,FT-6,x-12,FT-10);q.quadraticCurveTo(x-6,FT-34,x+8,FT-38);q.quadraticCurveTo(x+8,FT-16,x+16,FT-8);q.quadraticCurveTo(x+34,FT-2,x+31,FT+20);q.closePath();},"#fff7ef",INK,4);}
+// Vorderkante: Guss läuft über Schokoboden
+c.fillStyle="#7a3b22";c.fillRect(0,G+30,W,200);c.fillStyle="#ffe3b0";c.fillRect(0,G+92,W,16);c.fillStyle="#5c2817";const r2=rng(4);for(let i=0;i<70;i++){c.beginPath();c.arc(r2(0,W),r2(G+50,Y1),r2(3,7),0,TAU);c.fill();}
+shape(c,q=>{q.moveTo(-20,G+20);let x=-20;const h=[56,28,74,36,50,24,66];let i=0;while(x<W+40){const w=62,d=h[i++%7];q.lineTo(x,G+38);q.bezierCurveTo(x+4,G+38+d*1.3,x+w-8,G+38+d*1.3,x+w-4,G+38);x+=w;}q.lineTo(W+40,G+20);},"#ff7fb0",INK,5);
+c.fillStyle="#ffcfe1";c.fillRect(0,G+12,W,16);
+const go={cols:["#fffaf2","#f0315c"],w:17,net:"255,250,255"};L.goal(c,0,0,go);L.goal(c,1,0,go);
+// Riesenball kurz vorm Platzen
+const bx=940,by=430,br=106;
+L.schatten(c,bx,92,.24);L.schatten(c,690,40);L.schatten(c,1440,50);
+c.save();c.strokeStyle="#fff";c.lineWidth=9;for(let k=0;k<18;k++){const a=k*TAU/18+.1,l=k%2?24:44;c.beginPath();c.moveTo(bx+Math.cos(a)*(br+24),by+Math.sin(a)*(br+24));c.lineTo(bx+Math.cos(a)*(br+24+l),by+Math.sin(a)*(br+24+l));c.stroke();}c.restore();
+drawBall(c,"candy",bx,by,br,.5,1,[.06,0],{t:1});
+// Spannung: Flicken und Risslinien
+c.strokeStyle=INK;c.lineWidth=5;for(const [a,s] of [[2.6,1],[5.6,.9],[.9,1]]){c.save();c.translate(bx,by);c.rotate(a);c.beginPath();c.moveTo(br*.98,0);c.lineTo(br*.8,8*s);c.lineTo(br*.7,-7*s);c.lineTo(br*.52,5*s);c.stroke();c.restore();}
+c.save();c.translate(bx-48,by+38);c.rotate(-.5);shape(c,box(-29,-12,58,24,12),"#f3c08a",INK,4);shape(c,box(-10,-11,20,22,3),"#ffe0b8",0);c.restore();c.save();c.translate(bx-48,by+38);c.rotate(1.07);shape(c,box(-29,-12,58,24,12),"#f3c08a",INK,4);shape(c,box(-10,-11,20,22,3),"#ffe0b8",0);c.restore();
+// Spieler
+c.strokeStyle="rgba(255,255,255,.7)";c.lineWidth=7;for(const [dx,dy,l] of [[-88,30,70],[-78,58,90],[-60,86,60]]){c.beginPath();c.moveTo(683+dx,448+dy);c.lineTo(683+dx-l*.8,448+dy+l*.6);c.stroke();}
+L.spieler(c,0,"kaktus",690,440,{rot:.16,a:62,look:-.1,mood:"happy",effort:1});
+L.spieler(c,1,"oma",1440,G-54,{rot:-.1,look:-2.8,mood:"sad"});
+L.goal(c,0,1,go);L.goal(c,1,1,go);
+L.konfetti(c,34,21,0,Y0+80,W,300,["#ff5c8a","#ffd23f","#5effc8","#7f9cff"],.9);
+L.txt(c,"NOCH 1!",1255,395,92,"#ffe14d",{rot:-.08});
+L.hud(c,"kaktus","oma","KAKTUS","OMA GERDA",[2,2],"0:21","Riesenball-Party",[82,40]);
+window.fertig=true;
+</script>

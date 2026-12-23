@@ -1,0 +1,41 @@
+<canvas width=1280 height=720></canvas><style>body{margin:0;overflow:hidden}canvas{display:block}</style><script type=module>
+import * as L from "./lib.js"; const { box, ell, glow, inside, lin, linX, poly, rng, shape, star, INK, TAU, drawHead, drawBall, txt } = L;
+const c = await L.start(), r = rng(9);
+c.fillStyle = lin(c, 0, 620, [[0, "#12062e"], [.6, "#3a0f63"], [1, "#8b1c78"]]); c.fillRect(0, 0, 1280, 720);
+// Lichtstrahlen
+c.save(); c.globalCompositeOperation = "lighter"; for (const [x, a, col] of [[120, .5, "0,220,255"], [330, .25, "255,50,170"], [520, .1, "255,190,40"], [760, -.1, "255,190,40"], [950, -.25, "0,220,255"], [1160, -.5, "255,50,170"]]) { c.save(); c.translate(x, 0); c.rotate(-a); const g = c.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, `rgba(${col},.55)`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.beginPath(); c.moveTo(-10, 0); c.lineTo(10, 0); c.lineTo(95, 700); c.lineTo(-95, 700); c.fill(); c.restore(); } c.restore();
+// Traverse
+c.strokeStyle = "#0b0522"; c.lineWidth = 7; c.beginPath(); c.moveTo(0, 6); c.lineTo(1280, 6); for (let x = 0; x < 1280; x += 44) { c.moveTo(x, 6); c.lineTo(x + 22, 30); c.lineTo(x + 44, 6); } c.moveTo(0, 30); c.lineTo(1280, 30); c.stroke();
+// Boxentürme
+for (const x of [6, 1130]) { for (let k = 0; k < 3; k++) { const y = 150 + k * 148; shape(c, box(x, y, 144, 144, 12), "#2b1458", INK, 6); c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(x + 8, y + 7, 128, 6); shape(c, ell(x + 72, y + 74, 54), "#120728", "#00d8ff", 5); shape(c, ell(x + 72, y + 74, 38), "#33176b", INK, 4); shape(c, ell(x + 72, y + 74, 15), "#ff3fae", INK, 4); } }
+// Bühne
+c.fillStyle = lin(c, 590, 720, [[0, "#5b2a9c"], [1, "#1d0b45"]]); c.fillRect(0, 594, 1280, 126); c.strokeStyle = "rgba(10,2,40,.5)"; c.lineWidth = 3; for (let i = -6; i <= 26; i++) { c.beginPath(); c.moveTo(640 + (i - 10) * 64, 594); c.lineTo(640 + (i - 10) * 92, 720); c.stroke(); } c.fillStyle = "#ff3fae"; c.fillRect(0, 590, 1280, 7);
+glow(c, 640, 390, 560, "255,60,190", .55);
+// Ständer
+c.strokeStyle = INK; c.lineCap = "round"; const st = [[318, 215, 330, 640], [962, 215, 950, 640], [640, 150, 640, 330]]; for (const [w, col] of [[16, INK], [8, "#c8d3f0"]]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); for (const [a, b, d, e] of st) { c.moveTo(a, b); c.lineTo(d, e); } for (const x of [330, 950]) { c.moveTo(x, 590); c.lineTo(x - 34, 640); c.moveTo(x, 590); c.lineTo(x + 34, 640); } for (const [x, y] of [[388, 450], [892, 450]]) { c.moveTo(x - 60, y); c.lineTo(x - 74, 642); c.moveTo(x + 60, y); c.lineTo(x + 74, 642); } c.moveTo(560, 330); c.lineTo(610, 400); c.moveTo(720, 330); c.lineTo(670, 400); c.stroke(); }
+// Trommel von vorn mit Kessel nach unten hinten, Spannreifen, Schrauben
+const drum = (x, y, R, body, face, d = 26, lit) => { shape(c, ell(x, y + d, R * .97), body, INK, 7); c.fillStyle = body; c.fillRect(x - R * .97, y, R * 1.94, d); c.strokeStyle = INK; c.lineWidth = 7; c.beginPath(); c.moveTo(x - R * .97, y); c.lineTo(x - R * .97, y + d); c.moveTo(x + R * .97, y); c.lineTo(x + R * .97, y + d); c.stroke();
+  if (lit) glow(c, x, y, R * 1.9, lit, .95); shape(c, ell(x, y, R), "#e9eefc", INK, 7); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .39; shape(c, ell(x + Math.cos(a) * R * .93, y + Math.sin(a) * R * .93, 6), "#ffd02b", INK, 3); } L.disc(c, x, y, R * .84, face, 5); };
+const W3 = ["#fff", "#ff3b7f", "#fff", "#ff3b7f"], C3 = ["#fff", "#19b8f0", "#fff", "#19b8f0"], G3 = ["#fff8b0", "#ffa51f", "#fff8b0", "#ff5a2e"];
+drum(640, 480, 136, "#a01e8e", W3, 16); 
+drum(388, 440, 92, "#0f7fd0", C3, 30); drum(892, 440, 92, "#0f7fd0", C3, 30);
+drum(530, 285, 78, "#a01e8e", W3, 30); drum(750, 285, 78, "#a01e8e", G3, 30, "255,220,80");
+// Becken
+const cym = (x, y, rx, a) => { c.save(); c.translate(x, y); c.rotate(a); shape(c, ell(0, 6, rx, 25), "#b36a00", INK, 6); shape(c, ell(0, 0, rx, 24), linX(c, -rx, rx, [[0, "#ffb01f"], [.35, "#fff3a0"], [.6, "#ffc531"], [1, "#e08a00"]]), INK, 6); c.strokeStyle = "rgba(150,80,0,.5)"; c.lineWidth = 3; for (const k of [.75, .5]) { c.beginPath(); c.ellipse(0, 0, rx * k, 24 * k, 0, 0, TAU); c.stroke(); } shape(c, ell(0, -6, 22, 11), "#ffe27a", INK, 4); c.restore(); };
+cym(318, 205, 104, -.2); cym(640, 138, 112, .05); cym(962, 205, 104, .42);
+c.strokeStyle = "rgba(255,240,160,.9)"; c.lineWidth = 6; for (const d of [1, 2]) { c.beginPath(); c.arc(962, 205, 108 + d * 18, -.25, .55); c.stroke(); c.beginPath(); c.arc(962, 205, 108 + d * 18, Math.PI - .25, Math.PI + .55); c.stroke(); }
+// Ballweg: Kopf -> Tom -> Becken? -> goldene Trommel
+const a1 = L.quad([232, 470], [300, 300], [478, 372], 14), a2 = L.quad([478, 372], [560, 130], [672, 226], 16);
+L.trail(c, [...L.quad([232, 460], [290, 330], [452, 262], 16)], 26, "90,230,255"); L.trail(c, L.quad([452, 262], [560, 90], [688, 232], 20), 40, "255,240,140");
+L.burst(c, 452, 262, 22, 46, 10, "#7df0ff", 6);
+// Schallringe am goldenen Tom
+c.lineWidth = 9; for (const [q, al] of [[98, .95], [120, .5]]) { c.strokeStyle = `rgba(255,232,120,${al})`; c.beginPath(); c.arc(750, 285, q, 0, TAU); c.stroke(); }
+drawBall(c, "klassik", 692, 236, 25, .4, 1, { ang: .8, k: .86 }, { t: 0 }); L.burst(c, 692, 236, 40, 70, 12, "#fff", 7);
+L.note(c, 1080, 130, 1.1, "#7df0ff", .15); L.note(c, 1070, 320, 1.4, "#ffd02b", -.15); L.note(c, 220, 330, 1.1, "#ff7ac8", -.2); L.note(c, 520, 92, 1, "#7dffb0", .1);
+txt(c, "BUMM!", 868, 84, 60, "#ffe14d", { rot: .1 });
+L.player(c, "rapper", 214, 536, { mood: "happy", rot: .1, look: -.5 });
+// Publikum vorn: Silhouetten mit Leuchtstäben
+for (let i = 0; i < 30; i++) { const x = i * 45 + r(-8, 8), y = 712 + r(-6, 8); c.fillStyle = "#0d0426"; c.beginPath(); c.arc(x, y, 25, 0, TAU); c.fill(); if (i % 2) { const h = r(36, 54), t = r(-14, 14); c.strokeStyle = "#0d0426"; c.lineWidth = 11; c.beginPath(); c.moveTo(x + 16, y); c.lineTo(x + 20 + t * .5, y - h * .7); c.stroke(); const col = ["#ff3fae", "#00d8ff", "#ffe14d", "#7dffb0"][i % 4 + (i % 3 ? 0 : 0)]; c.save(); c.shadowColor = col; c.shadowBlur = 16; c.strokeStyle = col; c.lineWidth = 8; c.beginPath(); c.moveTo(x + 20 + t * .5, y - h * .7); c.lineTo(x + 20 + t, y - h * .7 - 24); c.stroke(); c.restore(); } }
+L.hud(c, { time: "0:14", pts: "2 960", rek: "Neuer Rekord!", serie: "x4", k: .88 });
+window.fertig = true;
+</script>

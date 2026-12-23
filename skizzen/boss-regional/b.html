@@ -1,0 +1,60 @@
+<body><script type=module>
+import * as L from "./lib.js"; const { INK, TAU, G, W, M, FT, shape, box, ell, poly, glow, lin, linX, inside, star, rng, at } = L;
+const { c, R } = await L.start(.78, M, 706), w = R.x1 - R.x0, r = rng(77);
+// Prospekt: Nacht mit Mond und Sternen an Fäden
+c.fillStyle = lin(c, R.y0, FT, [[0, "#1c1550"], [1, "#5b3aa8"]]); c.fillRect(R.x0, R.y0, w, 560);
+glow(c, 1086, 60, 300, "255,236,170", .5); shape(c, q => { q.arc(1086, 60, 72, .5, 5.0); q.arc(1118, 36, 58, 4.55, .95, true); q.closePath(); }, "#ffe89a", "#c98a2a", 6);
+for (let i = 0; i < 17; i++) { const x = 230 + i * 82, y = r(-60, 200); if (Math.abs(x - 1086) < 100) continue; c.strokeStyle = "rgba(255,255,255,.18)"; c.lineWidth = 2; c.beginPath(); c.moveTo(x, R.y0); c.lineTo(x, y); c.stroke(); shape(c, star(x, y, r(9, 17), 5, 5), "#ffe07a", "#c98a2a", 3); }
+for (const [x, h] of [[300, 90], [420, 60], [560, 110], [980, 70], [1100, 120], [1360, 90], [1480, 60]]) { shape(c, poly([[x - 90, 335], [x, 335 - h], [x + 90, 335]]), "#3a2a86", "#2a1d66", 5); }
+// Bühnenboden aus Dielen
+c.fillStyle = lin(c, FT, G, [[0, "#7a3b3a"], [1, "#c8793f"]]); c.fillRect(R.x0, FT, w, G - FT);
+for (let i = -3; i < 34; i++) { const x = i * W / 30; shape(c, poly([at(x, 1), at(x + W / 30, 1), at(x + W / 30, 0), at(x, 0)]), i % 2 ? "rgba(255,210,130,.12)" : "rgba(60,10,40,.1)", null); c.strokeStyle = "rgba(60,14,36,.45)"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(...at(x, 1)); c.lineTo(...at(x, 0)); c.stroke(); }
+L.lines(c, "rgba(255,240,205,.6)");
+// Scheinwerfer auf den richtigen Hut
+const hx = [470, 881, 1292], hy = 190;
+// Vorhang
+function drape(d) { const X = v => d > 0 ? R.x0 + v : R.x1 - v; const p = q => { q.moveTo(X(-10), R.y0); q.lineTo(X(300), R.y0); q.bezierCurveTo(X(300), 60, X(215), 150, X(96), 205); q.bezierCurveTo(X(170), 280, X(176), 400, X(168), 470); q.lineTo(X(-10), 470); q.closePath(); };
+  shape(c, p, "#b3162f", INK, 7); inside(c, p, () => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? "rgba(255,90,90,.35)" : "rgba(60,0,30,.4)"; c.beginPath(); c.moveTo(X(i * 42 - 10), R.y0); c.bezierCurveTo(X(i * 42 + 10), 60, X(i * 30), 150, X(60 + i * 4), 205); c.bezierCurveTo(X(i * 22), 280, X(i * 24), 400, X(i * 24), 480); c.lineTo(X(i * 24 + 12), 480); c.bezierCurveTo(X(i * 24 + 10), 400, X(i * 22 + 12), 280, X(66 + i * 4), 205); c.bezierCurveTo(X(i * 30 + 20), 150, X(i * 42 + 34), 60, X(i * 42 + 16), R.y0); c.fill(); } });
+  shape(c, box(d > 0 ? X(30) : X(130), 190, 100, 28, 12), "#ffcf4a", INK, 5); c.strokeStyle = INK; c.lineWidth = 13; c.beginPath(); c.moveTo(X(104), 214); c.lineTo(X(112), 262); c.stroke(); c.strokeStyle = "#ffcf4a"; c.lineWidth = 6; c.stroke(); shape(c, poly([[X(98), 258], [X(126), 258], [X(134), 304], [X(90), 304]]), "#ffcf4a", INK, 5); }
+drape(1); drape(-1);
+for (let i = 0; i < 9; i++) { const x = R.x0 + (i + .5) * w / 9, p = q => { q.moveTo(x - w / 18, R.y0 - 5); q.lineTo(x + w / 18, R.y0 - 5); q.lineTo(x + w / 18, -160); q.quadraticCurveTo(x, -82, x - w / 18, -160); q.closePath(); }; shape(c, p, lin(c, R.y0, -90, [[0, "#7d0c26"], [1, "#d42440"]]), INK, 6); c.strokeStyle = "#ffcf4a"; c.lineWidth = 9; c.beginPath(); c.moveTo(x - w / 18 + 6, -166); c.quadraticCurveTo(x, -92, x + w / 18 - 6, -166); c.stroke(); }
+L.goalBack(c, 0); L.goalBack(c, 1);
+c.fillStyle = lin(c, 190, G, [[0, "rgba(255,240,170,.75)"], [1, "rgba(255,240,170,.16)"]]); c.beginPath(); c.moveTo(hx[0] - 88, 196); c.lineTo(hx[0] + 88, 196); c.lineTo(hx[0] + 165, 600); c.lineTo(hx[0] - 165, 600); c.fill();
+shape(c, ell(hx[0], 600, 165, 34), "rgba(255,244,180,.5)", "rgba(255,244,190,.9)", 5);
+// Zauberspur: Ball verschwand im mittleren Hut, Funken im Bogen zum linken
+const arc = k => [hx[1] + (hx[0] - hx[1]) * k, 0 - Math.sin(k * Math.PI) * 74]; 
+for (let i = 0; i <= 26; i++) { const [x, y] = arc(i / 26); shape(c, star(x + r(-9, 9), y + r(-12, 12), r(6, 15), 4, 4, r(0, 2)), i % 3 ? "#ffe14d" : "#ff8be6", INK, 2.5); }
+// Hüte (Öffnung unten)
+function hat(x, y, rot, band, sym) { c.save(); c.translate(x, y); c.rotate(rot); 
+  const p = q => { q.moveTo(-84, 0); q.quadraticCurveTo(-68, -90, -92, -172); q.quadraticCurveTo(0, -196, 92, -172); q.quadraticCurveTo(68, -90, 84, 0); q.closePath(); };
+  shape(c, p, linX(c, -90, 90, [[0, "#4c4a78"], [.3, "#2c2a52"], [1, "#17163a"]]), INK, 7); inside(c, p, () => { c.fillStyle = band; c.fillRect(-110, -62, 220, 44); c.fillStyle = "rgba(255,255,255,.25)"; c.fillRect(-72, -170, 14, 170); }); 
+  sym(); shape(c, ell(0, 4, 132, 25), "#2c2a52", INK, 7); shape(c, ell(0, 8, 92, 14), "#0b0a22", null); c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 5; c.beginPath(); c.ellipse(0, 1, 124, 20, 0, Math.PI * 1.05, Math.PI * 1.45); c.stroke(); c.restore(); }
+const st = (f) => () => shape(c, f, "#fff", INK, 4);
+hat(hx[1], hy, .07, "#22b8d6", st(q => q.arc(0, -40, 17, 0, TAU))); hat(hx[2], hy + 6, .1, "#3fbf6b", st(poly([[0, -60], [19, -24], [-19, -24]])));
+L.text(c, "?", hx[1] + 4, hy + 62, 60, "#cfc8ff"); L.text(c, "?", hx[2] + 4, hy + 68, 60, "#cfc8ff");
+// Kaninchen schaut kopfüber aus dem linken Hut und hält den Ball
+hat(hx[0], hy, -.09, "#e8437f", st(star(0, -40, 20, 9, 5)));
+c.save(); c.translate(hx[0], hy + 6); c.beginPath(); c.rect(-160, 4, 320, 300); c.clip();
+for (const d of [-1, 1]) { c.save(); c.translate(d * 20, 62); c.rotate(-d * .42); shape(c, ell(0, 46, 17, 50), "#fff", INK, 6); shape(c, ell(0, 50, 7, 34), "#ff9dbb", null); c.restore(); }
+shape(c, ell(0, 34, 52, 46), "#fff", INK, 6); for (const d of [-1, 1]) { shape(c, ell(d * 19, 44, 9, 12), INK, null); shape(c, ell(d * 19 - 3, 48, 3.5), "#fff", null); shape(c, ell(d * 34, 27, 8, 5), "#ffb3c8", null); } shape(c, ell(0, 28, 7, 5), "#ff6f9c", INK, 3); shape(c, box(-7, 6, 14, 14, 3), "#fff", INK, 3); c.restore();
+// Ball fällt
+L.trail(c, [[470, 300], [470, 350], [470, 408]], 24, "255,255,255"); 
+L.drawBall(c, "klassik", 560, 262, 0.01, 0, 0); const B = [470, 412];
+glow(c, B[0], B[1], 80, "255,255,255", .8); L.drawBall(c, "klassik", B[0], B[1], 27, .3, 1, null, { t: 0 });
+// Spieler unter dem richtigen Hut
+L.trail(c, [[200, 604], [280, 596], [350, 574], [412, 540]], 44, "255,255,255");
+L.player(c, "nala", 0, 432, 524, 60, { rot: .14, look: -1.2, foot: 38, mood: "happy" });
+// Magnus der Zauberer: Umhang, Zylinder, Stab mit Hufeisen
+L.player(c, "magnus", 1, 1140, 570, 60, { look: Math.PI + .2, rot: -.06, mood: "", under(c, r) { shape(c, q => { q.moveTo(r * .2, r * .3); q.bezierCurveTo(-r * .7, -r * .1, -r * 1.9, -r * .35, -r * 2.6, r * .25); q.quadraticCurveTo(-r * 2.2, r * .5, -r * 2.05, r * .95); q.quadraticCurveTo(-r * 1.55, r * .8, -r * 1.2, r * 1.17); q.quadraticCurveTo(-r * .5, r * 1.0, r * .3, r * 1.12); q.closePath(); }, linX(c, -r * 2, 0, [[0, "#ff4fd8"], [1, "#8d1f8a"]]), INK, 6);
+    shape(c, poly([[-r * 1.02, r * .1], [-r * 1.3, -r * .5], [-r * .5, r * .5]]), "#ff4fd8", INK, 5); },
+  hat(c, r) { c.save(); c.translate(-r * .06, -r * .84); c.rotate(-.12); const p = q => { q.moveTo(-r * .66, 0); q.quadraticCurveTo(-r * .54, -r * .6, -r * .74, -r * 1.2); q.quadraticCurveTo(0, -r * 1.34, r * .74, -r * 1.2); q.quadraticCurveTo(r * .54, -r * .6, r * .66, 0); q.closePath(); }; shape(c, p, linX(c, -r * .7, r * .7, [[0, "#5a5790"], [1, "#1d1b45"]]), INK, 6); inside(c, p, () => { c.fillStyle = "#ff4fd8"; c.fillRect(-r, -r * .42, r * 2, r * .26); }); shape(c, ell(0, 0, r * 1.12, r * .17), "#3a3870", INK, 6); c.restore();
+    shape(c, poly([[0, r * .82], [-r * .34, r * .64], [-r * .34, r * 1.0]]), "#ff4fd8", INK, 4); shape(c, poly([[0, r * .82], [r * .34, r * .64], [r * .34, r * 1.0]]), "#ff4fd8", INK, 4); } });
+c.save(); c.translate(1040, 520); c.rotate(-.5); shape(c, box(-6, -34, 12, 92, 5), "#1d1b45", INK, 5); shape(c, box(-6, 44, 12, 16, 3), "#fff", INK, 4); c.translate(0, -48); c.scale(1, -1); c.translate(0, 0); L.magnet(c, 46, 26, "#ea2f45", 5); c.restore();
+glow(c, 1012, 456, 80, "255,139,230", .9); for (let i = 0; i < 9; i++) shape(c, star(1005 + r(-70, 40), 440 + r(-60, 30), r(6, 15), 3.5, 4), i % 2 ? "#ffe14d" : "#fff", INK, 2.5);
+L.goalFront(c, 0); L.goalFront(c, 1);
+// Rampenlichter
+c.fillStyle = "#5a1a2c"; c.fillRect(R.x0, G + 12, w, 80); c.fillStyle = "#ffcf4a"; c.fillRect(R.x0, G + 12, w, 5);
+for (let x = R.x0 + 60; x < R.x1; x += 128) { glow(c, x, G + 8, 90, "255,220,130", .5); shape(c, q => { q.arc(x, G + 50, 34, Math.PI, 0); q.closePath(); }, "#ffcf4a", INK, 5); c.strokeStyle = "rgba(120,60,10,.6)"; c.lineWidth = 3; for (const a of [-.9, -.3, .3, .9]) { c.beginPath(); c.moveTo(x, G + 50); c.lineTo(x + Math.sin(a) * 30, G + 50 - Math.cos(a) * 30); c.stroke(); } }
+L.vig(c, .55, "30,0,40"); L.hud(c, ["DU", "MAGNUS"], ["nala", "magnus"], "2 : 3", [.35, .8], "BOSS DER REGIONALLIGA", "#c0269c");
+window.fertig = true;
+</script>

@@ -1,0 +1,59 @@
+<canvas width=1280 height=720></canvas><style>body{margin:0;overflow:hidden}canvas{display:block}</style><script type=module>
+import * as L from "./lib.js"; const { box, ell, glow, inside, lin, linX, poly, rng, shape, star, INK, TAU, drawHead, drawBall, txt } = L;
+const c = await L.start(), r = rng(5);
+c.fillStyle = lin(c, 0, 600, [[0, "#15104a"], [.5, "#33278c"], [.85, "#7a4bb8"], [1, "#c86fb4"]]); c.fillRect(0, 0, 1280, 720);
+for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(255,250,220,${r(.3, .95)})`; c.beginPath(); c.arc(r(0, 1280), r(0, 380), r(1, 2.8), 0, TAU); c.fill(); }
+// Mond mit Gesicht: ist schon halb wach
+glow(c, 1130, 210, 260, "255,236,170", .6); shape(c, ell(1130, 210, 78), "#ffeeb0", INK, 5); inside(c, ell(1130, 210, 76), () => { c.fillStyle = "#f3c979"; c.beginPath(); c.arc(1160, 236, 92, 0, TAU); c.arc(1118, 196, 88, 0, TAU, true); c.fill(); c.fillStyle = "rgba(214,160,90,.45)"; for (const [x, y, q] of [[1092, 166, 12], [1172, 176, 9], [1160, 262, 10]]) { c.beginPath(); c.arc(x, y, q, 0, TAU); c.fill(); } });
+c.fillStyle = "#fff"; c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.ellipse(1108, 204, 14, 17, 0, 0, TAU); c.fill(); c.stroke(); c.fillStyle = INK; c.beginPath(); c.arc(1103, 206, 7, 0, TAU); c.fill(); c.lineWidth = 5; c.beginPath(); c.arc(1152, 202, 13, .2, Math.PI - .2); c.stroke(); c.beginPath(); c.ellipse(1128, 242, 10, 12, 0, 0, TAU); c.fill();
+// Dächer hinten
+const roof = (x, w, y, col, d) => { c.fillStyle = col; c.beginPath(); c.moveTo(x, 600); c.lineTo(x, y); c.lineTo(x + w / 2, y - d); c.lineTo(x + w, y); c.lineTo(x + w, 600); c.fill(); c.fillRect(x + w * .7, y - d * .9, 18, d); };
+for (const [x, w, y, d] of [[-40, 170, 300, 90], [120, 140, 340, 70], [250, 150, 290, 90], [930, 160, 330, 80], [1080, 130, 370, 60], [1190, 160, 320, 90]]) roof(x, w, y, "#4a349c", d);
+for (const [x, w, y, d] of [[-70, 200, 420, 100], [130, 170, 455, 75], [1000, 160, 440, 80], [1150, 190, 415, 100]]) roof(x, w, y, "#2b2070", d);
+for (const [x, y] of [[10, 470], [60, 470], [1200, 470], [1050, 500]]) { c.fillStyle = "#1c1552"; c.beginPath(); c.roundRect(x, y, 26, 36, 5); c.fill(); }
+// Straße
+c.fillStyle = lin(c, 560, 720, [[0, "#4a3a96"], [1, "#241a60"]]); c.fillRect(0, 565, 1280, 155);
+c.strokeStyle = "rgba(20,12,60,.45)"; c.lineWidth = 3; for (let j = 0; j < 6; j++) { const y = 578 + j * j * 4.5 + j * 6; c.beginPath(); for (let i = -2; i < 40; i++) { const w = 38 + j * 6, x = i * w + (j % 2) * w / 2; c.moveTo(x, y); c.quadraticCurveTo(x + w / 2, y - 9 - j, x + w, y); } c.stroke(); }
+// Haus, leicht schief, tanzt schon
+c.save(); c.translate(700, 580); c.rotate(-0.022); c.translate(-700, -580);
+glow(c, 700, 340, 520, "255,170,80", .42); c.fillStyle = "rgba(12,6,44,.5)"; c.beginPath(); c.ellipse(700, 598, 372, 22, 0, 0, TAU); c.fill();
+const hx0 = 392, hx1 = 1008, wall = q => { q.moveTo(hx0 + 14, 584); q.quadraticCurveTo(hx0 - 14, 400, hx0, 176); q.lineTo(hx1, 176); q.quadraticCurveTo(hx1 + 14, 400, hx1 - 14, 584); q.closePath(); };
+const giebel = poly([[350, 184], [520, 34], [880, 34], [1050, 184]]);
+shape(c, box(850, 6, 46, 90, 4), "#a63d52", INK, 5); shape(c, box(842, -2, 62, 18, 5), "#c9566a", INK, 5);
+shape(c, wall, linX(c, hx0, hx1, [[0, "#7a3f8f"], [.6, "#8a3f84"], [1, "#5d3088"]]), INK, 7);
+inside(c, wall, () => { c.fillStyle = "#3a1c5e"; for (const y of [176, 302, 432, 556]) c.fillRect(370, y, 660, 13); for (const x of [396, 545, 693, 841, 990]) c.fillRect(x, 176, 12, 410); c.lineWidth = 9; c.strokeStyle = "rgba(107,44,76,.75)"; c.fillStyle = "rgba(255,190,230,.12)"; c.fillRect(370, 189, 660, 22); c.fillRect(370, 315, 660, 22); c.fillRect(370, 445, 660, 22); });
+shape(c, giebel, lin(c, 34, 184, [[0, "#3f6fd0"], [1, "#24499e"]]), INK, 7);
+inside(c, giebel, () => { c.strokeStyle = "rgba(14,18,70,.45)"; c.lineWidth = 4; for (let j = 0; j < 6; j++) for (let i = 0; i < 30; i++) { c.beginPath(); c.arc(340 + i * 28 + (j % 2) * 14, 40 + j * 27, 15, 0, Math.PI); c.stroke(); } c.fillStyle = "rgba(255,255,255,.18)"; c.fillRect(300, 34, 800, 10); });
+shape(c, box(338, 176, 724, 20, 9), "#5d8bea", INK, 5);
+// Fenster
+const folk = [["oma", "happy"], ["raver", "happy"], ["kaktus", ""], ["gamer", "happy"], ["tank", "happy"], null, ["moai", ""], ["emo", ""], ["yuki", "happy"], ["kaiser", "angry"], ["brezel", "happy"], ["nala", "happy"]];
+const wall3 = ["#ffd86b", "#7df0d8", "#ffb0d8", "#8fd0ff", "#ffe08a", "", "#ffc36b", "#d5a8ff", "#ffd86b", "#ff9f8a", "#a5f09a", "#ffd86b"];
+const R = 49;
+folk.forEach((f, i) => { const x = 473 + (i % 4) * 148 + (i % 4 ? 3 : 0), y = 246 + (i / 4 | 0) * 130;
+  if (!f) { // geschlossen: Laden als Zielscheibe, Schlafmütze
+    glow(c, x, y, 110, "255,255,255", .75); L.disc(c, x, y, R + 5, ["#fff", "#ff3b57", "#fff", "#ff3b57"], 7); c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.moveTo(x, y - R); c.lineTo(x, y + R); c.stroke(); return; }
+  glow(c, x, y, 100, "255,220,120", .65);
+  for (const s of [-1, 1]) inside(c, q => q.rect(s < 0 ? x - 76 : x + R - 8, y - 60, 36, 120), () => { c.save(); c.translate(x + s * (R + 8), y); c.scale(.4, 1); shape(c, ell(0, 0, R), "#c2416a", INK, 8); c.fillStyle = "rgba(255,255,255,.22)"; for (const q of [-24, -6, 12, 30]) c.fillRect(-40, q, 80, 7); c.restore(); });
+  shape(c, ell(x, y, R), wall3[i], INK, 7);
+  inside(c, ell(x, y, R - 3), () => { c.fillStyle = "rgba(255,255,255,.4)"; c.beginPath(); c.moveTo(x, y - 60); c.lineTo(x - 50, y + 60); c.lineTo(x + 50, y + 60); c.fill(); drawHead(c, f[0], x, y + 13, 31, { dir: x < 620 ? 1 : -1, t: 0, mood: f[1], look: x < 620 ? 0 : Math.PI }); });
+  shape(c, box(x - 40, y + R - 6, 80, 13, 5), "#fff1d0", INK, 4);
+  if (i % 3 !== 1) for (let k = 0; k < 4; k++) { c.fillStyle = ["#ff5ca8", "#ffd02b", "#6fe07a"][(k + i) % 3]; c.beginPath(); c.arc(x - 27 + k * 18, y + R - 8, 7, 0, TAU); c.fill(); }
+});
+// Sockel und Haustürstufen
+shape(c, box(384, 572, 632, 26, 7), "#5a4aa8", INK, 6); c.fillStyle = "rgba(255,255,255,.2)"; c.fillRect(392, 577, 616, 5);
+// Katze auf der Rinne, schaut zum Ball
+shape(c, q => { q.moveTo(930, 178); q.quadraticCurveTo(918, 128, 950, 122); q.quadraticCurveTo(992, 128, 984, 178); q.closePath(); }, "#1b1440", INK, 4); c.strokeStyle = "#1b1440"; c.lineWidth = 11; c.beginPath(); c.moveTo(980, 172); c.bezierCurveTo(1030, 176, 1000, 120, 1036, 116); c.stroke();
+shape(c, q => { q.moveTo(916, 74); q.lineTo(932, 90); q.lineTo(956, 90); q.lineTo(972, 74); q.lineTo(972, 112); q.quadraticCurveTo(944, 146, 916, 112); q.closePath(); }, "#241a55", INK, 4); for (const x of [932, 956]) { c.fillStyle = "#ffe14d"; c.beginPath(); c.arc(x, 108, 8, 0, TAU); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(x - 4, 109, 4, 0, TAU); c.fill(); }
+c.restore();
+// Lichtkegel auf der Straße
+for (const [x, col] of [[480, "255,216,107"], [640, "255,150,130"], [790, "165,240,154"], [930, "255,216,107"]]) glow(c, x, 628, 130, col, .5, .26);
+// Zzz neben dem letzten Fenster
+for (const [x, y, s] of [[664, 318, 26], [686, 296, 32]]) txt(c, "Z", x, y, s, "#bfe0ff", { rot: .2 });
+L.note(c, 330, 250, 1, "#7df0d8", -.2); L.note(c, 1085, 380, 1.1, "#ff8ac8", .2); L.note(c, 350, 520, .8, "#ffd86b", .1); 
+// Ball, Bahn, Spieler
+const p = L.quad([218, 470], [330, 240], [548, 372]); L.trail(c, p, 40, "255,248,190"); 
+drawBall(c, "klassik", 556, 378, 25, .5, 1, { ang: .5, k: 1.12 }, { t: 0 });
+L.player(c, "kalle", 190, 530, { mood: "happy", rot: .12, look: -.3 });
+L.hud(c, { time: "0:09", pts: "4 850", rek: "Rekord 5 200", serie: "x4", k: .8 });
+window.fertig = true;
+</script>

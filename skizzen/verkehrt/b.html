@@ -1,0 +1,52 @@
+<script type=module>
+import { player, shadow, goal, text, drawHead, drawBall, lin, linX, glow, shape, box, ell, poly, star, inside, rng, INK, TAU, shade, TEAM, start } from "/skizze/common.js";
+const G = 600, HZ = 470;
+const bulbs = (c, pts, on = "#fff2b0") => pts.forEach(([x, y], i) => { if (i % 2) glow(c, x, y, 20, "255,214,110", 0.9); shape(c, ell(x, y, 5.5), i % 2 ? on : "#ffb43d", "#5a1a4a", 2.2); });
+const ring = (x, y, rx, ry, n) => Array.from({ length: n }, (_, i) => [x + Math.cos(i * TAU / n) * rx, y + Math.sin(i * TAU / n) * ry]);
+function mirror(c, x, y, rx, ry, refl, k = 0) {
+  c.fillStyle = "rgba(20,0,50,.4)"; c.beginPath(); c.ellipse(x + 10, y + 12, rx + 24, ry + 24, 0, 0, TAU); c.fill();
+  shape(c, ell(x, y, rx + 20, ry + 20), lin(c, y - ry, y + ry, [[0, "#ffe08a"], [0.5, "#f0a52c"], [1, "#b5601c"]]), INK, 5);
+  const gl = ell(x, y, rx, ry); shape(c, gl, lin(c, y - ry, y + ry, [[0, "#c9fbff"], [0.5, "#6fd3e8"], [1, "#3a86c4"]]), INK, 4);
+  inside(c, gl, () => { refl(); c.fillStyle = "rgba(130,225,245,.2)"; c.fillRect(x - rx, y - ry, 2 * rx, 2 * ry); c.fillStyle = "rgba(255,255,255,.38)"; c.beginPath(); c.moveTo(x - rx * 0.9, y + ry * 0.1); c.lineTo(x - rx * 0.2, y - ry); c.lineTo(x + rx * 0.12, y - ry); c.lineTo(x - rx * 0.7, y + ry * 0.5); c.fill(); });
+  bulbs(c, ring(x, y, rx + 10, ry + 10, k || 20));
+}
+const refl = (c, id, x, y, r, sx, sy, dir, skew = 0, mood = "") => { c.save(); c.translate(x, y); c.transform(sx, 0, skew, sy, 0, 0); drawHead(c, id, 0, 0, r, { dir, t: 1, look: dir > 0 ? 0.3 : 2.8, mood }); c.restore(); };
+function latte(c, x, col, lvl, id, i) { // Messlatte: so groß bist du gerade
+  shape(c, box(x - 15, 250, 30, 226, 8), "#fff3d6", INK, 4); for (let k = 0; k < 7; k++) { c.fillStyle = k % 2 ? "#fff3d6" : col; c.fillRect(x - 13, 254 + k * 31.5, 26, 31.5); } shape(c, box(x - 15, 250, 30, 226, 8), null, INK, 4);
+  shape(c, star(x, 238, 23, 11), "#ffd02b", INK, 4); const y = 470 - lvl * 190; const d = i ? -1 : 1; shape(c, poly([[x + d * 17, y], [x + d * 34, y - 12], [x + d * 34, y + 12]]), "#ffd02b", INK, 3.5); drawHead(c, id, x + d * 52, y - 1, i ? 21 : 12, { dir: d, t: 1, look: 0 });
+}
+start(c => {
+  c.fillStyle = lin(c, 0, HZ, [[0, "#2a0b52"], [0.55, "#6b1a86"], [1, "#b92f93"]]); c.fillRect(0, 0, 1280, HZ);
+  // Zeltbahnen
+  for (let i = -9; i < 10; i++) { if (i % 2) continue; c.beginPath(); c.moveTo(640, -120); c.lineTo(640 + i * 92 - 46, HZ); c.lineTo(640 + i * 92 + 46, HZ); c.fillStyle = "rgba(255,120,190,.17)"; c.fill(); }
+  glow(c, 640, 250, 620, "255,150,190", 0.5);
+  // Spiegel mit verzerrten Bildern der beiden Spieler
+  mirror(c, 262, 300, 74, 136, () => refl(c, "kaiser", 262, 312, 62, 0.72, 1.95, 1));
+  mirror(c, 1018, 300, 74, 136, () => refl(c, "oma", 1018, 318, 62, 0.74, 1.8, -1));
+  mirror(c, 640, 306, 152, 112, () => { refl(c, "kaiser", 562, 326, 52, 1.3, 0.8, 1, 0.12); refl(c, "oma", 714, 322, 48, 1.35, 1.05, -1, -0.14); }, 28);
+  latte(c, 408, TEAM[0], 0.16, "kaiser", 0); latte(c, 872, TEAM[1], 0.96, "oma", 1);
+  // Vorhang und Schild
+  const cur = d => { const X = d > 0 ? 0 : 1280; c.beginPath(); c.moveTo(X, 0); c.lineTo(X + d * 250, 0); c.bezierCurveTo(X + d * 230, 150, X + d * 150, 210, X + d * 74, 290); c.bezierCurveTo(X + d * 110, 360, X + d * 120, 420, X + d * 124, HZ + 8); c.lineTo(X, HZ + 8); c.closePath(); };
+  for (const d of [1, -1]) { cur(d); c.fillStyle = linX(c, d > 0 ? 0 : 1280, d > 0 ? 250 : 1030, [[0, "#7a0f3f"], [0.5, "#e23a5e"], [1, "#ff6b7e"]]); c.fill(); c.save(); cur(d); c.clip(); c.strokeStyle = "rgba(90,0,50,.45)"; c.lineWidth = 9; for (let k = 0; k < 5; k++) { const X = d > 0 ? 0 : 1280; c.beginPath(); c.moveTo(X + d * (30 + k * 48), 0); c.quadraticCurveTo(X + d * (30 + k * 38), 190, X + d * (12 + k * 17), 290); c.quadraticCurveTo(X + d * (20 + k * 25), 380, X + d * (20 + k * 26), HZ); c.stroke(); } c.restore(); cur(d); c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); shape(c, box((d > 0 ? 40 : 1240) - 48, 280, 96, 20, 9), "#ffc93d", INK, 4); }
+  // Boden: Schachbrett
+  const Y = [HZ, 488, 512, 546, 592, 654, 740], kx = y => 0.62 + 0.5 * (y - HZ) / (G - HZ);
+  for (let r = 0; r < 6; r++) for (let i = -14; i < 14; i++) { const a = Y[r], b = Y[r + 1], p = (x, y) => [640 + x * 92 * kx(y), y]; c.beginPath(); for (const q of [p(i, a), p(i + 1, a), p(i + 1, b), p(i, b)]) c.lineTo(...q); c.fillStyle = (i + r) & 1 ? "#19b8b0" : "#fff0d2"; c.fill(); }
+  c.fillStyle = lin(c, HZ, 720, [[0, "rgba(60,0,90,.55)"], [0.35, "rgba(60,0,90,.05)"], [0.6, "rgba(40,0,80,.12)"], [1, "rgba(30,0,70,.6)"]]); c.fillRect(0, HZ, 1280, 250);
+  shape(c, box(-10, HZ - 7, 1300, 14, 0), "#ffc93d", INK, 4);
+  // Anzeige
+  shape(c, box(500, 22, 280, 98, 26), "#3a0f5e", INK, 6); shape(c, box(507, 29, 266, 84, 20), null, "#ffc93d", 5); bulbs(c, [...Array.from({ length: 13 }, (_, i) => [520 + i * 20, 27]), ...Array.from({ length: 13 }, (_, i) => [520 + i * 20, 115])]);
+  text(c, "4", 566, 72, 62, "#ff7f8b"); text(c, ":", 610, 68, 44); text(c, "1", 654, 72, 62, "#7cb6ff"); text(c, "0:28", 722, 72, 27, "#ffe08a", null);
+  goal(c, 0, G, 212, 100, 0); goal(c, 1, G, 212, 100, 0);
+  // Oma riesig vor ihrem Tor
+  shadow(c, 1052, G + 6, 116, TEAM[1]); player(c, "oma", 1, 1052, 462, 114, { dir: -1, look: 3.5, leg: 0.2, mood: "sad" });
+  // Kaiser: geschrumpft, alte Größen als Umrisse
+  shadow(c, 676, G + 2, 24, TEAM[0]);
+  [88, 60].forEach((q, i) => { c.save(); c.translate(678, 508); c.globalAlpha = 0.6 + i * 0.3; c.setLineDash([11, 9]); c.beginPath(); c.arc(0, 0, q, 0, TAU); c.lineWidth = 8; c.strokeStyle = "rgba(60,0,90,.6)"; c.stroke(); c.lineWidth = 5; c.strokeStyle = "#ffe9a0"; c.stroke(); c.restore(); });
+  for (let k = 0; k < 8; k++) { const a = k * TAU / 8 + 0.2, f = r => [678 + Math.cos(a) * r, 508 + Math.sin(a) * r]; const [x0, y0] = f(116), [x1, y1] = f(101), n = [Math.cos(a + 1.57) * 9, Math.sin(a + 1.57) * 9]; shape(c, poly([[x0 + n[0], y0 + n[1]], [x1, y1], [x0 - n[0], y0 - n[1]]]), "#ffe05a", INK, 3); }
+  player(c, "kaiser", 0, 678, 510, 37, { dir: 1, rot: -0.12, leg: 0.8, effort: true, look: -0.4 });
+  // Bogen über die Riesin ins Tor
+  c.save(); c.strokeStyle = "#fff"; c.lineWidth = 7; c.setLineDash([0.1, 18]); c.beginPath(); c.moveTo(738, 470); c.quadraticCurveTo(830, 330, 925, 280); c.stroke(); c.restore();
+  drawBall(c, "klassik", 962, 268, 27, 0.6, 1, null, { t: 0 });
+  goal(c, 0, G, 212, 100, 1); goal(c, 1, G, 212, 100, 1);
+});
+</script>

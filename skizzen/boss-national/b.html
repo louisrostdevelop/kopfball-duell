@@ -1,0 +1,45 @@
+<!doctype html><body><script type="module">import * as L from "/skizze/lib.js"; const {G,FT,INK,TAU,TEAM,shape,box,ell,poly,lin,glow,star,inside,rng,drawHead,drawBall,txt,player,goal,pitch,foam,zack,line,bezier,tempo,hud,band,shade}=L; L.start(c=>{
+// B: Ampelstart
+c.fillStyle=lin(c,0,FT,[[0,"#0fa3d8"],[.7,"#8fe3ee"],[1,"#fff3c4"]]);c.fillRect(0,0,1280,FT);
+const r=rng(5);
+for(const[x,y,k]of[[150,120,1],[1130,100,1.2],[330,60,.7]]){c.fillStyle="#fff";for(const[a,b,q]of[[-50,8,26],[0,-6,40],[48,8,28]]){c.beginPath();c.arc(x+a*k,y+b*k,q*k,0,TAU);c.fill();}c.fillRect(x-60*k,y+8*k,120*k,26*k);}
+// Tribünen
+for(const s of[0,1]){c.save();if(s){c.translate(1280,0);c.scale(-1,1);}
+ shape(c,poly([[-20,214],[330,300],[330,FT],[-20,FT]]),"#28336f",INK,6);
+ for(let j=0;j<5;j++){const n=13;for(let i=0;i<n;i++){const x=8+i*25+(j%2)*12,y=246+j*32+i*(6.1-j*1.1);if(y>FT-6||x>318)continue;const col=["#ff5a3c","#ffd23f","#fff","#3ddc84","#ff8bd1","#39b8ff"][(i*3+j*5+s)%6];shape(c,box(x-11,y+8,22,30,8),col,INK,3);shape(c,ell(x,y,9.5),["#f2c79b","#8d5a3b","#d9a374","#ffe0c4"][(i+j*2)%4],INK,3);if((i+j)%4==0){line(c,[[x-9,y+10],[x-14,y-12]],5,col,0);line(c,[[x+9,y+10],[x+14,y-12]],5,col,0);}}}
+ shape(c,poly([[-20,150],[360,238],[360,262],[-20,182]]),"#ff3d4f",INK,6);for(let i=0;i<8;i+=2)shape(c,poly([[i*46,166+i*10.2-12],[i*46+46,177+i*10.2-12],[i*46+46,199+i*10.2-9],[i*46,190+i*10.2-9]]),"#fff",null);
+ line(c,[[336,250],[336,FT]],10,"#fff",4);c.restore();}
+// Reifenstapel
+pitch(c,"#4a4f6b","#545a78","rgba(255,255,255,.9)","#ff3d4f","#c3203a");
+for(let x=-10;x<1290;x+=80){shape(c,box(x,FT-14,40,22,4),"#ff3d4f",INK,4);shape(c,box(x+40,FT-14,40,22,4),"#fff",INK,4);}
+for(let i=0;i<14;i++){c.fillStyle=i%2?"#fff":"#ff3d4f";c.fillRect(i*96-20,G+5,96,34);}c.fillStyle=INK;c.fillRect(0,G+39,1280,5);c.fillStyle="#2b2f4d";c.fillRect(0,G+44,1280,60);
+// Startlinie: Schachbrett in Perspektive
+inside(c,poly([[0,FT+9],[1280,FT+9],[1280,G],[0,G]]),()=>{const ys=[FT,424,442,463,487,514,544,577,610,G];for(let j=0;j<9;j++)for(let i=0;i<4;i++){const f=(x,y)=>L.at(x,y);const a=580+i*30;c.fillStyle=(i+j)%2?"#fff":"#15132e";c.beginPath();poly([[f(a,ys[j]),ys[j]],[f(a+30,ys[j]),ys[j]],[f(a+30,ys[j+1]),ys[j+1]],[f(a,ys[j+1]),ys[j+1]]])(c);c.fill();}});
+goal(c,0,false);goal(c,1,false);
+// Ampelbrücke
+glow(c,640,200,430,"80,255,140",.75);
+for(const x of[366,914]){shape(c,box(x-15,150,30,276,6),"#ffd23f",INK,6);for(let y=170;y<410;y+=44){c.save();inside(c,box(x-12,153,24,270,4),()=>{c.fillStyle=INK;c.beginPath();poly([[x-14,y+20],[x+14,y],[x+14,y+18],[x-14,y+38]])(c);c.fill();});c.restore();}shape(c,box(x-34,414,68,20,6),"#3a3f66",INK,5);}
+shape(c,box(330,92,620,176,36),"#20224a",INK,8);shape(c,box(344,106,592,148,26),"#2d3066",null);
+for(let i=0;i<4;i++){const x=424+i*144;glow(c,x,180,120,"70,255,130",.8);shape(c,ell(x,180,60),"#0f8f49",INK,7);shape(c,ell(x,180,49),"#3dff86",null);c.fillStyle="#d2ffe0";c.beginPath();c.ellipse(x-16,160,18,11,-.6,0,TAU);c.fill();
+ shape(c,cc=>{cc.arc(x,180,64,Math.PI*1.04,Math.PI*1.96);cc.quadraticCurveTo(x,96,x-62,170);},"#14152f",INK,4);}
+// Reaktionstafeln
+for(const[x,s,col,n]of[[486,"0,19",TEAM[0],"DU"],[794,"0,34",TEAM[1],"BOLT"]]){line(c,[[x-50,262],[x-50,290]],7,"#ffd23f",3);line(c,[[x+50,262],[x+50,290]],7,"#ffd23f",3);shape(c,box(x-104,286,208,62,14),"#14122e",INK,6);c.strokeStyle=col;c.lineWidth=4;c.beginPath();c.roundRect(x-98,292,196,50,10);c.stroke();txt(c,n,x-56,318,24,"#fff",0);txt(c,s,x+38,318,36,x<600?"#3dff86":"#ff8a94",0);}
+// Spieler hat den Turbo: Flammenschweif
+const f=(P,w,col)=>band(c,P,w,col,0,70,(i,b)=>Math.sin(i*1.1+b*2)*5);
+const P=[[190,610],[300,612],[420,590],[540,500]];
+band(c,P,k=>4+k*52,"#14c765",6,70,(i,b)=>Math.sin(i*.9+b*2)*8);f(P,k=>2+k*36,"#8dff5a");f(P,k=>1+k*20,"#fffbd0");
+player(c,"kalle",560,486,58,0,{rot:.22,ang:1.2,look:.2,effort:true,mood:"angry"});
+for(const[x,y,s]of[[470,452,14],[380,520,11],[620,410,15],[300,560,10]])shape(c,star(x,y,s,s*.4,4),"#fff",INK,3);
+// Ball
+band(c,[[640,505],[690,480],[740,470],[800,474]],k=>2+k*16,"rgba(255,255,255,.7)");drawBall(c,"klassik",806,474,27,.3);
+for(const a of[-.9,-.3,.3,.9])line(c,[[806+Math.cos(a)*40,474+Math.sin(a)*40],[806+Math.cos(a)*58,474+Math.sin(a)*58]],5,"#fff",3);
+// Bolt verpasst den Start, Schal mit Karo
+const by=580;c.save();const sch=[[1040,612],[1092,596],[1124,616],[1172,590],[1180,616],[1130,642],[1092,622],[1040,636]];
+c.translate(-62,0);player(c,"bolt",1010,by,58,1,{dir:-1,mood:"sad",look:3.5,rot:.1});
+shape(c,poly([[1046,604],[1094,588],[1126,604],[1176,578],[1188,606],[1130,634],[1094,616],[1052,630]]),"#fff",INK,5);inside(c,poly([[1046,604],[1094,588],[1126,604],[1176,578],[1188,606],[1130,634],[1094,616],[1052,630]]),()=>{c.fillStyle=INK;for(let i=0;i<14;i++)for(let j=0;j<6;j++)if((i+j)%2)c.fillRect(1044+i*12,576+j*12,12,12);});c.restore();
+// Rennbrille
+c.save();c.translate(1006-62,by-31);c.rotate(.1);line(c,[[-46,2],[50,-2]],9,"#ff3d4f",3);for(const s of[-1,1])shape(c,ell(-8+s*19,-4,17,14),"#ffb52e",INK,5);c.fillStyle="#fff";c.beginPath();c.ellipse(-33,-9,5,3,-.5,0,TAU);c.ellipse(6,-9,5,3,-.5,0,TAU);c.fill();c.restore();
+goal(c,0,true);goal(c,1,true);
+txt(c,"?",1024,500,58,"#fff",11,.15);
+hud(c,"kalle","bolt","1","1","0:34");
+});</script>

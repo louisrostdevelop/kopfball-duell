@@ -1,0 +1,64 @@
+<canvas width=1280 height=720></canvas><script type=module>
+import * as L from "./lib.js"; const { shape, box, ell, poly, glow, lin, inside, rng, INK, TAU } = L; const c = await L.start(); const R = rng(11);
+const BALL = [600, 222], P = [560, 452], T = 545; // T: Matratze oben
+c.fillStyle = lin(c, 0, 720, [[0, "#12083d"], [.3, "#4a1c86"], [.55, "#c13d99"], [.78, "#ff8a6b"], [1, "#ffd27a"]]); c.fillRect(0, 0, 1280, 720);
+for (let i = 0; i < 80; i++) { const y = R(0, 270); c.fillStyle = `rgba(255,255,255,${(1 - y / 290) * R(.4, 1)})`; c.beginPath(); c.arc(R(0, 1280), y, R(1, 2.8), 0, TAU); c.fill(); }
+// Mond mit Schlafmütze, riesig
+glow(c, 640, 40, 460, "255,225,190", .42); shape(c, ell(640, 34, 190), "#ffe9bd", INK, 6);
+inside(c, ell(640, 34, 187), () => { c.fillStyle = "rgba(226,160,120,.4)"; for (const [x, y, r] of [[530, 90, 26], [745, 120, 34], [700, 40, 20], [560, 160, 18], [790, 50, 16]]) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } c.fillStyle = "rgba(214,120,130,.25)"; c.beginPath(); c.arc(640, 34, 190, 0, TAU); c.arc(610, 4, 190, 0, TAU, true); c.fill(); });
+// Wolken
+const wolke = (x, y, k, a, b) => { const p = q => { for (const [dx, dy, r] of [[-120, 12, 46], [-62, -18, 62], [16, -34, 78], [92, -6, 56], [146, 18, 36]]) { q.moveTo(x + dx * k + r * k, y + dy * k); q.arc(x + dx * k, y + dy * k, r * k, 0, TAU); } q.rect(x - 130 * k, y, 280 * k, 56 * k); }; c.fillStyle = a; c.beginPath(); p(c); c.fill(); inside(c, p, () => { c.fillStyle = b; c.fillRect(x - 220 * k, y + 14 * k, 440 * k, 90 * k); }); };
+wolke(70, 610, 1, "#ffb59a", "#ff9a8c"); wolke(1210, 640, 1.2, "#ffb59a", "#ff9a8c"); wolke(420, 690, 1.1, "#ffd9b0", "#ffc39a"); wolke(850, 705, 1.2, "#ffd9b0", "#ffc39a"); wolke(120, 715, 1.1, "#fff0d6", "#ffdcb8"); wolke(1130, 725, 1.1, "#fff0d6", "#ffdcb8");
+// Fahrtwind: es geht nach oben
+c.strokeStyle = "rgba(255,255,255,.4)"; c.lineWidth = 5; for (const [x, y, l] of [[420, 330, 90], [712, 330, 110], [450, 150, 60], [1130, 390, 100], [200, 420, 110], [780, 440, 60], [60, 420, 90]]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + l); c.stroke(); }
+// Schafe
+function schaf(x, y, k, d, auf) {
+  c.save(); c.translate(x, y); c.scale(k * d, k); c.lineJoin = "round";
+  for (const [dx, a] of [[-24, .5], [-8, .3], [18, -.3], [34, -.55]]) { c.save(); c.translate(dx, 26); c.rotate(a); shape(c, box(-5, 0, 10, 28, 4), "#3a2350", INK, 4); c.restore(); }
+  const w = q => { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, px = Math.cos(a) * 40, py = Math.sin(a) * 22; q.moveTo(px + 20, py); q.arc(px, py, 20, 0, TAU); } }; shape(c, w, "#fff", INK, 9); c.beginPath(); w(c); c.rect(-40, -22, 80, 44); c.fillStyle = "#fff"; c.fill(); c.fillStyle = "#ecd9f5"; c.beginPath(); c.ellipse(0, 26, 40, 12, 0, 0, TAU); c.fill();
+  shape(c, ell(38, -26, 9, 16, -1.2), "#3a2350", INK, 4); shape(c, ell(58, -12, 22, 26, -.2), "#53356e", INK, 5); shape(c, ell(48, -40, 15, 11), "#fff", INK, 4);
+  if (auf) { shape(c, ell(62, -16, 8, 9), "#fff", INK, 3); shape(c, ell(64, -20, 4), INK, null); } else { c.strokeStyle = "#fff"; c.lineWidth = 4; c.beginPath(); c.arc(62, -18, 7, .2, Math.PI - .2); c.stroke(); } c.restore();
+}
+schaf(846, 396, .8, -1, true); schaf(72, 300, .62, 1, false);
+// Ballons an den Bettpfosten
+const farben = ["#ff4d5e", "#ffcf33", "#35c4ff", "#4be08a", "#ff8a2b", "#ff7ad1", "#8f6bff"];
+function traube(ax, ay, cx, cy, n) { const pos = [[0, -110], [-62, -78], [62, -80], [-96, -14], [0, -34], [92, -16], [-52, 40], [50, 42], [-4, 74]].slice(0, n);
+  c.strokeStyle = "#2a1550"; c.lineWidth = 3; for (const [dx, dy] of pos) { c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(ax + dx * .1, cy + 160, cx + dx, cy + dy + 46); c.stroke(); }
+  pos.forEach(([dx, dy], i) => ballon(cx + dx, cy + dy, 41, farben[(i * 3 + (ax > 640 ? 2 : 0)) % 7])); }
+function ballon(x, y, r, col) { shape(c, poly([[x - 8, y + r * 1.32], [x, y + r * 1.05], [x + 8, y + r * 1.32]]), col, INK, 4); shape(c, ell(x, y, r, r * 1.16), col, INK, 5); inside(c, ell(x, y, r - 2, r * 1.14), () => { c.fillStyle = "rgba(60,0,80,.22)"; c.beginPath(); c.rect(x - 90, y - 90, 180, 180); c.arc(x - r * .22, y - r * .22, r * 1.06, 0, TAU, true); c.fill("evenodd"); }); c.fillStyle = "rgba(255,255,255,.8)"; c.beginPath(); c.ellipse(x - r * .4, y - r * .5, r * .16, r * .32, .6, 0, TAU); c.fill(); }
+traube(312, 400, 276, 226, 9); traube(966, 470, 1040, 210, 8);
+// Bett
+const HZ = "#8a4a2b", HL = "#b96a3a";
+shape(c, box(296, 380, 40, 270, 10), HL, INK, 6); shape(c, ell(316, 376, 25), "#ffcf33", INK, 6); // Kopfteil
+shape(c, box(952, 462, 34, 188, 10), HL, INK, 6); shape(c, ell(969, 456, 22), "#ffcf33", INK, 6);
+shape(c, box(322, 584, 642, 44, 10), HZ, INK, 6); c.fillStyle = "rgba(255,200,140,.28)"; c.fillRect(330, 590, 624, 8);
+shape(c, box(334, T, 622, 46, 16), "#fff6ea", INK, 6); c.fillStyle = "#e6cfe4"; c.fillRect(342, T + 30, 606, 8);
+// Decke mit Fußballmuster, hängt über
+const decke = q => { q.moveTo(474, T - 4); q.lineTo(944, T - 4); q.quadraticCurveTo(958, T, 956, T + 20); q.lineTo(952, 640); for (let i = 0; i < 8; i++) q.quadraticCurveTo(952 - i * 58 - 29, 668, 952 - (i + 1) * 58, 640); q.lineTo(474, T - 4); };
+shape(c, decke, "#2f6bff", INK, 6); inside(c, decke, () => { c.fillStyle = "#4f8bff"; c.fillRect(440, T - 6, 540, 15); c.fillStyle = "#ffcf33"; for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) { c.beginPath(); L.star(530 + i * 78 + j * 38, T + 38 + j * 38, 7, 16)(c); c.fill(); } }); shape(c, decke, null, INK, 6);
+shape(c, box(344, T - 30, 116, 42, 20), "#fff", INK, 6); c.strokeStyle = "#d9c3e6"; c.lineWidth = 4; c.beginPath(); c.moveTo(366, T - 4); c.lineTo(400, T - 8); c.stroke();
+shape(c, box(952, 462, 34, 188, 10), HL, INK, 6); shape(c, ell(969, 456, 22), "#ffcf33", INK, 6);
+// Beine und Rollen, Hausschuh fällt
+for (const x of [316, 969]) shape(c, ell(x, 660, 14), "#5a3a6e", INK, 5);
+c.save(); c.translate(236, 640); c.rotate(-.5); shape(c, box(-28, -10, 58, 20, 9), "#ff7ad1", INK, 5); shape(c, box(-2, -20, 34, 24, 12), "#ffb3e6", INK, 5); c.restore();
+// Wecker am Pfosten = Restzeit
+c.save(); c.translate(1036, 520); c.rotate(.12); for (const s of [-1, 1]) { shape(c, ell(s * 27, -39, 17, 12, s * .7), "#ffcf33", INK, 5); shape(c, box(s * 24 - 5, 34, 10, 16, 3), INK, null); } shape(c, ell(0, 0, 46), "#ff4d5e", INK, 6); shape(c, ell(0, 0, 34), "#fff", INK, 4); c.fillStyle = "#ffb0a8"; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 32, -Math.PI / 2 - 1.1, -Math.PI / 2); c.fill(); L.txt(c, "11", 0, 3, 34, INK, "center", 0); c.restore();
+c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.moveTo(985, 560); c.lineTo(1022, 566); c.stroke();
+// Ringe: liegend, der Ball steigt durch
+const ring = (x, y, rx, ry, col, hell, teil) => { const [a, b] = teil ? [0, Math.PI] : [Math.PI, TAU]; c.lineCap = "butt"; for (const [w, k] of [[27, INK], [16, col], [5, hell]]) { c.lineWidth = w; c.strokeStyle = k; c.beginPath(); c.ellipse(x, y - (w === 5 ? 4 : 0), rx, ry, 0, a - (w < 27 ? .02 : 0), b + (w < 27 ? .02 : 0)); c.stroke(); } c.lineCap = "round"; };
+ring(752, 92, 64, 19, "#fff", "#fff", 0); ring(752, 92, 64, 19, "#e9dcff", "#fff", 1);
+glow(c, 600, 246, 170, "255,220,90", .75); ring(600, 246, 84, 25, "#e59a00", "#ffcf33", 0);
+c.fillStyle = "rgba(20,8,60,.25)"; c.beginPath(); c.ellipse(P[0], T + 3, 50, 9, 0, 0, TAU); c.fill();
+L.schweif(c, L.bez([570, 385], [596, 300], BALL), "255,255,255", 28); L.drawBall(c, "klassik", ...BALL, 25, .4, 1, null, { t: 0 });
+ring(600, 246, 84, 25, "#ffc21a", "#fff2a8", 1);
+for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + .2; L.funke(c, 600 + Math.cos(a) * 128, 238 + Math.sin(a) * 66, i % 2 ? 9 : 15, i % 3 ? "#fff" : "#ffe36b"); }
+// neuer Ballon wächst aus dem Ring zur Traube
+c.save(); c.setLineDash([2, 13]); c.strokeStyle = "#fff"; c.lineWidth = 5; c.beginPath(); c.moveTo(700, 238); c.quadraticCurveTo(772, 190, 812, 226); c.stroke(); c.restore(); ballon(836, 242, 29, "#4be08a"); L.txt(c, "+1", 837, 242, 26, "#fff", "center", 5);
+L.spieler(c, "yuki", ...P, 54, ...BALL, { mood: "happy", rot: .25 });
+// Höhenleiste rechts
+shape(c, box(1212, 150, 18, 430, 9), "rgba(20,8,60,.55)", "#fff", 3); shape(c, box(1215, 298, 12, 279, 6), "#ffcf33", null);
+shape(c, ell(1221, 142, 20), "#ffe9bd", INK, 4); shape(c, poly([[1200, 586], [1221, 566], [1242, 586], [1242, 608], [1200, 608]]), "#ff7a5c", INK, 4);
+shape(c, box(1188, 283, 66, 28, 9), "#fff", INK, 4); L.txt(c, "840", 1221, 298, 22, INK, "center", 0); shape(c, poly([[1212, 330], [1182, 340], [1212, 350]]), "#ff4d5e", INK, 3.5);
+L.txt(c, "840 m", 98, 46, 48, "#ffe36b"); L.txt(c, "Rekord 790 m", 98, 86, 22);
+window.fertig = true;
+</script>

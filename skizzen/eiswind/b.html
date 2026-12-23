@@ -1,0 +1,53 @@
+<canvas width=1280 height=720></canvas><style>body{margin:0}canvas{display:block}</style><script type=module>
+import * as K from "./gemein.js"; const { INK, TAU, L, W, G, FT, M } = K; const { shape, box, poly, ell, glow, lin, linX, rng, inside } = L;
+const c = await K.start(); K.view(c); const D = "#1c1440";
+c.fillStyle = lin(c, -210, 340, [[0, "#241a5e"], [.5, "#5b3a9c"], [1, "#ef8fa8"]]); c.fillRect(-10, -210, W + 20, 560);
+{ const r = rng(4); for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(255,244,214,${r(.4, 1)})`; c.beginPath(); c.arc(r(0, W), r(-200, 120), r(1.5, 4), 0, TAU); c.fill(); } }
+glow(c, 330, -30, 300, "255,226,160", .7); shape(c, ell(330, -30, 62), "#ffe9b8", D, 5); c.fillStyle = "#f4cf90"; for (const [x, y, r] of [[310, -44, 13], [350, -12, 17], [340, -58, 7]]) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+// Rücken unter der Flickendecke: das ganze Tal ist sein Bett
+const rueck = c => { c.moveTo(-20, 350); c.lineTo(-20, 190); c.bezierCurveTo(170, 90, 330, 130, 470, 150); c.bezierCurveTo(700, -20, 1060, -20, 1290, 150); c.bezierCurveTo(1430, 120, 1600, 70, W + 20, 200); c.lineTo(W + 20, 350); c.closePath(); };
+shape(c, rueck, "#3d7f8f", D, 6);
+inside(c, rueck, () => { const col = ["#e5587d", "#f7b84b", "#3fa796", "#4c6fd1", "#f2efe4", "#8d5bd6"]; for (let i = -1; i < 14; i++) for (let j = 0; j < 4; j++) { const x = i * 135 + (j % 2) * 40, y = 60 + j * 78 + Math.sin(i * 1.1) * 26; c.save(); c.translate(x, y); c.rotate(Math.sin(i + j) * .12); c.beginPath(); c.roundRect(0, 0, 140, 84, 8); c.fillStyle = col[(i * 2 + j * 3 + 20) % 6]; c.fill(); c.lineWidth = 3.5; c.strokeStyle = D; c.stroke(); c.setLineDash([9, 8]); c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 2.5; c.strokeRect(9, 9, 122, 66); c.setLineDash([]); c.restore(); }
+  c.fillStyle = lin(c, 40, 350, [[0, "rgba(40,20,90,.05)"], [1, "rgba(40,20,90,.55)"]]); c.fillRect(-20, -20, W + 40, 380); });
+shape(c, rueck, null, D, 6);
+// ---------- Der Riese ----------
+const tanne = (x, y, h, col, rot = 0) => { c.save(); c.translate(x, y); c.rotate(rot); for (let i = 0; i < 3; i++) shape(c, poly([[-h * (.34 - i * .07), -h * i * .27], [h * (.34 - i * .07), -h * i * .27], [0, -h * (.5 + i * .27)]]), col, D, 4); shape(c, poly([[-h * .1, -h * .88], [h * .1, -h * .88], [0, -h * 1.04]]), "#fff", D, 3); c.restore(); };
+const FX = M; c.save(); c.translate(M, 345); c.scale(.93, .9); c.translate(-M, -345); const kopf = c => { c.moveTo(FX - 330, 345); c.bezierCurveTo(FX - 440, 250, FX - 380, 130, FX - 300, 90); c.bezierCurveTo(FX - 270, -70, FX - 120, -112, FX, -112); c.bezierCurveTo(FX + 120, -112, FX + 270, -70, FX + 300, 90); c.bezierCurveTo(FX + 380, 130, FX + 440, 250, FX + 330, 345); c.closePath(); };
+for (const [x, y, h, r] of [[-290, 70, 110, -.7], [-262, 20, 130, -.55], [-215, -30, 140, -.4], [-150, -66, 150, -.25], [-75, -88, 160, -.1], [75, -88, 160, .1], [150, -66, 150, .25], [215, -30, 140, .4], [262, 20, 130, .55], [290, 70, 110, .7], [0, -92, 172, 0]]) tanne(FX + x, y + 14, h, "#1f8a72", r);
+shape(c, kopf, lin(c, -110, 340, [[0, "#b9c6f2"], [.5, "#8fa3e6"], [1, "#6a78cf"]]), D, 7);
+inside(c, kopf, () => { c.fillStyle = "rgba(255,255,255,.4)"; c.beginPath(); c.ellipse(FX - 120, -60, 190, 70, -.3, 0, TAU); c.fill(); c.strokeStyle = "rgba(40,30,110,.28)"; c.lineWidth = 6; for (const [x, y, d] of [[-250, 40, 1], [250, 30, -1], [-60, -50, 1], [70, -64, -1]]) { c.beginPath(); c.moveTo(FX + x, y); c.lineTo(FX + x + d * 26, y + 16); c.lineTo(FX + x + d * 18, y + 40); c.stroke(); } });
+// aufgeblasene Backen
+for (const s of [-1, 1]) { shape(c, ell(FX + s * 232, 206, 142, 118), "#93a5ea", D, 6); c.fillStyle = "rgba(255,110,150,.62)"; c.beginPath(); c.ellipse(FX + s * 246, 214, 86, 62, 0, 0, TAU); c.fill(); c.fillStyle = "rgba(255,255,255,.55)"; c.beginPath(); c.ellipse(FX + s * 232 - 40, 134, 40, 15, -.35, 0, TAU); c.fill();
+  // geschlossene Augen, Brauen aus Schnee
+  c.strokeStyle = D; c.lineWidth = 11; c.beginPath(); c.arc(FX + s * 142, 32, 50, .25, Math.PI - .25); c.stroke(); c.lineWidth = 7; for (const a of [.6, 1.57, 2.5]) { c.beginPath(); c.moveTo(FX + s * 142 + Math.cos(a) * 50, 32 + Math.sin(a) * 50); c.lineTo(FX + s * 142 + Math.cos(a) * 68, 32 + Math.sin(a) * 68); c.stroke(); }
+  shape(c, c => { const x = FX + s * 142; c.moveTo(x - 88, 14); c.quadraticCurveTo(x - 70, -40, x - 30, -26); c.quadraticCurveTo(x, -54, x + 32, -28); c.quadraticCurveTo(x + 74, -38, x + 88, 14); c.quadraticCurveTo(x, -20, x - 88, 14); }, "#fff", D, 5); }
+// Hütte auf der Augenbraue
+{ const x = FX - 160, y = -30; glow(c, x, y - 14, 70, "255,214,110", .8); shape(c, box(x - 24, y - 34, 48, 34, 2), "#b8623d", D, 4); shape(c, poly([[x - 34, y - 32], [x, y - 64], [x + 34, y - 32]]), "#fff", D, 4); shape(c, box(x - 9, y - 26, 18, 16, 2), "#ffe14d", D, 3); }
+// Nase und pustender Mund
+shape(c, ell(FX, 236, 66, 54), "#5d2a55", D, 8); c.lineWidth = 16; c.strokeStyle = "#e77fa4"; c.beginPath(); c.ellipse(FX, 236, 64, 52, 0, 0, TAU); c.stroke(); c.lineWidth = 5; c.strokeStyle = D; c.beginPath(); c.ellipse(FX, 236, 74, 62, 0, 0, TAU); c.stroke(); c.beginPath(); c.ellipse(FX, 236, 54, 42, 0, 0, TAU); c.stroke();
+shape(c, ell(FX, 92, 70, 54), "#ff8fa6", D, 7); c.fillStyle = "rgba(255,255,255,.7)"; c.beginPath(); c.ellipse(FX - 26, 70, 20, 11, -.5, 0, TAU); c.fill(); for (const s of [-1, 1]) { c.fillStyle = D; c.beginPath(); c.ellipse(FX + s * 26, 126, 11, 7, 0, 0, TAU); c.fill(); }
+c.restore();
+// ---------- Eis ----------
+c.fillStyle = lin(c, FT, 800, [[0, "#b9c4ff"], [.4, "#7f92ec"], [1, "#3b3f9e"]]); c.fillRect(-10, FT, W + 20, 480);
+inside(c, box(-10, FT, W + 20, 480, 0), () => { glow(c, FX, 350, 520, "255,170,200", .5, .4); glow(c, 330, 460, 160, "255,233,184", .7, .5); const r = rng(12); c.strokeStyle = "rgba(255,255,255,.5)"; for (let i = 0; i < 24; i++) { const x = r(0, W), y = r(FT + 20, 780), l = r(50, 200); c.lineWidth = r(1.5, 4); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + l / 2, y + r(-14, 14), x + l, y); c.stroke(); } });
+K.lines(c, "rgba(255,255,255,.75)");
+// Kante, Hände des Riesen liegen darauf
+shape(c, box(-20, FT - 12, W + 40, 24, 10), "#fff", D, 4);
+for (const s of [-1, 1]) { const x = FX + s * 470; for (let i = 0; i < 4; i++) shape(c, box(x - 76 + i * 38, FT - 46, 40, 74, 19), "#93a5ea", D, 5); shape(c, c => { c.moveTo(x - 84, FT - 24); c.quadraticCurveTo(x - 90, FT - 84, x, FT - 84); c.quadraticCurveTo(x + 90, FT - 84, x + 84, FT - 24); c.quadraticCurveTo(x, FT - 48, x - 84, FT - 24); }, "#7e90dd", D, 5); }
+// ---------- Atem: von der Mitte zu beiden Toren ----------
+K.goalBack(c, 0); K.goalBack(c, 1);
+// Zwei Atemwolken, die aus den Mundwinkeln zu den Toren rollen; Mund und Backen bleiben frei
+for (const s of [-1, 1]) { const X = d => FX + s * d, wolke = c => { c.moveTo(X(62), 286); c.bezierCurveTo(X(190), 330, X(270), 262, X(372), 288); c.bezierCurveTo(X(450), 232, X(560), 246, X(590), 306); c.bezierCurveTo(X(680), 290, X(716), 380, X(650), 412); c.bezierCurveTo(X(640), 470, X(540), 482, X(500), 444); c.bezierCurveTo(X(440), 482, X(360), 456, X(342), 420); c.bezierCurveTo(X(230), 430, X(120), 380, X(62), 308); c.closePath(); };
+  c.save(); c.globalAlpha = .9; shape(c, wolke, linX(c, X(60), X(700), [[0, "#ffffff"], [.55, "#e2f8ff"], [1, "#a9dcff"]]), null); c.restore(); shape(c, wolke, null, D, 6);
+  K.swirl(c, X(560), 372, 330, 34, "#7fb6ee", 9, -1, s); K.swirl(c, X(430), 398, 190, 20, "#7fb6ee", 7, -1, s); }
+{ const r = rng(5); for (let i = 0; i < 60; i++) { const s = i % 2 ? 1 : -1, d = r(120, 740), q = r(2, 7); shape(c, ell(FX + s * d, 300 + r(-120, 200), q * 1.8, q), "#fff", null); } }
+// Spieler: rechts köpft Tina in den Atem, links stemmt sich Moai dagegen
+K.ballTrail(c, [[1140, 400], [1220, 350], [1310, 322], [1410, 322], [1510, 352]]); 
+K.player(c, { ch: "tina", i: 0, x: 1100, y: 440, look: -.3, rot: .16, sy: 1.05, sx: .97, shoe: [16, 58, -.3], effort: true });
+K.player(c, { ch: "moai", i: 1, x: 1560, y: 500, dir: -1, look: Math.PI + 1.2, rot: .2, shoe: [-20, 54, .3] });
+K.drawBall(c, "klassik", 1512, 353, 27, 2, 1, null, { t: 0 });
+K.goalFront(c, 0); K.goalFront(c, 1);
+c.fillStyle = lin(c, G + 20, 800, [[0, "rgba(20,12,60,0)"], [1, "rgba(20,12,60,.6)"]]); c.fillRect(-10, G + 20, W + 20, 200);
+K.hud(c, { ch: ["tina", "moai"], n: ["TINA", "STONEHEAD"], m: [.35, .8], s: [3, 3], t: "0:08" });
+window.fertig = true;
+</script>
