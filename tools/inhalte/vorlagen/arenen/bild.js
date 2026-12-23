@@ -18,6 +18,10 @@ export default kit => ({
   },
   // Leben hinter dem Feld, jedes Bild (Grafik „Hoch“). s: { t, el, x0, x1, y0, goalT, goalI, calm, st }
   mid(c, s) {
+    const boe = Math.max(0, (s.z?.uhr ?? 0) - 7);   // s.z = Zustand aus mechanik.js, fehlt in Vorschaubildern
+    c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 4; c.lineCap = "round";
+    if (boe > 0) for (let k = 0; k < 9; k++) { const x = W * (k + 0.5) / 9, y = 300 - boe * 160 - (k % 3) * 30; c.globalAlpha = 1 - boe; c.beginPath(); c.moveTo(x, y + 60); c.quadraticCurveTo(x + 12, y + 30, x, y); c.stroke(); }
+    c.globalAlpha = 1;
     const jubel = s.goalT < 3, hoch = jubel && !s.calm ? Math.sin(Math.min(1, s.goalT / 3) * Math.PI) * 70 : 0, col = jubel ? [COL.p1, COL.p2][s.goalI] : "#ffd23f";
     blit(c, layer("ID-ballon" + col, -60, -70, 60, 100, b => ballon(b, 0, 0, col)), W * 0.32, 130 - hoch + (s.calm ? 0 : Math.sin(s.t * 0.7) * 8));
   },

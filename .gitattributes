@@ -5,3 +5,4 @@
 *.m4a binary
 # erzeugte Listen: je Inhalt eine Zeile; beim Zusammenführen beide behalten, dann `npm run inhalte`
 js/inhalte/_erzeugt/*.js merge=union
+supabase/catalog.sql merge=union

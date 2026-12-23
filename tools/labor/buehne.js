@@ -5,11 +5,12 @@ import { cosById } from "/js/content/cosmetics.js";
 import { jeder } from "/js/content/bestand.js";
 import { setLang } from "/js/content/i18n.js";
 import { modusById } from "/js/core/modi.js";
+import { superMech } from "/js/core/sim/supers.js";
 import { emote, fireSuper, newMatch, tick } from "/js/core/physics.js";
-import { drawFrame } from "/js/ui/render/frames.js";
-import { drawHead } from "/js/ui/render/art.js";
-import { fx, initRender, render, resize, setMatchCos, setQuality, viewInfo } from "/js/ui/render/render.js";
 import { bild } from "/js/ui/render/inhalt-bilder.js";
+import { drawFrame } from "/js/ui/render/frames.js";
+import { avatarCanvas, drawBall, drawHead, drawShoe, drawWornShoe, shoeCanvas } from "/js/ui/render/art.js";
+import { fx, initRender, render, resize, setMatchCos, setQuality, viewInfo } from "/js/ui/render/render.js";
 import { layerPixels } from "/js/ui/render/layers.js";
 
 const TEAM = [COL.p1, COL.p2], NIX = [{}, {}], cv = document.getElementById("cv");
@@ -70,6 +71,10 @@ const rahmenBlatt = f => {   // Rahmen sieht man nur in den Menüs: große Avata
   const c = cv.getContext("2d"), { cw, ch } = viewInfo(), k = cv.width / cw; c.setTransform(k, 0, 0, k, 0, 0); c.fillStyle = "#16265a"; c.fillRect(0, 0, cw, ch);
   [["kalle", 0.5, 0.62], ["oma", 0.17, 0.36], ["moai", 0.83, 0.36]].forEach(([h, x, q]) => { const r = ch * q * 0.36, X = cw * x, Y = ch * 0.54; drawFrame(c, f, X, Y, r, B.t, "back"); drawHead(c, h, X, Y, r / 1.13, { t: B.t }); drawFrame(c, f, X, Y, r, B.t, "front"); });
 };
+const grund = () => { const c = cv.getContext("2d"), { cw, ch } = viewInfo(), k = cv.width / cw; c.setTransform(k, 0, 0, k, 0, 0); c.fillStyle = "#2f8f4e"; c.fillRect(0, 0, cw, ch); return { c, cw, ch }; };
+/** Schuh und Ball groß, sonst sieht man ihre Zeichnung kaum */
+const schuhGross = id => { const { c, cw, ch } = grund(), s = cosId("schuhe", id); [[0.27, 1, 0], [0.72, -1, 0.5]].forEach(([x, dir, rot]) => drawWornShoe(c, s, cw * x, ch * 0.5, ch * 0.16, dir, COL.p1, rot, B.t)); drawShoe(c, cw * 0.5, ch * 0.85, ch * 0.05, 1, COL.p2, 0); };
+const ballGross = id => { const { c, cw, ch } = grund(), a = B.t * 2; drawBall(c, id, cw * 0.32, ch * 0.5, ch * 0.3, a, 1, null, { t: B.t, vx: 0, vy: 0, hit: 9 }); drawBall(c, id, cw * 0.68, ch * 0.5, ch * 0.12, a, 1, null, { t: B.t, vx: 0, vy: 0, hit: 9 }); drawBall(c, id, cw * 0.84, ch * 0.5, 24, a, 1, null, { t: B.t, vx: 0, vy: 0, hit: 9 }); };
 const SZENEN = {
   arenen: id => [
     { name: "frei", w: { arena: id, layout: "off" }, bild: 150, takte: 240 },
@@ -85,25 +90,35 @@ const SZENEN = {
   koepfe: id => [
     { name: "stand", w: { koepfe: [id, id] }, los: () => { stelle({ a: { x: W * 0.38 }, b: { x: W * 0.62 }, ball: { x: W / 2, y: 300, vy: -300 } }); B.st.p[0].mood = "happy"; B.st.p[0].moodT = 9; }, bild: 20, takte: 90 },
     flug(id, 0, false), flug(id, 1, false), flug(id, 0, true),
+    ...(superMech(jeder("koepfe").find(d => d.id === id).super || id).wirkung ? [{ name: "wirkung", w: { koepfe: ["kalle", "nala"] }, los: () => { const k = charById(id).super; B.st.p.forEach((p, i) => { p.x = W * (0.4 + 0.2 * i); p.wk = { k, t: superMech(k).wirkung.dauer }; }); }, bild: 20, takte: 80 }] : []),
     { name: "meister-tor", w: { koepfe: [id, "kalle"] }, los: () => tor(0, null, true), bild: 50, takte: 150 },
   ],
-  tore: id => [0, 1].map(i => ({ name: "tor-" + (i ? "rechts" : "links"), w: { tor: id }, los: () => tor(i), bild: i ? 66 : 44, takte: 150 })),
-  schuhe: id => [{ name: "spiel", w: { schuhe: id, bots: [2, 2] }, los: () => stelle({ a: { x: W * 0.4 }, b: { x: W * 0.6 } }), bild: 40, takte: 240 }],
-  baelle: id => [{ name: "flug", w: { ball: id }, los: () => stelle({ ball: { x: W * 0.35, y: 520, vx: 1100, vy: -900 } }), bild: 26, takte: 200 }, { name: "nah", w: { ball: id, bots: [2, 2] }, bild: 60, takte: 200 }],
+  tore: id => [0, 1].map(i => ({ name: "tor-" + (i ? "rechts" : "links"), w: { tor: id }, los: () => tor(i), bild: i ? 66 : Math.round((bild("tore", id).still ?? 0.73) * 60), takte: 150 })),
+  schuhe: id => [{ name: "gross", w: {}, bild: 30, takte: 120, statt: () => schuhGross(id) }, { name: "spiel", w: { schuhe: id, bots: [2, 2] }, los: () => stelle({ a: { x: W * 0.4 }, b: { x: W * 0.6 } }), bild: 40, takte: 240 }],
+  baelle: id => [{ name: "gross", w: {}, bild: 30, takte: 120, statt: () => ballGross(id) }, { name: "flug", w: { ball: id }, los: () => stelle({ ball: { x: W * 0.35, y: 520, vx: 1100, vy: -900 } }), bild: 26, takte: 200 }, { name: "nah", w: { ball: id, bots: [2, 2] }, bild: 60, takte: 200 }],
   rahmen: id => [{ name: "menue", w: {}, bild: 60, takte: 240, statt: () => rahmenBlatt(cosById("frame:" + id)) }],
   emotes: id => [0, 1].map(i => ({ name: "seite" + i, w: { emote: id }, los: () => { stelle({ a: { x: W * 0.4 }, b: { x: W * 0.6 } }); jubeln(i); }, bild: 40, takte: 140 })),
   emojis: id => [{ name: "blase", w: { emote: id }, los: () => { stelle({ a: { x: W * 0.4 } }); jubeln(0); }, bild: 30, takte: 120 }],
   toene: () => [],
 };
-const szenen = (art, id) => SZENEN[art](id);
+/** Szenen eines Inhalts, dazu die eigenen aus daten.js: labor: [{ name, nach (Sekunden), layout }] */
+const szenen = (art, id) => [...SZENEN[art](id), ...(jeder(art).find(d => d.id === id)?.labor || []).map(l => ({
+  name: l.name, bild: 24, takte: 150, w: { ...(art === "arenen" ? { arena: id, layout: l.layout ?? 0 } : art === "koepfe" ? { koepfe: [id, id] } : {}) },
+  los: () => { for (let k = 0; k < l.nach * 60; k++) { Object.assign(B.st.b, { x: W / 2, y: 300, vx: 0, vy: 0 }); tick(B.st, NIX); B.st.ev.splice(0); B.t += 1 / 60; } } }))];
 /** Szene öffnen (hoch, ... überschreibt w) und starten */
 function beginne(s, mehr = {}) { offen({ ...s.w, ...mehr }); s.los?.(); }
 /** n Takte weiter; mit statt zeichnet die Szene selbst */
 function weiter(s, n = 1, m = 1) { if (!s.statt) { lauf(n, m); return; } for (let k = 0; k < n; k++) B.t += 1 / 60; s.statt(); }
+/** Stehendes Bild wie in Karten und Listen: ohne Zeit */
+function standbild(art, id) {
+  if (art === "schuhe") shoeCanvas(id, 60);
+  if (art === "koepfe") avatarCanvas(id, 60);
+  if (art === "rahmen") { const c = document.createElement("canvas").getContext("2d"); for (const e of ["back", "front"]) drawFrame(c, cosById("frame:" + id), 60, 60, 30, undefined, e); }
+}
 /** Bis zum Foto der Szene laufen */
 function foto(s, mehr) { beginne(s, mehr); weiter(s, s.bild, 2); }
 
 initRender(cv); setLang(new URLSearchParams(location.search).get("lang") || "de"); addEventListener("resize", resize);
 await Promise.all(["20px 'Lilita One'", "800 20px Nunito", "900 20px Nunito"].map(f => document.fonts.load(f)));
-window.labor = { B, offen, zeichne, lauf, super: superlos, tor, emote: jubeln, stelle, jeder, szenen, beginne, weiter, foto, viewInfo, layerPixels, cv };
+window.labor = { B, offen, zeichne, lauf, super: superlos, tor, emote: jubeln, stelle, jeder, szenen, beginne, weiter, foto, standbild, viewInfo, layerPixels, cv };
 offen();
