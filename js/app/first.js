@@ -65,7 +65,7 @@ export function coachFrame(dt, run) {
   told();
   if (!help && hints && taught(coach)) known();
   if (!help && learned(coach) && !coach.cur) { stopCoach(); return; }
-  const seen = inGame() && $("rotate").hidden && $("warmHint").hidden;
+  const seen = inGame() && !App.auftritt && $("rotate").hidden && $("warmHint").hidden;
   if (coach.cur && seen) showCoach(coach.cur, coach.ok > 0); else hideCoach();
   // erstes Spiel, bis zum ersten Tor: wohin der Ball muss
   if (help) pointAt(hints && seen && !(App.st.s[0] + App.st.s[1]) && App.st.ph !== "goal" ? "goal" : "");

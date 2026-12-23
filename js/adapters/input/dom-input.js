@@ -1,5 +1,6 @@
 // Eingabe: Tastatur, Touch (schwebender Stick + Buttons), Controller
 import { flick } from "./flick.js";
+import { modusById } from "../../core/modi.js";
 
 const keys = new Set();
 const touch = [{}, {}];
@@ -241,7 +242,7 @@ export function touchHud(st) {
     const pi = w.classList.contains("p2") ? 1 : 0, p = st.p[pi];
     if (!p) return;
     const sup = w.querySelector(".sup");
-    if (sup) { sup.classList.toggle("aus", st.rules?.supers === false); sup.classList.toggle("ready", !!p.full); sup.style.setProperty("--m", (p.full ? 100 : p.meter) + "%"); sup.classList.toggle("armed", p.armed > 0); }
+    if (sup) { sup.classList.toggle("aus", st.rules?.supers === false && !!modusById(st.arena)); sup.classList.toggle("ready", !!p.full); sup.style.setProperty("--m", (p.full ? 100 : p.meter) + "%"); sup.classList.toggle("armed", p.armed > 0); }
     const dw = w.querySelector(".dwn span"), lab = label(p.onG ? "slide" : "bomb");
     if (dw && dw.textContent !== lab) dw.textContent = lab;
   });

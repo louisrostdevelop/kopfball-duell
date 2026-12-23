@@ -1,6 +1,7 @@
 // Spielmodi, Minispiele, Bosse und Freunde-Serie im Ablauf: starten, Auftritt, Rekord, Serienstand (Regeln: core/modi.js)
 import { CHARS } from "../content/config.js";
 import { andersherum, bossVon, ergaenze, modiVon, modusById, modusSpiel, neueSerie, pruefeSerie, serieAus, serieRegel, serieSpiel } from "../core/modi.js";
+import { easeIn } from "../core/first.js";
 import { beginMatch } from "./game.js";
 import { cpuNames } from "./modes.js";
 import { S, save } from "./profile.js";
@@ -14,7 +15,7 @@ import { reducedMotion } from "../ui/motion.js";
 /** Regelsatz gegen den Computer; für Belohnung und Meldung ein gewöhnliches schnelles Spiel */
 export function startRegelsatz(id) {
   const pool = CHARS.filter(c => c.id !== S.char), opp = pool[Math.floor(Math.random() * pool.length)].id;
-  beginMatch({ mode: "cpu", ...modusSpiel(id), chars: [S.char, opp], diff: S.diff, names: cpuNames(opp), labels: [t("hud.you"), null], ball: S.ball, auftritt: true });
+  beginMatch({ mode: "cpu", ...modusSpiel(id), chars: [S.char, opp], diff: S.diff, bot: easeIn(S.level, S.diff, {}).bot, names: cpuNames(opp), labels: [t("hud.you"), null], ball: S.ball, auftritt: true });
 }
 
 // ---------- Minispiele ----------

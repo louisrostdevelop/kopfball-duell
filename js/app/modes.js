@@ -16,6 +16,7 @@ import { toast } from "../ui/dom.js";
 import { t } from "../content/i18n.js";
 import { CAREER } from "../content/career.js";
 import { careerKey, gameRules } from "../core/career.js";
+import { modusById } from "../core/modi.js";
 import { easeIn } from "../core/first.js";
 import { matchLen } from "../core/physics.js";
 import { careerScreen } from "../ui/screens/career.js";
@@ -50,7 +51,7 @@ export function startMode(id) {
 }
 
 /** Spiel der ersten Level gewonnen: danach kommt gleich das nächste, einen Schritt weiter, statt der Revanche */
-export const goesOn = cfg => !!cfg && cfg.mode === "cpu" && (!!cfg.first || cfg.bot != null);
+export const goesOn = cfg => !!cfg && cfg.mode === "cpu" && !modusById(cfg.arena) && (!!cfg.first || cfg.bot != null);
 /** Schnelles Spiel mit den gewählten Einstellungen gegen einen zufälligen Gegner; auf den ersten Leveln sanfter (core/first.js) */
 export function quickMatch() {
   const { rules, bot } = easeIn(S.level, S.diff, S.rules);

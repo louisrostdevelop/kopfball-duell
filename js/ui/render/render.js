@@ -1255,7 +1255,7 @@ export function render(st, t, opts) {
     }
   }
   if (!rep) drawCallouts(dt, under);
-  if (st.ph === "cd" && !st.gold && st.s[0] + st.s[1] === 0 && st.pt > 1.9 && !opts.noHud && !st.train && opts.auftritt === undefined) vsIntro(st, opts.names || ["", ""], 3 - st.pt);
+  if (st.ph === "cd" && !st.gold && st.s[0] + st.s[1] === 0 && st.pt > 1.9 && !opts.noHud && buehne.typ !== "mini" && opts.auftritt === undefined) vsIntro(st, opts.names || ["", ""], 3 - st.pt);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (rep) {
     const bar = Math.min(cw, ch) * 0.07;

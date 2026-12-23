@@ -63,7 +63,7 @@ function frame(now) {
   sessionTick(dt);
   takeEvents(st);
   if (inGame() && !App.paused && !rotated && !netWait) ambient(st);
-  coachFrame(dt, !App.paused && !rotated && !netWait);
+  coachFrame(dt, !App.paused && !rotated && !netWait && !App.auftritt);
   let replay = null, frac = 0, karte = 0;
   if (st.ph === "goal" && App.replay && st.pt < REPLAY_START && st.pt > REPLAY_END) {
     if (!reducedMotion()) { replay = App.replay; frac = (REPLAY_START - st.pt) / (REPLAY_START - REPLAY_END); }

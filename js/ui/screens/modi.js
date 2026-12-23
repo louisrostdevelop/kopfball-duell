@@ -55,7 +55,7 @@ export function modusReihe(ctx) {
 /** Modus und Serie in der Lobby. Gewählt ist, was wirklich gespielt wird: Was der Gast nicht kennt, ist grau, ein Hinweis sagt warum */
 export function lobbyModi(c, host) {
   const box = $("lobbyOpts"), liste = dieseWoche(), serie = serienBuehne(), wahl = lobbyWahl(c);
-  const zeile = (id, titel) => einmal(id, () => { const d = el("div", "opt", `<h4>${esc(t(titel))}</h4><div class="seg wrap"></div>`); box.prepend(d); return d; });
+  const zeile = (id, titel) => { const z = einmal(id, () => { const d = el("div", "opt", `<h4></h4><div class="seg wrap"></div>`); box.prepend(d); return d; }); z.firstChild.textContent = t(titel); return z; };
   const setze = (k, v) => { App.netCfg = { ...App.netCfg, [k]: v }; sendNetCfg(); };
   if (serie) seg(zeile("optSerie", "serie.titel").querySelector(".seg"), [{ v: false, t: t("serie.einzeln") }, { v: true, t: t("serie.bis"), dis: host && !gastKennt(serie.id) }], wahl.serie, v => setze("serie", v));
   if (liste.length) seg(zeile("optModus", "modus.titel").querySelector(".seg"), [{ v: "", t: t("modus.normal") }, ...liste.map(m => ({ v: m.id, t: m.name, title: m.desc, dis: host && !gastKennt(m.id) }))], wahl.modus, v => setze("modus", v));
