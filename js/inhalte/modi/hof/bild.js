@@ -339,7 +339,7 @@ const matchbaelle = ({ a, b }) => [a === 4, b === 4];
 /** Band quer über dem Feld im ersten Countdown; mit dem Anpfiff ist es weg, damit der Ball frei bleibt */
 function band(c, s) {
   const st = s.st, S = stand(st), [x, y] = matchbaelle(S); if (!(x || y) || st.gold || s.wdh || st.s[0] + st.s[1]) return;
-  const k = st.ph === "cd" ? smooth((1.95 - st.pt) / 0.22) : st.ph === "play" ? smooth((3.25 - st.el) / 0.2) : 0; if (k <= 0) return;
+  const k = st.ph === "cd" ? smooth((1.95 - st.pt) / 0.22) * smooth(st.pt / 0.18) : 0; if (k <= 0) return;
   const txt = t(x && y ? "modus.hof.letztes" : "modus.hof.matchball"), g = x && y ? 44 : 62, i = x && y ? -1 : x ? 0 : 1;
   c.save(); c.globalAlpha = k; c.translate(M, 404); if (!s.calm) c.scale(1, 0.6 + 0.4 * k);
   c.font = `${g}px ${displayFont()}`; const w = Math.min(1000, c.measureText(txt).width + 90), h = g + 34;
