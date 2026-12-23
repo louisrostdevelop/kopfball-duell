@@ -169,6 +169,7 @@ export const DATEN = {
     { id: "league-legend", status: "aktiv", platz: 15, rarity: "legend", src: "league", col: "#b98cff", style: "league-bronze", league: "legend" },
     { id: "donut", status: "vorrat", rarity: "selten", src: "pass", col: "#ff86c6" },
     { id: "orbit", status: "vorrat", rarity: "legend", src: "pass", col: "#6a4be8" },
+    { id: "steuerrad", status: "vorrat", rarity: "selten", src: "pass", col: "#d9853a" },
   ],
   emotes: [
     { id: "67", status: "aktiv", platz: 1, nr: 1, rarity: "selten", col: "#ff5a4f", ic: "6-7", label: "6-7" },
