@@ -290,6 +290,7 @@ export const TEXTE = {
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
     "emote.popcorn": "Popcorn",
+    "emote.schlaf": "Nickerchen",
   },
   en: {
     "arena.stadion.name": "Floodlight",
@@ -580,6 +581,7 @@ export const TEXTE = {
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
     "emote.popcorn": "Popcorn",
+    "emote.schlaf": "Nap time",
   },
   es: {
     "arena.stadion.name": "Reflectores",
@@ -870,6 +872,7 @@ export const TEXTE = {
     "emote.mog": "Te opaqué",
     "emote.aura": "Aura +1000",
     "emote.popcorn": "Palomitas",
+    "emote.schlaf": "Siesta",
   },
   pt: {
     "arena.stadion.name": "Holofotes",
@@ -1160,6 +1163,7 @@ export const TEXTE = {
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
     "emote.popcorn": "Pipoca",
+    "emote.schlaf": "Soneca",
   },
   uk: {
     "arena.stadion.name": "Прожектори",
@@ -1450,6 +1454,7 @@ export const TEXTE = {
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
     "emote.popcorn": "Попкорн",
+    "emote.schlaf": "Дрімота",
   },
   ru: {
     "arena.stadion.name": "Прожекторы",
@@ -1740,5 +1745,6 @@ export const TEXTE = {
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
     "emote.popcorn": "Попкорн",
+    "emote.schlaf": "Тихий час",
   },
 };

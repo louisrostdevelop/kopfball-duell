@@ -42,6 +42,7 @@ import tore_torte from "../tore/torte/ton.js";
 import tore_vulkan from "../tore/vulkan/ton.js";
 import tore_waschmaschine from "../tore/waschmaschine/ton.js";
 import emotes_popcorn from "../emotes/popcorn/ton.js";
+import emotes_schlaf from "../emotes/schlaf/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
 /** Klang je Art und id, nur für js/adapters/audio */
 export const TOENE = {
@@ -101,6 +102,7 @@ export const TOENE = {
   },
   emotes: {
     "popcorn": emotes_popcorn,
+    "schlaf": emotes_schlaf,
   },
   emojis: {
   },

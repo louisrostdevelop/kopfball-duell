@@ -156,6 +156,7 @@ import emotes_unbothered from "../emotes/unbothered/bild.js";
 import emotes_mog from "../emotes/mog/bild.js";
 import emotes_aura from "../emotes/aura/bild.js";
 import emotes_popcorn from "../emotes/popcorn/bild.js";
+import emotes_schlaf from "../emotes/schlaf/bild.js";
 /** Zeichnung je Art und id, nur für js/ui */
 export const BILDER = {
   arenen: {
@@ -328,6 +329,7 @@ export const BILDER = {
     "mog": emotes_mog,
     "aura": emotes_aura,
     "popcorn": emotes_popcorn,
+    "schlaf": emotes_schlaf,
   },
   emojis: {
   },
