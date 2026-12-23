@@ -8,8 +8,9 @@ import { modusById } from "/js/core/modi.js";
 import { emote, fireSuper, newMatch, tick } from "/js/core/physics.js";
 import { drawFrame } from "/js/ui/render/frames.js";
 import { drawHead } from "/js/ui/render/art.js";
-import { fx, initRender, render, resize, setMatchCos, setQuality, viewInfo } from "/js/ui/render/render.js";
+import { buehnenBild, fx, initRender, render, resize, setMatchCos, setQuality, viewInfo } from "/js/ui/render/render.js";
 import { bild } from "/js/ui/render/inhalt-bilder.js";
+import { reducedMotion } from "/js/ui/render/powerup-art.js";
 import { layerPixels } from "/js/ui/render/layers.js";
 
 const TEAM = [COL.p1, COL.p2], NIX = [{}, {}], cv = document.getElementById("cv");
@@ -70,6 +71,8 @@ const rahmenBlatt = f => {   // Rahmen sieht man nur in den Menüs: große Avata
   const c = cv.getContext("2d"), { cw, ch } = viewInfo(), k = cv.width / cw; c.setTransform(k, 0, 0, k, 0, 0); c.fillStyle = "#16265a"; c.fillRect(0, 0, cw, ch);
   [["kalle", 0.5, 0.62], ["oma", 0.17, 0.36], ["moai", 0.83, 0.36]].forEach(([h, x, q]) => { const r = ch * q * 0.36, X = cw * x, Y = ch * 0.54; drawFrame(c, f, X, Y, r, B.t, "back"); drawHead(c, h, X, Y, r / 1.13, { t: B.t }); drawFrame(c, f, X, Y, r, B.t, "front"); });
 };
+/** Karte einer Serie (karte in bild.js) statt des Spiels */
+const karteZeigen = (id, o) => { const c = cv.getContext("2d"), { cw, ch } = viewInfo(), k = cv.width / cw; c.setTransform(k, 0, 0, k, 0, 0); buehnenBild(id).karte(c, cw, ch, { t: B.t, calm: reducedMotion(), ...o }); };
 const SZENEN = {
   arenen: id => [
     { name: "frei", w: { arena: id, layout: "off" }, bild: 150, takte: 240 },
@@ -79,7 +82,7 @@ const SZENEN = {
   // eigene Szenen eines Modus: szenen in bild.js [{ name, w, stelle(st, W), bild, takte }]
   modi: id => [
     { name: "spiel", w: { arena: id, koepfe: ["tank", "bolt"], bots: modusById(id).typ === "mini" ? null : [2, 2] }, bild: 300, takte: 600 },
-    ...szenenVon(id).map(s => ({ takte: 240, ...s, w: { arena: id, ...s.w }, los: () => s.stelle?.(B.st, W) })),
+    ...szenenVon(id).map(s => ({ takte: 240, ...s, w: { arena: id, ...s.w }, los: () => s.stelle?.(B.st, W), ...(s.karte && { statt: () => karteZeigen(id, s.karte) }) })),
     ...(modusById(id).ohneTore ? [] : [0, 1]).map(i => ({ name: "tor-" + (i ? "rechts" : "links"), w: { arena: id }, los: () => tor(i), bild: 60, takte: 150 })),
   ],
   koepfe: id => [

@@ -287,10 +287,11 @@ let seedN = 1;
 const srand = () => { seedN = (seedN * 16807) % 2147483647; return seedN / 2147483647; };
 
 /** false: Fenster ohne Fläche (eingeklappt), es gibt nichts zu zeichnen */
-function buildBg(arena) {
+function buildBg(st) {
+  const { arena } = st, a = arenaBild(arena);
   if (W !== lastW) { lastW = W; resize(); } // Feldbreite hat sich geändert: Kamera neu ausrichten
   if (!(base.s > 0)) return false;
-  const key = arena + "|" + W + "|" + cw + "x" + ch + "|" + dpr + "|" + base.s + "|" + base.oy + "|" + lang() + (document.fonts ? document.fonts.status : "");   // Sprache, Schrift: Ebenen mit Text
+  const key = arena + "|" + W + "|" + cw + "x" + ch + "|" + dpr + "|" + base.s + "|" + base.oy + "|" + lang() + (document.fonts ? document.fonts.status : "") + (a.fassung ? "|" + a.fassung(st) : "");   // Sprache, Schrift: Ebenen mit Text
   if (key === bgKey && bgCanvas) return true;
   bgKey = key;
   const pad = 60;
@@ -303,11 +304,11 @@ function buildBg(arena) {
   const R = { x0: (-base.ox - pad) / base.s, x1: (cw - base.ox + pad) / base.s, y0: (-base.oy - pad) / base.s, y1: (ch - base.oy + pad) / base.s };
   seedN = 12345;
   setLayerScale(dpr * base.s); freeLayers();   // Zwischenbilder der vorigen Arena oder Größe sofort freigeben
-  arenaBild(arena).bg(b, R);
+  a.bg(b, R, st);
   if (quality !== "high") stillLife(b, arena, R);
   // Publikum als eigene Ebene (hüpft bei Toren als Ganzes)
   crowdCanvas = null; crowdRect = null;
-  const cr = arenaBild(arena).publikum;
+  const cr = a.publikum;
   if (cr) {
     crowdRect = { x0: R.x0, x1: R.x1, y0: cr.top - 20, y1: cr.bot + 4 };
     const c = document.createElement("canvas");
@@ -1154,7 +1155,7 @@ function momentView(V, under, warm) {
 export function render(st, t, opts) {
   const dt = opts.dt || 1 / 60;
   if (!opts.still) setBaked(false);
-  if (!buildBg(st.arena)) return;
+  if (!buildBg(st)) return;
   tickParts(dt);
   tickScenes(opts.frozen ? 0 : dt, st, !!(opts.replay && opts.replay.length > 2)); ballSkin = opts.ballSkin || "klassik";
   PX.puTick(opts.frozen ? 0 : dt, opts.replay && opts.replay.length > 2 ? null : st, !!(opts.replay && opts.replay.length > 2));
