@@ -15,6 +15,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT } from "../../tools/files.mjs";
 import { EXTENSION_ORIGINS } from "../../js/bridge/origins.js";
+import worker from "../../workers/support/worker.js";
+import { fakeEnv } from "../../tools/dev-support.mjs";
 import { click, playwright, SAVE_KEY } from "./lib.mjs";
 
 // Die echte CORS-Regel der Edge Functions (Deno gibt es hier nicht: ohne ALLOWED_ORIGINS gilt der Standard)
@@ -30,6 +32,7 @@ const TURNSTILE = `window.turnstile = { render: (box, o) => { setTimeout(() => o
 const TURNSTILE_CLICK = `window.turnstile = { render: (box, o) => { setTimeout(() => o["before-interactive-callback"](), 0); return 1; }, remove() {} };`;
 const RELAY = { urls: ["turn:relay.invalid:3478"], username: "TEST-USER", credential: "TEST-PASS" };
 const foreign = [], sent = [];   // fremde Anfragen; alle Anfragen nach außen
+const support = fakeEnv();   // Versand von „Schreib uns“: der echte Worker, Mails in einer Liste
 let ctx, sw, id, tmp, ext, signups = [], blocker = false;   // blocker: Turnstile gesperrt
 
 async function answer(route) {
@@ -53,6 +56,10 @@ async function answer(route) {
     const file = join(ROOT, u.pathname);
     if (!/^\/(captcha\.html|js\/[\w/-]+\.js)$/.test(u.pathname) || !existsSync(file)) return route.fulfill({ status: 404, body: "<!doctype html><p>404</p>", contentType: "text/html" });
     return route.fulfill({ body: readFileSync(file), contentType: file.endsWith(".js") ? "text/javascript" : "text/html" });
+  }
+  if (u.host === "support-api.headstars.app") {
+    const r = await worker.fetch(new Request(u, { method: req.method(), headers: { origin: await req.headerValue("origin"), "content-type": "application/json" }, body: req.postData() }), support.env);
+    return route.fulfill({ status: r.status, headers: Object.fromEntries(r.headers) });
   }
   if (blocker && u.host === "challenges.cloudflare.com") return route.abort();
   if (u.host === "challenges.cloudflare.com" && req.frame().url().startsWith("https://headstars.app/captcha.html")) return route.fulfill({ body: /test=klick/.test(req.frame().url()) ? TURNSTILE_CLICK : TURNSTILE, contentType: "text/javascript" });
@@ -157,6 +164,22 @@ test("vor dem Klick auf „Spielen“ geht nichts nach außen; danach liefert di
   const frame = page.locator('iframe[src="https://headstars.app/captcha.html"]');
   assert.equal(await frame.count(), 1);
   assert.equal(await frame.isVisible(), false, "ohne Klick bleibt die Brücke versteckt");
+  await page.close();
+});
+
+test("„Schreib uns“: kommt aus der Erweiterung an, ohne neue Berechtigung und ohne die Zustimmung von „Spielen“ vorwegzunehmen", async () => {
+  await forget();
+  const { page, errors } = await extPage("index.html");
+  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.click("#btnFeedback"); await page.click("[data-kind=broken]"); await page.fill("#fbText", "Kein Ton");
+  assert.match(await page.locator("#feedback a[data-legal]").getAttribute("href"), /^https:\/\/headstars\.app\/legal\/privacy\.html/);
+  assert.deepEqual(sent, [], "nichts vor „Senden“");
+  await page.click("#fbSend"); await page.locator("#fbDone").waitFor();
+  assert.match(await page.textContent("#fbDoneText"), /angekommen/);
+  assert.match(support.sent[0].text, /Version: 17 extension/);
+  assert.ok(sent.length && sent.every(x => x.endsWith(" https://support-api.headstars.app/feedback")), "nur der Versand: " + sent);
+  assert.equal(await consent(page), null);
+  assert.deepEqual([await page.evaluate(() => window.__csp), errors], [[], []]);
   await page.close();
 });
 

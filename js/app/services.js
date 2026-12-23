@@ -24,7 +24,10 @@ export const platform = port("platform");
 /** @type {import("../ports/server.js").GameServer} optional: ohne Server läuft alles lokal */
 export const server = port("server");
 
-/** @param {{ audio?: object, input?: object, net?: object, auth?: object, platform?: object, server?: object }} services */
+/** @type {import("../ports/feedback.js").FeedbackSender} */
+export const feedback = port("feedback");
+
+/** @param {{ audio?: object, input?: object, net?: object, auth?: object, platform?: object, feedback?: object, server?: object }} services */
 export function provide(services) { Object.assign(impl, services); }
 /** Ist ein Dienst eingesteckt? (für optionale Dienste wie server) */
 export const has = name => !!impl[name];

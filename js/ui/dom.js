@@ -70,18 +70,19 @@ export function toast(text, icon, gold) {
 /** Lange Titel im Band schreibt style.css auf schmalen Bildschirmen kleiner */
 export const longTitle = s => (String(s).length > 11 ? " long" : "");
 
-/** Solange ein Dialog oder das Kisten-Öffnen offen ist, ist alles dahinter gesperrt (inert): Tab und Enter
+/** Solange ein Dialog, das Kisten-Öffnen oder „Schreib uns“ offen ist, ist alles dahinter gesperrt (inert): Tab und Enter
  *  erreichen es nicht. Danach geht der Fokus dorthin zurück, wo er war. */
 let backTo = null;
 export function lockBehind() {
-  const busy = !$("modal").hidden || !$("chestOpen").hidden, ui = $("ui");
+  const busy = !$("modal").hidden || !$("chestOpen").hidden || !$("feedback").hidden, ui = $("ui");
   if (busy === ui.inert) return;
   if (busy) { const a = document.activeElement; backTo = a && ui.contains(a) ? a : null; }
   ui.inert = busy;
   if (!busy) { if (backTo && backTo.offsetParent) backTo.focus({ preventScroll: true }); backTo = null; }
 }
 
-// Dialog mit sticky: bleibt, bis man ihn schließt; Dialoge, die solange kommen (z. B. Tagesbonus), warten dahinter.
+// Dialog mit sticky: bleibt, bis man ihn schließt; Dialoge, die solange kommen (z. B. Tagesbonus), warten dahinter,
+// ebenso hinter „Schreib uns“.
 // Ein sichtbarer normaler Dialog, den ein sticky-Dialog verdrängt, kommt danach wieder.
 // dismiss: ein Tipp daneben schließt ihn. onCancel: zweiter Knopf (nicht beim Schließen per Taste oder Tipp daneben).
 // Nacharbeit am Inhalt (Bilder einsetzen, Fokus) gehört in onShow: läuft erst, wenn der Dialog wirklich zu sehen ist.
@@ -89,7 +90,7 @@ let held = false, shownOpts = null; const waiting = [];
 export function modal(o) {
   const { title, icon, body, btn = t("ui.next"), onOk, onShow, cancel, onCancel, danger = false, ribbon = "gold", cls = "", sticky = false, dismiss = false } = o;
   const m = $("modal"), c = $("modalCard");
-  if (held && !m.hidden) { waiting.push(o); return; }
+  if ((held && !m.hidden) || !$("feedback").hidden) { waiting.push(o); return; }
   if (sticky && !m.hidden && shownOpts) waiting.unshift(shownOpts);
   held = sticky; shownOpts = o;
   c.className = "modalcard" + (cls ? " " + cls : "");
@@ -103,7 +104,9 @@ export function modal(o) {
 }
 /** Dialog schließen (auch per Taste/Controller); ein wartender Dialog kommt danach */
 export function closeModal() {
-  $("modal").hidden = true; held = false; shownOpts = null; lockBehind();
+  $("modal").hidden = true; held = false; shownOpts = null; lockBehind(); nextModal();
+}
+export function nextModal() {
   if (waiting.length) setTimeout(() => { if ($("modal").hidden && waiting.length) modal(waiting.shift()); }, 0);
 }
 
@@ -116,7 +119,7 @@ export function focusFirst(scr) { const f = scr.querySelector(".btn-play, .btn:n
 
 /** over: Leiste über dem Bildschirm, deren Knöpfe mit dazugehören */
 export function moveFocus(scr, [dx, dy], over = null) {
-  const items = [scr, over].flatMap(e => (e && !e.hidden ? $$("button:not(:disabled), input", e) : [])).filter(e => e.offsetParent !== null);
+  const items = [scr, over].flatMap(e => (e && !e.hidden ? $$("button:not(:disabled), input, textarea", e) : [])).filter(e => e.offsetParent !== null);
   const cur = document.activeElement;
   if (!cur || !(scr.contains(cur) || (over && over.contains(cur)))) { focusFirst(over && !over.hidden ? over : scr); return; }
   if (cur.type === "range" && dx) {   // Regler: links und rechts verstellen

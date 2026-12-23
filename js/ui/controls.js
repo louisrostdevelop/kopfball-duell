@@ -4,6 +4,7 @@ import { pause, skipGoal } from "../app/game.js";
 import { App, inGame } from "../app/state.js";
 import { $, closeModal, focusFirst, moveFocus } from "./dom.js";
 import { emotesOpen, flickEmote, hideEmotes, pickEmote, tabEmotes } from "./emotes.js";
+import { feedbackBack, feedbackOpen } from "./feedback.js";
 import { goBack } from "./nav.js";
 import { pausePage, pausePageOpen } from "./volume.js";
 import { audio as A } from "../app/services.js";
@@ -13,6 +14,7 @@ function chestKey(id) { const b = $(id); if (!b.hidden) b.click(); else if (id =
 
 export function onKey(code) {
   A.unlock();
+  if (feedbackOpen()) { if (code === "Escape") feedbackBack(); return; }
   if (code === "Escape" && emotesOpen()) { hideEmotes(); return; }
   if (code === "Escape" || code === "KeyP") {
     if (inGame()) { pause(true); return; }
@@ -30,9 +32,16 @@ export function onStick(dir) { A.unlock(); flickEmote(dir); }
 
 export function onPad(btn) {
   A.unlock();
+  const ways = { 12: [0, -1], 13: [0, 1], 14: [-1, 0], 15: [1, 0] }, focus = document.activeElement, bar = $("inviteBar");
+  if (feedbackOpen()) {
+    const box = $("feedback");
+    if (btn === 0) { if (box.contains(focus)) focus.click(); else focusFirst(box); }
+    if (btn === 1) feedbackBack();
+    if (ways[btn]) moveFocus(box, ways[btn]);
+    return;
+  }
   if (btn === 9) { if (inGame()) pause(true); else if (App.screen === "pause" && $("modal").hidden) pause(false); return; }
   if (inGame()) { if (btn === 0 && App.st.ph === "goal" && App.mode !== "guest" && App.st.pt < REPLAY_START) skipGoal(); return; }
-  const ways = { 12: [0, -1], 13: [0, 1], 14: [-1, 0], 15: [1, 0] }, focus = document.activeElement, bar = $("inviteBar");
   if (!$("modal").hidden) {
     const card = $("modalCard");
     if (btn === 0) (focus && focus.tagName === "BUTTON" && card.contains(focus) ? focus : $("modalOk")).click();
