@@ -11,7 +11,7 @@ import { bild } from "/js/ui/render/inhalt-bilder.js";
 import { drawFrame } from "/js/ui/render/frames.js";
 import { avatarCanvas, drawBall, drawHead, drawShoe, drawWornShoe, shoeCanvas } from "/js/ui/render/art.js";
 import { buehnenBild, fx, initRender, render, resize, setMatchCos, setQuality, viewInfo } from "/js/ui/render/render.js";
-import { reducedMotion } from "/js/ui/render/powerup-art.js";
+import { reducedMotion } from "/js/ui/motion.js";
 import { layerPixels } from "/js/ui/render/layers.js";
 
 const TEAM = [COL.p1, COL.p2], NIX = [{}, {}], cv = document.getElementById("cv");
