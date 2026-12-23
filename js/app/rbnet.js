@@ -163,7 +163,9 @@ function finalFrame(rb, evs, after, f) {
   rb.lastFinal = after;
   const me = rb.me; App.maxDef = Math.max(App.maxDef, after.s[1 - me] - after.s[me]);   // höchster Rückstand (Erfolg „Comeback“)
   recordFrame(App.rec, after);
-  if (after.ph === "ko" || after.ph === "cd") App.rec = [];
+  // Anstoß: das vorige Tor ist vorbei. Schickt der Host ein Tor als Korrektur, fehlt hier dessen Ereignis; ohne Aufräumen
+  // liefe dann die alte Wiederholung bzw. das Standbild mit dem vorigen Schützen
+  if (after.ph === "ko" || after.ph === "cd") { App.rec = []; App.replay = null; }
   for (const e of evs) {
     const k = e.t + (e.i ?? ""); rb.counts[k] = (rb.counts[k] || 0) + 1;
     if (e.t === "goal") rb.goalF = f;
