@@ -21,11 +21,11 @@ test("Inhalte: alle freigegebenen Gegenstände, IDs eindeutig, Kisten-Chancen g�
   assert.equal(new Set(ej.map(c => c.glyph)).size, ej.length);
   assert.ok(!ej.some(c => C.EMOTES.includes(c.glyph)), "Emoji nicht doppelt zu den freien");
   assert.ok(K.MASTERY_ITEMS.filter(c => c.kind === "emote").every(c => c.fx && c.label));
-  // Torexplosionen: jede hat eine Szene, Reaktionen gibt es
+  // Torexplosionen: jede hat eine Szene, Reaktionen gibt es oder bringt sie mit
   const { GFX, REACT } = await import("../../js/ui/render/goalfx.js");
   const gx = K.COSMETICS.filter(c => c.kind === "goalfx");
   assert.ok(gx.every(c => GFX[c.fx] && GFX[c.fx].dur > 0 && c.ic) && new Set(gx.map(c => c.fx)).size === gx.length);
-  for (const g of Object.values(GFX)) for (const k of Object.values(g.react || {})) assert.ok(REACT[[k].flat()[0]], k);
+  for (const g of Object.values(GFX)) for (const k of Object.values(g.react || {}).map(r => [r].flat()[0])) assert.ok(typeof k === "function" || REACT[k], k);
   for (const [k, g] of Object.entries(GFX)) assert.ok(g.back || g.front, k);
   // Ids sind gekauft und auf dem Server: Platz, Zeichnung und Seltenheit bleiben für immer
   assert.deepEqual(gx.slice(0, 18).map(c => `${c.id} ${c.fx} ${c.rarity}`), ["67 selten", "crash selten", "peak selten", "brainrot episch", "dank episch", "ko episch", "aura legend", "glitch legend", "ente selten", "katze selten", "netz selten", "achterbahn episch", "welle episch", "drache legend", "choreo selten", "tresor episch", "denkmal episch", "ufo legend"].map((x, i) => `goalfx:${i + 1} ${x}`));

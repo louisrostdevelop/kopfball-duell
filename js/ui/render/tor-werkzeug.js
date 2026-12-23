@@ -3,7 +3,7 @@
 import { G, GOAL_W, W, clamp, rand } from "../../content/config.js";
 import { displayFont } from "../../content/i18n.js";
 import { INK, TAU } from "./paint.js";
-import { blit, drawEmoji, ell, layer, shape, smooth } from "./layers.js";
+import { blit, drawEmoji, ell, inside, layer, shape, smooth } from "./layers.js";
 
 export { drawEmoji, starPath } from "./layers.js";
 
@@ -42,16 +42,24 @@ export const screenSize = ctx => [ctx.canvas.width, ctx.canvas.height];
 // Feld, y nach oben negativ (feld() spiegelt).
 /** Dauer einer Szene, die mit der Wiederholung vorbei sein soll */
 export const ENDE = 1.6;
+/** Welt-x der Torlinie */
+export const torlinie = s => (s.dir > 0 ? GOAL_W : W - GOAL_W);
+/** Welt-x -> Abstand zur Torlinie in Weltmaßen; durch s.gr geteilt: x im Feld */
+export const abstand = (s, x) => (x - torlinie(s)) * s.dir;
 /** fn in Feld-Koordinaten zeichnen */
-export const feld = (c, s, fn) => { c.save(); c.translate(s.dir > 0 ? GOAL_W : W - GOAL_W, G); c.scale(s.dir * s.gr, s.gr); c.lineJoin = c.lineCap = "round"; fn(); c.restore(); };
+export const feld = (c, s, fn) => { c.save(); c.translate(torlinie(s), G); c.scale(s.dir * s.gr, s.gr); c.lineJoin = c.lineCap = "round"; fn(); c.restore(); };
 /** Ort im Feld -> Welt, für Teilchen */
-export const welt = (s, x, y) => ({ x: (s.dir > 0 ? GOAL_W : W - GOAL_W) + s.dir * x * s.gr, y: G + y * s.gr });
-/** Platz im Feld mit dem größten Abstand zu beiden Spielern; b = halbe Breite der Zeichnung */
-export const frei = (s, xs, b) => { const voll = x => s.pos.reduce((n, p) => n + Math.max(0, b + 55 - Math.abs((p - (s.dir > 0 ? GOAL_W : W - GOAL_W)) * s.dir - x * s.ende)), 0); return xs.reduce((m, x) => (voll(x) < voll(m) ? x : m)); };
+export const welt = (s, x, y) => ({ x: torlinie(s) + s.dir * x * s.gr, y: G + y * s.gr });
+/** Platz im Feld mit dem größten Abstand zu beiden Spielern; b = halbe Breite der Zeichnung in Weltmaßen */
+export const frei = (s, xs, b) => { const voll = x => s.pos.reduce((n, p) => n + Math.max(0, b + 55 - Math.abs(abstand(s, p) - x * s.ende)), 0); return xs.reduce((m, x) => (voll(x) < voll(m) ? x : m)); };
 /** 1, kurz vor Schluss weich auf 0 */
 export const aus = (s, d = 0.22) => smooth((s.dur - s.t) / d);
 /** Zwischen a (k = 0) und b (k = 1) */
 export const mix = (a, b, k) => a + (b - a) * k;
+/** 0 -> 1 -> 0, während k von 0 nach 1 läuft: Hüpfer, Wurfbogen */
+export const bogen = k => Math.sin(clamp(k, 0, 1) * Math.PI);
+/** Nachfedern, k = Zeit seit dem Stoß: beginnt bei 1, klingt mit ab aus, w = Tempo */
+export const feder = (k, ab = 11, w = 28) => (k > 0 ? Math.exp(-k * ab) * Math.cos(k * w) : 0);
 /** fn an der Stelle x,y zeichnen, gedreht um rot, Maß sc (quer) und sy (hoch) */
 export const bei = (c, x, y, rot, sc, fn, sy = sc) => { c.save(); c.translate(x, y); if (rot) c.rotate(rot); if (sc !== 1 || sy !== 1) c.scale(sc, sy); fn(); c.restore(); };
 /** Einmal je Szene, sobald die Zeit t0 erreicht ist */
@@ -62,6 +70,14 @@ export const staub = (s, a, x, breite, n, col = "rgba(255,255,255,.6)") => { for
 export const strich = (c, w, col) => { c.lineWidth = w; c.strokeStyle = col; c.stroke(); };
 /** Linie mit dunkler Kontur: path zweimal gezogen */
 export const rohr = (c, path, w, col) => { c.beginPath(); path(c); strich(c, w + 8, INK); strich(c, w, col); };
+/** Pfad aus Punkten: Anfang [x, y], dann je Stück 2 Zahlen gerade, 4 oder 6 gebogen */
+export const linie = (von, ...teile) => c => { c.moveTo(...von); for (const p of teile) c[["lineTo", "quadraticCurveTo", "bezierCurveTo"][p.length / 2 - 1]](...p); };
+/** Wie linie, geschlossen */
+export const form = (...teile) => c => { linie(...teile)(c); c.closePath(); };
+/** Form füllen, innen() darauf beschnitten malen, Kontur darüber */
+export const gefuellt = (c, pfad, col, innen, lw = 6) => { shape(c, pfad, col, null); inside(c, pfad, innen); shape(c, pfad, null, INK, lw); };
+/** Schatten am Boden um x (Feld), b halbe Breite, h halbe Höhe, a Deckkraft */
+export const schatten = (c, x, b, h = 12, a = 0.3) => shape(c, ell(x, 3, b, h), `rgba(0,0,20,${a})`, null);
 /** Comic-Auge; blick: Pupille nach vorn (1) oder hinten (-1) */
 export const auge = (c, x, y, r, blick = 0.3) => { shape(c, ell(x, y, r, r * 1.12), "#fff", INK, 4); c.fillStyle = INK; c.beginPath(); c.arc(x + r * blick, y + r * 0.1, r * 0.5, 0, TAU); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(x + r * blick + r * 0.18, y - r * 0.1, r * 0.17, 0, TAU); c.fill(); };
 

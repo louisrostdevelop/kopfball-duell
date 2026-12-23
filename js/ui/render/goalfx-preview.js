@@ -31,7 +31,7 @@ export function goalPreview(w, h) {
   const gegner = () => (wer === "nala" ? "kalle" : "nala");
   function spieler(i, q) {
     const ch = i ? gegner() : wer, dir = i ? -1 : 1, p = { i, ch, x: ORT[i], y: G - FOOT - SR, dir };
-    const rc = q && sceneReact(q.def, i ? "opp" : "me"), re = rc && drawReact({ kind: rc.kind, t: rc.t + q.t }, p, HR), hop = i || reducedMotion() ? 0 : Math.abs(Math.sin(t * 7)) * 16;
+    const rc = q && sceneReact(q, i ? "opp" : "me"), re = rc && drawReact({ ...rc, t: rc.t + q.t }, p, HR), hop = i || reducedMotion() ? 0 : Math.abs(Math.sin(t * 7)) * 16;
     c.fillStyle = "rgba(0,0,20,.3)"; c.beginPath(); c.ellipse(p.x, G + 3, HR * 0.95, 9, 0, 0, TAU); c.fill();
     p.y -= hop;
     c.save(); c.translate(p.x + (re?.dx || 0), p.y + HR); c.rotate(re?.rot || 0); c.translate(-p.x, -p.y - HR);

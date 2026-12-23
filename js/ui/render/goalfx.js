@@ -164,7 +164,11 @@ export function makeScene(name, o) {
 export const sceneScale = (def, platz) => (def.hoch ? clamp(platz / def.hoch, 0.45, 1.25) : 1);
 /** „Weniger Bewegung“: dieselbe Szene, stehen geblieben bei der Pointe */
 export const stillScene = s => Object.assign(Object.create(s), { t: s.def.still || 1, dur: 99 });
-/** Reaktion am Kopf des Gegners (opp) oder Schützen (me) als { kind, t } mit Beginn nach der Verzögerung, oder null */
-export function sceneReact(def, wer) { const [kind, ab = 0] = [def.react?.[wer]].flat(); return kind ? { kind, t: -ab } : null; }
+/** Reaktion am Kopf des Gegners (opp) oder Schützen (me) als { kind, t, s } mit Beginn nach der Verzögerung, oder null. kind: Name aus REACT oder eine
+ *  eigene Funktion der Szene (p, r, k, e, s) */
+export function sceneReact(s, wer) { const [kind, ab = 0] = [s.def.react?.[wer]].flat(); return kind ? { kind, t: -ab, s } : null; }
 /** Zeichnung einer laufenden Reaktion (wie die Figur-Emotes in render.js), null: noch nicht oder nicht mehr */
-export const drawReact = (rc, p, r) => (rc && rc.t >= 0 && rc.t < REACT_DUR && REACT[rc.kind] ? REACT[rc.kind](p, r, rc.t, clamp(Math.min(rc.t * 6, (REACT_DUR - rc.t) * 3), 0, 1)) : null);
+export function drawReact(rc, p, r) {
+  const f = rc && (typeof rc.kind === "function" ? rc.kind : REACT[rc.kind]); if (!f || rc.t < 0 || rc.t >= REACT_DUR) return null;
+  return f(p, r, rc.t, clamp(Math.min(rc.t * 6, (REACT_DUR - rc.t) * 3), 0, 1), rc.s?.ruhe || rc.s);
+}

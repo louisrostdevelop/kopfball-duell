@@ -17,6 +17,30 @@ import tore_choreo from "../tore/choreo/ton.js";
 import tore_tresor from "../tore/tresor/ton.js";
 import tore_denkmal from "../tore/denkmal/ton.js";
 import tore_ufo from "../tore/ufo/ton.js";
+import tore_dino from "../tore/dino/ton.js";
+import tore_domino from "../tore/domino/ton.js";
+import tore_einkaufswagen from "../tore/einkaufswagen/ton.js";
+import tore_eisberg from "../tore/eisberg/ton.js";
+import tore_feuerwerk from "../tore/feuerwerk/ton.js";
+import tore_hamster from "../tore/hamster/ton.js";
+import tore_hungertor from "../tore/hungertor/ton.js";
+import tore_kanone from "../tore/kanone/ton.js";
+import tore_klo from "../tore/klo/ton.js";
+import tore_krake from "../tore/krake/ton.js";
+import tore_kuh from "../tore/kuh/ton.js";
+import tore_maschine from "../tore/maschine/ton.js";
+import tore_maulwurf from "../tore/maulwurf/ton.js";
+import tore_meteor from "../tore/meteor/ton.js";
+import tore_oma from "../tore/oma/ton.js";
+import tore_phoenix from "../tore/phoenix/ton.js";
+import tore_pinguine from "../tore/pinguine/ton.js";
+import tore_popcorn from "../tore/popcorn/ton.js";
+import tore_rakete from "../tore/rakete/ton.js";
+import tore_tauben from "../tore/tauben/ton.js";
+import tore_tornado from "../tore/tornado/ton.js";
+import tore_torte from "../tore/torte/ton.js";
+import tore_vulkan from "../tore/vulkan/ton.js";
+import tore_waschmaschine from "../tore/waschmaschine/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
 /** Klang je Art und id, nur für js/adapters/audio */
 export const TOENE = {
@@ -43,6 +67,30 @@ export const TOENE = {
     "tresor": tore_tresor,
     "denkmal": tore_denkmal,
     "ufo": tore_ufo,
+    "dino": tore_dino,
+    "domino": tore_domino,
+    "einkaufswagen": tore_einkaufswagen,
+    "eisberg": tore_eisberg,
+    "feuerwerk": tore_feuerwerk,
+    "hamster": tore_hamster,
+    "hungertor": tore_hungertor,
+    "kanone": tore_kanone,
+    "klo": tore_klo,
+    "krake": tore_krake,
+    "kuh": tore_kuh,
+    "maschine": tore_maschine,
+    "maulwurf": tore_maulwurf,
+    "meteor": tore_meteor,
+    "oma": tore_oma,
+    "phoenix": tore_phoenix,
+    "pinguine": tore_pinguine,
+    "popcorn": tore_popcorn,
+    "rakete": tore_rakete,
+    "tauben": tore_tauben,
+    "tornado": tore_tornado,
+    "torte": tore_torte,
+    "vulkan": tore_vulkan,
+    "waschmaschine": tore_waschmaschine,
   },
   schuhe: {
   },

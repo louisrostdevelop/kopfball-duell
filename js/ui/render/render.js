@@ -122,7 +122,7 @@ function startScene(name, x, y, n, { i = 0, col = "#fff", p, head } = {}) {
   const def = s.def;
   s.gr = s.ende = sceneSize(def, base.oy + H / 2 * base.s * -0.08, base.s * 1.08);   // Größe am Ende der Kamerafahrt
   def.start?.(s, sceneApi(n, s)); scenes.push(s); if (scenes.length > 3) scenes.shift();
-  for (const [k, wer] of [[1 - i, "opp"], [i, "me"]]) react[k] = sceneReact(def, wer) || react[k];
+  for (const [k, wer] of [[1 - i, "opp"], [i, "me"]]) react[k] = sceneReact(s, wer) || react[k];
   return true;
 }
 // Torexplosion aus der Kosmetik: Szene aus goalfx.js, ohne Szene schlicht (vier Grundformen in der Farbe des
