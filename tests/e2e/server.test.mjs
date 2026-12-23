@@ -378,7 +378,7 @@ test("Konto: fremder Link aus der Mail, Hinweis in der installierten App", { ski
   assert.ok(await until(() => A.evaluate(() => !document.getElementById("modal").hidden && !!document.querySelector("#modalCard .streak")), 2000), "Tagesbonus wieder da");
   await A.click("#modalOk");
   // abgelaufener oder schon benutzter Link (GoTrue: error_code=otp_expired): übersetzt, als Dialog; unbekannter Fehler
-  // (auch ein Code wie „constructor“, der kein eigener Schlüssel ist) mit dem Text von Supabase
+  // (auch ein Code wie „constructor“, der kein eigener Schlüssel ist) mit dem allgemeinen Satz
   await A.goto(env.url + "/index.html" + q + "#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired");
   await A.reload();
   await A.locator("#modalCard.linkerror").waitFor({ state: "visible", timeout: 6000 });
@@ -387,7 +387,8 @@ test("Konto: fremder Link aus der Mail, Hinweis in der installierten App", { ski
   await A.goto(env.url + "/index.html" + q + "#error=server_error&error_code=constructor&error_description=Database+error+<b>x</b>");
   await A.reload();
   await A.locator("#modalCard.linkerror").waitFor({ state: "visible", timeout: 6000 });
-  assert.match(await A.textContent("#modalCard"), /nicht geklappt: Database error <b>x<\/b>/, "Rohtext, als Text eingesetzt");
+  assert.match(await A.textContent("#modalCard"), /hat nicht geklappt\. Fordere eine neue Mail an/, "sagt, was zu tun ist");
+  assert.doesNotMatch(await A.textContent("#modalCard"), /Database/, "kein Text von Supabase");
 
   // Installierte App (display-mode standalone): beim Code steht, dass der Link woanders aufgeht und der Code hierher gehört
   const b = await openPage(env, VIEW.desktop, { query: q, init: [() => { Object.defineProperty(Navigator.prototype, "standalone", { get: () => true }); }] });
