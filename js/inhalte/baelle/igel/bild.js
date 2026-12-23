@@ -1,18 +1,17 @@
-// Igel: rollt als Stachelkugel, in Ruhe oder beim Schreck nach einem Treffer schaut das Gesicht heraus; Spur aus Herbstblättern
-import { TAU, ballForm, ballPunkte, ballPupille, bei, blinzeln, ell, hash, mitDeckkraft, ovalPfad, smooth, strich, stroke, trefferFlug, trefferStoss } from "../../zeichnen.js";
+// Igel: rollt als Stachelkugel mit Gesicht darin, in Ruhe oder beim Schreck nach einem Treffer schaut es ganz heraus; Spur aus Herbstblättern
+import { TAU, ballForm, ballPunkte, ballPupille, bei, blinzeln, ell, hash, mitDeckkraft, mix, ovalPfad, smooth, strich, stroke, trefferFlug, trefferStoss } from "../../zeichnen.js";
 
 const TREFFER = 0.5;
-/** 0 = Stachelkugel, 1 = Gesicht ganz draußen */
+/** 0 = eingerollt, das Gesicht sitzt klein zwischen den Stacheln, 1 = ganz draußen */
 const offen = s => smooth(1.5 * Math.max(1 - smooth((Math.hypot(s.vx, s.vy) - 60) / 220), trefferStoss(s)));
 const zittern = (s, i) => (s.hit < TREFFER ? Math.sin(s.hit * 45 + i * 2.3) * (1 - s.hit / TREFFER) : 0);
 const seite = s => (s.vx < -20 ? -1 : 1);
 
-// Stacheln in drei Reihen: n Stück vom Abstand a bis zur Spitze b, halbe Breite dick
-const AUSSEN = { n: 9, a: 0.55, b: 1.31, dick: 0.35, kontur: 0.05, farbe: "#a3562a", hell: "#d8843c", spitze: "#ffdc9c" };
-const REIHEN = [
-  AUSSEN, { n: 7, a: 0.2, b: 0.93, dick: 0.31, kontur: 0.035, farbe: "#7d3f24", hell: "#a4582e", spitze: "#ffbd6b" },
-  { n: 4, a: 0, b: 0.5, dick: 0.24, kontur: 0.02, farbe: "#6b3520", hell: "#824527", spitze: "#f5a452" },
-];
+/** Mitte und Größe des Gesichts: [x, y, z] */
+const lage = s => { const o = offen(s); return [mix(-0.02, 0.25, o) * seite(s), mix(0.06, 0.2, o), mix(0.84, 1, o)]; };
+
+// Stacheln in zwei Reihen: n Stück vom Abstand a bis zur Spitze b, halbe Breite dick; hell = Länge der hellen Spitze
+const AUSSEN = { n: 10, a: 0.5, b: 1.31, dick: 0.36, farbe: "#b8622c", hell: 0.29 }, INNEN = { n: 8, a: 0.2, b: 0.97, dick: 0.31, farbe: "#7d3f24", hell: 0 };
 /** Vorn unten, wo das Gesicht herausschaut, legen sich die Stacheln an: 0 = frei, 1 = angelegt */
 const angelegt = (s, w) => offen(s) * smooth((Math.cos(w + s.a - (seite(s) > 0 ? 0.95 : Math.PI - 0.95)) + 0.05) / 0.5);
 const laenge = (s, q, w, i) => q.b + 0.05 * zittern(s, i) - (q === AUSSEN ? 0.36 * angelegt(s, w) : 0);
@@ -25,9 +24,8 @@ const jeStachel = (c, s, q, fn) => {
   for (let i = 0; i < q.n; i++) { const w = (i + q.b) * TAU / q.n + 0.05 * zittern(s, i); bei(c, 0, 0, w, 1, () => fn(laenge(s, q, w, i))); }
 };
 function stachel(c, q, b) {
-  ballForm(c, () => stachelPfad(c, q, b), q.farbe, q.kontur); c.clip();
-  ballForm(c, () => { c.moveTo(q.a, -q.dick); c.lineTo(b, -q.dick); c.lineTo(b, q.dick * 0.4); c.lineTo(q.a, -q.dick * 0.1); }, q.hell, 0);
-  c.fillStyle = q.spitze; c.fillRect(b - (q.b - q.a) * 0.3, -1, 1, 2);
+  ballForm(c, () => stachelPfad(c, q, b), q.farbe); c.clip();
+  c.fillStyle = "#fff6e0"; c.fillRect(b - q.hell, -1, 1, 2);
 }
 
 const LAUB = [["#f0333f", "#9c1430"], ["#ff8a1f", "#c04a08"], ["#b5d334", "#6a8a18"]];
@@ -57,14 +55,14 @@ function auge(c, x, y, z, lid, angst, blick) {
 function gesicht(c, s) {
   const angst = trefferStoss(s), lid = Math.max(blinzeln(s.t, 3.1), angst);
   const blick = 0.14 * Math.sin(s.t * 1.3) * (1 - angst), nase = 0.025 * Math.sin(s.t * 6);
-  ballForm(c, kopfPfad, "#ffe7c2");
+  ballForm(c, kopfPfad, "#ffdfae");
   for (const x of [-0.42, 0.52]) { ballForm(c, ell(x, -0.38, 0.2), "#f0a06a"); ballForm(c, ell(x, -0.36, 0.105), "#ff8f86", 0); }
   ballForm(c, () => { ovalPfad(c, -0.24, 0.32, 0.13, 0.09); ovalPfad(c, 0.62, 0.24, 0.09, 0.07); }, "#ff9a86", 0);
   auge(c, -0.12, 0, 0.21, lid, angst, blick); auge(c, 0.4, -0.03, 0.185, lid, angst, blick);
   if (angst > 0.4) ballForm(c, ell(0.62, 0.45, 0.1, 0.11), "#c8354a", 0.04);
   else { c.beginPath(); c.arc(0.48, 0.32, 0.22, 0.5, 2.1); stroke(c, 0.065); }
   ballForm(c, ell(1.06, 0.2 + nase, 0.14, 0.125), "#2a1a2c", 0.02); ballForm(c, ell(1.01, 0.15 + nase, 0.045), "#fff", 0);
-  for (const x of [-0.22, 0.25]) {   // Pfoten mit je zwei Zehenkerben
+  if (offen(s) > 0.5) for (const x of [-0.22, 0.25]) {   // Pfoten mit je zwei Zehenkerben
     ballForm(c, ell(x, 0.74, 0.19, 0.14), "#8a4a34", 0.045);
     c.beginPath(); for (const k of [-0.06, 0.06]) { c.moveTo(x + k, 0.61); c.lineTo(x + k, 0.72); } stroke(c, 0.045);
   }
@@ -73,16 +71,14 @@ function gesicht(c, s) {
 export default {
   shade: false,
   path(c, r, s) {
-    const o = offen(s); c.save(); c.scale(r, r);
-    ovalPfad(c, (0.14 + 0.8 * o) * seite(s), 0.23, 0.27 * o, 0.2 * o);   // Nase
+    const [x, y, z] = lage(s); c.save(); c.scale(r, r);
+    ovalPfad(c, x + 0.69 * z * seite(s), y + 0.03 * z, 0.27 * z, 0.2 * z);   // Nase
     c.rotate(s.a); ovalPfad(c, 0, 0, 1); jeStachel(c, s, AUSSEN, b => stachelPfad(c, AUSSEN, b)); c.restore();
   },
   draw(c, r, s) {
     c.save(); c.scale(r, r); c.lineJoin = c.lineCap = "round"; c.fillStyle = "#54281b"; c.fillRect(-1.5, -1.5, 3, 3);
-    c.save(); c.rotate(s.a); for (const q of REIHEN) jeStachel(c, s, q, b => stachel(c, q, b)); c.restore();
-    c.beginPath(); c.arc(0, 0, 1.2, 0.35, 2.3); strich(c, 0.55, "rgba(20,5,40,.22)");
-    // Das Gesicht wächst zwischen den Stacheln heraus
-    const o = offen(s); if (o > 0.03) bei(c, 0.25 * seite(s), 0.2, 0.04 * zittern(s, 0), o * seite(s), () => { c.translate(-0.25, -0.2); gesicht(c, s); }, o);
+    c.save(); c.rotate(s.a); for (const q of [AUSSEN, INNEN]) jeStachel(c, s, q, b => stachel(c, q, b)); c.restore();
+    const [x, y, z] = lage(s); bei(c, x, y, 0.04 * zittern(s, 0), z * seite(s), () => { c.translate(-0.25, -0.2); gesicht(c, s); }, z);
     c.restore();
   },
   over(c, r, s) {
