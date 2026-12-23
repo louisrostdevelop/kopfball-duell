@@ -168,6 +168,7 @@ export const DATEN = {
     { id: "league-diamond", status: "aktiv", platz: 14, rarity: "legend", src: "league", col: "#8cc2ff", style: "league-bronze", league: "diamond" },
     { id: "league-legend", status: "aktiv", platz: 15, rarity: "legend", src: "league", col: "#b98cff", style: "league-bronze", league: "legend" },
     { id: "bauklotz", status: "vorrat", rarity: "selten", src: "pass", col: "#ffc928" },
+    { id: "burg", status: "vorrat", rarity: "legend", src: "pass", col: "#8f7fd0" },
     { id: "donut", status: "vorrat", rarity: "selten", src: "pass", col: "#ff86c6" },
     { id: "lichter", status: "vorrat", rarity: "episch", src: "pass", col: "#3cc463" },
     { id: "orbit", status: "vorrat", rarity: "legend", src: "pass", col: "#6a4be8" },
