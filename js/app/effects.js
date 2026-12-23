@@ -31,12 +31,13 @@ export function onEvent(e) {
       if (App.rb && App.mm && App.mm.warmed) { App.mm.warmed = false; fx.callout(t("warm.now").toUpperCase(), COL.gold, "", 1.3, legible(0.75)); }
       break;
     case "jump": {
-      fx.burst("dust", e.x, e.y, { n: e.dbl ? 10 : 4 }); snd("jump");
+      if (!e.dbl) fx.burst("dust", e.x, e.y, { art: "sprung" });
+      snd("jump");
       if (e.dbl) { fx.pu(e, st); snd("puWing"); }   // Doppelsprung mit Flügelschuhen: Federn
       const jp = st.p[e.i]; if (jp && jp.miniT > 0) { fx.pu({ t: "piep", x: e.x, y: jp.y - 60 }, st); snd("piep"); }
       break;
     }
-    case "land": fx.burst("dust", e.x, e.y, { n: 6 }); snd("land"); break;
+    case "land": fx.burst("dust", e.x, e.y, { kraft: (e.v - 500) / 900 }); snd("land"); break;
     case "swing": snd("swing"); break;
     case "kick": {
       if (App.jug.n >= 3 && App.jug.i === e.i) fx.burst("text", e.x, e.y - 76, { text: t("fx.direct"), col: "#fff", size: 24 });
@@ -45,12 +46,12 @@ export function onEvent(e) {
       // Wucht nach tatsächlichem Balltempo: Tipp knallt, Hammer explodiert
       const spd = e.spd || 1000, sv = clamp((spd - 700) / 1400, 0, 1.3), hammer = spd > 1750, juice = Math.max(e.pow, 1 + sv * 0.7);
       const ang = Math.atan2(st.b.vy, st.b.vx);
-      fx.burst("kick", e.x, e.y, { pow: juice, dir }); snd(e.kind === "lob" ? "chip" : hammer ? "hammer" : "kick", juice);
+      fx.burst("kick", e.x, e.y, { pow: juice, dir, ang, hammer }); snd(e.kind === "lob" ? "chip" : hammer ? "hammer" : "kick", juice);
       fx.shake(e.kind === "lob" ? 2 : 2 + 6 * sv);
       fx.ballHit(ang, 0.6 + sv * 0.5);
       if (kp) fx.swoosh(e.x - dir * 20, e.y, dir, juice);
       if (sv > 0.5) fx.punch(0.008 + 0.014 * sv);
-      if (hammer) { fx.burst("ring", e.x, e.y, { col: spd > 2300 ? COL.gold : "#fff", ang }); fx.flash("#fff", 0.12 + 0.12 * clamp((spd - 1750) / 900, 0, 1)); }
+      if (hammer) fx.flash("#fff", 0.12 + 0.12 * clamp((spd - 1750) / 900, 0, 1));
       const T = (text, col, size, dy = 42) => fx.burst("text", e.x, e.y - dy, { text, col, size });
       if (spd > 2300) T(t("fx.hammer"), COL.gold, 34, 46);
       else if (e.c > 0.85 && e.q > 0.75 && e.kind !== "lob") T(t("fx.bullseye"), COL.gold, 30, 46);
@@ -61,14 +62,14 @@ export function onEvent(e) {
       break;
     }
     case "head": {
-      fx.burst("head", e.x, e.y); snd("head", 1); if (e.v > 700) fx.shake(3);
+      fx.burst("head", e.x, e.y, { ang: Math.atan2(st.b.vy, st.b.vx), kraft: clamp((e.v - 300) / 900, 0, 1) }); snd("head", 1); if (e.v > 700) fx.shake(3);
       fx.squash(e.i); fx.ballHit(Math.atan2(st.b.vy, st.b.vx), 0.5);
       const j = App.jug; if (j.i === e.i) j.n++; else { j.i = e.i; j.n = 1; }
       if (j.n >= 3) { fx.burst("text", e.x, e.y - 50, { text: t("fx.juggle", { n: j.n }), col: j.n >= 5 ? COL.gold : "#fff", size: 22 + Math.min(14, j.n * 2) }); if (j.n === 5 || j.n === 8) snd("full"); }
       break;
     }
-    case "bounce": App.jug.n = 0; if (e.v > 300) fx.ballHit(Math.PI / 2, e.v / 1400); if (e.v > 400) fx.burst("dust", e.x, e.y, { n: 4, col: "rgba(255,255,255,.35)" }); snd("bounce", e.v); break;
-    case "post": fx.bar(e.x < W / 2 ? 0 : 1); fx.burst("post", e.x, e.y); snd("post"); snd("ohh"); fx.shake(7); fx.burst("text", e.x, e.y - 30, { text: t("fx.bar"), col: "#fff", size: 28 }); fx.hype(0.6); break;
+    case "bounce": App.jug.n = 0; if (e.v > 300) fx.ballHit(Math.PI / 2, e.v / 1400); if (e.v > 400) fx.burst("dust", e.x, e.y, { art: "ball", kraft: (e.v - 400) / 900 }); snd("bounce", e.v); break;
+    case "post": fx.bar(e.x < W / 2 ? 0 : 1); fx.burst("post", e.x, e.y, { tor: true }); snd("post"); snd("ohh"); fx.shake(7); fx.burst("text", e.x, e.y - 30, { text: t("fx.bar"), col: "#fff", size: 28 }); fx.hype(0.6); break;
     case "goal": onGoal(e); break;
     case "super": {
       const sc = SUPERS[e.k].col;
@@ -107,9 +108,9 @@ export function onEvent(e) {
     case "bass": snd("quake"); fx.shake(10); fx.burst("text", e.x, e.y - 70, { text: t("fx.bass"), col: "#5effc8", size: 24 }); break;
     case "yarn": snd("puPuff"); fx.burst("text", e.x, e.y - 70, { text: t("fx.yarn"), col: "#ff8fbb", size: 24 }); break;
     case "prick": snd("bump", 1.2); fx.burst("text", e.x, e.y - 70, { text: t("fx.prick"), col: "#7fe08f", size: 26 }); break;
-    case "stuck": snd("pound", 0.5); fx.burst("dust", e.x, e.y, { n: 8 }); break;
+    case "stuck": snd("pound", 0.5); fx.burst("dust", e.x, e.y, { art: "ball", kraft: 1 }); break;
     case "lag": snd("tick"); fx.burst("text", e.x, e.y - 70, { text: t("fx.lag"), col: "#ff3d6e", size: 26 }); break;
-    case "rug": snd("bump", 1.2); fx.burst("dust", e.x, G, { n: 10 }); fx.burst("text", e.x, e.y - 70, { text: t("fx.rug"), col: "#ff3d6e", size: 24 }); break;
+    case "rug": snd("bump", 1.2); fx.burst("dust", e.x, G); fx.burst("text", e.x, e.y - 70, { text: t("fx.rug"), col: "#ff3d6e", size: 24 }); break;
     case "charm": snd("emote"); fx.burst("text", e.x, e.y - 70, { text: t("fx.charm"), col: "#ff4f9a", size: 24 }); break;
     case "drop": fx.burst("text", e.x, e.y - 50, { text: t("fx.drop"), col: "#5effc8", size: 22 }); break;
     case "stomp": fx.burst("stomp", e.x, e.y); snd(e.bomb ? "pound" : "stomp", e.bomb ? 1 : undefined); if (e.bomb) fx.shake(6 + 6 * e.k); fx.burst("text", e.x, e.y - 30, { text: e.bomb ? t("fx.bomb") : t("fx.boing"), col: e.bomb ? COL.gold : "#fff", size: 28 }); break;
@@ -123,7 +124,7 @@ export function onEvent(e) {
     case "end": snd("whistle"); fx.hype(1); break;
     case "emote": snd("emote"); break;
     case "bump": fx.burst("stomp", e.x, e.y); snd("bump", e.pow); fx.shake(3 + 4 * (e.pow - 1)); if (e.pow > 1.6) fx.burst("text", e.x, e.y - 40, { text: t("fx.shove"), col: "#fff", size: 24 }); if (isHuman(1 - e.i)) I.vibrate(20); break;
-    case "pop": fx.burst("dust", e.x, e.y + 10, { n: 10 }); snd("pop"); break;
+    case "pop": fx.burst("smoke", e.x, e.y + 10, { n: 10, col: "rgba(255,255,255,.45)" }); snd("pop"); break;
     case "obs":
       if (e.k === "bump") {
         snd("bumper", e.v / 1200); fx.burst("head", e.x, e.y); fx.shake(3);
@@ -132,8 +133,8 @@ export function onEvent(e) {
       } else if (e.k === "jelly" || e.k === "stone") {
         const jelly = e.k === "jelly"; snd(jelly ? "bumper" : "wallhit", jelly ? 0.5 : undefined); fx.burst(jelly ? "head" : "post", e.x, e.y); if (!jelly && e.v > 500) fx.shake(4);
         const own = (st.obs || []).filter(o => o.t === (jelly ? "jelly" : "pend")); if (own.length) own.reduce((m, o) => (Math.abs(o.x - e.x) < Math.abs(m.x - e.x) ? o : m)).hitT = simT;
-      } else if (e.k === "geyser") fx.burst("dust", e.x, e.y, { n: 6, col: "rgba(255,200,160,.5)" });
-      else if (e.k === "ramp") { snd("grind", e.v / 900); fx.burst("dust", e.x, e.y, { n: 5 }); }
+      } else if (e.k === "geyser") fx.burst("smoke", e.x, e.y, { n: 6, col: "rgba(255,200,160,.5)" });
+      else if (e.k === "ramp") { snd("grind", e.v / 900); fx.burst("smoke", e.x, e.y, { n: 5, col: "rgba(255,255,255,.45)" }); }
       else { snd("wallhit"); if (e.v > 700) fx.burst("post", e.x, e.y); }
       break;
     case "geyser": snd("geyser"); fx.burst("geyser", e.x, e.y); fx.shake(4); break;
@@ -143,18 +144,18 @@ export function onEvent(e) {
       break;
     }
     case "bonk": snd("bump", 0.8); fx.burst("stomp", e.x, e.y); break;
-    case "slide": fx.burst("dust", e.x, e.y, { n: 8 }); snd("slide"); break;
+    case "slide": fx.burst("dust", e.x, e.y, { art: "rutsch", dir: e.dir }); snd("slide"); break;
     case "bomb": snd("bomb"); break;
-    case "pound": fx.burst("dust", e.x, e.y, { n: 8 + Math.round(10 * e.k) }); fx.shake(3 + 6 * e.k); snd("pound", e.k); if (isHuman(e.i)) I.vibrate(15); break;
+    case "pound": fx.burst("dust", e.x, e.y, { kraft: 0.6 + 0.4 * e.k }); fx.shake(3 + 6 * e.k); snd("pound", e.k); if (isHuman(e.i)) I.vibrate(15); break;
     case "squash": {
-      fx.burst("kick", e.x, e.y, { pow: 1.3 + e.k * 0.6, dir: Math.sign(st.b.vx) || 1 }); fx.burst("dust", e.x, G, { n: 14 });
+      fx.burst("kick", e.x, e.y, { pow: 1.3 + e.k * 0.6, dir: Math.sign(st.b.vx) || 1 }); fx.burst("dust", e.x, G, { kraft: e.k });
       fx.ballHit(Math.atan2(st.b.vy, st.b.vx), 0.9 + e.k); fx.shake(6 + 10 * e.k); fx.punch(0.02 + 0.03 * e.k); snd("squash", e.k);
       if (e.k > 0.7) fx.burst("text", e.x, e.y - 60, { text: t("fx.squashed"), col: COL.gold, size: 30 });
       if (isHuman(e.i)) I.vibrate(35); App.jug.n = 0; break;
     }
     case "smash": fx.burst("kick", e.x, e.y, { pow: 1.2 + e.k * 0.5, dir: 1 }); fx.shake(5 + 6 * e.k); snd("squash", e.k * 0.7); if (e.k > 0.7) fx.burst("text", e.x, e.y - 50, { text: t("fx.smash"), col: "#fff", size: 26 }); App.jug.n = 0; break;
     case "poke": fx.burst("kick", e.x, e.y, { pow: 1, dir: Math.sign(st.b.vx) || 1 }); snd("kick", 0.9); App.jug.n = 0; break;
-    case "trip": fx.burst("stomp", e.x, e.y); fx.burst("dust", e.x, G, { n: 10 }); snd("bump", 1.3); fx.shake(4); fx.burst("text", e.x, e.y - 70, { text: t("fx.slide"), col: "#fff", size: 24 }); if (isHuman(1 - e.i)) I.vibrate(25); break;
+    case "trip": fx.burst("stomp", e.x, e.y); fx.burst("dust", e.x, G); snd("bump", 1.3); fx.shake(4); fx.burst("text", e.x, e.y - 70, { text: t("fx.slide"), col: "#fff", size: 24 }); if (isHuman(1 - e.i)) I.vibrate(25); break;
   }
 }
 

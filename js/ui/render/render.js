@@ -14,6 +14,9 @@ import { REPLAY_START, barY, shoePos, shoeGeo, pr, shownAt, superTarget, SHOE } 
 import { displayFont, lang, t as trn } from "../../content/i18n.js";
 import { drawBadge, reducedMotion } from "./powerup-art.js";
 import * as PX from "./powerup-fx.js";
+import { WACKELN, torHinten, torVorn } from "./tor.js";
+import { abpraller, kontaktLeer, kontaktTick, kopfstoss, malKontakt, schuss, schwingen } from "./kontakt.js";
+import { aufreissen, bodenLeer, bodenTick, malAbdruecke, malBrocken, malKronen, schattenBall, schattenSpieler, staub } from "./boden.js";
 
 const TAU = Math.PI * 2;
 const INK = COL.ink;
@@ -34,7 +37,6 @@ let trailId = 0;
 const netHit = [{ t: 9, y: 0, p: 0 }, { t: 9, y: 0, p: 0 }];
 const barWob = [9, 9];
 const headSq = [0, 0];
-const swoosh = [];
 const ballSq = { t: 9, ang: 0, p: 0 };
 let crowdHype = 0;
 const cheer = { t: 9, i: 0 };   // Jubel der Kulisse: Zeit seit dem Tor, Seite
@@ -94,12 +96,12 @@ export const fx = {
   /** Die Kulisse feiert ein Tor von Spieler i */
   cheer(i) { cheer.t = 0; cheer.i = i; },
   net(side, y, p) { netHit[side] = { t: 0, y, p }; },
+  swoosh(x, y, dir, pow) { schwingen(x, y, dir, clamp((pow - 1) / 0.9, 0, 1)); },
   bar(side) { barWob[side] = 0; },
   squash(i) { headSq[i] = 0.18; },
   ballHit(ang, p) { ballSq.t = 0; ballSq.ang = ang; ballSq.p = clamp(p, 0.2, 1); },
-  swoosh(x, y, dir, pow) { swoosh.push({ x, y, dir, pow, t: 0 }); },
   clearTrail() { trail.length = 0; },
-  clear() { parts.length = 0; callouts.length = 0; trail.length = 0; swoosh.length = 0; scenes.length = 0; cheer.t = 9; MO.clearMoments(); react[0] = react[1] = null; PX.puClear(); },
+  clear() { parts.length = 0; callouts.length = 0; trail.length = 0; kontaktLeer(); bodenLeer(); scenes.length = 0; cheer.t = 9; MO.clearMoments(); react[0] = react[1] = null; PX.puClear(); },
   /** Power-up-Ereignis (powerup-fx.js): Einsammeln, Zerplatzen, Risse, Splitter …; o.tint: Rand in Familienfarbe */
   pu(e, st, o) { PX.puEvent(e, st, o); },
   burst(type, x, y, o = {}) { burst(type, x, y, o); },
@@ -165,26 +167,14 @@ function tickScenes(dt, st, replay) {
 function burst(type, x, y, o) {
   const n = (k) => quality === "high" ? k : Math.ceil(k / 2);
   switch (type) {
-    case "dust": for (let i = 0; i < n(o.n || 8); i++) P({ type: "smoke", x: x + rand(-14, 14), y: y - 4, vx: rand(-90, 90) + (o.vx || 0), vy: rand(-80, -10), life: rand(0.35, 0.6), size: rand(5, 10), col: o.col || "rgba(255,255,255,.45)", drag: 3 }); break;
+    case "dust": staub(x, y, o); break;
+    case "smoke": for (let i = 0; i < n(o.n); i++) P({ type: "smoke", x: x + rand(-14, 14), y: y - 4, vx: rand(-90, 90), vy: rand(-80, -10), life: rand(0.35, 0.6), size: rand(5, 10), col: o.col, drag: 3 }); break;
     case "kick": {
-      const pow = o.pow || 1, dir = o.dir || 1;
-      P({ type: "flash", x, y, life: 0.09, max: 0.09, size: 34 * pow, col: "#fff", add: true });
-      P({ type: "ring", x, y, life: 0.28, max: 0.28, size: 8, grow: 150 + 160 * (pow - 1), col: pow > 1.5 ? COL.gold : "#fff", add: true, w: 5 + 4 * (pow - 1) });
-      for (let i = 0; i < n(8 + 10 * (pow - 1)); i++) { const a = (dir > 0 ? 0 : Math.PI) + rand(-0.9, 0.9) - 0.3 * dir, sp = rand(250, 650) * pow; P({ type: "spark", x, y, vx: Math.cos(a) * sp * dir * dir, vy: Math.sin(a) * sp, life: rand(0.12, 0.3), size: rand(2, 4), col: pow > 1.5 ? COL.gold : "#fff", add: true, drag: 5 }); }
+      const dir = o.dir || 1, kraft = clamp(((o.pow || 1) - 1) / 0.9, 0, 1), ang = o.ang ?? (dir > 0 ? -0.4 : Math.PI + 0.4);
+      schuss(x, y, ang, kraft, !!o.hammer); if (y > G - 110) aufreissen(x, dir, kraft);
       break;
     }
-    case "ring": { // Hammer-Schuss: Schockwelle und Funkenkegel in Schussrichtung
-      const ang = o.ang || 0;
-      P({ type: "ring", x, y, life: 0.32, max: 0.32, size: 14, grow: 260, col: o.col || "#fff", add: true, w: 9 });
-      P({ type: "ring", x, y, life: 0.2, max: 0.2, size: 6, grow: 140, col: "#fff", add: true, w: 6 });
-      for (let i = 0; i < n(22); i++) { const a = ang + Math.PI + rand(-0.6, 0.6), sp = rand(400, 1100); P({ type: "spark", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.15, 0.35), size: rand(2.5, 5), col: o.col || "#fff", add: true, drag: 6 }); }
-      for (let i = 0; i < n(10); i++) { const a = ang + rand(-0.25, 0.25), sp = rand(700, 1500); P({ type: "spark", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.08, 0.18), size: rand(2, 3.5), col: COL.gold, add: true, drag: 8 }); }
-      break;
-    }
-    case "head":
-      P({ type: "ring", x, y, life: 0.22, max: 0.22, size: 6, grow: 90, col: "#fff", add: true, w: 4 });
-      for (let i = 0; i < n(5); i++) { const a = rand(0, TAU); P({ type: "star", x, y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200 - 60, life: 0.4, size: rand(4, 7), col: COL.gold, vr: rand(-8, 8), drag: 3 }); }
-      break;
+    case "head": kopfstoss(x, y, o.ang ?? -Math.PI / 2, o.kraft ?? 0.3); break;
     case "goal": {
       if (o.fx) { goalFx(x, y, o.fx, n, o); break; }
       const cols = [o.col || COL.gold, "#fff", COL.gold, "#ff4fd8", "#3ddc84"];
@@ -220,10 +210,7 @@ function burst(type, x, y, o) {
       for (let i = 0; i < n(16); i++) P({ type: "spark", x: x + rand(-18, 18), y: y + rand(-50, 50), vx: rand(-160, 160), vy: rand(-160, 160), life: rand(0.2, 0.4), size: rand(3, 6), col: i % 3 ? "#5effe0" : "#fffbe0", add: true, drag: 5 });
       P({ type: "flash", x, y, life: 0.1, max: 0.1, size: 70, col: "#5effe0", add: true });
       break;
-    case "post":
-      for (let i = 0; i < n(12); i++) { const a = rand(0, TAU); P({ type: "spark", x, y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, life: 0.25, size: 3, col: "#fff", add: true, drag: 4 }); }
-      P({ type: "flash", x, y, life: 0.08, max: 0.08, size: 40, col: "#fff", add: true });
-      break;
+    case "post": abpraller(x, y, !!o.tor); break;
     case "text": P({ type: "text", x, y, vy: -80, life: 0.9, max: 0.9, text: o.text, col: o.col || "#fff", size: o.size || 26 }); break;
   }
 }
@@ -244,7 +231,6 @@ function tickParts(dt) {
     if ((p.type === "emoji" || p.type === "glyph") && !p.float && p.y > G - p.size * 0.45 && p.vy > 0) { p.y = G - p.size * 0.45; p.vy *= -0.45; p.vx *= 0.7; p.vr *= 0.6; }
   }
   for (let i = 0; i < 2; i++) if (react[i] && (react[i].t += dt) > REACT_DUR) react[i] = null;
-  for (let i = swoosh.length - 1; i >= 0; i--) { swoosh[i].t += dt; if (swoosh[i].t > 0.16) swoosh.splice(i, 1); }
   for (let i = 0; i < 2; i++) { headSq[i] = Math.max(0, headSq[i] - dt); barWob[i] += dt; netHit[i].t += dt; }
   ballSq.t += dt;
 }
@@ -552,109 +538,58 @@ function scenery(st, view, t, dt, x0, x1, y0, warm) {
 // Seitennetz und Dach liegen hinter dem Ball, das vordere Seitennetz und die Querlatte davor: Der Ball fliegt sichtbar ins Tor.
 const GZ = 46, GK = 1 - 0.18 * GZ / (G - FT);   // Tiefe des Tors auf dem Bildschirm, Verkleinerung nach hinten
 const far = (x, y) => [W / 2 + (x - W / 2) * GK, y - GZ];
-function netOffset(side, x, y) {
-  // Netz beult sich am Einschlagpunkt nach außen und schwingt aus
-  const nh = netHit[side];
-  if (nh.t > 1.4) return 0;
-  const d = Math.abs(y - nh.y);
-  return Math.max(0, Math.sin(nh.t * 16 + 0.6) * Math.exp(-nh.t * 3.5)) * 26 * nh.p * Math.exp(-(d * d) / 9000) * x;
+/** Ball im Netz: legt es um sich, beim Einschlag schwingt es nach. null: das Netz hängt ruhig */
+function netDruck(st, side) {
+  const nh = netHit[side], b = st.b, innen = b.y > barY(st, side) ? clamp((side ? b.x - W + GOAL_W : GOAL_W - b.x) / 40, 0, 1) : 0;
+  const stoss = nh.t < 1.4 ? Math.max(0, Math.sin(nh.t * 16 + 0.6) * Math.exp(-nh.t * 3.5)) * nh.p * 0.5 : 0, k = innen * 0.4 + stoss;
+  return k > 0.01 ? { x: innen ? b.x : side ? W - GOAL_W / 2 : GOAL_W / 2, y: innen ? b.y : nh.y, k, d: side ? -1 : 1 } : null;
 }
-/** Rohr mit Kontur, Grundfarbe, Glanz- und Schattenkante */
-function tube(x1, y1, x2, y2, w, dim = 0) {
-  const len = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
-  ctx.lineCap = "round";
-  ctx.strokeStyle = INK; ctx.lineWidth = w + 3.5; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-  ctx.strokeStyle = dim ? shade("#e8eef8", -dim) : "#e8eef8"; ctx.lineWidth = w; ctx.stroke();
-  const o = w * 0.22;
-  ctx.strokeStyle = "rgba(20,30,70,.22)"; ctx.lineWidth = w * 0.3; ctx.beginPath(); ctx.moveTo(x1 - nx * o, y1 - ny * o); ctx.lineTo(x2 - nx * o, y2 - ny * o); ctx.stroke();
-  ctx.strokeStyle = dim ? "rgba(255,255,255,.55)" : "#fff"; ctx.lineWidth = w * 0.28; ctx.beginPath(); ctx.moveTo(x1 + nx * o, y1 + ny * o); ctx.lineTo(x2 + nx * o, y2 + ny * o); ctx.stroke();
-}
-/** Rautennetz über einem Viereck (a oben vorn, b oben hinten, c unten hinten, e unten vorn); bulge(u, y) verschiebt waagerecht.
- *  Alle Linien einer Richtung in einem Pfad (zwei Striche je Fläche statt einer je Linie): Linien einer Richtung kreuzen
- *  sich nicht, die Kreuzungen der beiden Richtungen bleiben doppelt so hell */
-function netQuad(A, B, Cc, E, n, alpha, bulge) {
-  ctx.strokeStyle = `rgba(255,255,255,${alpha})`; ctx.lineWidth = 1.3;
-  const m = n * 2, steps = 14;
-  for (const dir of NET_DIRS) {
-    ctx.beginPath();
-    for (let k = -m; k <= m; k++) {
-      let on = false;
-      for (let i = 0; i <= steps; i++) {
-        const v = i / steps, u = (k / m) + dir * v * (n / m) * 1.6;
-        if (u < 0 || u > 1) { on = false; continue; }
-        const tx = A[0] + (B[0] - A[0]) * u, ty = A[1] + (B[1] - A[1]) * u, bx = E[0] + (Cc[0] - E[0]) * u, by2 = E[1] + (Cc[1] - E[1]) * u;
-        const x0 = tx + (bx - tx) * v, y = ty + (by2 - ty) * v, x = x0 + (bulge ? bulge(u, y) : 0);
-        if (!on) { ctx.moveTo(x, y); on = true; } else ctx.lineTo(x, y);
-      }
-    }
-    ctx.stroke();
-  }
-}
-const NET_DIRS = [1, -1];
-function goalGeom(st, side) {
-  const by = barY(st, side) + PX.goalLift(st, side), d = side ? -1 : 1, gl = side ? W - GOAL_W : GOAL_W, xb = side ? W - 8 : 8;
+function goalGeom(side, by) {
+  const d = side ? -1 : 1, gl = side ? W - GOAL_W : GOAL_W, xb = side ? W - 8 : 8;
   return { by, d, gl, xb, fGlT: far(gl, by), fGlB: far(gl, G), fXbT: far(xb, by), fXbB: far(xb, G) };
 }
+const goalAt = (st, side) => goalGeom(side, barY(st, side) + PX.goalLift(st, side));
+const goalLook = (st, side, druck) => ({ arena: st.arena, team: TEAM[side], wob: barWob[side], druck, calm: reducedMotion() });
 function goalBack(st, side, t) {
-  const g = goalGeom(st, side);
-  // ruhig (kein Netzeinschlag, kein Riesentor): aus dem Zwischenbild
-  if (goalSprite(0, side, g.by, netHit[side].t > 1.4 && !(st.bigGoal[side] > 0), () => goalBackDraw(st, side, t, g))) return;
-  goalBackDraw(st, side, t, g);
+  const g = goalAt(st, side), druck = netDruck(st, side);
+  // ruhig (Netz hängt still, kein Riesentor): aus dem Zwischenbild
+  if (goalSprite(0, side, st.arena, g.by, !druck && !(st.bigGoal[side] > 0), () => goalBackDraw(st, side, t, g, null))) return;
+  goalBackDraw(st, side, t, g, druck);
 }
-function goalBackDraw(st, side, t, g) {
-  const { by, d, gl, xb } = g;
+function goalBackDraw(st, side, t, g, druck) {
+  const { gl, xb } = g;
   ctx.save(); ctx.lineJoin = "round";
   // Schatten des Tors auf dem Boden und dunkler Innenraum
   ctx.fillStyle = "rgba(0,0,20,.28)";
   ctx.beginPath(); ctx.moveTo(gl, G); ctx.lineTo(xb, G); ctx.lineTo(...g.fXbB); ctx.lineTo(...g.fGlB); ctx.closePath(); ctx.fill();
-  const inner = ctx.createLinearGradient(gl, 0, xb, 0); inner.addColorStop(0, "rgba(0,0,20,.10)"); inner.addColorStop(1, "rgba(0,0,20,.32)");
+  const inner = ctx.createLinearGradient(gl, 0, xb, 0); inner.addColorStop(0, "rgba(0,0,20,.16)"); inner.addColorStop(1, "rgba(0,0,20,.4)");
   ctx.fillStyle = inner; ctx.beginPath(); ctx.moveTo(...g.fGlT); ctx.lineTo(...g.fXbT); ctx.lineTo(...g.fXbB); ctx.lineTo(...g.fGlB); ctx.closePath(); ctx.fill();
   PX.drawBigGoal(ctx, st, side, g, t);   // Riesentor: Leuchten auf der Netzfläche, die Netzlinien liegen darüber
-  const bul = (u, y) => -d * netOffset(side, u, y);
-  // Rückwand (zwischen hinterer Stütze vorn und hinten), hinteres Seitennetz, Dach
-  netQuad([xb, by], g.fXbT, g.fXbB, [xb, G], 3, 0.35);
-  netQuad(g.fGlT, g.fXbT, g.fXbB, g.fGlB, 6, 0.38, bul);
-  netQuad([gl, by], [xb, by], g.fXbT, g.fGlT, 6, 0.3);
-  // hinterer Rahmen, etwas dunkler (weiter weg)
-  tube(...g.fGlB, ...g.fGlT, 7, 0.12); tube(...g.fGlT, ...g.fXbT, 6, 0.12); tube(...g.fXbT, ...g.fXbB, 5, 0.14);
-  tube(...g.fXbB, ...g.fGlB, 4, 0.16); tube(xb, G, ...g.fXbB, 4, 0.16); tube(xb, by, ...g.fXbT, 4, 0.14);
+  torHinten(ctx, g, goalLook(st, side, druck));
   ctx.restore();
 }
 function goalFront(st, side, t) {
-  const g = goalGeom(st, side);
-  const big = st.bigGoal[side] > 0;
-  // ruhig (Latte schwingt nicht, kein Netzeinschlag, kein Riesentor): aus dem Zwischenbild; die Torwand kommt danach
-  if (!goalSprite(1, side, g.by, barWob[side] >= 0.6 && netHit[side].t > 1.4 && !big, () => goalFrontDraw(st, side, t, g, false))) goalFrontDraw(st, side, t, g, big);
+  const g = goalAt(st, side), druck = netDruck(st, side), big = st.bigGoal[side] > 0;
+  // ruhig (Rahmen steht, Netz hängt still, kein Riesentor): aus dem Zwischenbild; die Torwand kommt danach
+  if (!goalSprite(1, side, st.arena, g.by, barWob[side] >= WACKELN && !druck && !big, () => goalFrontDraw(st, side, t, g, null, false))) goalFrontDraw(st, side, t, g, druck, big);
   PX.drawWall(ctx, st, side, g.by, t);
 }
-function goalFrontDraw(st, side, t, g, big) {
-  const { by, d, gl, xb } = g;
-  const w = barWob[side] < 0.6 ? Math.sin(barWob[side] * 60) * Math.exp(-barWob[side] * 8) * 4 : 0;
-  ctx.save(); ctx.lineJoin = "round";
-  // vorderes Seitennetz: fein, der Ball dahinter bleibt gut zu sehen
-  netQuad([gl, by + w], [xb, by], [xb, G], [gl, G], 6, 0.26, (u, y) => -d * netOffset(side, u, y) * 0.6);
-  // Querlatte (von vorn nach hinten), hintere Stütze vorn, Bodenstange vorn
-  tube(gl, by + w, g.fGlT[0], g.fGlT[1], 8, 0.04);
-  tube(xb, by, xb, G, 5, 0.06);
-  tube(gl, G, xb, G, 4, 0.08);
-  // obere Stange (Physik: Latte) und Pfosten an der Torlinie
-  tube(gl, by + w, xb, by, 9);
-  tube(gl, by + w, gl, G, 10);
-  // Pfostenfuß
-  ctx.fillStyle = "rgba(0,0,20,.25)"; ctx.beginPath(); ctx.ellipse(gl, G + 2, 12, 3.5, 0, 0, TAU); ctx.fill();
-  if (big) { ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = `rgba(255,79,216,${(0.25 + Math.sin(t * 10) * 0.12) * PX.puEndFade()})`; ctx.fillRect(Math.min(gl, xb), by - 8, GOAL_W, 16); ctx.globalCompositeOperation = "source-over"; }
+function goalFrontDraw(st, side, t, g, druck, big) {
+  ctx.save();
+  torVorn(ctx, g, goalLook(st, side, druck));
+  if (big) { ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = `rgba(255,79,216,${(0.25 + Math.sin(t * 10) * 0.12) * PX.puEndFade()})`; ctx.fillRect(Math.min(g.gl, g.xb), g.by - 8, GOAL_W, 16); ctx.globalCompositeOperation = "source-over"; }
   ctx.restore();
 }
-// Zwischenbild eines ruhenden Tors (hinten bzw. vorne, je Seite): Netz und Rohre sind gut 100 Striche je Tor und Bild.
+// Zwischenbild eines ruhenden Tors (hinten bzw. vorne, je Seite): Netz und Rahmen sind weit über 100 Striche je Tor und Bild.
 // Nur bei ruhender Kamera (Zoom 1, Wackeln unter einem halben Pixel): dann liegt das Tor in Gerätepixeln fest, das Bild
 // wird mit derselben Abbildung gezeichnet (Nachkommaanteil der Lage eingerechnet) und ganzzahlig aufkopiert, also
 // pixelgleich bis auf Rundung. Getroffene Tore und die Wiederholung zeichnet das Tor direkt.
 let camRest = false, camLive = false, camA = 1, camE = 0, camF = 0, camW = 0, camKey = "";
 const goalCache = [null, null, null, null];
-function goalSprite(layer, side, by, still, draw) {
+function goalSprite(layer, side, arena, by, still, draw) {
   if (!still || (!camRest && !camLive)) return false;
   const x0 = side ? W - GOAL_W - 44 : -14, x1 = side ? W + 14 : GOAL_W + 44, y0 = by - 74, y1 = G + 14;
-  const key = by + "|" + camKey;
+  const key = arena + by + "|" + camKey;
   let c = goalCache[layer * 2 + side];
   // Wackeln und Kamerafahrt im Spiel: dasselbe Bild in Weltkoordinaten (fährt und wackelt mit, spart zwei Drittel der Striche)
   if (!camRest) {
@@ -669,7 +604,6 @@ function goalSprite(layer, side, by, still, draw) {
     const main = ctx;
     ctx = cv2.getContext("2d");
     ctx.setTransform(camA, 0, 0, camA, camE - px, camF - py);
-    ctx.lineCap = "round";   // das Netz erbt die Linienenden; im Spiel stehen sie nach den ersten Funken auf "round"
     try { draw(); } finally { ctx = main; }
   }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.cv, c.px, c.py); ctx.restore();
@@ -677,15 +611,7 @@ function goalSprite(layer, side, by, still, draw) {
 }
 
 // ---------- Spieler ----------
-function drawPlayerBase(p) {
-  const r = pr(p), col = TEAM[p.i];
-  const foot = p.y + (FOOT + SR) * p.sc;
-  const sh = clamp(1 - (G - foot) / 420, 0.25, 1);
-  ctx.fillStyle = `rgba(0,0,20,${0.32 * sh})`; ctx.beginPath(); ctx.ellipse(p.x, G + 3, r * 0.95 * sh, 9 * sh, 0, 0, TAU); ctx.fill();
-  // dünner Team-Ring am Boden
-  ctx.strokeStyle = col; ctx.globalAlpha = 0.75 * sh; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.ellipse(p.x, G + 3, r * 1.05, 11, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
-}
+const drawPlayerBase = p => schattenSpieler(ctx, p.x, pr(p), Math.max(0, G - p.y - (FOOT + SR) * p.sc), TEAM[p.i]);
 // Kosmetik der beiden Spieler ({ shoes, goalfx }) und stummgeschaltete Emotes, gesetzt zum Anpfiff
 let matchCos = [{}, {}], muted = [false, false];
 export function setMatchCos(cos, mute = [false, false]) { matchCos = [cos?.[0] || {}, cos?.[1] || {}]; muted = mute; }
@@ -848,12 +774,6 @@ function drawPlayer(st, p, t, label) {
   else rot = clamp(p.vx / 600, -1, 1) * 0.09;
   // Riesenkopf und Mini federn beim Wachsen bzw. Schrumpfen
   const wob = PX.headWobble(p); sqX *= 1 + wob; sqY *= 1 - wob;
-  // Grätsche: Spur am Boden
-  if (p.slide > 0) {
-    ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = "rgba(255,255,255,.55)";
-    for (let k = 1; k <= 3; k++) { const lx = p.x - p.slideDir * (r * 0.6 + k * 22); ctx.beginPath(); ctx.ellipse(lx, G - 4, 18 - k * 3, 3, 0, 0, TAU); ctx.fill(); }
-    ctx.restore();
-  }
   // Arschbombe: Speedlines über dem Kopf
   if (p.bomb) {
     ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 3; ctx.lineCap = "round";
@@ -977,27 +897,10 @@ function drawIce(p, r, s, _t) {
   }
   ctx.restore();
 }
-function drawSwooshes() {
-  for (const w of swoosh) {
-    const k = w.t / 0.16, a = 1 - k;
-    ctx.save(); ctx.translate(w.x, w.y); ctx.scale(w.dir, 1);
-    ctx.globalAlpha = a * 0.9; ctx.strokeStyle = w.pow > 1.5 ? COL.gold : "#fff"; ctx.lineCap = "round";
-    ctx.lineWidth = 6 + 6 * (w.pow - 1);
-    const r = 40 + 30 * (w.pow - 1);
-    ctx.beginPath(); ctx.arc(-6, -r * 0.55, r, Math.PI * (0.25 + k * 0.2), Math.PI * (0.75 - k * 0.1)); ctx.stroke();
-    ctx.globalAlpha = a * 0.4; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(-6, -r * 0.55, r + 10, Math.PI * 0.3, Math.PI * 0.7); ctx.stroke();
-    ctx.restore();
-  }
-}
 function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
 // ---------- Ball ----------
-function drawBallShadow(b) {
-  const h = clamp((G - b.y - b.r) / 450, 0, 1);
-  ctx.fillStyle = `rgba(0,0,20,${0.3 * (1 - h) * (b.alpha ?? 1)})`;
-  ctx.beginPath(); ctx.ellipse(b.x, G + 3, b.r * (1.1 - h * 0.5), 6 * (1 - h * 0.6), 0, 0, TAU); ctx.fill();
-}
+const drawBallShadow = b => schattenBall(ctx, b.x, b.r, Math.max(0, G - b.y - b.r), b.alpha ?? 1);
 /** Bahn des Balls fortschreiben: feste Rate (60/s), damit die Spur bei 120 Hz gleich aussieht. Liefert sie neueste zuerst
  *  mit Alter in s; vorn steht der Ball selbst */
 function ballPath(b, t, replay) {
@@ -1073,7 +976,7 @@ function drawBallFx(st, b, t, skin, replay, path) {
   let stretch = null;
   if (ballSq.t < 0.12 && !replay) {
     const k = Math.sin((ballSq.t / 0.12) * Math.PI);
-    stretch = { ang: ballSq.ang, k: 1 - 0.32 * ballSq.p * k };
+    stretch = { ang: ballSq.ang, k: 1 - 0.46 * ballSq.p * k };
   } else if (sp > 800) stretch = { ang: Math.atan2(b.vy, b.vx), k: 1 + Math.min(0.22, (sp - 800) / 3500) };
   drawBall(ctx, skin, b.x, b.y, b.r, b.a, b.alpha ?? 1, stretch, bst);
   if (b.fx === "stone" || b.fx === "crypto" || b.fx === "flex") ballSkinFx(b);
@@ -1502,9 +1405,13 @@ export function render(st, t, opts) {
   PX.drawPuOrbs(ctx, view, t);
   drawScenes("back");
   PX.drawPuFieldBack(ctx, view, t);
-  view.p.forEach(p => drawPlayerBase(p));
+  const ruht = opts.frozen ? 0 : dt;
+  bodenTick(ruht, st.arena, rep ? null : view.p, reducedMotion(), quality === "high"); kontaktTick(ruht, st.arena, reducedMotion());
+  malAbdruecke(ctx);
+  view.p.forEach(drawPlayerBase);
   const ballWeg = scenes.some(q => q.def.ball);   // die Szene zeichnet ihn selbst
   if (!ballWeg) drawBallShadow(view.b);
+  malKronen(ctx); if (!rep) malKontakt(ctx, view.b); malBrocken(ctx);
   const path = ballPath(view.b, t, rep);
   if (!ballWeg) drawSuperTrail(ctx, view.b, path, t, quality === "high", reducedMotion());
   const labels = opts.labels || [];
@@ -1513,7 +1420,6 @@ export function render(st, t, opts) {
   drawParts(false);
   weather(view, st, t, X1a, X1b);
   if (!ballWeg) drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep, path);
-  if (!rep) drawSwooshes();
   PX.drawPuFieldFront(ctx, view, t);
   goalFront(view, 0, t); goalFront(view, 1, t);
   PX.drawPuWorldTop(ctx, view, t);
@@ -1579,14 +1485,8 @@ export function arenaThumb(arena, w, h) {
   const cr = CROWD[arena];
   if (cr) { seedN = 777; paintCrowd(b, R, cr); }
   stillLife(b, arena, R, { s: [0, 0], p: [{ ch: "kalle" }, { ch: "nala" }] });
-  // Tore wie im Spiel, vereinfacht: vorderer und hinterer Rahmen
-  b.lineCap = "round"; b.lineJoin = "round";
-  for (const side of [0, 1]) {
-    const gl = side ? W - GOAL_W : GOAL_W, xb = side ? W - 8 : 8, by = G - GOAL_H, fa = far(gl, by), fb = far(gl, G), fq = far(xb, by);
-    b.fillStyle = "rgba(0,0,20,.25)"; b.beginPath(); b.moveTo(...fa); b.lineTo(...fq); b.lineTo(fq[0], fb[1]); b.lineTo(...fb); b.closePath(); b.fill();
-    b.strokeStyle = "#cfd8e8"; b.lineWidth = 6; b.beginPath(); b.moveTo(...fb); b.lineTo(...fa); b.lineTo(...fq); b.stroke();
-    b.strokeStyle = "#fff"; b.lineWidth = 10; b.beginPath(); b.moveTo(gl, G); b.lineTo(gl, by); b.lineTo(xb, by); b.moveTo(gl, by); b.lineTo(...fa); b.stroke();
-  }
+  // Tore wie im Spiel
+  for (const side of [0, 1]) { const g = goalGeom(side, G - GOAL_H), look = { arena, team: TEAM[side], wob: 9, druck: null, calm: true }; torHinten(b, g, look); torVorn(b, g, look); }
   thumbCache.set(k, c);
   return copy(c);
 }
