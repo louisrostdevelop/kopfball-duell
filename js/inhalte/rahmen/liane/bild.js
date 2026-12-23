@@ -1,12 +1,12 @@
-// Liane: Ein Chamäleon klettert auf der gedrehten Liane, die neue Farbe wandert vom Kopf bis in den Ringelschwanz
+// Liane: Ein Chamäleon klettert rechts außen an der gedrehten Liane hinauf, die neue Farbe wandert vom Kopf bis in den Ringelschwanz
 import {
   bei, circ, farbRampe, INK, inside, mischeRgb, mix, rahmenFuell, rahmenPunkt, rahmenRand, rahmenRaum, schuhForm, shape, smooth, strich, TAU,
 } from "../../zeichnen.js";
 
-const PI = Math.PI, LIANE = 0.985, DICKE = 0.115, BLATTRAND = "#dcf56a", SCHATTEN = "rgba(10,40,60,.3)";
+const PI = Math.PI, LIANE = 1.13, DICKE = 0.115, BLATTRAND = "#dcf56a", SCHATTEN = "rgba(10,40,60,.3)";
 const HAUT = [[123, 224, 58], [255, 194, 31], [255, 106, 156], [47, 203, 230]], WEISS = [255, 255, 255];
-// Das Chamäleon entsteht in Bogen-Maßen: s entlang des Rings (0 = Nacken), h nach außen
-const NACKEN = -1.5, RUECKEN_R = 1.03, winkelBei = s => NACKEN + s / RUECKEN_R, amRing = (s, h) => rahmenPunkt(winkelBei(s), RUECKEN_R + h);
+// Das Chamäleon entsteht links in Bogen-Maßen und wird nach rechts gespiegelt: s entlang des Rings (0 = Nacken), h nach außen; der Kopf hebt sich von der Liane ab
+const NACKEN = -2.8, RUECKEN_R = 1.19, ROLLE = -2.85, winkelBei = s => NACKEN + s / RUECKEN_R, amRing = (s, h) => rahmenPunkt(winkelBei(s), RUECKEN_R + h + 0.22 * smooth((s + 0.45) / 0.6));
 const RUECKEN = [[-1.95, 0.13], [-1.6, 0.21], [-1.1, 0.27], [-0.6, 0.26], [-0.32, 0.22],
   [-0.2, 0.32], [-0.1, 0.46], [0.02, 0.5], [0.16, 0.41], [0.36, 0.31], [0.56, 0.25], [0.72, 0.15]];
 const BAUCH = [[0.72, 0.04], [0.58, -0.06], [0.34, -0.1], [0.1, -0.07], [-0.12, 0.02], [-0.6, 0.03], [-1.1, 0.03], [-1.6, 0.02], [-1.95, 0.03]];
@@ -21,7 +21,7 @@ function liane(c, lw) {
   for (const [breite, farbe] of [[0.17 + lw * 1.5, INK], [0.17, "#5fcb4a"]]) {
     c.beginPath();
     for (let k = 0; k < 4; k++) {
-      const P = (w, h) => rahmenPunkt(k * 0.66 - 0.72 + w, LIANE + h);
+      const P = (w, h) => rahmenPunkt(k * 0.66 + 1.95 + w, LIANE + h);
       c.moveTo(...P(0, -DICKE)); c.bezierCurveTo(...P(0.03, 0), ...P(0.27, 0), ...P(0.3, DICKE));
     }
     strich(c, breite, farbe);
@@ -31,8 +31,8 @@ function liane(c, lw) {
 /** Herzförmiges Blatt mit Stiel bei 0/0 und Spitze bei x = 1, je Seite eine Kerbe; die untere Hälfte ist dunkler */
 const UNTEN = [[0.86, 0.1, 0.78, 0.32, 0.56, 0.42], [0.47, 0.27], [0.38, 0.47], [0.04, 0.54, -0.14, 0.26, 0.06, 0]], blattHaelfte = schuhForm([1.04, 0], ...UNTEN);
 const blattForm = schuhForm([0.06, 0], [-0.14, -0.26, 0.04, -0.54, 0.38, -0.47], [0.47, -0.27], [0.56, -0.42], [0.78, -0.32, 0.86, -0.1, 1.04, 0], ...UNTEN);
-/** Blätter rund um das Tier als [Winkel, Abstand, Drehung, Länge]: Sie decken auch Haare und Hüte ab, die sonst neben der Liane hervorschauen */
-const BLAETTER = [[-2.84, 0.94, 0, 0.66], [-2.34, 0.94, 0.05, 0.62], [-0.55, 0.92, -0.14, 0.68], [0.1, 0.94, 0, 0.62], [1.14, 1.04, -0.3, 0.5]];
+/** Blätter auf der freien Seite als [Winkel, Abstand, Drehung, Länge] */
+const BLAETTER = [[-1.72, 1.1, 0.1, 0.5], [-2.2, 1.1, 0, 0.6], [-2.72, 1.1, -0.05, 0.54], [3.1, 1.1, 0, 0.6], [2.4, 1.1, 0, 0.5]];
 function blatt(c, [winkel, R, dreh, laenge], wind, lw) {
   bei(c, ...rahmenPunkt(winkel, R), winkel + dreh + wind, laenge, () => {
     rahmenRand(c, lw / laenge, [blattForm], 4, 1.9);
@@ -42,7 +42,7 @@ function blatt(c, [winkel, R, dreh, laenge], wind, lw) {
   });
 }
 function bluete(c, winkel, s, lw) {
-  const [x, y] = rahmenPunkt(winkel, 1.02);
+  const [x, y] = rahmenPunkt(winkel, LIANE);
   const blaetter = [0, 1, 2, 3, 4].map(k => { const [dx, dy] = rahmenPunkt(k * TAU / 5 - 0.3, s * 0.62); return () => circ(c, x + dx, y + dy, s * 0.46); });
   rahmenRand(c, lw * 0.9, blaetter, 4, 1.9); for (const b of blaetter) { b(); rahmenFuell(c, "#ff5f9e"); }
   circ(c, x, y, s * 0.36); rahmenFuell(c, "#ffe266");
@@ -67,11 +67,11 @@ function weich(punkte) {
 }
 /** Ringelschwanz: läuft der Liane nach und rollt sich ein, drall dreht die Spitze; die Mittellinie trägt [s, h, halbe Breite] */
 function schwanz(drall) {
-  const mitte = [], ende = -3.2, rolle = 0.225;
-  for (let u = 0; u < 1; u += 1 / 9) mitte.push([mix(-1.7, ende, u), 0.09 - 0.13 * smooth(u), 0.115 - 0.05 * u]);
+  const mitte = [], rolle = 0.225;
+  for (let u = 0; u < 1; u += 1 / 9) mitte.push([mix(-1.7, ROLLE, u), 0.09 - 0.13 * smooth(u), 0.115 - 0.05 * u]);
   for (let i = 0; i <= 26; i++) {
     const u = i / 26, [x, y] = rahmenPunkt(-PI / 2 - u * (TAU * 1.12 + drall), rolle * (1 - u * 0.66));
-    mitte.push([ende + x, rolle - 0.04 + y, 0.065 - u * 0.025]);
+    mitte.push([ROLLE + x, rolle - 0.04 + y, 0.065 - u * 0.025]);
   }
   const seite = k => mitte.map(([s, h, breit], i) => {
     const a = mitte[Math.max(0, i - 1)], b = mitte[i + 1] ?? mitte[i], x = b[0] - a[0], y = b[1] - a[1], d = k * breit / Math.hypot(x, y);
@@ -108,24 +108,25 @@ function chamaeleon(c, { rolle, kamm, leib }, t, lw, wiege) {
   const farbe = hautVerlauf(c, t);
   const bogen = (von, bis, h, breite, col) => { c.beginPath(); c.arc(0, 0, RUECKEN_R + h, winkelBei(von), winkelBei(bis)); strich(c, breite, col); };
   rahmenRand(c, lw, [rolle, ...kamm, leib], 0, 1.9);
-  circ(c, ...amRing(-3.2, 0.185), 0.2); rahmenFuell(c, "#14533f"); shape(c, rolle, farbe, INK, lw * 1.5); shape(c, rolle, farbe, null);
+  circ(c, ...amRing(ROLLE, 0.185), 0.2); rahmenFuell(c, "#14533f"); shape(c, rolle, farbe, INK, lw * 1.5); shape(c, rolle, farbe, null);
   for (const k of kamm) { shape(c, k, farbe, null); rahmenFuell(c, SCHATTEN); }
   shape(c, leib, farbe, null);
   inside(c, leib, () => { bogen(-2, -0.2, 0.26, 0.15, SCHATTEN); bogen(-1.9, 0.7, -0.02, 0.13, "rgba(255,255,220,.55)"); });
   c.beginPath(); c.moveTo(...amRing(0.68, 0.08)); c.bezierCurveTo(...amRing(0.56, 0), ...amRing(0.3, -0.06), ...amRing(0.08, 0.05)); strich(c, lw, INK);
   circ(c, ...amRing(0.61, 0.15), lw * 0.45); rahmenFuell(c, INK);
-  bei(c, ...amRing(0.26, 0.17), 0, 0.185, () => auge(c, t, lw / 0.185));
+  bei(c, ...amRing(0.26, 0.17), 0, 0.21, () => auge(c, t, lw / 0.21));
   for (const [s, knie] of [[-0.3, 0.06], [-1.42, -0.06]]) bei(c, 0, 0, -wiege, 1, () => bein(c, s, knie, wiege * RUECKEN_R, haut(t, -s * 0.5, 0.14), lw));
 }
 
 export default (ctx, f, x, y, r, t, lwAussen, ebene) => {
-  if (ebene === "back") return;
+  if (ebene !== "back") return; // alles hinter dem Kopf: Haare, Kronen und Hüte bleiben frei
   rahmenRaum(ctx, x, y, r, lwAussen, lw => {
     const z = t ?? 1.5, wiege = Math.sin(z * 1.15) * 0.035, tier = formen(z);
-    circ(ctx, 0, 0, LIANE + DICKE); strich(ctx, lw * 4, "#fff");
+    circ(ctx, 0, 0, LIANE + DICKE); strich(ctx, lw * 4, "#fff"); rahmenFuell(ctx, "#14533f");
     BLAETTER.forEach((b, i) => blatt(ctx, b, Math.sin(z * 1.5 + i * 1.7) * 0.06, lw));
-    bei(ctx, 0, 0, wiege, 1, () => rahmenRand(ctx, lw, [tier.rolle, ...tier.kamm, tier.leib], 4, 0));
-    liane(ctx, lw); bluete(ctx, 0.75, 0.15 + 0.02 * Math.sin(z * 2.1), lw);
-    bei(ctx, 0, 0, wiege, 1, () => chamaeleon(ctx, tier, z, lw, wiege));
+    const gespiegelt = malen => bei(ctx, 0, 0, -wiege, -1, malen, 1);
+    gespiegelt(() => rahmenRand(ctx, lw, [tier.rolle, ...tier.kamm, tier.leib], 4, 0));
+    liane(ctx, lw); bluete(ctx, 2.72, 0.2 + 0.02 * Math.sin(z * 2.1), lw);
+    gespiegelt(() => chamaeleon(ctx, tier, z, lw, wiege));
   });
 };
