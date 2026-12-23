@@ -176,6 +176,7 @@ import emojis_nervoes from "../emojis/nervoes/bild.js";
 import emojis_schmelzen from "../emojis/schmelzen/bild.js";
 import emojis_schwindel from "../emojis/schwindel/bild.js";
 import emojis_staunen from "../emojis/staunen/bild.js";
+import emojis_sterne from "../emojis/sterne/bild.js";
 import emojis_weinen from "../emojis/weinen/bild.js";
 import emojis_wut from "../emojis/wut/bild.js";
 /** Zeichnung je Art und id, nur für js/ui */
@@ -372,6 +373,7 @@ export const BILDER = {
     "schmelzen": emojis_schmelzen,
     "schwindel": emojis_schwindel,
     "staunen": emojis_staunen,
+    "sterne": emojis_sterne,
     "weinen": emojis_weinen,
     "wut": emojis_wut,
   },
