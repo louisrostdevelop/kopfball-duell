@@ -1,4 +1,4 @@
-// Die zwölf Grund-Köpfe (Kalle bis King), im selben Aufbau und mit denselben Werkzeugen wie die Meme-Köpfe:
+// Neun der zwölf Grund-Köpfe (Kalle, Nala und Tank: heads/), im selben Aufbau und mit denselben Werkzeugen wie die Meme-Köpfe:
 // Haare als eigene Formen mit Sticker-Rand außerhalb des Kopfes, Glanzlicht, Accessoires mit Kontur und Glanz.
 // Gezeichnet wird in einem gespiegelten Koordinatensystem: Ursprung in der Kopfmitte, +x zeigt nach vorn (Blickrichtung),
 // Maße in Vielfachen von r. Die Augen liegen bei y ≈ −0,02 r, die Brauen bei ≈ −0,32 r: Haare bleiben darüber.
@@ -29,49 +29,10 @@ function hair(ctx, r, lw, cmds, col, { white = true, grad = true } = {}) {
 function shine(ctx, r, lw, col, cmds, a = 0.55) {
   path(ctx, r, cmds); ctx.strokeStyle = shade(col, a); ctx.lineWidth = lw * 0.55; ctx.stroke();
 }
-// Band um den Kopf (Stirnband): leicht gewölbt, auf den Kopf beschnitten
-function headband(ctx, r, lw, col, top, h) {
-  const edge = (y0) => [["M", -1.1, y0 + 0.06], ["Q", 0.1, y0 - 0.16, 1.1, y0 + 0.08]];
-  headClip(ctx, 0, 0, r, lw * 0.5);
-  path(ctx, r, [...edge(top), ["L", 1.1, top + h + 0.08], ["Q", 0.1, top + h - 0.16, -1.1, top + h + 0.06], ["Z"]]);
-  const g = ctx.createLinearGradient(0, r * (top - 0.1), 0, r * (top + h)); g.addColorStop(0, shade(col, 0.25)); g.addColorStop(1, shade(col, -0.12));
-  ctx.fillStyle = g; ctx.fill();
-  path(ctx, r, edge(top)); stroke(ctx, lw * 0.75);
-  path(ctx, r, edge(top + h)); stroke(ctx, lw * 0.75);
-  path(ctx, r, edge(top + h * 0.32)); ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = lw * 0.5; ctx.stroke();
-  ctx.restore();
-}
-// Band-Enden hinten am Kopf, wehen leicht
-function ribbonTails(ctx, r, lw, col, y0, t) {
-  const w = Math.sin((t || 0) * 7) * 0.06;
-  [[0, 0], [0.16, 0.14]].forEach(([dy, dl]) => {
-    const tail = () => path(ctx, r, [["M", -0.92, y0 + dy], ["Q", -1.18, y0 - 0.1 + dy + w, -1.42 - dl, y0 + 0.02 + dy - w], ["L", -1.36 - dl, y0 + 0.16 + dy - w], ["Q", -1.16, y0 + 0.1 + dy + w, -0.92, y0 + 0.14 + dy], ["Z"]]);
-    blob(ctx, tail, shade(col, dy ? -0.12 : 0), lw * 0.75, true);
-  });
-  circ(ctx, -0.93 * r, (y0 + 0.08) * r, r * 0.09); ctx.fillStyle = shade(col, -0.05); ctx.fill(); stroke(ctx, lw * 0.6);
-}
 // Glanzpunkt auf runden Teilen
 function glint(ctx, x, y, s) { ctx.beginPath(); ctx.ellipse(x, y, s, s * 0.6, -0.6, 0, TAU); ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fill(); }
 
 export const CLASSIC_STYLES = {
-  // Kalle: wilde Stachelfrisur nach hinten, rotes Stirnband mit wehenden Enden, Ponyspitzen unter dem Band
-  spikes: {
-    face: { brow: "heavy", browW: 0.9 },
-    front(ctx, c, x, y, r, dir, lw, o) {
-      local(ctx, x, y, dir, () => {
-        hair(ctx, r, lw, [["M", -0.97, 0.08], ["L", -1.32, -0.2], ["L", -0.99, -0.4], ["L", -1.42, -0.72], ["L", -0.82, -0.78], ["L", -1.12, -1.22],
-          ["L", -0.42, -0.98], ["L", -0.5, -1.46], ["L", -0.02, -1.02], ["L", 0.18, -1.44], ["L", 0.38, -0.97], ["L", 0.82, -1.2], ["L", 0.74, -0.76],
-          ["L", 1.1, -0.74], ["L", 0.9, -0.5], ["Q", 0.2, -0.72, -0.62, -0.5], ["Q", -0.86, -0.3, -0.97, 0.08], ["Z"]], c.hair);
-        shine(ctx, r, lw, c.hair, [["M", -0.62, -0.92], ["L", -0.86, -1.08]]);
-        shine(ctx, r, lw, c.hair, [["M", -0.08, -0.94], ["L", -0.22, -1.2]]);
-        headband(ctx, r, lw, c.acc, -0.74, 0.17);
-        // Ponyspitzen unter dem Band
-        hair(ctx, r, lw * 0.85, [["M", -0.3, -0.6], ["L", -0.1, -0.44], ["L", 0.06, -0.62], ["L", 0.3, -0.46], ["L", 0.42, -0.64], ["L", 0.7, -0.5], ["L", 0.74, -0.6], ["Q", 0.2, -0.72, -0.3, -0.6], ["Z"]], c.hair, { white: false, grad: false });
-        ribbonTails(ctx, r, lw, c.acc, -0.7, o.t);
-      });
-    },
-  },
-
   // Yuki: Bob mit rundem Pony bis über die Brauen, Strähnen bis zum Kinn, Stern-Spange
   bob: {
     back(ctx, c, x, y, r, dir, lw) {
@@ -143,26 +104,6 @@ export const CLASSIC_STYLES = {
     },
   },
 
-  // Nala: zwei Afro-Puffs mit Struktur, runder Haaransatz, grünes Stirnband
-  puffs: {
-    back(ctx, c, x, y, r, dir, lw) {
-      local(ctx, x, y, dir, () => [-1, 1].forEach(s => {
-        const px = s * 0.7 * r, py = -0.86 * r, pr = r * 0.48;
-        const g = ctx.createRadialGradient(px - pr * 0.3, py - pr * 0.35, pr * 0.1, px, py, pr); g.addColorStop(0, shade(c.hair, 0.3)); g.addColorStop(1, c.hair);
-        blob(ctx, () => circ(ctx, px, py, pr), g, lw, true);
-        ctx.strokeStyle = shade(c.hair, 0.35); ctx.lineWidth = lw * 0.45;
-        [[-0.35, -0.3], [0.2, -0.45], [0.3, 0.1], [-0.25, 0.2]].forEach(([u, v]) => { ctx.beginPath(); ctx.arc(px + u * pr, py + v * pr, pr * 0.16, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); });
-      }));
-    },
-    face: { brow: "std" },
-    front(ctx, c, x, y, r, dir, lw) {
-      local(ctx, x, y, dir, () => {
-        hair(ctx, r, lw, [["M", -0.98, -0.14], ["Q", -0.95, -1.02, 0.02, -1.0], ["Q", 0.95, -1.0, 0.97, -0.3], ["Q", 0.4, -0.66, -0.3, -0.58], ["Q", -0.8, -0.48, -0.98, -0.14], ["Z"]], c.hair, { white: false });
-        headband(ctx, r, lw, c.acc, -0.8, 0.15);
-      });
-    },
-  },
-
   // Bouncy: pinke Haare mit seitlichem Pony (Augen frei), hoher Pferdeschwanz mit Haargummi, Kaugummiblase
   ponytail: {
     back(ctx, c, x, y, r, dir, lw, o) {
@@ -176,7 +117,7 @@ export const CLASSIC_STYLES = {
       brow: "std",
       mouth(ctx, c, x, y, r, dir, lw, o, P) {
         const mx = P.fx, my = y + r * 0.42;
-        mouthStd(ctx, mx, my, r, dir, lw, P.mood, 1);
+        mouthStd(ctx, mx, my, r, dir, lw, P.M, 1);
         if (!P.mood && o.t !== undefined && Math.sin(o.t * 0.9) > 0.6) {
           const s = (Math.sin(o.t * 0.9) - 0.6) / 0.4;
           circ(ctx, mx + dir * r * 0.12, my + r * 0.05, r * 0.25 * s); ctx.fillStyle = "rgba(255,139,209,.88)"; ctx.fill(); stroke(ctx, lw * 0.5);
@@ -213,36 +154,6 @@ export const CLASSIC_STYLES = {
         ctx.fillStyle = g; ctx.fill(); stroke(ctx, lw);
         path(ctx, r, [["M", 0.92, 0.62], ["Q", 0.86, -0.56, 0.12, -0.64], ["Q", -0.66, -0.6, -0.72, 0.2]]); ctx.strokeStyle = "rgba(20,10,40,.35)"; ctx.lineWidth = lw * 1.4; ctx.stroke();
         shine(ctx, r, lw, c.hair, [["M", -0.7, -0.78], ["Q", -0.35, -1.0, 0.1, -0.98]], 0.4);
-      });
-    },
-  },
-
-  // Tank: Glatze mit Glanz, Schweißband, Vollbart mit Struktur und Schnurrbart
-  beard: {
-    face: {
-      brow: "heavy", browCol: c => shade(c.hair, -0.25), blush: false,
-      mouth(ctx, c, x, y, r, dir, lw, o, P) {
-        const m = P.mood;
-        local(ctx, x, y, dir, () => {
-          hair(ctx, r, lw, [["M", -0.9, 0.12], ["Q", -0.86, 0.95, -0.2, 1.18], ["Q", 0.14, 1.32, 0.42, 1.14], ["Q", 0.96, 0.86, 0.94, 0.14],
-            ["Q", 0.66, 0.34, 0.5, 0.26], ["Q", 0.14, 0.18, -0.2, 0.26], ["Q", -0.6, 0.36, -0.9, 0.12], ["Z"]], c.hair);
-          ctx.strokeStyle = shade(c.hair, 0.3); ctx.lineWidth = lw * 0.45;
-          [[-0.6, 0.5], [-0.3, 0.78], [0.05, 0.92], [0.42, 0.78], [0.68, 0.5], [-0.05, 0.6], [0.3, 0.52]].forEach(([u, v]) => { ctx.beginPath(); ctx.moveTo(u * r, v * r); ctx.quadraticCurveTo((u + 0.04) * r, (v + 0.1) * r, (u - 0.02) * r, (v + 0.17) * r); ctx.stroke(); });
-          const mx = 0.14 * r, my = 0.54 * r;
-          ctx.beginPath();
-          if (m === "happy") { ctx.moveTo(mx - r * 0.24, my - r * 0.04); ctx.quadraticCurveTo(mx, my + r * 0.3, mx + r * 0.24, my - r * 0.04); ctx.closePath(); ctx.fillStyle = "#7a1f2b"; ctx.fill(); stroke(ctx, lw * 0.8); ctx.beginPath(); ctx.moveTo(mx - r * 0.17, my); ctx.lineTo(mx + r * 0.17, my); ctx.strokeStyle = "#fff"; ctx.lineWidth = lw * 0.8; ctx.stroke(); }
-          else if (m === "sad") { ctx.arc(mx, my + r * 0.14, r * 0.14, Math.PI * 1.15, Math.PI * 1.85); stroke(ctx, lw * 0.9); }
-          else if (m === "angry") { ctx.rect(mx - r * 0.16, my - r * 0.05, r * 0.32, r * 0.12); ctx.fillStyle = "#fff"; ctx.fill(); stroke(ctx, lw * 0.8); }
-          else { ctx.ellipse(mx, my + r * 0.02, r * 0.12, r * 0.05, 0, 0, TAU); ctx.fillStyle = "#5a1a22"; ctx.fill(); stroke(ctx, lw * 0.6); }
-          path(ctx, r, [["M", -0.22, 0.42], ["Q", 0.14, 0.24, 0.5, 0.42], ["Q", 0.38, 0.5, 0.14, 0.42], ["Q", -0.08, 0.5, -0.22, 0.42], ["Z"]]);
-          ctx.fillStyle = shade(c.hair, -0.1); ctx.fill(); stroke(ctx, lw * 0.7);
-        });
-      },
-    },
-    front(ctx, c, x, y, r, dir, lw) {
-      local(ctx, x, y, dir, () => {
-        ctx.beginPath(); ctx.ellipse(-0.3 * r, -0.72 * r, r * 0.26, r * 0.12, -0.5, 0, TAU); ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.fill();
-        headband(ctx, r, lw, c.acc, -0.56, 0.15);
       });
     },
   },
@@ -321,7 +232,7 @@ export const CLASSIC_STYLES = {
     face: {
       brow: "heavy", browW: 0.85, browCol: c => shade(c.hair, -0.25),
       mouth(ctx, c, x, y, r, dir, lw, o, P) {
-        mouthStd(ctx, P.fx, y + r * 0.55, r, dir, lw, P.mood, 0.8);
+        mouthStd(ctx, P.fx, y + r * 0.55, r, dir, lw, P.M, 0.8);
         local(ctx, x, y, dir, () => {
           [-1, 1].forEach(sd => {
             const m = u => 0.14 + sd * u;
