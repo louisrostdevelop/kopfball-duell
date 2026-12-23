@@ -36,17 +36,8 @@ export function inhalte() {
   return out;
 }
 
-const IM_SPIEL = ["bild.js", "mechanik.js", "ton.js"];   // Daten und Texte stehen schon in _erzeugt/, Tests gehören nicht ins Spiel
 /**
- * Gehört die Datei zur Auslieferung? Aus js/inhalte nur Zeichnung, Mechanik und Ton; Inhalte auf Vorrat nur in der
- * Testfassung (vorrat = true). Alles außerhalb von js/inhalte: ja
+ * Wird die Datei so ausgeliefert, wie sie im Repo liegt? Aus js/inhalte nur das Werkzeug und die erzeugten Listen: die
+ * Ordner stecken in der Auslieferung schon in den Listen (erzeugen.mjs, gebuendelt), sonst lüde das Spiel hunderte Dateien
  */
-export function auslieferung(vorrat = false) {
-  const weg = new Set(vorrat ? [] : inhalte().filter(x => x.status === "vorrat").map(x => x.pfad));
-  return f => {
-    if (!f.startsWith(ORDNER + "/")) return true;
-    if (f.startsWith(ERZEUGT + "/")) return f.endsWith(".js");
-    const [, , art, id, datei, tiefer] = f.split("/");
-    return art === "werkzeug.js" || art === "zeichnen.js" || (!tiefer && IM_SPIEL.includes(datei) && !weg.has(`${ORDNER}/${art}/${id}`));
-  };
-}
+export const auslieferung = f => !f.startsWith(ORDNER + "/") || (f.startsWith(ERZEUGT + "/") && f.endsWith(".js")) || /^js\/inhalte\/\w+\.js$/.test(f);

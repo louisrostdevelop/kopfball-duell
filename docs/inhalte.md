@@ -71,9 +71,12 @@ Importiert nur aus `../../zeichnen.js` (dort steht alles mit Kommentar): `shape(
 beginnen); `rng(zahl)` statt `Math.random`. Feld: `W` breit (ändert sich, nie beim Laden ausrechnen), Boden bei `G` = 640.
 Nichts blitzt öfter als 3-mal je Sekunde; bei `s.calm` („Weniger Bewegung“) stehen große Bewegungen still.
 
-- **Arena** `kit => ({ bg(b, R), mid(c, s), lite(c, s), obs(c, o, q, t, el, s), air(c, s) })`: `bg` einmal gemalter Hintergrund,
-  `mid` Leben dahinter je Bild, `lite` dasselbe sparsam für niedrige Grafik, `obs` → `true`, wenn das Bauteil gezeichnet ist (sonst malt
-  das Spiel es in `farben`), `air` Teilchen vor allem. `s.goalT`, `s.goalI`: Sekunden seit dem Tor und wer traf.
+- **Arena** `kit => ({ bg(b, R), mid(c, s), lite(c, s), obs(c, o, q, t, el, s), air(c, s) })`, nur `bg` ist Pflicht. `kit` = `{ pitch,
+  fieldLines, front, srand, FT }` (Mähstreifen, Linien, vordere Kante, fester Zufall, hintere Feldkante). `bg`: einmal gemalt, `R` = sichtbarer
+  Bereich. `mid`: Leben dahinter je Bild, zusätzlich einmal ruhend für niedrige Grafik und Vorschau (dann `s.still`, `s.st` kann `null`
+  sein). `lite`: je Bild bei niedriger Grafik, sparsam. `obs`: `true` = gezeichnet, sonst malt das Spiel das Bauteil in `farben`; eigene
+  Bauteile und `wind` haben keine Standardzeichnung (Wind zeigt `mid`, Vorbild `arenen/zug`). `air`: Teilchen vor den Spielern.
+  `s.goalT`, `s.goalI`: Sekunden seit dem Tor und wer traf; `s.el` Spielzeit, `s.top` Unterkante der Anzeige.
 - **Kopf** `{ kopf: { back, face, front }, spur(c, o), dazu(c, b, t, o), kleid(c, r, b, t), wirkung(c, p, r, t) }`. `back` und
   `front(c, d, x, y, r, dir, lw, o)`: `d` = daten.js, `dir` ±1, `lw` Kontur, `o` = `{ look, mood, blink, effort, frozen, t }` (`t` kann
   fehlen). `face`: `{ eye: std|side|dot|socket|shades|slim, brow: std|heavy|dots|flat|none, eyeS, eyeGap, eyeY, lid, under, mouth }`.

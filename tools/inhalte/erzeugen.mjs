@@ -1,5 +1,6 @@
 // Baut aus den Ordnern in js/inhalte die Listen in js/inhalte/_erzeugt/. Je Inhalt eine Zeile, sortiert: so lassen sich
 // zwei Zweige mit neuen Inhalten zusammenführen, und `npm run inhalte` räumt danach auf.
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { ARTEN, ERZEUGT, SPRACHEN, inhalte } from "./lesen.mjs";
@@ -26,16 +27,30 @@ export async function geladen(liste = inhalte()) {
   return Object.keys(ARTEN).flatMap(art => out.filter(x => x.art === art).sort(nachPlatz));
 }
 
-/** Die erzeugten Dateien: { pfad: inhalt }. nurAktiv: für die Auslieferung (ohne Vorrat) */
-export async function listen(nurAktiv = false) {
-  const alle = (await geladen()).filter(x => !nurAktiv || x.status === "aktiv"), arten = Object.keys(ARTEN);
+const IMPORT = /^import \{([^}]*)\} from "\.\.\/\.\.\/(\w+\.js)";\n/gm;
+/**
+ * Ein Modul als Ausdruck, für die gebündelte Liste. Geht ohne Übersetzer, weil jedes Modul nur aus zeichnen.js bzw.
+ * werkzeug.js lädt, ohne Umbenennung (pruefen.mjs): gleiche Namen meinen überall dasselbe. namen sammelt sie
+ */
+function ausdruck(x, datei, namen) {
+  const s = readFileSync(join(ROOT, x.pfad, datei), "utf8").replace(IMPORT, (_, l, von) => { for (const n of l.split(",")) if (n.trim()) namen.add(n.trim()); namen.von = von; return ""; });
+  return "(() => {\n" + s.replace(/^export default /m, "return ") + "})()";
+}
+
+/**
+ * Die erzeugten Dateien: { pfad: inhalt }. aktiv: ohne Vorrat, gebuendelt: Zeichnung, Mechanik und Ton stehen in der Liste
+ * selbst statt in eigenen Dateien (beides für die Auslieferung)
+ */
+export async function listen({ aktiv = false, gebuendelt = false } = {}) {
+  const alle = (await geladen()).filter(x => !aktiv || x.status === "aktiv"), arten = Object.keys(ARTEN);
   const daten = KOPF + "/** Daten aller Inhalte, in Spielreihenfolge (js/content/bestand.js wählt aus, was im Spiel ist) */\nexport const DATEN = {\n"
     + arten.map(a => `  ${a}: [\n` + alle.filter(x => x.art === a).map(x => `    ${wert(x.daten)},\n`).join("") + "  ],\n").join("") + "};\n";
   const texte = KOPF + "/** Texte aller Inhalte je Sprache (js/content/i18n.js mischt sie unter die Sprachdateien) */\nexport const TEXTE = {\n"
     + SPRACHEN.map(l => `  ${l}: {\n` + alle.filter(x => x.texte).flatMap(x => Object.entries(x.texte[l] || {}).map(([k, v]) => `    ${js(schluessel(x, x.daten, k))}: ${js(v)},\n`)).join("") + "  },\n").join("") + "};\n";
   const module = (datei, name, was) => {
     const da = alle.filter(x => x.dateien.includes(datei)), n = x => `${x.art}_${x.id.replace(/\W/g, "_")}`;
-    return KOPF + da.map(x => `import ${n(x)} from "../${x.art}/${x.id}/${datei}";\n`).join("") + `/** ${was} */\nexport const ${name} = {\n`
+    const namen = new Set(), teile = da.map(x => (gebuendelt ? `const ${n(x)} = ${ausdruck(x, datei, namen)};\n` : `import ${n(x)} from "../${x.art}/${x.id}/${datei}";\n`)).join("");
+    return KOPF + (namen.size ? `import { ${[...namen].sort().join(", ")} } from "../${namen.von}";\n` : "") + teile + `/** ${was} */\nexport const ${name} = {\n`
       + arten.map(a => `  ${a}: {\n` + da.filter(x => x.art === a).map(x => `    ${js(x.id)}: ${n(x)},\n`).join("") + "  },\n").join("") + "};\n";
   };
   return {

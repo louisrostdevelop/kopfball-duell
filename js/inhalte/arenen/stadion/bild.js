@@ -1,6 +1,6 @@
 // Stadion: Rang mit einzelnen Zuschauern, Flutlicht, Fahnen, Videowürfel und Laufbande. Beim Tor springt die Seite des
 // Schützen, es raucht in seiner Farbe, Scheinwerfer schwenken zum Tor. Alle Orte wandern mit der Feldgröße mit (feldX).
-import { bauBlock, blit, box, clamp, COL, displayFont, drawHead, feldX, FT, G, glow, HAARE, HAUT, INK, inside, JUBEL, jubelRest, layer, lin, linX, poly, rng, shade, shape, star, TAU, TEAM_RGB, TEAMFARBE, tile, W, t as trn } from "../../zeichnen.js";
+import { bauBlock, blit, box, clamp, COL, displayFont, drawHead, feldX, FT, G, glow, HAARE, HAUT, INK, inside, JUBEL, jubelRest, layer, lin, linX, poly, rng, shade, shape, star, TAU, TEAM_RGB, TEAMFARBE, tile, W, trn } from "../../zeichnen.js";
 
 const mid0 = () => W / 2;
 

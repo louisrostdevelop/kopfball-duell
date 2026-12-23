@@ -11,18 +11,16 @@ import { NEU } from "./arenen-neu.js";
 setLang("de");
 const E = await loadEngine(), { LAB, fx } = E;
 setLab(LAB);
-// Neue Arenen neben die vorhandenen stellen
+// Entwürfe neben die vorhandenen Arenen stellen (gleiche id: statt der Arena im Spiel)
 export const LOOKS = NEU;
-for (const [id, a] of Object.entries(LOOKS)) LAB.ARENA_BG[id] = (b, R) => a.bg(b, R, LAB);
-
 export const stage = { st: null, t: 0, goalT: 9, goalI: 0, arena: "stadion", opts: {} };
-const S = (st, t, dt) => ({ st, t, dt: dt || 0, V: LAB.view(), goalT: stage.goalT, goalI: stage.goalI });
+const S = (st, t) => ({ st, t, dt: 1 / 60, V: LAB.view(), goalT: stage.goalT, goalI: stage.goalI });
 const look = st => LOOKS[st.arena];
-hooks.mid = (c, st, t, dt) => { const a = look(st); if (!a) return false; c.save(); a.mid(c, S(st, t, dt)); c.restore(); return true; };
-hooks.obs = (c, o, q, t, st) => { const a = look(st); return !!a?.obs?.(c, o, q, t); };
-hooks.back = (c, st, t, dt) => { const a = look(st); if (a?.back) { c.save(); a.back(c, S(st, t, dt)); c.restore(); } };
-hooks.weather = (c, st, t) => { const a = look(st); if (!a) return false; if (a.air) { c.save(); a.air(c, S(st, t)); c.restore(); } return true; };
-hooks.near = (c, st, t) => { const a = look(st); if (a?.near) { c.save(); a.near(c, S(st, t)); c.restore(); } };
+// Auf den Vertrag von bild.js gebracht (docs/inhalte.md)
+for (const [id, a] of Object.entries(LOOKS)) LAB.ARENEN[id] = {
+  bg: (b, R) => a.bg(b, R, LAB), mid: (c, { st, t }) => a.mid(c, S(st, t)), obs: (c, o, q, t) => !!a.obs?.(c, o, q, t), air: (c, { st, t }) => a.air?.(c, S(st, t)),
+};
+for (const teil of ["back", "near"]) hooks[teil] = (c, st, t) => { const a = look(st); if (a?.[teil]) { c.save(); a[teil](c, S(st, t)); c.restore(); } };
 
 export function open(arena, chars = ["kalle", "nala"], bots = false) {
   const st = newMatch({ chars, arena, dur: 90, pus: false, seed: 7, bots: bots ? [2, 2] : undefined });

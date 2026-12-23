@@ -3,7 +3,7 @@
 // beim Zeichnen ausrechnen, nicht beim Laden.
 export { BR, COL, FOOT, G, GOAL_H, GOAL_W, H, HR, SR, W, W0, rand } from "../content/config.js";
 export { geyserState, pendAt, pendSwing, rampY, windAt, windWarn } from "../content/layouts.js";
-export { displayFont, t } from "../content/i18n.js";
+export { displayFont, t, t as trn } from "../content/i18n.js";
 // Farben und Grundformen
 export { INK, TAU, circ, shade, stroke } from "../ui/render/paint.js";
 // Formen mit Kontur, Verläufe, Lichtflecke, Zwischenbilder (layer, blit, tile), fester Zufall (rng)

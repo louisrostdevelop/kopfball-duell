@@ -41,6 +41,17 @@ test("unbekannte ids: erster Eintrag, spielbar, kein Absturz", () => {
   assert.ok(endlich(J(st)) && !st.b.fx, "unbekannter Super endet");
 });
 
+test("gebündelte Listen (Auslieferung) enthalten dieselben Module, ohne Vorrat", async () => {
+  const { listen } = await import("../../tools/inhalte/erzeugen.mjs"), L2 = await listen({ aktiv: true, gebuendelt: true }), quer = new Set(inhalte().filter(x => x.status === "vorrat").map(x => `${x.art}/${x.id}`));
+  for (const [datei, name] of [["mechanik", "MECHANIK"], ["bilder", "BILDER"], ["toene", "TOENE"]]) {
+    const text = L2[`js/inhalte/_erzeugt/${datei}.js`]; assert.doesNotMatch(text, /^import (?!\{)/m);
+    const mod = await import("data:text/javascript," + encodeURIComponent(text.replace(/from "\.\.\/(\w+\.js)"/, (_, f) => `from "${new URL("../../js/inhalte/" + f, import.meta.url).href}"`)));
+    const echt = (await import(`../../js/inhalte/_erzeugt/${datei}.js`))[name];
+    for (const art of Object.keys(echt)) { assert.deepEqual(Object.keys(mod[name][art]), Object.keys(echt[art]).filter(id => !quer.has(`${art}/${id}`)), art); for (const id of Object.keys(mod[name][art])) assert.deepEqual(form(mod[name][art][id]), form(echt[art][id]), `${art}/${id}`); }
+  }
+});
+const form = o => (typeof o === "function" ? String(o) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, form(v)])) : o);
+
 for (const d of jeder("koepfe")) if (dran("koepfe", d.id)) test(`Kopf ${d.id}: Super fliegt von beiden Seiten, endet, ist abwehrbar und deterministisch`, () => {
   const kind = d.super || d.id, M = superMech(kind);
   assert.ok(M && typeof M.start === "function" && typeof M.flug === "function", "mechanik.js: super.start und super.flug");

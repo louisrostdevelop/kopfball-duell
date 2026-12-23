@@ -7,7 +7,7 @@ import { ROOT, ausgeliefert, siteFiles } from "./files.mjs";
 
 const OUT = join(ROOT, "_site");
 rmSync(OUT, { recursive: true, force: true });
-const test = process.argv.includes("--test"), files = siteFiles(test);
+const test = process.argv.includes("--test"), files = siteFiles();
 for (const f of files) cpSync(join(ROOT, f), join(OUT, f));
 for (const [f, text] of Object.entries(await ausgeliefert(test))) writeFileSync(join(OUT, f), text);
 writeFileSync(join(OUT, ".nojekyll"), "");   // GitHub Pages: Dateien ohne Jekyll ausliefern

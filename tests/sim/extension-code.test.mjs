@@ -6,7 +6,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { adapt, problems, remoteCode } from "../../tools/extension-code.mjs";
-import { ROOT, gameFiles, siteFiles } from "../../tools/files.mjs";
+import { ROOT, ausgeliefert, gameFiles, siteFiles } from "../../tools/files.mjs";
 import { EXTENSION_ORIGINS } from "../../js/bridge/origins.js";
 
 const read = f => readFileSync(join(ROOT, f), "utf8");
@@ -81,12 +81,13 @@ test("Prüfung: createElement mit Skript oder mit variablem Namen und fremder Ad
 
 test("Prüfung: Datei, die sich nicht lesen lässt, fällt auf", () => refused("x.js", ["a = = 1"], /nicht lesbar/));
 
-test("Paket: Web-Adapter in main.js, fehlender Import und fehlende Datei aus index.html brechen den Build ab", () => {
+test("Paket: Web-Adapter in main.js, fehlender Import und fehlende Datei aus index.html brechen den Build ab", async () => {
   const dir = mkdtempSync(join(tmpdir(), "hs-paket-"));
   const put = (f, text) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), text); };
   try {
     for (const f of gameFiles()) { mkdirSync(dirname(join(dir, f)), { recursive: true }); cpSync(join(ROOT, f), join(dir, f)); }
     for (const f of code) put(f, adapt(f, read(f)));
+    for (const [f, text] of Object.entries(await ausgeliefert())) put(f, text);   // Inhalte gebündelt, wie im Build
     assert.deepEqual(problems(dir), [], "echtes Paket");
     const main = readFileSync(join(dir, "js/main.js"), "utf8"), html = readFileSync(join(dir, "index.html"), "utf8");
     put("js/main.js", main + "\nwebPlatform();\n");

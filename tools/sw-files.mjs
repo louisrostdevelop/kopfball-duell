@@ -24,12 +24,12 @@ export function renderList(files) {
   lines.push(cur.replace(/, $/, ""));
   return "const CORE = [\n" + lines.join("\n") + "\n];";
 }
-/** Alle Module, die js/main.js fest importiert (auch über andere), sortiert, ohne main.js selbst und ohne Inhalte auf Vorrat */
+/** Alle Module, die js/main.js fest importiert (auch über andere), sortiert, ohne main.js selbst und ohne die Ordner der Inhalte (ausgeliefert stecken sie in den Listen) */
 export function moduleFiles(start = "js/main.js") {
-  const seen = new Set([start]), drin = auslieferung();
+  const seen = new Set([start]);
   for (const f of seen) {
     const text = readFileSync(join(ROOT, f), "utf8");
-    for (const m of text.matchAll(/^(?:import|export)\b[^;"']*?from\s*"(\.[^"]+)"|^import\s*"(\.[^"]+)"/gm)) { const p = posix.join(posix.dirname(f), m[1] || m[2]); if (drin(p)) seen.add(p); }
+    for (const m of text.matchAll(/^(?:import|export)\b[^;"']*?from\s*"(\.[^"]+)"|^import\s*"(\.[^"]+)"/gm)) { const p = posix.join(posix.dirname(f), m[1] || m[2]); if (auslieferung(p)) seen.add(p); }
   }
   seen.delete(start);
   return [...seen].sort();

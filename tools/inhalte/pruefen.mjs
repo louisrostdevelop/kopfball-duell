@@ -34,6 +34,7 @@ export async function pruefe() {
       if ((s.match(/^export default /gm) || []).length !== 1 || /^export (?!default )/m.test(s)) no(`${f}: genau ein „export default“, sonst nichts`);
       if (/^(daten|texte)\.js$/.test(f) && /^import /m.test(s)) no(`${f}: nur Werte, keine Importe`);
       for (const m of s.matchAll(/^import [^;]*?from "([^"]+)"/gms)) if (/^\.\/|^\.\.\/[^.]|^\.\.\/\.\.\/(?!werkzeug|zeichnen)[^.]/.test(m[1])) no(`${f}: greift auf einen anderen Inhalt zu (${m[1]})`);
+      if (/^import (?!\{[^}]*\} from "[^"]+";$)/m.test(s) || /^import [^;]*\bas\b/m.test(s)) no(`${f}: Importe in einer Zeile als import { … } from "…"; ohne „as“`);
       if (f === "mechanik.js" && /\bMath\.(random|sin|cos|tan|atan2?|exp|pow|hypot|tanh|log|cbrt)\b|\*\*|\bDate\b|\bperformance\b/.test(s.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ""))) no("mechanik.js: nicht deterministisch (dsin, dcos, dhypot, rnd(st) … aus werkzeug.js, statt ** malnehmen)");
     }
   }

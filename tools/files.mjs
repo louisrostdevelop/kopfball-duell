@@ -24,23 +24,25 @@ const WEB_ONLY = [...pageDirs(), "landing", "css/landing.css", "js/landing-src.j
   "admin.html", "js/admin", "css/admin.css", "captcha.html", "js/bridge", "legal", "support",
   "js/adapters/platform/web.js", "js/adapters/platform/ticker-worker.js", "js/adapters/server/turnstile.js", "sw.js", "CNAME", "robots.txt", "sitemap.xml"];
 
-/** Alle Dateien der Webseite (headstars.app), sortiert. vorrat: Testfassung, auch mit den Inhalten auf Vorrat */
-export function siteFiles(vorrat = false) {
+/** Alle Dateien der Webseite (headstars.app), sortiert */
+export function siteFiles() {
   const entries = [...new Set([...GAME, ...WEB_ONLY])];
   for (const e of entries) if (!existsSync(join(ROOT, e))) throw new Error("tools/files.mjs: fehlt: " + e);
-  return [...new Set(entries.flatMap(expand))].filter(auslieferung(vorrat)).sort();
+  return [...new Set(entries.flatMap(expand))].filter(auslieferung).sort();
 }
 /** Dateien des Spiels ohne die reinen Web-Dateien (Chrome-Erweiterung), sortiert */
 export function gameFiles() {
   return siteFiles().filter(f => !WEB_ONLY.some(e => under(f, e)));
 }
 /**
- * Dateien, die in der Auslieferung anders aussehen als im Repo: die Listen der Inhalte ohne den Vorrat (dessen Dateien fehlen
- * dort), in der Testfassung stattdessen die Kennung in index.html. Liefert Datei -> Inhalt
+ * Dateien, die in der Auslieferung anders aussehen als im Repo: die Listen der Inhalte sind gebündelt und ohne den Vorrat; in
+ * der Testfassung mit ihm und mit der Kennung in index.html (js/content/bestand.js). Liefert Datei -> Inhalt
  */
 export async function ausgeliefert(vorrat = false) {
-  if (!vorrat) return listen(true);
-  const html = readFileSync(join(ROOT, "index.html"), "utf8"), neu = html.replace(/<html /, '<html data-fassung="test" ');
-  if (neu === html) throw new Error("index.html: <html …> nicht gefunden");
-  return { "index.html": neu };
+  const out = await listen({ aktiv: !vorrat, gebuendelt: true });
+  if (vorrat) {
+    const html = readFileSync(join(ROOT, "index.html"), "utf8"); out["index.html"] = html.replace(/<html /, '<html data-fassung="test" ');
+    if (out["index.html"] === html) throw new Error("index.html: <html …> nicht gefunden");
+  }
+  return out;
 }
