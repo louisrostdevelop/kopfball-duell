@@ -16,7 +16,7 @@ const FELDER = {
   arenen: { price: zahl(0, 9999), g: zahl(0.4, 1.5), bounce: zahl(0.3, 0.95), grip: zahl(0.1, 1.5), roll: zahl(0.85, 1), spd: zahl(0.8, 1.2), maxB: zahl(0.8, 1.2), ballDrag: zahl(0, 0.6), farben, layouts: v => Array.isArray(v) && v.length === 3 && v.every(l => Array.isArray(l.items)) },
   koepfe: { name: text, price: zahl(0, 9999), rarity: selten, skin: farbe, hair: farbe, acc: farbe, spd: zahl(0.9, 1.15), jmp: zahl(0.9, 1.15), pow: zahl(0.85, 1.25), superCol: farbe, jubel: text, torfx: v => v && text(v.mode) && text(v.hero) && Array.isArray(v.items) && farbe(v.col) },
   tore: { rarity: selten, col: farbe, ic: text }, schuhe: { rarity: selten, col: farbe }, baelle: { rarity: selten },
-  rahmen: { rarity: selten, src: text, col: farbe }, emotes: { rarity: selten, col: farbe, ic: text, label: text }, emojis: { rarity: selten, col: farbe, glyph: text }, toene: {},
+  rahmen: { rarity: selten, src: text, col: farbe }, emotes: { rarity: selten, col: farbe, ic: text, label: v => v === undefined || text(v) }, emojis: { rarity: selten, col: farbe, glyph: text }, toene: {},
 };
 const TEXTE = { arenen: d => ["name", "desc", ...d.layouts.flatMap((_, i) => [`layout.${i}.name`, `layout.${i}.desc`])], koepfe: () => ["super.name", "super.desc"] };
 const platzhalter = v => [...v.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join();
@@ -54,7 +54,7 @@ export async function pruefe() {
       if (!["pass", "league", "ach"].includes(d.src)) no("daten.js: src ist pass, league oder ach");
       if (!x.dateien.includes("bild.js") && !rahmen.has(d.style)) no("bild.js fehlt (oder in daten.js style: \"<id>\" eines Rahmens mit eigener Zeichnung)");
     }
-    if (x.art === "emojis") { if ([...new Intl.Segmenter("de").segment(d.glyph)].length !== 1) no("daten.js: glyph ist genau ein Zeichen"); if (glyphen.has(d.glyph)) no(`daten.js: ${d.glyph} hat schon ${glyphen.get(d.glyph)}`); glyphen.set(d.glyph, x.id); }
+    if (x.art === "emojis") { if (!!d.gezeichnet !== x.dateien.includes("bild.js") || !!d.gezeichnet !== !!x.texte) no("gezeichnet: true, bild.js und texte.js gehören zusammen"); if ([...new Intl.Segmenter("de").segment(d.glyph)].length !== 1) no("daten.js: glyph ist genau ein Zeichen"); if (glyphen.has(d.glyph)) no(`daten.js: ${d.glyph} hat schon ${glyphen.get(d.glyph)}`); glyphen.set(d.glyph, x.id); }
     if (x.art === "arenen") {
       if (d.ton !== undefined && !toene.has(d.ton)) no(`daten.js: ton „${d.ton}“ gibt es nicht in js/inhalte/toene`);
       if (d.himmel !== undefined && !["aussen", "innen", "weltraum"].includes(d.himmel)) no("daten.js: himmel ist aussen, innen oder weltraum");

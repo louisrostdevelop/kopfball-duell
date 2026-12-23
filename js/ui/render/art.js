@@ -45,6 +45,19 @@ export function drawWornShoe(ctx, id, x, y, r, dir, team, rot, t) {
   else drawShoe(ctx, x, y, r, dir, team, rot);
 }
 
+/** Gezeichnetes Emoji (js/inhalte/emojis/<id>/bild.js) um (0, 0) mit Radius r; false: es hat nur sein Schriftzeichen */
+export function drawEmojiBild(ctx, cos, r, t) {
+  const male = cos?.kind === "emoji" && cos.bild && bild("emojis", cos.bild); if (!male) return false;
+  ctx.save(); ctx.lineJoin = ctx.lineCap = "round"; male(ctx, r, t); ctx.restore();
+  return true;
+}
+/** Gezeichnetes Emoji als kleines Bild für Karten und Leiste, null ohne Zeichnung */
+export function emojiCanvas(cos, px) {
+  const c = document.createElement("canvas"), n = Math.round(px * Math.min(2, window.devicePixelRatio || 1)), x = c.getContext("2d");
+  c.width = c.height = n; c.style.width = c.style.height = px + "px"; x.translate(n / 2, n / 2);
+  return drawEmojiBild(x, cos, n * 0.47) ? c : null;
+}
+
 /** Schuh-Skin als kleines Bild für Karten (Ausrüstung, Kisten, Shop) */
 export function shoeCanvas(skin, px) {
   const c = document.createElement("canvas");

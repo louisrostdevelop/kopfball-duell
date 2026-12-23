@@ -31,7 +31,7 @@ laufen lassen (vorher ist der Lint rot), die Dateien in `_erzeugt/` nie von Hand
 | `tore` | daten, texte, bild, (ton) | `rarity col ic` |
 | `schuhe` / `baelle` | daten, texte, bild | `rarity col` / `rarity` |
 | `rahmen` | daten, texte, (bild) | `rarity src col`; ohne `bild.js`: `style: "<id>"` nimmt die Zeichnung eines anderen. `src`: `pass` (dazu in eine Saison-Stufe), `league`, `ach` |
-| `emotes` / `emojis` | daten, texte, bild, (ton) / nur daten | `rarity col ic label` / `rarity col glyph` |
+| `emotes` / `emojis` | daten, texte, bild, (ton) / daten, (texte, bild) | `rarity col ic`, freiwillig `label` / `rarity col glyph`; gezeichnet: dazu `gezeichnet: true`, bild, texte |
 | `toene` | daten, ton | keine; eine Arena wählt sie mit `ton: "<id>"` |
 
 `rarity`: basis, selten, episch, legend. Kopfwerte `spd + jmp + pow` zusammen 3,0 bis 3,25. Zeigt ein Inhalt etwas erst nach
@@ -96,14 +96,17 @@ Nichts blitzt öfter als 3-mal je Sekunde; bei `s.calm` („Weniger Bewegung“)
   Szene zeichnet den Ball selbst, `react: { opp: "russ", me: [fn, 0.8] }`: Reaktion am Kopf des Gegners oder
   Schützen, ein Name aus `REACT` (`goalfx.js`) oder eine eigene Funktion `(p, r, k, e, s)` wie beim Emote, auf Wunsch mit Verzögerung. `feld(c, s, fn)` legt 0,0 an den Fuß der Torlinie, x ins Feld; `frei(s, [x, …],
   halbeBreite)` sucht den Platz neben den Spielern, `welt(s, x, y)` rechnet für Teilchen um. `still`: Zeitpunkt des Standbilds bei „Weniger Bewegung“.
-- **Schuh** `{ outline(s) => [() => pfad, …], draw(s, t, lw) }`: Schuhradius 1, Spitze bei +x, Sohle unten 0,85. `s.c` ist der Kontext,
+- **Schuh** `{ outline(s) => [() => pfad, …], draw(s, t, lw), spur(c, pts, r, t) }`: Schuhradius 1, Spitze bei +x, Sohle unten 0,85. `s.c` ist der Kontext,
   fertige Formen: `s.low()`, `s.high()`, `s.boot()`, `s.sole(oben, unten)`, `s.studs(y, [x, …], h)`. `t` fehlt im Standbild.
+  `spur` ist freiwillig: `pts` Fußpunkte am Boden beim Laufen, neueste zuerst, `{ id, x, y, age (bis 0,55 s), k (Stärke 0 bis 1), dir }`; `id % n` wählt feste Punkte aus.
 - **Ball** `{ draw(c, r, s), trail(c, pts, r, t), shade, wobble, glass, path, under, over }` um (0, 0); `s` = `{ t, a, vx, vy, hit }`.
   Durchsichtiges als `c.globalAlpha = ballDeckkraft * wert`, danach zurück auf `ballDeckkraft`.
 - **Rahmen** `(c, f, x, y, r, t, lw, ebene) => …`: `ebene` "back" hinter, "front" vor dem Kopf, `r` Radius des Avatars.
-- **Emote** `(c, p, r, k, e, t) => ({ dx, dy, rot, sc, dir, mood, feet, back(c), face(c), front(c) })`: `k` Sekunden seit Beginn (bis 2,2),
-  `e` ein- und ausgeblendet 0 bis 1, alle Felder freiwillig. `mood`: `happy sad angry`, `feet`: der Schuh geht mit `dy` mit. Kopfmitte `p.x`, `p.y`;
-  vorn über dem Kopf sitzt die Blase mit `label` (wird nicht übersetzt: kurz und überall verständlich).
+- **Emoji** `(c, r, t) => …`: Gesicht um (0, 0), alles innerhalb von `r`; `t` Sekunden seit dem Senden, fehlt im Standbild.
+- **Emote** `(c, p, r, k, e, t, schuh) => ({ dx, dy, rot, sc, sx, sy, dir, mood, blink, weg, feet, back(c), face(c), front(c) })`: `k` Sekunden seit Beginn (bis 2,2),
+  `e` ein- und ausgeblendet 0 bis 1, alle Felder freiwillig. `mood`: `happy sad angry`, `feet`: der Schuh geht mit `dy` mit, `weg`: das Emote zeichnet Kopf (`drawHead` mit `p.ch`)
+  und Schuh (`schuh(c, x, y, r, dir, rot)`) selbst; bei Schuss, Sprung und Grätsche zeigt das Spiel wieder die echte Figur. Kopfmitte `p.x`, `p.y`;
+  vorn über dem Kopf sitzt die Blase mit `label` (wird nicht übersetzt: kurz und überall verständlich), ohne `label` keine Blase.
 
 ## Ton (`ton.js`)
 

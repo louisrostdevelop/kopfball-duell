@@ -13,7 +13,7 @@ export const OWN_KINDS = [...COS_KINDS, "title", "frame"];
 // Alles kommt aus js/inhalte/<art>/<id>/daten.js (Anleitung: docs/inhalte.md). id auf dem Server und bei gekauften:
 // "art:<nr>" bei den ersten Gegenständen (nr ändert sich nie), "art:<id>" bei allen späteren
 const ART = { shoes: "schuhe", goalfx: "tore", emote: "emotes", emoji: "emojis" };
-const TEXT = { shoes: "shoe", goalfx: "goalfx", emote: "emote" };
+const TEXT = { shoes: "shoe", goalfx: "goalfx", emote: "emote", emoji: "emojis" };
 /** Figur-Emotes: fx = Animation, label = Text in der Sprechblase, ic = Symbol in der Sammlung */
 export const EMOTE_DEFS = imSpiel("emotes").map(d => ({ fx: d.id, label: d.label, ic: d.ic }));
 /** Torexplosionen (Szene: bild.js in js/inhalte/tore/<id>) */
@@ -28,12 +28,12 @@ export const COS_PRICE = { selten: { coins: 150, gems: 60 }, episch: { coins: 40
 function make(kind) {
   return jeder(ART[kind]).map((d, i) => {
     const n = d.nr ?? d.platz ?? i + 1, o = { id: `${kind}:${d.nr ?? d.id}`, kind, n, rarity: d.rarity, col: d.col, v: i };
-    if (kind === "emoji") o.glyph = d.glyph;
+    if (kind === "emoji") Object.assign(o, { glyph: d.glyph }, d.gezeichnet ? { bild: d.id } : {});
     if (kind === "shoes") o.skin = d.id;
     if (kind === "emote") Object.assign(o, { fx: d.id, label: d.label, ic: d.ic });
     if (kind === "goalfx") Object.assign(o, { fx: d.id, ic: d.ic });
     if (d.status === "vorrat") o.vorrat = true;
-    Object.defineProperty(o, "name", { get: () => (kind === "emoji" ? t("cos.kind.emoji") + " " + o.glyph : t(`${TEXT[kind]}.${d.id}`)), enumerable: true });
+    Object.defineProperty(o, "name", { get: () => (kind === "emoji" && !d.gezeichnet ? t("cos.kind.emoji") + " " + o.glyph : t(`${TEXT[kind]}.${d.id}`)), enumerable: true });
     return o;
   });
 }

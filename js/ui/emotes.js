@@ -10,6 +10,7 @@ import { audio as A, input as I } from "../app/services.js";
 import { App, inGame, myIdx } from "../app/state.js";
 import { $, onTap, toast } from "./dom.js";
 import { reducedMotion } from "./motion.js";
+import { drawEmojiBild } from "./render/art.js";
 import { bubbleAt, holdBubble, setMuted, viewInfo, viewStamp } from "./render/render.js";
 
 const ARROWS = ["↑", "→", "↓", "←"], GLYPH = 64, FLY_MS = 180;
@@ -26,6 +27,7 @@ function draw(cv, e) {
   const c = cosById(e), txt = c ? (c.kind === "emoji" ? c.glyph : c.ic) : e, px = Math.round(GLYPH * Math.min(3, Math.max(1.5, window.devicePixelRatio || 1)));
   cv.width = cv.height = px;
   const x = cv.getContext("2d");
+  x.save(); x.translate(px / 2, px / 2); const gemalt = drawEmojiBild(x, c, px * 0.42); x.restore(); if (gemalt) return;
   x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#15112e";
   const font = n => { x.font = /^[\w-]+$/.test(txt) ? `${n}px ${displayFont()}` : `${n}px system-ui, "Apple Color Emoji", "Segoe UI Emoji"`; };
   font(px * 0.66); const w = x.measureText(txt).width;

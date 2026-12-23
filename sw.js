@@ -43,15 +43,16 @@ const CORE = [
   "js/ui/render/kopf-werkzeug.js", "js/ui/render/layers.js", "js/ui/render/modeart.js",
   "js/ui/render/moments.js", "js/ui/render/paint.js", "js/ui/render/parts.js", "js/ui/render/powerup-art.js",
   "js/ui/render/powerup-fx.js", "js/ui/render/rahmen-werkzeug.js", "js/ui/render/render.js",
-  "js/ui/render/schuh-werkzeug.js", "js/ui/render/shoes.js", "js/ui/render/spur-werkzeug.js",
-  "js/ui/render/super-trails.js", "js/ui/render/tor-werkzeug.js", "js/ui/screens/account.js",
-  "js/ui/screens/achievements.js", "js/ui/screens/board.js", "js/ui/screens/career.js",
-  "js/ui/screens/chests.js", "js/ui/screens/end.js", "js/ui/screens/friends.js", "js/ui/screens/home.js",
-  "js/ui/screens/locker-fx.js", "js/ui/screens/locker.js", "js/ui/screens/modes.js", "js/ui/screens/online.js",
-  "js/ui/screens/pass.js", "js/ui/screens/profile.js", "js/ui/screens/rules.js", "js/ui/screens/run.js",
-  "js/ui/screens/search.js", "js/ui/screens/select.js", "js/ui/screens/settings.js", "js/ui/screens/setup.js",
-  "js/ui/screens/shop.js", "js/ui/screens/tasks.js", "js/ui/sharecard.js", "js/ui/stage-juggle.js",
-  "js/ui/volume.js", "js/ui/warmhud.js", "manifest.webmanifest", "vendor/peerjs.min.js", "vendor/qrcode.js"
+  "js/ui/render/schuh-spur.js", "js/ui/render/schuh-werkzeug.js", "js/ui/render/shoes.js",
+  "js/ui/render/spur-werkzeug.js", "js/ui/render/super-trails.js", "js/ui/render/tor-werkzeug.js",
+  "js/ui/screens/account.js", "js/ui/screens/achievements.js", "js/ui/screens/board.js",
+  "js/ui/screens/career.js", "js/ui/screens/chests.js", "js/ui/screens/end.js", "js/ui/screens/friends.js",
+  "js/ui/screens/home.js", "js/ui/screens/locker-fx.js", "js/ui/screens/locker.js", "js/ui/screens/modes.js",
+  "js/ui/screens/online.js", "js/ui/screens/pass.js", "js/ui/screens/profile.js", "js/ui/screens/rules.js",
+  "js/ui/screens/run.js", "js/ui/screens/search.js", "js/ui/screens/select.js", "js/ui/screens/settings.js",
+  "js/ui/screens/setup.js", "js/ui/screens/shop.js", "js/ui/screens/tasks.js", "js/ui/sharecard.js",
+  "js/ui/stage-juggle.js", "js/ui/volume.js", "js/ui/warmhud.js", "manifest.webmanifest",
+  "vendor/peerjs.min.js", "vendor/qrcode.js"
 ];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: "no-cache" })))).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -11,4 +11,6 @@ export default {
     schuhTeil(c, () => { c.beginPath(); c.moveTo(-0.5, 0.1); c.quadraticCurveTo(-1.1, -0.3, -1.5, -0.55 - schlag); c.quadraticCurveTo(-1.3, 0, -0.9, 0.12); c.quadraticCurveTo(-0.8, 0.25, -0.5, 0.1); c.closePath(); }, "#fff", lw * 0.8);
     schuhTeil(c, () => s.sole(0.3, 0.85), "#ffe9b8", lw);
   },
+  // Laufspur (freiwillig): Wölkchen an jedem achten Fußpunkt
+  spur(c, pts, r) { for (const p of pts) if (p.id % 8 === 0) { c.globalAlpha = p.k * (1 - p.age / 0.55); c.fillStyle = "#fff"; c.beginPath(); c.arc(p.x, p.y - r * (0.2 + p.age), r * (0.15 + p.age * 0.4), 0, 7); c.fill(); } },
 };
