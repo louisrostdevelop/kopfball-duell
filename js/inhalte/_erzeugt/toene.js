@@ -42,6 +42,7 @@ import tore_torte from "../tore/torte/ton.js";
 import tore_vulkan from "../tore/vulkan/ton.js";
 import tore_waschmaschine from "../tore/waschmaschine/ton.js";
 import emotes_gitarre from "../emotes/gitarre/ton.js";
+import emotes_kiste from "../emotes/kiste/ton.js";
 import emotes_popcorn from "../emotes/popcorn/ton.js";
 import emotes_schlaf from "../emotes/schlaf/ton.js";
 import emotes_trampolin from "../emotes/trampolin/ton.js";
@@ -104,6 +105,7 @@ export const TOENE = {
   },
   emotes: {
     "gitarre": emotes_gitarre,
+    "kiste": emotes_kiste,
     "popcorn": emotes_popcorn,
     "schlaf": emotes_schlaf,
     "trampolin": emotes_trampolin,
