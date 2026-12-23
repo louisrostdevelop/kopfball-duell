@@ -15,11 +15,11 @@ function pilz(b, x, y, q, [rgb, hut], neig = 0) {
 }
 /** Gruppen je Seite verschieden: [x ab Mitte, y, Größe, Farbe, Neigung] */
 const PILZE = [[[-352, 344, 1.02, 1, -0.05], [-418, 350, 0.56, 0, -0.12], [-300, 346, 0.42, 1, 0.12], [-716, 352, 0.78, 2, 0.05], [-672, 354, 0.44, 2, 0.16]], [[392, 348, 0.62, 2, 0.1], [440, 350, 0.38, 0, 0.18], [688, 350, 1.12, 0, 0.04], [748, 356, 0.6, 1, 0.12], [628, 354, 0.46, 0, -0.14]]];
-/** Schalen auf den Absätzen: [x ab Mitte, y Absatz, Größe] */
-const SCHALEN = [[107, 89, 0.62], [203, 183, 0.8], [299, 277, 1]];
+/** Schalen auf den Absätzen, vor der nächsten Stufe: [x ab Mitte, y, Größe] */
+const SCHALEN = [[74, 92, 0.52], [160, 187, 0.72], [248, 282, 0.9]];
 function feuerschale(c, s, t, x, y, q, k) {
   const an = jubel(s), rgb = an > 0.2 ? TEAM_RGB[s.goalI] : "255,170,80", f = s.calm ? 0 : Math.sin(t * 2.6 + k) * 3, h = 1 + an * 0.5;
-  hell(c, () => { schein(c, x, y - 34 * q, 118 * q * h, rgb, 0.72); schein(c, x, y + 4, 92 * q, rgb, 0.7, 0.24); });
+  schatten(c, x, y + 1, 26 * q, 0.5); hell(c, () => { schein(c, x, y - 34 * q, 118 * q * h, rgb, 0.72); schein(c, x, y + 4, 92 * q, rgb, 0.7, 0.24); });
   c.save(); c.translate(x, y); c.scale(q, q);
   shape(c, z => { z.moveTo(-15, -24); z.quadraticCurveTo(-24, -44 * h, f, -72 * h); z.quadraticCurveTo(24, -44 * h, 15, -24); z.closePath(); }, an > 0.2 ? `rgb(${rgb})` : "#ff9a3a", INK, 4); shape(c, ell(f * 0.3, -32, 7, 14 * h), "#fff0a8", null);
   blit(c, layer("stimm-schale", -32, -32, 32, 6, b => { shape(b, poly([[-11, 0], [11, 0], [7, -13], [-7, -13]]), "#5f7a66", INK, 3.5); shape(b, poly([[-17, 1], [17, 1], [17, -5], [-17, -5]]), "#7d9a78", INK, 3.5); shape(b, z => { z.moveTo(-26, -28); z.lineTo(26, -28); z.quadraticCurveTo(20, -11, 0, -11); z.quadraticCurveTo(-20, -11, -26, -28); z.closePath(); }, "#b98a4a", INK, 4); }));

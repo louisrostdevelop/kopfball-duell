@@ -2,7 +2,7 @@
 // schneetag: Draußen schneit es, und der Schneemann schaut herein. mitternacht: Wer hat den Kühlschrank offen gelassen?
 import { W, W0 } from "../../../content/config.js";
 import { TAU } from "../paint.js";
-import { blit, box, ell, glow, layer, lin, shape, star, streu } from "../layers.js";
+import { blit, box, ell, glow, inside, layer, lin, shape, star, streu } from "../layers.js";
 import { FT, TEAM_RGB, glanz, hell, hopser, imBild, jubel, lauf, mitte, mond, ort, schatten, schein, schneemann, sterne, verlauf } from "./teile.js";
 
 const L = "#3b2f63";                                 // Kontur auf dem Tisch
@@ -27,11 +27,26 @@ function tropfen(c, s, t) {
     for (let i = 0; i < 17; i++) { const [a, d] = streu(i + 30), u = lauf(t * (0.05 + (i % 4) * 0.018) + d), k = u + Math.sin(u * TAU * 3) * 0.035, X = x + 10 + a * 540 + Math.sin(k * 9 + i) * 5, Y = y - 20 + k * 400, q = 3.6 + (i % 3) * 1.5; c.strokeStyle = "rgba(235,246,255,.3)"; c.lineWidth = q; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + 1, Y - 44); c.stroke(); c.fillStyle = "rgba(240,250,255,.85)"; c.beginPath(); c.ellipse(X, Y, q, q * 1.35, 0, 0, TAU); c.fill(); c.strokeStyle = "rgba(60,80,130,.45)"; c.lineWidth = 1.6; c.stroke(); }
   });
 }
+/** Gelber Regenhut für die Katze, sitzt zwischen den Ohren (Ursprung: Kopfmitte) */
+const regenhut = c => blit(c, layer("stimm-regenhut", -100, -196, 100, -70, b => {
+  shape(b, z => { z.moveTo(-58, -100); z.bezierCurveTo(-56, -190, 56, -190, 58, -100); z.closePath(); }, lin(b, -178, -96, [[0, "#ffe45e"], [1, "#f7b81e"]]), L, 6); b.strokeStyle = "rgba(150,84,20,.5)"; b.lineWidth = 4; b.beginPath(); b.moveTo(0, -164); b.lineTo(0, -108); b.moveTo(-28, -154); b.quadraticCurveTo(-36, -130, -35, -108); b.moveTo(28, -154); b.quadraticCurveTo(36, -130, 35, -108); b.stroke();
+  shape(b, z => { z.moveTo(-90, -80); z.quadraticCurveTo(-70, -114, 0, -114); z.quadraticCurveTo(70, -114, 90, -80); z.quadraticCurveTo(0, -102, -90, -80); z.closePath(); }, "#ffd23f", L, 6); shape(b, ell(0, -170, 7), "#ffe45e", L, 5);
+}));
 // ---------- Schneetag ----------
+const SMANN = 500;                                   // Platz des Schneemanns im Fenster
+/** Bommelmütze für die Katze (Ursprung: Kopfmitte) */
+const muetze = c => blit(c, layer("stimm-muetze", -84, -206, 84, -66, b => {
+  const p = z => { z.moveTo(-64, -92); z.bezierCurveTo(-62, -182, 62, -182, 64, -92); z.closePath(); }; shape(b, p, "#e8473f", null);
+  inside(b, p, () => { b.fillStyle = "#fff3e4"; b.beginPath(); b.moveTo(-80, -136); for (let k = 0; k <= 8; k++) b.lineTo(-80 + k * 20, k % 2 ? -146 : -128); b.lineTo(80, -114); for (let k = 8; k >= 0; k--) b.lineTo(-80 + k * 20, k % 2 ? -130 : -112); b.fill(); }); shape(b, p, null, L, 6);
+  shape(b, box(-74, -102, 148, 24, 11), "#fff3e4", L, 6); b.strokeStyle = "rgba(59,47,99,.35)"; b.lineWidth = 3; b.beginPath(); for (let k = -5; k <= 5; k++) { b.moveTo(k * 12, -97); b.lineTo(k * 12, -84); } b.stroke();
+  shape(b, z => { for (let k = 0; k <= 10; k++) { const a = k / 10 * TAU, q = k % 2 ? 18 : 24; if (k) z.quadraticCurveTo(Math.cos(a - 0.314) * 28, -172 + Math.sin(a - 0.314) * 28, Math.cos(a) * q, -172 + Math.sin(a) * q); else z.moveTo(q, -172); } z.closePath(); }, "#fff", L, 5.5);
+}));
+/** Marshmallows im Kakao (Ursprung: Standfuß des Bechers) */
+const marshmallows = c => { for (const [x, y, a, f] of [[-30, -150, -0.3, "#fff"], [26, -151, 0.35, "#ffd0de"], [-3, -158, 0.1, "#fff"]]) { c.save(); c.translate(x, y); c.rotate(a); shape(c, box(-16, -13, 32, 24, 8), f, L, 4.5); c.fillStyle = "rgba(255,255,255,.8)"; c.fillRect(-9, -9, 12, 4); c.restore(); } };
 function draussenSchnee(c, s, t) {
   aufScheiben(c, (x, y) => {
-    // Er steht auf der Kuppe im Garten, ganz im unteren Fensterfeld
-    const m = s.ball ? Math.sign(s.ball.x - (x + 430)) : 0; schneemann(c, x + 430, y + 306, 0.68, { schal: "#ff5a4a", blick: m, hut: hopser(s, 0, 40) });
+    // Er steht rechts auf der Kuppe im Garten, ganz im unteren Fensterfeld, blass durch die Scheibe: Der Ball bleibt davor klar
+    const m = s.ball ? Math.sign(s.ball.x - (x + SMANN)) : 0; c.globalAlpha = 0.72; schneemann(c, x + SMANN, y + 306, 0.68, { schal: "#ff5a4a", blick: m, hut: hopser(s, 0, 40) }); c.globalAlpha = 1;
     for (const q of [0, 1]) { c.fillStyle = q ? "#fff" : "rgba(255,255,255,.75)"; c.beginPath(); for (let i = q; i < 44; i += 2) { const [a, d] = streu(i + 1), X = x + lauf(a + Math.sin(t * 0.5 + i) * 0.03) * 560, Y = y + lauf(d + t * (0.06 + (i % 5) * 0.012)) * 430, r = 2.2 + q * 2; c.moveTo(X + r, Y); c.arc(X, Y, r, 0, TAU); } c.fill(); }
   });
   // Eisblumen in den Ecken der Scheiben, Schnee auf dem Rahmen
@@ -58,12 +73,14 @@ function kuehlschrank(c, s) {
 
 export const tisch = {
   regentag: {
+    zwischen: { katze: regenhut },
     himmel(b, R) { verlauf(b, R, R.y1, [[0, "#6f86ae"], [0.6, "#a9bdd4"], [1, "#cfdbe2"]]); huegel(b, R, ["#6f9f86", "#5f8f7c", "#548574"]); b.fillStyle = "rgba(90,106,146,.75)"; for (const [x, y, q] of [[70, 20, 70], [180, 8, 90], [320, 22, 80], [440, 6, 96], [550, 24, 70]]) { b.beginPath(); b.ellipse(R.x0 + x, R.y0 + y, q, q * 0.5, 0, 0, TAU); b.fill(); } },
     karte: { ton: ["#94a2cc", "#a0acd2", "#b0b2dc"], feld: ["255,248,230", 0.35], lampen: [[-385, 60, 330, "255,206,140", 0.55, 0.9], [-385, FT + 60, 480, "255,226,170", 0.5, 0.35]] },
     boden: (b, R) => glanz(b, R, [[-385, 230, "255,214,140", 0.24], [180, 130, "190,215,255", 0.18]]),
     mal(c, s, t) { tropfen(c, s, t); lampe(c, s, t); },
   },
   schneetag: {
+    zwischen: { katze: muetze, becher: marshmallows },
     himmel(b, R) {
       verlauf(b, R, R.y1, [[0, "#7fb2ec"], [0.55, "#bfe0fb"], [1, "#fff0dc"]]); huegel(b, R, ["#dbe9fb", "#f6faff", "#e6f0fd"], "#9dbbe2");
       for (const [x, y, q] of [[40, 300, 1.05], [92, 322, 0.72]]) {
@@ -71,7 +88,7 @@ export const tisch = {
         for (const [w, k] of [[40, 0], [32, 26], [22, 50]]) shape(b, z => { z.moveTo(X - w * q, Y - k * q); z.lineTo(X, Y - (k + 44) * q); z.lineTo(X + w * q, Y - k * q); z.closePath(); }, "#4f9a86", "#2f5f68", 3.4);
         shape(b, z => { z.moveTo(X - 11 * q, Y - 76 * q); z.lineTo(X, Y - 95 * q); z.lineTo(X + 11 * q, Y - 76 * q); z.quadraticCurveTo(X, Y - 68 * q, X - 11 * q, Y - 76 * q); z.closePath(); }, "#fff", null);
       }
-      b.fillStyle = "#fff"; b.beginPath(); b.ellipse(R.x0 + 430, R.y0 + 314, 58, 13, 0, 0, TAU); b.fill(); b.strokeStyle = "#9dbbe2"; b.lineWidth = 3; b.beginPath(); b.ellipse(R.x0 + 430, R.y0 + 314, 58, 13, 0, Math.PI, TAU); b.stroke();
+      b.fillStyle = "#fff"; b.beginPath(); b.ellipse(R.x0 + SMANN, R.y0 + 314, 58, 13, 0, 0, TAU); b.fill(); b.strokeStyle = "#9dbbe2"; b.lineWidth = 3; b.beginPath(); b.ellipse(R.x0 + SMANN, R.y0 + 314, 58, 13, 0, Math.PI, TAU); b.stroke();
     },
     ton: [["soft-light", "rgba(210,232,255,.55)"]],
     boden: (b, R) => glanz(b, R, [[190, 300, "235,245,255", 0.2]]),

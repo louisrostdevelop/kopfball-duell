@@ -23,13 +23,14 @@ export const quer = (s, a) => s.x0 + a * (s.x1 - s.x0);
 
 /** Höhe eines Himmelsmotivs mit Radius r: auf flachen Bildschirmen so weit herab, dass es ganz im Bild steht. R: Fläche oder s.
  *  Unter der Anzeige (etwa 310 beidseits der Mitte) gilt ihre Unterkante */
-export const imBild = (R, y, r, mittig = false) => Math.max(y, (mittig ? R.tafel : R.oben) + r + 12);
+export const imBild = (R, y, r, mittig = false) => Math.max(y, (mittig ? R.tafel : R.oben) + r + 26);
 
 // ---------- Licht ----------
 /** Vorgezeichneter Lichtfleck; der Aufrufer setzt „lighter“ (hell) */
 export function schein(c, x, y, r, rgb, a, sy = 1) {
   if (a <= 0) return;
   const l = layer("stimm-schein" + rgb, -100, -100, 100, 100, b => glow(b, 0, 0, 100, rgb, 1), 0.5);
+  if (!l.cv) { glow(c, x, y, r, rgb, Math.min(1, a), sy); return; }   // im ruhenden Hintergrund (paintDirect)
   c.globalAlpha = Math.min(1, a); c.drawImage(l.cv, x - r, y - r * sy, r * 2, r * 2 * sy); c.globalAlpha = 1;
 }
 export function hell(c, fn) { c.save(); c.globalCompositeOperation = "lighter"; fn(); c.restore(); }
@@ -46,12 +47,27 @@ export function wetterleuchten(t, calm) {
 export function spiegelung(b, x, y0, y1, w, rgb, a, seed) {
   const r = rng(seed); hell(b, () => { for (let y = y0; y < y1;) { const u = (y - y0) / (y1 - y0), h = 2.5 + u * 5; b.fillStyle = `rgba(${rgb},${a * (1 - u) ** 0.8 * r(0.6, 1)})`; b.beginPath(); b.ellipse(x + r(-0.16, 0.16) * w * (1 + u), y, w * (0.5 + u * 0.55) * r(0.45, 1), h, 0, 0, TAU); b.fill(); y += h * 1.75; } });
 }
-/** Pfütze in der Perspektive des Bodens: unregelmäßiger Rand, spiegelt den Himmel (farben oben, unten) und Lichter [Versatz, rgb] */
-export function pfuetze(b, x, y, w, farben, lichter, seed) {
-  const r = rng(seed), h = w * 0.13, teile = [[0, 0, 0.72, 1], [-0.55, r(-0.3, 0.3), 0.42, 0.62], [0.5, r(-0.4, 0.2), 0.46, 0.66], [r(-0.3, 0.3), 0.5, 0.4, 0.6]];
-  const p = d => c => { for (const [u, v, a, q] of teile) { c.moveTo(x + (u + a) * w + d, y + v * h); c.ellipse(x + u * w, y + v * h, a * w + d, q * h + d * 0.6, 0, 0, TAU); } };
-  shape(b, p(3), "rgba(10,22,50,.3)", null); shape(b, p(0), lin(b, y - h, y + h * 1.3, [[0, farben[0]], [1, farben[1]]]), null);
-  inside(b, p(0), () => { for (const [u, rgb] of lichter) spiegelung(b, x + u * w, y - h, y + h * 1.8, w * 0.16, rgb, 0.85, seed + 3); b.strokeStyle = "rgba(255,255,255,.6)"; b.lineWidth = 2.4; b.beginPath(); b.ellipse(x, y + 1, w * 0.68, h * 0.86, 0, Math.PI * 1.12, Math.PI * 1.55); b.stroke(); });
+/** Unregelmäßiger runder Fleck auf dem Boden, w und h: halbe Maße; liefert (Größe, Versatz nach unten) → Pfad */
+function fleck(x, y, w, h, r) {
+  const ph = [r(0, TAU), r(0, TAU), r(0, TAU)], n = 18;
+  return (k, dy = 0) => c => {
+    const pt = i => { const a = i / n * TAU, q = k * (1 + 0.1 * Math.sin(2 * a + ph[0]) + 0.08 * Math.sin(3 * a + ph[1]) + 0.045 * Math.sin(5 * a + ph[2])); return [x + Math.cos(a) * w * q, y + dy + Math.sin(a) * h * q]; };
+    for (let i = 0; i <= n; i++) { const [u, v] = pt(i), [u2, v2] = pt(i + 1); if (i) c.quadraticCurveTo(u, v, (u + u2) / 2, (v + v2) / 2); else c.moveTo((u + u2) / 2, (v + v2) / 2); } c.closePath();
+  };
+}
+/** Pfütze: runder, unregelmäßiger Rand, der Boden schimmert durch. farben (oben, unten) des gespiegelten Himmels, lichter
+ *  [Versatz, rgb] als Lichtstriche, bild(b, h) malt um (0, 0), was sich sonst spiegelt */
+export function pfuetze(b, x, y, w, farben, lichter, seed, bild = null) {
+  const r = rng(seed * 131 + 7), h = Math.min(w * 0.27, 26 + w * 0.06), rand = fleck(x, y, w, h, r);
+  shape(b, rand(1.12), "rgba(10,24,54,.16)", null); b.save(); b.globalAlpha = 0.66; shape(b, rand(1), lin(b, y - h, y + h, [[0, farben[0]], [1, farben[1]]]), null); b.restore();
+  inside(b, rand(1), () => {
+    if (bild) { b.save(); b.translate(x, y); b.globalAlpha = 0.72; bild(b, h); b.restore(); }
+    for (const [u, rgb] of lichter) spiegelung(b, x + u * w, y - h, y + h * 1.5, w * 0.16, rgb, 0.6, seed + 3);
+    // Kleine Wellen brechen das Spiegelbild; hinten liegt der Rand im Schatten, vorn fängt er Licht
+    b.strokeStyle = "rgba(255,255,255,.34)"; b.lineWidth = 2.4; b.beginPath(); for (let i = 0; i < 9; i++) { const u = r(-0.8, 0.5) * w, v = r(-0.6, 0.7) * h; b.moveTo(x + u, y + v); b.lineTo(x + u + r(0.12, 0.3) * w, y + v); } b.stroke();
+    b.lineWidth = 7; b.strokeStyle = "rgba(8,22,52,.36)"; b.save(); b.beginPath(); b.rect(x - w * 1.3, y - h * 1.4, w * 2.6, h * 1.4); b.clip(); b.beginPath(); rand(1, 2)(b); b.stroke(); b.restore();
+    b.lineWidth = 4; b.strokeStyle = "rgba(255,255,255,.5)"; b.save(); b.beginPath(); b.rect(x - w * 1.3, y + h * 0.15, w * 2.6, h * 1.4); b.clip(); b.beginPath(); rand(1)(b); b.stroke(); b.restore();
+  });
 }
 
 // ---------- Himmel ----------
@@ -151,12 +167,11 @@ export function schneewehe(b, r0, r1, h, seed, oben = "#ffffff", unten = "#b9d2f
   const r = rng(seed), a = ort(r0), e = ort(r1), y = FT + 12, n = 7;
   shape(b, c => { c.moveTo(a, y); for (let i = 0; i < n; i++) { const x0 = a + (e - a) * i / n, x1 = a + (e - a) * (i + 1) / n, k = Math.sin((i + 0.5) / n * Math.PI); c.quadraticCurveTo((x0 + x1) / 2, y - h * k * r(1.1, 1.9), x1, y - (i === n - 1 ? 0 : h * k * 0.5)); } c.quadraticCurveTo((a + e) / 2, y + 14, a, y); c.closePath(); }, lin(b, y - h * 1.3, y + 8, [[0, oben], [1, unten]]), "#4a6796", 3.5);
 }
-/** Liegengebliebener Schnee auf dem Boden: Flecken an den Seiten und hinten, die Mitte bleibt frei */
-export function schneeflecken(b, R, seed, farbe) {
-  const r = rng(seed); for (let i = 0; i < 16; i++) {
-    const d = i % 2 ? 1 : -1, tief = r(), y = FT + 20 + tief * 330, x = ort(d * r(tief < 0.25 ? 330 : 660, 960)), w = r(26, 66) * (0.7 + tief);
-    const p = dy => c => { for (const [u, v, q] of [[0, 0, 1], [-0.7, 0.2, 0.55], [0.72, -0.12, 0.6], [0.3, 0.4, 0.6]]) { c.moveTo(x + (u + q) * w, y + v * w * 0.2 + dy); c.ellipse(x + u * w, y + v * w * 0.2 + dy, q * w, q * w * 0.2, 0, 0, TAU); } };
-    shape(b, p(4), "rgba(30,34,84,.35)", null); shape(b, p(0), farbe, null);
+/** Liegengebliebener Schnee entlang der hinteren Kante, nach vorn flacher Rand mit Dicke; das Spielfeld bleibt frei */
+export function schneeflecken(b, seed) {
+  const r = rng(seed); for (const [u, y, w] of [[-700, 362, 130], [-470, 352, 70], [-345, 349, 34], [-690, 412, 58], [440, 351, 64], [335, 348, 28], [690, 364, 140], [715, 420, 54]]) {
+    const p = fleck(ort(u), y, w, w * 0.12 + 5, r);
+    shape(b, p(1.02, 9), "rgba(18,18,60,.4)", null); shape(b, p(1, 5), "#8d9fdc", null); shape(b, p(1), lin(b, y - 14, y + 14, [[0, "#ffffff"], [1, "#dde7ff"]]), null);
   }
 }
 /** Schneemann, Fuß bei (0, 0), etwa 120 hoch; hut: Höhe, um die der Hut gerade fliegt */

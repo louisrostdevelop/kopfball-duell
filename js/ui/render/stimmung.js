@@ -9,8 +9,10 @@
 //     art          Mischart: "multiply" dunkelt ab (Standard), "screen" hellt auf
 //     ton          Grundfarbe [oben, hintere Feldkante, Boden]
 //     feld         [rgb, Stärke] Licht auf der Feldmitte
-//     lampen       [x ab Mitte, y, Radius, rgb, Stärke, Höhe (1 = rund)]: hier bleibt es hell
-//   ohne           [Namen]: was die Kulisse dabei weglässt (moewen, wolken)
+//     lampen       [x ab Mitte, y, Radius, rgb, Stärke, Höhe (1 = rund)]: hier bleibt es hell; auch als R => […]
+//   ohne           [Namen]: was die Kulisse dabei weglässt (moewen, wolken, rauch, erde)
+//   zwischen       { Ort: (c, s) => … }: malt mitten in der Kulisse, was von ihr verdeckt sein oder sich mit ihr bewegen muss. Orte:
+//                  wagen (Zug, vor den Güterwagen, hinter Kakteen und Masten), katze (Tisch, Ursprung Kopfmitte), becher (Tisch, Ursprung Standfuß)
 //   boden(b, R)    fester Glanz auf dem Boden, unter den Feldlinien
 //   mal(c, s, t)   Bewegtes je Bild hinter Toren und Spielern; s wie bei den Arenen (arena-plus.js), t steht bei „Weniger Bewegung“
 import { FT, REF, at, mitte } from "./stimmungen/teile.js";
@@ -57,7 +59,7 @@ function maleKarte({ ton, feld, lampen = [] }, R) {
   const y = v => (v - R.y0) / h;
   c.fillStyle = lin(c, R.y0, R.y1, [[0, ton[0]], [y(FT - 24), ton[1]], [y(FT + 20), ton[2]], [1, ton[2]]]); c.fillRect(R.x0, R.y0, w, h);
   c.globalCompositeOperation = "lighter";
-  for (const [x, ly, r, rgb, a, sy = 1] of lampen) glow(c, m + at(x), ly, r, rgb, a, sy);
+  for (const [x, ly, r, rgb, a, sy = 1] of typeof lampen === "function" ? lampen(R) : lampen) glow(c, m + at(x), ly, r, rgb, a, sy);
   if (feld) { c.beginPath(); c.rect(R.x0, FT, w, h); c.clip(); glow(c, m, 540, at(REF * 0.62), feld[0], feld[1], 0.42); }
   return cv;
 }

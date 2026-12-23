@@ -55,6 +55,7 @@ test("jede Variante zeichnet sich in jeder Lage ohne Fehler und ohne Spielzufall
       schlecht = []; freeLayers();
       const c = flaeche(), R = { x0: -60, x1: 1850, y0, y1: 770, oben: y0 + 60, tafel: y0 + 130 }; let linien = 0;
       v.himmel?.(c, R); stimmungGrund(c, R, v); stimmungBoden(c, R, v, () => linien++); assert.equal(linien, 1);
+      for (const goalT of [0.4, 9]) for (const ort of Object.values(v.zwischen || {})) ort(c, { goalT, goalI: 1, calm: false });
       for (const hi of [true, false]) for (const calm of [false, true]) for (const goalI of [0, 1]) for (const [t, goalT] of [[0, 9], [3, 0], [47.3, 0.4], [400, 1.7], [9.1, 3.3]]) stimmungMalen(c, { st: {}, view: {}, ball: { x: 900, y: 300 }, el: t, t, x0: R.x0, x1: R.x1, y0, oben: R.oben, tafel: R.tafel, top: R.tafel, goalT, goalI, calm, hi }, R, v);
       assert.deepEqual(schlecht.slice(0, 5), [], `${a}/${n}`);
     }

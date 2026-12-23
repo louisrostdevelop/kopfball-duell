@@ -4,7 +4,7 @@ import { W } from "../../../content/config.js";
 import { TAU, shade } from "../paint.js";
 import { fahrt } from "../arena-welten.js";
 import { blit, ell, glow, layer, lin, rng, shape, streu, tile } from "../layers.js";
-import { FT, JUBEL, TEAM, TEAM_RGB, glanz, hell, hopser, imBild, jubel, lauf, milchstrasse, mitte, ort, quer, regenbogen, schatten, schein, schnuppe, sterne, verlauf } from "./teile.js";
+import { FT, JUBEL, TEAM, TEAM_RGB, glanz, hell, hopser, imBild, jubel, lauf, milchstrasse, mitte, ort, quer, regenbogen, schatten, schein, schnuppe, sterne, verlauf, wolke } from "./teile.js";
 
 const sonneX = () => W * 0.74;                           // dort steht die Sonne dieser Kulisse
 
@@ -44,13 +44,13 @@ function sandteufel(c, s, t) {
   const a = s.calm ? 0.6 : t * 2.1, X = x + Math.cos(a) * 92, y = FT - h * 0.86 + Math.sin(a) * 16; c.save(); c.translate(X, y); c.rotate(Math.sin(a * 1.3) * 0.5); shape(c, ell(0, 0, 25, 7), "#a8653f", "#4a2418", 3.5); shape(c, z => { z.moveTo(-13, -1); z.lineTo(-10, -18); z.quadraticCurveTo(0, -11, 10, -18); z.lineTo(13, -1); z.closePath(); }, "#a8653f", "#4a2418", 3.5); c.restore();
 }
 // ---------- Nachtzug ----------
+const fenster = s => (jubel(s) > 0.2 ? TEAM_RGB[s.goalI] : "255,206,110");
 function laternen(c, s, weg) {
   // Bahnlaternen am Gleis ziehen vorbei
   const p = 640, off = weg * 560; for (let x = s.x0 - ((((s.x0 + off) % p) + p) % p); x < s.x1 + p; x += p) {
     blit(c, layer("stimm-bahnlaterne", -26, 180, 26, FT, b => { b.strokeStyle = "#141a3c"; b.lineWidth = 9; b.beginPath(); b.moveTo(0, FT - 4); b.lineTo(0, 214); b.stroke(); b.strokeStyle = "#5d6aa8"; b.lineWidth = 4; b.stroke(); shape(b, z => { z.moveTo(-11, 214); z.lineTo(-8, 194); z.lineTo(8, 194); z.lineTo(11, 214); z.closePath(); }, "#ffe08a", "#141a3c", 3.5); shape(b, z => { z.moveTo(-14, 194); z.lineTo(0, 183); z.lineTo(14, 194); z.closePath(); }, "#39407a", "#141a3c", 3.5); }), x);
     hell(c, () => { schein(c, x, 204, 96, "255,214,120", 0.85); schein(c, x, FT - 6, 120, "255,200,110", 0.4, 0.2); });
   }
-
 }
 // ---------- Blüte ----------
 const BLUMEN = [["#ff6fa5", "#ffe27a"], ["#ffd23f", "#e0782a"], ["#fff3f6", "#ffd23f"], ["#b77bff", "#ffe27a"]];
@@ -77,25 +77,31 @@ export const zug = {
     },
   },
   nachtzug: {
+    ohne: ["wolken"],
     himmel(b, R) {
       verlauf(b, R, FT, [[0, "#1b2478"], [0.45, "#3a4cb8"], [0.75, "#7a70d4"], [1, "#d898cc"]]); sterne(b, R, 150, 190, 12); milchstrasse(b, R, 33);
       const x = ort(-405), y = imBild(R, -50, 52); glow(b, x, y, 260, "220,225,255", 0.7); shape(b, z => { z.arc(x, y, 52, 0.5, 4.9); z.arc(x + 25, y - 14, 44, 4.55, 0.95, true); z.closePath(); }, "#fff2c8", "#fffbe6", 3);
+      // Schmale Nachtwolken, der Rand zum Mond hin leuchtet
+      for (const [u, v, q] of [[-700, -96, 1.15], [-250, 6, 0.7], [470, -70, 1.25], [790, 30, 0.8]]) { const X = ort(u), Y = imBild(R, v, 66 * q), d = Math.sign(x - X); wolke(b, X + d * 5, Y - 5, q, "#c3cdfa", "#8f9be6"); wolke(b, X, Y, q, "#5663bc", "#3b469c"); }
     },
     ton: [["color", [[FT, "rgba(50,80,170,0)"], [FT + 8, "rgba(44,74,170,.5)"]]]],
-    karte: { ton: ["#8f98e0", "#7c84c8", "#7d92c0"], feld: ["200,225,255", 0.62], lampen: [[-405, -50, 190, "255,255,240", 0.6], [-60, 262, 420, "255,205,140", 0.35, 0.35]] },
+    karte: { ton: ["#8f98e0", "#7c84c8", "#7d92c0"], feld: ["200,225,255", 0.62], lampen: R => [[-405, imBild(R, -50, 52), 190, "255,255,240", 0.6], [-30, 262, 420, "255,205,140", 0.35, 0.35], [-190, 264, 190, "255,235,190", 0.7, 0.2], [10, 264, 190, "255,235,190", 0.7, 0.2]] },
     boden: (b, R) => glanz(b, R, [[430, 140, "200,215,255", 0.24], [-300, 160, "255,205,130", 0.16]]),
+    // In den vier Wagen brennt Licht; Kakteen und Masten ziehen davor vorbei
+    zwischen: { wagen(c, s) { const m = mitte(), rgb = fenster(s); c.save(); c.beginPath(); for (let k = 0; k < 4; k++) for (const d of [14, 50]) c.rect(m - 271 + k * 98 + d, 253, 23, 22); c.fillStyle = `rgb(${rgb})`; c.fill(); c.strokeStyle = "#2a1f35"; c.lineWidth = 3; c.stroke(); c.restore(); hell(c, () => { for (let k = 0; k < 5; k++) schein(c, m - 228 + k * 98, 264, 74, rgb, 0.36, 0.7); }); } },
     mal(c, s, t) {
-      const { weg } = fahrt(s), m = mitte(), g = jubel(s), rgb = g > 0.2 ? TEAM_RGB[s.goalI] : "255,206,110";
+      const { weg } = fahrt(s), m = mitte(), g = jubel(s), rgb = fenster(s);
       laternen(c, s, weg);
-      // Licht in den vier Wagen und im Führerstand des Zugs in der Kurve, Funken aus dem Schlot
-      for (let k = 0; k < 4; k++) { const x = m - 271 + k * 98; c.fillStyle = `rgb(${rgb})`; c.fillRect(x + 14, 254, 22, 20); c.fillRect(x + 50, 254, 22, 20); } hell(c, () => { for (let k = 0; k < 5; k++) schein(c, m - 228 + k * 98, 262, 74, rgb, 0.6 + 0.3 * g, 0.7); schein(c, m + 300, 272, 120, "255,240,190", 0.8, 0.5); });
+      // Scheinwerfer des Zugs in der Kurve, Funken aus dem Schlot
+      hell(c, () => schein(c, m + 300, 272, 120, "255,240,190", 0.8, 0.5));
       c.fillStyle = `rgb(${rgb})`; c.beginPath(); for (let i = 0; i < 12 + g * 12; i++) { const u = lauf(t * 0.5 + i / 12), q = 3 * (1 - u); c.moveTo(m + 234 + q, 206); c.arc(m + 234 + Math.sin(i * 2.7) * 60 * u, 206 - u * (90 + g * 70), q, 0, TAU); } c.fill();
       if (!s.calm) { const u = t % 11; if (u < 1.3) schnuppe(c, ort(-240 + Math.floor(t / 11) % 3 * 260), s.y0 + 110, u / 1.3, 0.9); }
       hell(c, () => { for (let i = 0; i < 12; i++) schein(c, quer(s, lauf(i * 0.618 - weg * 0.05)), 276 + Math.sin(t * 0.8 + i * 2) * 22, 10, "214,255,130", 0.4 + 0.5 * Math.sin(t * 1.3 + i * 1.7)); });
     },
   },
   bluete: {
-    himmel(b, R) { verlauf(b, R, FT, [[0, "#4f9be4"], [0.45, "#9ad4f0"], [0.8, "#e6f3e0"], [1, "#fff0c8"]]); const x = sonneX(); glow(b, x, 40, 420, "255,250,210", 0.85); b.fillStyle = "#fffbe0"; b.beginPath(); b.arc(x, 40, 52, 0, TAU); b.fill(); b.save(); b.beginPath(); b.rect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0); b.clip(); regenbogen(b, ort(-440), imBild(R, 330, 430), 430, 13, 0.5); b.restore(); },
+    ohne: ["wolken"],
+    himmel(b, R) { verlauf(b, R, FT, [[0, "#4f9be4"], [0.45, "#9ad4f0"], [0.8, "#e6f3e0"], [1, "#fff0c8"]]); const x = sonneX(); glow(b, x, 40, 420, "255,250,210", 0.85); b.fillStyle = "#fffbe0"; b.beginPath(); b.arc(x, 40, 52, 0, TAU); b.fill(); b.save(); b.beginPath(); b.rect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0); b.clip(); regenbogen(b, ort(-440), imBild(R, 330, 430), 430, 13, 0.5); b.restore(); for (const [u, v, q] of [[-640, -110, 1.2], [-130, -20, 0.8], [470, -92, 1.3], [800, -10, 0.8]]) wolke(b, ort(u), imBild(R, v, 66 * q), q, "#ffffff", "#d3ecf4"); },
     ton: [["soft-light", [[230, "rgba(120,190,90,0)"], [FT, "rgba(120,200,110,.4)"], [FT + 8, "rgba(255,240,200,.35)"]]]],
     boden: (b, R) => glanz(b, R, [[430, 180, "255,250,210", 0.28], [-360, 150, "190,235,255", 0.2]]),
     mal(c, s, t) {

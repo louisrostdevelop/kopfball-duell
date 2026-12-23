@@ -3,18 +3,24 @@ import { INK, TAU } from "../paint.js";
 import { blit, box, ell, glow, inside, layer, lin, linX, shape } from "../layers.js";
 import { FT, TEAM_RGB, at, augen, dunst, glanz, hell, hopser, imBild, jubel, lauf, ort, pfuetze, quer, regen, ringe, schatten, schein, schirm, spiegelung, verlauf, wetterleuchten, wolkenbank } from "./teile.js";
 
-/** Putzroboter auf dünnen Beinen, mit Schirm; schaut dem Ball nach und leuchtet beim Tor in Teamfarbe */
-function roboter(c, s, t) {
-  const x = ort(-500 + Math.sin(t * 0.2) * 60), y = FT + 30 - hopser(s, 0, 22), g = jubel(s) > 0.2, rgb = g ? TEAM_RGB[s.goalI] : "120,255,220", schritt = s.calm ? 0 : Math.sin(t * 5) * 5;
+/** Putzroboter auf dünnen Beinen, bei Regen mit Schirm, am Morgen mit Besen; schaut dem Ball nach und leuchtet beim Tor in Teamfarbe */
+function roboter(c, s, t, ab, regnet) {
+  const x = ort(ab + Math.sin(t * 0.2) * 60), y = FT + 30 - hopser(s, 0, 22), g = jubel(s) > 0.2, rgb = g ? TEAM_RGB[s.goalI] : "120,255,220", schritt = s.calm ? 0 : Math.sin(t * 5) * 5;
   hell(c, () => { schein(c, x + 8, y - 70, 150, "150,90,255", 0.7, 0.9); schein(c, x, FT + 34, 90, rgb, 0.6, 0.24); }); schatten(c, x, FT + 34, 44, 0.5);
   for (const d of [-1, 1]) { c.strokeStyle = INK; c.lineWidth = 10; c.beginPath(); c.moveTo(x + d * 14, y - 32); c.lineTo(x + d * (16 + schritt), y - 4); c.stroke(); c.strokeStyle = "#b9b4f4"; c.lineWidth = 4.5; c.stroke(); shape(c, box(x + d * (16 + schritt) - 11, y - 9, 24, 11, 5), "#ff5fd2", INK, 4); }
-  schirm(c, x + 44, y - 122, 1.22, "#ff5fd2", 0.1, true);
+  if (regnet) schirm(c, x + 44, y - 122, 1.22, "#ff5fd2", 0.1, true); else besen(c, s, t, x + 46, y);
   blit(c, layer("stimm-roboter", -50, -116, 60, -20, b => { b.lineWidth = 11; b.strokeStyle = INK; b.beginPath(); b.moveTo(28, -50); b.lineTo(44, -78); b.moveTo(-28, -50); b.lineTo(-41, -38); b.stroke(); b.lineWidth = 5; b.strokeStyle = "#cfd6ff"; b.stroke(); shape(b, box(-30, -64, 60, 38, 11), linX(b, -30, 30, [[0, "#eef0ff"], [1, "#8d86d8"]]), INK, 4.5); b.strokeStyle = INK; b.lineWidth = 4; b.beginPath(); b.moveTo(-14, -104); b.lineTo(-18, -114); b.stroke(); shape(b, box(-28, -106, 56, 40, 13), "#f6f3ff", INK, 4.5); shape(b, box(-21, -98, 42, 24, 8), "#2b2350", INK, 3.5); }), x, y);
   c.fillStyle = `rgb(${rgb})`; c.beginPath(); c.arc(x, y - 45, 6.5, 0, TAU); c.arc(x - 18, y - 116, 4.5, 0, TAU); c.fill(); augen(c, x, y - 86, 10, 6.6, s.ball, "#2b2350");
 }
+/** Besen in der Hand bei (x, y - 78); er fegt Konfetti der letzten Nacht vor sich her */
+function besen(c, s, t, x, y) {
+  const w = s.calm ? 0.1 : Math.sin(t * 2.4) * 0.16; c.save(); c.translate(x, y - 78); c.rotate(w - 0.14);
+  blit(c, layer("stimm-besen", -26, -46, 26, 106, b => { b.lineCap = "round"; b.strokeStyle = INK; b.lineWidth = 10; b.beginPath(); b.moveTo(0, -38); b.lineTo(0, 66); b.stroke(); b.strokeStyle = "#ffb86a"; b.lineWidth = 4.5; b.stroke(); shape(b, z => { z.moveTo(-9, 62); z.lineTo(9, 62); z.lineTo(21, 98); z.lineTo(-21, 98); z.closePath(); }, "#ffe08a", INK, 4.5); b.lineWidth = 2.5; b.strokeStyle = "rgba(43,35,80,.6)"; b.beginPath(); for (const u of [-9, 0, 9]) { b.moveTo(u * 0.6, 72); b.lineTo(u, 94); } b.stroke(); shape(b, box(-11, 58, 22, 9, 3), "#ff5fd2", INK, 4); })); c.restore();
+  ["#22d3ee", "#ffd23f", "#ff5fd2", "#fff3dc", "#7fe0a0"].forEach((f, k) => { const h = s.calm ? 0 : Math.max(0, Math.sin(t * 2.4 + 0.6 - k * 0.2)) * (12 + k * 3); c.save(); c.translate(x + 26 + k * 15, y + 26 - h); c.rotate(k * 1.3 + (s.calm ? 0 : t)); shape(c, box(-5, -3.5, 10, 7, 1), f, INK, 2.5); c.restore(); });
+}
 /** Zeppelin mit Leuchtband, zieht langsam über die Dächer */
 function zeppelin(c, s, t) {
-  const x = s.x0 - 220 + lauf(t * 0.012 + 0.66) * (s.x1 - s.x0 + 440), y = imBild(s, -84, 52) + Math.sin(t * 0.6) * 6, g = jubel(s);
+  const x = s.x0 - 220 + lauf(t * 0.012 + 0.66) * (s.x1 - s.x0 + 440), y = imBild(s, -84, 52, true) + Math.sin(t * 0.6) * 6, g = jubel(s);
   blit(c, layer("stimm-zeppelin", -120, -50, 120, 60, b => {
     for (const d of [-1, 1]) shape(b, z => { z.moveTo(-80, d * 6); z.lineTo(-114, d * 34); z.lineTo(-104, d * 2); z.closePath(); }, "#d9548f", "#5a2a5e", 4);
     shape(b, box(-26, 26, 56, 18, 8), "#7a3f86", "#5a2a5e", 4); shape(b, ell(0, 0, 104, 33), lin(b, -33, 33, [[0, "#fff1d6"], [0.5, "#ffc2a4"], [1, "#d9738f"]]), "#5a2a5e", 4.5); b.strokeStyle = "rgba(90,42,94,.35)"; b.lineWidth = 3; b.beginPath(); b.ellipse(0, 0, 104, 14, 0, 0, TAU); b.stroke();
@@ -46,7 +52,7 @@ export const neon = {
     mal(c, s, t) {
       const y = Math.max(-40, s.y0 + 220), blitz = wetterleuchten(t, s.calm), g = jubel(s);
       hell(c, () => { for (const [x, q] of [[-520, 1], [120, 0.7], [610, 0.9]]) schein(c, ort(x), y - 60, 340, "200,170,255", 0.55 * blitz * q, 0.42); if (g > 0) for (const x of [-600, 0, 600]) schein(c, ort(x), y - 40, 380, TEAM_RGB[s.goalI], 0.6 * g, 0.4); });
-      regen(c, s, t, { n: 110, rgb: "160,228,255", a: 0.55 }); regen(c, s, t + 7.3, { n: 40, rgb: "255,170,235", a: 0.7, q: 1.35 }); ringe(c, s, t, 20, "190,220,255", 0.6); roboter(c, s, t);
+      regen(c, s, t, { n: 110, rgb: "160,228,255", a: 0.55 }); regen(c, s, t + 7.3, { n: 40, rgb: "255,170,235", a: 0.7, q: 1.35 }); ringe(c, s, t, 20, "190,220,255", 0.6); roboter(c, s, t, -500, true);
     },
   },
   morgen: {
@@ -57,8 +63,8 @@ export const neon = {
     mal(c, s, t) {
       const [x, y] = sonneOrt(s), g = jubel(s);
       if (g > 0) hell(c, () => schein(c, x, y, 420, TEAM_RGB[s.goalI], 0.4 * g));
-      dunst(c, s, t, 292, 96, "255,190,170", 0.75, 10); zeppelin(c, s, t);
-      c.strokeStyle = "#3f1f5c"; c.lineWidth = 4; c.beginPath(); for (let i = 0; i < 6; i++) { const X = quer(s, lauf(t * 0.02 + i * 0.05 + 0.3)), Y = imBild(s, -96, 40) + (i % 3) * 22 - i * 5, f = s.calm ? 0 : Math.sin(t * 6 + i) * 6; c.moveTo(X - at(13), Y - 5 - f); c.quadraticCurveTo(X - 4, Y - 4, X, Y); c.quadraticCurveTo(X + 4, Y - 4, X + at(13), Y - 5 - f); } c.stroke();
+      zeppelin(c, s, t); dunst(c, s, t, 292, 96, "255,190,170", 0.75, 10); roboter(c, s, t, 470, false);
+      c.strokeStyle = "#3f1f5c"; c.lineWidth = 4; c.beginPath(); for (let i = 0; i < 6; i++) { const X = quer(s, lauf(t * 0.02 + i * 0.05 + 0.3)), Y = imBild(s, -96, 10, true) + (i % 3) * 22 - i * 5, f = s.calm ? 0 : Math.sin(t * 6 + i) * 6; c.moveTo(X - at(13), Y - 5 - f); c.quadraticCurveTo(X - 4, Y - 4, X, Y); c.quadraticCurveTo(X + 4, Y - 4, X + at(13), Y - 5 - f); } c.stroke();
     },
   },
 };

@@ -1,6 +1,6 @@
 // Stadion und Strand: viel Tiefe, Licht und Leben hinter dem Feld, dazu eine Antwort auf Tore. Reine Zeichnung.
 //   bg(b, R)    einmal je Größe in den Hintergrund
-//   mid(c, s)   je Bild zwischen Hintergrund und Toren; s: { st, t, x0, x1, goalT, goalI, calm, warm (Aufwärmen, ohne Spielstand), ohne (Namen, die eine Stimmung weglässt: moewen, wolken), top (Unterkante der Anzeige) }
+//   mid(c, s)   je Bild zwischen Hintergrund und Toren; s: { st, t, x0, x1, goalT, goalI, calm, warm (Aufwärmen, ohne Spielstand), ohne (Namen, die eine Stimmung weglässt: moewen, wolken), zwischen (was sie mitten in der Kulisse ergänzt, stimmung.js), top (Unterkante der Anzeige) }
 //   lite(c, s)  sparsame Fassung (Grafik „Schnell“): mid liegt einmal ruhend im Hintergrund, bewegt wird nur beim Tor
 // Alle Orte sind auf die normale Feldbreite REF gesetzt und wandern mit der Feldgröße mit (at).
 import { W, W0, G, COL } from "../../content/config.js";

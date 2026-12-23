@@ -7,7 +7,8 @@ import { FT, JUBEL, TEAM_RGB, augen, glanz, hell, hopser, jubel, lauf, ort, quer
 const QUALLEN = [[-690, 40, 1.1, "120,230,255", "#4bb8f0"], [-440, 128, 0.62, "255,150,230", "#e06ad0"], [-250, -40, 0.42, "190,150,255", "#8f6cf0"], [300, -30, 0.46, "120,255,210", "#3fcf9e"], [480, 110, 0.72, "190,150,255", "#8f6cf0"], [720, 20, 1, "255,150,230", "#e06ad0"]];
 function qualle(c, s, t, [x, y, q, rgb, f], i) {
   const g = jubel(s), puls = s.calm ? 0.3 : Math.sin(t * 1.5 + i * 1.7), X = ort(x) + Math.sin(t * 0.16 + i) * 40, Y = Math.max(y, s.y0 + 160) + Math.sin(t * 0.36 + i * 2) * 26 - puls * 6 - g * 14, licht = g > 0.2 && (i > 2 ? 1 : 0) === s.goalI ? TEAM_RGB[s.goalI] : rgb;
-  hell(c, () => schein(c, X, Y, 165 * q * (1 + 0.25 * g), licht, 0.62 + 0.12 * puls));
+  // Lichtschein im Wasser und farbige Lichtinsel auf dem Sand, die mitwandert
+  hell(c, () => { schein(c, X, Y, 165 * q * (1 + 0.25 * g), licht, 0.62 + 0.12 * puls); schein(c, X, FT + 40 + 120 * q, (150 + 130 * q) * (1 + 0.15 * g), licht, 0.5 + 0.07 * puls, 0.3); });
   c.save(); c.translate(X, Y); c.scale(q, q);
   for (let k = -3; k <= 3; k++) { c.strokeStyle = `rgba(${rgb},${k % 2 ? 0.55 : 0.85})`; c.lineWidth = k % 2 ? 3.5 : 6; c.beginPath(); c.moveTo(k * 11, 4); c.bezierCurveTo(k * 12 + Math.sin(t * 1.4 + k + i) * 10, 34, k * 9 - Math.sin(t * 1.2 + k) * 12, 58, k * 13 + Math.sin(t + k + i) * 14, 84 + (k % 2) * 16); c.stroke(); }
   c.scale(1 + puls * 0.06, 1 - puls * 0.06);
@@ -18,8 +19,11 @@ function qualle(c, s, t, [x, y, q, rgb, f], i) {
 }
 /** Einsiedlerkrebs mit Leuchthaus */
 function krebs(c, s, t) {
-  const x = ort(-430 + Math.sin(t * 0.13) * 110), y = FT + 24 - hopser(s, 0, 18), L = "#4a1f3e", g = jubel(s), w = s.calm ? 0 : Math.sin(t * 6) * 3;
-  hell(c, () => schein(c, x - 8, y - 22, 80, g > 0.2 ? TEAM_RGB[s.goalI] : "255,205,120", 0.7)); schatten(c, x, FT + 25, 34);
+  const x = ort(-430 + Math.sin(t * 0.13) * 90), q = 1.6, boden = FT + 30, ball = s.ball && { x: (s.ball.x - x) / q, y: (s.ball.y - boden) / q }; c.save(); c.translate(x, boden); c.scale(q, q); krebsbild(c, { ...s, ball }, t); c.restore();
+}
+function krebsbild(c, s, t) {
+  const x = 0, y = -hopser(s, 0, 18), L = "#4a1f3e", g = jubel(s), w = s.calm ? 0 : Math.sin(t * 6) * 3;
+  hell(c, () => schein(c, x - 8, y - 22, 80, g > 0.2 ? TEAM_RGB[s.goalI] : "255,205,120", 0.7)); schatten(c, x, 1, 34);
   c.strokeStyle = L; c.lineWidth = 6; c.beginPath(); for (const k of [0, 1, 2]) { c.moveTo(x + 6 + k * 8, y - 8); c.lineTo(x + 10 + k * 10 + (k % 2 ? w : -w), y + 1); } c.stroke();
   blit(c, layer("stimm-krebs", -40, -54, 44, 4, b => { shape(b, ell(20, -13, 15, 11), "#ff7a5a", L, 4); shape(b, z => { z.moveTo(-34, -2); z.bezierCurveTo(-40, -52, 14, -58, 18, -14); z.quadraticCurveTo(10, 0, -34, -2); z.closePath(); }, "#ffdf9a", L, 4.5); b.strokeStyle = "#d58a4a"; b.lineWidth = 4; b.beginPath(); b.arc(-8, -22, 13, 0.4, 5.4); b.stroke(); b.beginPath(); b.arc(-8, -21, 5, 0.4, 5); b.stroke(); }), x, y);
   augen(c, x + 24, y - 27, 6, 4.6, s.ball, L);
@@ -50,9 +54,8 @@ function vorhang(c, s, t) {
 
 export const tiefsee = {
   leuchtnacht: {
-    karte: { ton: ["#4a68b4", "#5877bc", "#6a7cb6"], feld: ["215,240,255", 0.62], lampen: [[-650, 120, 380, "120,220,255", 0.42], [620, 110, 380, "220,170,255", 0.42], [0, FT, 560, "150,220,255", 0.25, 0.3]] },
-    ton: [["color", [[FT - 5, "rgba(60,110,190,0)"], [FT, "rgba(50,100,200,.5)"]]]],
-    boden: (b, R) => glanz(b, R, [[-600, 140, "80,210,255", 0.26], [-140, 90, "255,200,120", 0.14], [600, 150, "210,130,255", 0.26]]),
+    karte: { ton: ["#4a68b4", "#5570ba", "#4c62b0"], feld: ["190,215,255", 0.4], lampen: [[-650, 120, 380, "120,220,255", 0.42], [620, 110, 380, "220,170,255", 0.42], [0, FT, 560, "150,220,255", 0.12, 0.3]] },
+    ton: [["color", [[FT - 5, "rgba(60,110,190,0)"], [FT, "rgba(50,84,210,.75)"]]]],
     mal(c, s, t) {
       hell(c, () => { for (let i = 0; i < 40; i++) { const [a, d] = streu(i + 1), f = Math.sin(t * 0.8 + i * 2.3) ** 2; schein(c, quer(s, lauf(a + t * 0.003)), s.y0 + 70 + d * (FT - s.y0 - 80) + Math.sin(t * 0.5 + i) * 12, 7 + (i % 3) * 3, i % 4 ? "110,235,255" : "200,255,150", 0.25 + 0.65 * f); } });
       QUALLEN.forEach((q, i) => qualle(c, s, t, q, i)); krebs(c, s, t);

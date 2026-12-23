@@ -305,13 +305,13 @@ function buildBg(arena) {
   // löscht deshalb nicht erst, das Bild deckt die Fläche samt Wackeln immer ab)
   const b = bgCanvas.getContext("2d", { alpha: false });
   b.setTransform(dpr * base.s, 0, 0, dpr * base.s, (base.ox + pad) * dpr, (base.oy + pad) * dpr);
-  const R = { x0: (-base.ox - pad) / base.s, x1: (cw - base.ox + pad) / base.s, y0: (-base.oy - pad) / base.s, y1: (ch - base.oy + pad) / base.s, ...sicht() };
+  const R = { x0: (-base.ox - pad) / base.s, x1: (cw - base.ox + pad) / base.s, y0: (-base.oy - pad) / base.s, y1: (ch - base.oy + pad) / base.s, ...sicht(), ohne: stimmung?.ohne || [] };
   seedN = 12345;
   setLayerScale(dpr * base.s); freeLayers();   // Zwischenbilder der vorigen Arena oder Größe sofort freigeben
   bgR = R; linien = null; stimmungFreigeben();
   ARENA_BG[arena](b, R, stimmung?.himmel);
   if (stimmung) stimmungGrund(b, R, stimmung);
-  if (quality !== "high") stillLife(b, arena, R, null, stimmung?.ohne);
+  if (quality !== "high") stillLife(b, arena, R, null, stimmung);
   if (stimmung) stimmungBoden(b, R, stimmung, linien && (() => fieldLines(b, linien, R)));
   // Publikum als eigene Ebene (hüpft bei Toren als Ganzes)
   crowdCanvas = null; crowdRect = null;
@@ -329,8 +329,8 @@ function buildBg(arena) {
 }
 
 /** Kulisse der Arenen mit eigenem Leben (PLUS) ruhend mit in den Hintergrund (Grafik „Schnell“, Vorschaubilder) */
-function stillLife(b, arena, R, st = null, ohne = []) {
-  if (PLUS[arena]) paintDirect(() => { b.save(); PLUS[arena].mid(b, { st, el: 0, t: 2, x0: R.x0, x1: R.x1, y0: R.y0, ohne, goalT: 9, goalI: 0, calm: true, still: true }); b.restore(); });
+function stillLife(b, arena, R, st = null, v = null) {
+  if (PLUS[arena]) paintDirect(() => { b.save(); PLUS[arena].mid(b, { st, el: 0, t: 2, x0: R.x0, x1: R.x1, y0: R.y0, ohne: v?.ohne || [], zwischen: v?.zwischen || {}, goalT: 9, goalI: 0, calm: true, still: true }); b.restore(); });
 }
 
 function paintCrowd(b, R, cr) {
@@ -488,14 +488,16 @@ function mondhimmel(b, R) {
   b.fillStyle = "#03030a"; b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0 + 40);
   for (let i = 0; i < 260; i++) { const s = srand() * 2.5 + 0.5; b.fillStyle = `rgba(255,255,255,${0.3 + srand() * 0.7})`; b.fillRect(R.x0 + srand() * (R.x1 - R.x0), R.y0 + srand() * (FT - R.y0), s, s); }
 }
-function bgMond(b, R, himmel = mondhimmel) {
-  himmel(b, R);
-  const ex = W * 0.76, ey = 190;
+function erde(b, ex, ey) {
   const eg = b.createRadialGradient(ex - 30, ey - 30, 10, ex, ey, 90); eg.addColorStop(0, "#5ab0ff"); eg.addColorStop(1, "#103a8a");
   b.fillStyle = "rgba(90,176,255,.18)"; b.beginPath(); b.arc(ex, ey, 104, 0, TAU); b.fill();
   b.fillStyle = eg; b.beginPath(); b.arc(ex, ey, 88, 0, TAU); b.fill();
   b.fillStyle = "#3ddc84"; [[-30, -20, 30], [25, 20, 26], [-5, 45, 16]].forEach(([dx, dy, r]) => { b.beginPath(); b.ellipse(ex + dx, ey + dy, r, r * 0.6, dx, 0, TAU); b.fill(); });
   b.fillStyle = "rgba(255,255,255,.6)"; b.beginPath(); b.ellipse(ex + 10, ey - 40, 40, 8, 0.2, 0, TAU); b.fill();
+}
+function bgMond(b, R, himmel = mondhimmel) {
+  himmel(b, R);
+  if (!R.ohne?.includes("erde")) erde(b, W * 0.76, 190);
   b.fillStyle = "#353745"; b.beginPath(); b.moveTo(R.x0, FT); for (let x = R.x0; x <= R.x1; x += 60) b.lineTo(x, FT - 30 - Math.abs(Math.sin(x * 0.007)) * 80); b.lineTo(R.x1, FT); b.fill();
   const gr = b.createLinearGradient(0, FT, 0, G); gr.addColorStop(0, "#6a6c7c"); gr.addColorStop(1, "#a5a7b4");
   b.fillStyle = gr; b.fillRect(R.x0, FT - 4, R.x1 - R.x0, G - FT + 4);
@@ -554,7 +556,7 @@ function lights(st, t) {
 
 /** Leben hinter dem Feld: eigene Kulisse (PLUS), sonst Publikum, Bande und Licht; view: gezeigter Stand (Wiederholung) */
 function scenery(st, view, t, dt, x0, x1, y0, warm) {
-  const plus = PLUS[st.arena], s = { st, view, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, ohne: stimmung?.ohne || [], ...sicht(), top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 };
+  const plus = PLUS[st.arena], s = { st, view, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, ohne: stimmung?.ohne || [], zwischen: stimmung?.zwischen || {}, ...sicht(), top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 };
   if (plus) { ctx.save(); plus[quality === "high" ? "mid" : "lite"](ctx, s); ctx.restore(); } else { drawCrowd(st.arena, t, dt); boards(st, t); lights(st, t); }
   if (stimmung) stimmungMalen(ctx, { ...s, hi: quality === "high", ball: view.b }, bgR, stimmung);
 }

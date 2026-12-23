@@ -33,7 +33,7 @@ export function makeArenaArt({ srand, FT, front, pitch }) {
     const cx = W / 2, rim = 168;
     himmel(b, R);
     // Rauchsäule aus dem Krater
-    for (let k = 11; k >= 0; k--) { const y = rim - 16 - k * 26, x = cx + Math.sin(k * 0.8) * k * 7, r = 46 + k * 15; glow(b, x, y, r, `rgba(${40 + k * 3},16,22,.9)`, 0.75); }
+    if (!R.ohne?.includes("rauch")) for (let k = 11; k >= 0; k--) { const y = rim - 16 - k * 26, x = cx + Math.sin(k * 0.8) * k * 7, r = 46 + k * 15; glow(b, x, y, r, `rgba(${40 + k * 3},16,22,.9)`, 0.75); }
     glow(b, cx, rim - 10, 230, "rgba(255,110,40,.55)");
     // Bergketten: hinten dunstig rot, vorne dunkel, mit Glutkante
     ridge(b, R, FT - 40, x => 120 + Math.abs(Math.sin(x * 0.0031 + 0.6)) * 70 + Math.abs(Math.sin(x * 0.013)) * 22, "#4a1218", "rgba(255,120,60,.35)");

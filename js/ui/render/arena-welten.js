@@ -65,7 +65,7 @@ const zug = ({ pitch, fieldLines, front }) => ({
       tafel(b, 330, 296, 240, 214, "#c2553a", "#9c3d2d", true); bogen(b, 940, 296); tafel(b, 1480, 296, 330, 168, "#bd5038", "#97392b", true);
       b.fillStyle = "#cf8546"; b.beginPath(); b.moveTo(0, 304); b.lineTo(0, 280); for (let x = 0; x <= 1900; x += 20) b.lineTo(x, 280 - Math.sin(x / 1900 * TAU * 3) * 8); b.lineTo(1900, 304); b.fill();
     }), weg * 190, x0, x1);
-    eigenerZug(c, t, w, s.goalT);
+    eigenerZug(c, t, w, s.goalT); s.zwischen.wagen?.(c, s);
     tile(c, layer("zug-nah", 0, 110, 1300, FT, b => {
       b.fillStyle = "#b8662f"; b.beginPath(); b.moveTo(0, FT); b.lineTo(0, 300); for (let x = 0; x <= 1300; x += 20) b.lineTo(x, 300 - Math.sin(x / 1300 * TAU * 4) * 6); b.lineTo(1300, FT); b.fill();
       kaktus(b, 220, 306, 1); kaktus(b, 860, 306, 0.72); busch(b, 480, 312, 1); busch(b, 1080, 310, 1.3); busch(b, 660, 312, 0.8);
@@ -208,13 +208,13 @@ const tisch = ({ pitch, fieldLines, front }) => ({
     frisch();
     // Katze und Toaster bewegen sich auch in der sparsamen Fassung: dort fehlen sie im ruhenden Hintergrund
     const t = s.calm ? 2 : s.t, leben = !s.still || !!s.st, dampft = !s.lite;
-    if (leben) katze(c, wx(470), FT + 6, s.view && s.view.b, t, s.goalT, s.calm);
+    if (leben) katze(c, wx(470), FT + 6, s.view && s.view.b, t, s.goalT, s.calm, s.zwischen.katze);
     // Müslischale, Milch, Marmelade, Becher und Toaster stehen hinten auf dem Tisch
     blit(c, layer("tisch-schale", -180, 140, 180, FT + 34, b => schale(b, 0)), wx(170));
     if (dampft) {
       blit(c, layer("tisch-milch", -90, 0, 90, FT + 34, b => milch(b, 0)), wx(1010)); blit(c, layer("tisch-glas", -80, 180, 80, FT + 34, b => glas(b, 0)), wx(1160));
       dampf(c, wx(760), 128, t);
-      blit(c, layer("tisch-becher", -100, 100, 130, FT + 34, b => becher(b, 0)), wx(760));
+      blit(c, layer("tisch-becher", -100, 100, 130, FT + 34, b => becher(b, 0)), wx(760)); if (s.zwischen.becher) { c.save(); c.translate(wx(760), FT + 16); s.zwischen.becher(c); c.restore(); }
     }
     if (leben) toaster(c, wx(1450), t, s.goalT, s.calm);
   },
@@ -302,7 +302,7 @@ function toasterBild(b, x, y) {
   shape(b, box(x - 120, y - 14, 44, 16, 4), "#3b2f63", L3, 4); shape(b, box(x + 76, y - 14, 44, 16, 4), "#3b2f63", L3, 4);
 }
 /** Katze: Kopf und Pfoten über der Tischkante, Pupillen folgen dem Ball, bei Toren springt sie hoch */
-function katze(c, x, y, ball, t, g, calm) {
+function katze(c, x, y, ball, t, g, calm, zier) {
   const bx = ball ? ball.x : M, by = ball ? ball.y : 400, schreck = g < 3, up = schreck && !calm ? Math.sin(clamp(g / 3, 0, 1) * Math.PI) ** 0.4 : 0, hy = y - 98 - up * 66 + Math.sin(t * 1.6) * 3, look = clamp((bx - x) / 700, -1, 1), tilt = look * 0.07;
   const ks = layer("tisch-katze", -170, -190, 170, 150, b => {
     for (const d of [-1, 1]) { shape(b, poly([[d * 128, -40], [d * 122, -168], [d * 34, -104]]), "#f0913c", "#5b2c22", 7); shape(b, poly([[d * 108, -72], [d * 106, -136], [d * 58, -102]]), "#ffb7a6", null); }
@@ -324,7 +324,7 @@ function katze(c, x, y, ball, t, g, calm) {
     const pxx = d * 58 + look * 15, pyy = -12 + clamp((by - 250) / 300, -1, 1) * 9; shape(c, ell(pxx, pyy, wide ? 21 : 11, wide ? 26 : 25), "#1d1430", null); shape(c, ell(pxx - 5, pyy - 9, 5), "#fff", null);
   }
   c.lineWidth = 5; c.strokeStyle = "#5b2c22"; if (wide) shape(c, ell(0, 64, 15, 20), "#8c2f3f", "#5b2c22", 5); else { c.beginPath(); c.moveTo(0, 42); c.quadraticCurveTo(-4, 62, -26, 58); c.moveTo(0, 42); c.quadraticCurveTo(4, 62, 26, 58); c.stroke(); }
-  c.restore();
+  zier?.(c); c.restore();
   // Pfoten auf dem Tisch
   for (const d of [-1, 1]) { const lift = up * 44 + (d > 0 ? Math.max(0, Math.sin(t * 1.1)) ** 12 * 16 : 0); shape(c, box(x + d * 104 - 38, y - 26 - lift, 76, 48, 23), "#fff1dc", "#5b2c22", 6); c.lineWidth = 4; c.strokeStyle = "#5b2c22"; for (const k of [-11, 11]) { c.beginPath(); c.moveTo(x + d * 104 + k, y + 18 - lift); c.lineTo(x + d * 104 + k, y + 3 - lift); c.stroke(); } }
 }
