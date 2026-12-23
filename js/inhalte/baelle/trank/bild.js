@@ -57,7 +57,7 @@ function leuchtstern(c, r, s) {
 const mitgedreht = (c, s, fn) => bei(c, 0, 0, s.a, 1, fn);
 
 export default {
-  umfang: [-1.08, -1.53, 0.98, 1.16],
+  umfang: [-1.17, -1.44, 1.12, 1.19],
   shade: false, wobble: true,
   path(c, r, s) { mitgedreht(c, s, () => { glas(c, r); lippe(r)(c); korken(r, s)(c); }); },
   draw(c, r, s) {

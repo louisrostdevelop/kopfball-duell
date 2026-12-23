@@ -42,7 +42,7 @@ function blase(c, r, u) {
 const ABDRUCK = schuhForm([-0.9, 0], [-0.4, -0.5, 0.5, -1], [0.85, -1, 0.7, -0.5], [1.2, -0.3, 1.2, 0], [1.2, 0.3, 0.7, 0.5], [0.85, 1, 0.5, 1], [-0.4, 0.5, -0.9, 0]);
 
 export default {
-  umfang: [-1.82, -1.95, 2.5, 1.17],
+  umfang: [-1.83, -1.96, 2.54, 1.17],
   outline: () => [],   // draw füllt den weißen Rand als eigene Form: viel schneller als breite Striche
   draw(s, zeit, lw) {
     const t = zeit ?? 0, c = s.c, quak = Math.abs(Math.sin(moment(t, 0.45, 0.75) * TAU)), takt = Math.sin(t * 7);

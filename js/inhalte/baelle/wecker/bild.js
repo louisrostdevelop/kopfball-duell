@@ -68,7 +68,7 @@ const gloeckchen = (c, x, y, z, rot) => bei(c, x, y, rot, z, () => {
 });
 
 export default {
-  umfang: [-1.08, -1.43, 1.41, 1.18],
+  umfang: [-1.09, -1.55, 1.42, 1.17],
   shade: false,
   path(c, r, s) {
     c.save(); c.scale(r * MASS, r * MASS); c.rotate(neigung(s)); ovalPfad(c, 0, 0, 1); c.rect(0.95, 0.12, 0.3, 0.16); fluegel(c, s);

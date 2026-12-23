@@ -88,7 +88,7 @@ function bluete(c, farbe) {
 }
 
 export default {
-  umfang: [-1.23, -1.65, 1.23, 1.23],
+  umfang: [-1.24, -1.65, 1.23, 1.24],
   shade: false,
   path(c, r, s) {
     schaukel(c, r, s, a => {

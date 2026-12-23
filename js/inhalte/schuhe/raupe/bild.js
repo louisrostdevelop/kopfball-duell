@@ -53,7 +53,7 @@ function auge(c, x, y, r, t, lw) {
 const ABDRUCK = schuhForm([-0.44, 0.38], [-0.19, -0.06], [0.44, -0.06], [0.19, 0.38]);
 
 export default {
-  umfang: [-1.5, -1.92, 2.75, 1.15],
+  umfang: [-1.62, -1.59, 2.49, 1.09],
   outline: () => [],   // draw füllt den weißen Rand als eigene Form: viel schneller als breite Striche
   draw(s, zeit, lw) {
     const t = zeit ?? 0.3, c = s.c, h = hub(t), k = ruck(t), hoch = -0.4 * h + 0.05 * k;

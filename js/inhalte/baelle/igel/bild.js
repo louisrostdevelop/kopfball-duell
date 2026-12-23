@@ -69,7 +69,7 @@ function gesicht(c, s) {
 }
 
 export default {
-  umfang: [-1.43, -1.46, 1.38, 1.18],
+  umfang: [-1.48, -1.44, 1.51, 1.16],
   shade: false,
   path(c, r, s) {
     const [x, y, z] = lage(s); c.save(); c.scale(r, r);
