@@ -4,7 +4,7 @@
 // Zunge, der Sabber zieht Fäden, und in einem gestreckten Satz fegt der Rex aus dem Bild.
 import { charById } from "/js/content/config.js";
 import { reducedMotion } from "/js/ui/render/powerup-art.js";
-import { ENDE, GOAL_W, INK, L, TAU, W, at, auge, back, blit, clamp, drawBall, drawHead, einmal, ell, eo, feld, inside, layer, linX, mix, poly, rand, rohr, shade, shape, smooth, star, strich, welt } from "../kit.js";
+import { ENDE, GOAL_W, INK, L, TAU, W, at, auge, back, blit, clamp, drawBall, drawHead, einmal, ell, eo, feld, inside, layer, mix, poly, rand, rohr, shade, shape, smooth, star, strich, welt } from "../kit.js";
 
 const HAUT = "#ffcb2e", HELL = "#ffe88a", DUNKEL = "#e8982a", FERN = "#b86a1f", BAUCH = "#fff3cf", FALTE = "#e3bd7c", STREIF = "#7a3fd0", ZUNGE = "#ff6f9f", SABBER = "#a6ecff", STAUB = "#fff1cf";
 const RAND = 15;                                                      // weißer Rand um die ganze Figur
@@ -72,15 +72,15 @@ function amKopf(p, x, y) {
   const X = p.kx + (x * Math.cos(p.kopf) - y * Math.sin(p.kopf)) * KG, Y = p.ky + (x * Math.sin(p.kopf) + y * Math.cos(p.kopf)) * KG;
   return [p.x - p.blick * (X * Math.cos(p.neig) - Y * Math.sin(p.neig)), -TIEFE - HUFT + p.y + X * Math.sin(p.neig) + Y * Math.cos(p.neig)];
 }
-/** Ball: aus dem Netz, zwei Hüpfer, Kerze zur Stirn, Standbild, ab ins Netz, fällt herunter */
-function ballOrt(t, b) {
+/** Ball: aus dem Netz, zwei Hüpfer, Kerze zur Stirn, Standbild, ab ins Netz, fällt herunter; f rückt die Hüpfer zusammen, wenn der Rex dicht am Tor steht */
+function ballOrt(t, b, f) {
   const wurf = (x0, y0, x1, y1, h, q) => [mix(x0, x1, q), mix(y0, y1, q) - 4 * h * q * (1 - q)];
-  const [a, d, e, f] = TRITT;
-  if (t < a) return wurf(-60, -120, 20, -26, 0, t / a);
-  if (t < d) return wurf(20, -26, 75, -26, 42, (t - a) / (d - a));
-  if (t < e) return wurf(75, -26, 122, -26, 78, (t - d) / (e - d));
-  if (t < f) return wurf(122, -26, 150, -26, 112, (t - e) / (f - e));
-  if (t < KOPF) return wurf(150, -26, b[0], b[1], 108, (t - f) / (KOPF - f));
+  const [a, d, e, g] = TRITT, [x1, x2, x3, x4] = [20, 75, 122, 150].map(x => x * f);
+  if (t < a) return wurf(-60, -120, x1, -26, 0, t / a);
+  if (t < d) return wurf(x1, -26, x2, -26, 42, (t - a) / (d - a));
+  if (t < e) return wurf(x2, -26, x3, -26, 78, (t - d) / (e - d));
+  if (t < g) return wurf(x3, -26, x4, -26, 112, (t - e) / (g - e));
+  if (t < KOPF) return wurf(x4, -26, b[0], b[1], 108, (t - g) / (KOPF - g));
   if (t < WEITER) return b;
   if (t < NETZ) return wurf(b[0], b[1], BEULE[0], BEULE[1], 0, (t - WEITER) / (NETZ - WEITER));
   const q = clamp((t - NETZ - 0.36) / 0.2, 0, 1); return [BEULE[0] + 16 * q, mix(BEULE[1], -26, q * q)];
@@ -241,7 +241,7 @@ function rex(c, s, p, t, rund) {
   }
 }
 
-/** Mitten in der Drehung: der Rex von vorn, gestaucht, schaut mit heraushängender Zunge in die Kamera; der Schweif peitscht zur Seite */
+/** Mitten in der Drehung: der Rex von vorn, gestaucht, schaut mit heraushängender Zunge in die Kamera */
 const vornBild = s => layer("dinoS-vorn" + s.ch + s.col, -210, -460, 210, 20, k => {
   const paar = fn => { for (const v of [-1, 1]) { k.save(); k.scale(v, 1); fn(); k.restore(); } };
   const RUMPF = ell(0, -118, 104, 92), BEIN = ell(94, -66, 42, 56, -0.25), TATZE = q => { q.moveTo(46, 0); q.quadraticCurveTo(48, -46, 96, -46); q.quadraticCurveTo(146, -44, 148, 0); q.closePath(); };
@@ -267,9 +267,11 @@ const vornBild = s => layer("dinoS-vorn" + s.ch + s.col, -210, -460, 210, 20, k 
   shape(k, KOPF, null, INK, L + 1); shape(k, ell(-62, -299, 13), "#fff", INK, L);
   paar(() => {
     rohr(k, q => { q.moveTo(76, -112); q.quadraticCurveTo(60, -80, 40, -88); }, 20, HAUT); shape(k, ell(38, -89, 14, 13), HAUT, INK, L);   // Ärmchen
-    shape(k, ell(24, -198, 8, 6, -0.4), INK, null); shape(k, ell(98, -192, 17, 12), "#ff8f6b", null); });
+    shape(k, ell(24, -198, 8, 6, -0.4), INK, null); shape(k, ell(98, -192, 17, 12), "#ff8f6b", null);
+  });
   for (const x of [-46, 46]) auge(k, x, -246, 26, x < 0 ? 0.3 : -0.3);
 });
+/** Die Drehpose mit peitschendem Schweif; w = Ausschlag */
 function vorn(c, s, w) {
   at(c, 0, -120, 0, 1, () => { for (const rd of [true, false]) schweif(c, rd, w, 0); });
   blit(c, vornBild(s));
@@ -280,8 +282,8 @@ function vorn(c, s, w) {
 function netzbeule(c, s, k) {
   const g = 1 / s.gr, x0 = -GOAL_W * 0.94 * g, y0 = -186 * g, [bx, by] = BEULE, wucht = 46 * Math.cos(k * 20) * Math.exp(-k * 5);
   c.save(); c.globalAlpha *= clamp((0.36 - k) / 0.12, 0, 1); c.beginPath();
-  for (const steig of [1, -1]) for (let start = y0 - 120; start < 120; start += 27) for (let i = 0, an = false; i <= 14; i++) {
-    const x = x0 * (1 - i / 14), y = start + 60 + steig * (x - x0 / 2) * 1.15; if (y < y0 || y > 0) { an = false; continue; }
+  for (const steig of [1, -1]) for (let start = y0 - 120; start < 120; start += 27) for (let i = 0, an = false; i <= 10; i++) {
+    const x = x0 * (1 - i / 10), y = start + 60 + steig * (x - x0 / 2) * 1.15; if (y < y0 || y > 0) { an = false; continue; }
     const dx = x - bx, dy = y - by, d = Math.hypot(dx, dy) || 1, w = wucht * Math.exp(-((d - 26) ** 2) / 2600), px = x + dx / d * w, py = y + dy / d * w;
     if (an) c.lineTo(px, py); else c.moveTo(px, py); an = true;
   }
@@ -448,7 +450,7 @@ export default {
     });
   },
   front(c, s, a) {
-    const t = s.t, b = [s.stirn[0] - 14, s.stirn[1] - 20], [x, y] = ballOrt(t, b), flug = t > WEITER && t < NETZ + 0.1, haelt = t >= KOPF && t < WEITER, e = (t - KOPF) / 0.14;
+    const t = s.t, b = [s.stirn[0] - 14, s.stirn[1] - 20], [x, y] = ballOrt(t, b, clamp((s.ziel - 350) / 150, 0.4, 1)), flug = t > WEITER && t < NETZ + 0.1, haelt = t >= KOPF && t < WEITER, e = (t - KOPF) / 0.14;
     feld(c, s, () => {
       if (t > NETZ && t < NETZ + 0.34) netzbeule(c, s, t - NETZ);
       if (flug) {   // Schweif von der Stirn zum Ball, danach zieht er sich nach

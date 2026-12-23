@@ -58,12 +58,15 @@ function schlauch(c, linie, w, m) {
   const napf = [], bauch = neben(q, m * 0.66);
   for (let i = 0, weg = 0, d = w * 0.4; i < n - 1; i++) {
     const [x0, y0] = bauch[i], [x1, y1] = bauch[i + 1], l = Math.hypot(x1 - x0, y1 - y0);
-    for (; d < weg + l; d += napf.at(-1)[2] * 2.7) { const k = (d - weg) / l; napf.push([mix(x0, x1, k), mix(y0, y1, k), Math.max(2.6, q[i].b * 0.4)]); }
+    for (; d < weg + l; d += napf.at(-1)[2] * 2.9) { const k = (d - weg) / l; napf.push([mix(x0, x1, k), mix(y0, y1, k), Math.max(2.6, q[i].b * 0.4)]); }
     weg += l;
   }
   for (const [mehr, col] of [[1.5, INK], [-1.5, NAPF]]) { c.beginPath(); for (const [x, y, r] of napf) { c.moveTo(x + r + mehr, y); c.arc(x, y, r + mehr, 0, TAU); } c.fillStyle = col; c.fill(); }
   return q[n];
 }
+
+/** Kurzer, eingerollter Arm vor dem Körper: bewegt sich kaum, darum vorgezeichnet */
+const locke = c => blit(c, layer("krake-locke", -36, -130, 130, 34, q => { arm(q, 0, 0, { w: 50, l: 150, rot: 0.95, bieg: 0.5, roll: -3.8 }); }));
 
 // ---------- Rasenloch ----------
 /** Aufgebrochener Rasen, b halbe Breite, k 0..1 offen; vorn: Erdbrocken, die vor dem Kraken liegen */
@@ -101,8 +104,8 @@ const kopf = (c, col, ton) => blit(c, layer("krake-kopf" + col + ton.haut, -190,
     // Armansätze: zwischen ihnen dunkle Falten, auf den hellen ein Lichtstreif
     for (const f of [-1, 1]) {
       shape(q, u => { u.moveTo(f * 20, 70); u.quadraticCurveTo(f * 26, -20, f * 42, -64); u.quadraticCurveTo(f * 46, -4, f * 74, 70); u.closePath(); }, ton.tief, null);
-      shape(q, u => { u.moveTo(f * 92, 70); u.quadraticCurveTo(f * 78, -30, f * 86, -92); u.quadraticCurveTo(f * 98, -28, f * 150, 70); u.closePath(); }, ton.tief, null);
-      q.beginPath(); q.moveTo(f * 42, -64); q.quadraticCurveTo(f * 46, -4, f * 74, 70); q.moveTo(f * 86, -92); q.quadraticCurveTo(f * 98, -28, f * 150, 70); strich(q, 5, INK);
+      shape(q, u => { u.moveTo(f * 92, 70); u.quadraticCurveTo(f * 78, -30, f * 88, -70); u.quadraticCurveTo(f * 98, -28, f * 150, 70); u.closePath(); }, ton.tief, null);
+      q.beginPath(); q.moveTo(f * 42, -64); q.quadraticCurveTo(f * 46, -4, f * 74, 70); q.moveTo(f * 88, -70); q.quadraticCurveTo(f * 98, -28, f * 150, 70); strich(q, 5, INK);
     }
     q.beginPath(); q.moveTo(-104, -72); q.quadraticCurveTo(-112, -42, -132, -20); q.moveTo(-62, -70); q.quadraticCurveTo(-64, -48, -72, -24); q.moveTo(-10, -64); q.lineTo(-12, -30); strich(q, 9, ton.haut);
     q.beginPath(); q.ellipse(0, -214, 108, 104, 0, Math.PI * 1.22, Math.PI * 1.42); strich(q, 15, ton.hell);
@@ -399,9 +402,8 @@ export default {
         if (n > 0) knallstern(c, n);
         if (wurf > 0.05) wurfarm(c, s, t, w, wurf);
         // Zwei Fangarme wachsen seitlich aus dem Körper, zwei kommen vor ihm aus dem Loch
-        const rest = raus(0.07), b = kau * 0.1, locker = 1 - schreck * 0.6;
-        const paar = (x, y, l, rot, bieg, roll, ph) => { if (rest > 0.05) for (const f of [-1, 1]) arm(c, f * x, y, { w: 52, l: l * rest, rot: f * (rot + b), bieg: f * bieg, roll: -f * roll * locker, wip: 0.16, ph: w * 12 + ph + f }); };
-        paar(104, -34, 185, 1.15, 0.35, 4.2, 0);
+        const rest = raus(0.07), b = kau * 0.1;
+        if (rest > 0.05) for (const f of [-1, 1]) arm(c, f * 104, -34, { w: 52, l: 185 * rest, rot: f * (1.15 + b), bieg: f * 0.35, roll: -f * 4.2 * (1 - schreck * 0.6), wip: 0.16, ph: w * 12 + f });
         // Kopf
         c.save(); c.translate(-10 * duck, (1 - auf) * 360 + duck * 66 + sinkt * 290);
         const q = kau * 0.03 + puls(t, HAPS, PLOPP, 0.05) * 0.055 + knall * 0.115 - puls(t, PLOPP, PLOPP + 0.03, 0.04) * 0.05 + puls(t, HAPS, HAPS + 0.01, 0.04) * 0.08 + stauch + Math.sin(stoss * Math.PI) * 0.045;
@@ -415,7 +417,7 @@ export default {
         // Faden vom Kopf zur Haube des Gegners, er reißt beim Abtauchen
         const gx = Math.abs(s.ox - welt(s, 0, 0).x) / s.gr - s.X, zieht = smooth((n - 0.09) / 0.02) * (1 - smooth((t - WEG) / 0.06));
         if (zieht > 0.05 && gx > 220 && gx < 640) faden(c, 116, -228 + duck * 66, gx - 34 / s.gr, -104 / s.gr, 26 + Math.sin(w * 22) * 7, zieht);
-        paar(50, 30, 150, 0.95, 0.5, 3.8, 2);
+        if (rest > 0.05) for (const f of [-1, 1]) at(c, f * 52, 14, f * (b + schreck * 0.3 + Math.sin(w * 12 + f) * 0.07), f * rest, () => locke(c), rest);
       });
       if (n > 0) fetzenFlug(c, s, a, a.calm ? 0.19 : n);
       ausBoden(c, () => ballFlug(c, s, t, n, -10 * duck, duck * 66 + stauch * 300));

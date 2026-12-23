@@ -1,7 +1,7 @@
 // Phönix „Feuerritt“: Das Tor lodert auf, der Phönix schießt aus den Flammen und steht mit gewaltigen Flammenflügeln in der
 // Luft. Auf seinem Rücken jubelt der Torschütze, in den Krallen glüht der Ball. Eine brennende Feder landet im Haar des
 // Gegners und verpufft zu Asche. Aus der Asche schlüpft ein Phönixküken und saust dem großen Vogel nach.
-import { ENDE, INK, L, TAU, W, at, aus, back, blit, box, clamp, drawBall, drawHead, einmal, ell, eo, feld, inside, layer, mix, poly, rand, rohr, shape, smooth, star, strich, welt, zungen } from "../kit.js";
+import { ENDE, INK, L, TAU, W, at, back, blit, box, clamp, drawBall, drawHead, einmal, ell, eo, feld, inside, layer, mix, poly, rand, rohr, shape, smooth, star, strich, welt, zungen } from "../kit.js";
 import { reducedMotion } from "/js/ui/render/powerup-art.js";
 
 /** Feuer von außen nach innen; der Vogel ist immer rot und gold, die Teamfarbe tragen Schal und Reiter */
