@@ -3,7 +3,7 @@ import { INK, aufkleber, back, bei, blit, box, clamp, figurKopf, fuellen, huegel
 
 const PLOPP = 0.3, AN = 0.54, WEG = 2.04;       // Birne erscheint, Licht geht an, Birne schrumpft wieder
 // Birne in Kopfradien, Boden bei y = 1: Glas um (0, GLAS_Y), darunter tailliert, ab SOCKEL_Y der Schraubsockel
-const GLAS_Y = -0.1, GLAS_R = 0.84, SOCKEL_Y = 0.46, KOPF_R = 0.52;
+const GLAS_Y = -0.1, GLAS_R = 0.92, SOCKEL_Y = 0.46, KOPF_R = 0.63;
 const glas = c => {
   c.moveTo(-0.33, SOCKEL_Y + 0.05); c.bezierCurveTo(-0.33, 0.3, -GLAS_R, 0.3, -GLAS_R, GLAS_Y);
   c.ellipse(0, GLAS_Y, GLAS_R, GLAS_R, 0, Math.PI, 0);
@@ -21,7 +21,7 @@ const birneHinten = zustand => ebene(zustand, c => {
   for (const y of WINDUNGEN) {
     c.beginPath(); box(-0.42, y, 0.84, 0.11, 0.05)(c); fuellen(c, "#e6ebf5", 0); c.beginPath(); box(0.12, y, 0.3, 0.11, 0.05)(c); fuellen(c, "#a3b0ca", 0);
   }
-  const verlauf = c.createRadialGradient(0, GLAS_Y, 0.4, 0, GLAS_Y, 0.95); FARBEN[zustand].forEach((farbe, i) => verlauf.addColorStop(i / 2, farbe));
+  const verlauf = c.createRadialGradient(0, GLAS_Y, 0.4, 0, GLAS_Y, 1.03); FARBEN[zustand].forEach((farbe, i) => verlauf.addColorStop(i / 2, farbe));
   c.beginPath(); glas(c); fuellen(c, verlauf, 0);
 });
 /** Vor dem Kopf: Kontur und Glanz des Glases */
@@ -35,7 +35,7 @@ function strahlen(c, auf, u) {
   if (auf < 0.1) return;
   linienLagen(c, q => {
     for (let i = -3; i <= 3; i++) {
-      const winkel = i * 0.46, innen = 0.7 + 0.33 * auf, aussen = innen + (0.13 + 0.03 * Math.sin(u * 9 + i * Math.PI)) * auf;
+      const winkel = i * 0.46, innen = 0.78 + 0.33 * auf, aussen = innen + (0.13 + 0.03 * Math.sin(u * 9 + i * Math.PI)) * auf;
       q.moveTo(Math.sin(winkel) * innen, GLAS_Y - Math.cos(winkel) * innen); q.lineTo(Math.sin(winkel) * aussen, GLAS_Y - Math.cos(winkel) * aussen);
     }
   }, [0.36 * auf, "#fff"], [0.28 * auf, INK], [0.15 * auf, "#ffd91f"]);
@@ -58,7 +58,7 @@ function ploppStriche(c, q) {
 export default (_c, p, r, k, e, t, schuh) => {
   const d = p.dir, u = k - AN, licht = u > 0, weg = k > 0.03 && k < 2.17, schluss = clamp((WEG - k) * 9, 0, 1);
   const huepfer = licht ? Math.abs(Math.sin(u * 7)) * 0.05 * schluss : 0, wackeln = licht ? Math.sin(u * 7) * 0.05 * schluss : 0;
-  const nachfedern = licht ? 0.15 * Math.exp(-u * 7) * Math.cos(u * 26) : -0.07 * huegel(k, AN - 0.12, AN + 0.02);
+  const nachfedern = 0.14 * huegel(k, AN - 0.02, AN + 0.26);
   const birne = back((k - PLOPP) / 0.14) * clamp((2.13 - k) * 11, 0, 1), inBirne = birne > 0.75;
   const kopfR = zeitkurve(k, [[0, 1], [0.12, 0.84], [PLOPP - 0.06, 0.84], [PLOPP + 0.06, KOPF_R], [WEG, KOPF_R], [2.16, 1]]);
   const kopfY = birne > 0.02 ? 1 + (GLAS_Y + 0.05 - 1) * clamp(birne, 0, 1) - kopfR * (1 - clamp(birne, 0, 1)) : 1 - kopfR;
@@ -69,7 +69,7 @@ export default (_c, p, r, k, e, t, schuh) => {
     bei(c, 0, 0, 0, birne * (1 - nachfedern * 0.3), () => {
       c.translate(0, -1); if (licht) strahlen(c, back((u - 0.03) / 0.14) * schluss, u);
       blit(c, birneHinten(licht ? "an" : "aus"));
-      if (inBirne) inside(c, glas, () => { kopf(c); if (licht && u < 0.05) { c.fillStyle = "#fff"; c.fillRect(-1, -1, 2, 2); } });
+      if (inBirne) inside(c, glas, () => { kopf(c); });
       blit(c, birneVorn());
     }, birne * (1 + nachfedern));
   };
