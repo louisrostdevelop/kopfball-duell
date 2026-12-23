@@ -128,6 +128,7 @@ export const DATEN = {
     { id: "kuerbis", status: "vorrat", rarity: "selten" },
     { id: "kugelfisch", status: "vorrat", rarity: "episch" },
     { id: "melone", status: "vorrat", rarity: "selten" },
+    { id: "robo", status: "vorrat", rarity: "legend" },
     { id: "saturn", status: "vorrat", rarity: "legend" },
     { id: "schneekugel", status: "vorrat", rarity: "episch" },
     { id: "trank", status: "vorrat", rarity: "episch" },

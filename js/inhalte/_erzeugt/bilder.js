@@ -117,6 +117,7 @@ import baelle_kokos from "../baelle/kokos/bild.js";
 import baelle_kuerbis from "../baelle/kuerbis/bild.js";
 import baelle_kugelfisch from "../baelle/kugelfisch/bild.js";
 import baelle_melone from "../baelle/melone/bild.js";
+import baelle_robo from "../baelle/robo/bild.js";
 import baelle_saturn from "../baelle/saturn/bild.js";
 import baelle_schneekugel from "../baelle/schneekugel/bild.js";
 import baelle_trank from "../baelle/trank/bild.js";
@@ -267,6 +268,7 @@ export const BILDER = {
     "kuerbis": baelle_kuerbis,
     "kugelfisch": baelle_kugelfisch,
     "melone": baelle_melone,
+    "robo": baelle_robo,
     "saturn": baelle_saturn,
     "schneekugel": baelle_schneekugel,
     "trank": baelle_trank,
