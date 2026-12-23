@@ -1,0 +1,69 @@
+// Stimmungen im Stadion. regen: Ein Meer aus Schirmen in Teamfarben hüpft beim Tor.
+// lichtermeer: Stromausfall, und alle halten ihr Handy hoch.
+import { TAU, shade } from "../paint.js";
+import { blit, box, glow, layer, lin, rng } from "../layers.js";
+import { FT, TEAM, TEAM_RGB, at, ente, glanz, hell, hopser, jubel, mitte, ort, regen, ringe, schein, schirm } from "./teile.js";
+
+const MASTEN = [-690, -400, 400, 690];               // Flutlichter unter dem Dach
+/** Frei bleiben: Anzeigetafel und die vier Schwenkfahnen */
+const frei = (x, y) => { const d = (x - mitte()) / at(1); return (Math.abs(d) < 205 && y < 190) || (y < 226 && [[-712, -578], [-364, -234], [234, 364], [578, 712]].some(([a, e]) => d > a - 20 && d < e + 20)); };
+
+// ---------- Regen ----------
+const SCHIRME = [[122, 0.46, -0.44], [152, 0.58, -0.32], [190, 0.76, -0.18], [234, 0.94, -0.04]];   // Höhe, Größe, Helligkeit
+function schirme(c, s, t) {
+  for (const i of [0, 1]) for (const k of [0, 1]) {
+    const x0 = i ? mitte() : s.x0, x1 = i ? s.x1 : mitte(), tor = i === s.goalI ? hopser(s, k * 1.6, 20) : 0;
+    const l = layer(`stimm-schirme${i}${k}`, x0 - 50, 70, x1 + 50, 290, b => {
+      SCHIRME.forEach(([y, q, f], j) => { const r = rng(31 + i * 7 + j * 1013); let n = 0; for (let x = x0 - 20 - r(0, 90) * q; x < x1 + 20; x += r(92, 170) * q) { const wer = r(), neig = r(-0.14, 0.14), Y = y + r(-6, 8); if ((n++ + j) % 2 !== k || frei(x, Y)) continue; schirm(b, x, Y, q, shade(wer < 0.7 ? TEAM[i] : wer < 0.85 ? "#ffd23f" : "#dfe6fb", f), neig, wer < 0.24); } });
+    });
+    blit(c, l, 0, -tor - (s.calm ? 0 : Math.sin(t * 2 + k * 2 + i) * 1.8));
+  }
+}
+// ---------- Lichtermeer ----------
+const LAMPE = ["255,206,140", "150,216,255"];
+/** Eine Reihe Handys: y, Abstand, Größe; vorn größer, hinten feiner */
+const HANDYS = [[-52, 34, 0.34], [-26, 36, 0.38], [0, 38, 0.42], [26, 40, 0.46], [126, 46, 0.62], [160, 52, 0.76], [198, 60, 0.92], [240, 70, 1.1]];
+function handys(c, s, t) {
+  const n = 18, w = (s.x1 - s.x0) / n, fest = jubel(s);
+  for (let k = 0; k < n; k++) {
+    const x0 = s.x0 + k * w, i = x0 + w / 2 < mitte() ? 0 : 1, mal = rgb => b => HANDYS.forEach(([y, d, q], j) => {
+      const r = rng(700 + j * 40 + k); for (let x = Math.ceil((x0 - (j % 2) * d / 2) / d) * d + (j % 2) * d / 2; x < x0 + w; x += d) {
+        const X = x + r(-7, 7) * q, Y = y + r(-6, 6) * q, a = r(-0.25, 0.25); if (frei(X, Y) && y > 100) continue;
+        glow(b, X, Y, 25 * q, rgb, 0.85); b.save(); b.translate(X, Y); b.rotate(a);
+        if (q > 0.6) { b.strokeStyle = "rgba(16,24,66,.9)"; b.lineWidth = 6 * q; b.beginPath(); b.moveTo(0, 6 * q); b.lineTo(3 * q, 26 * q); b.stroke(); }
+        b.fillStyle = `rgba(${rgb},1)`; b.beginPath(); box(-4.4 * q, -7 * q, 8.8 * q, 14 * q, 2 * q)(b); b.fill(); b.fillStyle = "rgba(255,255,255,.92)"; b.beginPath(); b.arc(0, -2 * q, 3 * q, 0, TAU); b.fill(); b.restore();
+      }
+    });
+    // Die Welle läuft einmal rundum; beim Tor leuchtet die Seite des Schützen in seiner Farbe
+    const welle = s.calm ? 0.75 : 0.42 + 0.58 * Math.max(0, Math.sin(t * 1.1 - k * 0.62)) ** 1.5, an = fest && i === s.goalI ? fest : 0;
+    c.globalAlpha = welle * (1 - an); blit(c, layer("stimm-handy" + k, x0 - 28, -90, x0 + w + 28, 290, mal(LAMPE[i]), 0.8));
+    if (an) { c.globalAlpha = an * (s.calm ? 1 : 0.7 + 0.3 * Math.sin(s.goalT * 7 - k)); blit(c, layer("stimm-handyt" + k, x0 - 28, -90, x0 + w + 28, 290, mal(TEAM_RGB[i]), 0.8)); }
+    c.globalAlpha = 1;
+  }
+}
+/** Verfolger vom Dach mit weichen Rändern und Lichtfleck auf dem Rasen; bleibt neben der Anzeigetafel */
+function verfolger(c, s, t) {
+  hell(c, () => { for (const d of [-1, 1]) {
+    const x = ort(d * 400), y = -92, z = ort(d * 350 + Math.sin(t * 0.4 + d) * 100), h = 660;
+    const kegel = layer("stimm-kegel", -150, 0, 150, h, b => { for (let k = 0; k < 12; k++) { const q = (k + 1) / 12; b.fillStyle = lin(b, 0, h, [[0, "rgba(220,234,255,.034)"], [0.25, "rgba(212,230,255,.034)"], [0.6, "rgba(205,226,255,.024)"], [1, "rgba(200,225,255,0)"]]); b.beginPath(); b.moveTo(-40 * q, 0); b.lineTo(40 * q, 0); b.lineTo(150 * q, h); b.lineTo(-150 * q, h); b.fill(); } }, 0.5);
+    c.save(); c.translate(x, y); c.rotate(-Math.atan2(z - x, h)); blit(c, kegel); c.restore();
+    schein(c, x, y - 20, 120, "235,244,255", 0.8, 0.7); schein(c, z, 556, 250, "214,234,255", 0.34, 0.24);
+  } });
+}
+
+export const stadion = {
+  regen: {
+    karte: { ton: ["#6a7fc6", "#8fa4de", "#8fb0b4"], feld: ["215,235,255", 0.55], lampen: [[0, 80, 260, "255,255,255", 0.6], ...MASTEN.map(x => [x, -120, 230, "210,225,255", 0.5]), [-560, 200, 420, "255,235,215", 0.22, 0.4], [560, 200, 420, "215,240,255", 0.22, 0.4]] },
+    boden: (b, R) => glanz(b, R, [[-690, 90, "205,225,255", 0.34], [-400, 100, "255,170,110", 0.3], [0, 120, "205,225,255", 0.2], [400, 100, "110,215,255", 0.3], [690, 90, "205,225,255", 0.34]]),
+    mal(c, s, t) {
+      schirme(c, s, t);
+      regen(c, s, t, { n: 110, a: 0.42, bis: FT + 30 }); ringe(c, s, t, 14, "225,240,255", 0.4);
+      // Die Ente im Regenhut watschelt an der Bande entlang und schimpft beim Tor
+      const w = t * 0.09, tor = s.goalT < 3; ente(c, ort(-470 + Math.sin(w) * 130), FT + 26 - hopser(s, 0, 16), 0.92, Math.cos(w) > 0 ? 1 : -1, { schritt: s.calm ? 0 : Math.sin(t * 7), hut: "#3f7fe0", schrei: tor });
+    },
+  },
+  lichtermeer: {
+    karte: { ton: ["#2c387e", "#44549c", "#4f7f8e"], feld: ["200,232,255", 0.95], lampen: [[0, 80, 290, "255,255,255", 1, 0.8], [-520, 190, 520, "255,205,150", 0.42, 0.42], [520, 190, 520, "150,215,255", 0.42, 0.42]] },
+    mal(c, s, t) { handys(c, s, t); verfolger(c, s, t); },
+  },
+};

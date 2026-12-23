@@ -24,17 +24,21 @@ const rr = (c, x, y, w, h, r) => box(x, y, w, h, r)(c);
 // kündigt den Wechsel an. Ohne Wind (Hindernisse aus) fährt der Zug gemächlich in eine Richtung.
 const BRISE = 0.3;
 /** Wind jetzt (w > 0 nach rechts), gefahrene Strecke (die Landschaft zieht mit dem Wind) und ob er gleich dreht */
-function fahrt(s) {
+export function fahrt(s) {
   const o = s.st && s.st.obs && s.st.obs.find(x => x.t === "wind"), t = s.el;
   if (!o) return { o, w: s.still && s.st ? -1 : BRISE, weg: s.calm ? 0 : -s.t * BRISE, warn: false };
   const n = Math.floor(t / o.per), p = t - n * o.per, voll = o.per - 0.8, q = p < 0.8 ? p * p / 1.6 : p > voll ? voll - (o.per - p) ** 2 / 1.6 : p - 0.4;
   return { o, w: windAt(o, t), weg: s.calm ? 0 : -o.dir * (n % 2 ? voll - q : q), warn: windWarn(o, t) };
 }
+/** Himmel am Nachmittag; bg nimmt auch einen anderen (stimmung.js) */
+function wuestenhimmel(b, R) {
+  b.fillStyle = lin(b, R.y0, FT, [[0, "#1693b8"], [0.42, "#4cc6cf"], [0.72, "#bfe9cf"], [1, "#ffe9b0"]]); b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0);
+  glow(b, W * 0.74, 70, 420, "255,244,190", 0.75); b.fillStyle = "#fffbe0"; b.beginPath(); b.arc(W * 0.74, 70, 54, 0, TAU); b.fill();
+}
 const zug = ({ pitch, fieldLines, front }) => ({
-  bg(b, R) {
+  bg(b, R, himmel = wuestenhimmel) {
     frisch();
-    b.fillStyle = lin(b, R.y0, FT, [[0, "#1693b8"], [0.42, "#4cc6cf"], [0.72, "#bfe9cf"], [1, "#ffe9b0"]]); b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0);
-    glow(b, W * 0.74, 70, 420, "255,244,190", 0.75); b.fillStyle = "#fffbe0"; b.beginPath(); b.arc(W * 0.74, 70, 54, 0, TAU); b.fill();
+    himmel(b, R);
     b.fillStyle = "#e8b26a"; b.fillRect(R.x0, 236, R.x1 - R.x0, FT - 236);
     // Wagendach: genietete Platten in Perspektive
     b.fillStyle = "#30808a"; b.fillRect(R.x0, FT, R.x1 - R.x0, R.y1 - FT); pitch(b, R, "#338791", "#2e7b85", null);
@@ -171,8 +175,16 @@ function windsack(c, x, y, w, t, warn, calm) {
 // ---------- 2. Frühstückstisch: Wackelpudding ----------
 // Winzige Köpfe auf einem riesigen Tisch. Zwei Puddings federn: Der Ball sinkt ein und kommt schneller zurück, wer
 // draufspringt, springt höher. Die Katze schaut dem Ball nach und erschrickt bei Toren, der Toaster wirft Toast.
+/** Blick aus dem Fenster, F: seine Fläche; bg nimmt auch einen anderen (stimmung.js) */
+function garten(b, F) {
+  const fx = F.x0, fy = F.y0, fw = F.x1 - F.x0, fh = F.y1 - F.y0;
+  b.fillStyle = lin(b, fy, fy + fh, [[0, "#6cc7f2"], [0.7, "#d6f3ff"], [1, "#fff3cf"]]); b.fillRect(fx, fy, fw, fh);
+  glow(b, fx + 410, fy + 150, 210, "255,238,150", 0.95); b.fillStyle = "#fff3a8"; b.beginPath(); b.arc(fx + 410, fy + 150, 46, 0, TAU); b.fill();
+  for (const [x, y, r, col] of [[60, 420, 150, "#8fd37b"], [300, 460, 190, "#7cc76d"], [540, 440, 150, "#6cba62"]]) { b.fillStyle = col; b.beginPath(); b.arc(fx + x, fy + y, r, 0, TAU); b.fill(); }
+  wolke(b, fx + 150, fy + 120, 0.9);
+}
 const tisch = ({ pitch, fieldLines, front }) => ({
-  bg(b, R) {
+  bg(b, R, himmel = garten) {
     frisch();
     const w = R.x1 - R.x0;
     b.fillStyle = lin(b, R.y0, FT, [[0, "#7fc9b4"], [1, "#b9ead2"]]); b.fillRect(R.x0, R.y0, w, FT - R.y0);
@@ -181,12 +193,7 @@ const tisch = ({ pitch, fieldLines, front }) => ({
     const fx = M - 90, fy = -232, fw = 560, fh = 424;
     glow(b, fx + fw / 2, fy + 230, 560, "255,244,196", 0.75);
     shape(b, box(fx - 22, fy - 22, fw + 44, fh + 44, 12), "#fff8e8", "#3f7f74", 5);
-    inside(b, box(fx, fy, fw, fh, 6), () => {
-      b.fillStyle = lin(b, fy, fy + fh, [[0, "#6cc7f2"], [0.7, "#d6f3ff"], [1, "#fff3cf"]]); b.fillRect(fx, fy, fw, fh);
-      glow(b, fx + 410, fy + 150, 210, "255,238,150", 0.95); b.fillStyle = "#fff3a8"; b.beginPath(); b.arc(fx + 410, fy + 150, 46, 0, TAU); b.fill();
-      for (const [x, y, r, col] of [[60, 420, 150, "#8fd37b"], [300, 460, 190, "#7cc76d"], [540, 440, 150, "#6cba62"]]) { b.fillStyle = col; b.beginPath(); b.arc(fx + x, fy + y, r, 0, TAU); b.fill(); }
-      wolke(b, fx + 150, fy + 120, 0.9);
-    });
+    inside(b, box(fx, fy, fw, fh, 6), () => himmel(b, { x0: fx, x1: fx + fw, y0: fy, y1: fy + fh }));
     b.fillStyle = "#fff8e8"; b.fillRect(fx + fw / 2 - 9, fy, 18, fh); b.fillRect(fx, fy + 196, fw, 16); b.strokeStyle = "rgba(63,127,116,.55)"; b.lineWidth = 3; b.strokeRect(fx, fy, fw / 2 - 9, 196); b.strokeRect(fx + fw / 2 + 9, fy, fw / 2 - 9, 196);
     // Vorhänge
     for (const d of [-1, 1]) { const x = d < 0 ? fx - 66 : fx + fw + 66; const p = c => { c.moveTo(x - d * 74, fy - 50); c.lineTo(x + d * 96, fy - 50); c.quadraticCurveTo(x + d * 74, fy + 190, x + d * 18, fy + 300); c.quadraticCurveTo(x + d * 74, fy + 420, x + d * 66, fy + 468); c.lineTo(x - d * 34, fy + 468); c.quadraticCurveTo(x - d * 6, fy + 330, x - d * 6, fy + 296); c.quadraticCurveTo(x - d * 70, fy + 160, x - d * 74, fy - 50); c.closePath(); }; shape(b, p, "#ff8f7a", "#a8443f", 5); inside(b, p, () => { b.fillStyle = "rgba(160,50,60,.2)"; for (let k = 0; k < 6; k++) b.fillRect(x - 90 + k * 36, fy - 60, 13, 600); }); }
@@ -340,12 +347,15 @@ function pudding(c, x, w, h, t, hitT, [hell, mitte, tief]) {
 // ---------- 3. Dschungeltempel: Pendelstein ----------
 // Ein Steingesicht schwingt an einer Kette über das Feld und räumt ab, was in seiner Bahn liegt: erst schauen, dann
 // springen. Beim Anstoß hängt es ganz außen. Bei Toren glühen die Runen, und Papageien fliegen auf.
+/** Himmel im Morgendunst; bg nimmt auch einen anderen (stimmung.js) */
+function dschungelhimmel(b, R) {
+  b.fillStyle = lin(b, R.y0, FT, [[0, "#0e5a5c"], [0.45, "#2f9a83"], [0.8, "#a9dfa6"], [1, "#e4f4b8"]]); b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0);
+  glow(b, M, 60, 620, "244,255,196", 0.8);
+}
 const tempel = ({ pitch, fieldLines, front }) => ({
-  bg(b, R) {
+  bg(b, R, himmel = dschungelhimmel) {
     frisch();
-    const w = R.x1 - R.x0;
-    b.fillStyle = lin(b, R.y0, FT, [[0, "#0e5a5c"], [0.45, "#2f9a83"], [0.8, "#a9dfa6"], [1, "#e4f4b8"]]); b.fillRect(R.x0, R.y0, w, FT - R.y0);
-    glow(b, M, 60, 620, "244,255,196", 0.8);
+    himmel(b, R);
     // Ferne Baumkronen und Berge
     for (const [base, col, a, f, h0] of [[270, "#7cc7a0", 26, 0.012, 180], [300, "#55ab8c", 30, 0.017, 130]]) { b.fillStyle = col; b.beginPath(); b.moveTo(R.x0, FT); for (let x = R.x0; x <= R.x1; x += 8) b.lineTo(x, base - h0 + Math.abs(Math.sin(x * f)) * -a + Math.abs(x - M) * -0.06 + Math.sin(x * 0.05) * 5); b.lineTo(R.x1, FT); b.fill(); }
     pyramide(b);

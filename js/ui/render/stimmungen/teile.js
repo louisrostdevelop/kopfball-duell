@@ -1,0 +1,178 @@
+// Gemeinsame Bausteine der Stimmungen: Orte, Lichtflecke, Himmel, Niederschlag, Bodenglanz, Requisiten und kleine Figuren.
+// Lichtorte sind grobe Bereiche (Himmel, Rand links/rechts, Horizont, Feldkante), keine Einzelheiten einer Kulisse.
+import { W, W0, COL } from "../../../content/config.js";
+import { INK, TAU, shade } from "../paint.js";
+import { blit, box, clamp, ell, glow, layer, lin, rng, shape, star, streu } from "../layers.js";
+
+export const FT = 330, HOR = 196, REF = W0;          // hintere Feldkante, Horizont am Strand, übliche Feldbreite
+export const JUBEL = 3.4;                            // so lange feiert die Kulisse (wie arena-plus.js)
+export const TEAM = [COL.p1, COL.p2], TEAM_RGB = ["255,107,26", "34,211,238"];
+/** Abstand bei üblicher Feldbreite → Abstand jetzt */
+export const at = x => x * W / W0;
+export const mitte = () => W / 2;
+/** Ort ab Feldmitte */
+export const ort = x => W / 2 + at(x);
+/** 0..1: wie stark die Kulisse gerade feiert (weich an und aus) */
+export const jubel = s => clamp(s.goalT * 4, 0, 1) * clamp(JUBEL - s.goalT, 0, 1);
+/** Hüpfen beim Tor; ruhig: 0 */
+export const hopser = (s, ph, h) => (s.calm || s.goalT >= JUBEL ? 0 : Math.abs(Math.sin(s.goalT * 8 + ph)) * h * jubel(s));
+/** u läuft 0..1 im Kreis */
+export const lauf = u => ((u % 1) + 1) % 1;
+/** Sichtbares Band von x0 bis x1, a 0..1 */
+export const quer = (s, a) => s.x0 + a * (s.x1 - s.x0);
+
+// ---------- Licht ----------
+/** Vorgezeichneter Lichtfleck; der Aufrufer setzt „lighter“ (hell) */
+export function schein(c, x, y, r, rgb, a, sy = 1) {
+  if (a <= 0) return;
+  const l = layer("stimm-schein" + rgb, -100, -100, 100, 100, b => glow(b, 0, 0, 100, rgb, 1), 0.5);
+  c.globalAlpha = Math.min(1, a); c.drawImage(l.cv, x - r, y - r * sy, r * 2, r * 2 * sy); c.globalAlpha = 1;
+}
+export function hell(c, fn) { c.save(); c.globalCompositeOperation = "lighter"; fn(); c.restore(); }
+/** Tief stehende Sonne: Schein, weich auslaufende Strahlen (wandern langsam) und Scheibe mit Halbmesser r; endet an der Feldkante */
+export function sonne(c, t, x, y, r, rgb, scheibe, kraft = 1) {
+  c.save(); c.beginPath(); c.rect(x - 1000, y - 1000, 2000, FT - y + 1000); c.clip();
+  hell(c, () => {
+    schein(c, x, y, r * 7, rgb, 0.42 * kraft); schein(c, x, y, r * 2.6, rgb, 0.6 * kraft);
+    const l = layer("stimm-strahlen" + rgb, -500, -500, 500, 500, b => { const g = b.createRadialGradient(0, 0, 0, 0, 0, 500); g.addColorStop(0, `rgba(${rgb},.34)`); g.addColorStop(0.5, `rgba(${rgb},.14)`); g.addColorStop(1, `rgba(${rgb},0)`); b.fillStyle = g; for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, w = k % 2 ? 0.05 : 0.09; b.beginPath(); b.moveTo(0, 0); b.arc(0, 0, 500, a - w, a + w); b.fill(); } }, 0.5);
+    c.translate(x, y); c.rotate(t * 0.03); c.globalAlpha = kraft; blit(c, l);
+  }); c.restore();
+  shape(c, ell(x, y, r), scheibe, null);
+}
+/** Bodenglanz: weiche senkrechte Lichtstreifen [x ab Mitte, halbe Breite, rgb, Stärke] */
+export const glanz = (b, R, streifen) => hell(b, () => { for (const [x, w, rgb, a] of streifen) glow(b, ort(x), FT + 110, w * 1.7, rgb, a, 250 / (w * 1.7)); });
+/** Sanftes Wetterleuchten 0..1: alle 7 s zwei weiche Wellen von je 0,9 s, also gut 1 je s; ruhig: keines */
+export function wetterleuchten(t, calm) {
+  if (calm) return 0;
+  const u = t % 7, w = (a, h) => (u > a && u < a + 0.9 ? h * Math.sin((u - a) / 0.9 * Math.PI) ** 2 : 0);
+  return Math.max(w(2, 0.7), w(2.95, 1));
+}
+
+// ---------- Himmel ----------
+export function verlauf(b, R, y1, stufen) { b.fillStyle = lin(b, R.y0, y1, stufen); b.fillRect(R.x0, R.y0, R.x1 - R.x0, y1 - R.y0); }
+export function sterne(b, R, y1, n, seed) {
+  const r = rng(seed), farben = ["255,255,255", "190,215,255", "255,230,190"];
+  for (let i = 0; i < n; i++) { const gross = r() < 0.05; b.fillStyle = `rgba(${farben[i % 3]},${r(0.4, 1)})`; b.beginPath(); const x = r(R.x0, R.x1), y = r(R.y0, y1), q = r(0.8, 2.1); if (gross) star(x, y, 1.4, r(6, 10), 4)(b); else b.arc(x, y, q, 0, TAU); b.fill(); }
+}
+export function milchstrasse(b, R, seed) {
+  const r = rng(seed), w = R.x1 - R.x0, band = u => [R.x0 + u * w, 70 - u * 330 + Math.sin(u * 5) * 26];
+  hell(b, () => { for (let i = 0; i < 46; i++) { const [x, y] = band(r()); glow(b, x + r(-40, 40), y + r(-40, 40), r(70, 170), ["120,110,255", "210,120,230", "90,170,255"][i % 3], 0.16, 0.7); } });
+  for (let i = 0; i < 300; i++) { const [x, y] = band(r()); b.fillStyle = `rgba(255,250,240,${r(0.35, 0.95)})`; b.beginPath(); b.arc(x, y + (r() + r() + r() - 1.5) * 90, r(0.7, 1.8), 0, TAU); b.fill(); }
+}
+/** Freundlicher Vollmond */
+export function mond(b, x, y, r) {
+  shape(b, ell(x, y, r), "#fbeec4", "#fffbe6", r * 0.05);
+  b.save(); b.beginPath(); b.arc(x, y, r * 0.97, 0, TAU); b.clip();
+  b.fillStyle = "rgba(206,178,140,.45)"; for (const [u, w, q] of [[-0.37, -0.28, 0.23], [0.33, 0.24, 0.29], [-0.28, 0.43, 0.14], [0.41, -0.46, 0.13], [-0.67, 0.15, 0.11]]) { b.beginPath(); b.ellipse(x + u * r, y + w * r, q * r, q * r * 0.88, 0, 0, TAU); b.fill(); }
+  b.fillStyle = "rgba(120,110,190,.25)"; b.beginPath(); b.arc(x, y, r, 0, TAU); b.arc(x - r * 0.24, y - r * 0.13, r, 0, TAU, true); b.fill("evenodd"); b.restore();
+}
+/** Sternschnuppe: ph 0..1 */
+export function schnuppe(c, x, y, ph, q, rgb = "255,255,255") {
+  const a = Math.sin(clamp(ph, 0, 1) * Math.PI), X = x - ph * 300 * q, Y = y + ph * 128 * q;
+  const l = layer("stimm-schnuppe" + rgb, -12, -80, 190, 12, b => {
+    const g = b.createLinearGradient(0, 0, 176, -75); g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(1, `rgba(${rgb},0)`);
+    b.fillStyle = g; b.beginPath(); b.moveTo(-2, -5); b.lineTo(178, -76); b.lineTo(3, 5); b.fill(); b.fillStyle = "#fff"; b.beginPath(); star(0, 0, 3.5, 10, 5)(b); b.fill();
+  });
+  c.save(); c.globalAlpha = a; c.translate(X, Y); c.scale(q, q); blit(c, l); c.restore();
+}
+/** Wolkenbank am oberen Bildrand mit knubbeliger Unterkante; farben von unten nach oben */
+export function wolkenbank(b, R, y, farben, seed, rand) {
+  const r = rng(seed);
+  farben.forEach((f, k) => {
+    const yy = y - k * 44, ball = []; for (let x = R.x0 - 60; x < R.x1 + 90;) { const q = r(38, 96); ball.push([x, yy - q * 0.55 + r(-8, 12), q]); x += q * r(1.05, 1.5); }
+    const zug = (dy, dq, farbe) => { b.fillStyle = farbe; b.beginPath(); b.rect(R.x0 - 50, R.y0 - 20, R.x1 - R.x0 + 100, Math.max(0, yy - 14 - R.y0)); for (const [x, u, q] of ball) { b.moveTo(x + q * 1.25 + dq, u + dy); b.ellipse(x, u + dy, q * 1.25 + dq, q * 0.72 + dq, 0, 0, TAU); } b.fill(); };
+    if (!k && rand) zug(0, 5, rand);
+    zug(0, 0, f); zug(-16, -8, shade(f, 0.09));
+  });
+}
+export function wolke(b, x, y, q, oben, unten) { b.save(); b.translate(x, y); b.scale(q, q); b.fillStyle = lin(b, -60, 20, [[0, oben], [1, unten]]); b.beginPath(); for (const [u, w, r] of [[-70, 0, 24], [-34, -16, 34], [10, -24, 40], [52, -10, 30], [82, 2, 20]]) { b.moveTo(u + r, w); b.arc(u, w, r, 0, TAU); } b.rect(-78, 0, 166, 20); b.fill(); b.restore(); }
+export function regenbogen(b, x, y, r, dick, a) {
+  ["255,92,92", "255,160,70", "255,226,90", "110,224,140", "90,180,255", "170,120,255"].forEach((q, i) => { b.strokeStyle = `rgba(${q},${a})`; b.lineWidth = dick + 1; b.beginPath(); b.arc(x, y, r - i * dick, Math.PI, TAU); b.stroke(); });
+}
+/** Dunstbahn, zieht mit tempo px/s; deck: Stärke */
+export function dunst(c, s, t, y, h, rgb, deck, tempo) {
+  const l = layer("stimm-dunst" + rgb, -700, -60, 700, 60, b => { const r = rng(8); for (let i = 0; i < 22; i++) glow(b, r(-520, 520), r(-14, 14), r(110, 180), rgb, 0.42, 0.26); }, 0.3), p = 1000;
+  c.globalAlpha = deck; for (let x = s.x0 - 700 - (((t * tempo) % p) + p) % p; x < s.x1 + 700; x += p) c.drawImage(l.cv, x, y, 1400, h); c.globalAlpha = 1;
+}
+
+// ---------- Niederschlag ----------
+/** Regen hinter den Spielern: endet am Boden (bis); wind: waagerechter Anteil */
+export function regen(c, s, t, { n = 100, rgb = "205,225,255", a = 0.5, wind = -0.14, bis = FT + 60, q = 1 } = {}) {
+  const oben = s.y0 - 40, h = bis - oben, w = s.x1 - s.x0 + 200, l = 40 * q;
+  c.lineWidth = 2.4 * q; c.strokeStyle = `rgba(${rgb},${a})`; c.beginPath();
+  for (let i = 0; i < (s.hi ? n : n * 0.5); i++) { const [u, d] = streu(i + 3), y = (d * h + t * (900 + (i % 5) * 90)) % h, x = s.x0 - 100 + lauf(u + y * wind / w) * w; c.moveTo(x, oben + y); c.lineTo(x - l * wind, oben + y - l); }
+  c.stroke();
+}
+/** Wenige Tropfenringe auf nassem Boden */
+export function ringe(c, s, t, n, rgb, a = 0.5) {
+  c.lineWidth = 2; for (let i = 0; i < n; i++) { const u = t * 1.2 + i * 0.37, ph = u % 1, [x, d] = streu(Math.floor(u) * 7 + i + 1), y = FT + 24 + d * 320, k = 0.5 + (y - FT) / 420; c.strokeStyle = `rgba(${rgb},${a * (1 - ph)})`; c.beginPath(); c.ellipse(quer(s, x), y, 20 * k * ph + 2, 5 * k * ph + 1, 0, 0, TAU); c.stroke(); }
+}
+/** Flocken; weg(x, y) 0..1 blendet sie örtlich aus (Schmelzen) */
+export function flocken(c, s, t, { n = 80, rgb = "255,255,255", a = 0.95, wind = 12, tempo = 46, bis = FT + 40, r = 3.4, weg = null } = {}) {
+  const oben = s.y0 - 20, h = bis - oben, w = s.x1 - s.x0 + 80;
+  for (const gross of [0, 1]) {
+    c.fillStyle = `rgba(${rgb},${gross ? a : a * 0.6})`; c.beginPath();
+    for (let i = gross; i < (s.hi ? n : n * 0.5); i += 2) { const [u, d] = streu(i + 5), y = (d * h + t * tempo * (0.7 + (i % 5) * 0.16) * (gross ? 1.3 : 0.9)) % h, x = s.x0 - 40 + lauf(u + (t * wind + Math.sin(t * 0.8 + i) * 22) / w) * w, q = (gross ? r : r * 0.6) * (0.8 + (i % 3) * 0.2) * (weg ? 1 - weg(x, oben + y) : 1); if (q > 0.4) { c.moveTo(x + q, oben + y); c.arc(x, oben + y, q, 0, TAU); } }
+    c.fill();
+  }
+}
+/** Blätter, Blüten, Papier: bilder = [[Name, zeichne(b) in ±14], …]; weht mit wind px/s */
+export function wehen(c, s, t, { bilder, n = 26, wind = 60, tempo = 40, bis = FT + 20, q = 1 }) {
+  const oben = s.y0 - 30, h = bis - oben, w = s.x1 - s.x0 + 120;
+  for (let i = 0; i < (s.hi ? n : n * 0.5); i++) {
+    const [u, d] = streu(i + 9), v = 0.7 + (i % 4) * 0.2, y = oben + (d * h + t * tempo * v) % h, x = s.x0 - 60 + lauf(u + t * wind * v / w) * w + Math.sin(t * 1.3 + i) * 26, [name, bild] = bilder[i % bilder.length], k = q * (0.65 + (i % 3) * 0.25);
+    c.save(); c.translate(x, y); c.rotate(Math.sin(t * 1.1 + i * 2) * 1.2 + i); c.scale(k, k * (0.45 + 0.55 * Math.abs(Math.cos(t * 1.7 + i)))); blit(c, layer("stimm-" + name, -16, -16, 16, 16, bild)); c.restore();
+  }
+}
+
+// ---------- Requisiten: bringen Standplatz und Schatten selbst mit ----------
+export const schatten = (c, x, y, w, a = 0.35) => { c.fillStyle = `rgba(8,14,40,${a})`; c.beginPath(); c.ellipse(x, y, w, w * 0.15, 0, 0, TAU); c.fill(); };
+/** Regenschirm, Griff nach unten; zier: weiße Bahn in der Mitte */
+export function schirm(b, x, y, q, col, neig = 0, zier = false) {
+  b.save(); b.translate(x, y); b.rotate(neig); b.scale(q, q);
+  b.strokeStyle = INK; b.lineWidth = 6; b.beginPath(); b.moveTo(0, 0); b.lineTo(0, 36); b.stroke();
+  const p = c => { c.moveTo(-42, 4); c.quadraticCurveTo(-38, -36, 0, -38); c.quadraticCurveTo(38, -36, 42, 4); for (const u of [28, 14, 0, -14, -28]) c.quadraticCurveTo(u + 7, -6, u, 4); c.quadraticCurveTo(-35, -6, -42, 4); c.closePath(); };
+  shape(b, p, col, null); b.save(); b.beginPath(); p(b); b.clip();
+  b.fillStyle = "rgba(255,255,255,.3)"; b.beginPath(); b.ellipse(-16, -22, 13, 22, 0.5, 0, TAU); b.fill(); b.fillStyle = "rgba(10,16,50,.2)"; b.beginPath(); b.ellipse(34, -4, 18, 34, 0.3, 0, TAU); b.fill();
+  if (zier) { b.fillStyle = "#fff"; b.beginPath(); b.moveTo(0, -38); b.quadraticCurveTo(-13, -20, -14, 6); b.lineTo(14, 6); b.quadraticCurveTo(13, -20, 0, -38); b.fill(); }
+  b.restore(); shape(b, p, null, INK, 4.5); shape(b, ell(0, -40, 3.5), col, INK, 3); b.restore();
+}
+/** Schneewehe an der hinteren Feldkante, r0..r1 ab Mitte */
+export function schneewehe(b, r0, r1, h, seed, oben = "#ffffff", unten = "#b9d2f2") {
+  const r = rng(seed), a = ort(r0), e = ort(r1), y = FT + 12, n = 7;
+  shape(b, c => { c.moveTo(a, y); for (let i = 0; i < n; i++) { const x0 = a + (e - a) * i / n, x1 = a + (e - a) * (i + 1) / n, k = Math.sin((i + 0.5) / n * Math.PI); c.quadraticCurveTo((x0 + x1) / 2, y - h * k * r(1.1, 1.9), x1, y - (i === n - 1 ? 0 : h * k * 0.5)); } c.quadraticCurveTo((a + e) / 2, y + 14, a, y); c.closePath(); }, lin(b, y - h * 1.3, y + 8, [[0, oben], [1, unten]]), "#4a6796", 3.5);
+}
+/** Schneemann, Fuß bei (0, 0), etwa 120 hoch; hut: Höhe, um die der Hut gerade fliegt */
+export function schneemann(c, x, y, q, { schal = "#ff5a4a", hut = 0, brille = false, schmilzt = 0, blick = 0 } = {}) {
+  c.save(); c.translate(x, y); c.scale(q, q); schatten(c, 0, 2, 52);
+  if (schmilzt) shape(c, ell(0, 1, 60 + schmilzt * 14, 9), "#bfe4ff", "#4a6796", 3);
+  blit(c, layer(`stimm-schneemann${schal}${brille}`, -60, -110, 60, 8, b => {
+    const L = "#3b4f78"; b.strokeStyle = "#6d4630"; b.lineWidth = 5; b.beginPath(); for (const d of [-1, 1]) { b.moveTo(d * 28, -52); b.lineTo(d * 54, -72); b.lineTo(d * 56, -84); b.moveTo(d * 46, -66); b.lineTo(d * 58, -66); } b.stroke();
+    shape(b, ell(0, -28, 40, 31), lin(b, -58, 2, [[0, "#fff"], [1, "#bcd3f4"]]), L, 4.5); shape(b, ell(0, -76, 27, 25), lin(b, -100, -52, [[0, "#fff"], [1, "#cfe0f8"]]), L, 4.5);
+    shape(b, box(-25, -60, 50, 12, 6), schal, L, 4); shape(b, box(8, -54, 13, 27, 4), schal, L, 4);
+    b.fillStyle = L; for (const v of [-34, -20]) { b.beginPath(); b.arc(-3, v, 3.4, 0, TAU); b.fill(); }
+    if (brille) { shape(b, box(-21, -88, 18, 13, 4), L, L, 2); shape(b, box(3, -88, 18, 13, 4), L, L, 2); b.fillRect(-6, -86, 12, 3.5); b.fillStyle = "rgba(255,255,255,.7)"; b.fillRect(-17, -85, 5, 4); b.fillRect(7, -85, 5, 4); }
+    b.lineWidth = 3; b.strokeStyle = L; b.beginPath(); b.arc(0, -72, 12, 0.4, Math.PI - 0.4); b.stroke();
+    shape(b, z => { z.moveTo(-3, -80); z.lineTo(18, -73); z.lineTo(-3, -70); z.closePath(); }, "#ff9238", L, 3);
+  }));
+  if (!brille) { c.fillStyle = "#26365c"; c.beginPath(); for (const d of [-1, 1]) { c.moveTo(d * 9 + blick * 2 + 3.4, -84); c.arc(d * 9 + blick * 2, -84, 3.4, 0, TAU); } c.fill(); }
+  c.translate(0, -hut); shape(c, box(-28, -102, 56, 8, 4), "#38406e", "#1b2447", 4); shape(c, box(-18, -132, 36, 32, 4), "#38406e", "#1b2447", 4); c.fillStyle = schal; c.fillRect(-16, -110, 32, 7); c.restore();
+}
+/** Quietscheente (gelb, rote Stiefel oder schwimmend); Blick nach dir */
+export function ente(c, x, y, q, dir, { schwimmt = false, schrei = false, schritt = 0, hut = null } = {}) {
+  c.save(); c.translate(x, y); if (!schwimmt) schatten(c, 0, 1, 30 * q); c.scale(q * dir, q); const L = "#6a3a12";
+  if (!schwimmt) for (const d of [-1, 1]) shape(c, box(d * 9 - 8 + schritt * d * 3, -13 - Math.max(0, schritt * d) * 4, 17, 13, 5), "#ff5a4a", L, 3.5);
+  blit(c, layer("stimm-ente", -46, -82, 46, 0, b => {
+    shape(b, z => { z.moveTo(-40, -42); z.quadraticCurveTo(-28, -36, -16, -40); z.quadraticCurveTo(6, -46, 26, -34); z.quadraticCurveTo(34, -10, 4, -9); z.quadraticCurveTo(-30, -8, -40, -42); z.closePath(); }, "#ffd338", L, 4);
+    shape(b, ell(14, -54, 19), "#ffd338", L, 4); b.fillStyle = "#ffd338"; b.beginPath(); b.ellipse(10, -36, 13, 9, 0, 0, TAU); b.fill();
+    shape(b, z => { z.moveTo(-22, -32); z.quadraticCurveTo(-6, -38, 8, -30); z.quadraticCurveTo(-2, -14, -22, -32); z.closePath(); }, "#f4b51e", L, 3.5);
+    b.fillStyle = "#2b1a10"; b.beginPath(); b.arc(18, -58, 3.4, 0, TAU); b.fill(); b.fillStyle = "#fff"; b.beginPath(); b.arc(19, -59.4, 1.2, 0, TAU); b.fill();
+  }));
+  shape(c, z => { z.moveTo(29, -55); z.quadraticCurveTo(44, -58, 45, -51); z.quadraticCurveTo(38, -47, 29, -48); z.closePath(); }, "#ff8a2a", L, 3); if (schrei) shape(c, z => { z.moveTo(29, -48); z.quadraticCurveTo(40, -45, 40, -40); z.quadraticCurveTo(32, -40, 28, -45); z.closePath(); }, "#ff8a2a", L, 3);
+  if (hut) { shape(c, ell(12, -70, 25, 6), hut, L, 3.5); shape(c, z => { z.arc(12, -72, 14, Math.PI, TAU); z.closePath(); }, hut, L, 3.5); }
+  c.restore();
+}
+/** Zwei Augen, die dem Ball nachschauen; r: Augenradius */
+export function augen(c, x, y, d, r, ball, L = INK) {
+  for (const e of [-1, 1]) { const ex = x + e * d; shape(c, ell(ex, y, r), "#fff", L, r * 0.36); const dx = ball ? ball.x - ex : 0, dy = ball ? ball.y - y : 60, k = r * 0.4 / Math.max(60, Math.hypot(dx, dy)); c.fillStyle = "#17142b"; c.beginPath(); c.arc(ex + dx * k, y + dy * k, r * 0.52, 0, TAU); c.fill(); }
+}

@@ -14,6 +14,7 @@ import { REPLAY_START, barY, shoePos, shoeGeo, pr, shownAt, superTarget, SHOE } 
 import { displayFont, lang, t as trn } from "../../content/i18n.js";
 import { drawBadge, reducedMotion } from "./powerup-art.js";
 import * as PX from "./powerup-fx.js";
+import { stimmungBoden, stimmungFreigeben, stimmungMalen, stimmungTon, stimmungVon } from "./stimmung.js";
 
 const TAU = Math.PI * 2;
 const INK = COL.ink;
@@ -286,11 +287,13 @@ const srand = () => { seedN = (seedN * 16807) % 2147483647; return seedN / 21474
 const persp = x => W / 2 + (x - W / 2) * 0.82; // x an der hinteren Feldkante
 const VY = G - (G - FT) / 0.18;                  // Fluchtpunkt von Boden, Feldlinien und Toren
 
+let stimmung = null, stimmungName = "";          // Wetter und Tageszeit (stimmung.js), null = heutige Stimmung
+let bgR = null, linien = null;                   // Fläche des Hintergrunds, Farbe seiner Feldlinien
 /** false: Fenster ohne Fläche (eingeklappt), es gibt nichts zu zeichnen */
 function buildBg(arena) {
   if (W !== lastW) { lastW = W; resize(); } // Feldbreite hat sich geändert: Kamera neu ausrichten
   if (!(base.s > 0)) return false;
-  const key = arena + "|" + W + "|" + cw + "x" + ch + "|" + dpr + "|" + base.s + "|" + base.oy + "|" + lang() + (document.fonts ? document.fonts.status : "");   // Sprache, Schrift: Ebenen mit Text
+  const key = arena + "|" + stimmungName + "|" + W + "|" + cw + "x" + ch + "|" + dpr + "|" + base.s + "|" + base.oy + "|" + lang() + (document.fonts ? document.fonts.status : "");   // Sprache, Schrift: Ebenen mit Text
   if (key === bgKey && bgCanvas) return true;
   bgKey = key;
   const pad = 60;
@@ -303,8 +306,11 @@ function buildBg(arena) {
   const R = { x0: (-base.ox - pad) / base.s, x1: (cw - base.ox + pad) / base.s, y0: (-base.oy - pad) / base.s, y1: (ch - base.oy + pad) / base.s };
   seedN = 12345;
   setLayerScale(dpr * base.s); freeLayers();   // Zwischenbilder der vorigen Arena oder Größe sofort freigeben
-  ARENA_BG[arena](b, R);
+  bgR = R; linien = null; stimmungFreigeben();
+  ARENA_BG[arena](b, R, stimmung?.himmel);
+  if (stimmung) stimmungTon(b, R, stimmung);
   if (quality !== "high") stillLife(b, arena, R);
+  if (stimmung) stimmungBoden(b, R, stimmung, linien && (() => fieldLines(b, linien, R)));
   // Publikum als eigene Ebene (hüpft bei Toren als Ganzes)
   crowdCanvas = null; crowdRect = null;
   const cr = CROWD[arena];
@@ -388,7 +394,7 @@ function fieldLines(b, col, R) {
   const kb = (R.y1 + 20 - VY) / (G - VY), near = (1 / kb - 1) / c - za;   // near: unterer Bildrand (Linien laufen durch)
   const L = GOAL_W, Rr = W - GOAL_W, back = 34 * m;
   b.save(); b.beginPath(); b.rect(R.x0, FT, R.x1 - R.x0, R.y1 - FT); b.clip();
-  b.strokeStyle = col; b.fillStyle = col; b.lineWidth = 3.5; b.lineJoin = "round"; b.lineCap = "round";
+  b.strokeStyle = col; b.fillStyle = col; b.lineWidth = 3.5; b.lineJoin = "round"; b.lineCap = "round"; linien = col;
   path([[L, near], [L, back], [Rr, back], [Rr, near]]);               // Torlinien und Seitenlinie
   path([[W / 2, near], [W / 2, back]]);                              // Mittellinie
   arc(W / 2, 0, 9.15 * m, 0, TAU, 96); spot(W / 2, 0);            // Mittelkreis (vorne läuft er unter dem Bildrand weiter)
@@ -539,11 +545,9 @@ function lights(st, t) {
 
 /** Leben hinter dem Feld: eigene Kulisse (PLUS), sonst Publikum, Bande und Licht; view: gezeigter Stand (Wiederholung) */
 function scenery(st, view, t, dt, x0, x1, y0, warm) {
-  const plus = PLUS[st.arena];
-  if (!plus) { drawCrowd(st.arena, t, dt); boards(st, t); lights(st, t); return; }
-  ctx.save();
-  plus[quality === "high" ? "mid" : "lite"](ctx, { st, view, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 });
-  ctx.restore();
+  const plus = PLUS[st.arena], s = { st, view, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, nachts: !!stimmung?.nachts, top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 };
+  if (plus) { ctx.save(); plus[quality === "high" ? "mid" : "lite"](ctx, s); ctx.restore(); } else { drawCrowd(st.arena, t, dt); boards(st, t); lights(st, t); }
+  if (stimmung) stimmungMalen(ctx, { ...s, hi: quality === "high", ball: view.b }, bgR, stimmung);
 }
 
 // ---------- Tore ----------
@@ -1433,10 +1437,11 @@ function momentView(V, under, warm) {
   return { V, w: cw, h: ch, k: Math.min(1, Math.min(cw / 1280, ch / 600) / base.s), top: (hudY() + 56 + under) * base.s + base.oy, eng: warm, hi: quality === "high", calm: reducedMotion(),
     screen(fn) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); fn(); ctx.restore(); } };
 }
-// opts: { names, labels [{t,a}|null], ballSkin, dt, replay, replayFrac, series, modName, noHud, canSkip }
+// opts: { stimmung (Name einer Variante, sonst die heutige Stimmung), names, labels [{t,a}|null], ballSkin, dt, replay, replayFrac, series, modName, noHud, canSkip }
 export function render(st, t, opts) {
   const dt = opts.dt || 1 / 60;
   if (!opts.still) setBaked(false);
+  stimmung = stimmungVon(st.arena, opts.stimmung); stimmungName = stimmung ? opts.stimmung : "";
   if (!buildBg(st.arena)) return;
   tickParts(dt);
   tickScenes(opts.frozen ? 0 : dt, st, !!(opts.replay && opts.replay.length > 2)); ballSkin = opts.ballSkin || "klassik";

@@ -1,6 +1,6 @@
 // Stadion und Strand: viel Tiefe, Licht und Leben hinter dem Feld, dazu eine Antwort auf Tore. Reine Zeichnung.
 //   bg(b, R)    einmal je Größe in den Hintergrund
-//   mid(c, s)   je Bild zwischen Hintergrund und Toren; s: { st, t, x0, x1, goalT, goalI, calm, warm (Aufwärmen, ohne Spielstand), top (Unterkante der Anzeige) }
+//   mid(c, s)   je Bild zwischen Hintergrund und Toren; s: { st, t, x0, x1, goalT, goalI, calm, warm (Aufwärmen, ohne Spielstand), nachts (Stimmung: Tiere schlafen), top (Unterkante der Anzeige) }
 //   lite(c, s)  sparsame Fassung (Grafik „Schnell“): mid liegt einmal ruhend im Hintergrund, bewegt wird nur beim Tor
 // Alle Orte sind auf die normale Feldbreite REF gesetzt und wandern mit der Feldgröße mit (at).
 import { W, W0, G, COL } from "../../content/config.js";
@@ -310,15 +310,20 @@ function gaeste(c, s, nur) {
   });
 }
 
+/** Himmel am Abend; bg nimmt auch einen anderen (stimmung.js) */
+function abendhimmel(b, R) {
+  const w = R.x1 - R.x0, M = mid0();
+  b.fillStyle = lin(b, R.y0, HOR, [[0, "#3a1d78"], [0.3, "#a0368f"], [0.58, "#ff5f8f"], [0.82, "#ff9d63"], [1, "#ffd97a"]]); b.fillRect(R.x0, R.y0, w, HOR - R.y0);
+  const r = rng(5); for (let i = 0; i < 40; i++) { b.fillStyle = `rgba(255,240,255,${r(0.2, 0.7)})`; const q = r(1.5, 3); b.fillRect(r(R.x0, R.x1), r(R.y0, -130), q, q); }
+  glow(b, M, HOR, 620, "255,226,140", 0.85);
+  // Sonnenstrahlen
+  b.save(); b.beginPath(); b.rect(R.x0, R.y0, w, HOR - R.y0); b.clip(); for (let k = 0; k < 9; k++) { const a = Math.PI + (k + 0.5) / 9 * Math.PI; b.fillStyle = "rgba(255,236,160,.13)"; b.beginPath(); b.moveTo(M, HOR); b.lineTo(M + Math.cos(a - 0.07) * 1300, HOR + Math.sin(a - 0.07) * 1300); b.lineTo(M + Math.cos(a + 0.07) * 1300, HOR + Math.sin(a + 0.07) * 1300); b.fill(); } b.restore();
+  b.save(); b.beginPath(); b.arc(M, HOR, 138, Math.PI, TAU); b.closePath(); b.clip(); b.fillStyle = lin(b, HOR - 138, HOR, [[0, "#fff3a6"], [1, "#ffb14f"]]); b.fillRect(M - 140, HOR - 140, 280, 140); b.fillStyle = "rgba(255,110,130,.72)"; for (let i = 0; i < 5; i++) b.fillRect(M - 140, HOR - 72 + i * 15, 280, 4 + i); b.restore();
+}
 const strand = ({ fieldLines, front }) => ({
-  bg(b, R) {
+  bg(b, R, himmel = abendhimmel) {
     const w = R.x1 - R.x0, M = mid0();
-    b.fillStyle = lin(b, R.y0, HOR, [[0, "#3a1d78"], [0.3, "#a0368f"], [0.58, "#ff5f8f"], [0.82, "#ff9d63"], [1, "#ffd97a"]]); b.fillRect(R.x0, R.y0, w, HOR - R.y0);
-    const r = rng(5); for (let i = 0; i < 40; i++) { b.fillStyle = `rgba(255,240,255,${r(0.2, 0.7)})`; const q = r(1.5, 3); b.fillRect(r(R.x0, R.x1), r(R.y0, -130), q, q); }
-    glow(b, M, HOR, 620, "255,226,140", 0.85);
-    // Sonnenstrahlen
-    b.save(); b.beginPath(); b.rect(R.x0, R.y0, w, HOR - R.y0); b.clip(); for (let k = 0; k < 9; k++) { const a = Math.PI + (k + 0.5) / 9 * Math.PI; b.fillStyle = "rgba(255,236,160,.13)"; b.beginPath(); b.moveTo(M, HOR); b.lineTo(M + Math.cos(a - 0.07) * 1300, HOR + Math.sin(a - 0.07) * 1300); b.lineTo(M + Math.cos(a + 0.07) * 1300, HOR + Math.sin(a + 0.07) * 1300); b.fill(); } b.restore();
-    b.save(); b.beginPath(); b.arc(M, HOR, 138, Math.PI, TAU); b.closePath(); b.clip(); b.fillStyle = lin(b, HOR - 138, HOR, [[0, "#fff3a6"], [1, "#ffb14f"]]); b.fillRect(M - 140, HOR - 140, 280, 140); b.fillStyle = "rgba(255,110,130,.72)"; for (let i = 0; i < 5; i++) b.fillRect(M - 140, HOR - 72 + i * 15, 280, 4 + i); b.restore();
+    himmel(b, R);
     // Inseln im Dunst
     for (const [x, q, h, col] of [[230, 330, 104, "#b64a86"], [1530, 400, 148, "#a83f84"], [1290, 190, 54, "#c4568a"]].map(([x0, ...o]) => [at(x0), ...o])) { b.fillStyle = col; b.beginPath(); b.moveTo(x - q, HOR); b.bezierCurveTo(x - q * 0.5, HOR - h * 0.2, x - q * 0.3, HOR - h, x - q * 0.08, HOR - h); b.lineTo(x + q * 0.07, HOR - h * 0.94); b.bezierCurveTo(x + q * 0.3, HOR - h * 0.8, x + q * 0.5, HOR - h * 0.12, x + q, HOR); b.fill(); b.fillStyle = "rgba(255,196,130,.45)"; b.beginPath(); const d = x < M ? 1 : -1; b.moveTo(x, HOR); b.lineTo(x + d * q * 0.02, HOR - h * 0.95); b.bezierCurveTo(x + d * q * 0.3, HOR - h * 0.7, x + d * q * 0.5, HOR - h * 0.12, x + d * q * 0.92, HOR); b.fill(); }
     // Meer
@@ -347,7 +352,7 @@ const strand = ({ fieldLines, front }) => ({
       c.save(); c.translate(x, y + Math.sin(t * 1.5 + k) * 3); c.rotate(Math.sin(t * 1.2 + k) * 0.04); c.scale(q, q); blit(c, layer("sa-boot" + k, -62, -112, 70, 24, b => boot(b, col))); c.restore();
     }
     if (on) feuerwerk(c, s);
-    moewen(c, t, x0, x1, on && !calm ? g : 9);
+    if (!s.nachts) moewen(c, t, x0, x1, on && !calm ? g : 9);
     // Brandung an der Wasserkante
     const br = Math.sin(t * 1.1) * 7, kante = q => { c.beginPath(); c.moveTo(x0, FT - 40); for (let x = x0; x < x1 + 40; x += 40) c.lineTo(x, FT - 9 + br + Math.sin(x * 0.013 + t * 0.7) * 6 + q); c.lineTo(x1, FT - 40); c.closePath(); };
     for (const [q, col] of [[13, "rgba(150,84,64,.4)"], [4, "#fff"], [-5, "#58b4d6"]]) { kante(q); c.fillStyle = col; c.fill(); }
