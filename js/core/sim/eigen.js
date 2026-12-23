@@ -35,10 +35,15 @@ export const eigenSchluss = st => { const m = arenaM(st); return !!(m.schluss &&
 export function eigenSpieler(st, p, dt) { if (st.obs) jede(st, (m, key, i) => { if (m.spieler) m.spieler(st, z(st, key), p, dt, i); }); }
 /** Wirkt ein Modul auf den Ball? */
 export const eigenAmBall = st => !!(arenaM(st).ball || (st.p && (kopfM(st, 0).ball || kopfM(st, 1).ball)));
-/** Ball gegen eigene Dinge der Module; läuft auch in der Vorausrechnung des Bots und ändert deshalb nur den Ball */
+/**
+ * Ball gegen eigene Dinge der Module; läuft auch in der Vorausrechnung des Bots und ändert deshalb nur den Ball. Eine
+ * Berührung löscht den Effet, ball() → true heißt: nur geschoben (Wind), er bleibt
+ */
 export function eigenBall(st, b, dt) {
-  const a = arenaM(st); if (a.ball) a.ball(st, z(st, "arena"), b, dt, -1);
-  if (st.p) for (let i = 0; i < 2; i++) { const m = kopfM(st, i); if (m.ball) m.ball(st, z(st, "k" + i), b, dt, i); }
+  const { vx, vy } = b; let schub = true;
+  const a = arenaM(st); if (a.ball) schub = a.ball(st, z(st, "arena"), b, dt, -1) === true;
+  if (st.p) for (let i = 0; i < 2; i++) { const m = kopfM(st, i); if (m.ball && m.ball(st, z(st, "k" + i), b, dt, i) !== true) schub = false; }
+  if (!schub && (b.vx !== vx || b.vy !== vy)) b.spin = 0;
 }
 
 /** Rat der Module an den Bot, der nach ziel laufen will: { x, spring } */
