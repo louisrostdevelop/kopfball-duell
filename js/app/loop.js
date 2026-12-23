@@ -1,6 +1,6 @@
 // Hauptschleife: Eingaben sammeln, Spiel fortschreiben, zeichnen, Wiederholung aufnehmen
 import { clamp, MODS } from "../content/config.js";
-import { advance, REPLAY_END, REPLAY_START } from "../core/physics.js";
+import { advance, REPLAY_END, REPLAY_START, skipCelebration } from "../core/physics.js";
 import { S, save } from "./profile.js";
 import { render, setQuality, viewStamp } from "../ui/render/render.js";
 import { ambient, onEvent } from "./effects.js";
@@ -18,6 +18,7 @@ import { audio as A, input as I } from "./services.js";
 import { t } from "../content/i18n.js";
 import { warmFrame } from "../ui/warmhud.js";
 import { coachFrame } from "./first.js";
+import { reducedMotion } from "../ui/motion.js";
 
 export let lastT = performance.now(), simT = 0;
 export const perf = { t: 0, n: 0, slow: 0 };
@@ -60,9 +61,14 @@ function frame(now) {
   takeEvents(st);
   if (inGame() && !App.paused && !rotated && !netWait) ambient(st);
   coachFrame(dt, !App.paused && !rotated && !netWait);
-  let replay = null, frac = 0;
-  if (st.ph === "goal" && App.replay && st.pt < REPLAY_START && st.pt > REPLAY_END) { replay = App.replay; frac = (REPLAY_START - st.pt) / (REPLAY_START - REPLAY_END); }
-  document.body.classList.toggle("replay", !!replay && App.mode !== "demo");   // Spielknöpfe weg: sie lägen auf „Tippen zum Überspringen“
+  let replay = null, frac = 0, karte = 0;
+  if (st.ph === "goal" && App.replay && st.pt < REPLAY_START && st.pt > REPLAY_END) {
+    if (!reducedMotion()) { replay = App.replay; frac = (REPLAY_START - st.pt) / (REPLAY_START - REPLAY_END); }
+    // Weniger Bewegung: keine Wiederholung. Online bleibt ihre Zeit (der andere sieht sie vielleicht), sonst gleich zum Anstoß
+    else if (App.mode === "host" || App.mode === "guest") karte = clamp(Math.min(REPLAY_START - st.pt, st.pt - REPLAY_END) / 0.3, 0, 1);
+    else if (App.mode !== "demo" && !App.paused && !rotated) skipCelebration(st);
+  }
+  document.body.classList.toggle("replay", !!(replay || karte) && App.mode !== "demo");   // Spielknöpfe weg: sie lägen auf „Tippen zum Überspringen“
   // Menü-Musik: einzige Stelle, die sie ein- und ausschaltet. An auf jedem Bildschirm außer Spiel, Pause und Ergebnis, egal auf
   // welchem Weg man dorthin kam (App.mode kann im Menü noch das letzte Spiel sein, z. B. bei „Nächster Gegner“)
   A.music(App.mode === "demo" || ![null, "pause", "end"].includes(App.screen), "menu");
@@ -82,7 +88,7 @@ function frame(now) {
     const blur = !["", "end", "pause"].includes(document.body.dataset.scr || "");
     const key = viewStamp() + ":" + st.arena + ":" + (document.fonts ? document.fonts.status : "") + ":" + blur;   // Schrift nachgeladen: neu zeichnen
     if (App.stillKey !== key) { App.stillKey = key; render(st, simT, { dt, still: true, noHud: true, blur }); }
-  } else render(App.rb ? rbView(st) : st, simT, { dt, frozen: !!(App.paused || rotated || netWait), names: App.names, labels, ballSkin: App.ball, replay, replayFrac: frac, noHud: App.mode === "demo", canSkip: App.mode !== "guest", keys: I.lastInput !== "touch", series: seriesText(), warm: warm && warmFrame(st), modName: st.mod ? (MODS.find(m => m.id === st.mod) || {}).name : "" });
+  } else render(App.rb ? rbView(st) : st, simT, { dt, frozen: !!(App.paused || rotated || netWait), names: App.names, labels, ballSkin: App.ball, replay, replayFrac: frac, karte, noHud: App.mode === "demo", canSkip: App.mode !== "guest", keys: I.lastInput !== "touch", series: seriesText(), warm: warm && warmFrame(st), modName: st.mod ? (MODS.find(m => m.id === st.mod) || {}).name : "" });
   if (PH) PH.drawEnd($("cv"));
   if (App.mode !== "demo") I.touchHud(st);
   tickEmotes();

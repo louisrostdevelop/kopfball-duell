@@ -281,7 +281,7 @@ test("Bewegung: nur transform und opacity, umkehrbar ohne Sprung; „weniger Bew
   });
   assert.ok(run.same, "Elemente bleiben dieselben"); assert.deepEqual(run.props, ["opacity", "transform", "visibility"]);
   assert.ok(run.pos.every(y => y > -4 && y <= 14.01), "bleibt in der Bahn: " + run.pos.map(y => y.toFixed(1)));
-  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.emulateMedia({ reducedMotion: "reduce" }); await page.waitForFunction(() => document.documentElement.classList.contains("calm"));
   await page.evaluate(async () => { (await import("/js/ui/emotes.js")).hideEmotes(); }); await page.keyboard.press("Tab");
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#emoteBar")).transform), "none");
 });

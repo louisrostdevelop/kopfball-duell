@@ -126,7 +126,7 @@ test("Volles Ergebnis passt aufs Handy, Knöpfe im Bild (alle Sprachen)", async 
 
 test("Pause zeigt die Steuerung zum Gerät; die Wiederholung blendet die Spielknöpfe aus", async () => {
   for (const [view, re, not] of [[VIEW.desktop, /Springen\s*W/, /links ziehen/], [VIEW.phone, /Laufen\s*links ziehen/, /Leer/]]) {
-    const { page, errors } = await openPage(env, view);
+    const { page, errors } = await openPage(env, { ...view, reducedMotion: "no-preference" });
     await click(page, "#btnPlay", 200); await click(page, "#btnKickoff", 300);
     await page.waitForFunction(() => window.__kd.st.ph === "play", null, { timeout: 15000 });
     await page.evaluate(() => { window.__kd.st.bot = undefined; document.getElementById("btnPause").click(); });

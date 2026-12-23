@@ -1251,7 +1251,7 @@ function momentView(V, under, warm) {
   return { V, w: cw, h: ch, k: Math.min(1, Math.min(cw / 1280, ch / 600) / base.s), top: (hudY() + 56 + under) * base.s + base.oy, eng: warm, hi: quality === "high", calm: reducedMotion(),
     screen(fn) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); fn(); ctx.restore(); } };
 }
-// opts: { names, labels [{t,a}|null], ballSkin, dt, replay, replayFrac, series, modName, noHud, canSkip, keys (Tastatur statt Finger) }
+// opts: { names, labels [{t,a}|null], ballSkin, dt, replay, replayFrac, karte (0..1, Standbild statt Wiederholung: Deckkraft), series, modName, noHud, canSkip, keys (Tastatur statt Finger) }
 export function render(st, t, opts) {
   const dt = opts.dt || 1 / 60;
   if (!opts.still) setBaked(false);
@@ -1368,6 +1368,10 @@ export function render(st, t, opts) {
     ctx.fillStyle = "#fff"; ctx.fillText(trn("fx.replay"), 30 + bar * 0.45, bar / 2 + 1);
     ctx.textAlign = "right"; ctx.font = `800 ${Math.round(bar * 0.36)}px Nunito, sans-serif`; ctx.fillStyle = "rgba(255,255,255,.7)";
     if (opts.canSkip) ctx.fillText(trn(opts.keys ? "hud.keyToSkip" : "hud.tapToSkip"), cw - 20, ch - bar / 2);
+  }
+  if (opts.karte > 0) {
+    MO.momentKarte(ctx, st, momentView(view0, 0, false), opts.karte);
+    if (opts.canSkip) { const px = Math.max(12, Math.min(cw, ch) * 0.026); ctx.font = `800 ${Math.round(px)}px Nunito, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = `rgba(255,255,255,${0.75 * opts.karte})`; ctx.fillText(trn(opts.keys ? "hud.keyToSkip" : "hud.tapToSkip"), cw / 2, ch - px * 1.4); }
   }
   // Vignette; der Rand in Familienfarbe nach dem Einsammeln ist darin eingerechnet (keine zweite Fläche)
   const tintCol = rep ? null : PX.puTintOver(0.32);

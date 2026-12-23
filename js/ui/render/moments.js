@@ -3,6 +3,7 @@
 //   momentCam    Kamera (nur Ziel und Zoom der vorhandenen Kamera)
 //   momentBehind hinter Toren, Spielern und Ball: Abdunkeln, Strahlen, Zackenstern, Druckwelle, Blick-Einblendung des Supers
 //   momentFront  vor den Spielern, hinter gekauften Torexplosionen: Konfetti, Band mit dem Schützen
+//   momentKarte  über allem, online bei „Weniger Bewegung“ statt der Wiederholung: Spielstand und Schütze, steht still
 // Bei „Weniger Bewegung“: keine Kamerafahrt, kein Blitz, nichts fliegt; die Einblendungen blenden nur auf und ab.
 import { W, H, G, COL, SUPERS, charById } from "../../content/config.js";
 import { displayFont } from "../../content/i18n.js";
@@ -15,10 +16,11 @@ const TEAM = [COL.p1, COL.p2];
 const TOR_BAND = 0.24, SUPER_DAUER = 0.76;
 let tor = null;                    // { t, i, x, y, text, sub, ch, mood, gold, fx, aus, von }
 const sup = [null, null];          // je Spieler { t, i, k, x, y, n Super-Zählung beim Start, aus 0..1 ausgeblendet, weg zurückgenommen, alt vom anderen Super abgelöst, von }
+let karte = null;                  // letztes Tor für momentKarte { i, ch, mood, name }
 let neu = 0;                       // Spieler mit dem neuesten Super
 
 /** Tor von Spieler i. ch: Kopf im Band (beim Eigentor der Unglücksrabe), fx: gekaufte Torexplosion läuft */
-export function startGoal(o) { tor = { t: 0, aus: 0, ...o }; sup[0] = sup[1] = null; }
+export function startGoal(o) { tor = { t: 0, aus: 0, ...o }; karte = { i: o.i, ch: o.ch, mood: o.mood, name: o.name }; sup[0] = sup[1] = null; }
 /** Super von Spieler i. Online kann derselbe Schuss nach einer Korrektur noch einmal gemeldet werden: Doppel, außer die
  *  Korrektur hatte ihn schon zurückgenommen */
 export function startSuper(o) {
@@ -27,9 +29,9 @@ export function startSuper(o) {
   sup[o.i] = { t: 0, aus: 0, ...o }; neu = o.i;
   const andere = sup[1 - o.i]; if (andere) andere.alt = true;
 }
-export function clearMoments() { tor = sup[0] = sup[1] = null; }
+export function clearMoments() { karte = tor = sup[0] = sup[1] = null; }
 /** Für Tests: was gerade läuft */
-export const momentInfo = () => ({ goal: tor && { ...tor }, supers: sup.map(m => m && { ...m }) });
+export const momentInfo = () => ({ goal: tor && { ...tor }, karte: karte && { ...karte }, supers: sup.map(m => m && { ...m }) });
 export const momentOn = () => !!(tor && tor.t < 2) || !!(sup[0] || sup[1]);
 
 /** Uhren weiter; st: Spielstand, replay: Wiederholung läuft */
@@ -149,6 +151,21 @@ function blick(c, st, m, S) {
   if (!calm) c.globalAlpha = 1 - ab;
   c.translate(w / 2 + d * (Math.max(170, -105 + bw * q / 2) + (calm ? 0 : (1 - an) * 500)) * s, y - 6 * s - 0.07 * 150 * s); c.rotate(-0.07 * d); c.scale(sc, sc);
   blit(c, schrift(txt, 92, COL.gold, bw, S.k)); c.restore();
+}
+
+// ---------- Statt der Wiederholung ----------
+/** Ruhiges Standbild: neuer Spielstand, Schütze (beim Eigentor der Unglücksrabe) und Zeile dazu. a: Deckkraft 0..1, nur sie ändert sich */
+export function momentKarte(c, st, S, a) {
+  const m = karte; if (!m || a <= 0) return;
+  m.a = a;
+  const { w, h } = S, s = Math.min(w / 1280, h / 600), y = h / 2 - 300 * s;
+  c.save(); c.globalAlpha = a * 0.68; c.fillStyle = INK; c.fillRect(0, 0, w, h); c.globalAlpha = a;
+  const teil = (txt, x, col, size = 190) => { const bw = breite(c, txt, size); c.save(); c.translate(w / 2 + x * s, y + 178 * s); c.scale(s, s); blit(c, schrift(txt, size, col, bw, S.k)); c.restore(); return bw; };
+  const weit = [0, 1].map(i => { c.font = `190px ${displayFont()}`; return 95 + c.measureText(String(st.s[i])).width / 2; });
+  teil(String(st.s[0]), -weit[0], TEAM[0]); teil("–", 0, "#ffffff", 110); teil(String(st.s[1]), weit[1], TEAM[1]);
+  drawHead(c, charById(m.ch).id, w / 2, y + 400 * s, 66 * s, { dir: m.i ? -1 : 1, mood: m.mood, look: m.i ? Math.PI : 0, t: 0 });
+  const schild = zusatz(c, m.schild ||= { sub: m.name }, S), q = s * Math.min(1, 760 / m.schild.bw);
+  c.translate(w / 2, y + 506 * s); c.scale(q, q); blit(c, schild); c.restore();
 }
 
 // ---------- Vor den Spielern ----------

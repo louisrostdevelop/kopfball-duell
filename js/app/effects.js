@@ -219,7 +219,7 @@ export function onGoal(e) {
   else sub = Math.random() < 0.5 ? (App.names[e.i] || "").toUpperCase() : t(PHRASES[Math.floor(Math.random() * PHRASES.length)]);
   // Tor-Moment mit dem Kopf des Schützen, beim Eigentor mit dem des Unglücksraben
   const own = e.kind === "own";
-  if (!demo) fx.goal({ i: e.i, x: gx, y: Math.min(e.y, G - 60), text, sub, ch: st.p[own ? 1 - e.i : e.i].ch, mood: own ? "sad" : "happy", gold: !!e.gold || sub === t("goal.hattrick"), fx: !!gfx });
+  if (!demo) fx.goal({ i: e.i, x: gx, y: Math.min(e.y, G - 60), text, sub, ch: st.p[own ? 1 - e.i : e.i].ch, name: own ? text : (App.names[e.i] || "").toUpperCase() || text, mood: own ? "sad" : "happy", gold: !!e.gold || sub === t("goal.hattrick"), fx: !!gfx });
   if (!demo && e.i === myIdx() && e.kind !== "own") emoteTip();
   // Torjubel als Emote; wer seit dem Tor selbst eins gesendet hat, behält seins. Rollback: nur der Schütze selbst, über seine Eingaben (beide Seiten sehen ihn im selben Takt)
   if (App.rb) { const rb = App.rb, ch = st.p[e.i].ch, f = rb.goalF; if (e.i === rb.me && e.kind !== "own") setTimeout(() => { if (App.rb === rb && !rb.emo && rb.emoF < f) rb.emo = CELEB[ch] || "🔥"; }, 350); }

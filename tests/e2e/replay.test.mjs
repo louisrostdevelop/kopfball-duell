@@ -3,7 +3,10 @@
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { start, openPage, VIEW, closeAll } from "./lib.mjs";
+
 import { REPLAY_START } from "../../js/core/sim/match.js";
+
+const VOLL = { ...VIEW.desktop, reducedMotion: "no-preference" };   // bei „Weniger Bewegung“ gibt es keine Wiederholung
 
 let env;
 before(async () => { env = await start(); });
@@ -24,7 +27,7 @@ const goal = async page => {
 };
 
 test("Wiederholung: Musik, Jubel darunter, Überspringen, Pause, Menü, Musik aus", async () => {
-  const { page, errors } = await openPage(env, VIEW.desktop);
+  const { page, errors } = await openPage(env, VOLL);
   await page.mouse.click(5, 5); await page.waitForTimeout(300);
   await match(page);
   await page.waitForFunction(() => window.__kdAudio().stingFiles === 5, null, { timeout: 8000 });
@@ -60,7 +63,7 @@ test("Wiederholung: Musik, Jubel darunter, Überspringen, Pause, Menü, Musik au
 // Bei 30 Bildern je Sekunde nahm die Wiederholung früher 5,3 s Spiel auf und lief doppelt so schnell
 test("Wiederholung zeigt bei 30 Hz gleich viel Spielzeit wie bei 60 Hz", async () => {
   for (const hz of [30, 60]) {
-    const { page, errors } = await openPage(env, VIEW.desktop, { init: [`{ const iv = 1000 / ${hz}; let next = 0; window.requestAnimationFrame = f => { const now = performance.now(); next = Math.max(now, next + iv); return setTimeout(() => f(performance.now()), next - now); }; }`] });
+    const { page, errors } = await openPage(env, VOLL, { init: [`{ const iv = 1000 / ${hz}; let next = 0; window.requestAnimationFrame = f => { const now = performance.now(); next = Math.max(now, next + iv); return setTimeout(() => f(performance.now()), next - now); }; }`] });
     await match(page);
     await page.evaluate(() => { window.__hold = setInterval(() => Object.assign(window.__kd.st.b, { x: 900, y: 200, vx: 0, vy: 0 }), 5); });
     await page.waitForFunction(() => window.__kd.st.t < 83, null, { timeout: 30000 });
@@ -70,4 +73,13 @@ test("Wiederholung zeigt bei 30 Hz gleich viel Spielzeit wie bei 60 Hz", async (
     assert.ok(Math.abs(s - 159 / 60) < 0.05, `${hz} Hz: ${s.toFixed(2)} s`);
     assert.deepEqual(errors, []);
   }
+});
+
+test("Weniger Bewegung, nicht online: keine Wiederholung, nach dem Jubel gleich Anstoß", async () => {
+  const { page, errors } = await openPage(env, { ...VIEW.desktop, reducedMotion: "reduce" });
+  await match(page); await page.waitForFunction(() => window.__kd.st.ph === "play");
+  await page.evaluate(() => { window.__pt = []; const f = () => { const s = window.__kd.st; if (s.ph === "goal") window.__pt.push(s.pt); if (document.body.classList.contains("replay")) window.__rep = true; requestAnimationFrame(f); }; f(); Object.assign(window.__kd.st.b, { x: 50, y: 600, vx: -300, vy: 0 }); });
+  await page.waitForFunction(() => window.__kd.st.ph === "goal"); await page.waitForFunction(() => window.__kd.st.ph !== "goal", null, { timeout: 8000 });
+  const r = await page.evaluate(rs => ({ jubel: window.__pt.some(p => p > rs), mitte: window.__pt.filter(p => p < rs - 0.1 && p > 0.4).length, rep: !!window.__rep, s: window.__kd.st.s }), REPLAY_START);
+  assert.deepEqual(r, { jubel: true, mitte: 0, rep: false, s: [0, 1] }); assert.deepEqual(errors, []);
 });
