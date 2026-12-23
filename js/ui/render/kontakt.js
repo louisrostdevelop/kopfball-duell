@@ -6,6 +6,7 @@ import { stoff } from "./arena-stoff.js";
 import { wurf, zufall } from "./brocken.js";
 
 const WEISS = "#ffffff", FUSS = ["#ffd21f", "#ff8a1f", WEISS], KOPF = ["#19b8e6", "#a8f0ff", WEISS], RAHMEN = ["#ffd21f", WEISS, WEISS];
+const WISCH = "#ffd95e";   // nicht weiß: sonst wächst er mit dem Rand der Figur zusammen
 const LEICHT = 0.2;   // darunter kein Knall, nur Keile
 const treffer = [], schwung = [], bruch = wurf(24);
 const SCHWEIF = 0.42;   // so lange zieht der Ball nach dem Kontakt einen Schweif
@@ -17,21 +18,21 @@ export function kontaktTick(dt, arena, calm) {
   S = stoff(arena); ruhig = calm; bruch.tick(dt); schweif.t += dt;
   for (const l of [treffer, schwung]) for (let i = l.length - 1; i >= 0; i--) if ((l[i].t += dt) > l[i].dur) l.splice(i, 1);
 }
-/** Knall bei (x, y): r Größe (0 = nur Keile), ang Flugrichtung, keile: Anzahl, fach: Öffnung des Fächers, zacken: Spitzen des Knalls */
+/** Knall bei (x, y): r Größe (0 = nur Keile), ang Flugrichtung, keile: Anzahl, fach: Öffnung des Fächers nach vorn, zacken: Spitzen des Knalls */
 const neu = o => treffer.push({ t: 0, r: 0, keile: 7, fach: TAU, zacken: 11, farben: FUSS, saat: zufall(0, 9), ...o });
 /** Schuss; kraft 0..1, hammer: der härteste */
 export function schuss(x, y, ang, kraft, hammer) {
   const voll = kraft >= LEICHT || hammer;
-  neu({ x, y, ang, r: voll ? 40 + 40 * kraft + (hammer ? 14 : 0) : 0, weit: 46, keile: voll ? 9 : 5, fach: voll ? TAU : 2.4, dur: hammer ? 0.3 : voll ? 0.24 : 0.16, zug: 0.24 });
+  neu({ x, y, ang, r: voll ? 40 + 40 * kraft + (hammer ? 14 : 0) : 0, weit: 46, keile: 5, fach: voll ? 1.4 : 2.4, dur: hammer ? 0.22 : voll ? 0.19 : 0.16, zug: 0.24 });
   if (voll) Object.assign(schweif, { t: 0, farben: hammer ? ["#ffd21f", "#ff8a1f"] : [WEISS, "#d3e2ff"] });
 }
 /** Schwung des Schuhs um die Figur bei (x, y) */
-export function schwingen(x, y, dir, kraft) { schwung.push({ x, y, dir, r: 66 + 8 * kraft, t: 0, dur: 0.12 }); }
+export function schwingen(x, y, dir, kraft) { schwung.push({ x, y, dir, r: 74 + 8 * kraft, t: 0, dur: 0.12 }); }
 export function kopfstoss(x, y, ang, kraft) { neu({ x, y, ang, r: kraft >= LEICHT ? 32 + 18 * kraft : 0, weit: 38, keile: 5, fach: 2.2, dur: 0.2, platt: 0.72, farben: KOPF }); if (kraft >= LEICHT) Object.assign(schweif, { t: 0, farben: [WEISS, "#a8f0ff"] }); }
 /** Pfosten, Latte oder Wand; am Tor fallen Stücke aus dem Stoff der Arena herunter */
 export function abpraller(x, y, tor) {
   const links = x < W / 2, px = !tor ? x : links ? Math.min(x, GOAL_W) : Math.max(x, W - GOAL_W);
-  neu({ x: px, y, ang: 0, r: 46, weit: 34, keile: 5, zacken: 8, dur: 0.28, farben: RAHMEN });
+  neu({ x: px, y, ang: 0, r: 46, weit: 34, keile: 5, zacken: 8, dur: 0.25, farben: RAHMEN });
   if (!tor) return;
   const [form, farben] = S.bruch;
   for (let i = 0; i < 2; i++) bruch.neu({ x: px, y: y + 6, y1: y + zufall(130, 175), weit: (links ? 1 : -1) * (18 + i * 20), hoch: 8 + i * 8, g: 2400, dur: 0.6, form, col: farben[i % farben.length], tusche: INK, s: 13 - i * 2 });
@@ -47,7 +48,7 @@ function stern(c, r, { saat, zacken }, zug) {
   c.closePath();
 }
 function malTreffer(c, k) {
-  const q = k.t / k.dur, rest = 1 - Math.max(0, (q - 0.55) / 0.45) ** 2, auf = (ruhig ? 1 : Math.min(1, 0.74 + q * 1.5)) * rest, zug = k.zug || 0;
+  const q = k.t / k.dur, rest = 1 - Math.max(0, (q - 0.25) / 0.75) ** 1.3, auf = (ruhig ? 1 : Math.min(1, 0.74 + q * 1.5)) * rest, zug = k.zug || 0;
   c.save(); c.translate(k.x, k.y); c.rotate(k.ang); c.lineJoin = "round";
   if (k.r) c.translate(-k.r * zug, 0);
   // Keile: weiß mit Tusche, fliegen nach außen davon
@@ -72,7 +73,7 @@ function malSchwung(c, w) {
   const q = w.t / w.dur, a0 = 1.75 - q * 1.1, a1 = 0.42;
   c.save(); c.translate(w.x, w.y); c.scale(w.dir, 1); c.lineJoin = "round";
   c.beginPath(); c.arc(0, 0, w.r, a0, a1, true); c.quadraticCurveTo(Math.cos((a0 + a1) / 2) * (w.r + 26), Math.sin((a0 + a1) / 2) * (w.r + 26), Math.cos(a0) * w.r, Math.sin(a0) * w.r); c.closePath();
-  c.lineWidth = 6; c.strokeStyle = INK; c.stroke(); c.fillStyle = WEISS; c.fill(); c.restore();
+  c.lineWidth = 6; c.strokeStyle = INK; c.stroke(); c.fillStyle = WISCH; c.fill(); c.restore();
 }
 /** Schweif hinter dem Ball: drei Spitzen auf seiner Bahn seit dem Kontakt. path: siehe ballPath in render.js */
 function malSchweif(c, path) {

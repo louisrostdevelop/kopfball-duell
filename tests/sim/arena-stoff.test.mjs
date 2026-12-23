@@ -12,7 +12,7 @@ import { WACKELN, torHinten, torVorn } from "../../js/ui/render/tor.js";
 function flaeche() {
   const log = [];
   const c = new Proxy({}, {
-    get: (_, k) => (...a) => { for (const v of a) if (typeof v === "number") assert.ok(Number.isFinite(v), `${String(k)}(${a})`); log.push([k, ...a]); },
+    get: (_, k) => (...a) => { for (const v of a) if (typeof v === "number") assert.ok(Number.isFinite(v), `${String(k)}(${a})`); log.push([k, ...a]); return { addColorStop() {} }; },
     set: (_, k, v) => { assert.ok(v !== undefined && !/undefined|NaN/.test(String(v)), `${String(k)} = ${v}`); log.push([k, v]); return true; },
   });
   return { c, log };

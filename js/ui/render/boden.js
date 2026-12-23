@@ -48,17 +48,18 @@ export function staub(x, y, { art = "landung", kraft = 0.5, dir = 1 } = {}) {
   for (const s of A.hinten ? [-dir] : [-1, 1]) {
     kronen.push({ x: x + s * ab, y, b: breit * wuchs, h: h * wuchs, neig: s * A.neig, spitz: !!A.hinten, dur: (0.24 + 0.16 * von(A.hoch)) * B.dauer, t: 0, saat: zufall(0, 9) });
     for (let i = 0, n = Math.floor(B.n * von(A.brocken) * menge + zufall(0, 1)); i < n; i++) {
-      flug.neu({ x: x + s * (ab + zufall(-breit, breit) * 0.6), y: y - 4, y1: y + zufall(0, 8), weit: s * A.weit * zufall(0.25, 1), hoch: FLUG * B.flug * Math.max(0.3, von(A.hoch)) * zufall(0.45, 1), g: B.g, form: B.teil, col: B.farben[i % B.farben.length], tusche: B.tusche, s: zufall(...B.gross || GROSS) });
+      flug.neu({ x: x + s * (ab + zufall(-breit, breit) * 0.9), y: y - 4 - h * zufall(0.05, 0.7), y1: y + zufall(0, 8), weit: s * A.weit * zufall(0.25, 1), hoch: FLUG * B.flug * Math.max(0.3, von(A.hoch)) * zufall(0.45, 1), g: B.g, form: B.teil, col: B.farben[i % B.farben.length], tusche: B.tusche, s: zufall(...B.gross || GROSS) });
     }
   }
   if (abdruecke.length > 20) abdruecke.shift();
   abdruecke.push({ x: x - (A.hinten ? dir * ab * 0.6 : 0), y: y + 5, b: von(A.druck), t: 0, dur: 1.5 });
 }
-/** Ein Schuss in Bodennähe reißt Brocken nach vorn mit */
+/** Ein Schuss in Bodennähe reißt vor dem Schuh Brocken mit, die weit auseinander nach vorn fliegen */
 export function aufreissen(x, dir, kraft) {
-  const B = S.boden;
-  for (let i = 0, n = Math.round(B.n * (0.3 + 0.6 * kraft) * (viel && !ruhig ? 1 : 0.5)); i < n; i++) {
-    flug.neu({ x: x + zufall(-14, 14), y: G - 4, y1: G + zufall(0, 8), weit: dir * zufall(30, 80 + 70 * kraft), hoch: FLUG * B.flug * zufall(0.3, 0.9), g: B.g, form: B.teil, col: B.farben[i % B.farben.length], tusche: B.tusche, s: zufall(...B.gross || GROSS) });
+  const B = S.boden, [klein, gross] = B.gross || GROSS, n = Math.max(4, Math.round(B.n * (0.3 + 0.5 * kraft) * (viel && !ruhig ? 1 : 0.5)));
+  for (let i = 0; i < n; i++) {
+    const u = (i + zufall(0.2, 0.8)) / n;
+    flug.neu({ x: x + dir * (u * 76 - 34), y: G + 4, y1: G + zufall(0, 10), weit: dir * (20 + u * (90 + 130 * kraft)), hoch: FLUG * B.flug * (i % 2 ? 0.3 : 0.6 + 0.6 * kraft) * zufall(0.8, 1.1), g: B.g * 1.4, form: B.teil, col: B.farben[i % B.farben.length], tusche: B.tusche, s: zufall(klein, gross) * 1.35 });
   }
 }
 
@@ -72,6 +73,8 @@ function flaeche(c, B, form, b, h) {
   c.lineJoin = "round"; c.beginPath(); form(b, h); c.lineWidth = 5; c.strokeStyle = B.tusche; c.stroke(); c.fillStyle = B.dunkel; c.fill();
   c.beginPath(); form(b * 0.8, h * 0.64); c.fillStyle = B.hell; c.fill();
 }
+/** Ballen einer Staubwolke von der Figur nach außen: [Ort -1..1, Größe, Höhe], außen kleiner und lockerer */
+const BALLEN = [[-0.8, 0.44, 0.34], [-0.2, 0.56, 0.5], [0.36, 0.4, 0.3], [0.78, 0.29, 0.42], [1.12, 0.17, 0.14], [1.34, 0.09, 0.4]];
 const KRONEN = {
   /** Grasbüschel: spitze Halme, nach hinten kleiner */
   zacken(c, k, B, q) {
@@ -122,28 +125,26 @@ const KRONEN = {
   },
   /** Staub, der als eine Wolke aufquillt, davonzieht und zusammenschrumpft: Beton, Mond, Meeresgrund */
   wolke(c, k, B, q) {
-    const auf = 1 - (1 - q) ** 3, zu = q > 0.5 ? 1 - ((q - 0.5) / 0.5) ** 2 : 1, n = k.b > 30 ? 4 : 3, zug = Math.sign(k.neig);
+    const auf = 1 - (1 - q) ** 3, zu = q > 0.5 ? 1 - ((q - 0.5) / 0.5) ** 2 : 1, zug = Math.sign(k.neig), flach = Math.max(1, Math.min(2.1, k.b / k.h));
     const ballen = (plus, f, hebt) => {
       c.beginPath();
-      for (let i = 0; i < n; i++) {
-        // zur Figur hin hoch, nach außen flach auslaufend
-        const u = i / (n - 1) * 2 - 1, aus = u * zug, hoch = 1.1 - (k.spitz ? 0.34 : 0.17) * (aus + 1) - 0.17 * ((i * 7) % 3), gr = (0.75 + 0.25 * auf) * zu * f * (k.spitz ? 1.05 - 0.25 * aus : 1);
-        const rx = k.b * (0.3 + 0.08 * ((i * 5) % 3)) * gr + plus, ry = k.h * 0.62 * hoch * gr + plus;
-        if (ry < 1.5) continue;
-        const x = k.x + u * k.b * (k.spitz ? 0.52 : 0.62) + k.neig * k.h * 0.6 * auf, y = k.y + 3 - k.h * 0.52 * hoch * (0.6 + 0.4 * auf) - hebt;
-        c.moveTo(x + rx, y); c.ellipse(x, y, rx, ry, 0, 0, TAU);
-      }
+      BALLEN.forEach(([u, gr, hoch], i) => {
+        const ry = k.h * gr * (0.88 + 0.24 * Math.abs(Math.sin(i * 2.4 + k.saat))) * (0.75 + 0.25 * auf) * zu * f + plus;
+        if (ry < 1.5) return;
+        const x = k.x + zug * u * k.b * (0.8 + 0.3 * auf), y = k.y + 4 - k.h * hoch * (0.6 + 0.4 * auf) - hebt * gr;
+        c.moveTo(x + ry * flach, y); c.ellipse(x, y, ry * flach, ry, 0, 0, TAU);
+      });
       c.fill();
     };
-    c.fillStyle = B.tusche; ballen(2.8, 1, 0); c.fillStyle = B.dunkel; ballen(0, 1, 0); c.fillStyle = B.hell; ballen(0, 0.74, k.h * 0.1);
+    c.fillStyle = B.tusche; ballen(2.8, 1, 0); c.fillStyle = B.dunkel; ballen(0, 1, 0); c.fillStyle = B.hell; ballen(0, 0.76, k.h * 0.22);
   },
   /** Weiche Falte mit Fransen: Teppich */
   saum(c, k, B, q) {
     const h = k.h * Math.sin(Math.min(1, 0.3 + q * 0.7) * Math.PI) + 1;
     c.lineCap = "round";
-    for (const [f, w] of [[B.tusche, 6], [B.farben[0], 2.6]]) {
+    for (const [f, w] of [[B.tusche, 7.5], [B.farben[0], 3.6]]) {
       c.strokeStyle = f; c.lineWidth = w; c.beginPath();
-      for (let i = 0; i < 7; i++) { const u = i / 3 - 1, y = k.y - h * (1 - u * u * 0.8); c.moveTo(k.x + u * k.b * 0.8, y); c.lineTo(k.x + u * k.b * 0.95 + Math.sin(i * 2 + k.saat) * 5, y - h * 0.5 - 3); }
+      for (let i = 0; i < 5; i++) { const u = i / 2 - 1, y = k.y - h * (1 - u * u * 0.8); c.moveTo(k.x + u * k.b * 0.8, y); c.lineTo(k.x + u * k.b * 0.95 + Math.sin(i * 2 + k.saat) * 5, y - h * 0.5 - 3); }
       c.stroke();
     }
     flaeche(c, B, (b, hh) => { c.moveTo(k.x - b, k.y + 4); c.bezierCurveTo(k.x - b * 0.6, k.y - hh * 1.3, k.x + b * 0.6, k.y - hh * 1.3, k.x + b, k.y + 4); c.quadraticCurveTo(k.x, k.y + 9, k.x - b, k.y + 4); c.closePath(); }, k.b, h);

@@ -14,7 +14,7 @@ import { REPLAY_START, barY, shoePos, shoeGeo, pr, shownAt, superTarget, SHOE } 
 import { displayFont, lang, t as trn } from "../../content/i18n.js";
 import { drawBadge, reducedMotion } from "./powerup-art.js";
 import * as PX from "./powerup-fx.js";
-import { WACKELN, ballAmPfosten, pfostenWeicht, torHinten, torVorn } from "./tor.js";
+import { WACKELN, pfostenWeicht, torHinten, torVorn } from "./tor.js";
 import { abpraller, kontaktLeer, kontaktTick, kopfstoss, malKontakt, schuss, schwingen } from "./kontakt.js";
 import { aufreissen, bodenLeer, bodenTick, malAbdruecke, malBrocken, malKronen, schattenBall, schattenSpieler, staub } from "./boden.js";
 
@@ -540,15 +540,15 @@ function scenery(st, view, t, dt, x0, x1, y0, warm) {
 
 // ---------- Tore ----------
 // Räumlich: vorderer Rahmen (Pfosten an der Torlinie, obere Stange) liegt dort, wo die Physik ihn hat. Dahinter, nach oben
-// und leicht zur Mitte versetzt wie der Boden in der Perspektive (pitch), der hintere Rahmen. Rückwand, hinteres
-// Seitennetz und Dach liegen hinter dem Ball, das vordere Seitennetz und die Querlatte davor: Der Ball fliegt sichtbar ins Tor.
+// und leicht zur Mitte versetzt wie der Boden in der Perspektive (pitch), der hintere Rahmen.
+// Alles liegt hinter dem Ball, damit nichts ihn verdeckt; vorderes Seitennetz, Pfosten und Querlatte liegen vor den Figuren.
 const GZ = 46, GK = 1 - 0.18 * GZ / (G - FT);   // Tiefe des Tors auf dem Bildschirm, Verkleinerung nach hinten
 const far = (x, y) => [W / 2 + (x - W / 2) * GK, y - GZ];
 /** Ball im Netz: legt es um sich, beim Einschlag schwingt es nach. null: das Netz hängt ruhig */
 function netDruck(st, side) {
   const nh = netHit[side], b = st.b, innen = b.y > barY(st, side) ? clamp((side ? b.x - W + GOAL_W : GOAL_W - b.x) / 40, 0, 1) : 0;
   const stoss = nh.t < 1.4 ? Math.max(0, Math.sin(nh.t * 16 + 0.6) * Math.exp(-nh.t * 3.5)) * nh.p * 0.5 : 0, k = innen * 0.4 + stoss;
-  return k > 0.01 ? { x: innen ? b.x : side ? W - GOAL_W / 2 : GOAL_W / 2, y: innen ? b.y : nh.y, r: innen ? b.r + 2 : 0, k, d: side ? -1 : 1 } : null;
+  return k > 0.01 ? { x: innen ? b.x : side ? W - GOAL_W / 2 : GOAL_W / 2, y: innen ? b.y : nh.y, k, d: side ? -1 : 1 } : null;
 }
 function goalGeom(side, by) {
   const d = side ? -1 : 1, gl = side ? W - GOAL_W : GOAL_W, xb = side ? W - 8 : 8;
@@ -578,7 +578,6 @@ function goalFront(st, side, t) {
   const g = goalAt(st, side), druck = netDruck(st, side), big = st.bigGoal[side] > 0;
   // ruhig (Rahmen steht, Netz hängt still, kein Riesentor): aus dem Zwischenbild; die Torwand kommt danach
   if (!goalSprite(1, side, st.arena, g.by, barWob[side] >= WACKELN && !druck && !big, () => goalFrontDraw(st, side, t, g, null, false))) goalFrontDraw(st, side, t, g, druck, big);
-  ballAmPfosten(ctx, g, st.b);
   PX.drawWall(ctx, st, side, g.by, t);
 }
 function goalFrontDraw(st, side, t, g, druck, big) {
@@ -1426,9 +1425,9 @@ export function render(st, t, opts) {
   view.p.forEach(p => { const lb = rep ? null : labels[p.i]; drawPlayer(view, p, t, lb && lb.mark ? null : lb); if (lb && lb.mark) startMark(p, lb.t, t); });
   drawParts(false);
   weather(view, st, t, X1a, X1b);
-  if (!ballWeg) drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep, path);
-  PX.drawPuFieldFront(ctx, view, t);
   goalFront(view, 0, t); goalFront(view, 1, t);
+  if (!ballWeg) drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep, path);   // immer ganz vor Pfosten, Latte und Netz
+  PX.drawPuFieldFront(ctx, view, t);
   PX.drawPuWorldTop(ctx, view, t);
   ctx.globalCompositeOperation = "lighter"; drawParts(true); ctx.globalCompositeOperation = "source-over";
   if (ms) MO.momentFront(ctx, ms);

@@ -56,11 +56,16 @@ function stange(c, T, x1, y1, x2, y2, w, dim, o = {}) {
   const an = (s, mal) => { c.save(); c.translate(auf(x1, x2, bx, s / l), auf(y1, y2, by, s / l)); c.rotate(rot); mal(); c.restore(); };
   const M = MUSTER[T.muster];
   for (let s = M.ab, i = 0; s < l - 6; s += M.alle, i++) an(s, () => M.mal(c, h, T, i, liegt));
-  // Puls: heller Streifen, der vom Eck aus wandert
-  if (o.puls > 0 && o.puls < 1.2) {
-    c.beginPath(); let an2 = false;
-    for (let k = Math.max(0, o.puls - 0.2); k <= Math.min(1, o.puls); k += 0.05) { c[an2 ? "lineTo" : "moveTo"](auf(x1, x2, bx, k), auf(y1, y2, by, k)); an2 = true; }
-    strich(c, "#ffd21f", w * 0.9); strich(c, "#ffffff", w * 0.45);
+  // Puls: Licht über die ganze Rohrbreite, das vom Eck aus wandert; innen am hellsten
+  if (o.puls > 0 && o.puls < 1.3) {
+    c.lineCap = "butt";
+    for (const [vor, lang, f, a] of [[0, 0.3, T.licht, 0.55], [0.07, 0.16, T.licht, 1], [0.11, 0.08, "#ffffff", 1]]) {
+      const z = Math.min(1, o.puls - vor), k0 = Math.max(0, o.puls - vor - lang);
+      if (z <= k0) continue;
+      c.beginPath(); for (let i = 0; i <= 6; i++) { const k = k0 + (z - k0) * i / 6; c[i ? "lineTo" : "moveTo"](auf(x1, x2, bx, k), auf(y1, y2, by, k)); }
+      c.globalAlpha = a; strich(c, f, w);
+    }
+    c.globalAlpha = 1;
   }
 }
 
@@ -69,7 +74,7 @@ function stange(c, T, x1, y1, x2, y2, w, dim, o = {}) {
 function netz(c, A, B, C, E, nx, ny, form, druck) {
   const pt = (u, v) => {
     const ax = A[0] + (B[0] - A[0]) * u, ay = A[1] + (B[1] - A[1]) * u, bx = E[0] + (C[0] - E[0]) * u, by = E[1] + (C[1] - E[1]) * u;
-    return beule(ax + (bx - ax) * v, ay + (by - ay) * v, druck);
+    return beule(ax + (bx - ax) * v, ay + (by - ay) * v, u, v, druck);
   };
   const linie = (u0, v0, u1, v1, n) => { for (let i = 0; i <= n; i++) c[i ? "lineTo" : "moveTo"](...pt(u0 + (u1 - u0) * i / n, v0 + (v1 - v0) * i / n)); };
   const fein = druck ? 3 : 1;
@@ -91,11 +96,13 @@ function netz(c, A, B, C, E, nx, ny, form, druck) {
     }
   }
 }
-/** Netzpunkt unter dem Druck des Balls: { x, y Ort, r Halbmesser des Balls, k Stärke, d ins Feld } drückt die Maschen auseinander und nach hinten */
-function beule(x, y, druck) {
+/** Netzpunkt (u von der Torlinie nach hinten, v von oben nach unten) unter dem Druck des Balls { x, y Ort, k Stärke, d ins
+ *  Feld }: die Maschen weichen dem Ball aus und nach hinten. Am Rahmen bleibt das Netz fest, hinten geht es mit dem Pfosten mit.
+ *  flach: Rückwand, von der Seite gesehen, ohne eigene Beule */
+function beule(x, y, u, v, druck) {
   if (!druck) return [x, y];
-  const dx = x - druck.x, dy = y - druck.y, f = Math.min(1.1, druck.k) * Math.exp(-(dx * dx + dy * dy) / 5200);
-  return [x + (dx * 0.6 - druck.d * 52) * f, y + dy * 0.6 * f];
+  const dx = x - druck.x, dy = y - druck.y, f = druck.flach ? 0 : Math.min(1.1, druck.k) * Math.exp(-(dx * dx + dy * dy) / 5200) * Math.min(1, 6 * u * (1 - u), 8 * v * (1 - v));
+  return [x + (dx * 0.6 - druck.d * 40) * f + pfostenWeicht(druck) * 4 * v * (1 - v) * u, y + dy * 0.6 * f];
 }
 function garn(c, N, a, k = 1) { c.lineCap = c.lineJoin = "round"; c.globalAlpha = a * 0.5; strich(c, INK, N[2] * k + 1.8); c.globalAlpha = a; strich(c, N[1], N[2] * k); c.globalAlpha = 1; }
 
@@ -107,28 +114,25 @@ export const pfostenWeicht = druck => (druck ? -druck.d * Math.min(1, druck.k) *
  *  g: Lage, o: { arena, team, wob: Sekunden seit dem Treffer am Rahmen, druck: Ball im Netz oder null, calm } */
 export function torHinten(c, g, o) {
   const { tor: T, netz: N } = stoff(o.arena), { gl, xb, by, fGlT, fGlB, fXbT, fXbB } = g, F = { ...T, saum: null };
-  netz(c, [xb, by], fXbT, fXbB, [xb, G], 2, 9, N[0], o.druck); garn(c, N, 0.38, 0.7);
-  netz(c, fGlT, fXbT, fXbB, fGlB, 5, 9, N[0], o.druck); garn(c, N, 0.62);
-  if (o.druck) {   // gespannte Maschen um den Ball
-    c.save(); c.beginPath(); c.arc(o.druck.x - o.druck.d * 14, o.druck.y, 66, 0, TAU); c.clip();
-    netz(c, fGlT, fXbT, fXbB, fGlB, 5, 9, N[0], o.druck); garn(c, N, Math.min(1, 0.62 + o.druck.k), 1.7); c.restore();
+  netz(c, [xb, by], fXbT, fXbB, [xb, G], 2, 9, N[0], o.druck && { ...o.druck, flach: true }); garn(c, N, 0.38, 0.7);
+  if (o.druck) {   // Mulde im Netz
+    const { x, y, d, k } = o.druck, mx = x - d * 16, m = c.createRadialGradient(mx, y, 10, mx, y, 74);
+    m.addColorStop(0, `rgba(4,8,34,${0.55 * Math.min(1, k * 1.6)})`); m.addColorStop(1, "rgba(4,8,34,0)");
+    c.fillStyle = m; c.beginPath(); c.moveTo(...fGlT); c.lineTo(...fXbT); c.quadraticCurveTo(fXbT[0] + 2 * pfostenWeicht(o.druck), (fXbT[1] + fXbB[1]) / 2, ...fXbB); c.lineTo(...fGlB); c.closePath(); c.fill();
   }
+  const straff = o.druck ? Math.min(1, o.druck.k * 1.6) : 0;
+  netz(c, fGlT, fXbT, fXbB, fGlB, 5, 9, N[0], o.druck); garn(c, N, 0.62 + 0.38 * straff, 1 + 0.35 * straff);
   netz(c, [gl, by], [xb, by], fXbT, fGlT, 5, 3, N[0]); garn(c, N, 0.42, 0.7);
   stange(c, F, ...fXbB, ...fGlB, 5, 0.25); stange(c, F, xb, G, ...fXbB, 5, 0.25); stange(c, F, ...fXbT, ...fXbB, 6, 0.25, { bx: pfostenWeicht(o.druck) });
   stange(c, F, xb, by, ...fXbT, 5, 0.22); stange(c, F, ...fGlT, ...fXbT, 8, 0.18); stange(c, F, ...fGlB, ...fGlT, 9, 0.18);
 }
-/** Der Ball hinter dem Pfosten: seine helle Kontur scheint durch */
-export function ballAmPfosten(c, g, b) {
-  if (Math.abs(b.x - g.gl) > b.r + 8 || b.y < g.by) return;
-  c.save(); c.beginPath(); c.rect(g.gl - 9, g.by + 8, 18, G - 22 - g.by); c.clip(); c.beginPath(); c.arc(b.x, b.y, b.r - 1, 0, TAU);
-  c.fillStyle = "rgba(255,255,255,.35)"; c.fill(); strich(c, INK, 7); strich(c, "#ffffff", 3.6); c.restore();
-}
-/** Vor dem Ball: Pfosten und Latte an der Torlinie, vorderes Seitennetz (dünn, der Ball bleibt frei) */
+/** Vor den Figuren, hinter dem Ball: Pfosten und Latte an der Torlinie, vorderes Seitennetz (dünn; es verschwindet, solange
+ *  der Ball das hintere ausbeult, damit dort nur eine Lage Maschen steht) */
 export function torVorn(c, g, o) {
-  const { tor, netz: N } = stoff(o.arena), T = { ...tor, ton: tor.ton === "team" ? o.team : tor.ton }, { gl, xb, by, fGlT, d } = g;
+  const { tor, netz: N } = stoff(o.arena), T = { ...tor, ton: tor.ton === "team" ? o.team : tor.ton, licht: "#ffe45c" }, { gl, xb, by, fGlT, d } = g;
   const schwingt = o.wob < WACKELN && !o.calm, b = schwingt ? Math.cos(o.wob * 38) * Math.exp(-o.wob * 5) * (1 - o.wob / WACKELN) * 15 : 0, puls = schwingt ? (o.wob - 0.12) / 0.36 : -1;   // erst wenn der Knall kleiner wird
-  c.save(); if (o.druck) { c.beginPath(); c.rect(Math.min(gl, xb), by, Math.abs(gl - xb), G - by); c.arc(o.druck.x, o.druck.y, o.druck.r, 0, TAU); c.clip("evenodd"); }
-  netz(c, [gl, by], [xb, by], [xb, G], [gl, G], 5, 9, N[0], o.druck); c.lineCap = "round"; c.globalAlpha = 0.28; strich(c, N[1], 1.4); c.restore();
+  const zart = 0.28 * (1 - Math.min(1, o.druck ? o.druck.k * 2.5 : 0));
+  if (zart > 0.01) { netz(c, [gl, by], [xb, by], [xb, G], [gl, G], 5, 9, N[0]); c.lineCap = "round"; c.globalAlpha = zart; strich(c, N[1], 1.4); c.globalAlpha = 1; }
   stange(c, T, xb, by, xb, G, 6, 0.1); stange(c, T, gl, G, xb, G, 5, 0.12); stange(c, T, gl, by, ...fGlT, 9, 0.06);
   stange(c, T, gl, by, xb, by, 12, 0, { muster: true, by: b, puls: puls * 1.4 });
   stange(c, T, gl, by, gl, G, 13, 0, { muster: true, bx: -d * b * 1.2, puls });
