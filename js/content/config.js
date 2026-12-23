@@ -30,7 +30,7 @@ const VERWALTUNG = new Set(["status", "platz", "nr"]);
 const ohne = (d, ...weg) => Object.fromEntries(Object.entries(d).filter(([k]) => !VERWALTUNG.has(k) && !weg.includes(k)));
 
 /** Alle Köpfe, die diese Fassung kennt, auch auf Vorrat (Auswahl: CHARS) */
-export const KOEPFE = jeder("koepfe").map(d => ohne(d, "superCol", "jubel", "torfx"));
+export const KOEPFE = jeder("koepfe").map(d => ohne(d, "superCol", "jubel", "torfx", "labor"));
 /** Spezialschüsse: Farbe und Texte. Jeder Kopf bringt seinen eigenen mit (super, ohne Angabe wie der Kopf) */
 for (const c of KOEPFE) c.super ||= c.id;
 export const SUPERS = Object.fromEntries(jeder("koepfe").map(d => [d.super || d.id, { col: d.superCol }]));
@@ -45,7 +45,7 @@ export const CELEB = Object.fromEntries(jeder("koepfe").map(d => [d.id, d.jubel]
 // Arenen: g = Schwerkraft-Faktor, bounce = Ballabprall am Boden, grip = Beschleunigung der Spieler, vDrag = Bremsen des Balls
 // nach oben/unten (Wasser). Freischalten: level = kostenlos ab Spieler-Level; season = neue Arena, die in der n-ten Saison
 // im Pass steckt und danach im Shop zu kaufen ist (price, Level-Sperre nach rarity). Ohne beides: von Anfang an da.
-const ALLE_ARENEN = jeder("arenen").map(d => ohne(d, "layouts"));
+const ALLE_ARENEN = jeder("arenen").map(d => ohne(d, "layouts", "labor"));
 /** Spielmodi, Minispiele und Bosse (js/inhalte/modi): jeder ist zugleich eine Bühne, arenaById kennt sie wie eine Arena */
 export const MODUS_BUEHNEN = jeder("modi").map(d => ohne(d));
 const imArena = new Set(imSpiel("arenen").map(d => d.id));
