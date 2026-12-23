@@ -25,6 +25,7 @@ import koepfe_chad from "../koepfe/chad/mechanik.js";
 import koepfe_brezel from "../koepfe/brezel/mechanik.js";
 import modi_brauserausch from "../modi/brauserausch/mechanik.js";
 import modi_kerzenknall from "../modi/kerzenknall/mechanik.js";
+import modi_kopfueber from "../modi/kopfueber/mechanik.js";
 import modi_schnarchriese from "../modi/schnarchriese/mechanik.js";
 import modi_tresorknacker from "../modi/tresorknacker/mechanik.js";
 /** Mechanik je Art und id, nur für js/core/sim */
@@ -72,6 +73,7 @@ export const MECHANIK = {
   modi: {
     "brauserausch": modi_brauserausch,
     "kerzenknall": modi_kerzenknall,
+    "kopfueber": modi_kopfueber,
     "schnarchriese": modi_schnarchriese,
     "tresorknacker": modi_tresorknacker,
   },

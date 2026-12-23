@@ -43,6 +43,7 @@ import tore_vulkan from "../tore/vulkan/ton.js";
 import tore_waschmaschine from "../tore/waschmaschine/ton.js";
 import modi_brauserausch from "../modi/brauserausch/ton.js";
 import modi_kerzenknall from "../modi/kerzenknall/ton.js";
+import modi_kopfueber from "../modi/kopfueber/ton.js";
 import modi_schnarchriese from "../modi/schnarchriese/ton.js";
 import modi_tresorknacker from "../modi/tresorknacker/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
@@ -109,6 +110,7 @@ export const TOENE = {
   modi: {
     "brauserausch": modi_brauserausch,
     "kerzenknall": modi_kerzenknall,
+    "kopfueber": modi_kopfueber,
     "schnarchriese": modi_schnarchriese,
     "tresorknacker": modi_tresorknacker,
   },
