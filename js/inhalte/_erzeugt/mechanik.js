@@ -30,6 +30,7 @@ import modi_kopfueber from "../modi/kopfueber/mechanik.js";
 import modi_ringelschlange from "../modi/ringelschlange/mechanik.js";
 import modi_schnarchriese from "../modi/schnarchriese/mechanik.js";
 import modi_tresorknacker from "../modi/tresorknacker/mechanik.js";
+import modi_weckdashaus from "../modi/weckdashaus/mechanik.js";
 /** Mechanik je Art und id, nur für js/core/sim */
 export const MECHANIK = {
   arenen: {
@@ -80,6 +81,7 @@ export const MECHANIK = {
     "ringelschlange": modi_ringelschlange,
     "schnarchriese": modi_schnarchriese,
     "tresorknacker": modi_tresorknacker,
+    "weckdashaus": modi_weckdashaus,
   },
   toene: {
   },

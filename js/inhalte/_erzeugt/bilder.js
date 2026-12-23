@@ -132,6 +132,7 @@ import modi_kopfueber from "../modi/kopfueber/bild.js";
 import modi_ringelschlange from "../modi/ringelschlange/bild.js";
 import modi_schnarchriese from "../modi/schnarchriese/bild.js";
 import modi_tresorknacker from "../modi/tresorknacker/bild.js";
+import modi_weckdashaus from "../modi/weckdashaus/bild.js";
 /** Zeichnung je Art und id, nur für js/ui */
 export const BILDER = {
   arenen: {
@@ -284,6 +285,7 @@ export const BILDER = {
     "ringelschlange": modi_ringelschlange,
     "schnarchriese": modi_schnarchriese,
     "tresorknacker": modi_tresorknacker,
+    "weckdashaus": modi_weckdashaus,
   },
   toene: {
   },

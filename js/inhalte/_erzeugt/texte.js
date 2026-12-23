@@ -289,6 +289,9 @@ export const TEXTE = {
     "modus.tresorknacker.auf": "Tresor auf!",
     "modus.tresorknacker.riesig": "Riesentore!",
     "modus.tresorknacker.zeile": "1. Tor siegt",
+    "modus.weckdashaus.name": "Weck das Haus",
+    "modus.weckdashaus.desc": "Triff die Fensterläden und weck alle auf, bevor die Zeit um ist.",
+    "modus.weckdashaus.wach": "Alle wach!",
   },
   en: {
     "arena.stadion.name": "Floodlight",
@@ -578,6 +581,9 @@ export const TEXTE = {
     "modus.tresorknacker.auf": "Vault open!",
     "modus.tresorknacker.riesig": "Giant goals!",
     "modus.tresorknacker.zeile": "1st goal wins",
+    "modus.weckdashaus.name": "Wake the House",
+    "modus.weckdashaus.desc": "Hit the shutters and wake everyone up before time runs out.",
+    "modus.weckdashaus.wach": "All awake!",
   },
   es: {
     "arena.stadion.name": "Reflectores",
@@ -867,6 +873,9 @@ export const TEXTE = {
     "modus.tresorknacker.auf": "¡Se abre!",
     "modus.tresorknacker.riesig": "¡Porterías gigantes!",
     "modus.tresorknacker.zeile": "Primer gol gana",
+    "modus.weckdashaus.name": "Despierta la casa",
+    "modus.weckdashaus.desc": "Dale a las contraventanas y despierta a todos antes de que se acabe el tiempo.",
+    "modus.weckdashaus.wach": "¡Todos despiertos!",
   },
   pt: {
     "arena.stadion.name": "Holofotes",
@@ -1156,6 +1165,9 @@ export const TEXTE = {
     "modus.tresorknacker.auf": "Cofre aberto!",
     "modus.tresorknacker.riesig": "Gols gigantes!",
     "modus.tresorknacker.zeile": "1º gol vence",
+    "modus.weckdashaus.name": "Acorde a casa",
+    "modus.weckdashaus.desc": "Acerte as janelas e acorde todo mundo antes que o tempo acabe.",
+    "modus.weckdashaus.wach": "Todo mundo acordou!",
   },
   uk: {
     "arena.stadion.name": "Прожектори",
@@ -1445,6 +1457,9 @@ export const TEXTE = {
     "modus.tresorknacker.auf": "Сейф відкрито!",
     "modus.tresorknacker.riesig": "Величезні ворота!",
     "modus.tresorknacker.zeile": "До 1-го гола",
+    "modus.weckdashaus.name": "Розбуди дім",
+    "modus.weckdashaus.desc": "Влучай у віконниці й розбуди всіх, поки не скінчився час.",
+    "modus.weckdashaus.wach": "Усі прокинулись!",
   },
   ru: {
     "arena.stadion.name": "Прожекторы",
@@ -1734,5 +1749,8 @@ export const TEXTE = {
     "modus.tresorknacker.auf": "Сейф открыт!",
     "modus.tresorknacker.riesig": "Огромные ворота!",
     "modus.tresorknacker.zeile": "До 1-го гола",
+    "modus.weckdashaus.name": "Разбуди дом",
+    "modus.weckdashaus.desc": "Попадай в ставни и разбуди всех, пока не вышло время.",
+    "modus.weckdashaus.wach": "Все проснулись!",
   },
 };
