@@ -1,9 +1,9 @@
-// Neun der zwölf Grund-Köpfe (Kalle, Nala und Tank: heads/), im selben Aufbau und mit denselben Werkzeugen wie die Meme-Köpfe:
+// Sieben der zwölf Grund-Köpfe (die übrigen: heads/), im selben Aufbau und mit denselben Werkzeugen wie die Meme-Köpfe:
 // Haare als eigene Formen mit Sticker-Rand außerhalb des Kopfes, Glanzlicht, Accessoires mit Kontur und Glanz.
 // Gezeichnet wird in einem gespiegelten Koordinatensystem: Ursprung in der Kopfmitte, +x zeigt nach vorn (Blickrichtung),
 // Maße in Vielfachen von r. Die Augen liegen bei y ≈ −0,02 r, die Brauen bei ≈ −0,32 r: Haare bleiben darüber.
 import { INK, TAU, circ, shade, stroke } from "./paint.js";
-import { blob, headClip, mouthStd, star, whiteOutside } from "./meme-heads.js";
+import { headClip, mouthStd, star, whiteOutside } from "./meme-heads.js";
 
 // Lokales System: vorne = +x
 function local(ctx, x, y, dir, fn) { ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); fn(); ctx.restore(); }
@@ -100,60 +100,6 @@ export const CLASSIC_STYLES = {
           glint(ctx, gx - gr * 0.35, gy - gr * 0.2, gr * 0.22);
         });
         path(ctx, r, [["M", 0.0, -0.74], ["L", 0.28, -0.74]]); stroke(ctx, lw * 1.4);
-      });
-    },
-  },
-
-  // Bouncy: pinke Haare mit seitlichem Pony (Augen frei), hoher Pferdeschwanz mit Haargummi, Kaugummiblase
-  ponytail: {
-    back(ctx, c, x, y, r, dir, lw, o) {
-      const sw = Math.sin((o.t || 0) * 6) * 0.08;
-      local(ctx, x, y, dir, () => {
-        hair(ctx, r, lw, [["M", -0.5, -0.92], ["Q", -1.15, -1.25 + sw, -1.42, -0.62 + sw], ["Q", -1.55, -0.1 + sw, -1.25, 0.25 + sw], ["Q", -1.3, -0.2 + sw, -1.05, -0.5], ["Q", -0.9, -0.7, -0.62, -0.62], ["Z"]], c.hair);
-        shine(ctx, r, lw, c.hair, [["M", -0.85, -1.0 + sw], ["Q", -1.25, -0.85 + sw, -1.32, -0.45 + sw]], 0.45);
-      });
-    },
-    face: {
-      brow: "std",
-      mouth(ctx, c, x, y, r, dir, lw, o, P) {
-        const mx = P.fx, my = y + r * 0.42;
-        mouthStd(ctx, mx, my, r, dir, lw, P.K, 1);
-        if (!P.mood && o.t !== undefined && Math.sin(o.t * 0.9) > 0.6) {
-          const s = (Math.sin(o.t * 0.9) - 0.6) / 0.4;
-          circ(ctx, mx + dir * r * 0.12, my + r * 0.05, r * 0.25 * s); ctx.fillStyle = "rgba(255,139,209,.88)"; ctx.fill(); stroke(ctx, lw * 0.5);
-          glint(ctx, mx + dir * r * 0.05, my - r * 0.04, r * 0.06 * s);
-        }
-      },
-    },
-    front(ctx, c, x, y, r, dir, lw) {
-      local(ctx, x, y, dir, () => {
-        hair(ctx, r, lw, [["M", -0.98, 0.0], ["Q", -1.0, -1.04, 0.05, -1.06], ["Q", 0.9, -1.02, 0.98, -0.3], ["Q", 0.86, -0.42, 0.74, -0.36], ["Q", 0.5, -0.62, 0.1, -0.56],
-          ["Q", -0.35, -0.5, -0.62, -0.36], ["Q", -0.86, -0.24, -0.98, 0.0], ["Z"]], c.hair, { white: false });
-        shine(ctx, r, lw, c.hair, [["M", -0.5, -0.86], ["Q", -0.05, -1.0, 0.35, -0.9]], 0.45);
-        blob(ctx, () => { ctx.beginPath(); ctx.ellipse(-0.62 * r, -0.86 * r, r * 0.15, r * 0.11, -0.7, 0, TAU); }, c.acc, lw * 0.8, true);
-        glint(ctx, -0.66 * r, -0.92 * r, r * 0.035);
-      });
-    },
-  },
-
-  // Phantom: Kapuze mit Spitze, Gesichtsöffnung, Schatten unter den Augen
-  hood: {
-    back(ctx, c, x, y, r, dir, lw) {
-      local(ctx, x, y, dir, () => hair(ctx, r, lw, [["M", -1.12, 0.75], ["Q", -1.3, -0.6, -0.5, -1.15], ["Q", -0.25, -1.26, -0.4, -1.4], ["Q", 0.55, -1.3, 0.9, -0.9], ["Q", 1.3, -0.3, 1.12, 0.75], ["Q", 0, 1.05, -1.12, 0.75], ["Z"]], c.hair));
-    },
-    face: {
-      mienen: { ruhe: { oben: 0.12 } }, blushCol: "#b9a7ff",
-      under(ctx, c, x, y, r, dir, lw, o, P) {
-        [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(P.fx + s * P.gap, P.ey + P.es * 0.2, P.es * 1.05, P.es * 1.2, 0, 0, TAU); ctx.fillStyle = "rgba(91,75,138,.18)"; ctx.fill(); });
-      },
-    },
-    front(ctx, c, x, y, r, dir, lw) {
-      local(ctx, x, y, dir, () => {
-        path(ctx, r, [["M", -1.0, 0.7], ["Q", -1.12, -0.7, -0.2, -1.04], ["Q", 0.9, -1.06, 1.04, 0.0], ["Q", 1.06, 0.4, 0.96, 0.7], ["Q", 0.9, -0.62, 0.12, -0.7], ["Q", -0.72, -0.66, -0.78, 0.2], ["Q", -0.8, 0.5, -1.0, 0.7], ["Z"]]);
-        const g = ctx.createLinearGradient(0, -r, 0, r * 0.7); g.addColorStop(0, shade(c.hair, 0.15)); g.addColorStop(1, shade(c.hair, -0.25));
-        ctx.fillStyle = g; ctx.fill(); stroke(ctx, lw);
-        path(ctx, r, [["M", 0.92, 0.62], ["Q", 0.86, -0.56, 0.12, -0.64], ["Q", -0.66, -0.6, -0.72, 0.2]]); ctx.strokeStyle = "rgba(20,10,40,.35)"; ctx.lineWidth = lw * 1.4; ctx.stroke();
-        shine(ctx, r, lw, c.hair, [["M", -0.7, -0.78], ["Q", -0.35, -1.0, 0.1, -0.98]], 0.4);
       });
     },
   },
