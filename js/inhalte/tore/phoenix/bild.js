@@ -10,7 +10,7 @@ const L = 5;   // Kontur
 const FEUER = ["#d81f3c", "#ff6a1c", "#ffc02b", "#fff6c4"], FLAMME = FEUER.slice(1);   // von außen nach innen
 const SCHWEIF = ["#86103a", "#c92a2c", "#f5762a"];   // dunkler, damit sich Feder, Küken und Spieler davor abheben
 const LEIB = "#ee3a20", LICHT = "#ff8a3c", DUNKEL = "#a5143a", GOLD = "#ffc727", GOLD_HELL = "#fff3b0";
-const ASCHE = ["#6b6579", "#a8a2b6", "#d6d2de"], RUSS = "#38323f";
+const ASCHE = ["#6b6579", "#a8a2b6", "#d6d2de"];
 
 // ---------- Zeitplan ----------
 const FEDER_AB = 0.4, LANDET = 0.74, PUFF = 0.9, SCHLUEPFT = 1.0, STILL = 1.12, ABFLUG = 1.2, HINTERHER = 1.29, SCHUETTELT = [1.36, 1.49];
@@ -272,7 +272,7 @@ const feder = c => blit(c, layer("phoenix-feder", -38, -66, 170, 48, k => {
 }));
 /** Aschewolke: platzt auf und zerfällt in einzelne Bällchen; k: 0 bis 1 */
 function aschewolke(c, k) {
-  const auf = back(k * 3), rest = 1 - smooth(k * 1.8 - 0.8), weit = auf * (1 + smooth(k * 1.5 - 0.4) * 0.6); if (rest < 0.25) return;
+  const auf = back(k * 3), rest = 1 - smooth(k * 1.8 - 0.8), weit = auf * (1 + smooth(k * 1.5 - 0.4) * 0.6); if (rest < 0.25 || auf < 0.05) return;
   const ballen = g => ellipsen([[-54, 2, 29], [-25, -28, 38], [24, -30, 36], [55, 2, 27], [2, 6, 38]].map(([x, y, r]) => [x * weit, y * weit - k * 26, r * auf * rest * g, r * auf * rest * g]));
   zug(c, ballen(1), 22, "#fff"); zug(c, ballen(1), 12, INK); fleck(c, ballen(1), ASCHE[0]);
   bei(c, -4 * auf, -7 * auf, 0, 1, () => fleck(c, ballen(0.66), ASCHE[1]));
@@ -311,12 +311,10 @@ function kueken(c, t) {
 /** Warmer Schein, der das Küken von Flügel und Schweif des großen Vogels trennt */
 const schein = c => blit(c, layer("phoenix-schein", -140, -140, 140, 140, k => glow(k, 0, 0, 140, "255,246,205", 1), 0.5));
 
-/** Rußflecken, dazwischen bleibt das Gesicht frei */
-function russflecken(c, p, r, deck) {
-  c.save(); c.translate(p.x, p.y); c.scale(r, r); c.globalAlpha *= deck;
-  fleck(c, ellipsen([
-    [-0.52, 0.34, 0.27, 0.17, 0.4], [0.62, 0.3, 0.24, 0.19, -0.5], [0.1, 0.24, 0.15, 0.12, 0], [-0.4, -0.5, 0.36, 0.15, -0.4], [0.34, -0.58, 0.34, 0.13, 0.3], [-0.3, 0.7, 0.17, 0.09, 0.4],
-  ]), RUSS);
+/** Drei kleine Aschetupfer auf den Wangen, die Hautfarbe bleibt frei */
+function aschetupfer(c, p, r, deck) {
+  c.save(); c.translate(p.x, p.y); c.scale(r * p.dir, r); c.globalAlpha *= deck;
+  fleck(c, ellipsen([[-0.6, 0.38, 0.15, 0.1, 0.4], [0.72, 0.38, 0.13, 0.09, -0.5], [-0.38, 0.62, 0.09, 0.06, 0.2]]), "#9d93b8");
   c.restore();
 }
 /** Augen des Gegners schauen der Feder und dann dem Küken nach (blick -1 bis 1); zu: kneift sie in der Asche zusammen */
@@ -331,7 +329,7 @@ function gegner(p, r, _k, _e, s) {
   if (s.t < FEDER_AB) return null;   // nach s.t: das Standbild zeigt Asche und Küken von Anfang an
   const t = s.t, faellt = 1 - clamp((t - FEDER_AB) / (LANDET - FEDER_AB), 0, 1), seit = Math.max(0, t - LANDET), wippt = Math.sin(seit * 30) * Math.exp(-seit * 8) * 0.4;
   const seite = p.x < welt(s, s.X / s.gr, 0).x ? -1 : 1, pendel = faellt * 6.2, x = Math.sin(pendel) * 62 + seite * faellt * 110, g = r / 50;   // seite: weg vom Vogel
-  const [von, bis] = SCHUETTELT, weg = clamp((t - von) / (bis - von), 0, 1), russig = smooth((t - PUFF) / 0.05) * (1 - smooth(weg * 1.4 - 0.4));
+  const [von, bis] = SCHUETTELT, weg = clamp((t - von) / (bis - von), 0, 1), staubig = smooth((t - PUFF) / 0.05) * (1 - smooth(weg * 1.4 - 0.4));
   const blinzelt = (t > PUFF && t < PUFF + 0.1) || (weg > 0 && weg < 0.7);
   const raus = back((t - SCHLUEPFT) / 0.14), ab = Math.max(0, t - HINTERHER);
   const steckt = faellt < 0.14, brennt = 1 - smooth((t - PUFF + 0.07) / 0.08);   // die Feder verglüht zum Kiel hin, bevor die Wolke aufgeht
@@ -343,7 +341,7 @@ function gegner(p, r, _k, _e, s) {
       if (steckt && brennt > 0.05) federn(c);
       if (raus > 0.05 && !ab) bei(c, p.x, p.y - r * 2.3, 0, g * 1.1 * raus, () => schein(c));
     },
-    face(c) { if (russig > 0.02) russflecken(c, p, r, russig); blicke(c, p, r, faellt ? x / 62 : 0, blinzelt); },
+    face(c) { if (staubig > 0.02) aschetupfer(c, p, r, staubig); blicke(c, p, r, faellt ? x / 62 : 0, blinzelt); },
     front(c) {
       if (!steckt) federn(c);
       if (t < PUFF) return;
