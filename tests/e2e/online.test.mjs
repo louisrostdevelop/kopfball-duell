@@ -100,8 +100,8 @@ test("Online: Lobby bis Revanche", async t => {
 
 // Netz reißt mitten im Spiel ab: Spiel steht, der Gast tritt demselben Raum wieder bei, Spielstand bleibt erhalten.
 // Kommt er nicht zurück, geht der Host nach 10 s in die Lobby.
-async function friendMatch() {
-  const a = await openPage(env, VIEW, { init: [MOCK] });
+async function friendMatch(view = VIEW) {
+  const a = await openPage(env, view, { init: [MOCK] });
   const A = a.page;
   await A.click("#modeCard"); await A.waitForTimeout(200); await pickMode(A, "online"); await A.waitForTimeout(200); await A.click("#btnPlay"); await A.waitForTimeout(200);
   await A.click("#btnHost"); await A.waitForTimeout(500);
@@ -194,6 +194,22 @@ test("Online: vor dem Anpfiff ist auf beiden Geräten die eigene Figur etwa 1,5 
     assert.equal(await p.evaluate(() => window.__kd.mark), false);
   }
   assert.deepEqual([await A.evaluate(() => window.__kd.labels[0]), await B.evaluate(() => window.__kd.labels[1])], ["DU", "DU"]);
+});
+
+for (const reducedMotion of ["reduce", "no-preference"]) test(`Online-Tor (${reducedMotion}): „Überspringen“ steht nur beim Gastgeber, der Emote-Hinweis kommt erst nach dem Anstoß`, async () => {
+  const { A, B } = await friendMatch({ ...VIEW, reducedMotion });
+  for (const p of [A, B]) await p.evaluate(() => {
+    window.__skip = 0; window.__tips = [];
+    const draw = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (s, ...r) { if (/Überspringen/.test(s)) window.__skip++; return draw.call(this, s, ...r); };
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (/Emote/.test(n.textContent)) window.__tips.push(window.__kd.st.ph); }))).observe(document.getElementById("toasts"), { childList: true });
+  });
+  await B.evaluate(() => { window.__kd.testTrustFix = true; });
+  await A.evaluate(async () => (await import("/js/app/rbnet.js")).rbForce(st => { st.p[0].x = 1000; st.p[1].x = 1150; Object.assign(st.b, { x: 750, y: 560, vx: -800, vy: 0, last: 1 }); }));   // rollt frei ins Tor, Treffer für den Gast
+  for (const p of [A, B]) await p.waitForFunction(() => window.__kd.st.s[1] === 1 && window.__kd.st.ph === "play", null, { timeout: 15000 });
+  await B.waitForTimeout(300);
+  assert.ok(await A.evaluate(() => window.__skip) > 0, "Gastgeber kann überspringen"); assert.equal(await B.evaluate(() => window.__skip), 0, "Gast nicht");
+  assert.deepEqual([await A.evaluate(() => window.__tips), await B.evaluate(() => window.__tips)], [[], ["play"]]);
 });
 
 // Nach einem Update hat oft eine Seite noch die alte Version offen (eigene Zahl in state.js, sonst alles gleich)

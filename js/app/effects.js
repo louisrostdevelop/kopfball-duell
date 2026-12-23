@@ -21,6 +21,7 @@ const HIT = { jelly: ["jelly", "bumper", 0.5, "head"], stone: ["pend", "wallhit"
 /** Arenen mit eigener Umgebung: so viele Sekunden zwischen zwei Klängen „amb-<arena>“ (synth.js) */
 const AMBIENT = { dach: 6, jahrmarkt: 8 };
 let ambientAt = 0, caughtAt = 0;
+let tipFor = 0;   // Spiel (App.t0), in dem nach dem nächsten Anstoß der Emote-Hinweis kommt
 /** Leise Umgebung der Arena, solange der Ball rollt (loop.js, je Bild) */
 export function ambient(st) {
   if (!AMBIENT[st.arena] || st.ph !== "play" || simT < ambientAt) return;
@@ -38,6 +39,7 @@ export function onEvent(e) {
   coachOn(e);
   switch (e.t) {
     case "go": if (st.s[0] + st.s[1] === 0 && App.goT < 0) App.goT = simT; snd(st.gold ? "whistle1" : "go"); if (!demo && st.s[0] + st.s[1] === 0 && !st.gold) snd("whistle1");
+      if (tipFor === App.t0) { tipFor = 0; emoteTip(); }
       // erster Anpfiff nach dem Aufwärmen: ab hier ist es ernst
       if (App.rb && App.mm && App.mm.warmed) { App.mm.warmed = false; fx.callout(t("warm.now").toUpperCase(), COL.gold, "", 1.3, legible(0.75)); }
       break;
@@ -220,7 +222,7 @@ export function onGoal(e) {
   // Tor-Moment mit dem Kopf des Schützen, beim Eigentor mit dem des Unglücksraben
   const own = e.kind === "own";
   if (!demo) fx.goal({ i: e.i, x: gx, y: Math.min(e.y, G - 60), text, sub, ch: st.p[own ? 1 - e.i : e.i].ch, name: own ? text : (App.names[e.i] || "").toUpperCase() || text, mood: own ? "sad" : "happy", gold: !!e.gold || sub === t("goal.hattrick"), fx: !!gfx });
-  if (!demo && e.i === myIdx() && e.kind !== "own") emoteTip();
+  if (!demo && e.i === myIdx() && e.kind !== "own") tipFor = App.t0;   // erst nach dem Anstoß: vorher läge der Hinweis auf dem großen Stand
   // Torjubel als Emote; wer seit dem Tor selbst eins gesendet hat, behält seins. Rollback: nur der Schütze selbst, über seine Eingaben (beide Seiten sehen ihn im selben Takt)
   if (App.rb) { const rb = App.rb, ch = st.p[e.i].ch, f = rb.goalF; if (e.i === rb.me && e.kind !== "own") setTimeout(() => { if (App.rb === rb && !rb.emo && rb.emoF < f) rb.emo = CELEB[ch] || "🔥"; }, 350); }
   else if (e.kind !== "own") { const sc = st.p[e.i], at = performance.now(); setTimeout(() => { if (App.st === st && !(e.i === myIdx() && App.emoT >= at)) emote(st, e.i, CELEB[sc.ch] || "🔥"); }, 350); }
