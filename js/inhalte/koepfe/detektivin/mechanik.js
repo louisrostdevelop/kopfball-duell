@@ -2,8 +2,8 @@
 // Ort des Gegners in diesem Moment. Wer den Ball berührt, ist kurz winzig (p.miniT: verkehrt herum durch die Lupe)
 import { G, GOAL_W, W, barY, clamp, dhypot, ev } from "../../werkzeug.js";
 
-// Pause vor Nadel 1, 2, 3, Tempo am Faden, höchste Nadel, Abstand der zweiten Nadel hinter dem Gegner
-const P0 = 0.3, P1 = 0.25, P2 = 0.16, V = 1750, HOCH = 150, HINTER = 220, ENDE = 2.8, WINZIG = 1.5;
+// Pause vor Nadel 1, 2, 3, Tempo am Faden, höchste Nadel (unter der Anzeigetafel), Abstand der zweiten Nadel hinter dem Gegner
+const P0 = 0.3, P1 = 0.25, P2 = 0.2, V = 1750, HOCH = 230, HINTER = 220, ENDE = 2.8, WINZIG = 1.5;
 const seite = b => (b.fxO ? -1 : 1), linie = b => (b.fxO ? GOAL_W : W - GOAL_W);
 
 /** Nächste Nadel (b.fxP = Nummer der Strecke 0, 1, 2) nach dem Ort des Gegners b.fxK; (x, y) = Nadel, an der der Ball sitzt */
@@ -11,12 +11,13 @@ function stecke(st, b, x, y) {
   const s = seite(b), gl = linie(b), by = barY(st, b.fxO ? 0 : 1), rest = (gl - x) * s, u = clamp((b.fxK - x) * s, 0, rest);
   b.fxBX = x; b.fxBY = y;
   if (b.fxP === 0) {   // über ihn
-    const hin = rest < 420 ? rest * 0.35 : clamp(u, 160, rest - 260);
-    b.fxTX = x + s * hin; b.fxTY = Math.max(HOCH, y - 40 - 1.4 * hin);
-  } else if (b.fxP === 1) {   // hinter ihn an den Boden; ist dort kein Platz, vor ihn
+    const hin = rest < 420 ? Math.min(rest * 0.35, rest - b.r - 30) : clamp(u, 160, rest - 260);   // dicht am Tor ein Stück zurück, sonst streift der Ball die Latte
+    b.fxTX = x + s * hin; b.fxTY = Math.max(HOCH, y - 40 - 1.4 * Math.abs(hin));
+  } else if (b.fxP === 1) {   // hinter ihn knapp über den Boden; ist dort kein Platz, vor ihn; dicht am Tor schon unter Lattenhöhe
     const davor = u + HINTER > rest - 180;
-    b.fxTX = x + s * Math.max(20, davor ? Math.min(rest - 180, u - 240) : u + HINTER); b.fxTY = davor ? Math.max(400, by - 35) : G - 29;
-  } else { b.fxTX = gl + s * 12; b.fxTY = by + 43; }   // knapp unter die Latte
+    b.fxTX = x + s * Math.max(20, davor ? Math.min(rest - 180, u - 240) : u + HINTER);
+    b.fxTY = !davor ? Math.min(G - 29, G - b.r - 5) : rest < 200 ? by + Math.max(60, b.r + 20) : Math.max(400, by - 35);
+  } else { b.fxTX = gl + s * 12; b.fxTY = by + Math.max(80, b.r + 14); }   // oben ins Tor, für einen Sprung noch erreichbar; auch ein großer Ball streift die Latte nicht
 }
 const nadel = (x, y) => ({ x, y });
 
@@ -35,19 +36,20 @@ export default {
       }
       return b.fxT > ENDE;
     },
-    preis(st, p) { p.miniT = Math.max(p.miniT, WINZIG); },
+    preis(st, p) { p.miniT = Math.max(p.miniT, WINZIG); p.bigT = 0; },   // wie das Power-up: ein Riesenkopf ist damit vorbei
     wirkung: { dauer: 0.9 },   // nur das Bild der Lupe, bremst nicht
   },
-  // Für das Bild (feld): gesteckte Nadeln, Riss (läuft von 1 auf 0) mit Ort, eigenes oder fremdes Tor gerade gefallen
-  zustand: () => ({ nadeln: [], riss: 0, x: 0, y: 0, an: false, tor: false }),
-  grenzen: { nadeln: { liste: 4, von: { x: [-500, 9000], y: [-900, 1500] } }, riss: [-1, 1], x: [-500, 9000], y: [-900, 1500], an: true, tor: true },
+  // Für das Bild (feld): gesteckte Nadeln, Ruck am Faden bei jeder neuen Nadel und Riss (laufen von 1 auf 0) mit Ort, eigenes oder fremdes Tor gerade gefallen
+  zustand: () => ({ nadeln: [], riss: 0, ruck: 0, x: 0, y: 0, an: false, tor: false }),
+  grenzen: { nadeln: { liste: 4, von: { x: [-500, 9000], y: [-900, 1500] } }, riss: [-1, 1], ruck: [-1, 1], x: [-500, 9000], y: [-900, 1500], an: true, tor: true },
   schritt(st, z, dt, i) {
     const b = st.b, an = b.fx === "faden" && b.fxO === i;
     if (z.riss > 0) z.riss = Math.max(0, z.riss - dt / 0.8);
+    if (z.ruck > 0) z.ruck = Math.max(0, z.ruck - dt / 0.35);
     if (an) {
       b.fxK = st.p[1 - i].x;
-      if (!z.an || b.fxT === 0) { z.nadeln = [nadel(b.fxBX, b.fxBY), nadel(b.fxTX, b.fxTY)]; z.riss = 0; }
-      if (b.fxP < 3 && z.nadeln.length < b.fxP + 2) z.nadeln.push(nadel(b.fxTX, b.fxTY));
+      if (!z.an || b.fxT === 0) { z.nadeln = [nadel(b.fxBX, b.fxBY), nadel(b.fxTX, b.fxTY)]; z.riss = 0; z.ruck = 1; }
+      if (b.fxP < 3 && z.nadeln.length < b.fxP + 2) { z.nadeln.push(nadel(b.fxTX, b.fxTY)); z.ruck = 1; }
       z.x = clamp(b.x, -500, 9000); z.y = clamp(b.y, -900, 1500);
     } else if (z.an) z.riss = 1;
     z.an = an;

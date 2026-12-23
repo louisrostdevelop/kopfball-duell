@@ -1,9 +1,11 @@
 // Kuckuck: Ein Ei wackelt vor dem Tor, zwei Augen lugen durch den Spalt, zwei Hörner stechen durch den Deckel, das Küken
 // springt hoch und trägt den Deckel als Hut. Es holt zum Feuerspucken aus, das Maul glüht, und heraus kommt eine Papiertröte.
+// Alles steht hinter den Spielern (back) dicht am Tor, die Tröte steigt schräg über ihre Köpfe: Der Torschütze bleibt frei.
 // Den Drachen zeichnet sein eigener Kopf (koepfe/drache) in der Haltung pose.
 import { ENDE, INK, aus, back, bei, bigText, blit, clamp, drawHead, einmal, ell, eo, feld, frei, glow, inside, layer, lin, mix, poly, rohr, shape, smooth, star, staub, strich, trn } from "../../zeichnen.js";
 
 const R = 92, SCHALE = "#c9f5ea", FLECK = "#2fb5b0", TIEF = "#86d8cc", BUNT = ["#8fe9d4", "#ffe2a8", "#ffb067", "#ff7fa6", "#ffffff"];
+const MASS = 0.86, NEIG = -0.36;   // Maß der ganzen Szene, Neigung der Tröte
 const HORN = 0.44, RAUS = 0.6, LUFT = 0.82, TROET = 1.08;   // Hörner stechen durch, schlüpft, holt Luft, trötet
 const ZACK = [[-107, 4], [-78, -16], [-52, 12], [-22, -14], [8, 14], [38, -12], [64, 12], [88, -10], [107, 4]];
 const oben = c => { c.moveTo(-107, 4); c.bezierCurveTo(-105, -62, -58, -140, 0, -140); c.bezierCurveTo(58, -140, 105, -62, 107, 4); for (const [x, y] of [...ZACK].reverse().slice(1)) c.lineTo(x, y); c.closePath(); };
@@ -28,20 +30,20 @@ function pose(t) {
   if (t < 0.98) { const k = smooth((t - LUFT) / 0.1); return { ...aus0, maul: 0.45 + 0.4 * k, mund: "gross", augen: "gier", blick: [0.3, -0.3], brau: 0.8, ohr: 0.75, rot: 0.1 + 0.26 * k, hy: -0.06, hw: -0.14 }; }
   if (t < TROET) return { ...aus0, maul: 0, trotz: 1, mund: "schmoll", augen: "boese", brau: 1, ohr: 0.8, rot: 0.3, hy: -0.12, hw: -0.14, dampf: 1 };
   const k = back((t - TROET) / 0.11), roll = Math.max(0.02, k * (0.96 + 0.04 * Math.sin(t * 18)));
-  if (t < 1.3) return { ...aus0, maul: 0, trotz: 1, mund: "schmoll", augen: "zu", ohr: 0.5, rot: mix(0.3, -0.04, k), hy: -0.1, hw: 0.04, troete: roll };
-  return { ...aus0, maul: 0, trotz: 1, mund: "schmoll", augen: "gross", blick: [0.75, 0.35], brau: -0.8, ohr: 0.1, rot: -0.04, hy: -0.04, hw: 0, troete: roll };
+  if (t < 1.3) return { ...aus0, maul: 0, trotz: 1, mund: "schmoll", augen: "zu", ohr: 0.5, rot: mix(0.3, -0.04, k), hy: -0.1, hw: 0.04, troete: roll, troeteW: NEIG };
+  return { ...aus0, maul: 0, trotz: 1, mund: "schmoll", augen: "gross", blick: [0.75, 0.35], brau: -0.8, ohr: 0.1, rot: -0.04, hy: -0.04, hw: 0, troete: roll, troeteW: NEIG };
 }
 
 export default {
   dur: ENDE, still: 1.4, hoch: 365,
-  start(s) { s.X = frei(s, [190, 150, 640, 760, 300], 110); },
-  front(c, s, a) {
+  start(s) { s.X = frei(s, [128, 170, 640, 760], 100); },
+  back(c, s, a) {
     const t = s.t, da = back(t / 0.14), weg = aus(s, 0.16), auf = smooth((t - 0.24) / 0.1), wackel = t < 0.26 ? Math.sin(t * 44) * 0.13 : 0.025 * Math.sin(t * 13), y0 = -104;
     einmal(s, "stich", HORN, () => a.shake(3));
     einmal(s, "platzt", RAUS, () => { a.shake(8); staub(s, a, s.X, 90, 8); });
     einmal(s, "troet", TROET, () => a.shake(6));
     feld(c, s, () => {
-      c.translate(s.X, 0); shape(c, ell(0, 2, 96 * da * weg, 11), "rgba(0,0,20,.25)", null); c.translate(0, 4 * (1 - weg)); c.scale(da * weg, da * weg);
+      c.translate(s.X, -12); c.scale(MASS, MASS); shape(c, ell(0, 2, 96 * da * weg, 11), "rgba(0,0,20,.25)", null); c.translate(0, 4 * (1 - weg)); c.scale(da * weg, da * weg);
       // Knall hinter dem Küken, wenn der Deckel aufspringt
       if (t >= RAUS && t < RAUS + 0.2) bei(c, 0, y0 - 40, 0.2, 0.6 + 0.6 * eo((t - RAUS) / 0.14), () => { c.globalAlpha *= clamp((RAUS + 0.2 - t) / 0.08, 0, 1); shape(c, star(0, 0, 128, 178, 11), "#fff8dc", INK, 7); });
       splitter(c, RAUS, t, y0 - 70, 9, 200);
@@ -87,12 +89,12 @@ function splitter(c, t0, t, y, n, weit) {
 }
 /** Statt Feuer: Konfetti aus der Tröte, Schallbögen und das Wort darüber (steht auch gespiegelt richtig herum) */
 function tusch(c, s, t, y0, ruhig) {
-  const q = t - TROET, x = 344, y = y0 - 48, a0 = c.globalAlpha;
+  const q = t - TROET, x = 330, y = y0 - 106, a0 = c.globalAlpha;
   const f = q - 0.05;   // sobald die Tröte ausgerollt ist
   if (f > 0) for (let i = 0; i < 18; i++) {
     const w = -1.4 + (i % 11) * 0.16, v = 120 + (i * 137 % 190), z = 0.16 + 0.84 * eo(f / 0.4), X = x + 10 + Math.cos(w) * v * z, Y = y + Math.sin(w) * v * z + 300 * f * f; if (Y > 0) continue;
     c.globalAlpha = a0 * clamp(f / 0.03, 0, 1); bei(c, X, Y, i + q * 7, 1, () => { c.fillStyle = INK; c.fillRect(-12, -8, 24, 16); c.fillStyle = BUNT[i % BUNT.length]; c.fillRect(-9, -5, 18, 10); }, Math.max(0.35, Math.abs(Math.cos(i + q * 9))));
   }
-  for (const d of [0, 1]) { const k = ruhig ? 1 : clamp((q - 0.09 - d * 0.05) / 0.08, 0, 1); if (k <= 0) continue; c.globalAlpha = a0; const r = 26 + d * 24 + 6 * k, bog = g => { g.arc(x + 12, y, r, -0.75, 0.75); }; rohr(c, bog, 8 * k, d ? "#ffe2a8" : "#8fe9d4"); }
-  c.globalAlpha = a0; bei(c, 262, y - 84, 0, 1, () => { c.scale(s.dir, 1); bigText(c, trn("goalfx.drache-meister.troet"), 0, 0, 80, "#8fe9d4", -0.07 * s.dir, back((q - 0.02) / 0.12)); });
+  for (const d of [0, 1]) { const k = ruhig ? 1 : clamp((q - 0.09 - d * 0.05) / 0.08, 0, 1); if (k <= 0) continue; c.globalAlpha = a0; const r = 26 + d * 24 + 6 * k, bog = g => { g.arc(x + 12, y, r, NEIG - 0.75, NEIG + 0.75); }; rohr(c, bog, 8 * k, d ? "#ffe2a8" : "#8fe9d4"); }
+  c.globalAlpha = a0; bei(c, 212, y - 46, 0, 1, () => { c.scale(s.dir, 1); bigText(c, trn("goalfx.drache-meister.troet"), 0, 0, 80, "#8fe9d4", (NEIG + 0.04) * s.dir, back((q - 0.02) / 0.12)); });
 }

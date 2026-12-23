@@ -37,7 +37,7 @@ test("getreten: kein Preis, der Eimer rutscht schneller zurück und zählt als T
 
 test("nur im Weg: Eimer am Fuß, der Ball hüpft über den Getroffenen und rollt frei weiter", () => beide(i => {
   let ende = null; const w = schuss(i, { ox: 800, je: (st, v, f) => { if (!st.b.fx && ende === null) ende = { f, x: v.m(st.b.x), vx: st.b.vx * (i ? -1 : 1) }; } });
-  assert.ok(w.wk > 1.1, "wirkung liegt am Gegner"); assert.ok(ende.x > 900 && ende.x < 1080, `landet hinter ihm (${ende.x.toFixed(0)})`); assert.ok(ende.vx > 250 && ende.vx < 420, "rollt als normaler Ball"); assert.equal(w.st.s[i] + w.st.s[1 - i], w.st.s[i]);
+  assert.ok(w.wk > 1.1, "wirkung liegt am Gegner"); assert.ok(w.hoch < 430, `springt steil hoch (${w.hoch.toFixed(0)})`); assert.ok(ende.x > 900 && ende.x < 1080, `landet hinter ihm (${ende.x.toFixed(0)})`); assert.ok(ende.vx > 250 && ende.vx < 420, "rollt als normaler Ball"); assert.equal(w.st.s[i] + w.st.s[1 - i], w.st.s[i]);
 }));
 
 test("Preis: springt nur gut halb so schnell ab und läuft langsamer, danach ist alles wieder normal", () => {
@@ -63,6 +63,27 @@ test("dicht vor dem Tor, kleines Feld, kleines und großes Tor, Mond, Eis und Ti
   const steht = schuss(i, { x0: 500, ox: C.W - 150 }); assert.equal(steht.st.s[1 - i], 0); assert.equal(steht.st.s[i], 1, "wer nur vor dem Tor steht, hält ihn nicht");
   for (const [rules, arena] of [[{ field: 0.8 }, "stadion"], [{ goal: 0.7 }, "stadion"], [{ goal: 1.3 }, "stadion"], [{}, "mond"], [{ floor: "ice" }, "stadion"], [{}, "tiefsee"], [{ field: 1.2 }, "stadion"]]) { const w = schuss(i, { x0: 450, rules, arena }); assert.equal(w.st.s[i], 1, JSON.stringify(rules) + arena); assert.equal(w.st.s[1 - i], 0); }
   P.newMatch({ chars: ["kalle", "kalle"], arena: "stadion", dur: 60, seed: 1 });   // Feldbreite zurück
+}));
+
+test("Rampen (Arena skate, alle Hindernis-Layouts): freier Schuss gibt immer ein Tor, der Eimer klebt nie fest", () => beide(i => {
+  for (const obs of [0, 1, 2]) for (const x0 of [300, 450, 600, 800]) {
+    let ort = null, seit = 0, steht = 0; const w = schuss(i, { x0, arena: "skate", rules: { obs }, je: st => { if (st.b.fx && st.b.fxT > 0.3) { if (ort === null || Math.abs(st.b.x - ort) > 20) { ort = st.b.x; seit = 0; } steht = Math.max(steht, ++seit); } } });
+    assert.equal(w.st.s[i], 1, `Layout ${obs}, von ${x0}, Seite ${i}`); assert.equal(w.st.s[1 - i], 0, "kein Tor für den Gegner"); assert.ok(steht < 20, `Layout ${obs}, von ${x0}: ${steht} Takte an einer Stelle`);
+  }
+}));
+
+test("Rampen: auch der Hüpfer über einen Gegner bleibt nirgends hängen", () => beide(i => {
+  for (const obs of [0, 1, 2]) for (const ox of [500, 700, 900, 1000]) { let n = 0; const w = schuss(i, { x0: 400, ox: C.W - ox, arena: "skate", rules: { obs }, je: st => { if (st.b.fxP === 1) n++; } }); assert.ok(n < 40, `Layout ${obs}, Gegner bei ${ox}: Hüpfer dauert ${n} Takte`); assert.equal(w.st.stats[1 - i].ownGoals, 0); }
+}));
+
+test("beim Senken und in der Luft getroffen (Körper und Tritt): der Ball springt nie, höchstens 25 px je Schritt", () => beide(i => {
+  let treffer = 0;
+  for (const k of [false, true]) for (const y0 of [300, 400, 480]) for (const dx of [84, 100, 125]) for (const vy of [-500, 0, 300]) {
+    const st = P.newMatch({ chars: ["schneemann", "schneemann"], arena: "stadion", dur: 90, seed: 7, pus: false }); Object.assign(st, { ph: "play", pt: 0 }); const m = x => (i ? C.W - x : x), p = st.p[i], q = st.p[1 - i];
+    p.x = m(410); Object.assign(q, { x: m(500 + dx), y: y0, vy, onG: false }); Object.assign(st.b, { x: m(500), y: y0, vx: 0, vy: 0 }); fireSuper(st, p, "eimer"); st.hs = 0; const c = [NIX, NIX]; c[1 - i] = { k, [i ? "r" : "l"]: true };
+    for (let f = 0; f < 200 && st.b.fx && st.ph === "play"; f++) { const y = st.b.y, war = st.b.fxP + st.b.fxK; P.step(st, C.STEP, c); if (st.b.fxP + st.b.fxK > war) treffer++; assert.ok(Math.abs(st.b.y - y) < 25, `Tritt ${k}, Höhe ${y0}, Abstand ${dx}: ${y.toFixed(0)} auf ${st.b.y.toFixed(0)}`); }
+  }
+  assert.ok(treffer > 20, `${treffer} Treffer geprüft`);
 }));
 
 test("der Eimer fehlt auf dem Kopf, solange er unterwegs ist, und kommt danach zurück", () => {

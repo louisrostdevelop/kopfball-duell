@@ -23,8 +23,10 @@ import koepfe_crypto from "../koepfe/crypto/mechanik.js";
 import koepfe_sigma from "../koepfe/sigma/mechanik.js";
 import koepfe_chad from "../koepfe/chad/mechanik.js";
 import koepfe_brezel from "../koepfe/brezel/mechanik.js";
+import koepfe_biene from "../koepfe/biene/mechanik.js";
 import koepfe_detektivin from "../koepfe/detektivin/mechanik.js";
 import koepfe_drache from "../koepfe/drache/mechanik.js";
+import koepfe_opa from "../koepfe/opa/mechanik.js";
 import koepfe_schneemann from "../koepfe/schneemann/mechanik.js";
 import koepfe_vampir from "../koepfe/vampir/mechanik.js";
 /** Mechanik je Art und id, nur für js/core/sim */
@@ -56,8 +58,10 @@ export const MECHANIK = {
     "sigma": koepfe_sigma,
     "chad": koepfe_chad,
     "brezel": koepfe_brezel,
+    "biene": koepfe_biene,
     "detektivin": koepfe_detektivin,
     "drache": koepfe_drache,
+    "opa": koepfe_opa,
     "schneemann": koepfe_schneemann,
     "vampir": koepfe_vampir,
   },

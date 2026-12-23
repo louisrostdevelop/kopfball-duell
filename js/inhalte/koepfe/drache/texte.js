@@ -2,7 +2,7 @@ export default {
   de: {
     name: "Happs",
     "super.name": "Happs!",
-    "super.desc": "Der Drache frisst den Ball und rülpst ihn ins Tor, mit Schuss auch früher. Wer blockt, kann kurz nicht schießen. Rempeln hilft!",
+    "super.desc": "Frisst den Ball und rülpst ihn ins Tor. Wer blockt, kann kurz nicht schießen. Rempeln hilft!",
     "super.treffer": "Nase zu!",
     "super.boerps": "BÖRPS!",
     "super.hust": "Hust!",
@@ -11,7 +11,7 @@ export default {
   en: {
     name: "Happs",
     "super.name": "Gulp!",
-    "super.desc": "The dragon eats the ball and burps it into the goal, sooner if you kick. Block it and you can't kick for a moment. Bumping him helps!",
+    "super.desc": "Eats the ball and burps it into the goal. Block it and you can't kick for a moment. Bump him!",
     "super.treffer": "Nose pinched!",
     "super.boerps": "BUUURP!",
     "super.hust": "Cough!",
@@ -20,7 +20,7 @@ export default {
   es: {
     name: "Happs",
     "super.name": "¡Ñam!",
-    "super.desc": "El dragón se come el balón y lo eructa a la portería, antes si chutas. Quien lo para no puede chutar un momento. ¡Empujarlo ayuda!",
+    "super.desc": "Se come el balón y lo eructa a la portería. Quien lo para no chuta un momento. ¡Empújalo!",
     "super.treffer": "¡Nariz tapada!",
     "super.boerps": "¡BUUURP!",
     "super.hust": "¡Cof!",
@@ -29,7 +29,7 @@ export default {
   pt: {
     name: "Happs",
     "super.name": "Nhac!",
-    "super.desc": "O dragão come a bola e a arrota para o gol, antes se você chutar. Quem defende fica um instante sem chutar. Trombar com ele ajuda!",
+    "super.desc": "Come a bola e a arrota para o gol. Quem defende fica um instante sem chutar. Trombe com ele!",
     "super.treffer": "Nariz tapado!",
     "super.boerps": "BUUURP!",
     "super.hust": "Cof!",
@@ -38,7 +38,7 @@ export default {
   uk: {
     name: "Хапс",
     "super.name": "Хап!",
-    "super.desc": "Дракончик ковтає м’яч і відригує його у ворота, а з ударом і раніше. Хто відбив, трохи не може бити. Штовхни його, це допоможе!",
+    "super.desc": "Ковтає м’яч і відригує його у ворота. Хто відбив, трохи не може бити. Штовхни його!",
     "super.treffer": "Ніс затиснуто!",
     "super.boerps": "БУ-У-УРП!",
     "super.hust": "Кахи!",
@@ -47,7 +47,7 @@ export default {
   ru: {
     name: "Хапс",
     "super.name": "Хап!",
-    "super.desc": "Дракончик глотает мяч и отрыгивает его в ворота, а с ударом и раньше. Кто отбил, ненадолго не может бить. Толкни его, это поможет!",
+    "super.desc": "Глотает мяч и отрыгивает его в ворота. Кто отбил, ненадолго не может бить. Толкни его!",
     "super.treffer": "Нос зажат!",
     "super.boerps": "БУ-У-УРП!",
     "super.hust": "Кхе!",

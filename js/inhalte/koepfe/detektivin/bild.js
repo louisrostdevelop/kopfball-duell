@@ -1,7 +1,7 @@
 // Frida Fährte: Detektivin mit Schlapphut, spitzem Kragen und Riesenlupe. Die Lupe vergrößert immer, was sie gerade fühlt:
 // das Auge, das Grinsen, die Tränen, den Zorn. Super: Nadeln, Zettel und ein roter Faden.
 // Lokales System der Kopfteile: Ursprung Kopfmitte, +x = Blickrichtung, Einheit = Kopfradius.
-import { G, HR, INK, TAU, W, back, blit, box, clamp, drawBall, ell, eo, hash, inside, layer, lin, mix, poly, shade, shape, smooth, zunge } from "../../zeichnen.js";
+import { G, HR, INK, TAU, W, back, blit, box, clamp, drawBall, drawHead, ell, eo, inside, layer, lin, mix, poly, shade, shape, smooth, zunge } from "../../zeichnen.js";
 
 const HUT = "#1f8a99", TIEF = "#14505c", BAND = "#ffc531", ROT = "#ff2f4e", HAUT = "#ffd9b8", HAAR = "#e8551f", BRAUE = "#8a2c12", HOLZ = "#8d4a2b", WASSER = "#5cc8ff", PAPIER = "#fff8e2";
 
@@ -13,15 +13,14 @@ const teil = (c, p, col, lw) => { male(c, p, col); c.lineWidth = lw; c.strokeSty
 const bogen = (x, y, r, a, b) => c => c.arc(x, y, r, a, b);
 
 // ---------- Formen des Kopfs ----------
-const FRISUR = P([["M", -0.8, -0.75], ["C", -1.3, -0.45, -1.2, 0.2, -1.12, 0.42], ["C", -1.12, 0.66, -1.34, 0.72, -1.54, 0.5], ["C", -1.6, 1.0, -1.05, 1.16, -0.62, 0.84], ["L", 0.72, 0.8], ["C", 1.16, 0.6, 1.2, -0.2, 0.86, -0.72], ["Z"]]);
+const FRISUR = P([["M", -0.62, -0.6], ["C", -1.24, -0.5, -1.2, 0.2, -1.12, 0.42], ["C", -1.12, 0.66, -1.34, 0.72, -1.54, 0.5], ["C", -1.6, 1.0, -1.05, 1.16, -0.62, 0.84], ["L", 0.72, 0.8], ["C", 1.16, 0.6, 1.24, -0.3, 0.6, -0.6], ["Z"]]);
 const SEITE = P([["M", -0.99, -0.62], ["C", -1.15, -0.2, -1.13, 0.28, -1.09, 0.62], ["L", -0.99, 0.62], ["C", -0.86, 0.44, -0.72, 0.18, -0.66, -0.1], ["C", -0.5, -0.26, -0.24, -0.34, 0.1, -0.42], ["L", 0.1, -0.7], ["Z"]]);
 const SEITE_RAND = P([["M", -1.06, 0.62], ["L", -0.99, 0.62], ["C", -0.86, 0.44, -0.72, 0.18, -0.66, -0.1], ["C", -0.5, -0.26, -0.24, -0.34, 0.1, -0.42]]);
-const VORN = P([["M", 1.03, 0.4], ["C", 0.86, 0.1, 0.86, -0.12, 0.72, -0.3], ["Q", 0.5, -0.42, 0.1, -0.42], ["L", 0.3, -0.7], ["L", 0.94, -0.62], ["C", 1.22, -0.3, 1.24, 0.1, 1.06, 0.44], ["Z"]]);
+const VORN = P([["M", 1.03, 0.4], ["C", 0.86, 0.1, 0.86, -0.12, 0.72, -0.3], ["Q", 0.5, -0.42, 0.1, -0.42], ["L", 0.3, -0.7], ["L", 0.72, -0.6], ["C", 1.18, -0.34, 1.24, 0.1, 1.06, 0.44], ["Z"]]);
 const KRAGEN = [
-  P([["M", -0.02, 1.17], ["C", -0.5, 1.22, -0.92, 1.05, -1.12, 0.78], ["L", -1.4, 0.12], ["L", -0.98, 0.36], ["C", -0.86, 0.72, -0.5, 0.98, -0.02, 1.17], ["Z"]]),
-  P([["M", -0.02, 1.17], ["C", 0.5, 1.22, 0.9, 1.05, 1.08, 0.8], ["L", 1.28, 0.2], ["L", 0.95, 0.44], ["C", 0.82, 0.76, 0.46, 0.98, -0.02, 1.17], ["Z"]]),
+  P([["M", -0.02, 1.17], ["C", -0.5, 1.22, -0.92, 1.05, -1.12, 0.78], ["L", -1.32, 0.2], ["L", -0.96, 0.42], ["C", -0.86, 0.72, -0.5, 0.98, -0.02, 1.17], ["Z"]]),
+  P([["M", -0.02, 1.17], ["C", 0.5, 1.22, 0.9, 1.05, 1.08, 0.8], ["L", 1.2, 0.26], ["L", 0.93, 0.46], ["C", 0.82, 0.76, 0.46, 0.98, -0.02, 1.17], ["Z"]]),
 ];
-const FALTE = [P([["M", -1.22, 0.32], ["L", -1.02, 0.7], ["Q", -0.7, 1.02, -0.28, 1.09]]), P([["M", 1.15, 0.4], ["L", 1.0, 0.72], ["Q", 0.7, 1.02, 0.25, 1.09]])];
 // Hut: Ursprung = Mitte der Krempe
 const KREMPE = P([["M", -1.42, -0.08], ["C", -1.05, -0.3, 0.95, -0.28, 1.42, 0.06], ["C", 1.58, 0.18, 1.46, 0.31, 1.24, 0.3], ["C", 0.68, 0.37, -0.5, 0.42, -1.16, 0.17], ["C", -1.44, 0.09, -1.54, -0.01, -1.42, -0.08], ["Z"]]);
 const KRONE = P([["M", -0.74, 0], ["C", -0.82, -0.42, -0.76, -0.78, -0.48, -0.9], ["C", -0.26, -0.98, -0.1, -0.78, 0.08, -0.78], ["C", 0.26, -0.78, 0.38, -0.95, 0.55, -0.81], ["C", 0.77, -0.63, 0.78, -0.26, 0.78, 0.02], ["C", 0.4, 0.13, -0.4, 0.13, -0.74, 0], ["Z"]]);
@@ -54,12 +53,12 @@ function hut(c, lw, klein, m = "", nurRand = false) {
 
 // ---------- Augen und Münder ----------
 /** kleines Auge neben der Lupe */
-function auge(c, x, y, s, lw, m, zu, lx, ly) {
+function auge(c, x, y, s, lw, m, zu, lx, ly, klein = false) {
   if (zu || m === "happy") { zieh(c, zu ? bogen(x, y - s * 0.4, s * 0.85, 0.35, Math.PI - 0.35) : bogen(x, y + s * 0.35, s * 0.78, Math.PI * 1.08, Math.PI * 1.92), lw * 1.05); return; }
   const A = ell(x, y, s * 0.88, s); male(c, A, "#fff");
   inside(c, A, () => {
     const ix = x + lx * s, iy = y + (m === "sad" ? 0.2 : 0.08) * s + ly * s; male(c, ell(ix, iy, s * 0.5), INK); male(c, ell(ix - s * 0.16, iy - s * 0.2, s * 0.17), "#fff");
-    const [l0, l1] = m === "angry" ? [0.3, 0.85] : m === "sad" ? [0.72, 0.28] : [0.7, 0.6];   // sonst: misstrauisch halb zu
+    const [l0, l1] = m === "angry" ? [0.3, 0.85] : m === "sad" ? [0.72, 0.28] : klein ? [0.4, 0.3] : [0.7, 0.6];   // sonst: misstrauisch halb zu
     teil(c, poly([[x - s * 1.1, y - s * 1.2], [x + s * 1.1, y - s * 1.2], [x + s * 1.1, y - s + s * l1], [x - s * 1.1, y - s + s * l0]]), shade(HAUT, -0.13), lw);
   });
   zieh(c, A, lw * 0.7);
@@ -146,22 +145,26 @@ const LUPE = { "": [0.6, 0.05, 0.53, 0.95], happy: [0.17, 0.52, 0.53, 0.62], sad
 // feld läuft in jedem Bild vor dem Zeichnen der Köpfe und kennt den Spieler, front nicht. Darum legt feld ihn hier ab, und
 // front findet ihn über seine Uhr (t + Seite * 3). In Menüs und Einblendungen fehlt er: dort steht der Kopf ruhig.
 const dran = [null, null];
+// Bilder, in denen die Torexplosion „Inkognito“ ihre Frida zeichnet (o.lupe): dann bleibt die eigene Torreaktion weg, eine Pointe reicht
+let inkognito = 0;
 // So lange läuft p.moodT nach einem Tor; FLOTT: die Uhr startet in Zeitlupe, nach 1,6 s kommt schon die Wiederholung
 const TOR = 3, FLOTT = 1.55;
 /** Lage der Teile: Tempo, Fall, Zeit seit dem Tor und daraus Hut und Lupe */
 function lage(o, dir) {
-  const m = o.mood || (o.effort ? "angry" : ""), t = o.t || 0, n = dran.find(q => q && q.uhr === o.t && q.p.dir === dir), p = n?.p;
-  const k = n && n.tor && p.moodT <= TOR && p.mood === m ? (TOR - p.moodT) * FLOTT : -1, ruhig = !n || n.calm;
+  if (o.lupe !== undefined) inkognito = 4;
+  const t = o.t || 0, n = dran.find(q => q && q.uhr === o.t && q.p.dir === dir), p = n?.p, zieht = !!n?.zieht, m = o.mood || (o.effort || zieht ? "angry" : "");
+  const k = n && n.tor && !inkognito && p.moodT <= TOR && p.mood === m ? (TOR - p.moodT) * FLOTT : -1, ruhig = !n || n.calm;
   const lauf = p ? clamp(p.vx * dir / 380, -1, 1) : 0, fall = p && !p.onG ? clamp(p.vy / 800, -1, 1) : 0, schritt = p && p.onG && !ruhig ? Math.abs(Math.sin(t * 15)) * Math.abs(lauf) : 0;
-  const L = { m, t, k, p, spiel: !!n, ruhig, lauf, fall, lupe: [...LUPE[m]], hut: [0, -0.72, 0.05, 1], glas: m, voll: m === "sad" ? 0.6 : 0, blitz: -1, weh: lauf * 0.9 + (o.t && !ruhig ? Math.sin(t * 2.4) * 0.12 : 0) };
+  const L = { m, t, k, p, zieht, spiel: !!n, ruhig, lauf, fall, lupe: [...LUPE[m]], hut: [0, -0.72, 0.05, 1], glas: m, voll: m === "sad" ? 0.6 : 0, blitz: -1, weh: lauf * 0.9 + (o.t && !ruhig ? Math.sin(t * 2.4) * 0.12 : 0) };
   if (m === "angry") L.hut = [0.05, -0.62, 0.15, 1]; else if (m === "sad") L.hut = [-0.02, -0.7, 0.03, 0.9]; else if (m === "happy") L.hut = [-0.04, -0.8, -0.1, 1];
   L.hut[1] -= Math.max(0, fall) * 0.2 + schritt * 0.05; L.hut[2] -= lauf * 0.05 + Math.max(0, fall) * 0.12;
   L.lupe[1] += schritt * 0.05 - fall * 0.06 + (o.t && !ruhig ? Math.sin(t * 2.2) * 0.015 : 0); L.lupe[0] -= lauf * 0.05;
   if (o.t && !ruhig && !m) { const g = (t * 0.27) % 1; if (g < 0.14) L.blitz = g / 0.14; }
+  if (zieht) { const u = ruhig ? 0 : ruckler(n.ruck); L.lupe[2] *= 1.1 + u * 0.22; L.hut[1] -= u * 0.3; L.hut[2] -= u * 0.22; }   // sie zieht am Faden, das Riesenauge verfolgt den Ball
   if (k >= 0 && !ruhig) {
-    if (m === "happy") {   // Fall gelöst: der Hut fliegt hoch und dreht sich, die Lupe wirbelt vor den Mund
+    if (m === "happy") {   // Fall gelöst: der Hut hüpft hoch und schaukelt, die Lupe wirbelt vor den Mund
       const h = clamp((k - 0.05) / 0.75, 0, 1), f = Math.sin(h * Math.PI), land = k > 0.8 ? Math.max(0, 1 - (k - 0.8) / 0.2) : 0;
-      if (h < 1) L.hut = [f * 0.3, -0.8 - f * 1.4, -0.1 + smooth(h) * TAU, 1]; else L.hut[3] = 1 - Math.sin(land * Math.PI) * 0.14;
+      if (h < 1) L.hut = [f * 0.12, -0.8 - f * 1.25, -0.1 + Math.sin(h * TAU * 1.25) * 0.36 * (1 - h * 0.6), 1]; else L.hut[3] = 1 - Math.sin(land * Math.PI) * 0.14;
       const q = clamp((k - 0.08) / 0.62, 0, 1), a = LUPE[""], b = LUPE.happy, u = smooth(q), bog = Math.sin(q * Math.PI);
       if (q < 1) { L.lupe = [mix(a[0], b[0], u) + bog * 0.95, mix(a[1], b[1], u) - bog * 0.95, b[2], a[3] + u * (b[3] - a[3] + TAU)]; L.glas = q < 0.05 ? "" : q > 0.94 ? m : "leer"; } else { const n2 = clamp((k - 0.7) / 0.3, 0, 1); L.lupe[2] *= 1 + Math.sin(n2 * Math.PI) * 0.16; }
       if (k > 1 && k < 1.25) L.blitz = (k - 1) / 0.25;
@@ -173,9 +176,11 @@ function lage(o, dir) {
   if (o.hut) L.hut[1] -= o.hut;
   return L;
 }
+/** Stoß beim Ziehen: k läuft von 1 auf 0 */
+const ruckler = k => Math.sin(clamp(k, 0, 1) ** 2 * Math.PI);
 const mitHut = (c, H, fn) => { c.save(); c.translate(H[0], H[1]); c.rotate(H[2]); c.scale(0.98, H[3]); fn(); c.restore(); };
 const bei = (c, x, y, fn) => { c.save(); c.translate(x, y); fn(); c.restore(); };
-const kleinB = (c, r) => { const M = c.getTransform(); return r * Math.hypot(M.a, M.b) < 17; };
+const kleinB = (c, r) => { const M = c.getTransform(); return r * Math.hypot(M.a, M.b) < 22; };
 /** Im Kopfsystem zeichnen: fn(lw, klein, Lage) */
 function kopf(c, x, y, r, dir, lw, o, fn) {
   const L = lage(o, dir), klein = kleinB(c, r); if (klein) { L.lupe[2] *= 1.14; L.lupe[0] += 0.02; }
@@ -192,12 +197,15 @@ const HUTMASS = [-1.75, -1.15, 1.75, 0.8], KOPFMASS = [-1.75, -1.05, 1.5, 1.4];
 const schwung = (c, L, fn) => { c.save(); c.transform(1, L.lauf * 0.05, -L.lauf * 0.07, 1 - L.fall * 0.05, 0, 0); fn(); c.restore(); };
 
 // ---------- Faden, Nadeln, Zettel (Welt) ----------
-const FADEN = 8;
-/** Faden durch Punkte: dunkle Kontur, Rot, heller Kern */
+const FADEN = 12;
+/** Roter Garnfaden durch Punkte, Ecken rund: dunkle Kontur, Rot, gedrehte Stränge, Glanz */
 function faden(c, pts, w = FADEN) {
-  const p = q => pts.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y)));
-  c.lineCap = c.lineJoin = "round"; zieh(c, p, w + 7); zieh(c, p, w, ROT); zieh(c, p, w * 0.28, "#ff9aa8");
+  const n = pts.length - 1, p = q => { q.moveTo(...pts[0]); for (let i = 1; i < n; i++) q.quadraticCurveTo(...pts[i], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2); q.lineTo(...pts[n]); };
+  c.lineCap = c.lineJoin = "round"; zieh(c, p, w + 8); zieh(c, p, w, ROT);
+  c.lineCap = "butt"; c.setLineDash([w * 0.28, w * 0.62]); zieh(c, p, w * 0.8, "#b8122f"); c.setLineDash([]); c.lineCap = "round"; zieh(c, p, w * 0.2, "#ffb3bd");
 }
+/** Durchhängender, nach einem Ruck schwingender Faden von A nach B; tief: Durchhang, ruck: 1..0 */
+const schwing = (A, B, tief, ruck) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = (A[1] - B[1]) / L, ny = (B[0] - A[0]) / L; return Array.from({ length: 13 }, (_, i) => { const u = i / 12, b = 4 * u * (1 - u), w = Math.sin(u * 9.4 + ruck * 15) * 24 * ruck * b; return [mix(A[0], B[0], u) + nx * w, mix(A[1], B[1], u) + ny * w + tief * b]; }); };
 const ZIFFER = [q => { q.moveTo(-8, -8); q.lineTo(2, -16); q.lineTo(2, 16); }, q => { q.moveTo(-10, -8); q.bezierCurveTo(-9, -21, 12, -20, 10, -6); q.quadraticCurveTo(8, 2, -11, 16); q.lineTo(12, 16); }, q => { q.moveTo(-9, -14); q.quadraticCurveTo(10, -20, 9, -8); q.quadraticCurveTo(8, 0, -2, 0); q.quadraticCurveTo(12, 0, 10, 9); q.quadraticCurveTo(6, 20, -10, 13); }];
 /** Zettel mit Ziffer n (1 bis 3) um (0, 0) */
 const zettel = n => layer("detektivin-zettel" + n, -44, -46, 44, 46, c => {
@@ -210,14 +218,29 @@ const stecknadel = () => layer("detektivin-nadel", -24, -62, 24, 10, c => {
   const K = P([["M", -14, -20], ["Q", 0, -15, 14, -20], ["L", 8, -32], ["L", 9, -44], ["Q", 17, -47, 15, -53], ["Q", 0, -59, -15, -53], ["Q", -17, -47, -9, -44], ["L", -8, -32], ["Z"]]);
   zieh(c, K, 11, "#fff"); shape(c, K, ROT, INK, 4.5); zieh(c, q => { q.moveTo(-5, -33); q.lineTo(-6, -47); }, 3.5, "rgba(255,255,255,.85)");
 }, 1.5);
-/** Nadel nr (1 bis 3) mit Zettel bei (x, y); k: 0..1 Aufploppen, dir Schussrichtung */
-function marke(c, x, y, nr, k, dir, a = 1) {
-  if (k <= 0 || a <= 0) return; const s = back(k), fall = (1 - clamp(k * 1.6, 0, 1)) * -70;
-  c.save(); c.translate(x, y); c.globalAlpha *= a;
-  if (nr === 3) { shape(c, ell(0, 0, 31 * s), null, INK, 15); shape(c, ell(0, 0, 31 * s), null, BAND, 7); }
-  bei(c, nr === 1 ? 0 : -dir * (nr === 2 ? 4 : 16), nr === 1 ? 66 : -88, () => { c.rotate((nr === 2 ? -0.1 : 0.09) * dir + (1 - k) * 0.6 * dir); c.scale(s, s); blit(c, zettel(nr)); });
-  c.translate(0, fall); c.rotate((nr === 1 ? 0.1 : -0.12) * dir); c.scale(s, s); blit(c, stecknadel()); c.restore();
+/** Nadel mit der Spitze bei (x, y) */
+const nadel = (c, x, y, s, rot) => bei(c, x, y, () => { c.rotate(rot); c.scale(s, s); blit(c, stecknadel()); });
+/** Zettel nr um (x, y), k: 0..1 Aufploppen */
+const schild = (c, nr, x, y, s, k, rot) => { if (k > 0) bei(c, x, y, () => { const q = s * mix(0.55, 1, back(k)); c.rotate(rot + (1 - k) * 0.4); c.scale(q, q); blit(c, zettel(nr)); }); };
+/** Hier kommt der Ball herunter: Zielscheibe am Boden, Pfeil und großer Zettel über den Köpfen (vor den Spielern); rest: 1..0 bis zur Abfahrt */
+function zielstelle(c, x, y, dir, k, t, a) {
+  const e = Math.max(0, back(k)), boden = y > G - 90, puls = Math.sin(t * 9) * 0.5 + 0.5, oben = boden ? G - 262 : y - 150, hupf = puls * 12;
+  c.globalAlpha = a;
+  if (boden) {
+    const R = (w, h) => ell(x, G + 2, w * e, h * e);
+    shape(c, R(92, 21), "rgba(255,47,78,.32)", null); zieh(c, R(84 + puls * 9, 18 + puls * 2.5), 14); zieh(c, R(84 + puls * 9, 18 + puls * 2.5), 7, "#fff"); zieh(c, R(52, 11), 11); shape(c, R(52, 11), ROT, null); shape(c, R(22, 4.6), "#fff", null);
+  } else { zieh(c, ell(x, y, (40 + puls * 5) * e), 15); zieh(c, ell(x, y, (40 + puls * 5) * e), 7, "#fff"); }
+  const s = q => { const u = oben + 62 + hupf; q.moveTo(x - 13, u); q.lineTo(x + 13, u); q.lineTo(x + 13, u + 20); q.lineTo(x + 31, u + 20); q.lineTo(x, u + 52); q.lineTo(x - 31, u + 20); q.lineTo(x - 13, u + 20); q.closePath(); };
+  zieh(c, s, 19, "#fff"); shape(c, s, ROT, INK, 6);
+  schild(c, 2, x, oben + hupf * 0.35, 1.6, k, -0.06 * dir); c.globalAlpha = 1;
 }
+/** Einschlag an einer Nadel: kurze Strahlen, q: 0..1 */
+function funken(c, x, y, q) {
+  if (q <= 0 || q >= 1) return; const S = w => { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.3, r0 = 34 + eo(q) * (i % 2 ? 58 : 40), l = (i % 2 ? 34 : 22) * (1 - q); w.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); w.lineTo(x + Math.cos(a) * (r0 + l), y + Math.sin(a) * (r0 + l)); } };
+  c.lineCap = "round"; zieh(c, S, 17); zieh(c, S, 9, BAND);
+}
+/** Handschuh, der den Faden hält */
+const handschuh = () => layer("detektivin-hand", -34, -32, 34, 32, c => { const H = q => { q.moveTo(-14, -13); q.quadraticCurveTo(4, -22, 17, -11); q.quadraticCurveTo(24, 2, 15, 13); q.quadraticCurveTo(2, 20, -14, 13); q.closePath(); }, M = box(-24, -15, 13, 30, 4); zieh(c, H, 14, "#fff"); zieh(c, M, 14, "#fff"); shape(c, H, "#fff", INK, 5); shape(c, M, HUT, INK, 5); zieh(c, q => { q.moveTo(15, -4); q.lineTo(3, -4); q.moveTo(15, 4); q.lineTo(4, 4); }, 3.5); }, 1.5);
 /** kleiner Schlapphut für den Ball, um seine Krempenmitte */
 const ballhut = () => layer("detektivin-ballhut", -46, -38, 46, 20, c => { c.scale(27, 27); hut(c, 0.15, true, "", true); hut(c, 0.15, true); }, 1.6);
 
@@ -231,32 +254,20 @@ const foto = () => layer("detektivin-foto", -66, -76, 66, 76, c => {
     drawBall(c, "klassik", 2, -8, 25, 0.5, 1, null, { t: 0, vx: 0, vy: 0, hit: 9 });
   }); shape(c, B, null, INK, 4);
 }, 1.5);
-/** Fußspur als Notiz */
-const spurzettel = () => layer("detektivin-spur", -44, -46, 44, 46, c => {
-  const F = box(-32, -34, 64, 68, 4); zieh(c, F, 15, "#fff"); shape(c, F, BAND, INK, 5);
-  bei(c, 0, 0, () => { c.rotate(-0.5); male(c, ell(7, -2, 17, 9), INK); male(c, ell(-15, -1, 7, 7), INK); });
-}, 1.5);
 const fragezettel = () => layer("detektivin-frage", -44, -50, 44, 50, c => {
   const F = box(-31, -37, 62, 74, 4); zieh(c, F, 15, "#fff"); shape(c, F, PAPIER, INK, 5); zieh(c, q => { q.moveTo(-11, -12); q.bezierCurveTo(-11, -32, 15, -30, 13, -12); q.quadraticCurveTo(10, 0, 0, 2); q.lineTo(0, 9); }, 8); male(c, ell(0, 21, 5), INK);
 }, 1.5);
-/** Tor: Beweise fliegen aus dem Hut an die Wand, der Faden verbindet sie, die Nadel sitzt, Haken drauf */
+/** Tor: das Beweisfoto fliegt aus dem Hut, die Nadel sitzt, der Faden führt zur Spürnase, Haken drauf */
 function geloest(c, p, k, calm) {
-  const u = HR, h = p.x - p.dir * 230 < 0 || p.x - p.dir * 230 > W ? p.dir : -p.dir, a = clamp((TOR * FLOTT - k) / 0.4, 0, 1); if (calm) k = 2;
-  const X = p.x + h * 160, Y = Math.min(p.y, G - 55) - 84, x2 = p.x + h * 72, y2 = Y - 98;
-  const e1 = clamp((k - 0.15) / 0.4, 0, 1), e2 = clamp((k - 0.36) / 0.34, 0, 1), n = clamp((k - 0.78) / 0.12, 0, 1), f = clamp((k - 0.62) / 0.2, 0, 1), ok = clamp((k - 1) / 0.18, 0, 1);
+  const h = p.x - p.dir * 250 < 0 || p.x - p.dir * 250 > W ? p.dir : -p.dir, a = clamp((TOR * FLOTT - k) / 0.4, 0, 1); if (calm) k = 2;
+  const X = p.x + h * 172, Y = Math.min(p.y, G - 55) - 92, e = clamp((k - 0.12) / 0.42, 0, 1), n = clamp((k - 0.72) / 0.12, 0, 1), f = clamp((k - 0.84) / 0.2, 0, 1), ok = clamp((k - 1) / 0.18, 0, 1), oben = Y - 72;
   c.globalAlpha = a;
-  const flieg = (e, x, y, l, rot) => { const q = eo(e); bei(c, mix(p.x, x, q), mix(p.y - u * 1.4, y, q) - Math.sin(e * Math.PI) * 60, () => { c.rotate(mix(h * -5, rot, q)); const s = 0.2 + 0.8 * back(e); c.scale(s, s); blit(c, l); }); };
-  if (e2 > 0) flieg(e2, x2, y2, spurzettel(), h * 0.12);
-  if (e1 > 0) flieg(e1, X, Y, foto(), h * 0.09);
-  if (f > 0) faden(c, [[x2, y2 - 24], [mix(x2, X, f), mix(y2 - 24, Y - 50, f) + Math.sin(f * Math.PI) * 14]], 6);
-  if (n > 0) {
-    bei(c, x2, y2 - 22, () => { c.scale(0.7, 0.7); blit(c, stecknadel()); });
-    bei(c, X, Y - 48 - (1 - n) * 90, () => { c.rotate(h * 0.2); blit(c, stecknadel()); });
-    const b = clamp((k - 0.9) / 0.25, 0, 1); if (b > 0 && b < 1) { const S = q => { for (let i = 0; i < 7; i++) { const w = -Math.PI * (i / 6), r0 = 40 + b * 30; q.moveTo(X + Math.cos(w) * r0, Y - 56 + Math.sin(w) * r0); q.lineTo(X + Math.cos(w) * (r0 + 22 * (1 - b)), Y - 56 + Math.sin(w) * (r0 + 22 * (1 - b))); } }; zieh(c, S, 12); zieh(c, S, 5, BAND); }
-  }
-  if (ok > 0) bei(c, X + h * 34, Y + 44, () => { const s = 2 - back(ok); c.scale(s, s); c.globalAlpha = a * ok; shape(c, ell(0, 0, 23), "#fff", null); shape(c, ell(0, 0, 20), "#22b35c", INK, 5); const H = q => { q.moveTo(-9, 1); q.lineTo(-2, 8); q.lineTo(10, -7); }; zieh(c, H, 6.5, "#fff"); });
+  if (f > 0) { const q = eo(f), A = [X, oben], B = [p.x + h * 46, p.y - 62]; faden(c, schwing(A, [mix(A[0], B[0], q), mix(A[1], B[1], q)], 34 * q, calm ? 0 : (1 - f) * 0.7), 9); }
+  if (e > 0) { const q = eo(e); bei(c, mix(p.x, X, q), mix(p.y - HR * 1.4, Y, q) - Math.sin(e * Math.PI) * 60, () => { c.rotate(mix(h * -1.6, h * 0.08, q)); const s = 0.3 + 1.1 * back(e); c.scale(s, s); blit(c, foto()); }); }
+  if (n > 0) { nadel(c, X, oben + 8 - (1 - n) * 90, 1.25, h * 0.2); if (!calm) funken(c, X, oben - 20, clamp((k - 0.84) / 0.26, 0, 1)); }
+  if (ok > 0) bei(c, X + h * 50, Y + 62, () => { const s = (2 - back(ok)) * 1.35; c.scale(s, s); c.globalAlpha = a * ok; shape(c, ell(0, 0, 23), "#fff", null); shape(c, ell(0, 0, 20), "#22b35c", INK, 5); const H = q => { q.moveTo(-9, 1); q.lineTo(-2, 8); q.lineTo(10, -7); }; zieh(c, H, 6.5, "#fff"); });
 }
-/** Gegentor: aus der vollen Lupe spritzen Tränen, die Pfütze wächst, der offene Fall trudelt zu Boden */
+/** Gegentor: aus der vollen Lupe schwappt ab und zu ein dicker Tropfen, die Pfütze wächst, der offene Fall trudelt zu Boden */
 function ungeloest(c, p, k, calm) {
   const a = clamp((TOR * FLOTT - k) / 0.4, 0, 1); if (calm) k = 1.8; c.globalAlpha = a;
   const pf = smooth((k - 0.4) / 0.9); if (pf > 0) { shape(c, ell(p.x + p.dir * 14, G + 1, 96 * pf, 12 * pf), WASSER, INK, 4.5); shape(c, ell(p.x + p.dir * 14 - 34 * pf, G - 2, 24 * pf, 3 * pf), "#e6faff", null); }
@@ -264,13 +275,15 @@ function ungeloest(c, p, k, calm) {
   if (k > 0.15) bei(c, x, y, () => { c.rotate(mix(Math.cos(q * 9) * 0.55, h * 0.24, q * q)); const s = Math.min(1, (k - 0.15) * 6); c.scale(s, s); blit(c, fragezettel()); });
   if (calm || k < 0.45) return;
   const st = Math.min(1, (k - 0.45) * 3) * clamp((TOR * FLOTT - 0.5 - k) * 3, 0, 1); if (st <= 0) return;
-  for (let i = 0; i < 10; i++) {
-    const s = i % 2 ? 1 : -1, w = (k * 1.5 + i * 0.317) % 1, vx = s * (58 + hash(i) * 46), px = p.x + p.dir * 30 + s * 34 + vx * w, py = p.y - 16 - 62 * w * 2 + 190 * w * w, g = (9 + hash(i + 9) * 5) * st; if (py > G - 4) continue;
-    const dx = vx, dy = -124 + 380 * w, d = Math.hypot(dx, dy); bei(c, px, py, () => { c.rotate(Math.atan2(dy / d, dx / d)); shape(c, e => { e.moveTo(-g * 1.9, 0); e.quadraticCurveTo(-g * 0.2, -g, g * 0.5, -g * 0.8); e.quadraticCurveTo(g * 1.6, 0, g * 0.5, g * 0.8); e.quadraticCurveTo(-g * 0.2, g, -g * 1.9, 0); }, WASSER, INK, 3.5); });
-  }
+  const w = (k * 0.95) % 1, px = p.x + p.dir * (62 + 40 * w), py = p.y - 6 - 70 * w + 190 * w * w, g = 14 * st * Math.min(1, w * 6); if (py > G - 6) return;
+  bei(c, px, py, () => { c.rotate(Math.atan2(-70 + 380 * w, 40 * p.dir)); shape(c, e => { e.moveTo(-g * 1.9, 0); e.quadraticCurveTo(-g * 0.2, -g, g * 0.5, -g * 0.8); e.quadraticCurveTo(g * 1.6, 0, g * 0.5, g * 0.8); e.quadraticCurveTo(-g * 0.2, g, -g * 1.9, 0); }, WASSER, INK, 4); });
 }
 
-const PAUSE = [0.3, 0.25, 0.16], LEER = () => {};
+const PAUSE = [0.3, 0.25, 0.2], LEER = () => {};
+// Nadel 1 fliegt erst los, wenn das Namensband weicht; Flugzeit der Nadel
+const WARTE = [0.13, 0, 0], WURF = [0.13, 0.06, 0.06];
+/** Zeit seit dem Stecken und Ort der fliegenden Nadel */
+function wurf(b, x, y) { const zeit = b.fxT - (b.fxDX - PAUSE[b.fxP]), q = eo((zeit - WARTE[b.fxP]) / WURF[b.fxP]); return { zeit, q, x: mix(x, b.fxTX, q), y: mix(y, b.fxTY, q) }; }
 export default {
   kopf: {
     face: { eye: "slim", brow: "none", blush: false, mouth: LEER },   // Augen und Mund hängen an der Lupe: front zeichnet sie
@@ -284,21 +297,21 @@ export default {
     },
     front(c, d, x, y, r, dir, lw0, o) {
       kopf(c, x, y, r, dir, lw0, o, (lw, klein, L) => {
-        const { m } = L, frei = L.glas === "leer" || o.lupe === 0, look = o.look, lx = look === undefined ? 0.22 : Math.cos(look) * dir * 0.27 + 0.05, ly = look === undefined ? 0 : Math.sin(look) * 0.24;
+        const { m } = L, zu = o.blink && !L.zieht, frei = L.glas === "leer" || o.lupe === 0, look = o.look, lx = look === undefined ? 0.22 : Math.cos(look) * dir * 0.27 + 0.05, ly = look === undefined ? 0 : Math.sin(look) * 0.24;
         fest(c, L, klein, "gesicht", [-1, -1, 1, 1], q => inside(q, ell(0, 0, 1 - lw), () => {
           male(q, box(-1, -1, 2, 1, 0), lin(q, -0.55, -0.05, [[0, "rgba(90,30,60,.42)"], [1, "rgba(90,30,60,0)"]]));   // Schatten der Krempe
           male(q, box(-1.1, -1.1, 2.2, 0.66, 0), HAAR); if (!klein) zieh(q, P([["M", -0.5, -0.74], ["Q", 0, -0.94, 0.5, -0.74]]), lw * 0.7, "#ff9a63");
           if (!klein) { for (const [u, v] of [[-0.44, 0.3], [-0.3, 0.38], [-0.53, 0.42], [0.62, 0.36], [0.76, 0.28]]) male(q, ell(u, v, 0.034), "#d9774a"); male(q, w => { w.ellipse(-0.42, 0.35, 0.18, 0.12, 0, 0, TAU); w.ellipse(0.66, 0.35, 0.18, 0.12, 0, 0, TAU); }, "rgba(255,100,100,.3)"); }
         }));
-        const ay = m === "happy" ? -0.09 - (L.auge || 0) : 0; auge(c, -0.25, ay, 0.24, lw, m, o.blink, lx, ly);
-        if (frei || L.glas === "happy") auge(c, 0.4, ay, 0.24, lw, m, o.blink, lx, ly);
+        const ay = m === "happy" ? -0.09 - (L.auge || 0) : 0; auge(c, klein ? -0.3 : -0.25, ay, klein ? 0.29 : 0.24, lw, m, zu, lx, ly, klein);
+        if (frei || L.glas === "happy") auge(c, 0.4, ay, 0.24, lw, m, zu, lx, ly);
         if (!klein) zieh(c, P(m === "happy" ? [["M", 0.04, 0.0], ["Q", 0.13, 0.05, 0.03, 0.08]] : frei ? [["M", 0.1, 0.16], ["Q", 0.2, 0.24, 0.08, 0.28]] : [["M", -0.04, 0.22], ["Q", 0.02, 0.31, -0.08, 0.32]]), lw * 0.7, "#b06a44");
-        if (L.glas !== "happy" || o.lupe === 0) mund(c, frei ? 0.1 : -0.17, frei ? 0.5 : 0.56, lw, m);
+        if (L.glas !== "happy" || o.lupe === 0) mund(c, frei ? 0.1 : klein ? -0.24 : -0.17, frei ? 0.5 : 0.56, klein ? lw * 1.25 : lw, m);
         schwung(c, L, () => fest(c, L, klein, "vorn", KOPFMASS, q => {
           male(q, SEITE, lin(q, -0.6, 0.6, [[0, HAAR], [1, "#f06a34"]])); zieh(q, SEITE_RAND, lw * 0.9);
           teil(q, VORN, HAAR, lw * 0.9); if (!klein) zieh(q, P([["M", -0.9, -0.2], ["Q", -0.94, 0.1, -0.9, 0.3]]), lw * 0.6, "#ffa06c");
           teil(q, P([["M", -0.34, 0.9], ["Q", 0, 1.06, 0.34, 0.9], ["L", 0.2, 1.17], ["L", -0.2, 1.17], ["Z"]]), BAND, lw * 0.8);
-          KRAGEN.forEach((K, i) => { teil(q, K, lin(q, 0.1, 1.2, [[0, "#3fb3bf"], [0.45, HUT], [1, klein ? HUT : TIEF]]), klein ? lw * 0.6 : lw); if (!klein) zieh(q, FALTE[i], lw * 0.45, "#8fe0e4"); });
+          KRAGEN.forEach(K => { teil(q, K, lin(q, 0.1, 1.2, [[0, "#3fb3bf"], [0.45, HUT], [1, klein ? HUT : TIEF]]), klein ? lw * 0.6 : lw); });
         }));
         if (m !== "happy") zieh(c, P(m === "angry" ? [["M", -0.54, -0.4], ["L", -0.02, -0.19]] : m === "sad" ? [["M", -0.54, -0.2], ["Q", -0.3, -0.34, -0.06, -0.44]] : [["M", -0.52, -0.23], ["Q", -0.3, -0.33, -0.06, -0.26]]), lw * 1.5, BRAUE);
         mitHut(c, L.hut, () => fest(c, L, klein, "hut" + (L.m === "sad"), HUTMASS, q => hut(q, lw, klein, L.m)));
@@ -306,7 +319,7 @@ export default {
         if (o.lupe !== 0) bei(c, gx, gy, () => {
           if (frei) lupe(c, R, w, lw, { nurRand: true });
           lupe(c, R, w, lw, { klein, weh: L.weh, blitz: L.blitz, leer: frei, inhalt: frei ? null : L.glas === "happy" ? () => grinsen(c, R, lw, klein) : () => {
-            riesenauge(c, R, lw, m, o.blink, lx, ly, klein, L.voll, L.t);
+            riesenauge(c, R, lw, m, zu, lx, ly, klein, L.voll, L.t);
             if (m === "angry") zieh(c, P([["M", -0.55, -0.56], ["L", 0.34, -0.2]]), lw * 2.4, BRAUE); else if (m === "sad" && !klein) zieh(c, P([["M", -0.3, -0.52], ["Q", 0.1, -0.5, 0.4, -0.26]]), lw * 1.7, BRAUE);
           } });
         });
@@ -314,43 +327,66 @@ export default {
       });
     },
   },
-  // Hinter dem Ball peitscht der abgelaufene Faden aus, vor ihm spannt sich nur der Faden zur nächsten Nadel
+  // Der Faden zwischen letzter Nadel, Ball und nächster Nadel; das Stück bis zu Fridas Hand zeichnet feld
   spur(c, o) {
     const { b, B } = o; if (!o.an) return;
-    c.globalAlpha = 0.9; if (zunge(c, B, o.r * 0.95, 0.4)) { c.fillStyle = "rgba(255,248,226,.75)"; c.fill(); } c.globalAlpha = 1;
-    const H = B.filter((p, q) => !q || p.w - B[q - 1].w > 1).map(p => { const w = Math.sin(p.u * 26 - o.t * 24) * 26 * p.u * Math.min(1, p.w / 90); return [p.x + p.nx * w, p.y + p.ny * w]; }); H[0] = [o.x, o.y];
-    faden(c, H);
+    c.globalAlpha = 0.9; if (zunge(c, B, o.r * 1.15, 0.4)) { c.fillStyle = "rgba(255,248,226,.8)"; c.fill(); } c.globalAlpha = 1;
+    if (b.fxP > 0) faden(c, [[b.fxBX, b.fxBY], [o.x, o.y]]);
     if (b.fxP > 2) return;
-    const zeit = b.fxT - (b.fxDX - PAUSE[b.fxP]), zug = eo(zeit / 0.12), X = mix(o.x, b.fxTX, zug), Y = mix(o.y, b.fxTY, zug), n = Math.sin(clamp(zeit / 0.2, 0, 1) * Math.PI) * 14;
-    marke(c, b.fxBX, b.fxBY, b.fxP, b.fxP ? 1 : 0, o.dir); faden(c, [[o.x, o.y], [(o.x + X) / 2, (o.y + Y) / 2 + n], [X, Y]]);
-    marke(c, b.fxTX, b.fxTY, b.fxP + 1, clamp((zeit - 0.04) / 0.16, 0, 1), o.dir);
+    const n = wurf(b, o.x, o.y); if (n.q > 0) faden(c, schwing([o.x, o.y], [n.x, n.y], 0, clamp(1 - (n.zeit - WARTE[b.fxP]) / 0.3, 0, 1)));
   },
-  // Solange der Ball an der Nadel sitzt, läuft ein goldener Ring ab: dann saust er los
-  dazu(c, b) {
-    if (b.fxP > 2) return; const rest = clamp((b.fxDX - b.fxT) / PAUSE[b.fxP], 0, 1); if (rest <= 0) return;
-    const R = q => q.arc(b.x, b.y, b.r + 11, -Math.PI / 2, -Math.PI / 2 + TAU * rest); c.lineCap = "round"; zieh(c, R, 13); zieh(c, R, 6, BAND);
+  // Vor den Spielern: Lichtrand um den Ball, Ring bis zur Abfahrt, Einschlag, nächste Nadel mit Zettel und Zielstelle
+  dazu(c, b, t) {
+    const R = b.r + 9; shape(c, ell(b.x, b.y, R + 5), "#fff", INK, 5);
+    if (b.fxP > 2) return;
+    const dir = b.fxO ? -1 : 1, n = wurf(b, b.x, b.y), rest = clamp((b.fxDX - b.fxT) / PAUSE[b.fxP], 0, 1), auf = clamp((n.zeit - WARTE[b.fxP]) / 0.14, 0, 1);
+    if (rest > 0) { c.lineCap = "butt"; const A = q => q.arc(b.x, b.y, R + 1, -Math.PI / 2, -Math.PI / 2 + TAU * rest); zieh(c, A, 8, BAND); }
+    const calm = !!dran[b.fxO]?.calm; if (calm) t = 0;
+    if (b.fxP && !calm) funken(c, b.fxBX, b.fxBY, n.zeit / 0.24);
+    if (b.fxP === 1) zielstelle(c, b.fxTX, b.fxTY, dir, auf, t, 1); else if (b.fxP === 2 && n.zeit < 0.2) zielstelle(c, b.fxBX, b.fxBY, dir, 1, t, 1 - n.zeit / 0.2);
+    if (b.fxP === 0) schild(c, 1, b.fxTX, b.fxTY + 78, 1.1, auf, 0.08 * dir);
+    if (b.fxP === 2) { const e = Math.max(0, back(auf)); zieh(c, ell(b.fxTX, b.fxTY, 36 * e), 17); zieh(c, ell(b.fxTX, b.fxTY, 36 * e), 9, BAND); schild(c, 3, b.fxTX - dir * 78, b.fxTY - 84, 1.35, auf, 0.09 * dir); }
+    if (n.q > 0) nadel(c, n.x, n.y, 1.2, (b.fxP ? -0.12 : 0.1) * dir + (1 - n.q) * dir * 0.8);
   },
   // Der Ball ist inkognito: kleiner Schlapphut, neigt sich in den Flug
-  kleid(c, r, b) { c.scale(r / 24, r / 24); c.rotate(clamp((b.vx || 0) / 1750, -1, 1) * 0.35); c.translate(0, -19); if (b.fxO) c.scale(-1, 1); blit(c, ballhut()); },
-  // Verkehrt herum durch die Lupe: der Blocker sieht winzig aus
+  kleid(c, r, b) { c.scale(r / 24, r / 24); c.rotate(clamp((b.vx || 0) / 1750, -1, 1) * 0.35); c.translate(0, -27); c.scale(b.fxO ? -0.86 : 0.86, 0.86); blit(c, ballhut()); },
+  // Verkehrt herum durch die Lupe: das Glas deckt den Blocker ganz zu, darin schrumpft er mit verdutztem Gesicht, Pfeile drücken nach innen
   wirkung(c, p, r, t) {
-    void t; const k = 1 - clamp(p.wk.t / 0.9, 0, 1), s = back(k / 0.22) * (1 - smooth((k - 0.8) / 0.2)); if (s <= 0.02) return; const u = 74;
-    c.translate(p.x, p.y - 4); c.scale(p.dir * u * s, u * s); c.rotate(mix(-0.5, 0, eo(k / 0.3))); c.lineCap = c.lineJoin = "round"; void r;
-    lupe(c, 1, -0.95, 0.055, { nurRand: true }); c.globalAlpha = 0.4; lupe(c, 1, -0.95, 0.055, { leer: true, blitz: clamp((k - 0.2) / 0.3, 0, 1) });
-    c.globalAlpha = 1; zieh(c, ell(0, 0, 1), 0.2); zieh(c, ell(0, 0, 1), 0.12, BAND);
+    const k = 1 - clamp(p.wk.t / 0.9, 0, 1), s = back(k / 0.16) * (1 - smooth((k - 0.84) / 0.16)); if (s <= 0.02) return;
+    const u = 88 * mix(1.12, 0.98, smooth((k - 0.15) / 0.35)), kl = mix(1, 0.56, smooth((k - 0.14) / 0.34)) * HR * 0.92, d = p.dir, puls = Math.sin(t * 8) * 3; void r;
+    c.translate(p.x, Math.min(p.y + 12, G - 74)); c.scale(s, s); c.lineCap = c.lineJoin = "round";
+    c.save(); c.scale(-d * u, u); c.rotate(mix(-0.5, 0, eo(k / 0.25)));
+    lupe(c, 1, -0.62, 0.05, { nurRand: true });
+    lupe(c, 1, -0.62, 0.05, { blitz: clamp((k - 0.5) / 0.25, 0, 1), inhalt: () => {
+      male(c, box(-1.1, -1.1, 2.2, 2.2, 0), lin(c, -1, 1, [[0, "#e9fbff"], [1, "#9fdcf2"]]));
+      c.save(); c.scale(-d / u, 1 / u);
+      const f = kl / HR, y = 6;
+      male(c, ell(0, y + 62 * f, 44 * f, 8 * f), "rgba(10,30,70,.25)");
+      drawHead(c, p.ch, 0, y, kl, { dir: d, mood: "sad" });
+      bei(c, d * 4 * f, y + 66 * f, () => { c.scale(d * f, f); teil(c, P([["M", -20, -13], ["L", 6, -13], ["Q", 11, -2, 25, -2], ["Q", 33, 4, 31, 11], ["L", -22, 11], ["Z"]]), p.i ? "#29b6d8" : "#ff7a2f", 5); });
+      c.restore();
+    } });
+    c.restore();
+    for (const a of [0, 1, 2, 3]) bei(c, 0, 0, () => { c.rotate(Math.PI / 4 + a * Math.PI / 2); c.translate(62 + puls, 0); c.scale(1.35, 1.35); const A = P([["M", -13, 0], ["L", 3, -13], ["L", 3, -5], ["L", 14, -5], ["L", 14, 5], ["L", 3, 5], ["L", 3, 13], ["Z"]]); shape(c, A, ROT, INK, 4.5); });
   },
   // Gesteckte Nadeln, gerissener Faden, Szene nach dem Tor
   feld(c, { z, p, i, t, calm }) {
-    dran[i] = { uhr: t + i * 3, p, tor: z.tor, calm };
-    const dir = i ? -1 : 1, k = (TOR - p.moodT) * FLOTT, N = z.nadeln;
-    // Nadeln, an denen der Ball schon vorbei ist; nach dem Tor verschwinden alle
-    if (z.an) { const a = z.tor ? clamp(1 - k / 0.35, 0, 1) : 1; for (let q = 1; q < N.length - (z.tor ? 0 : 2); q++) marke(c, N[q].x, N[q].y, q, 1, dir, a); }
+    if (inkognito) inkognito--;
+    const N = z.nadeln, zieht = z.an && !z.tor && N.length > 1;
+    dran[i] = { uhr: t + i * 3, p, tor: z.tor, calm, zieht, ruck: z.ruck };
+    const dir = i ? -1 : 1, k = (TOR - p.moodT) * FLOTT;
+    if (zieht) {   // von Fridas Hand über die Nadeln, an denen der Ball schon vorbei ist
+      const da = N.length - 2, u = calm ? 0 : ruckler(z.ruck), hand = [p.x + dir * (HR * 1.95 - u * 40), p.y - 8 - u * 12], w = calm ? 0 : z.ruck;
+      faden(c, schwing(hand, da ? [N[1].x, N[1].y] : [z.x, z.y], (da ? 46 : 10) * (1 - u * 0.8), w * 0.8)); if (da > 1) faden(c, schwing([N[1].x, N[1].y], [N[2].x, N[2].y], 0, w));
+      for (let q = 1; q <= da; q++) nadel(c, N[q].x, N[q].y, 1.2, (q === 1 ? 0.1 : -0.12) * dir);
+      bei(c, ...hand, () => { c.scale(dir, 1); c.rotate(-0.35 - u * 0.4); blit(c, handschuh()); });
+    }
     if (z.riss > 0 && !z.tor) {
-      const e = 1 - z.riss, a = clamp(z.riss * 2.5, 0, 1); for (let q = 1; q < N.length; q++) marke(c, N[q].x, N[q].y, q, 1, dir, a); c.globalAlpha = a;
-      for (const Z of [N[N.length - 2], N[N.length - 1]]) if (Z) { const pts = []; for (let q = 0; q <= 12; q++) { const u = q / 12, l = mix(0.92, 0.25, eo(e)); pts.push([mix(Z.x, z.x, u * l) + Math.sin(u * 14 + e * 9) * 24 * u * e, mix(Z.y, z.y, u * l) + e * e * 150 * u + Math.cos(u * 14 + e * 9) * 16 * u * e]); } faden(c, pts); }
+      const e = 1 - z.riss, a = clamp(z.riss * 2.5, 0, 1); c.globalAlpha = a; for (let q = 1; q < N.length; q++) nadel(c, N[q].x, N[q].y, 1.2, (q === 1 ? 0.1 : -0.12) * dir);
+      for (const Z of [N[N.length - 2], N[N.length - 1]]) if (Z) { const pts = []; for (let q = 0; q <= 12; q++) { const u = q / 12, l = mix(0.92, 0.25, eo(e)); pts.push([mix(Z.x, z.x, u * l) + Math.sin(u * 8 + e * 9) * 24 * u * e, mix(Z.y, z.y, u * l) + e * e * 150 * u + Math.cos(u * 8 + e * 9) * 16 * u * e]); } faden(c, pts); }
       if (!calm) bei(c, z.x - dir * 150 * e, z.y - 26 - 230 * e + 330 * e * e, () => { c.rotate(-dir * e * 9); if (i) c.scale(-1, 1); c.scale(1.2, 1.2); blit(c, ballhut()); });
     }
-    if (z.tor && k >= 0 && p.moodT > 0) { if (p.mood === "happy") geloest(c, p, k, calm); else if (p.mood === "sad") ungeloest(c, p, k, calm); }
+    if (z.tor && k >= 0 && p.moodT > 0 && !inkognito) { if (p.mood === "happy") geloest(c, p, k, calm); else if (p.mood === "sad") ungeloest(c, p, k, calm); }
     c.globalAlpha = 1;
   },
 };

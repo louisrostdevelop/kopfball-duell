@@ -10,8 +10,8 @@ const { fixOk } = await import("../../../core/rbfix.js");
 const J = o => JSON.parse(JSON.stringify(o)), nah = (a, b, d, wo) => assert.ok(Math.abs(a - b) <= d, `${wo}: ${a.toFixed(1)} statt ${b.toFixed(1)}`);
 
 /** Spiel mit Frida auf Seite i, Ball bei x, Gegner bei g (Maße von links gerechnet, für i = 1 gespiegelt) */
-function spiel(i, x, g, { y = 540, rules = {}, arena = "stadion" } = {}) {
-  const st = P.newMatch({ chars: i ? ["kalle", "detektivin"] : ["detektivin", "kalle"], arena, dur: 90, seed: 5, pus: false, rules }); Object.assign(st, { ph: "play", pt: 0 });
+function spiel(i, x, g, { y = 540, rules = {}, arena = "stadion", mod } = {}) {
+  const st = P.newMatch({ chars: i ? ["kalle", "detektivin"] : ["detektivin", "kalle"], arena, dur: 90, seed: 5, pus: false, rules, mod }); Object.assign(st, { ph: "play", pt: 0 });
   const m = v => (i ? C.W - v : v); st.p[i].x = m(x - 90); st.p[1 - i].x = m(g); Object.assign(st.b, { x: m(x), y, vx: 0, vy: 0 });
   fireSuper(st, st.p[i], "faden"); return { st, m, q: st.p[1 - i], s: i ? -1 : 1 };
 }
@@ -25,8 +25,8 @@ for (const i of [0, 1]) {
     nah(b.fxTX, m(900), 1, "Nadel 1 über dem Gegner"); assert.ok(b.fxTY >= 150 && b.fxTY < 300); assert.equal(b.fxP, 0);
     const x0 = b.x; lauf(o, () => b.fxT > 0.25); nah(b.x, x0, 0.01, "Ball wartet an der Nadel");
     q.x = m(1000); lauf(o, () => b.fxP === 1); nah(b.fxTX, m(1220), 3, "Nadel 2 hinter dem Ort, an dem er JETZT steht"); nah(b.fxTY, C.G - 29, 1, "Nadel 2 am Boden");
-    lauf(o, () => b.fxP === 2); nah(b.fxTX, m(C.W - C.GOAL_W + 12), 1, "Nadel 3 im Tor"); nah(b.fxTY, barY(st, i ? 0 : 1) + 43, 1, "Nadel 3 unter der Latte");
-    assert.equal(st.ix["k" + i].nadeln.length, 4, "Bild kennt Start und drei Nadeln");
+    lauf(o, () => b.fxP === 2); nah(b.fxTX, m(C.W - C.GOAL_W + 12), 1, "Nadel 3 im Tor"); nah(b.fxTY, barY(st, i ? 0 : 1) + 80, 1, "Nadel 3 unter der Latte");
+    P.tick(st, [{}, {}]); assert.equal(st.ix["k" + i].nadeln.length, 4, "Bild kennt Start und drei Nadeln");   // der Zustand folgt einen Schritt später
     lauf(o, () => st.ph !== "play"); assert.deepEqual(st.s, i ? [0, 1] : [1, 0]); assert.equal(st.lastGoal.kind, "super");
   });
   test(`${wo}: kein Platz hinter dem Gegner, dann Nadel 2 vor ihm und über seinen Kopf ins Tor`, () => {
@@ -41,6 +41,27 @@ for (const i of [0, 1]) {
       assert.ok(n < 175, "höchstens 2,9 s"); lauf(o, st => st.ph !== "play", { n: 60 }); assert.equal(o.st.s[1 - i], 0, "kein Eigentor"); assert.equal(o.st.s[i], 1, `Tor (${JSON.stringify(opt)}, ${y})`);
     }
     P.newMatch({ chars: ["kalle", "kalle"], arena: "stadion", dur: 60, seed: 1 });   // Feld wieder in Normalgröße
+  });
+  test(`${wo}: jede Ballgröße kommt über alle drei Nadeln ins Tor, auch bigball, chaos und heavy`, () => {
+    const faelle = [0.75, 1.35, 1.8].map(ball => ({ rules: { ball } }));
+    faelle.push({ mod: "bigball" }, { rules: C.RULE_PRESETS.find(p => p.id === "chaos").rules }, { rules: C.CHALLENGE_SETS.find(c => c.id === "heavy").rules });
+    // im kleinen Tor steht ein Torwart dem dicken Ball zu Recht im Weg: dort nur Gegner im Feld
+    faelle.push({ rules: { ball: 1.8, goal: 0.8 }, feld: true });
+    for (const { feld, ...opt } of faelle) for (const [x, g] of [[400, 700], [500, 900], [800, 1100], [600, C.W - 200]]) {
+      if (feld && g > 1200) continue;
+      const o = spiel(i, x, g, opt); lauf(o, st => st.b.fxP === 2); assert.equal(o.st.b.fxP, 2, "Super riss vor Nadel 2"); lauf(o, st => st.ph !== "play" || !st.b.fx);
+      const fall = `${JSON.stringify(opt)}, Ball ${x}, Gegner ${g}`; assert.equal(o.st.s[i], 1, "Super riss vor dem Tor: " + fall); assert.equal(o.st.lastGoal.kind, "super", fall);
+    }
+  });
+  test(`${wo}: aus 30 bis 430 px vor dem leeren Tor immer ein Tor, nie eins hinten`, () => {
+    for (const opt of [{}, { rules: { field: 0.8 } }, { mod: "bigball" }, { rules: { ball: 1.8 } }]) for (let ab = 30; ab <= 430; ab += 20) for (const y of [500, 560, null]) {
+      spiel(i, 500, 60, opt); const o = spiel(i, C.W - C.GOAL_W - ab, 60, { ...opt, y: 500 }); if (y !== 500) { o.st.b.y = y ?? C.G - o.st.b.r; fireSuper(o.st, o.st.p[i], "faden"); }
+      lauf(o, st => st.ph !== "play"); assert.deepEqual(o.st.s, i ? [0, 1] : [1, 0], `${ab} px, Höhe ${y ?? "Boden"}, ${JSON.stringify(opt)}`);
+    }
+    P.newMatch({ chars: ["kalle", "kalle"], arena: "stadion", dur: 60, seed: 1 });
+  });
+  test(`${wo}: auch ein Riesenkopf wird nach der Abwehr winzig`, () => {
+    const o = spiel(i, 500, 900); o.q.bigT = 6; o.q.sc = 1.5; lauf(o, st => st.b.fxP === 1); touch(o.st, o.st.b, o.q, "head"); assert.equal(o.q.bigT, 0); lauf(o, () => false, { n: 45 }); assert.ok(o.q.sc < 0.8, "Größe " + o.q.sc);
   });
   test(`${wo}: wer den Ball an der Nadel berührt, beendet den Super und wird 1,5 s winzig, die Schutzblase bewahrt ihn davor`, () => {
     for (const blase of [false, true]) {

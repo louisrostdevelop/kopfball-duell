@@ -25,12 +25,12 @@ for (const i of [0, 1]) {
       if (o.b.fxP === 2) { holen++; assert.ok(Math.abs(o.p.vx) < 60, "steht beim Ausholen"); }
       return o.st.ph !== "play";
     });
-    assert.ok(gelaufen > 250, `trägt den Ball nach vorn (${gelaufen.toFixed(0)})`); assert.ok(holen >= 15 && holen <= 21, `0,30 s Ausholen (${holen} Takte)`);
+    assert.ok(gelaufen > 200, `trägt den Ball nach vorn (${gelaufen.toFixed(0)})`); assert.ok(holen >= 14 && holen <= 18, `0,26 s Ausholen (${holen} Takte)`);
     assert.equal(o.st.s[i], 1); assert.equal(o.st.lastGoal.kind, "super"); assert.equal(o.b.alpha, 1);
   });
   test(`${seite}: Schuss-Druck löst ab 0,35 s früher aus, vorher nicht`, () => {
     const zeit = ab => { const o = los(i, 500, 60); lauf(o, 200, i, st => ({ p: { k: st.b.fxT > ab && st.b.fxT < ab + 0.05 } }), () => o.b.fxP >= 2); return o.b.fxT; };
-    assert.ok(zeit(0.45) < 0.6, "früh"); assert.ok(zeit(0.1) > 0.95, "zu früh gedrückt zählt nicht"); assert.ok(zeit(9) > 0.95 && zeit(9) < 1.1, "sonst von selbst");
+    assert.ok(zeit(0.45) < 0.6, "früh"); assert.ok(zeit(0.1) > 0.75, "zu früh gedrückt zählt nicht"); assert.ok(zeit(9) > 0.75 && zeit(9) < 0.9, "sonst von selbst");
   });
   test(`${seite}: Blocken bringt die Klammer: 0,8 s kein Schuss, laufen und springen geht`, () => {
     const o = los(i, 500, 1180); lauf(o, 200, i, () => ({}), () => o.b.fxP === 3); o.q.y = o.b.y; o.q.vy = 0; Object.assign(o.b, { y: o.q.y });
@@ -59,12 +59,31 @@ for (const i of [0, 1]) {
     P.newMatch({ chars: ["kalle", "kalle"], arena: "stadion", dur: 60, seed: 1 });   // Feld wieder normal
   });
   test(`${seite}: vor dem eigenen Tor angerempelt oder eingefroren: kein Eigentor`, () => {
-    for (const x0 of [180, 230, 300, 380]) for (const eis of [0, 1]) {
+    for (const x0 of [180, 230, 300, 380, 460, 540, 620, 700, 780, 860, 940, 1100, 1300]) for (const eis of [0, 1]) for (const bleibt of [0, 1]) {
       const o = los(i, x0, 60); o.p.x = o.m(x0 - 62); lauf(o, 60, i, () => ({}), () => o.b.fxT > 0.2); if (eis) o.p.frz = 1; else Object.assign(o.q, { x: o.p.x + o.s * 100, vx: -o.s * 420 });
-      lauf(o, 200, i, () => ({ q: eis ? {} : { [i ? "r" : "l"]: o.b.fx ? 1 : 0 } }), () => o.st.ph !== "play"); assert.notEqual(o.st.lastGoal?.kind, "own", `ab ${x0}, ${eis ? "Eis" : "Rempler"}`);
+      lauf(o, 400, i, () => ({ q: eis ? {} : { [i ? "r" : "l"]: o.b.fx || !bleibt ? 1 : 0 } }), () => o.st.ph !== "play"); assert.notEqual(o.st.lastGoal?.kind, "own", `ab ${x0}, ${eis ? "Eis" : "Rempler"}`);
     }
   });
 }
+test("Pressschlag mit scharfem Super: Der Gegner berührt den Ball im selben Schritt, der Drache behält ihn, links wie rechts, ohne Klammer", () => {
+  const n = [0, 1].map(i => {
+    let gezuendet = 0;
+    for (let ab = 130; ab <= 165; ab += 7) for (let y = 480; y <= 600; y += 20) {
+      const st = P.newMatch({ chars: i ? ["kalle", "drache"] : ["drache", "kalle"], arena: "stadion", dur: 90, seed: 3, pus: false }); Object.assign(st, { ph: "play", pt: 0 });
+      const m = x => (i ? C.W - x : x), p = st.p[i], q = st.p[1 - i], b = st.b; p.x = m(700); q.x = m(700 + ab); Object.assign(b, { x: m(700 + ab / 2), y, vx: 0, vy: 50 }); p.armed = 3; let seit = -1;
+      for (let k = 0; k < 90 && seit < 12; k++) { P.tick(st, [{}, {}]); const ev = st.ev.splice(0); if (ev.some(e => e.t === "super")) seit = 0; if (seit >= 0) { seit++; assert.ok(!ev.some(e => e.t === "save" || e.t === "wirkung") && b.fx === "happs" && !q.wk, `Abstand ${ab}, Höhe ${y}`); } }
+      if (seit > 0) gezuendet++;
+    }
+    return gezuendet;
+  });
+  assert.ok(n[0] > 20); assert.equal(n[0], n[1]);
+});
+test("Arschbombe hebelt das Ausholen nicht aus: er flattert weiter", () => {
+  for (const i of [0, 1]) {
+    const o = los(i, 500, 60); lauf(o, 90, i, () => ({}), () => { if (o.b.fxP === 1) Object.assign(o.p, { y: 150, vy: 0, onG: false }); return o.b.fxP === 2; });
+    const y = o.p.y; let n = 0; lauf(o, 30, i, () => ({ p: { d: n++ % 4 < 2 } }), () => o.b.fxP === 3); assert.equal(o.b.fxP, 3); assert.ok(o.p.y - y < 40, `sinkt ${(o.p.y - y).toFixed(0)}`);
+  }
+});
 test("Bildzustand: ruht, folgt den Phasen, klingt nach dem Tor aus und passt durch die Korrektur", () => {
   const o = los(0, 500, 60), z = () => o.st.ix.k0, da = new Set(); assert.equal(z().ph, 0);
   lauf(o, 260, 0, () => ({}), () => { da.add(z().ph); assert.ok(fixOk(o.st, J(o.st), [], {})); return o.st.ph !== "play"; }); assert.deepEqual([...da].sort(), [0, 1, 2, 3]);

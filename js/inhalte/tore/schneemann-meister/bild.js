@@ -43,7 +43,7 @@ const buckel = (t, t0, d) => Math.sin(clamp((t - t0) / d, 0, 1) * PI);
 
 export default {
   dur: ENDE, still: 1.3, hoch: 330,
-  start(s) { s.X = frei(s, [300, 210, 400, 490, 150], 120); },
+  start(s) { s.X = frei(s, [300, 210, 160, 125, 400, 490, 600], 175); },
   back(c, s, a) {
     const k = smooth((s.t - RAUS) / 0.2) * aus(s, 0.16); if (k <= 0) return;
     feld(c, s, () => {   // ruhige Strahlen hinter dem Pokal
