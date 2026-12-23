@@ -13,9 +13,10 @@ export const VIEW = {
   portrait: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: "de-DE" },
 };
 
-export async function start() {
+/** gebaut: Seite wie ausgeliefert, mit gebündelten Inhalten (offline, neue Version) */
+export async function start({ gebaut = false } = {}) {
   const { chromium } = await playwright();
-  const { server, url } = await serve(0);
+  const { server, url } = await serve(0, { gebaut });
   const browser = await chromium.launch();
   return { browser, url, ctxs: [], async close() { await browser.close(); server.close(); } };
 }

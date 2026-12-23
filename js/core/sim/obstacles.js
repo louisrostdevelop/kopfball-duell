@@ -102,13 +102,13 @@ export function obsPlayer(st, p, dt, rest) {
 export function obsBall(st, b, dt, bdt = dt) {
   if (!b.fx && !b.stick) for (const o of st.obs) if (o.t === "wind" && b.y < o.top) b.vx += windAt(o, st.el) * o.acc * Math.min(1, (o.top - b.y) / WIND_SOFT) * bdt;
   const vx = b.vx, vy = b.vy;
-  hitObs(st, b, dt);
-  eigenBall(st, b, dt);
+  hitObs(st, b, dt, bdt);
+  eigenBall(st, b, bdt);
   if (b.vx !== vx || b.vy !== vy) b.spin = 0;
 }
 
 // Ball gegen Plattformen und Bumper
-function hitObs(st, b, dt) {
+function hitObs(st, b, dt, bdt) {
   const e = clamp(0.62 * (st.rules.bounce || 1), 0.35, 0.92);
   b.portT = Math.max(0, (b.portT || 0) - dt);
   for (const o of st.obs) if (o.t === "ramp") rampBall(st, b, o, e);   // Rampen sind Boden: auch für Spezialschüsse
@@ -167,7 +167,7 @@ function hitObs(st, b, dt) {
       const sp = dhypot(b.vx, b.vy), want = Math.min(maxBall(st), Math.max(sp * o.k, 650 * o.k));
       if (sp > 0) { b.vx *= want / sp; b.vy *= want / sp; }
       ev(st, { t: "obs", x: b.x - hit.nx * b.r, y: b.y - hit.ny * b.r, v: want, k: "bump" });
-    } else { const B = bauteil(o.t); if (B && B.ball) B.ball(st, b, o, dt); }
+    } else { const B = bauteil(o.t); if (B && B.ball) B.ball(st, b, o, bdt); }
   }
 }
 

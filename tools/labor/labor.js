@@ -1,8 +1,9 @@
 // Labor: jeden Inhalt ansehen und spielen, in allen Kombinationen. Start: npm run labor
 import { jeder } from "/js/content/bestand.js";
+import * as A from "/js/adapters/audio/webaudio.js";
 
 const $ = id => document.getElementById(id), el = (tag, text, o = {}) => Object.assign(document.createElement(tag), { textContent: text ?? "" }, o);
-const ARTEN = { arenen: "Arenen", modi: "Spielmodi", koepfe: "Köpfe", tore: "Tore", schuhe: "Schuhe", baelle: "Bälle", rahmen: "Rahmen", emotes: "Emotes", emojis: "Emojis" };
+const ARTEN = { arenen: "Arenen", modi: "Spielmodi", koepfe: "Köpfe", tore: "Tore", schuhe: "Schuhe", baelle: "Bälle", rahmen: "Rahmen", emotes: "Emotes", emojis: "Emojis", toene: "Töne" };
 const GROESSEN = { "1280x720": [1280, 720], "844x390 Handy": [844, 390], "568x320 klein": [568, 320], "1024x768 Tablet": [1024, 768], "390x844 hochkant": [390, 844] };
 const W = JSON.parse(sessionStorage.getItem("labor") || "null") || { art: "arenen", id: "stadion", groesse: "1280x720", links: "kalle", rechts: "nala", arena: "stadion", layout: "off", ball: "klassik", schuhe: "", tor: "", emote: "67", hoch: true, ruhig: false, seite: 0, tempo: 1, szene: 0 };
 let laeuft = true, spielt = false, szene = null, ms = 0;
@@ -22,7 +23,7 @@ const wahl = () => ({ arena: W.arena, layout: W.layout === "off" ? "off" : +W.la
 /** Gewählten Inhalt in seiner Szene zeigen, der Rest kommt aus den Feldern oben */
 function oeffne() {
   const l = L(); if (!l) return; merke(); spielt = false; $("bogen").hidden = true;
-  const s = l.szenen(W.art, W.id); szene = s[W.szene % s.length] || null;
+  const s = l.szenen(W.art, W.id); szene = s.length ? s[W.szene % s.length] : null;
   if (szene) { l.beginne(szene, { ...wahl(), ...szene.w, hoch: W.hoch }); l.B.an = false; }
   knoepfe(); liste();
 }
@@ -40,12 +41,19 @@ function bild(t) {
   if (spielt && l.B.st.ph === "end") spiele(!l.B.an);
   $("info").textContent = `${ARTEN[W.art]} · ${W.id} · ${szene ? "Szene " + szene.name : spielt ? "Spiel: A/D laufen, W springen, S runter, Leertaste Schuss, E Super" : ""}\nRechenzeit je Bild ${ms.toFixed(1)} ms · zuletzt: ${l.B.letzte.slice(-8).join(" ")}`;
 }
+/** Klänge des gewählten Inhalts: [Beschriftung, Name für sfx]; Arena und Töne dazu die Umgebung */
+const KLANG = { tore: id => [["Klang", "gfx-" + id]], koepfe: id => [["Klang Super", "super-" + id], ["Klang Treffer", "treffer-" + id], ["Klang Meister", "gfx-m-" + id]], emotes: id => [["Klang", "emote-" + id]], arenen: id => arenaTeile(id).map(t => ["Klang " + t, "obs-" + t]) };
+const arenaTeile = id => [...new Set(jeder("arenen").find(d => d.id === id).layouts.flatMap(l => l.items.map(i => i.t)))].filter(t => t.startsWith(id));
+let umgebung = false;
+function ton(name) { A.useFiles(false); A.unlock(); setTimeout(() => A.sfx(name, 1), 60); }
+function kulisse() { A.useFiles(false); A.unlock(); umgebung = !umgebung; if (umgebung) { A.umgebung(W.art === "toene" ? W.id : jeder("arenen").find(d => d.id === (W.art === "arenen" ? W.id : W.arena)).ton); setTimeout(() => A.crowd(0.3), 60); } else A.crowdOff(); knoepfe(); }
 function knoepfe() {
   const l = L(), k = $("knoepfe"); k.replaceChildren();
   const b = (t, f, an) => k.append(el("button", t, { type: "button", onclick: f, className: an ? "an" : "" }));
   l.szenen(W.art, W.id).forEach((s, i) => b(s.name, () => { W.szene = i; oeffne(); }, szene === s || i === W.szene));
   b("Spielen", () => spiele(false)); b("Bot gegen Bot", () => spiele(true));
   b("Super", () => l.super(W.seite)); b("Super abwehren", () => l.super(W.seite, true)); b("Tor", () => l.tor(W.seite)); b("Meister-Tor", () => l.tor(W.seite, null, true)); b("Emote", () => l.emote(W.seite));
+  (KLANG[W.art]?.(W.id) || []).forEach(([t, n]) => b(t, () => ton(n))); if (["arenen", "toene"].includes(W.art)) b(umgebung ? "Umgebung aus" : "Umgebung anhören", kulisse, umgebung);
   b(laeuft ? "Pause" : "Weiter", () => { laeuft = !laeuft; knoepfe(); }); b("Kontaktbogen", bogen);
   b("Ganzes Spiel", () => window.open("/index.html?inhalte=alle", "_blank"));
 }
@@ -65,9 +73,9 @@ function felder() {
 async function bogen() {
   const l = L(), b = $("bogen"); laeuft = false; b.replaceChildren(); b.hidden = false;
   for (const d of jeder(W.art)) {
-    const s = l.szenen(W.art, d.id)[W.art === "koepfe" ? 1 : 0]; l.foto(s, { hoch: W.hoch });
+    const s = l.szenen(W.art, d.id)[W.art === "koepfe" ? 1 : 0]; if (!s) continue; l.foto(s, { hoch: W.hoch });
     const f = el("figure", "", { onclick: () => { W.id = d.id; laeuft = true; oeffne(); } }); f.append(el("img", "", { src: l.cv.toDataURL("image/jpeg", 0.8) }), el("figcaption", d.id)); b.append(f); await new Promise(ok => { setTimeout(ok, 0); });
   }
-  laeuft = true; l.beginne(l.szenen(W.art, W.id)[0], { hoch: W.hoch });
+  laeuft = true; if (szene) l.beginne(szene, { hoch: W.hoch });
 }
 felder(); groesse(); addEventListener("resize", groesse); await lade(); requestAnimationFrame(bild);
