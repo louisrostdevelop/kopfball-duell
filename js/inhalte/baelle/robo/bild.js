@@ -88,12 +88,11 @@ export default {
     }));
   },
   trail(c, pts, r) { // deckender Lichtstreifen aus dem Bildschirm, der in große Pixel zerfällt
-    for (const [breit, farbe] of [[1.45, "0,196,240"], [0.8, "240,255,255"]]) {
-      ballBand(c, pts, (u, p) => r * breit * p.k * (1 - u * 0.65), (u, p) => `rgba(${farbe},${Math.min(1, p.k * 2, (1 - u) * 2.5)})`);
-    }
+    // Weiß doppelt: sonst scheint an den Fugen zwischen den Vierecken das Blau durch
+    for (const [breit, farbe] of [[1.05, "#00c4f0"], [0.6, "#f0ffff"], [0.6, "#f0ffff"]]) ballBand(c, pts, (u, p) => r * breit * p.k * (1 - u), () => farbe);
     ballPunkte(pts, 3, (p, u) => {
-      const i = p.id / 3, z = r * 0.8 * p.k * Math.min(1, (1 - u) * 2.2);
-      bei(c, p.x, p.y + (i % 2 ? 0.55 : -0.5) * r * (0.8 + 0.5 * u), 0, z, () => shape(c, box(-0.5, -0.5, 1, 1, 0), i % 4 < 2 ? GELB : ROT, INK, 0.17));
+      const i = p.id / 3, z = r * 0.62 * p.k * Math.min(1, (1 - u) * 2.2);
+      bei(c, p.x, p.y + (i % 2 ? 0.42 : -0.38) * r * (0.8 + 0.5 * u), 0, z, () => shape(c, box(-0.5, -0.5, 1, 1, 0), i % 4 < 2 ? GELB : ROT, INK, 0.17));
     });
   },
 };
