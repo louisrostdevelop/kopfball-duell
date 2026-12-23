@@ -17,6 +17,7 @@ import tore_choreo from "../tore/choreo/ton.js";
 import tore_denkmal from "../tore/denkmal/ton.js";
 import tore_einkaufswagen from "../tore/einkaufswagen/ton.js";
 import tore_hamster from "../tore/hamster/ton.js";
+import tore_hungertor from "../tore/hungertor/ton.js";
 import tore_klo from "../tore/klo/ton.js";
 import tore_kuh from "../tore/kuh/ton.js";
 import tore_maulwurf from "../tore/maulwurf/ton.js";
@@ -54,6 +55,7 @@ export const TOENE = {
     "denkmal": tore_denkmal,
     "einkaufswagen": tore_einkaufswagen,
     "hamster": tore_hamster,
+    "hungertor": tore_hungertor,
     "klo": tore_klo,
     "kuh": tore_kuh,
     "maulwurf": tore_maulwurf,
