@@ -218,14 +218,14 @@ export const TEXTE = {
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
     "modus.hatschi.name": "Hatschi!",
-    "modus.hatschi.desc": "Zähl die HA: Wolke oben heißt springen, Wolke unten stehen bleiben. Ein Schuss zurück auf die Nase zählt doppelt!",
+    "modus.hatschi.desc": "Zähl die HA: Wolke oben heißt springen, Wolke unten stehen bleiben. Ein gezielter Schuss auf die Nase zählt doppelt!",
     "modus.hatschi.ha": "HA",
     "modus.hatschi.niesen": "HATSCHI!",
     "modus.hatschi.stufe1": "Niesanfall!",
     "modus.hatschi.stufe2": "Riesenschnupfen!",
     "modus.hatschi.gross": "Riesennieser!",
     "modus.hatschi.gesund": "Gesundheit!",
-    "modus.hatschi.serie": "{n} in Folge!",
+    "modus.hatschi.serie": "{n} in Folge! +5",
     "modus.hatschi.nase": "Auf die Nase! +2",
   },
   en: {
@@ -452,7 +452,7 @@ export const TEXTE = {
     "modus.hatschi.stufe2": "Monster cold!",
     "modus.hatschi.gross": "Mega sneeze!",
     "modus.hatschi.gesund": "Bless you!",
-    "modus.hatschi.serie": "{n} in a row!",
+    "modus.hatschi.serie": "{n} in a row! +5",
     "modus.hatschi.nase": "On the nose! +2",
   },
   es: {
@@ -679,7 +679,7 @@ export const TEXTE = {
     "modus.hatschi.stufe2": "¡Resfriado gigante!",
     "modus.hatschi.gross": "¡Superestornudo!",
     "modus.hatschi.gesund": "¡Salud!",
-    "modus.hatschi.serie": "¡{n} seguidas!",
+    "modus.hatschi.serie": "¡{n} seguidas! +5",
     "modus.hatschi.nase": "¡En la nariz! +2",
   },
   pt: {
@@ -906,7 +906,7 @@ export const TEXTE = {
     "modus.hatschi.stufe2": "Constipação gigante!",
     "modus.hatschi.gross": "Superespirro!",
     "modus.hatschi.gesund": "Santinho!",
-    "modus.hatschi.serie": "{n} seguidas!",
+    "modus.hatschi.serie": "{n} seguidas! +5",
     "modus.hatschi.nase": "No nariz! +2",
   },
   uk: {
@@ -1133,7 +1133,7 @@ export const TEXTE = {
     "modus.hatschi.stufe2": "Велетенський нежить!",
     "modus.hatschi.gross": "Мегачих!",
     "modus.hatschi.gesund": "Будь здоровий!",
-    "modus.hatschi.serie": "{n} поспіль!",
+    "modus.hatschi.serie": "{n} поспіль! +5",
     "modus.hatschi.nase": "Просто в ніс! +2",
   },
   ru: {
@@ -1360,7 +1360,7 @@ export const TEXTE = {
     "modus.hatschi.stufe2": "Гигантский насморк!",
     "modus.hatschi.gross": "Мегачих!",
     "modus.hatschi.gesund": "Будь здоров!",
-    "modus.hatschi.serie": "{n} подряд!",
+    "modus.hatschi.serie": "{n} подряд! +5",
     "modus.hatschi.nase": "Прямо в нос! +2",
   },
 };
