@@ -7,6 +7,7 @@ import { GFX, REACT, REACT_DUR, drawEmoji } from "./goalfx.js";
 import { makeArenaArt } from "./arena-art.js";
 import { JUBEL, makeArenaPlus } from "./arena-plus.js";
 import { makeArenaWelten, WELTEN_STYLE } from "./arena-welten.js";
+import { makeArenaMond, MOND_STYLE } from "./arena-mond.js";
 import { BALL_KLEID, drawSuperTrail } from "./super-trails.js";
 import * as MO from "./moments.js";
 import { blit, box, ell, freeLayers, layer as ebene, paintDirect, setLayerScale, shape, streu } from "./layers.js";
@@ -472,26 +473,9 @@ function bgEis(b, R) {
   b.strokeStyle = "rgba(220,40,60,.65)"; b.lineWidth = 4; b.beginPath(); b.ellipse(W / 2, (FT + G) / 2, 120, 44, 0, 0, TAU); b.stroke();
   front(b, R, "#cdeefa", "#0d2b3c", "rgba(34,211,238,.5)");
 }
-function bgMond(b, R) {
-  b.fillStyle = "#03030a"; b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0 + 40);
-  for (let i = 0; i < 260; i++) { const s = srand() * 2.5 + 0.5; b.fillStyle = `rgba(255,255,255,${0.3 + srand() * 0.7})`; b.fillRect(R.x0 + srand() * (R.x1 - R.x0), R.y0 + srand() * (FT - R.y0), s, s); }
-  const ex = W * 0.76, ey = 190;
-  const eg = b.createRadialGradient(ex - 30, ey - 30, 10, ex, ey, 90); eg.addColorStop(0, "#5ab0ff"); eg.addColorStop(1, "#103a8a");
-  b.fillStyle = "rgba(90,176,255,.18)"; b.beginPath(); b.arc(ex, ey, 104, 0, TAU); b.fill();
-  b.fillStyle = eg; b.beginPath(); b.arc(ex, ey, 88, 0, TAU); b.fill();
-  b.fillStyle = "#3ddc84"; [[-30, -20, 30], [25, 20, 26], [-5, 45, 16]].forEach(([dx, dy, r]) => { b.beginPath(); b.ellipse(ex + dx, ey + dy, r, r * 0.6, dx, 0, TAU); b.fill(); });
-  b.fillStyle = "rgba(255,255,255,.6)"; b.beginPath(); b.ellipse(ex + 10, ey - 40, 40, 8, 0.2, 0, TAU); b.fill();
-  b.fillStyle = "#353745"; b.beginPath(); b.moveTo(R.x0, FT); for (let x = R.x0; x <= R.x1; x += 60) b.lineTo(x, FT - 30 - Math.abs(Math.sin(x * 0.007)) * 80); b.lineTo(R.x1, FT); b.fill();
-  const gr = b.createLinearGradient(0, FT, 0, G); gr.addColorStop(0, "#6a6c7c"); gr.addColorStop(1, "#a5a7b4");
-  b.fillStyle = gr; b.fillRect(R.x0, FT - 4, R.x1 - R.x0, G - FT + 4);
-  for (let i = 0; i < 26; i++) { const x = R.x0 + srand() * (R.x1 - R.x0), y = FT + 20 + srand() * (G - FT - 30), r = 10 + srand() * 34; b.fillStyle = "rgba(0,0,0,.16)"; b.beginPath(); b.ellipse(x, y, r, r * 0.3, 0, 0, TAU); b.fill(); b.fillStyle = "rgba(255,255,255,.12)"; b.beginPath(); b.ellipse(x, y + 3, r * 0.8, r * 0.2, 0, 0, Math.PI); b.fill(); }
-  b.strokeStyle = "rgba(255,255,255,.4)"; b.lineWidth = 3; b.setLineDash([10, 10]); b.beginPath(); b.moveTo(W / 2, FT); b.lineTo(W / 2, G); b.stroke(); b.setLineDash([]);
-  b.fillStyle = "#ddd"; b.fillRect(W / 2 - 2, FT - 110, 4, 110); b.fillStyle = COL.p1; b.fillRect(W / 2 + 2, FT - 110, 50, 16); b.fillStyle = COL.p2; b.fillRect(W / 2 + 2, FT - 94, 50, 16);
-  front(b, R, "#8a8c99", "#1d1e28", "rgba(255,255,255,.25)");
-}
 const ART = makeArenaArt({ srand, FT, front, pitch });   // Vulkan, Skatepark, Tiefsee, Backrooms
-const PLUS = { ...makeArenaPlus({ pitch, fieldLines, front }), ...makeArenaWelten({ pitch, fieldLines, front }) }; // mit eigenem Leben hinter dem Feld
-const ARENA_BG = { stadion: PLUS.stadion.bg, strand: PLUS.strand.bg, neon: bgNeon, eis: bgEis, mond: bgMond, ...ART.bg, zug: PLUS.zug.bg, tisch: PLUS.tisch.bg, tempel: PLUS.tempel.bg };
+const PLUS = { ...makeArenaPlus({ pitch, fieldLines, front }), ...makeArenaWelten({ pitch, fieldLines, front }), ...makeArenaMond({ pitch, fieldLines, front }) }; // mit eigenem Leben hinter dem Feld
+const ARENA_BG = { stadion: PLUS.stadion.bg, strand: PLUS.strand.bg, neon: bgNeon, eis: bgEis, mond: PLUS.mond.bg, ...ART.bg, zug: PLUS.zug.bg, tisch: PLUS.tisch.bg, tempel: PLUS.tempel.bg };
 
 function drawCrowd(ar, t, dt) {
   if (!crowdCanvas) return;
@@ -1085,8 +1069,7 @@ const OBS_STYLE = {
   strand:  { plat: "#ff8a3d", edge: "#fff3c4", block: "#e2b36b", bump: "#ff5ca8" },
   neon:    { plat: "#1b0c3a", edge: "#ff4fd8", block: "#241047", bump: "#22d3ee" },
   eis:     { plat: "#3aa6dc", edge: "#ffffff", block: "#9fdcf5", bump: "#e9f7ff" },
-  mond:    { plat: "#6c6e7e", edge: "#b8bac6", block: "#5d5f6e", bump: "#8d8f9e" },
-  ...ART.style, ...WELTEN_STYLE,
+  ...ART.style, ...WELTEN_STYLE, ...MOND_STYLE,
 };
 function drawObstacles(st, view, t) {
   const obs = st.obs; if (!obs || !obs.length) return;
@@ -1104,14 +1087,11 @@ function drawObstacles(st, view, t) {
     if (ART.draw(ctx, o, q, t, view.el ?? st.el, ar, quality === "high")) { ctx.restore(); return; }
     if (o.t === "plat" && o.block) {
       const x0 = x - o.w / 2, w = o.w, h = G - y;
-      if (ar === "mond") { ctx.fillStyle = S.block; ctx.beginPath(); ctx.moveTo(x0 - 10, G); ctx.quadraticCurveTo(x0, y - 6, x, y - 4); ctx.quadraticCurveTo(x0 + w, y - 6, x0 + w + 10, G); ctx.closePath(); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.beginPath(); ctx.ellipse(x - w * 0.15, y + h * 0.35, w * 0.12, 5, 0, 0, TAU); ctx.fill(); }
-      else {
-        const g = ctx.createLinearGradient(0, y, 0, G); g.addColorStop(0, ar === "eis" ? "#e6f8ff" : shade(S.block, 0.25)); g.addColorStop(1, S.block);
-        ctx.fillStyle = g; roundRect(x0, y, w, h + 6, 10); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
-        ctx.fillStyle = S.edge; ctx.globalAlpha = ar === "neon" ? 0.9 : 0.75; roundRect(x0 + 4, y + 3, w - 8, 6, 3); ctx.fill(); ctx.globalAlpha = 1;
-        if (ar === "eis") { ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 + w * 0.2, y + 16); ctx.lineTo(x0 + w * 0.32, y + h * 0.6); ctx.moveTo(x0 + w * 0.7, y + 20); ctx.lineTo(x0 + w * 0.62, y + h * 0.5); ctx.stroke(); }
-        if (ar === "stadion") { ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.font = `15px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("KD", x, y + h * 0.55); }
-      }
+      const g = ctx.createLinearGradient(0, y, 0, G); g.addColorStop(0, ar === "eis" ? "#e6f8ff" : shade(S.block, 0.25)); g.addColorStop(1, S.block);
+      ctx.fillStyle = g; roundRect(x0, y, w, h + 6, 10); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = S.edge; ctx.globalAlpha = ar === "neon" ? 0.9 : 0.75; roundRect(x0 + 4, y + 3, w - 8, 6, 3); ctx.fill(); ctx.globalAlpha = 1;
+      if (ar === "eis") { ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 + w * 0.2, y + 16); ctx.lineTo(x0 + w * 0.32, y + h * 0.6); ctx.moveTo(x0 + w * 0.7, y + 20); ctx.lineTo(x0 + w * 0.62, y + h * 0.5); ctx.stroke(); }
+      if (ar === "stadion") { ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.font = `15px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("KD", x, y + h * 0.55); }
     } else if (o.t === "plat") {
       const x0 = x - o.w / 2, w = o.w, h = o.h;
       if (ar === "stadion") { // hängende Werbebande
@@ -1151,9 +1131,6 @@ function drawObstacles(st, view, t) {
         for (let k = 0; k < 6; k++) { ctx.fillStyle = cols[k]; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, rr, t * 0.6 + k * TAU / 6, t * 0.6 + (k + 1) * TAU / 6); ctx.closePath(); ctx.fill(); }
         ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, rr, 0, TAU); ctx.stroke();
         ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, rr * 0.18, 0, TAU); ctx.fill();
-      } else if (ar === "mond") { // Asteroid
-        ctx.fillStyle = S.bump; ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, rk = rr * (0.88 + 0.12 * Math.sin(k * 2.7)); ctx.lineTo(x + Math.cos(a) * rk, y + Math.sin(a) * rk); } ctx.closePath(); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
-        ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.arc(x - rr * 0.3, y - rr * 0.2, rr * 0.22, 0, TAU); ctx.arc(x + rr * 0.35, y + rr * 0.3, rr * 0.14, 0, TAU); ctx.fill();
       } else {
         ctx.fillStyle = S.bump; ctx.beginPath(); ctx.arc(x, y, rr, 0, TAU); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
         ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, rr * 0.5, 0, TAU); ctx.fill(); ctx.fillStyle = S.bump; ctx.beginPath(); ctx.arc(x, y, rr * 0.25, 0, TAU); ctx.fill();
@@ -1360,8 +1337,6 @@ function weather(st, live, t, x0, x1) {
       ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 22);
     }
     ctx.stroke();
-  } else if (st.arena === "mond") {
-    for (let i = 0; i < 18; i++) { const a = 0.4 + 0.6 * Math.abs(Math.sin(t * (1 + i % 4) + i)); ctx.fillStyle = `rgba(255,255,255,${a})`; const x = (i * 211) % W, y = 40 + (i * 97) % 300; ctx.fillRect(x, y, 3, 3); }
   }
 }
 
