@@ -2,7 +2,7 @@
 // Kappe hüpft vor Schreck, sitzt beim Jubel lässig im Nacken und rutscht nach einem Gegentor in die Stirn.
 import { ballScheibe, brauen, drin, flaeche, flamme, INK, kern, KOPFRUND, linie, oval, poly, shape, star, stuecke, svgPfad, teil } from "../../zeichnen.js";
 
-const KAPPE = "#30344f", NAHT = "#5d648f", BART = "#1a1210", BRAUE = { x: 0.32, y: -0.27, l: 0.27, h: 0.11, col: BART, kante: "#c98d62" };
+const KAPPE = "#282b40", NAHT = "#5d648f", BART = "#1a1210", BRAUE = { x: 0.32, y: -0.27, l: 0.27, h: 0.11, col: BART, kante: "#c98d62" };
 const KRONE = "M-1.03 -.28 Q-1.12 -1.1 -.42 -1.3 Q.46 -1.5 .82 -1.14 Q1.02 -.88 1 -.42 Q0 -.62 -1.03 -.28 Z", KETTE = "M-.8 .68 Q0 1.5 .84 .66", STEIN = "M-1.02 .2 L-.9 .33 L-1.02 .48 L-1.14 .33 Z";
 const STERN = "M.42 -1.17 L.47 -1.03 L.62 -1.02 L.51 -.93 L.54 -.78 L.42 -.86 L.3 -.78 L.33 -.93 L.22 -1.02 L.37 -1.03 Z";
 const OHR = "M-.86 -.06 Q-1.18 -.2 -1.16 .1 Q-1.12 .38 -.88 .32 Z", FUNKE = "M0 -.17 Q.02 -.02 .15 0 Q.02 .02 0 .17 Q-.02 .02 -.15 0 Q-.02 -.02 0 -.17 Z";
@@ -34,7 +34,7 @@ export default {
         c.save(); c.transform(m.a, m.b, m.c, m.d, m.e, m.f);
         teil(K, krone, KAPPE, 1, 0.15, 0.32);
         if (!K.klein) { linie(c, svgPfad("M-.1 -1.34 Q-.52 -.96 -.48 -.5"), 0.045, NAHT); linie(c, svgPfad("M-.94 -.5 Q-.76 -.6 -.62 -.62"), 0.045, NAHT); const knopf = oval(-0.06, -1.39, 0.1, 0.055); flaeche(c, knopf, KAPPE); linie(c, knopf, w * 0.8); }
-        teil(K, schirm, "#23263c", 1, 0.05, 0.2); if (!K.klein) linie(c, svgPfad("M.3 -.62 Q.6 -.68 .92 -.69"), 0.04, NAHT);
+        teil(K, schirm, "#1f2133", 1, 0.05, 0.2); if (!K.klein) linie(c, svgPfad("M.3 -.62 Q.6 -.68 .92 -.69"), 0.04, NAHT);
         flaeche(c, svgPfad(STERN), K.C.acc); linie(c, svgPfad(STERN), w * (K.klein ? 0.45 : 0.7)); c.restore();
       } };
     },
