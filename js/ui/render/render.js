@@ -114,7 +114,7 @@ const bandMitte = under => Math.max(ch * 0.24, (hudY() + 56 + under) * base.s + 
 const sceneSize = (def, oy, s, under = 0) => (def.hoch ? clamp((G * s + oy - bandMitte(under) - 66 * Math.min(cw / 1280, ch / 600) + 0.0135 * cw) / s / def.hoch, 0.45, 1.25) : 1);
 /** Szene aus goalfx.js beginnen. o: { i Schütze, col Teamfarbe, p die beiden Spieler, head Kopf der Meisterschaft } */
 function startScene(name, x, y, n, { i = 0, col = "#fff", p, head } = {}) {
-  const def = Object.hasOwn(GFX, name) && GFX[name]; if (!def) return false;
+  const def = Object.prototype.hasOwnProperty.call(GFX, name) && GFX[name]; if (!def) return false;
   const dir = x < W / 2 ? 1 : -1;
   const s = { fx: name, def, head, x, y, dir, i, col, t: 0, dur: def.dur, deck: 1, skin: ballSkin, ch: p?.[i].ch || "kalle", gegner: p?.[1 - i].ch || "nala", ox: p ? p[1 - i].x : x + dir * 600, pos: p ? p.map(q => q.x) : [] };
   s.gr = s.ende = sceneSize(def, base.oy + H / 2 * base.s * -0.08, base.s * 1.08);   // Größe am Ende der Kamerafahrt

@@ -278,14 +278,18 @@ language plpgsql security definer set search_path = '' as $$
 declare p uuid := game.me(); s game.social; done boolean;
 begin
   perform game.limit_rate(p, 'friend_link_use', 30, interval '1 hour');
-  select * into s from game.social x where x.link = friend_link_use.link and x.link_until > now() for update;
+  select * into s from game.social x where x.link = friend_link_use.link and x.link_until > now();
+  -- Sperren in derselben Reihenfolge wie beim Blockieren (friend_drop): erst das Paar, dann die Zeile, danach neu lesen
+  if confirm and s.player_id is not null and s.player_id <> p then
+    perform game.social_of(p);
+    perform game.lock_friends(p, s.player_id);
+    select * into s from game.social x where x.link = friend_link_use.link and x.link_until > now() for update;
+  end if;
   if s.player_id is null or exists (select 1 from game.friend_mutes where player_id = s.player_id and other_id = p and blocked) then return jsonb_build_object('error', 'link_expired'); end if;
   if s.player_id = p then return jsonb_build_object('status', 'own'); end if;
   done := game.are_friends(p, s.player_id);
   if not done and s.link_uses >= 20 then return jsonb_build_object('error', 'link_expired'); end if;
   if confirm and not done then
-    perform game.social_of(p);
-    perform game.lock_friends(p, s.player_id);
     perform game.befriend(p, s.player_id);
     update game.social set link_uses = link_uses + 1 where player_id = s.player_id;
     done := true;
@@ -446,3 +450,7 @@ revoke all on function api.friend_ask(text, text), api.friend_request(text), api
   api.friend_invite(text, text, text), api.friend_answer(text, boolean), api.friend_invite_end(text), api.friend_sync(text, text, text, boolean, text), api.friend_result(text, text, integer, integer) from public, anon;
 grant execute on function api.friend_ask(text, text), api.friend_request(text), api.friends(), api.friend_drop(text, text), api.friend_link(), api.friend_link_use(text, boolean), api.friend_visible(boolean),
   api.friend_invite(text, text, text), api.friend_answer(text, boolean), api.friend_invite_end(text), api.friend_sync(text, text, text, boolean, text), api.friend_result(text, text, integer, integer) to authenticated;
+
+-- ---------- Bestand ----------
+-- Freundschaften und Anfragen von vorher: beide Seiten brauchen eine Kennung, sonst fehlen sie in den Listen
+select game.social_of(x.id) from (select player_id as id from game.friends union select friend_id from game.friends) x;

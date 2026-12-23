@@ -90,7 +90,8 @@ function take(r) {
     keepNew(r.friends);
     const asked = F.asked, first = !F.loaded, had = new Set(F.friends.map(x => x.id));
     sig = r.sig;
-    Object.assign(F, { me: r.me, friends: r.friends, in: r.in || [], asked: r.asked || [], blocked: r.blocked || [], loaded: true });
+    const rows = l => (l || []).filter(Boolean);
+    Object.assign(F, { me: r.me, friends: rows(r.friends), in: rows(r.in), asked: rows(r.asked), blocked: rows(r.blocked), loaded: true });
     if (first) sayHi();   // die Verbindung stand schon, bevor die eigene Kennung da war
     else for (const x of asked) if (!had.has(x.id) && friendOf(x.id)) news(() => { toast(t("fr.nowFriends", { name: nameOf(friendOf(x.id)) }), "i-users", true); A.sfx("coin"); });
     // neue Anfragen: beim Start zeigt sie die Zahl am Knopf, danach auch ein Hinweis

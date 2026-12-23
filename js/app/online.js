@@ -8,6 +8,7 @@ import { cleanCos, myCos } from "./cosmetics.js";
 import { App, inGame, myIdx, VERSION } from "./state.js";
 import { $, dropModal, esc, modal, toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
+import { laterAtHome } from "../ui/screens/home.js";
 import { joinDone, lobbyUI, makeQR, netNote } from "../ui/screens/online.js";
 import { audio as A, net as Net, platform, server } from "./services.js";
 import { ensureRelay, relayReady } from "./relay.js";
@@ -214,10 +215,10 @@ const ownGap = w => (w.late || w.mine ? "away" : w.off ? "off" : null);
 export function giveUpWaiting() { const w = App.netWait; if (!w) return; App.netWait = null; Net.close(); clearSession(); w.lost(ownGap(w) || true, true); }
 /** Stillen Wiederbeitritt beenden. Vor allem aufrufen, was selbst eine Verbindung öffnet */
 export function dropQuiet() { if (!App.netWait || !App.netWait.quiet) return; App.netWait = null; Net.close(); clearSession(); }
-/** Stiller Wiederbeitritt vergeblich. Auf der Startseite: Tagesbelohnung nachholen, die auf ihn gewartet hat (main.js) */
+/** Stiller Wiederbeitritt vergeblich. Auf der Startseite: nachholen, was auf ihn gewartet hat (Tagesbelohnung, Freundes-Link) */
 function quietOver() {
   dropQuiet();
-  if (App.screen === "home" && App.dailyLater) { const f = App.dailyLater; App.dailyLater = null; f(); }
+  laterAtHome();
 }
 /**
  * Wiederaufnahme anfragen (hello mit resume). rb: eigene Sitzung (der Host setzt sie fort) mit dem eigenen endgültigen

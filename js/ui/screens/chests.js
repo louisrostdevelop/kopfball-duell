@@ -91,7 +91,7 @@ export async function openChestOverlay(c) {
   (async () => { await wait(420); if (!shake.on) return; ch.classList.remove("drop"); ch.classList.add("shake"); while (shake.on) { A.sfx("chest-shake"); await wait(260); } })();
   let r;
   try { [r] = await Promise.all([openChest(c.id), wait(1000)]); }
-  catch (e) { shake.on = false; ov.hidden = true; lockBehind(); busy = false; toast(t(e && e.code === "offline" ? "sync.buyOffline" : "chest.failed"), "i-lock"); return; }
+  catch (e) { shake.on = false; ov.hidden = true; lockBehind(); nextModals(); busy = false; toast(t(e && e.code === "offline" ? "sync.buyOffline" : "chest.failed"), "i-lock"); return; }
   shake.on = false;
   // Beste Seltenheit bestimmt Farbe und Größe der Enthüllung; der beste Gegenstand kommt zuletzt
   const isHead = it => it.id.startsWith("head:");
