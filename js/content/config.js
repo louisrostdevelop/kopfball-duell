@@ -69,9 +69,9 @@ export const CHARS = [
   { id: "rapper", name: "Rapper",     super: "flex",      price: 1700,  rarity: "selten", skin: "#8a5634", hair: "#1d1f2b", acc: "#ffcf3a", style: "rapper", spd: 1.04, jmp: 1.04, pow: 1.0 },
   { id: "raver",  name: "Raver",      super: "bassdrop",  price: 1800,  rarity: "selten", skin: "#f1c6a8", hair: "#ff4fd8", acc: "#5effc8", style: "raver",  spd: 1.07,  jmp: 1.08, pow: 0.9 },
   { id: "gamer",  name: "Gamer",      super: "aimbot",    price: 1900,  rarity: "selten", skin: "#f0c9a6", hair: "#5a3a22", acc: "#22d3ee", style: "gamer",  spd: 1.05, jmp: 1.04, pow: 1.12 },
-  { id: "kaktus", name: "Kaktus",     super: "spike",     price: 1800,  rarity: "selten", skin: "#3fb562", hair: "#1f7a3d", acc: "#ff6fae", style: "kaktus", spd: 1.03, jmp: 1.07, pow: 1.02 },
+  { id: "kaktus", super: "spike",     price: 1800,  rarity: "selten", skin: "#3fb562", hair: "#1f7a3d", acc: "#ff6fae", style: "kaktus", spd: 1.03, jmp: 1.07, pow: 1.02 },
   { id: "npc",    name: "NPC",        super: "copypaste", price: 2800,  rarity: "episch", skin: "#b4b9c1", hair: "#8a9099", acc: "#7c8591", style: "npc",    spd: 1.04, jmp: 1.04, pow: 1.04 },
-  { id: "oma",    name: "Oma Gerda",  super: "wool",      price: 3000,  rarity: "episch", skin: "#f3cdb2", hair: "#c9cede", acc: "#ff5c9a", style: "oma",    spd: 1.04, jmp: 1.1, pow: 1.15 },
+  { id: "oma",    super: "wool",      price: 3000,  rarity: "episch", skin: "#f3cdb2", hair: "#c9cede", acc: "#ff5c9a", style: "oma",    spd: 1.04, jmp: 1.1, pow: 1.15 },
   { id: "moai",   name: "Stonehead",  super: "stone",     price: 3000,  rarity: "episch", skin: "#8c8f87", hair: "#6e716a", acc: "#b4553d", style: "moai",   spd: 0.96, jmp: 0.99, pow: 1.25 },
   { id: "crypto", name: "Crypto Bro", super: "crypto",    price: 3200,  rarity: "episch", skin: "#f1c8a0", hair: "#e9c46a", acc: "#f7931a", style: "crypto", spd: 0.98, jmp: 1.04, pow: 1 },
   { id: "sigma",  name: "Sigma",      super: "ghosting",  price: 3400,  rarity: "episch", skin: "#e7bf98", hair: "#16161a", acc: "#1f2430", style: "sigma",  spd: 1.07, jmp: 1.08, pow: 1.1 },
@@ -269,6 +269,7 @@ export const CHALLENGE_SETS = [
 
 // ---------- Texte: kommen aus js/content/i18n/<sprache>.js (Schlüssel = Präfix.id.Feld) ----------
 localize(Object.entries(SUPERS).map(([id, o]) => Object.assign(o, { id })), "super", ["name", "desc"]);
+localize(CHARS.filter(c => !c.name), "char", ["name"]);   // Köpfe, deren Name ein Wort ist; die übrigen heißen überall gleich
 localize(ARENAS, "arena", ["name", "desc"]);
 localize(BALLS, "ball", ["name"]);
 localize(Object.entries(POWERUPS).map(([id, o]) => Object.assign(o, { id })), "pu", ["name", "tag"]);

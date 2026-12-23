@@ -106,7 +106,7 @@ const masteryId = (kind, head) => (kind === "title:fan" ? `title:fan-${head}` : 
 export const MASTERY_ITEMS = CHARS.flatMap((c, hi) => MASTERY.map((m, si) => {
   const id = masteryId(m.item, c.id), kind = id.split(":")[0];
   const o = { id, kind, head: c.id, stage: si + 1, rarity: "legend", col: c.acc, v: hi, n: "M", mastery: true };
-  if (kind === "emote") Object.assign(o, EMOTE_DEFS[hi % EMOTE_DEFS.length], { label: c.name.toUpperCase(), ic: "★" });
+  if (kind === "emote") { Object.assign(o, EMOTE_DEFS[hi % EMOTE_DEFS.length], { ic: "★" }); Object.defineProperty(o, "label", { get: () => c.name.toUpperCase(), enumerable: true }); }
   if (kind === "goalfx") Object.assign(o, { fx: "mastery", ic: "★" }); // Szene pro Kopf: goalfx.js HEAD_FX
   // Meister-Rahmen: Ring in der Kopffarbe, Edelstein in der Farbe seines Supers (js/ui/render/frames.js)
   if (kind === "frame") Object.assign(o, { style: "mastery", badge: SUPERS[c.super].col });

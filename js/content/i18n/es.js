@@ -706,6 +706,8 @@ export default {
   "goal.own": "¡AUTOGOL!",
   "goal.slide": "¡GOL DE BARRIDA!",
   "goal.super": "¡SÚPER GOL!",
+  "char.kaktus.name": "Cactus",
+  "char.oma.name": "Abuela Gerda",
   "head.bonus": "+{p} tiro · súper {p} más rápido",
   "head.coinsMissing": "Faltan {n} monedas",
   "head.jump": "Salto",

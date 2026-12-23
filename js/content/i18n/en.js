@@ -706,6 +706,8 @@ export default {
   "goal.own": "OWN GOAL!",
   "goal.slide": "SLIDE GOAL!",
   "goal.super": "SUPER GOAL!",
+  "char.kaktus.name": "Cactus",
+  "char.oma.name": "Granny Gerda",
   "head.bonus": "+{p} shot · super {p} faster",
   "head.coinsMissing": "{n} more coins",
   "head.jump": "Jump",

@@ -707,6 +707,8 @@ export default {
   "goal.own": "EIGENTOR!",
   "goal.slide": "GRÄTSCHENTOR!",
   "goal.super": "SUPERTOR!",
+  "char.kaktus.name": "Kaktus",
+  "char.oma.name": "Oma Gerda",
   "head.bonus": "+{p} Schuss · Super {p} schneller",
   "head.coinsMissing": "Noch {n} Münzen",
   "head.jump": "Sprung",

@@ -706,6 +706,8 @@ export default {
   "goal.own": "GOL CONTRA!",
   "goal.slide": "GOL DE CARRINHO!",
   "goal.super": "SUPERGOL!",
+  "char.kaktus.name": "Cacto",
+  "char.oma.name": "Vovó Gerda",
   "head.bonus": "+{p} chute · super {p} mais rápido",
   "head.coinsMissing": "Faltam {n} moedas",
   "head.jump": "Pulo",

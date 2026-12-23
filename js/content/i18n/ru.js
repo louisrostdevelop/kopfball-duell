@@ -707,6 +707,8 @@ export default {
   "goal.own": "АВТОГОЛ!",
   "goal.slide": "ГОЛ С ПОДКАТА!",
   "goal.super": "СУПЕРГОЛ!",
+  "char.kaktus.name": "Кактус",
+  "char.oma.name": "Бабушка Герда",
   "head.bonus": "+{p} удар · суперудар на {p} быстрее",
   "head.coinsMissing": p => `Ещё ${pl(p.n, "монета", "монеты", "монет")}`,
   "head.jump": "Прыжок",
