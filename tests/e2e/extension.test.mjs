@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT } from "../../tools/files.mjs";
 import { EXTENSION_ORIGINS } from "../../js/bridge/origins.js";
+import { VERSION } from "../../js/app/state.js";
 import worker from "../../workers/support/worker.js";
 import { fakeEnv } from "../../tools/dev-support.mjs";
 import { click, playwright, SAVE_KEY } from "./lib.mjs";
@@ -176,7 +177,7 @@ test("„Schreib uns“: kommt aus der Erweiterung an, ohne neue Berechtigung un
   assert.deepEqual(sent, [], "nichts vor „Senden“");
   await page.click("#fbSend"); await page.locator("#fbDone").waitFor();
   assert.match(await page.textContent("#fbDoneText"), /angekommen/);
-  assert.match(support.sent[0].text, /Version: 17 extension/);
+  assert.ok(support.sent[0].text.includes(`Version: ${VERSION} extension`), support.sent[0].text);
   assert.ok(sent.length && sent.every(x => x.endsWith(" https://support-api.headstars.app/feedback")), "nur der Versand: " + sent);
   assert.equal(await consent(page), null);
   assert.deepEqual([await page.evaluate(() => window.__csp), errors], [[], []]);
