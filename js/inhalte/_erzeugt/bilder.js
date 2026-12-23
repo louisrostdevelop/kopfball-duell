@@ -151,6 +151,7 @@ import rahmen_bauklotz from "../rahmen/bauklotz/bild.js";
 import rahmen_donut from "../rahmen/donut/bild.js";
 import rahmen_lichter from "../rahmen/lichter/bild.js";
 import rahmen_orbit from "../rahmen/orbit/bild.js";
+import rahmen_regenbogen from "../rahmen/regenbogen/bild.js";
 import rahmen_steuerrad from "../rahmen/steuerrad/bild.js";
 import emotes_67 from "../emotes/67/bild.js";
 import emotes_crash from "../emotes/crash/bild.js";
@@ -349,6 +350,7 @@ export const BILDER = {
     "donut": rahmen_donut,
     "lichter": rahmen_lichter,
     "orbit": rahmen_orbit,
+    "regenbogen": rahmen_regenbogen,
     "steuerrad": rahmen_steuerrad,
   },
   emotes: {
