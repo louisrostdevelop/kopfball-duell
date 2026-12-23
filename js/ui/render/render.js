@@ -10,6 +10,7 @@ import { makeArenaPlus } from "./arena-plus.js";
 import { makeArenaWelten, WELTEN_STYLE } from "./arena-welten.js";
 import { makeEis } from "./arena-eis.js";
 import { makeNeon } from "./arena-neon.js";
+import { makeVulkan } from "./arena-vulkan.js";
 import { makeDach } from "./arena-dach.js";
 import { FT, JUBEL, VY, px as persp } from "./feld.js";
 import { makeJahrmarkt } from "./arena-jahrmarkt.js";
@@ -397,12 +398,12 @@ function bgMond(b, R) {
   b.fillStyle = "#ddd"; b.fillRect(W / 2 - 2, FT - 110, 4, 110); b.fillStyle = COL.p1; b.fillRect(W / 2 + 2, FT - 110, 50, 16); b.fillStyle = COL.p2; b.fillRect(W / 2 + 2, FT - 94, 50, 16);
   front(b, R, "#8a8c99", "#1d1e28", "rgba(255,255,255,.25)");
 }
-const ART = makeArenaArt({ srand, front, pitch });   // Vulkan, Skatepark, Tiefsee, Backrooms
+const ART = makeArenaArt({ srand, front, pitch });   // Skatepark, Tiefsee, Backrooms; Hindernisse auch für den Vulkan
 const KIT = { pitch, fieldLines, front };
 // mit eigenem Leben hinter dem Feld
 const PLUS = {
   ...makeArenaPlus(KIT), ...makeArenaWelten(KIT),
-  neon: makeNeon(KIT), eis: makeEis(KIT), dach: makeDach(KIT), jahrmarkt: makeJahrmarkt(KIT),
+  neon: makeNeon(KIT), eis: makeEis(KIT), vulkan: makeVulkan(KIT), dach: makeDach(KIT), jahrmarkt: makeJahrmarkt(KIT),
 };
 const ARENA_BG = { mond: bgMond, ...ART.bg, ...Object.fromEntries(Object.entries(PLUS).map(([id, a]) => [id, a.bg])) };
 
