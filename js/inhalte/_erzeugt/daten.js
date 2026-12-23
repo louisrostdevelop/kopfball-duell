@@ -45,7 +45,7 @@ export const DATEN = {
     { id: "drache", status: "vorrat", name: "Happs", price: 4500, rarity: "legend", skin: "#e2316b", hair: "#c9f5ea", acc: "#ffb067", spd: 1.05, jmp: 1.12, pow: 1.05, super: "happs", superCol: "#8fe9d4", jubel: "😋", torfx: { mode: "orbit", hero: "⚽", items: ["⚽", "✨"], col: "#8fe9d4", inward: true } },
     { id: "opa", status: "vorrat", name: "Opa Zwirbel", price: 6000, rarity: "legend", skin: "#f4c5a0", hair: "#e6ecf8", acc: "#1f6b46", spd: 1.09, jmp: 1.06, pow: 1.1, super: "zwirbel", superCol: "#d98a4a", jubel: "🥸", torfx: { mode: "orbit", hero: "⚽", items: ["🥸", "✨"], col: "#d98a4a" } },
     { id: "schneemann", status: "vorrat", name: "Herr Tropf", price: 1800, rarity: "selten", skin: "#f7fbff", hair: "#2f6fe0", acc: "#ff8a1f", spd: 0.99, jmp: 1.02, pow: 1.14, super: "eimer", superCol: "#2f6fe0", jubel: "⛄", torfx: { mode: "orbit", hero: "🏆", items: ["❄️", "🥕"], col: "#2f6fe0" } },
-    { id: "vampir", status: "vorrat", name: "Graf Schlürf", price: 2200, rarity: "selten", skin: "#d8caf0", hair: "#5a2f63", acc: "#f0432b", spd: 1.07, jmp: 1.1, pow: 1.06, super: "halm", superCol: "#f0432b", jubel: "🍅", torfx: { mode: "burst", hero: "🍅", items: ["🍅", "✨", "🍅"], col: "#ffc61a" } },
+    { id: "vampir", status: "vorrat", name: "Graf Schlürf", price: 2200, rarity: "selten", skin: "#d8caf0", hair: "#5a2f63", acc: "#f0432b", spd: 1.07, jmp: 1.1, pow: 1.06, super: "halm", superCol: "#f0432b", jubel: "🍅", torfx: { mode: "troete", hero: "​", items: [], col: "#ffc61a" } },
   ],
   tore: [
     { id: "67", status: "aktiv", platz: 1, nr: 1, rarity: "selten", col: "#ff5a4f", ic: "6-7" },

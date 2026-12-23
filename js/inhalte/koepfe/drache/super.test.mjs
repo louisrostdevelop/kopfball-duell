@@ -58,6 +58,14 @@ for (const i of [0, 1]) {
     }
     P.newMatch({ chars: ["kalle", "kalle"], arena: "stadion", dur: 60, seed: 1 });   // Feld wieder normal
   });
+  test(`${seite}: läuft oder springt er weiter aufs leere Tor zu, trifft der erste Schuss trotzdem, auch mit frühem Druck und kleinem Tor`, () => {
+    const vor = i ? "l" : "r";
+    for (const goal of [1, 0.7]) for (let x0 = 1300; x0 <= 1700; x0 += 50) for (const j of [999, 0, 12, 18, 24, 30, 36, 42]) for (const ab of [999, 24]) {
+      const o = los(i, Math.min(x0 + 100, C.W - 140), 200, { rules: { goal }, y0: 540 }), wo = `Tor ${goal}, ab ${x0}, Sprung ${j}, Druck ${ab}`; let k = 0, x = o.p.x = o.m(x0);
+      lauf(o, 240, i, () => { k++; return { p: { [vor]: 1, j: k >= j && k < j + 30, k: k >= ab && k < ab + 4 } }; }, () => { assert.ok(Math.abs(o.p.x - x) < 16, `springt nicht zur Seite: ${wo}`); x = o.p.x; return o.st.ph !== "play" || !o.b.fx; });
+      assert.equal(o.st.ph, "goal", wo); assert.equal(o.st.s[i], 1, wo); assert.equal(o.st.lastGoal.kind, "super", wo);
+    }
+  });
   test(`${seite}: vor dem eigenen Tor angerempelt oder eingefroren: kein Eigentor`, () => {
     for (const x0 of [180, 230, 300, 380, 460, 540, 620, 700, 780, 860, 940, 1100, 1300]) for (const eis of [0, 1]) for (const bleibt of [0, 1]) {
       const o = los(i, x0, 60); o.p.x = o.m(x0 - 62); lauf(o, 60, i, () => ({}), () => o.b.fxT > 0.2); if (eis) o.p.frz = 1; else Object.assign(o.q, { x: o.p.x + o.s * 100, vx: -o.s * 420 });

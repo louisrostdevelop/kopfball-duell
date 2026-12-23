@@ -7,12 +7,16 @@ const R = 82, HOCH = -133, PLOPP = 1.02;   // Kopfradius, Kopfmitte, Zeitpunkt d
 
 export default {
   dur: ENDE, still: 1.25, hoch: 352,
-  start(s) { s.X = frei(s, [190, 300, 420, 540], 170); },
+  start(s) { s.X = frei(s, [125, 200, 290, 390, 500, 620], 225); },
   back(c, s, a) {   // ruhiger gelber Strahlenkranz hinter der goldenen Tomate
     if (s.t < PLOPP) return; const weg = smooth((s.dur - s.t) / 0.13), k = back((s.t - PLOPP) / 0.22) * weg;
     feld(c, s, () => {
       c.translate(s.X - 6, (HOCH - R * 1.3) * weg); if (a.hi) glow(c, 0, 0, 200 * k, "255,214,70", 0.8); c.rotate(a.calm ? 0 : (s.t - 1) * 0.35);
-      c.beginPath(); for (let i = 0; i < 12; i++) { const w = i / 12 * TAU, l = (i % 2 ? 190 : 235) * k; c.moveTo(0, 0); c.lineTo(Math.cos(w - 0.12) * l, Math.sin(w - 0.12) * l); c.lineTo(Math.cos(w + 0.12) * l, Math.sin(w + 0.12) * l); c.closePath(); } c.fillStyle = "#ffe14d"; c.fill();
+      // spitze Strahlen, abwechselnd lang und kurz: goldener Saum, heller Kern, nach außen weich auslaufend
+      for (const [f, g, b] of [["255,178,20", 1, 0.17], ["255,240,130", 0.86, 0.095]]) {
+        const v = c.createRadialGradient(0, 0, 0, 0, 0, 250 * k * g + 1); v.addColorStop(0, `rgba(${f},1)`); v.addColorStop(0.62, `rgba(${f},.95)`); v.addColorStop(1, `rgba(${f},0)`);
+        c.beginPath(); for (let i = 0; i < 14; i++) { const w = i / 14 * TAU, l = (i % 2 ? 185 : 250) * k * g, q = 105 * k; c.moveTo(0, 0); c.lineTo(Math.cos(w - b) * q, Math.sin(w - b) * q); c.lineTo(Math.cos(w) * l, Math.sin(w) * l); c.lineTo(Math.cos(w + b) * q, Math.sin(w + b) * q); c.closePath(); } c.fillStyle = v; c.fill();
+      }
     });
   },
   front(c, s, a) {

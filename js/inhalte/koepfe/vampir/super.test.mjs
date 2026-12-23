@@ -10,10 +10,10 @@ const J = o => JSON.parse(JSON.stringify(o)), LOS = 1.15;
 function lauf(i, x, y, gegner, { rules = {}, arena = "stadion", inp = null, vor = null, takte = 420, blase = 0 } = {}) {
   const st = P.newMatch({ chars: i ? ["kalle", "vampir"] : ["vampir", "kalle"], arena, dur: 90, seed: 3, pus: false, rules }), m = v => (i ? C.W - v : v), p = st.p[i], q = st.p[1 - i];
   Object.assign(st, { ph: "play", pt: 0 }); p.x = m(Math.max(60, x - 80)); q.x = m(gegner); q.shieldT = blase; Object.assign(st.b, { x: m(x), y, vx: 0, vy: 0 });
-  fireSuper(st, p, "halm"); const log = { bahn: [], ev: [], slick: 0, wk: 0 };
+  fireSuper(st, p, "halm"); const log = { bahn: [], ev: [], slick: 0, wk: 0, schub: 0 };
   for (let n = 0; n < takte && st.ph === "play"; n++) {
     vor?.(st, q, m); const c = [{}, {}]; if (inp) c[1 - i] = inp(st, q, m, st.b.fx ? st.b.fxT : 9); P.tick(st, c);
-    log.bahn.push([m(st.b.x), st.b.y, st.b.fx, st.b.fxT, st.b.fxP]); log.ev.push(...st.ev.splice(0)); if (q.slick) log.slick++; if (q.wk) log.wk++;
+    log.bahn.push([m(st.b.x), st.b.y, st.b.fx, st.b.fxT, st.b.fxP]); log.ev.push(...st.ev.splice(0)); if (q.slick) log.slick++; if (q.wk) { log.wk++; log.schub = Math.max(log.schub, (i ? -1 : 1) * q.vx); }
   }
   return { st, p, q, m, log, tor: st.s[i], eigen: st.s[1 - i] };
 }
@@ -46,6 +46,26 @@ test("nah am Tor ohne Halm: kurzes Ansaugen, dann ins Tor, nie ein Eigentor", ()
   }
 });
 
+test("nah an der gegnerischen Latte, auch darüber: immer ein Schuss und ein Tor", () => {
+  for (const i of [0, 1]) for (const d of [-30, 0, 15, 30, 55, 80, 110]) for (const y of [300, 340, 370, 380]) {
+    const r = lauf(i, C.W - C.GOAL_W - d, y, 60); assert.ok(r.log.bahn.some(b => b[4] === 2), `Schuss ab ${d} px vor der Linie, y ${y}, Seite ${i}`); assert.equal(r.tor, 1); assert.equal(r.eigen, 0);
+  }
+});
+
+test("kleines Tor, Schütze steht selbst in der Schussbahn: er hält den eigenen Nahschuss nicht auf", () => {
+  for (const i of [0, 1]) for (const d of [-60, -30, 0, 40]) for (const y of [200, 300, 380]) {
+    const r = lauf(i, C.W - C.GOAL_W - d, y, 60, { rules: { goal: 0.7 } }); assert.equal(r.tor, 1, `${d} px vor der Linie, y ${y}, Seite ${i}`); assert.equal(r.eigen, 0);
+  }
+});
+
+test("Notwehr an der eigenen Linie: der Ball kommt erst ins Feld, nie Latte, nie Eigentor", () => {
+  for (const i of [0, 1]) for (const [x0, regel] of [[104, {}], [140, { ball: 1.6 }]]) for (let x = x0; x <= 150; x += 6) for (const y of [430, 470, 520, 570, 598]) {
+      if (y < 460 && x < C.GOAL_W + 26 * (regel.ball || 1)) continue;   // dort steckte der Ball in der Latte
+    const st0 = lauf(i, x, y, 1200, { rules: regel }), halt = st0.log.bahn.findIndex(b => b[4] === 2), wo = `${x}/${y} Seite ${i} ${JSON.stringify(regel)}`;
+    assert.ok(halt > 0, "kommt zum Schuss: " + wo); assert.equal(st0.eigen, 0, wo); assert.equal(st0.tor, 1, wo); assert.ok(!st0.log.ev.some(e => e.t === "post"), "Latte: " + wo);
+  }
+});
+
 test("kleines Feld, kleines und großes Tor, andere Arenen", () => {
   for (const i of [0, 1]) for (const [rules, arena] of [[{ field: 0.8 }, "stadion"], [{ field: 1.25 }, "stadion"], [{ goal: 0.7 }, "stadion"], [{ goal: 1.3 }, "stadion"], [{ floor: "ice" }, "stadion"], [{}, "mond"], [{}, "tiefsee"], [{ obs: 1 }, "tempel"], [{ obs: 0 }, "vulkan"]]) {
     const r = lauf(i, 420, 540, 60, { rules, arena }); assert.equal(r.tor, 1, JSON.stringify(rules) + arena + i); assert.equal(r.eigen, 0);
@@ -56,17 +76,18 @@ test("kleines Feld, kleines und großes Tor, andere Arenen", () => {
 test("Abwehr A: im Sprung vor der Mündung hält, stehen allein nicht; danach Saftschuhe am Boden", () => {
   for (const i of [0, 1]) {
     const x = C.W - C.GOAL_W - 230, sprung = lauf(i, 520, 560, x, { inp: (st, q, m, T) => ({ j: T > 0.85 && T < 1.4 }), takte: 200 }), steht = lauf(i, 520, 560, x);
-    assert.equal(sprung.tor, 0, "Sprung hält"); assert.ok(sprung.log.ev.some(e => e.t === "save")); assert.ok(sprung.log.wk > 0 && sprung.log.slick > 0, "rutscht"); assert.equal(sprung.eigen, 0);
+    assert.equal(sprung.tor, 0, "Sprung hält"); assert.ok(sprung.log.ev.some(e => e.t === "save")); assert.ok(sprung.log.wk > 0 && sprung.log.slick > 0, "rutscht"); assert.ok(sprung.log.schub > 200, "der Saftstrahl schiebt ihn Richtung Tor"); assert.equal(sprung.eigen, 0);
     assert.equal(steht.tor, 1, "Stehen reicht nicht");
   }
 });
 
 test("Abwehr B: von unten gegen das Endstück knickt den Halm, der Ball fällt weg vom Tor heraus", () => {
   for (const i of [0, 1]) {
-    const r = lauf(i, 520, 560, C.W - C.GOAL_W - 330, { inp: (st, q, m, T) => ({ j: T > 0.5 && T < 0.9 }), takte: 110 }), k = r.log.bahn.findIndex(b => !b[2]);
-    assert.ok(r.log.bahn[k][3] >= 0.55 && r.log.bahn[k][3] < LOS, "vor dem Schuss geknickt"); assert.equal(r.tor + r.eigen, 0);
+    const r = lauf(i, 520, 560, C.W - C.GOAL_W - 330, { inp: (st, q, m, T) => ({ j: T > 0.68 && T < 0.95 }), takte: 110 }), k = r.log.bahn.findIndex(b => !b[2]);
+    assert.ok(r.log.bahn[k][3] >= 0.75 && r.log.bahn[k][3] < 0.97, "geknickt, solange der Ball unterwegs ist"); assert.equal(r.tor + r.eigen, 0);
     assert.ok(r.log.bahn[k + 8][0] < r.log.bahn[k][0], "rollt vom Tor des Abwehrenden weg"); assert.equal(r.log.ev.filter(e => e.t === "save").length, 1); assert.ok(r.log.wk > 0);
-    const s = lauf(i, 520, 560, C.W - C.GOAL_W - 330, { inp: (st, q, m, T) => ({ j: T > 0.5 && T < 0.9 }), takte: 110, blase: 5 });
+    const s = lauf(i, 520, 560, C.W - C.GOAL_W - 330, { inp: (st, q, m, T) => ({ j: T > 0.68 && T < 0.95 }), takte: 110, blase: 5 });
+    const frueh = lauf(i, 520, 560, C.W - C.GOAL_W - 330, { inp: (st, q, m, T) => ({ j: T > 0.3 && T < 0.5 }), takte: 60 }); assert.equal(frueh.log.ev.filter(e => e.t === "save").length, 0, "zu früh knickt nichts");
     assert.equal(s.log.wk, 0, "Schutzblase: kein Preis"); assert.ok(s.log.ev.some(e => e.t === "shield"));
   }
 });

@@ -1,9 +1,9 @@
 // Happs, das Drachenküken mit der Eierschale auf dem Kopf. Alles in Kopfradien gezeichnet, Blick nach rechts; dir spiegelt.
 // kopf.front zeichnet den ganzen Kopf über den Grundkreis, kopf.back die Teile, die dahinter herausragen, samt weißem Rand.
-import { FT, G, GOAL_W, INK, TAU, W, bigText, blit, box, clamp, ell, layer, poly, shape, smooth, star, trn } from "../../zeichnen.js";
+import { FT, G, GOAL_W, INK, TAU, W, bigText, blit, clamp, ell, layer, poly, shape, smooth, star, trn } from "../../zeichnen.js";
 
 const { PI, abs, cos, max, min, sin, sqrt } = Math;
-const HAUT = "#e2316b", HELL = "#ff7fa6", TIEF = "#a81c50", CREME = "#ffe2a8", CREME_S = "#f0b878", SCHALE = "#c9f5ea", SCHALE_S = "#86d8cc", FLECK = "#2fb5b0", FLUEGEL = "#ffb067", MINT = "#8fe9d4", GELB = "#ffd03f", MAUL = "#5d0c34", ZUNGE = "#ff8fb0";
+const HAUT = "#e2316b", HELL = "#ff7fa6", TIEF = "#a81c50", CREME = "#ffe2a8", CREME_S = "#f0b878", SCHALE = "#c9f5ea", SCHALE_S = "#86d8cc", FLECK = "#2fb5b0", FLUEGEL = "#ffb067", MINT = "#8fe9d4", GELB = "#ffd03f", ORANGE = "#ffab2e", GOLD = "#ffd541", MAUL = "#5d0c34", ZUNGE = "#ff8fb0";
 const mix = (a, b, k) => a + (b - a) * k;
 
 // ---------- Formen (erst beim ersten Zeichnen gebaut) ----------
@@ -37,6 +37,8 @@ const zug = (c, p, w, col = INK) => { c.lineWidth = w; c.strokeStyle = col; c.st
 const voll = (c, p, col) => { c.fillStyle = col; c.fill(p); };
 /** Punkte als offener Zug ("L") oder Bogen ([x, y, cx, cy]) */
 const strich = (c, w, pts, col = INK) => { c.beginPath(); pts.forEach((q, i) => (i ? q.length > 2 ? c.quadraticCurveTo(q[2], q[3], q[0], q[1]) : c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.lineWidth = w; c.strokeStyle = col; c.stroke(); };
+/** Offenes Maul: Die Schnauze klappt weit hoch, der Kiefer nur wenig nach unten, so bleibt er breit und über dem Schuh */
+const AUFN = 0.68, AUFK = 0.5;
 const drehe = (x, y, X, Y, w) => [X + (x - X) * cos(w) - (y - Y) * sin(w), Y + (x - X) * sin(w) + (y - Y) * cos(w)];
 
 // ---------- Kleinteile ----------
@@ -52,7 +54,7 @@ function muster(c, x, y, R, w, col, naht) {
   c.beginPath(); fuenfeck(c, x, y, R * 0.34, w - PI / 2); for (let i = 0; i < 5; i++) { const a = w - PI / 2 + i * TAU / 5; fuenfeck(c, x + cos(a) * R * 0.92, y + sin(a) * R * 0.92, R * 0.33, a + PI); } c.fillStyle = col; c.fill();
   c.beginPath(); for (let i = 0; i < 5; i++) { const a = w - PI / 2 + i * TAU / 5, b = a + TAU / 10; c.moveTo(x + cos(a) * R * 0.34, y + sin(a) * R * 0.34); c.lineTo(x + cos(a) * R * 0.64, y + sin(a) * R * 0.64); c.moveTo(x + cos(b) * R * 0.62, y + sin(b) * R * 0.62); c.lineTo(x + cos(b) * R, y + sin(b) * R); } c.lineWidth = R * 0.07; c.strokeStyle = naht; c.stroke();
 }
-function ball(c, x, y, r, w) { c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = "#fff"; c.fill(); c.save(); c.clip(); muster(c, x, y, r, w, INK, INK); c.restore(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.lineWidth = r * 0.17; c.strokeStyle = INK; c.stroke(); c.restore(); }
+function ball(c, x, y, r, w, gold) { c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = gold ? GOLD : "#fff"; c.fill(); c.save(); c.clip(); muster(c, x, y, r, w, gold ? "#c9730a" : INK, gold ? "#c9730a" : INK); if (gold) voll(c, kreis(x - r * 0.35, y - r * 0.45, r * 0.3, r * 0.17, -0.7), "#fffbe0"); c.restore(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.lineWidth = r * 0.17; c.strokeStyle = INK; c.stroke(); c.restore(); }
 /** Schallbogen: Band mit dunkler Kontur, wölbt sich nach vorn */
 function bogen(c, x, y, R, w, col, dick, lw) { const a = 0.95; c.lineCap = "round"; for (const [b, f] of [[dick + lw * 2, INK], [dick, col]]) { c.beginPath(); c.arc(x - cos(w) * R * 0.7, y - sin(w) * R * 0.7, R, w - a, w + a); c.lineWidth = b; c.strokeStyle = f; c.stroke(); } }
 
@@ -97,7 +99,7 @@ function super_(p, m, t, ruhig) {
   }
   if (ph === 3) {
     const q = 1 - smooth((k - 0.3) / 0.2), f = smooth(k / 0.06) * q;
-    if (k < 0.55) Object.assign(p, { maul: 0.35 + 0.62 * q, mund: "gross", augen: "zu", ohr: 0.3 - 0.9 * f, hx: -0.12 * f, hy: -0.42 * f, hw: -0.34 * f, rot: -0.12 * f });
+    if (k < 0.55) Object.assign(p, { maul: 0.35 + 0.62 * q, mund: "gross", augen: "zu", ohr: 0.3 - 0.9 * f, hx: -0.12 * f, hy: -0.42 * f, hw: -0.34 * f, rot: 0.2 * f });
     else Object.assign(p, { maul: 0, mund: "ups", augen: "gross", blick: [-0.5, 0.25], ohr: -0.2, hx: 0.04, hy: -0.02, hw: 0.1, rauch: 1.4, rouge: 1.6 });
     return;
   }
@@ -106,10 +108,10 @@ function super_(p, m, t, ruhig) {
 /** Tor: schnappt vor Freude noch einen Ball, volle Backen, Rülpser schießt die Schale hoch, sie landet schief: „Ups“ */
 function tor(p, u, t) {
   Object.assign(p, { funke: 0, rauch: 0 });
-  if (u < 0.24) { const q = u / 0.24; Object.assign(p, { maul: 0.85, mund: "gross", augen: "gier", blick: [0.5, -0.5 + q * 0.5], rot: 0.22, hy: -0.12, hw: -0.16, ball: [mix(1.9, 1.05, q), mix(-1, 0.3, q * q), 0.42] }); return; }
-  if (u < 0.52) { const q = zwischen(u, 0.24, 0.34); Object.assign(p, { maul: 0, mund: "", augen: "schiel", voll: mix(0.7, 1.08, q) + 0.03 * sin(t * 14), hx: -0.05, hy: -0.08, hw: -0.08, rot: 0.08 + 0.2 * zwischen(u, 0.4, 0.52), ohr: 0.5 }); return; }
+  if (u < 0.24) { const q = u / 0.24; Object.assign(p, { maul: 0.85, mund: "gross", augen: "gier", blick: [0.5, -0.5 + q * 0.5], rot: 0.22, hy: -0.12, hw: -0.16, ball: [mix(1.9, 1.05, q), mix(-1, 0.3, q * q), 0.34, 1] }); return; }
+  if (u < 0.52) { const q = zwischen(u, 0.24, 0.34); Object.assign(p, { maul: 0, mund: "", augen: "schiel", voll: mix(0.7, 1.08, q) + 0.03 * sin(t * 14), hx: -0.05, hy: -0.08, hw: -0.08, rot: 0.08 + 0.2 * zwischen(u, 0.4, 0.52), ohr: 0.5, gold: 1 }); return; }
   const flug = zwischen(u, 0.52, 1.16), q = 1 - smooth((u - 0.98) / 0.12);
-  if (u < 1.16) Object.assign(p, { maul: 0.3 + 0.65 * q, mund: "gross", augen: "zu", ohr: -0.4, rot: -0.1, ab: 1, abx: -0.3 * sin(flug * PI), aby: -1.75 * (1 - (1 - 2 * flug) ** 4), abw: 0.42 * sin(flug * PI * 3) * (1 - 0.5 * flug), ringe: zwischen(u, 0.52, 1.02) });
+  if (u < 1.16) Object.assign(p, { maul: 0.3 + 0.65 * q, mund: "gross", augen: "zu", ohr: -0.4, rot: 0.2 * q, ab: 1, abx: -0.3 * sin(flug * PI), aby: -1.75 * (1 - (1 - 2 * flug) ** 4), abw: 0.42 * sin(flug * PI * 3) * (1 - 0.5 * flug), ringe: zwischen(u, 0.52, 1.02) });
   else { const w = 1 - zwischen(u, 1.16, 1.3); Object.assign(p, { maul: 0, mund: "ups", augen: "gross", blick: [-0.55, 0.25], ohr: -0.25, hx: 0.06, hy: -0.02 + 0.14 * w, hw: 0.2 + 0.1 * w, rot: 0, rauch: 1.5, rouge: 1.8, schweiss: 1 }); }
 }
 /** Gegentor: Schreck, die Schale hüpft und plumpst ihm halb über die Augen, er schielt darunter hervor, links, rechts; dann schiebt er sie mit einem Ruck hoch */
@@ -126,15 +128,15 @@ function gegentor(p, u) {
 /** Lagen der Teile zur Haltung p */
 function lagen(p) {
   const v = p.voll, H = [-0.2, -0.5, p.hw, p.hx, p.hy], HA = p.ab ? [-0.25, -0.95, p.abw, p.abx, p.aby] : H;
-  return { v, H, HA, NA: v ? [0.4, 0.1, -0.16, -0.06, -0.12] : [0.2, 0.3, -p.maul * 0.3], KI: [0.02, 0.42, p.maul * 0.72], OH: [-0.55, 0.5, p.ohr, 0, 0, 0.86] };
+  return { v, H, HA, NA: v ? [0.4, 0.1, -0.16, -0.06, -0.12] : [0.2, 0.3, -p.maul * AUFN], KI: [0.02, 0.42, p.maul * AUFK], OH: [-0.55, 0.5, p.ohr, 0, 0, 0.86] };
 }
 const BX = 0.84, BY = 0.27, backeR = v => 0.3 + 0.37 * v;
 const HORN = [[-0.56, -1.34, -0.18, 0.92], [0.28, -1.12, 0.5, 1]];
 const horn = (c, HO, [x, y, w, s], fn) => lage(c, HO, () => { c.save(); c.translate(x, y); c.rotate(w); c.scale(s, s); fn(formen().horn); c.restore(); });
 function rachen(p) {
   if (p.maul < 0.02) return null;
-  const [ux, uy] = drehe(1.18, 0.3, 0.2, 0.3, -p.maul * 0.3), [vx, vy] = drehe(1.08, 0.38, 0.02, 0.42, p.maul * 0.72), q = new Path2D();
-  q.moveTo(0.14, 0.39); q.lineTo(ux, uy); q.quadraticCurveTo((ux + vx) / 2 - 0.1, (uy + vy) / 2, vx, vy); q.lineTo(0.14, 0.46); q.quadraticCurveTo(0.06, 0.42, 0.14, 0.39); return q;
+  const [ux, uy] = drehe(1.2, 0.26, 0.2, 0.3, -p.maul * AUFN), [vx, vy] = drehe(1.12, 0.36, 0.02, 0.42, p.maul * AUFK), q = new Path2D();
+  q.moveTo(0.14, 0.39); q.lineTo(ux, uy); q.quadraticCurveTo((ux + vx) / 2 - 0.16, (uy + vy) / 2, vx, vy); q.lineTo(0.14, 0.46); q.quadraticCurveTo(0.06, 0.42, 0.14, 0.39); return q;
 }
 const zahn = (c, x, y, h, s, lw, w = 0) => { c.save(); c.translate(x, y); c.rotate(w); c.beginPath(); c.moveTo(-h * 0.5, 0); c.lineTo(0, s * h * 1.15); c.lineTo(h * 0.5, 0); c.closePath(); c.lineWidth = lw * 1.2; c.strokeStyle = INK; c.stroke(); c.fillStyle = "#fff"; c.fill(); c.restore(); };
 const einheit = (c, x, y, r, dir, rot, fn) => { c.save(); c.translate(x, y); c.scale(dir * r, r); c.rotate(-rot); c.lineJoin = c.lineCap = "round"; fn(); c.restore(); };
@@ -174,11 +176,11 @@ function vorn(c, d, x, y, r, dir, lwPx, o) {
     if (backe) zug(c, backe, lw * 2); if (R) zug(c, R, lw * 2);
     voll(c, F.kopf, g); c.save(); c.clip(F.kopf); c.beginPath(); c.arc(0, 0, 1.2, 0, TAU); c.arc(0.16, -0.16, 1.02, 0, TAU, true); c.globalAlpha *= 0.5; c.fillStyle = TIEF; c.fill(); c.restore();
     if (!klein) for (const [a, b] of [[-0.66, 0.5], [-0.42, 0.64], [-0.72, 0.24], [-0.24, 0.78]]) strich(c, lw * 0.6, [[a - 0.09, b], [a + 0.09, b, a, b + 0.13]], TIEF);
-    if (R) { voll(c, R, MAUL); c.save(); c.clip(R); lage(c, L.KI, () => { voll(c, kreis(0.62, 0.47, 0.38, 0.15 + p.maul * 0.1), ZUNGE); strich(c, lw * 0.5, [[0.46, 0.42], [0.92, 0.42, 0.7, 0.36]], "#d9507b"); }); c.restore(); }
+    if (R) { voll(c, R, MAUL); c.save(); c.clip(R); lage(c, L.KI, () => { voll(c, kreis(0.6, 0.45, 0.4, 0.16 + p.maul * 0.2), ZUNGE); strich(c, lw * 0.5, [[0.4, 0.36], [0.84, 0.36, 0.62, 0.3]], "#d9507b"); }); c.restore(); }
     lage(c, L.KI, () => { if (v || p.trotz) return void voll(c, F.kiefer, g); const gk = c.createLinearGradient(0.4, 0.3, 0.5, 1.05); gk.addColorStop(0, CREME); gk.addColorStop(0.55, CREME); gk.addColorStop(1, CREME_S); c.fillStyle = gk; if (R) { zug(c, F.kiefer, lw * 1.2); c.fill(F.kiefer); } });
     lage(c, L.NA, () => { voll(c, F.nase, g); c.save(); c.globalAlpha *= 0.55; c.beginPath(); c.ellipse(0.9, -0.25, 0.17, 0.06, 0.1, 0, TAU); c.fillStyle = "#fff"; c.fill(); if (!klein) { c.globalAlpha *= 0.75; c.beginPath(); c.ellipse(1.13, 0.06, 0.13, 0.09, -0.5, 0, TAU); c.ellipse(0.98, 0.12, 0.06, 0.05, 0, 0, TAU); c.fillStyle = "#3a1230"; c.fill(); } c.restore(); });
     if (backe) backen(c, p, backe, lw, klein, t); else mund(c, p, F, L, R, lw, klein);
-    lage(c, L.NA, () => strich(c, lw * 1.1, v ? [[0.98, -0.2], [1.11, -0.18, 1.06, -0.3]] : [[1, -0.1], [1.13, -0.08, 1.08, -0.2]]));
+    if (p.augen !== "zu" || p.maul < 0.4) lage(c, L.NA, () => strich(c, lw * 1.1, v ? [[0.98, -0.2], [1.11, -0.18, 1.06, -0.3]] : [[1 + 0.08 * p.maul, -0.1], [1.13 + 0.06 * p.maul, -0.08, 1.08 + 0.06 * p.maul, -0.2]]));
     if (p.rouge && !v && !klein) { c.save(); c.globalAlpha *= min(0.85, 0.5 * p.rouge); voll(c, kreis(-0.3, 0.36, 0.2, 0.12), "#ffb3c6"); c.restore(); }
     augen(c, p, lw, klein, o);
     if (p.traene) { const q = m?.ruhig ? 0.3 : (t * 0.6) % 1; c.save(); c.translate(klein ? -0.2 : -0.1, 0.36 + q * (klein ? 0.2 : 0.34)); c.scale(klein ? 2 : 1.3, klein ? 2 : 1.3); zug(c, F.tropfen, lw); voll(c, F.tropfen, "#8fe6ff"); c.restore(); }
@@ -198,8 +200,8 @@ function mund(c, p, F, L, R, lw, klein) {
   if (!R) return;
   lage(c, L.NA, () => zug(c, F.oberkante, lw * 1.15)); lage(c, L.KI, () => strich(c, lw * 1.05, [[1.06, 0.31], [0.2, 0.42]]));
   if (p.mund === "zaehne") { c.save(); c.clip(R); voll(c, R, "#fff"); for (let i = 1; i < 5; i++) strich(c, lw * 0.6, [[0.16 + i * 0.2, 0.1], [0.14 + i * 0.2, 0.8]]); c.restore(); zug(c, R, lw); return; }
-  const [zx, zy] = drehe(0.9, 0.36, 0.02, 0.42, p.maul * 0.72); zahn(c, zx, zy + 0.03, klein ? 0.24 : 0.19, -1, lw, p.maul * 0.72);
-  if (!klein) { const [qx, qy] = drehe(0.98, 0.36, 0.2, 0.3, -p.maul * 0.3); zahn(c, qx, qy, 0.14, 1, lw, -p.maul * 0.3); }
+  const [zx, zy] = drehe(0.86, 0.37, 0.02, 0.42, p.maul * AUFK); zahn(c, zx, zy + 0.03, klein ? 0.24 : 0.21, -1, lw, p.maul * AUFK);
+  if (!klein) { const [qx, qy] = drehe(0.98, 0.36, 0.2, 0.3, -p.maul * AUFN); zahn(c, qx, qy, 0.17, 1, lw, -p.maul * AUFN); }
 }
 /** Volle Backe mit dem Ball darin (Muster drückt sich durch) oder trotzig aufgeblasen */
 function backen(c, p, pfad, lw, klein, t) {
@@ -208,8 +210,8 @@ function backen(c, p, pfad, lw, klein, t) {
     voll(c, pfad, g); strich(c, lw, [[0.34, 0.2], [0.32, 0.66, 0.2, 0.44]]); strich(c, lw * 1.2, [[1.0, 0.5], [1.2, 0.46, 1.08, 0.34]]);
     if (!klein) { c.save(); c.globalAlpha *= 0.7; voll(c, kreis(0.6, 0.2, 0.13, 0.06, -0.4), "#fff"); c.restore(); } return;
   }
-  const R = backeR(p.voll), g = c.createRadialGradient(BX - R * 0.25, BY - R * 0.3, 0.05, BX, BY, R); g.addColorStop(0, "#fff3f6"); g.addColorStop(0.5, "#ffb3ca"); g.addColorStop(0.85, "#f7598c"); g.addColorStop(1, HAUT);
-  voll(c, pfad, g); c.save(); c.clip(pfad); muster(c, BX, BY, R * 0.94, 0.25 + 0.05 * sin(t * 6), "#7d1240", "rgba(125,18,64,.55)"); c.globalAlpha *= 0.9; voll(c, kreis(BX - R * 0.42, BY - R * 0.55, R * 0.26, R * 0.12, -0.7), "#fff"); c.restore();
+  const R = backeR(p.voll), g = c.createRadialGradient(BX - R * 0.25, BY - R * 0.3, 0.05, BX, BY, R); g.addColorStop(0, "#fff3f6"); g.addColorStop(0.5, p.gold ? "#ffd977" : "#ffb3ca"); g.addColorStop(0.85, p.gold ? "#ffb02e" : "#f7598c"); g.addColorStop(1, HAUT);
+  voll(c, pfad, g); c.save(); c.clip(pfad); muster(c, BX, BY, R * 0.94, 0.25 + 0.05 * sin(t * 6), p.gold ? "#c9730a" : "#7d1240", p.gold ? "rgba(201,115,10,.6)" : "rgba(125,18,64,.55)"); c.globalAlpha *= 0.9; voll(c, kreis(BX - R * 0.42, BY - R * 0.55, R * 0.26, R * 0.12, -0.7), "#fff"); c.restore();
   strich(c, lw, [[BX - R * 0.86, BY - R * 0.62], [BX - R * 0.86, BY + R * 0.62, BX - R * 1.32, BY]]);
   strich(c, lw * 1.2, [[BX + R - 0.12, BY - 0.04], [BX + R - 0.13, BY + 0.1, BX + R - 0.24, BY + 0.04], [BX + R - 0.12, BY + 0.23, BX + R - 0.24, BY + 0.17]]);
 }
@@ -217,18 +219,19 @@ function augen(c, p, lw, klein, o) {
   const k = klein ? 1.13 : 1, S = klein ? 0.095 : min(lw, 0.1), hoch = p.voll ? 0.08 : 0, bl = p.blick || (o.look === undefined ? [0.35, 0.1] : [clamp(cos(o.look) * (o.dir || 1) * 0.75, -0.55, 0.75), clamp(sin(o.look) * 0.7, -0.6, 0.6)]);
   const lidA = p.augen === "traurig" || p.augen === "boese";
   for (const [ex, ey, a, b, nah] of [[klein ? 0.79 : 0.7, -0.2, klein ? 0.25 : 0.235, 0.34, 0], [0.13, -0.1, 0.355, 0.425, 1]]) {
-    c.save(); c.translate(ex - hoch, ey - hoch); c.scale(k, k); const A = p.augen;
+    c.save(); c.translate(ex - hoch - p.maul * (p.augen === "zu" ? 0.25 : nah ? 0.16 : p.augen === "froh" ? 0.3 : 0.17), ey - hoch - p.maul * (nah ? 0.07 : 0.15)); c.scale(k, k); const A = p.augen;
     if (A === "froh") { strich(c, S * 1.4, [[-a * 0.9, b * 0.3], [a * 0.9, b * 0.3, 0, -b * 1.15]]); c.restore(); continue; }
-    if (A === "zu") { strich(c, S * 1.3, nah ? [[-a * 0.8, -b * 0.5], [a * 0.6, 0], [-a * 0.8, b * 0.5]] : [[a * 0.8, -b * 0.5], [-a * 0.6, 0], [a * 0.8, b * 0.5]]); c.restore(); continue; }
+    if (A === "zu") { strich(c, S * 1.15, nah ? [[-a * 0.85, -b * 0.5], [a * 0.28, 0], [-a * 0.85, b * 0.5]] : [[a * 0.95, -b * 0.5], [-a * 0.25, 0], [a * 0.95, b * 0.5]]); c.restore(); continue; }   // Abstand, sonst werden > und < klein zum Z
     if (o.blink && A !== "gross") { voll(c, kreis(0, 0, a, b), "#d02a60"); strich(c, S * 1.2, [[-a, 0.03], [a, 0.03, 0, b * 0.55]]); c.restore(); continue; }
     const w = A === "gross" || A === "gier" || A === "schiel" || A === "lug" ? 1.1 : 1, e = kreis(0, 0, a * w, b * w); zug(c, e, S * (klein && lidA ? 1.1 : 1.7)); voll(c, e, "#fff"); c.save(); c.clip(e);
-    const gr = A === "gross" ? 0.55 : A === "lug" ? 0.7 : klein ? (lidA ? 0.62 : 0.72) : 1, bx = A === "schiel" ? (nah ? 0.7 : -0.1) : bl[0], by = A === "schiel" ? 0.4 : bl[1], px = bx * a * (klein ? 0.4 : 0.75), py = klein && lidA ? b * 0.3 : by * b * 0.75;
+    const gr = A === "gross" ? 0.55 : A === "lug" ? 0.7 : klein ? (lidA ? 0.62 : 0.72) : 1, bx = A === "schiel" ? (nah ? 0.7 : -0.1) : bl[0], by = A === "schiel" ? 0.4 : bl[1], px = bx * a * (klein ? 0.4 : 0.75), py = klein && lidA ? b * (A === "boese" ? 0.42 : 0.3) : by * b * 0.75;
     voll(c, kreis(px, py, a * 0.68 * gr, b * 0.68 * gr), INK);
     if (klein) { if (nah && !lidA) voll(c, kreis(px - a * 0.2, py - b * 0.22, a * 0.26, b * 0.22), "#fff"); }
     else { voll(c, kreis(px + a * 0.04, py + b * 0.32 * gr, a * 0.4 * gr, b * 0.24 * gr), "#1f9c98"); voll(c, kreis(px - a * 0.2, py - b * 0.26, a * 0.25 * gr, b * 0.22 * gr), "#fff"); voll(c, kreis(px + a * 0.24, py + b * 0.18, a * 0.1, a * 0.1), "#fff"); }
-    const lid = klein && lidA ? (nah === (A === "boese" ? 1 : 0) ? [-0.95, -0.2] : [-0.2, -0.95]) : A === "traurig" ? [nah ? 0 : -0.75, nah ? -0.75 : 0] : A === "boese" ? [nah ? -0.7 : 0.02, nah ? 0.02 : -0.65] : A === "stolz" ? [-0.1, -0.1] : null;
+    const lid = klein && lidA ? (nah === (A === "boese" ? 1 : 0) ? A === "boese" ? [-0.85, 0.12] : [-0.95, -0.2] : A === "boese" ? [0.12, -0.85] : [-0.2, -0.95]) : A === "traurig" ? [nah ? 0 : -0.75, nah ? -0.75 : 0] : A === "boese" ? [nah ? -0.7 : 0.02, nah ? 0.02 : -0.65] : A === "stolz" ? [-0.1, -0.1] : null;
     if (lid) { c.beginPath(); c.moveTo(-0.6, -0.7); c.lineTo(-a, lid[0] * b); c.lineTo(a, lid[1] * b); c.lineTo(0.6, -0.7); c.closePath(); c.fillStyle = "#d02a60"; c.fill(); strich(c, S * (klein ? 0.9 : 1.25), [[-a, lid[0] * b], [a, lid[1] * b]]); }
-    c.restore(); c.restore();
+    c.restore(); if (klein && A === "boese") strich(c, 0.2, [[-a * 1.1, (lid[0] - 0.05) * b], [a * 1.1, (lid[1] - 0.05) * b]]);   // dicke dunkle Schräge statt roter Brauen
+    c.restore();
   }
   if (p.brau && !(klein && lidA)) for (const [bx, by, s] of [[0.14, -0.58, 1], [0.7, -0.56, -1]]) { const n = p.brau * s * 0.1, l = s > 0 ? 0.25 : 0.16; strich(c, lw * 1.6, [[bx - l, by - n], [bx + l, by + n]]); }
 }
@@ -247,6 +250,8 @@ function schale(c, p, F, L, lw, klein, m) {
     starr(c, m, "schale", DECKEL, k => { haube(k); hoerner(k); });
   });
 }
+/** Vier Glitzersterne um den goldenen Jubelball: Der ist nur eine Zugabe, der echte liegt im Netz */
+function lauf4(c, x, y, R, t, lw, col, ab = 0.5, je = 1.7) { for (let i = 0; i < 4; i++) { const w = ab + i * je, g = 0.17 + 0.05 * sin(t * 9 + i * 2); shape(c, star(x + cos(w) * (R + 0.2), y + sin(w) * (R + 0.2), g * 0.4, g, 4), col, INK, lw * 0.7); } }
 /** Was um den Kopf herum fliegt: Rauch, Funke, Dampf, Schweiß, Ball, Schallringe, Splitter */
 function beiwerk(c, p, F, L, lw, klein, t, ruhig) {
   const deck = c.globalAlpha;
@@ -260,10 +265,13 @@ function beiwerk(c, p, F, L, lw, klein, t, ruhig) {
   if (p.dampf && !klein) for (const s of [0, 1]) { const q = ruhig ? 0.4 : (t * 1.6 + s * 0.5) % 1; c.globalAlpha = deck * (q > 0.7 ? (1 - q) / 0.3 : 1); puff(c, s ? 0.92 + q * 0.3 : -1.2 - q * 0.3, s ? -0.84 - q * 0.24 : -0.36 - q * 0.26, 0.13 + 0.09 * q, lw * 0.8, "#fff", "#ffc9d8", 0.05); }
   c.globalAlpha = deck;
   if (p.schweiss) { c.save(); c.translate(1.02, -0.74); c.rotate(0.5); c.scale(1.3, 1.3); zug(c, F.tropfen, lw * 3, "#fff"); zug(c, F.tropfen, lw); voll(c, F.tropfen, "#8fe6ff"); c.restore(); }
-  if (p.ball) ball(c, p.ball[0], p.ball[1], p.ball[2], t * 3);
+  if (p.ball) {
+    const [x, y, q, gold] = p.ball; if (gold) lauf4(c, x, y, q, t, lw, "#fff"); ball(c, x, y, q, t * 3, gold);
+  }
+  if (p.gold && !klein) lauf4(c, BX, BY, backeR(p.voll) * 0.86, t, lw, "#fff3a6", -0.95, 0.8);
   if (p.ringe) {   // wie im Super: Stoß am Maul, dichte Bögen, dazwischen Wölkchen
     if (p.ringe < 0.35) { const q = p.ringe / 0.35; c.save(); c.translate(1.5, 0.42); c.globalAlpha = deck * min(1, (1 - q) * 3); const g = 0.45 + 0.3 * smooth(q * 2); c.scale(g, g); shape(c, star(0, 0, 0.7, 1.05, 10), GELB, INK, lw * 1.1); shape(c, star(0, 0, 0.42, 0.66, 10), "#fff", null); c.restore(); }
-    for (let i = 0; i < 6; i++) { const q = p.ringe * 1.7 - i * 0.13; if (q < 0 || q > 1) continue; const x = 1.35 + q * 1.9; c.globalAlpha = deck * min(1, (1 - q) * 2.5); if (i % 3 === 2) puff(c, x, 0.42, 0.2 + q * 0.2, lw * 0.9, "#f4fffc", "#bfeee3"); else bogen(c, x, 0.42, 0.26 + q * 0.6, 0.06, i % 3 ? GELB : MINT, 0.15, lw * 0.9); }
+    for (let i = 0; i < 6; i++) { const q = p.ringe * 1.7 - i * 0.13; if (q < 0 || q > 1) continue; const x = 1.35 + q * 1.9; c.globalAlpha = deck * min(1, (1 - q) * 2.5); if (i % 3 === 2) puff(c, x, 0.42, 0.2 + q * 0.2, lw * 0.9, "#f4fffc", "#bfeee3"); else bogen(c, x, 0.42, 0.24 + q * 0.75, 0.06, i % 3 ? ORANGE : MINT, 0.17 + 0.08 * q, lw * 0.9); }
   }
   c.globalAlpha = deck;
   if (p.splitter > 0 && p.splitter < 1) for (let i = 0; i < 5; i++) { const w = -PI * (0.05 + i * 0.22), q = p.splitter, D = 0.9 + q * 0.9; c.save(); c.translate(cos(w) * D, -0.35 + sin(w) * D * 0.8 + q * q * 1.1); c.rotate(i * 1.7 + q * 4); c.globalAlpha = deck * min(1, (1 - q) * 3); zug(c, F.splitter, lw * 3, "#fff"); zug(c, F.splitter, lw * 1.2); voll(c, F.splitter, i % 2 ? SCHALE : FLECK); c.restore(); }
@@ -281,17 +289,17 @@ function troete(c, k, neig, lw, rand) {
 }
 
 // ---------- Super ----------
-/** Druckstoß am Maul, dann dichte Schallbögen, die zum Ball hin wachsen, dazwischen Wölkchen auf der Bahn. Alles an festen Orten; es vergeht, 0,4 s nachdem der Ball vorbei war */
+/** Druckstoß am Maul, dann dichte Schallbögen, die am Ball klein starten und sich zu großen Wellen aufblähen, dazwischen Wölkchen. Alles an festen Orten; es vergeht, 0,4 s nachdem der Ball vorbei war */
 function spur(c, o) {
   const b = o.b; if (o.an && b.fxP !== 3) return;
   const h = o.B[0], ex = b.fxTX - b.fxBX, ey = b.fxTY - b.fxBY, d = sqrt(ex * ex + ey * ey); if (d < 1) return;
   const ux = ex / d, uy = ey / d, weg = (h.x - b.fxBX) * ux + (h.y - b.fxBY) * uy, w = Math.atan2(uy, ux); if (weg < 4 || weg > d + 200) return;
   const v = 2200, nach = o.an ? 0 : h.u * 0.5, stoss = (weg / v + nach) / 0.24;
   for (let i = 0; i < 40; i++) {
-    const s = 34 + i * 46; if (s > weg - 44) break;
+    const s = 34 + i * 48; if (s > weg - 44) break;
     const alt = ((weg - s) / v + nach) / 0.42; if (alt >= 1) continue;
-    const x = b.fxBX + ux * s, y = b.fxBY + uy * s, k = min(1, s / 620), R = 24 + 34 * k + 14 * alt; c.globalAlpha = min(1, (1 - alt) * 2.2);
-    if (i % 3 === 2) { if (o.hi || i % 2) puff(c, x, y, 17 + 13 * k + 8 * alt, 4, "#f4fffc", "#bfeee3"); } else bogen(c, x, y, R, w, i % 3 ? GELB : MINT, 13 + 5 * k - 5 * alt, 4.5);
+    const x = b.fxBX + ux * s, y = b.fxBY + uy * s, k = min(1, s / 620), auf = Math.pow(alt, 0.7), R = 24 + 40 * auf + 6 * k; c.globalAlpha = min(1, (1 - alt) * 2.2);
+    if (i % 4 === 3) { if (o.hi || i % 8 === 3) puff(c, x, y, 16 + 12 * k + 8 * alt, 4, "#f4fffc", "#bfeee3"); } else bogen(c, x, y, R, w, i % 4 & 1 ? ORANGE : MINT, 15 + 8 * auf, 5);
   }
   if (stoss < 1) { c.globalAlpha = min(1, (1 - stoss) * 2.5); const g = 0.55 + 0.45 * smooth(stoss * 3); c.translate(b.fxBX + ux * 26, b.fxBY + uy * 26); c.rotate(w); c.scale(g * 1.25, g); shape(c, star(0, 0, 34, 66, 10), GELB, INK, 7); shape(c, star(4, 0, 17, 36, 10), "#fff", null); }
   c.globalAlpha = 1;
@@ -314,18 +322,21 @@ function schweif(c, b) {
   form(r * 1.62, lang); c.lineWidth = 10; c.strokeStyle = INK; c.stroke(); c.fillStyle = "#4fdcc0"; c.fill();
   form(r * 1.28, lang * 0.62); c.fillStyle = "#fff"; c.fill();
 }
-/** Preis: Wäscheklammer genau auf der Nase, die Griffe ragen nach vorn aus dem Gesicht (Augen und Mund bleiben frei); sie wackelt und springt ab */
+/** Preis: Wäscheklammer am Gesichtsrand. Die Backen kneifen eine rote Nasenspitze, die Feder sitzt sichtbar in der Mitte, zwei kurze dicke Schenkel ragen nach vorn; sie wackelt und springt ab */
 function wirkung(c, p, r, t) {
-  const rest = p.wk.t, an = smooth((0.8 - rest) / 0.08), ab = clamp((0.16 - rest) / 0.16, 0, 1), drache = p.ch === "drache", s = r / 54 * (1.24 - 0.48 * an);
-  c.translate(p.x + p.dir * (r * (drache ? 1.36 : 0.45) + ab * 60), p.y + r * (drache ? -0.04 : 0.25) - 80 * ab + 50 * ab * ab); c.scale(p.dir * s, s);
-  c.save(); c.rotate(0.06 + 0.07 * sin(t * 9) + ab * 3); c.globalAlpha = 1 - ab * ab * ab;
-  blit(c, layer("drache-klammer", -32, -40, 78, 40, k => {
-    const griff = [[-20, -0.5], [-19, -11], [8, -14], [58, -27], [65, -13], [14, -1]], beide = fn => { for (const q of [1, -1]) { k.save(); k.scale(1, q); fn(q); k.restore(); } };
-    k.lineJoin = "round"; beide(() => shape(k, poly(griff), "#fff", "#fff", 14));
-    beide(q => { shape(k, poly(griff), q > 0 ? "#ffe03a" : "#ffca1f", INK, 5); shape(k, poly([[17, -11.5], [55, -21.5], [57, -16], [18, -6.5]]), q > 0 ? "#fff3a6" : "#ffd65a", null); });
-    shape(k, box(-2, -17, 13, 34, 6), "#dfe6f5", INK, 4.5); k.beginPath(); k.moveTo(1, -5); k.lineTo(8, -8); k.moveTo(1, 5); k.lineTo(8, 2); k.lineWidth = 3; k.stroke();
+  const rest = p.wk.t, an = smooth((0.8 - rest) / 0.08), ab = clamp((0.16 - rest) / 0.16, 0, 1), drache = p.ch === "drache", s = r / 54 * (1.4 - 0.45 * an), w = 0.07 * sin(t * 9);
+  c.translate(p.x + p.dir * r * (drache ? 1.26 : 0.8), p.y + r * (drache ? -0.02 : 0.2)); c.scale(p.dir * s, s);
+  c.save(); c.translate(ab * 60, -80 * ab + 50 * ab * ab); c.rotate(-0.14 + w + ab * 3); c.globalAlpha = 1 - ab * ab * ab;
+  blit(c, layer("drache-klammer", -10, -40, 78, 40, k => {
+    const holz = [[2, -3], [3, -13], [15, -19], [28, -19], [54, -30], [62, -14], [29, -2.5], [12, -2]], beide = fn => { for (const q of [1, -1]) { k.save(); k.scale(1, q); fn(q); k.restore(); } };
+    k.lineJoin = k.lineCap = "round"; beide(() => shape(k, poly(holz), "#fff", "#fff", 15));
+    beide(q => { shape(k, poly(holz), q > 0 ? "#ffc21a" : "#ffdc3a", INK, 5.5); shape(k, poly([[30, -15], [52, -25], [55, -19], [30, -9]]), q > 0 ? "#ffd75e" : "#fff3a6", null); });
+    // Feder: silberner Ring im Gelenk, ein kurzer Draht greift um jede Hälfte
+    for (const [b, col] of [[9.5, INK], [4, "#eef3ff"]]) { k.lineWidth = b; k.strokeStyle = col; k.beginPath(); k.moveTo(14, -17); k.quadraticCurveTo(26, 0, 14, 17); k.stroke(); }
+    shape(k, ell(21, 0, 7.5, 7.5), "#cfd8ee", INK, 4.5);
   }));
   c.restore();
+  if (ab < 1) { c.globalAlpha = 1 - ab * ab; c.rotate(w); const k = 1 - 0.2 * ab; shape(c, ell(-4, 0, 13 * k, 15 * k), "#ff3d47", INK, 5); shape(c, ell(-7, -6, 4, 3), "#ffd0c8", null); }
 }
 /** Merkt sich den Stand für den Kopf und zeigt die Wörter über dem Maul; Schattenfleck der hüpfenden Schale beim Tor */
 function feld(c, { z, p, i, t, calm, hi }) {
@@ -333,11 +344,11 @@ function feld(c, { z, p, i, t, calm, hi }) {
   MERK[i] = { t, x: p.x, y: p.y, z, r, dir: p.dir, vx: p.vx, vy: p.vy, luft: !p.onG, land: p.land, stun: p.stun, mood: p.mood, tor: u, ruhig: calm, hi };
   // Wörter stehen auf dem Rasen, nie auf der Bande, und sind vor der Fahrt der Kamera zum Tor weg
   const wort = (key, x, y, g, k) => { const a = k < 0.12 ? smooth(k / 0.12) * 1.15 : 1; c.globalAlpha = clamp((0.62 - k) / 0.15, 0, 1); if (c.globalAlpha > 0) bigText(c, trn(key), x, y, g, MINT, -0.08, calm ? 1 : a); c.globalAlpha = 1; };
-  if (z.ph === 3 && u < 0) { const auf = z.y - 105, unten = auf < FT + 55; wort("super.happs.boerps", clamp(z.x + p.dir * (unten ? 150 : 215), 190, W - 190), unten ? min(z.y + 140, G - 60) : auf, 64, z.t); }
+  if (z.ph === 3 && u < 0) { const auf = z.y - 105, unten = auf < FT + 55; wort("super.happs.boerps", clamp(z.x + p.dir * (unten ? 185 : 215), 190, W - 190), unten ? min(z.y + 140, G - 60) : auf, 64, z.t); }
   if (z.ph === 4) {
     const k = z.t / 0.34, X = z.x + p.dir * r, Y = z.y;   // Stoßstern hinter beiden Köpfen, wo es gekracht hat
     if (k < 1) { c.save(); c.translate(X, Y); const g = 0.6 + 0.4 * smooth(k * 3); c.scale(g, g); c.globalAlpha = min(1, (1 - k) * 2.5); shape(c, star(0, 0, 84, 128, 10), GELB, INK, 7); shape(c, star(0, 0, 56, 92, 10), "#fff", null); c.restore(); }
-    wort("super.happs.hust", clamp(z.x - p.dir * 120, 150, W - 150), max(FT + 45, z.y - r * 2.1), 54, z.t);
+    wort("super.happs.hust", clamp(z.x - p.dir * 120, 150, W - 150), max(FT + 45, z.y - r * 2.75), 54, z.t);
   }
   if (p.mood === "happy" && u > 1.16 && u < 1.8) wort("super.happs.ups", clamp(p.x - p.dir * 95, 100, W - 100), max(120, p.y - r * 1.6), 40, u - 1.16);
 }

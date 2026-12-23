@@ -8,6 +8,9 @@ const drin = b => b.fxP !== 3;
 const seite = b => (b.fxO ? -1 : 1), linie = b => (b.fxO ? GOAL_W : W - GOAL_W);
 /** Das Maul bleibt immer auf der Feldseite beider Torlinien: So ist der Ball nie im Tor */
 const maulX = (b, x) => clamp(x, GOAL_W + b.r + 6, W - GOAL_W - b.r - 6);
+const vorm = b => (linie(b) - b.fxBX) * seite(b), latte = (st, b) => barY(st, b.fxO ? 0 : 1);
+/** Nah vor dem Tor über Lattenhöhe: erst sinken, von dort oben ginge der Schuss an die Latte oder vor die Linie */
+const hoch = (st, b) => b.fxT < 1.6 && vorm(b) < 380 && b.fxBY < latte(st, b) + 45;
 const maul = (b, p) => { b.fxBX = maulX(b, p.x + p.dir * 62); b.fxBY = Math.min(p.y + 10, G - b.r - 2); };
 
 export default {
@@ -20,8 +23,11 @@ export default {
         // nach vorn heraus, vom eigenen Tor weg: Fiele er dem Drachen auf den Hinterkopf, spränge er ins eigene Tor
         b.vx = s * ((b.x - W / 2) * s < 0 ? 160 : 30); b.vy = b.fxK ? -300 : -620; b.ghost = 0.15; return true;
       }
-      if (b.fxP === 1 && (b.fxT >= LADEN || (b.fxT > FRUEH && (linie(b) - b.fxBX) * s < NAH))) b.fxP = 2;
-      if (b.fxP === 2 && !b.fxDX) { b.fxDX = b.fxT; b.fxTX = linie(b) + s * 10; b.fxTY = barY(st, b.fxO ? 0 : 1) + 56; }
+      if (b.fxP === 1 && !hoch(st, b) && (b.fxT >= LADEN || (b.fxT > FRUEH && vorm(b) < NAH))) b.fxP = 2;
+      if (b.fxP === 2 && !b.fxDX) {   // knapp unter die Latte; ganz nah flach geradeaus, sonst ginge es fast senkrecht hoch
+        const flach = vorm(b) < 250, oben = latte(st, b) + 56; b.fxDX = b.fxT;
+        b.fxTX = linie(b) + s * (flach ? 40 : 10); b.fxTY = flach ? clamp(b.fxBY, oben, G - b.r - 2) : oben;
+      }
       if (b.fxP < 3) {
         b.ghost = 0.02; b.alpha = 0; b.vx = 0; b.vy = 0; b.x = b.fxBX; b.y = b.fxBY;
         if (b.fxP === 2 && b.fxT >= b.fxDX + HOLEN) { b.fxP = 3; b.ghost = 0; b.alpha = 1; aim(b, b.fxTX, b.fxTY, SCHUSS); ev(st, { t: "launch", x: b.x, y: b.y }); }
@@ -42,7 +48,7 @@ export default {
     if (an) {
       if (b.fxP === 3) { if (!b.fxK) { b.fxK = 1; p.vx = -seite(b) * 260; p.knock = Math.max(p.knock, 0.12); } } else {
         maul(b, p);
-        if (b.fxP === 1 && b.fxT > FRUEH && p.lgS === 1 && p.lgT <= dt * 1.5) b.fxP = 2;
+        if (b.fxP === 1 && b.fxT > FRUEH && p.lgS === 1 && p.lgT <= dt * 1.5 && !hoch(st, b)) b.fxP = 2;
         const dx = p.x - q.x, nah = dhypot(dx, p.y - q.y) < pr(p) + pr(q) + 4;
         const rammt = nah && (q.vx * Math.sign(dx) >= 150 || (q.vy > 150 && q.y < p.y - 30));   // nur wenn der Gegner kommt
         if (rammt || p.frz > 0) { b.fxP = 4; b.fxK = p.frz > 0 ? 1 : 0; b.ghost = 0.05; if (rammt) { p.vx = Math.sign(dx) * 340; p.knock = Math.max(p.knock, 0.18); ev(st, { t: "save", i: q.i, x: b.x, y: b.y }); } }
@@ -57,6 +63,12 @@ export default {
     if (p.wk && p.wk.k === "happs") { p.lgK = true; p.lgBuf = 0; }   // Nase zu: Drücke verfallen, danach zählt nur neu drücken
     const b = st.b; if (b.fx !== "happs" || b.fxO !== i || p.i !== i) return;
     if (b.fxP === 1) p.vx = clamp(p.vx, -400, 400);
-    if (b.fxP === 2) { p.vx = 0; if (p.vy > 90) p.vy = 90; p.bomb = 0; p.bombLock = true; }   // auch keine Arschbombe: er flattert
+    if (b.fxP < 3) {   // mit vollem Maul bleibt er vor dem Tor stehen (stand er schon darin, rutscht er heraus): Sonst läge der Ball hinter seinem Gesicht
+      const s = seite(b), zuWeit = (p.x - linie(b)) * s + 100; if (zuWeit > 0) { p.x -= s * Math.min(zuWeit, 700 * dt); p.vx = 0; }
+    }
+    if (b.fxP === 2) {
+      p.vx = 0; if (p.vy < 0 && vorm(b) < 380) p.vy = 0;   // nah am Tor nicht mehr über die gezeigte Linie steigen
+      if (p.vy > 90 && (vorm(b) > 300 || p.y > latte(st, b) + 40)) p.vy = 90; p.bomb = 0; p.bombLock = true;   // auch keine Arschbombe: er flattert
+    }
   },
 };
