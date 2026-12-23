@@ -1,4 +1,5 @@
 // ERZEUGT von tools/inhalte.mjs. Nicht von Hand ändern: npm run inhalte
+import arenen_kinderzimmer from "../arenen/kinderzimmer/mechanik.js";
 import arenen_winterdorf from "../arenen/winterdorf/mechanik.js";
 import koepfe_kalle from "../koepfe/kalle/mechanik.js";
 import koepfe_yuki from "../koepfe/yuki/mechanik.js";
@@ -27,6 +28,7 @@ import koepfe_brezel from "../koepfe/brezel/mechanik.js";
 /** Mechanik je Art und id, nur für js/core/sim */
 export const MECHANIK = {
   arenen: {
+    "kinderzimmer": arenen_kinderzimmer,
     "winterdorf": arenen_winterdorf,
   },
   koepfe: {

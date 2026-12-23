@@ -11,6 +11,7 @@ import arenen_backrooms from "../arenen/backrooms/bild.js";
 import arenen_zug from "../arenen/zug/bild.js";
 import arenen_tisch from "../arenen/tisch/bild.js";
 import arenen_tempel from "../arenen/tempel/bild.js";
+import arenen_kinderzimmer from "../arenen/kinderzimmer/bild.js";
 import arenen_winterdorf from "../arenen/winterdorf/bild.js";
 import koepfe_kalle from "../koepfe/kalle/bild.js";
 import koepfe_yuki from "../koepfe/yuki/bild.js";
@@ -115,6 +116,7 @@ export const BILDER = {
     "zug": arenen_zug,
     "tisch": arenen_tisch,
     "tempel": arenen_tempel,
+    "kinderzimmer": arenen_kinderzimmer,
     "winterdorf": arenen_winterdorf,
   },
   koepfe: {
