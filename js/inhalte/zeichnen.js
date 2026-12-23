@@ -3,6 +3,8 @@
 // beim Zeichnen ausrechnen, nicht beim Laden.
 export { BR, COL, FOOT, G, GOAL_H, GOAL_W, H, HR, SR, W, W0, charById, rand } from "../content/config.js";
 export { geyserState, pendAt, pendSwing, rampY, windAt, windWarn } from "../content/layouts.js";
+/** Schuh eines Spielers: Mitte x, y, Achse ux, uy zur Spitze, halbe Länge hl, Radius rs */
+export { shoeGeo } from "../core/sim/shoe.js";
 export { displayFont, t, t as trn } from "../content/i18n.js";
 // Farben und Grundformen
 export { INK, TAU, circ, shade, stroke } from "../ui/render/paint.js";
