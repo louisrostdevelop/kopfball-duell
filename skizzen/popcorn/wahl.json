@@ -1,0 +1,55 @@
+{
+ "id": "popcorn",
+ "varianten": [
+  {
+   "nr": 1,
+   "modul": "/home/user/tore-b-skizzen/skizzen/popcorn/1.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/popcorn/1.jpg",
+   "gag": "Der Ball plumpst in den Kochtopf, der Deckel klappert immer wilder, POPP: Der Ball steckt als verdutztes Riesen-Popcorn im Topf wie in einer zu engen Hose, der Deckel ist sein Hut, und dem Gegner rieselt Popcorn auf den Kopf, bis es ihm schmeckt.",
+   "problem": "Die fliegenden Flocken sind noch eine lose Wolke, es entsteht keine echte Lawine übers Feld. Kurz nach dem Knall (0,85 s) berührt der hochfliegende Deckel am Handy fast das Tor-Band. Im Abgang schrumpft alles nur, ohne eigenen Schlussgag. Nutzt die gemeinsame Datei /home/user/tore-b-skizzen/skizzen/popcorn/teile.js."
+  },
+  {
+   "nr": 2,
+   "modul": "/home/user/tore-b-skizzen/skizzen/popcorn/2.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/popcorn/2.jpg",
+   "gag": "Eine Jahrmarkt-Popcornmaschine mit Gesicht verschluckt den Ball, bekommt pralle Glasbacken, kann es nicht mehr halten und prustet eine Popcorn-Lawine übers Feld, und der Ball landet als Riesenflocke auf dem Kopf des Gegners.",
+   "problem": "Der vordere Flockensaum ist an der Maschine noch gerade abgeschnitten und wirkt wie ein Band. Die Maschine steht fest neben dem Tor, ein Spieler dort verdeckt ihren Wagen. Der Strahl aus dem Mund dürfte dicker und wuchtiger sein. Der Haufen schrumpft am Ende nur flach weg. Der Gegner trägt die Riesenflocke noch kurz nach Szenenende. Nutzt die gemeinsame Datei teile.js."
+  },
+  {
+   "nr": 3,
+   "modul": "/home/user/tore-b-skizzen/skizzen/popcorn/3.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/popcorn/3.jpg",
+   "gag": "In einer Riesenpfanne poppen drei Maiskörner der Reihe nach und starren dann den Ball an, der knallrot anläuft und drückt und drückt, bis er POPP zum seligen Riesen-Popcorn wird, auf dem die drei Kleinen jubelnd landen.",
+   "problem": "Der Aufbau ist der erzählerischste, aber eng getaktet: Das erste Korn poppt schon bei 0,26 s während des Tor-Blitzbilds und liegt je nach Spielerposition am Bildrand oder hinter einem Spieler. Zwei Körner oder eine kürzere Reihe wären klarer. Die Pfanne ist sehr breit und flach, ihr Stiel endet oft hinter dem Gegner. Nutzt die gemeinsame Datei teile.js."
+  }
+ ],
+ "wahl": {
+  "sieger": 3,
+  "verstanden": [
+   "Variante 1: Ein orangefarbener Punktetopf steht auf dem Rasen, der Ball fällt hinein, der Deckel geht zu und klappert, erste Körner hüpfen heraus. Dann platzt ein riesiger Popcorn-Fußball mit erstauntem Gesicht heraus, der Deckel sitzt schief als Hut. Popcorn regnet auf die Gegnerin, die erst bedrückt schaut und dann mit Popcornhaube lacht. Sofort klar und mit starker Topf-Silhouette, aber von 0,4 bis 0,7 s ist nur ein Topf ohne Figur zu sehen, und der Riese bleibt danach fast starr.",
+   "Variante 2: Ein Popcornwagen mit Augen schluckt den Ball, bläht sich auf und spuckt eine Popcornlawine über den Platz. Der Ball landet als großer Popcornball auf dem Kopf der Gegnerin, die am Ende lacht. Der Wagen ist eine lustige Figur, aber das Spucken erinnert an Erbrechen, der Popcornberg wirkt wie ein beiger Geröllhaufen mit harter Schnittkante rechts und verdeckt die Füße. Der Mund sitzt wie ein loser Strich auf dem Glas.",
+   "Variante 3: Drei Maiskörner und der Fußball sitzen mit Gesichtern nebeneinander in einer heißen Pfanne. Die Körner ploppen der Reihe nach auf, der Ball schaut zu, will auch, kneift die Augen zu und wird knallrot. Dann platzt er zum riesigen lachenden Popcornball, die drei Kleinen jubeln auf seinem Kopf. Popcorn regnet auf die Gegnerin, die am Ende mit Popcornhaube mitlacht."
+  ],
+  "witzig": 7,
+  "grund": "Variante 3 hat als einzige einen echten Witz mit Aufbau: plopp, plopp, plopp, dann drückt der Ball mit rotem Kopf und wird riesig. Der Held ist von Anfang an eine Figur, das große Lachen steckt an, und Riesenball mit drei jubelnden Kleinen obendrauf ist ab 1 s eine starke, freundliche Silhouette. Variante 1 liegt knapp dahinter: Der Topf ist schneller zu erkennen und seine Umrissform ist im Aufbau klarer, aber die Pointe ist nur eine Überraschung ohne Figur davor. Variante 2 ist zu voll, das Spucken ist grenzwertig. Gedemütigt wird bei 3 niemand, weil die Gegnerin am Ende mitlacht; ihr trauriger Blick von 1 bis 1,3 s dauert aber zu lang.",
+  "uebernehmen": [
+   "Aus 1: die kräftige Farbe des Topfes (Orange mit weißen Punkten, gelbe Griffe) für die Pfanne, damit sie sich vom dunkelgrünen Rasen abhebt und sofort nach Popcorn aussieht.",
+   "Aus 1: der komplett sichtbare, frei stehende Gegenstand mit klarem Umriss statt einer angeschnittenen Pfanne.",
+   "Aus 1: der gelbe Zackenstern rundum hinter dem Riesen im Moment des Platzens, und ein kleines Hütchen-Detail, falls die drei Kleinen oben zu unruhig werden.",
+   "Aus 2: das starke Aufblähen vor dem Platzen; der Ball soll genauso deutlich anschwellen und wackeln.",
+   "Aus 2: der einzelne große Popcornball auf dem Kopf der Gegnerin als klares Schlussbild; er liest sich auf dem Handy besser als viele kleine Flocken."
+  ],
+  "verbessern": [
+   "Aufbau zu klein: Körner und Ball sind bis 0,55 s auf dem Handy kaum als Gesichter lesbar. Etwa 1,5-mal so groß zeichnen, größere Augen, dafür nur zwei oder drei Körner mit mehr Abstand.",
+   "Pfanne ist links angeschnitten, flach und dunkelblau auf dunklem Grün, sie wirkt wie ein Boot oder Tablett. Ganz ins Bild rücken, kürzer und höher bauen, helle kräftige Farbe, deutlicher Rand.",
+   "Der Pfannenstiel läuft hinter dem Kopf der Gegnerin durch und sieht aus, als stecke er in ihr. Stiel nach links drehen oder die Pfanne weiter von ihr wegstellen.",
+   "Der wichtigste Moment, der rote drückende Ball bei 0,7 s, ist zu kurz und zu klein. Schon ab etwa 0,55 s anlaufen lassen, stufenweise anschwellen, zittern, Dampfwölkchen, sattes Rot statt Altrosa.",
+   "Beim Platzen bei 0,85 s kleben die drei Kleinen als Knäuel vor dem Körper des Riesen. Sie sollen klar nach oben wegfliegen, damit Gesicht und Umriss frei bleiben.",
+   "Nach dem Platzen steht der Riese von 1 bis 1,4 s fast unverändert. Er braucht eine Haltung: hüpfen, sich vor Lachen neigen, kleine Arme hochreißen, die Kleinen im Wechsel springen lassen.",
+   "Die Gegnerin schaut zu lange traurig. Ab etwa 1,15 s überrascht nach oben schielen, dann lachen, damit es ein gemeinsamer Spaß ist.",
+   "Der Torschütze reagiert kaum. Er soll mitlachen oder eine Flocke mit dem Mund fangen; das füllt auch die leere rechte Bildhälfte.",
+   "Das oberste Kleine stößt bei 1,15 s fast an das Band und den Kopf darin. Riesen etwas tiefer setzen oder die Kleinen seitlicher anordnen.",
+   "Der Abgang bei 1,5 s ist bloßes Schrumpfen. Besser mit einem letzten Plopp oder Hüpfer aus dem Bild verschwinden; die Popcornhaube als Schlussbild behalten."
+  ]
+ }
+}

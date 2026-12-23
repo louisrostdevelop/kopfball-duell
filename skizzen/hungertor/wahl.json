@@ -1,0 +1,54 @@
+{
+ "id": "hungertor",
+ "varianten": [
+  {
+   "nr": 1,
+   "modul": "/home/user/tore-b-skizzen/skizzen/hungertor/1.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/hungertor/1.jpg",
+   "gag": "Rülpser (Seitenansicht): Das Tor klappt wie eine Handpuppe auf, schluckt den Ball, bläht sich und rülpst Konfetti und Luftschlangen quer übers Feld, hält sich dann ertappt den Handschuh vors Maul, während der Gegner eine Wäscheklammer auf der Nase hat.",
+   "problem": "Die Wäscheklammer ist klein und auf dem Handy schwer zu erkennen, sie verdeckt zudem das halbe Gesicht. Die Ups-Geste ist mit rund 0,2 s kurz, und der Handschuh sitzt neben dem Maul statt davor; ein verlegenes Grinsen fehlt. Steht der Gegner hinter dem Tor, trifft ihn der Rülpser gar nicht. Das rote Bäckchen liegt über dem Ball im Netz."
+  },
+  {
+   "nr": 2,
+   "modul": "/home/user/tore-b-skizzen/skizzen/hungertor/2.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/hungertor/2.jpg",
+   "gag": "Kaugummi (von vorn): Das Tor kaut den Ball zu Kaugummi, bläst eine riesige rosa Blase mit Ballmuster, schielt sie an, und plopp, alles klebt ihm im bedröppelten Gesicht.",
+   "problem": "Das Abheben an der Blase ist kaum zu sehen, weil Band und Blasengröße wenig Höhe lassen. Der Gegner bekommt nur eine kleine rosa Haube ohne sichtbaren Flug dorthin, und das Feld neben dem Tor bleibt leer. Der Knall selbst braucht ein stärkeres Einzelbild. Im ruhigen Standbild fehlt die Blase, dort sieht man nur den Fladen."
+  },
+  {
+   "nr": 3,
+   "modul": "/home/user/tore-b-skizzen/skizzen/hungertor/3.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/hungertor/3.jpg",
+   "gag": "Nachtisch (von vorn): Mit Lätzchen verputzt das Tor den Ball, schielt sabbernd zum ebenso runden Gegner und schleckt ihn mit einer Riesenzunge ab, sodass er mit nasser Sabbertolle dasteht und lacht.",
+   "problem": "Die Sabbertolle wirkt eher wie ein blauer Eiszacken und muss weicher und tropfiger werden. Die Zunge verdeckt den Kopf des Gegners beim Schlecken teilweise, steht der Schütze dazwischen, läuft sie knapp über oder an seinem Kopf vorbei. Der gierige Blick vor dem Schlecken ist mit rund 0,2 s knapp."
+  }
+ ],
+ "wahl": {
+  "sieger": 1,
+  "verstanden": [
+   "Variante 1: Ein lebendiges Tor mit Glubschaugen und Turnschuhen klappt im Profil wie ein Krokodil auf und schnappt den Ball. Man sieht ihn durchs Netz in den Bauch rutschen und das Tor hinten ausbeulen. Dann rülpst es eine riesige Wolke aus Konfetti und Luftschlangen quer über den Platz. Die Gegnerin bekommt Luftschlangen ab. Zum Schluss hält sich das Tor verlegen die Hand vor den Mund ('Ups'), schrumpft und verschwindet.",
+   "Variante 2: Das Tor steht frontal, frisst den Ball und kaut. Aus dem Ball wird ein rosa Kaugummi, die Blase wächst vor dem Körper und platzt. Der Kaugummi klebt dem Tor im Gesicht, es guckt bedient. Auch die Gegnerin hat rosa Kaugummi auf dem Kopf und schaut traurig.",
+   "Variante 3: Das Tor mit Lätzchen frisst den Ball frontal und leckt sich mit Tropfen am Mund die Lippen. Dann fährt eine riesige Zunge heraus und schleckt die Gegnerin ab. Sie lacht und hat danach eine nasse, hochstehende Frisur. Das Tor grinst zufrieden und schrumpft weg."
+  ],
+  "witzig": 7,
+  "grund": "Variante 1 liest sich am schnellsten: Maul auf, Ball rein, Bauch dick, Riesenrülpser, 'Ups'. Ursache und Wirkung sind ohne Erklärung klar, und Rülpsen zündet bei Kindern sofort. Das aufgeklappte Profilmaul ist die mit Abstand stärkste Silhouette und auch klein auf dem Handy erkennbar. Als einzige Variante nutzt sie die leere linke Platzhälfte, und das Konfetti passt zum Torjubel. Variante 2 scheidet eher aus: Die Gegnerin steht traurig und verklebt da, der rosa Klecks verdeckt das Gesicht des Tors, und ab 1,0 s passiert kaum noch etwas. Variante 3 ist ein knapper Zweiter mit klarer Zunge und lachender Gegnerin. Aber der Ball spielt für die Pointe keine Rolle mehr, die Zunge läuft über den Spieler hinweg, und das Abschlecken der Gegnerin kann als Übergriff oder eklig ankommen.",
+  "uebernehmen": [
+   "Aus 3: Die Gegnerin lacht sichtbar mit und hat eine lustige Sturmfrisur. Hier bläst der Rülpser ihr die Haare nach hinten, statt ihr Gesicht zu verkleben.",
+   "Aus 3: Das zufriedene Schlussgesicht mit zugekniffenen Augen und Grinsen nach dem 'Ups'.",
+   "Aus 3: Das Lätzchen mit Ballmotiv. Es erklärt 'Hunger' sofort und gibt dem weißen Körper einen Farbakzent.",
+   "Aus 2 und 3: Die dicken runden Backen und der sichtbar gequetschte Körper beim Schlucken (0,4 s).",
+   "Aus 2: Das deutliche Anschwellen vor dem Knall als Spannungsaufbau, hier als wachsender Bauch."
+  ],
+  "verbessern": [
+   "Die Gegnerin ist ab 1,0 s von dunkelroten Luftschlangen quer übers Gesicht bedeckt. Das wirkt wie Fesseln oder Kratzer und bleibt bis zum Ende. Gesicht frei lassen, höchstens eine bunte Luftschlange als Hut oder Schal, dazu lachen und Haare im Wind.",
+   "Der Ball fehlt in der Pointe: Er sollte am Ende des Rülpsers mit herausploppen, zum Beispiel mit Partyhut, oder auf dem Kopf des Tors landen. So schließt sich der Gag.",
+   "Der Moment vor dem Rülpser (0,55 bis 0,7 s) ist zu schwach. Der Bauch beult nur hinten aus und stößt dort ans echte Tor. Bauch kugelrund aufblasen, Backen dick, Augen weit, Körper kurz zittern lassen.",
+   "Die Rülpswolke steht von 0,85 bis 1,15 s fast still und wirkt wie eine blassgelbe Fläche. Kräftiger stoßen lassen, mit klarer Kegelform, Ringen und 2 bis 3 großen Konfettistücken statt vieler kleiner Schnipsel, die auf dem Handy verschwimmen.",
+   "Der Spieler steht direkt vor dem Maul und den Füßen und verdeckt den Kiefer. Er zeigt auch kaum eine Reaktion. Tor etwas höher oder weiter nach rechts setzen und den Torschützen jubeln oder sich ducken lassen.",
+   "Die 'Ups'-Geste (1,3 bis 1,4 s) ist zu klein: Die orange Hand liegt neben dem Körper statt am Mund, und ein Mund fehlt ganz. Hand größer, direkt vor den Mund, stärker gerötete Wangen, Augen verlegen zur Seite.",
+   "Der verschluckte Ball ist durchs Netz zu blass, und der rosa Wangenfleck liegt darüber. Ball kräftiger mit dunkler Kontur zeigen, Wange verschieben.",
+   "Der Abgang (1,5 s) ist bloßes Schrumpfen. Besser hüpft oder watschelt das Tor aus dem Bild oder ins echte Tor hinein. Das Konfetti am Boden schneller ausblenden, damit das Feld wieder frei ist.",
+   "Weißer, hellblau karierter Körper vor weißem Blitz und grauem echten Tor: etwas mehr Farbe und Schatten geben, damit er sich absetzt."
+  ]
+ }
+}

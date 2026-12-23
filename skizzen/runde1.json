@@ -1,0 +1,490 @@
+[
+ {
+  "id": "hamster",
+  "bau": "Gag: Der Hamster strampelt im Laufrad, bis die Riesenbirne angeht, sein Schwung reißt ihn einmal herum, der Strom schlägt durchs Kabel zurück und POFF ist er eine riesige, zahnlückig grinsende Fellkugel, die das gesprengte Rad als Hula-Hoop-Reifen kreisen lässt. Neu in /home/user/tore-b-skizzen/skizzen/hamster/final.js sind der Beinwirbel, der in Stufen aufglühende Draht mit leichter Verdunkelung davor, der blaue Rückschlag im Kabel, die Fellkugel mit Reifen aus Skizze 2, eine Sonnenbrille, die dem Gegner auf die Nase fällt (statt Fellmütze und traurigem Gesicht), der Abgang (Birne macht plopp, der Hamster guckt verdutzt und rollt selbst ins Tor) und ein eigener Ton; alles liegt hinter den Spielern, mit dem Gesicht über ihren Köpfen. Noch schwach: Der Überschlag dauert nur 0,2 s, der Abgang ist ebenfalls sehr schnell, auf 844x390 verdecken Bandkopf und „FÜHRUNG!“-Schild je nach Stellung kurz Birnenstrahlen oder Fellspitzen, der Schütze verdeckt oft den Rand von Rad oder Reifen, die Datei ist mit rund 17,5 KB größer als die Zielgröße von 14 KB, und den Ton habe ich nicht angehört.",
+  "verlauf": [
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 2
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 2
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 0
+   }
+  ],
+  "letzte": {
+   "verstanden": "Ein Hamster mit Stirnband strampelt im Laufrad. Über ein Kabel fließen Funken zu einer Glühbirne, die langsam aufglüht. Bei 0,7 s ist sie voll an, der Strom schlägt zurück, und der Hamster wird im Rad herumgeschleudert. Danach steht er elektrisiert und aufgeplustert da, das Rad als Hula-Reifen um den Bauch. Der Kopf neben ihm bzw. der Gegner trägt plötzlich eine Sonnenbrille, der Schütze kneift die Augen zu. Bei 1,2 s brennt die Birne mit Rauchwolke durch, der Hamster macht 'Oh'. Dann fällt der Reifen, und er kugelt lachend als Fellball ins Tor. Niemand wird gedemütigt: Der Hamster lacht am Ende, der Gegner bekommt die coole Brille.",
+   "witzig": 8,
+   "schoen": 8,
+   "grob": [],
+   "fein": [
+    "Zeitplan am Ende (1-gross und 2-handy-links, 1,3 bis 1,58 s): Durchbrennen, 'Oh', Reifen fällt, Lachen, Flug und Tor drängen sich in knapp 0,4 s. Der Flug ins Tor ist nur in einem Bild (1,5 s) zu sehen, bei 1,58 s steckt der Hamster angeschnitten am Bildrand hinter Netz und Ball. Der Schlussgag geht so fast verloren. Die Plusterpose (0,9 bis 1,15 s) um etwa 0,1 s kürzen und dem Einschlag geben, mit Netzbeule und ganz sichtbarem Gesicht.",
+    "Übergang vom Schleudern zum Plusterball: In 1-gross springt es zwischen 0,8 und 0,9 s vom schlanken Hamster im stehenden Rad zum riesigen Fellball mit Reifen um den Bauch. In 2-handy-links bei 0,85 s sieht man die gute Zwischenstufe (Fell drückt gegen das Rad). Diese länger halten und mit einem deutlichen 'Plopp' überzeichnen, damit klar wird, dass der Reifen das Rad ist.",
+    "Stromschlag deutlicher machen: Der Rückschlag ist nur ein kleiner hellblauer Stern am Kabel (0,7 und 0,8 s), teils neben oder hinter den Köpfen. Die Blitze an den Pfoten (1,0 s) sind auf dem Handy winzig. Größerer Funke, der sichtbar zum Rad zurückläuft, und kräftigere Blitze um den Hamster.",
+    "Durchgebrannte Birne (6-pointe-gross 1,2 s, auch 1-gross 1,2 bis 1,4 s): flaches Grau, der Riss wirkt wie ein aufgeklebter weißer Haken, die Rauchwolke sitzt wie eine Mütze auf dem Glas. Es fehlt der Knall. Rußverlauf, verzweigter Riss, ein kurzer Blitz oder Splitterstern und eine aufsteigende Wolke würden die Pointe stärken.",
+    "Anatomie und Licht am Hamster: Im Plusterbild (6-pointe-gross 0,95 s) sind die Arme dünne Stummel mit rosa Knubbeln, die Füße kleben ohne Beine unter dem Fell, und der Reifen liegt eher auf als um den Bauch. Pfoten mit Fingern andeuten, einen Schatten des Reifens aufs Fell legen und das gelbe Birnenlicht als kräftigere Lichtkante auf der Birnenseite zeigen."
+   ]
+  }
+ },
+ {
+  "id": "maulwurf",
+  "bau": "**Gag:** Der Torjubel weckt den Maulwurf; grimmig reißt er den Rasen vom Platz, wirft ihn sich als Bettdecke über und schnarcht mit dem Ball als Kissen weiter, bis seine Nasenblase platzt und er ein genervtes Auge öffnet.\n\n**Neu:** Neu gezeichnet sind das Gesicht (müde, selig, ein Auge offen), das Herausploppen mit Erdbrocken, der durchgehende Schwung der Rasenmatte mit Erdsaum und sichtbarer Grube, der Wurm, der erst erschrickt und dann mitschläft, der „psst“ machende Schütze neben dem grinsenden Gegner, ein eigener Ton (nur auf fehlerfreien Aufruf geprüft, nicht angehört) und ein Abgang, bei dem die über den Kopf gezogene Decke unten zu kurz ist und die Füße herausschauen; findet das Bett keinen Platz zwischen den Spielern, wird es kleiner.\n\n**Noch schwach:** Stehen die Spieler im Test mit 900/250 auf dem Handy, verdecken die Füße den Schützen samt „psst“ trotz Verkleinerung noch teilweise, auf Sand wirkt der grüne Rasen fremd, die Matte ragt beim Hochreißen je nach Stellung kurz aus dem Bild, und die Datei `/home/user/tore-b-skizzen/skizzen/maulwurf/final.js` liegt mit rund 17,7 KB über der Zielgröße von 8–14 KB.",
+  "verlauf": [
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 2
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 4
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 0
+   }
+  ],
+  "letzte": {
+   "verstanden": "Ein mürrischer Maulwurf mit Sternen-Schlafmütze und Ringelpyjama wird vom Torjubel geweckt. Er guckt genervt aus dem Hügel, zieht das Spielfeld wie eine Bettdecke hoch, legt sich mit dem Ball als Kissen hin und schläft mit Schnarchblase ein; ein Regenwurm mit gelber Mütze schläft mit. Der Torschütze lacht erst und legt dann den Finger an den Mund (Psst). Die Blase platzt, ein Auge geht riesig auf, böser Blick, dann zieht er sich die Rasendecke über den Kopf, unten schauen die Füße heraus. Zum Schluss verschwindet er im Boden, der Ball springt frei, nur der Mützenstern bleibt kurz stehen. Der Kern 'Rasen = Bettdecke, Ruhe bitte!' ist ab etwa 0,5 s klar. Niemand wird gedemütigt: Beide Köpfe lachen am Ende mit, der Gegner ist nicht Zielscheibe.",
+   "witzig": 8,
+   "schoen": 8,
+   "grob": [],
+   "fein": [
+    "Zeitplan entzerren (1-gross 0,7-1,2 s): Schlafen, Psst, Blase platzt, Riesenauge, böser Blick und Decke über den Kopf folgen in rund 0,5 s. Das Riesenauge (0,9 s) ist der größte Lacher und bei 1 s schon wieder halb zu. Das Auge etwa 0,1 s länger halten und dafür die ruhige Deckenpose 1,2-1,4 s kürzen, in der sich fast nichts bewegt.",
+    "Abgang (1-gross und 2-handy-links 1,4-1,58 s): Vom großen Deckenberg zum flachen Fladen mit Mütze ist es ein harter Sprung; die hellen Lappen am Rand bei 1,5 s lesen sich nicht als Rasendecke, Füße und Wurm sind einfach weg. Ein Zwischenbild mit einsinkendem Berg und zuletzt eingezogenen Füßen würde es klären; der Stern bei 1,58 s ist als Schlusspointe zu klein.",
+    "Decke über dem Kopf (6-pointe-gross 1,2 s, 3-nah-am-tor 1,2 s): Der Berg ist eine große, glatte grüne Fläche mit wenig Falten und wirkt eher wie ein Hügel als wie Stoff. Kräftigere Falten von den Krallen aus, eine sichtbare Kopf- oder Nasenbeule und ein stärkerer Schatten würden Decke und Kopf darunter sofort lesbar machen.",
+    "Anatomie im Liegen (3-nah-am-tor und 4-niedrig-568 bei 0,4 s, 6-pointe-gross 0,95 s): Der Rumpf ist fast nicht vorhanden, die Ringelärmel überlagern sich zu einem Streifenknäuel, der hintere Arm ragt als weißer Zipfel hinter der Decke hervor. Schulter und Ellbogen klarer trennen, den hinteren Ärmel dunkler setzen.",
+    "Figur auf dem großen Bild und im Standbild (1-gross 0,1-0,4 s, 5-ruhig): Der Maulwurf startet klein und im Schatten des Blitzbilds, der Wurm ist kaum zu erkennen, und im Standbild fehlt die Pointe, weil er nur schläft. Anfangs heller absetzen und den Wurm etwas größer zeichnen; im Standbild ein halb offenes, genervtes Auge zeigen."
+   ]
+  }
+ },
+ {
+  "id": "popcorn",
+  "bau": "Gag: In einer orangen Punktepfanne poppen zwei Maiskörner links und rechts vom Ball und starren ihn an, er will auch, wird in drei Schüben knallrot und prall, und POPP, steht er als laut lachendes Riesen-Popcorn mit Fußballflecken da und jongliert die zwei Kleinen auf den hochgerissenen Händen.\nNeu in /home/user/tore-b-skizzen/skizzen/popcorn/final.js (rund 14 KB, Bildzeit im Mittel 1,3–2,9 ms, keine Fehler) sind die frei stehende helle Pfanne, größere Gesichter, Dampf und das Zusammenziehen vor dem Knall, beim Gegner ein Nachzügler-Korn, das auf seinem Kopf erst bei 1,18 s poppt und ihn zum Lachen bringt, ein Schütze, der eine Flocke mit dem Mund fängt, ein Abgang, bei dem der Riese in Teamschuhen aus dem Bild springt, und ein eigener Ton, den ich aber nicht anhören konnte.\nNoch schwach: Stehen beide Spieler ungünstig verteilt (etwa 500 und 850 vom Tor), verdeckt einer das äußere Korn; am Handy streift der Scheitel des Riesen bei der Pointe das Schild unter „TOR!“, wenn die Pfanne direkt darunter steht; und im ruhigen Standbild fehlt dem Gegner anfangs noch das Popcorn auf dem Kopf.",
+  "verlauf": [
+   {
+    "witzig": 8,
+    "schoen": 7,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 2
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 2
+   }
+  ],
+  "letzte": {
+   "verstanden": "Eine getupfte Pfanne mit einem Fußball und zwei Maiskörnern fällt ins Feld. Unter ihr brennt Feuer, die Körner ploppen, der Ball läuft rot an, bläht sich auf und platzt bei etwa 0,85-0,9 s zu einem riesigen lachenden Fußball-Popcorn. Es trägt Handschuhe und Schuhe in der Farbe des Torschützen und hält zwei kleine Popcorns hoch. Ein letztes Korn fliegt zum traurigen Gegner, ploppt über dessen Kopf und bleibt als fröhliches Popcorn auf ihm sitzen, worauf er mitlacht. Dann springt der Riese nach oben weg und die Pfanne schrumpft. Der Gag 'Ball wird Popcorn' ist in einer Sekunde klar. Niemand wird gedemütigt: Der Verlierer wird getröstet und lacht mit. Lagen: 1 gut, etwas eng zwischen Riese und Gegner. 2 funktioniert, aber der Riese ist klein und hat den stärksten Bandkonflikt. 3 ist sehr gut aufgeteilt, nur das Trostkorn sitzt eng an Krone und Tor. 4 hat die beste Komposition. 5 ist als Standbild lesbar, die Vorgeschichte fehlt aber. 6 zeigt die beste Zeichenqualität, die Pointe trägt groß.",
+   "witzig": 8,
+   "schoen": 8,
+   "grob": [
+    "2-handy-links, 1,4 s: Der große Bandkopf (Bart) rutscht beim Abgang genau auf den Scheitel des Riesen. Es sieht aus, als säße der Kopf auf dem Popcorn, der oberste Ballfleck ist verdeckt. Schon bei 1 s und 1,15 s stoßen die Popcornspitzen an das Schild 'FÜHRUNG!'.",
+    "1-gross, 1,5 s und 2-handy-links, 1,5 s: Beim Absprung ist der Riese oben abgeschnitten und liegt hinter der Anzeigetafel. Man sieht nur Mund, Bauch und Beine, das Gesicht fehlt. Als Schlussbild wirkt das wie ein kopfloser Rumpf statt wie ein Jubelsprung."
+   ],
+   "fein": [
+    "Abgang (1,4-1,58 s): Der Riese ist in 0,1 s weg, und bei 1,58 s bleibt ein winziger Pfannenrest als Krümel auf dem Rasen (1-gross, 2-handy-links). Den Absprung etwas früher und mit lesbarem Gesicht zeigen, etwa gestaucht und dann gestreckt. Die Pfanne mit einem Hüpfer oder einer Wolke sauber verschwinden lassen.",
+    "Silhouette des Riesen: Rumpf, Oberarme und Ballflecken verschmelzen zu einem cremefarbenen Klumpen, die Arme lösen sich kaum vom Körper (1-gross 1,1-1,3 s, 6-pointe-gross 1,2 s). Arme weiter abspreizen, Schattenkante zwischen Arm und Rumpf kräftiger, Knie klarer als Beine statt als zwei lose Kugeln zeichnen.",
+    "Haltephase 1,0-1,4 s: Der Riese sitzt fast in derselben Pose und wechselt nur zwischen offenen und lachenden Augen. Ein deutlicher Wipper, eine Neigung oder ein Hochwerfen der kleinen Popcorns gäbe der Pointe mehr Leben.",
+    "Trostkorn: Der zweite Gag läuft gleichzeitig mit dem großen und klebt in 1-gross bei 1,3-1,4 s eng an Handschuh, Pfanne und Kopf des Gegners. In 3-nah-am-tor bei 1,4 s drängt es sich an die Krone des Schützen. Mehr Luft lassen und den Flug mit einem Bogen oder einer Spur lesbarer machen.",
+    "Anfang und Standbild: Bei 0,1 s ist die Pfanne in 1-gross links angeschnitten und geht neben dem Blitzbild unter, also weiter innen einfliegen lassen. In 5-ruhig bei 1,4 s wird der Riese halb durchsichtig und wirkt schmutzig, weil Linien und Publikum durchscheinen. Kürzer oder als Ganzes ausblenden."
+   ]
+  }
+ },
+ {
+  "id": "pinguine",
+  "bau": "Gag: Drei coole Renn-Pinguine mit Brille und Schal fliegen über die Eisschanze und stecken plopp, plopp, plopp kopfüber im Schnee; das Küken im Schwimmring purzelt hinterher, landet lachend auf den Füßen des Mittleren und fängt den Ball mit dem Kopf, während ein Pinguin mit den Füßen applaudiert.\n\nNeu gegenüber Skizze 2 (/home/user/tore-b-skizzen/skizzen/pinguine/final.js): Füße und Küken sind deutlich größer, das Küken hat weißen Rand und dunklen Hof vor der Tribüne, der Ball ersetzt die Fahne, die Schanze steht frei am Tor mit Flug über die Köpfe, dazu kommen Schneebrocken, bunte Schalzipfel, ein sichtbarer Schneeklumpen zum jetzt verdutzten Gegner, eigener Ton und ein Abgang, bei dem die drei Köpfe mit Schneemützen herausploppen und der Haufen samt Küken davonsaust.\n\nNoch schwach: Den Ton habe ich weder abgespielt noch angehört, die Datei ist mit 17 KB größer als die gewünschten 8–14 KB, die herausploppenden Köpfe sind vor dem Abrutschen nur gut 0,1 s zu sehen, und der Gegner verdeckt je nach Stellung den torseitigen Pinguin teilweise (die Pointe in der Mitte blieb in allen sechs Bildern frei).",
+  "verlauf": [
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 4
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 2
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 2
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 2
+   }
+  ],
+  "letzte": {
+   "verstanden": "Nach dem Tor steht im Tor eine Eisrampe. Drei Pinguine mit Fliegerbrille und Schal (rot, gelb, grün) schießen nacheinander hinaus und bleiben kopfüber in einem Schneehaufen stecken, die Füße nach oben. Dann kommt das Küken im Schwimmreifen, landet weich auf den Füßen der drei, der Ball landet auf seinem Kopf, es jubelt: eine Zirkuspyramide. Nebenbei trifft ein Schneeball den Kopf des Gegentorkassierers und bleibt als Schneemütze liegen. Zum Schluss sinken die drei in den Schnee, das Küken fällt nach, alles zerstiebt. Der Kern (Bruchpiloten, das Kleinste gewinnt) ist in etwa einer Sekunde klar. Niemand wird gedemütigt: Der Getroffene lächelt mit einer niedlichen Schneemütze, die Pinguine sind Slapstick ohne Schmerz.",
+   "witzig": 8,
+   "schoen": 8,
+   "grob": [
+    "1-gross 1,4 s bis 1,5 s (auch 2-handy-links, 3-nah-am-tor, 4-niedrig-568 bei 1,4 s): Der Abgang ist unverständlich. Die drei Pinguine sind bei 1,4 s bis auf einen orangen Fußrest und ein Stück Brille am Haufenrand weg, das Küken schwebt ohne Halt in der Luft und fehlt bei 1,5 s samt Ball ganz. Das wirkt wie ein Fehler, nicht wie ein Schlussgag.",
+    "2-handy-links 0,55 s bis 0,7 s: Gedränge. Der grüne Flieger klebt direkt über den Füßen des gelben Pinguins, der Schneeball liegt dazwischen; bei 0,7 s sitzt das Küken genau auf dem Schneeball über dem Kopf der Spielerin. Man liest eine Figur auf einem Ball statt zwei getrennter Ereignisse."
+   ],
+   "fein": [
+    "Abgang neu lesbar machen: Die Pyramide bis etwa 1,4 s halten, dann das Küken sichtbar in den Haufen plumpsen lassen (nur Reifen und Augen schauen heraus, Ball obendrauf) und erst danach alles zusammen zerstieben lassen. Bei 1,5 s liegt sonst nur ein leerer Schneehaufen da.",
+    "Schneeball entzerren: früher oder in flacherem Bogen werfen, sodass er die Bahn des Kükens und der Flieger nie kreuzt (2-handy-links 0,55 bis 0,7 s, 4-niedrig-568 0,6 s neben dem Schnabel des grünen Pinguins). Ein kurzer Schneespritzer beim Treffer macht den Nebengag erst bemerkbar.",
+    "Die steckenden Pinguine besser lesbar machen: Kopfüber sind sie blaue Kuppeln mit weißem Bauch, die Brillen liegen wie abgelegt auf dem Schnee. Schwanz, strampelnde Füße und ein Schneekragen um den Hals würden zeigen, dass die Köpfe darin stecken. Der mittlere (grün) verliert unter den Füßen fast seinen Schal und seine Silhouette.",
+    "Landung des Kükens stärker ausspielen: In 6-pointe-gross 0,95 s ist die Stauchung gut, aber die drei unten reagieren kaum. Füße deutlich einknicken und zurückfedern lassen, Schnee aufstieben; dann hat der Höhepunkt mehr Wucht.",
+    "Ball und Küken oben freistellen: In 1-gross und 3-nah-am-tor 1,1 bis 1,3 s liegt der Ball vor Publikum und orangefarbener Bande und geht im Gewimmel unter; in 2-handy-links steht er 1,15 s dicht unter dem Schild FÜHRUNG!. Pyramide etwas niedriger setzen oder einen hellen Schein dahinter legen. Den grauen Dunst hinter dem Küken (2-handy-links 1 bis 1,15 s, 6-pointe-gross 1,2 s) entfernen, er sieht schmutzig aus."
+   ]
+  }
+ },
+ {
+  "id": "oma",
+  "bau": "Gag: Oma strickt im Schaukelstuhl mit qualmenden Nadeln, dreht stolz einen viel zu großen Pulli um, auf dem der Torschütze im Herz grinst, und stülpt ihn dem Gegner über; dessen Kopf ploppt aus dem Kragen, schaut entsetzt auf seinen Bauch, lacht dann und schlenkert mit den überlangen Ärmeln, während Oma mit hochgerissenen Nadeln jubelt und zwinkert.\n\nNeu in /home/user/tore-b-skizzen/skizzen/oma/final.js: Schaukelstuhl, Jubelpose, Wollknäuel und Zwinkern aus den anderen Skizzen, das Gesicht erst beim Umdrehen als Überraschung, ein größeres Motiv mit weißer Außenkontur, Kulleraugen, Platzsuche für Oma frei vom Schützen, eigener Ton und ein neuer Abgang, bei dem Oma am Faden davonsaust und der Pulli sich aufribbelt (alle sechs Bilder von satz.sh laufen fehlerfrei, Bildzeit im Median rund 2 ms).\n\nNoch schwach: Stehen beide dicht am Tor, verdeckt der Pulli den Schützen zum Teil und ein Ärmel ragt aus dem Bild, bei weiter Aufstellung ist Oma bis etwa 0,6 s am Bildrand angeschnitten, Nadelspitze und Dutt berühren auf dem Handy knapp Bandkopf und Schriftzug, die Datei liegt mit rund 19 KB über dem Ziel von 8–14 KB, die Bommelmütze habe ich zugunsten des einen Gags weggelassen, und den Ton habe ich nicht angehört.",
+  "verlauf": [
+   {
+    "witzig": 8,
+    "schoen": 7,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 3
+   }
+  ],
+  "letzte": {
+   "verstanden": "Eine Oma schaukelt im Schaukelstuhl ins Bild und strickt rasend schnell einen Pulli in der Farbe des Torschützen, mit dessen Gesicht im Herz. Sie stülpt ihn mit Gummiarmen dem Gegner über. Der Kopf ploppt aus dem Rollkragen, Oma jubelt, Herzen fliegen. Dann zieht sie am Faden, der Pulli ribbelt von unten auf, das Knäuel wächst. Übrig bleiben Kragen und dicke Ringelsocken, Oma kichert, alle lachen mit. Der Gag: Der Verlierer muss den Fanpulli des Gegners tragen. Der erste Teil (Pulli mit Gesicht) ist in einer Sekunde klar, das Aufribbeln versteht man als zweite Pointe, die Socken als Schlussbild erst beim zweiten Ansehen. Gedemütigt wird niemand: Der Gegner staunt und lacht, ist nie nackt oder traurig.",
+   "witzig": 8,
+   "schoen": 8,
+   "grob": [
+    "1-gross 0.7 s und 2-handy-links 0.7 s: Der Pulli verdeckt den Gegner fast ganz, nur Mund oder Kinn und Schuh schauen unten heraus. Als Durchgang beim Überstülpen vertretbar, als Einzelbild unschön.",
+    "2-handy-links 0.7 s: Der rechte Pulliärmel liegt über Omas Gesicht und verdeckt Mund und Brille teilweise; Omas Silhouette verklumpt mit dem Pulli.",
+    "4-niedrig-568 0.4 s und 0.6 s: Der Torschütze ist am linken Bildrand abgeschnitten, erst ab 0.8 s ist er ganz da. Der Korb steht bei 0.6 s dicht neben ihm und drängt ihn zusätzlich an den Rand."
+   ],
+   "fein": [
+    "Schlussbild (1-gross und 2-handy-links, 1.4 bis 1.58 s) stärker machen: Es ist der schwächste Moment. Oma krümmt sich zu einem kleinen Klumpen, Hände vor dem Mund, das Kichern liest sich eher wie Zusammensinken. Aufrechter kichern lassen, Schultern hoch, Gesicht frei; das riesige Knäuel deutlicher als Trophäe zeigen. Die Socken brauchen einen eigenen kleinen Akzent, etwa Zehenwackeln oder einen Hüpfer.",
+    "Zeitplan: Das Aufribbeln (1.1 bis 1.3 s) läuft in rund 0,3 s durch, während das Jubelbild fast steht. Den Jubel etwas kürzen und dem Aufribbeln 0,1 s mehr geben, damit Faden, Zackenkante und wachsendes Knäuel als Ursache und Wirkung ankommen.",
+    "Aufribbeln bei 1.2 s (6-pointe-gross, 1-gross, 3-nah-am-tor): Die Ärmel verschwinden sprunghaft, der Pulli wird zum Poncho oder Lampenschirm und das Porträt wird waagerecht abgeschnitten. Ärmel sichtbar mit einrollen oder als Stummel lassen, damit es derselbe Pulli bleibt.",
+    "Gummiarme bei 0.6 und 0.7 s (1-gross, 3-nah-am-tor, 4-niedrig-568): Die Arme sind glatte lila Schläuche ohne Ellbogen und setzen unklar an der Schulter an. Schwung in die Kurve, Dehnfalten und eine klare Schulter geben, dann wirkt die Übertreibung gewollt.",
+    "Kleine Lagen (2-handy-links, 4-niedrig-568): Das Strickporträt im Herz ist klein und tonig ähnlich zum Pulli, bei dunklen oder bärtigen Köpfen säuft es ab. Porträt etwa 20 Prozent größer, Herz heller. In 5-ruhig ist das Jubelbild gut gewählt, erzählt aber nur den halben Gag; das reicht dort."
+   ]
+  }
+ },
+ {
+  "id": "einkaufswagen",
+  "bau": "Gag: Der Schütze rast mit dem Gegner im Einkaufswagen aus dem Tor, macht eine Vollbremsung, Melone, Käse und Tor-Ball ploppen nacheinander als wackliger Turm auf den Kopf des Gegners, und als der Ball kippt, fängt er ihn lässig mit der Hand und grinst.\nNeu in /home/user/tore-b-skizzen/skizzen/einkaufswagen/final.js sind die gehaltene Kipp-Pose (Schütze waagerecht am Griff, Schreckaugen beim Gegner), Ananas und Banane, die groß an der Kamera vorbeifliegen, ein langer Kassenzettel mit Schlaufe, weiße Ränder um die Ware, kräftige Arme in Teamfarbe, das Balancieren mit Ballfang, ein Abgang, bei dem beide herausspringen und der Wagen allein davonrollt, sowie ein eigener Ton; alle sechs Satz-Bilder laufen fehlerfrei und sind angesehen.\nNoch schwach: Wegen der Turmhöhe (hoch: 380 statt 300–370) ist der Wagen nur rund 12 % statt der gewünschten 25–30 % größer und der Ball sitzt am Handy knapp unter dem Schild „FÜHRUNG!“, der Wagen verblasst am Ende noch im Feld statt hinauszurollen, den Ton habe ich nur auf gültige Aufrufe geprüft und nicht gehört (mit Schleifen 18 Klänge statt 5–12), und die Datei liegt mit gut 16 KB über dem Ziel von 14 KB.",
+  "verlauf": [
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 0
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 1
+   },
+   {
+    "witzig": 7,
+    "schoen": 7,
+    "grob": 2
+   }
+  ],
+  "letzte": {
+   "verstanden": "Nach dem Tor springen beide in einen Einkaufswagen am Tor. Der Gegner sitzt drin und streckt die Sohlen in die Kamera, der Torschütze schiebt los. Vollbremsung an der Mittellinie: Der Wagen kippt vorn ein, Melone, Käse und Ball fliegen hoch und landen als Turm auf dem Kopf des Gegners. Der Schütze hält einen riesigen Kassenbon oder ein Preisschild mit 9,99 hoch, beide lachen. Danach hüpfen sie heraus und der Wagen rollt weg. Der Kern (Wagenfahrt, Bremsung, Stapel auf dem Kopf) ist in einer Sekunde klar. Das 9,99-Schild ist als Supermarkt-Witz lesbar, aber nicht eindeutig: Bon oder Preisschild, und Preis wofür? Gedemütigt wird niemand, denn der Gegner reißt die Arme hoch und lacht mit. Nur das Preisschild könnte man kurz als \"der Gegner kostet 9,99\" lesen; das gemeinsame Lachen fängt das auf.",
+   "witzig": 7,
+   "schoen": 7,
+   "grob": [
+    "1-gross 0.25 s (ebenso 2-handy-links 0.25 s): Der Schütze klebt vor bzw. hinter Griff und Baguette, Arme und Griff sind nicht zu erkennen, und alles liegt auf dem Blitz. Einstieg und Anschieben sind ein Knäuel.",
+    "1-gross 1.4 s, 2-handy-links 1.4 s, 4-niedrig-568 1.4 s: Beim Aussteigen fehlen plötzlich Arme und große Sohlen. In 2 und 4 überdecken sich die beiden Köpfe, in 4 sieht es aus, als säßen beide im Wagen. Käse und Ball (in 2 und 3 auch die Melone) schweben dabei ohne Halt in der Luft. Der Abgang wirkt wie ein Schnittfehler."
+   ],
+   "fein": [
+    "Pointe zuspitzen: Das Schild mit 9,99 steht nur neben dem Gag. Es ist fast so groß wie der Schütze, berührt mit der Unterkante beinahe den Boden und wirkt wie ein aufgestelltes Plakat. Besser sichtbar als Kassenbon aus der Hand abrollen lassen (gezackte Kante, Ball/Käse/Melone als kleine Symbole) oder das Schild an den Stapel hängen, damit der Preis einen Bezug hat.",
+    "Halt beleben: Von 1.0 bis 1.3 s steht das Bild fast still (1-gross). Der Turm sollte deutlich schwanken, der Gegner mit den Augen folgen und der Ball zuletzt noch einmal hüpfen. Ein zweiter kleiner Lacher fehlt.",
+    "Abgang ordnen: Erst fällt der Stapel sichtbar in den Wagen, dann springen beide nacheinander in getrennten Bögen heraus. Arme und Sohlen einziehen statt wegschalten. Der Wagen sollte erkennbar aus dem Bild rollen, denn zwischen 1.5 und 1.58 s ist er einfach weg.",
+    "Der Kopf des Gegners verschwindet unter der Melone: Stirn, Frisur und Kopfschmuck sind verdeckt, übrig bleibt ein schmaler Gesichtsstreifen zwischen Melone und Wagenrand (2-handy-links 1.15 s, 5-ruhig). Kopf höher aus dem Wagen setzen oder die Melone schmaler und höher auflegen. Die Melone ist dort nur ein grüner Streifen; eine angeschnittene Kante mit rotem Fruchtfleisch wäre sofort erkennbar und brächte Farbe.",
+    "Zeichnung verfeinern: Die Arme sind steife, gleich dicke Schläuche ohne Ellbogen und setzen beim Schützen seitlich am Kopf an (6-pointe-gross 0.95 s, rechter Arm senkrecht wie ein Pfosten). Bogen und Verjüngung geben. Im Korb sind Beine und Waren hinter dem Gitter ein blau-dunkler Brei; Inhalt vereinfachen, Wagen mit klarer Lichtkante und Schattenseite versehen."
+   ]
+  }
+ },
+ {
+  "id": "klopapier",
+  "bau": "Gag: Das Klo schlürft der Klopapierrolle beim Tauziehen das ganze Papier weg, sie steht erschrocken als nackte, rot gewordene Pappröhre da, ploppt ihm ins Maul und wird mit prall aufgeblasener Backe zweimal als riesige gestreifte Partytröte geblasen (Trööt, Trööööt), dann klappt das Klo den Deckel zu und spült sich selbst im Strudel weg.\nNeu in /home/user/tore-b-skizzen/skizzen/klopapier/final.js: Tauziehen mit eingestemmten Fersen und Schluckwellen im Papier, ein klares „Papier alle“-Bild mit Schampose aus Skizze 1, eine größere helle Pappe mit Gesicht und zappelnden Armen, eine Tröte mit Querstreifen, Schnecke und flatternden Fransen in zwei Stößen, eine rosa Backe, ein Blatt, das dem Gegner auf den Kopf segelt und wieder herunterrutscht, der Abgang mit Strudel und ein eigener Ton (nur auf gültige Aufrufe geprüft, nicht angehört); alle sechs Bilder laufen fehlerfrei bei rund 2 ms Bildzeit.\nNoch schwach: Die Rolle verdeckt beim Auftritt und Tauziehen (bis etwa 0,65 s) je nach Stellung kurz einen Spieler, Schreckbild und Flug der Pappe sind mit zusammen rund 0,27 s sehr knapp, der Gegner reagiert nur klein, die Striche an der Trötenspitze reichen auf dem Handy knapp an das Band heran, und die Datei liegt mit gut 18 KB über der Zielgröße von 8–14 KB.",
+  "verlauf": [
+   {
+    "witzig": 8,
+    "schoen": 7,
+    "grob": 5
+   },
+   {
+    "witzig": 8,
+    "schoen": 7,
+    "grob": 2
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 2
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 3
+   }
+  ],
+  "letzte": {
+   "verstanden": "Eine lebende Toilette mit Kulleraugen und rosa Lippen saugt einer Klopapierrolle mit Gesicht das ganze Papier weg. Übrig bleibt die nackte Papprolle, die erschrocken die Arme hochreißt. Sie wird angesaugt, bleibt im Mund stecken und dient dann als Tröte: Eine gestreifte Luftrüssel-Tröte in Teamfarbe rollt sich aus, mit Zackenstern und Noten. Die Toilette lacht. Danach verschluckt sie die Rolle, dreht sich im eigenen Strudel und spült sich selbst weg. Der Gegner trägt kurz ein Papierhütchen, das am Ende wegfliegt. Der erste Teil (Klo saugt Papier, Rolle nackt) ist sofort klar, die Tröte ist die überraschende Pointe. Der Zusammenhang des Hütchens mit dem Rest bleibt offen. Gedemütigt wird niemand: Das Opfer ist ein Gegenstand, der Gegner schaut mit dem Hütchen eher verschmitzt. Nichts ist eklig.",
+   "witzig": 8,
+   "schoen": 8,
+   "grob": [
+    "2-handy-links, 1,15 s: Der Zackenstern der Tröte stößt von unten an Kinn und Bart des Bandkopfs, die Spitzen verschwinden dahinter. Ausgerechnet das Pointenbild klebt am Band. Auch die Augen der Toilette sitzen dort direkt unter TOR!/FÜHRUNG!.",
+    "2-handy-links, 1,4 s: Der Spülkasten der hochspringenden Toilette stößt an den Bandkopf, während das Band hinausfährt. Bart und Kasten verschmelzen kurz.",
+    "4-niedrig-568, 1,2 s: Stern und Fransen der Tröte liegen direkt auf den beiden Spielerköpfen. Die orange Note klemmt zwischen Stern und linkem Kopf, das Papierhütchen steckt in den Fransen. Der Fleck ist unruhig, das Hütchen geht unter."
+   ],
+   "fein": [
+    "Zeitplan der Pointe: Die Tröte geht um 0,85-0,9 s auf, zieht sich um 1,0 s wieder zusammen und steht erst bei 1,1-1,2 s voll da. Schon bei 1,3 s ist sie weg. Den ersten kleinen Stoß kürzen und das große Bild etwa 0,1 s länger halten. Dafür das Saugen (0,4-0,6 s) straffen, denn in 1,6 s stecken sehr viele Stationen.",
+    "Das Ende ist überhastet: Verschlucken, Drehen, Strudel und Wegspülen passieren zwischen 1,3 und 1,5 s. Bei 1,4 s ist die Toilette plötzlich schmal und gespiegelt, der Mund hängt halb hinter dem Tor (1-gross, 4-niedrig) und die Fransen wirken wie loser Rest. Eine klare Drehpose mit lesbarem Gesicht und danach nur die Augen im Strudel würde reichen.",
+    "Tröte in der Mitte klarer als Partytröte zeichnen: Der Schlauch wirkt eher wie ein gestreifter Schal oder eine Socke, die Spirale wie ein Lutscher. Das Ende sollte sich sichtbar aus der Rolle abwickeln, mit einer dünnen Aufrollkante statt einer flachen Scheibe. Die Fransen liegen seitlich an und könnten schwungvoller nach vorn fliegen.",
+    "Gesicht der Toilette beim Tröten aufräumen: Backe, Lippen, Deckel und Augen drängen sich, die durchsichtig-weiße Backe mit rosa Fleck liest sich als Kaugummiblase. Backe klarer an den Mundwinkel setzen und mehr Porzellanschatten geben. Der Sockel wirkt gegen das lebendige Gesicht flach und steif.",
+    "Papierhütchen begründen: Es ist zwischen 0,8 und 0,9 s einfach da. Ein Papierfetzen, der beim Saugen sichtbar zum Kopf fliegt und sich dort faltet, würde daraus einen zweiten kleinen Lacher machen. Im Standbild 5 ist es ohne Vorgeschichte ein Rätsel, sonst ist das Standbild gut gewählt und klar."
+   ]
+  }
+ },
+ {
+  "id": "waschmaschine",
+  "bau": "Gag: Eine lila Waschmaschine mit Froschaugen plumpst aufs Feld, schlürft den Gegner ein, schleudert ihn durch und spuckt ihn mit Pling und Dampfwolke als riesige, schmollende Flauschkugel mit Ringelsocke wieder aus, während sie schwitzend und unschuldig nach oben schaut. Neu in /home/user/tore-b-skizzen/skizzen/waschmaschine/final.js sind das sichtbare Einsaugen, die größere Trommel mit gut lesbarem Gesicht, die zugekniffenen Augen vor dem Plopp, der Flausch in der Teamfarbe des Gegners statt Weiß mit Schleife, die Platzwahl frei vom Schützen, ein eigener Ton und ein neuer Abgang: Eine Fluse landet auf seiner Nase, er niest den ganzen Flausch weg und steht fröhlich da, während die Maschine flüchtet. Noch schwach: Niesen und Flucht sind mit rund 0,2 s sehr knapp, der orange Flausch erinnert etwas an eine Löwenmähne, der Schütze steht oft vor dem Rand der offenen Tür, die Datei liegt mit 17 KB über der Zielgröße von 8–14 KB, und den Ton habe ich nur geschrieben, nicht angehört.",
+  "verlauf": [
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 0
+   }
+  ],
+  "letzte": {
+   "verstanden": "Nach dem Tor fällt eine lila Waschmaschine mit Glupschaugen vom Himmel und verschluckt den Kopf, der das Tor kassiert hat. Er schleudert im Bullauge herum, die Maschine kneift die Augen zu und beult sich aus. Dann pufft die Tür auf und er kommt als riesige Flauschkugel in Teamfarbe heraus, mit Ringelsocke am Fell und einer Schaumflocke auf der Nase. Er schielt darauf, niest, und der ganze Flausch fliegt als Ring auf die Maschine. Die trägt ihn nun als Schnauzer und Vollbart und schaut blasiert. Der Kopf lacht mit der Socke auf dem Haupt, der Torschütze lacht mit. Waschen und Aufplustern sind in einer Sekunde klar, der Nieser erst beim zweiten Sehen. Gedemütigt wird niemand: Der Kopf ist kurz bedröppelt, lacht am Ende selbst, und die Maschine bekommt die Pointe ab.",
+   "witzig": 8,
+   "schoen": 8,
+   "grob": [],
+   "fein": [
+    "Nieser ist der Auslöser der Pointe, aber zu knapp und zu leise (1-gross 1,0 bis 1,3 s; 6-pointe-gross 1,2 s): Die Flocke auf der Nase ist auf dem Handy nur ein weißer Punkt, bei hellen Köpfen (2-handy-links 1 s) geht sie fast unter. Bei 1,2 s liest sich der offene Mund eher als Gähnen oder Schreien. Flocke etwa anderthalbmal so groß, Kopf beim Niesen deutlich nach vorn zur Maschine gekippt und gestaucht, dazu ein kräftiger gerichteter Luftstoß vom Mund bis zum Ring.",
+    "Schlussbild steht zu kurz: Der Bart sitzt erst bei etwa 1,3 bis 1,4 s, gleichzeitig zieht das Band ab und die Maschine staucht sich (1-gross 1,5 s, 2-handy-links 1,5 s). Der blasierte Blick, der beste Witz, bleibt nur rund 0,2 s. Den Schleudergang (0,4 bis 0,7 s) um etwa 0,1 s kürzen und der fertigen Bartmaschine geben.",
+    "Der Bart liest sich nicht sofort als Bart: Die Trommel bleibt ein leeres dunkles Loch, der Flauschring wirkt bei 1,3 s wie ein Kranz oder Donut (1-gross 1,3 s, 3-nah-am-tor 1,4 s). Unten spitzer oder zottiger auslaufen lassen, die Schnauzerspitzen seitlich über das Gehäuse zwirbeln und in der Trommel ein Lächeln oder eine Zunge andeuten.",
+    "Fliegender Flauschring bei 1,2 s (1-gross, 3-nah-am-tor, 4-niedrig-568, 6-pointe-gross) ist flacher gezeichnet als die Flauschkugel davor: gleichförmige Wülste wie eine Luftschlange, dazu verdeckt er ein Auge der Maschine. Die Fellstruktur und Schattierung der Kugel übernehmen, Ring in Flugrichtung verziehen, ein paar Flusen nachziehen und beide erschrockenen Augen frei lassen.",
+    "Standbild (5-ruhig, 0,3 bis 1,4 s) zeigt nur Flauschkugel neben leerer Maschine, die eigentliche Pointe fehlt. Das Endbild mit Bartmaschine, Schlafzimmerblick und lachendem Kopf mit Socke wäre als Einzelbild witziger; alternativ der Maschine hier wenigstens einen kleinen Flauschschnauzer geben."
+   ]
+  }
+ },
+ {
+  "id": "kuh",
+  "bau": "Gag: Während alle jubeln, schiebt sich eine riesige Kuh mit aufgespießtem Ball auf dem Horn ins Bild, kaut mit leerem Blick das Tornetz, schleckt sich einmal ums Maul und bohrt sich todernst die Zunge ins eigene Nasenloch, bis die Beule unter der Haut ihr das Auge hochdrückt.\nNeu gegenüber Skizze 2 in /home/user/tore-b-skizzen/skizzen/kuh/final.js (14 KB, alles in einer Datei): das Netz spannt sich vom Tor bis ins Maul und wird wie eine Nudel eingeschlürft, die Zunge kreist, ploppt, stupst und schnalzt zurück, der Gegner staunt und versucht es vergeblich nachzumachen, während der Schütze kichert, Schal und Ohrmarke tragen die Teamfarbe, zum Abgang saust der Ball pfeifend davon und die Kuh zwinkert vom Bildrand, dazu kommt ein eigener Ton; Glocke und Schnaubwolken habe ich für den klaren Gag weggelassen.\nNoch schwach: Steht der Gegner weit vom Tor weg (z. B. bei 330), ist die Kuh bis etwa 0,6 s seitlich angeschnitten und erst zur Pointe ganz im Bild, das echte Tornetz bleibt trotz des Fressens heil, der davonsausende Ball ist mit 0,2 s sehr kurz, und den Ton habe ich nur geschrieben, nicht angehört.",
+  "verlauf": [
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 2
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 1
+   }
+  ],
+  "letzte": {
+   "verstanden": "Nach dem Tor taucht vorn eine riesige, gelangweilte Kuh auf. Sie kaut am Tornetz wie an Heu, das Netz hat ein Loch und hängt ihr als langer Strang im Maul. Der Ball steckt aufgespießt auf ihrem Horn. Sie fährt die Zunge aus und steckt sie sich mit Glotzaugen ins eigene Nasenloch. Der Gegner macht das sofort mit eigener großer Zunge nach, der Torschütze lacht. Dann schnappt das Netz ab, die Kuh schlürft es ein, der Ball verliert die Luft und sackt ihr als Mütze auf den Kopf. Sie zwinkert und taucht ab. Der Kern (Zunge in der Nase) ist ab etwa 0,8 s in einer Sekunde klar. Netz als Futter versteht man auch. Die Ballmütze am Ende versteht man erst auf den zweiten Blick. Demütigung: Der Gegner sieht albern aus, macht aber nur die Kuh nach und wird nicht verletzt oder ausgelacht; das ist vertretbar, weil die Kuh selbst die Alberne ist.",
+   "witzig": 8,
+   "schoen": 8,
+   "grob": [
+    "3-nah-am-tor, 0,4 bis 0,8 s: Der Netzstrang läuft quer über den Gegner (rosa Haare) und verdeckt Gesichtsrand und Körper; Kopf, Netz, Loch und Pfosten verknäueln sich zu einem unleserlichen Klumpen. Gerade der Mitspieler des Gags ist dort schlecht zu sehen."
+   ],
+   "fein": [
+    "Zu viele Pointen in 1,6 s: Netz fressen, Zunge in der Nase, Nachmachen, Netz reißt, Ball platzt, Mütze, Zwinkern. Ab 1,1 s jagen sich drei Ereignisse in 0,3 s (1-gross 1,1 bis 1,4 s). Zungenbild samt Nachmachen etwas länger stehen lassen und das Ende auf Ballmütze plus Zwinkern verdichten.",
+    "Der Ball auf dem Horn liest sich klein schlecht: Die dunkle Hornspitze verschmilzt mit den schwarzen Ballflecken und sieht wie eine Flamme oder Bombe mit Lunte aus (1-gross 0,25 bis 1 s, 6-pointe 0,95 s). Hornspitze heller und länger, Einstichstelle klar. Auch die platte Ballmütze (1,3 bis 1,5 s) braucht eine deutlichere schlaffe Form, sie wirkt wie ein Fleck oder eine Schüssel.",
+    "Die Backen beim Einschlürfen (1-gross 1,2 s, 6-pointe 1,2 s) sind weiße und graue Kugeln hinter der Schnauze und lesen sich eher als Hände oder Ohrenschützer. Mit dem Gesicht verbinden, Fellfleck oder Glanz und Spannungsfalten geben.",
+    "Das Netz ist auf dem Rasen nur ein dünner weißer Zopf und sieht nach Seil oder Kette aus. Am Maul endet es seitlich an der Schnauzenkante statt sichtbar zwischen den Lippen. Maschen zum Tor hin weiter öffnen, am Maul ein Büschel zeigen, beim Kauen mitwippen lassen. In 3-nah-am-tor hinter den Köpfen führen.",
+    "Der Kuhkörper ist gegenüber dem starken Kopf schwach: gerader weißer Pfosten ohne Schultern, vom unteren Rand abgeschnitten, und von 0,25 bis 0,5 s fast dieselbe Haltung. Schultern oder ein Huf am Bildrand, sichtbares Mahlen des Kiefers und stärkeres Stauchen und Strecken beim Auf- und Abtauchen würden Gewicht geben. Bei 0,6 s hängt die Zunge zudem wie ein flacher Lappen am unteren Rand angeschnitten."
+   ]
+  }
+ },
+ {
+  "id": "tauben",
+  "bau": "Gag: Drei kleine Warnwesten-Tauben zerren den Gegner im Abschleppgurt kurz hoch und lassen ihn plumpsen, da stampft die riesige, schläfrige Chefin mit Blaulicht herein, spuckt ihre Brezel aus, hebt ihn mit dem Schnabel hoch wie ein Kätzchen und trippelt davon, während die Kleinen salutieren und eine die Brezel auf der Mütze trägt.\nNeu in /home/user/tore-b-skizzen/skizzen/tauben/final.js sind die Chefin in Dreiviertelansicht mit freiem Gesicht und Glubschaugen (der Gegner pendelt sichtbar neben dem Bauch), drei schwere Stampfer, bei denen der Schütze und der Gegner mithüpfen, die Schraffur auf den Westen, ein klarer Flügel-Salut, blinzelnde Lider und ein eigener Ton, der als Code ohne Fehler durchläuft, aber noch nicht angehört ist.\nNoch schwach: Der Schütze verdeckt je nach Stellung Schwanz oder eine Kleine, bei wenig Platz teilt sich die Salutreihe auf beide Seiten auf, der Abgang ist mit 0,3 s sehr schnell, der Ton hat 19 statt 5–12 Aufrufe, die Datei ist mit rund 21 KB größer als das Ziel von 8–14 KB, und hoch steht auf 408 statt höchstens 370, damit das Blaulicht am Handy unter dem Band frei bleibt.",
+  "verlauf": [
+   {
+    "witzig": 8,
+    "schoen": 7,
+    "grob": 4
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 2
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 2
+   }
+  ],
+  "letzte": {
+   "verstanden": "Drei kleine Tauben in Warnwesten und Blaulichtmützen wollen den Kopf, der das Tor kassiert hat, an einem Ring wegfliegen und schaffen es nicht: rote Backen, Schweiß. Dann stapft vom Tor her eine riesige, dicke Kranführer-Taube mit Brezel im Schnabel und Kranhaken am Rücken heran. Sie wirft die Brezel weg, die Kleinen purzeln in Federn davon. Sie hebt den Kopf mühelos mit dem Schnabel hoch und schaut gelangweilt. Die Kleinen salutieren, eine fängt die Brezel auf dem Kopf. Dann trägt sie ihn wie ein Abschleppdienst hinaus, und er ploppt lachend im Wölkchen wieder aufs Feld. Kern \"klein schafft es nicht, groß macht es nebenbei\" ist in etwa einer Sekunde klar. Abschleppdienst, Brezelweg und Salut versteht man erst beim zweiten Sehen. Gedemütigt wird niemand: Der Kopf schaut nur kurz besorgt, ab 0,7-0,8 s neugierig bis vergnügt, und lacht am Ende. Der Torschütze lacht freundlich mit. Lagen: 1 gut, dichteste Fassung. 2 am klarsten, weil Kopf, Taube und Trupp getrennt stehen. 3 funktioniert, aber der Schütze klebt an der Taube. 4 funktioniert, die Taube dreht zum Abgang um und verschwindet rechts hinter dem Tor. 5 erzählt als Standbild den Endzustand sauber, aber ohne das Scheitern der Kleinen. 6 ist das beste Einzelbild, der müde Blick trägt den Witz.",
+   "witzig": 8,
+   "schoen": 8,
+   "grob": [
+    "1-gross 0,5 s: Der Schütze steht mitten vor Bauch und Füßen der großen Taube, genau bei ihrem Auftritt; Kopf, Weste und Beine verklumpen, die Silhouette ist kurz unleserlich.",
+    "1-gross 1,2-1,3 s und 3-nah-am-tor 1,2-1,4 s: Der getragene Kopf überdeckt die hinterste kleine Taube bzw. beim Abgang fast den ganzen Trupp; am linken Rand entsteht ein Knäuel aus Kopf, Flügeln und Westen."
+   ],
+   "fein": [
+    "Abgang entzerren: Die Kleinen früher losschicken oder mit klarem Abstand vorauslaufen lassen, damit Kopf und Trupp sich bei 1,2-1,4 s (1-gross, 3-nah-am-tor) nicht überlagern.",
+    "Zeitplan entlasten: Zwischen 0,5 und 0,8 s passieren Brezelwurf, Federn, Purzeln, Landung, Wolken und Zupacken zugleich. Federn und Bodenwolken halbieren und den Moment des Hochhebens mit deutlichem Ruck (Stauchen, Strecken) herausstellen; der gelangweilte Blick ab 1,0 s braucht dann freie Bühne.",
+    "Schütze und große Taube trennen: In 1-gross 0,7-1,2 s, 3-nah-am-tor 0,8-1,2 s, 5-ruhig und 6-pointe-gross klebt der Schütze auf dem Schwanz. Die Taube etwas weiter weg stellen oder den Schwanz anheben, damit beide Umrisse frei stehen.",
+    "Brezel klarer führen: In der Luft ist sie bei 0,6-0,8 s klein, schräg und braun vor dunklem Publikum kaum als Brezel lesbar. Größer, heller, mit weißem Rand und deutlichem Bogen bis zum Kopf der mittleren Taube, sonst geht der zweite Gag auf dem Handy verloren.",
+    "Zeichnung der Tauben nachschärfen: Die salutierenden Flügel (6-pointe-gross 0,95 s) wirken wie dicke graue Schläuche statt Flügel, es fehlen Federspitzen an der Mütze. Der Kran steckt ohne Halterung im Rücken der Großen; ein Gurt oder Sockel an der Weste würde ihn erklären."
+   ]
+  }
+ },
+ {
+  "id": "torte",
+  "bau": "Gag: Ein Kochlöffel-Katapult schleudert die Hochzeitstorte kopfüber auf den staunenden Gegner, der danach selbst als Torte dasteht, mit Hamsterbacken kaut, der hüpfenden Kirsche nachschaut, bis sie auf seinem Kopf landet und die Wunderkerze zündet, sich den Sahneschnurrbart ableckt und am Ende den ganzen Tortenrest wegschlürft.\n\nNeu in /home/user/tore-b-skizzen/skizzen/torte/final.js: tieferer Flug mit bunten Streifen, gezackter Platsch mit Tortenstücken, ein Sockel aus denselben Stockwerken, ein Schnurrbart nur über dem Mund (statt des Barts rundum, damit das Gesicht frei bleibt), ein Schütze, der den Abschuss einstampft, mitlacht und einen Klecks abbekommt, ein Katapult, das nachwippt und verschwindet, ein sauberes Standbild ohne doppelten Gegner und eigener Ton; alle sechs Bilder des letzten Satzes sind angesehen, dazu sechs Sonderköpfe (Kaktus, Steinkopf, Brezel und andere).\n\nNoch schwach: Die Datei ist mit 18,6 KB größer als die gewünschten 8–14 KB, der Ton ist nur geschrieben und nie abgespielt, zwischen 1,07 und 1,5 s folgen Plopp, Schlecken und Schlürfen sehr dicht, und bei einem Gegner direkt am Tor rutscht die Torte nach dem Treffer sichtbar am Schützen vorbei.",
+  "verlauf": [
+   {
+    "witzig": 8,
+    "schoen": 7,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 7,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 8,
+    "grob": 3
+   }
+  ],
+  "letzte": {
+   "verstanden": "Der Torschütze springt auf einen roten Knopf, ein Katapult schleudert eine dreistöckige Torte hoch, sie kippt und landet kopfüber auf dem Gegner. Ein Sahneklecks mit Augen explodiert, der Gegner taucht mit Sahnebart aus der Torte auf, bekommt Kirsche und Wunderkerze, leckt sich die Lippen, beißt hinein, verschlingt alles mit Hamsterbacken und hüpft mit Sahnewölkchen zurück. Der Schütze lacht mit und hat selbst Sahne auf dem Kopf. Kern: Der Getroffene gewinnt eine Torte. Niemand wird gedemütigt: Das Opfer genießt, der Schütze bekommt auch etwas ab. Der Wurf ist sofort klar, die Wendung ab 1,0 s ebenfalls. Der Knopf als Auslöser geht eher unter.",
+   "witzig": 8,
+   "schoen": 8,
+   "grob": [
+    "2-handy-links, 0,1 s: Der Schütze steckt hinter Torte und Katapultlöffel, nur Kinn und Schuh schauen heraus. Es sieht aus, als trage er die Torte; der Sprung auf den Knopf ist in dieser Lage erst bei 0,25 s zu verstehen.",
+    "2-handy-links, 1,5 s: Der hochhüpfende Kopf mit Kirsche und Wunderkerze ragt in das noch auslaufende türkise Band. Kurz, aber eine sichtbare Überschneidung.",
+    "1-gross, 0,7 s: Der Sahneklecks verdeckt den Schützen fast ganz, nur Haarspitzen und Stirnband ragen rechts oben hinter dem Klecks hervor und wirken wie ein Fehler. Die obere Sahnezacke stößt außerdem an das Schild FÜHRUNG!."
+   ],
+   "fein": [
+    "Zeitplan: Zwischen 0,7 und 1,4 s liegen Klecks, Auftauchen, Kirsche, Lecken, Biss und Hamsterbacken, jede Pose nur rund 0,1 s. Den Biss (1,1-1,2 s) und die Hamsterbacken länger stehen lassen, dafür das Auftauchen mit Sahnebart (0,8-0,9 s) kürzen.",
+    "Biss glaubhafter machen: Bei 1,2 s steht der Kopf mit Abstand neben der Torte, bei 1,3 s ist die ganze restliche Torte weg. Der Mund sollte an der Bisskante ansetzen, und ein Zwischenbild sollte den Rest sichtbar in den Mund saugen.",
+    "Sahneklecks (0,7 s) besser zeichnen: Er ist eine große, fast reinweiße Fläche mit dünnem Schatten und losgelösten Augen, die wie ein Gespenst statt wie der Getroffene wirkt. Mehr blaue Schattenformen, Glanz und Tortenstücke, dazu Augen mit Lidern oder Brauen im Stil des Kopfes.",
+    "Auslöser klarer: Knopf und Schütze sind im Verhältnis zum Katapult klein und kleben bei 0,4-0,6 s mit dem Gegner zu einem Klumpen zusammen (1-gross, 2-handy-links, 3-nah-am-tor). Mehr Abstand und ein deutlich gequetschter Knopf mit Druckstrichen.",
+    "Schluss und Standbild: Bei 1,5 s hängt der Kopf über losen Sahnewolken, deren Sinn (Rülpser, Hüpfer?) unklar bleibt; eine eindeutige Schlusspose wählen. In 5-ruhig wirkt der Regenbogenbogen vom Löffel zur Torte wie ein Schlauch; besser als gestrichelte Flugbahn mit Krümeln zeichnen."
+   ]
+  }
+ },
+ {
+  "id": "hungertor",
+  "bau": "Gag: Das Tor wird lebendig, verputzt mit Lätzchen den Ball, bläht sich dick auf und rülpst alles quer übers Feld, was es je verschluckt hat (Fußballschuh, Eckfahne, Fischgräte, Trillerpfeife), dann ploppt mit einem Hicks der Ball hinterher, und es kichert ertappt hinter der Hand. Neu in /home/user/tore-b-skizzen/skizzen/hungertor/final.js sind der violette Netzkörper mit dicker Backe und klar sichtbarem Ball im Bauch, die Rülpswolke mit laufenden Schallbändern statt Konfettischnipseln, ein Trainingshütchen auf dem Kopf des mitlachenden Gegners (Gesicht frei, statt der vorgeschlagenen Sturmfrisur, weil sich die Haare der echten Köpfe nicht verformen lassen), der hüpfende Schütze, ein eigener Ton und der Abgang, bei dem das Tor ins echte Tor zurückschlüpft und nur noch die Augen herausgucken. Noch schwach: Der Augen-Abgang dauert nur rund 0,1 s am Bildrand, ein Schütze dicht vor dem Tor verdeckt Lätzchen und Fuß, die Schrift „FÜHRUNG!“ kann auf dem Handy je nach Stellung eine Augenbraue streifen, im ruhigen Standbild kommt das Hütchen erst nach 0,86 s dazu, die Datei liegt mit knapp 18 KB über der Zielgröße, und den Ton habe ich nicht angehört.",
+  "verlauf": [
+   {
+    "witzig": 8,
+    "schoen": 7,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 7,
+    "grob": 3
+   },
+   {
+    "witzig": 8,
+    "schoen": 7,
+    "grob": 2
+   },
+   {
+    "witzig": 8,
+    "schoen": 7,
+    "grob": 3
+   }
+  ],
+  "letzte": {
+   "verstanden": "Das Tor wird zum lila Monster: Es schnappt sich den Ball (0,1 s), kaut bzw. presst den Mund zu (0,25-0,4 s), bläht sich auf, während grüne Brühe im Bauch steigt (0,5-0,7 s), und rülpst dann eine riesige grüne Wolke mit Fischgräte, Schuh, Eckfahne, Hütchen und Konfetti aus (0,8-1,1 s). Das Hütchen landet auf dem Kopf des Gegentor-Kassierers, der mitlacht. Als Nachschlag ploppt der Ball heraus (1,2 s), das Tor hält sich verschämt kichernd den Handschuh vor den Mund (1,3-1,4 s) und verpufft zum normalen Tor, auf dem kurz noch die Augen sitzen (1,5-1,58 s). Der Gag \"Tor frisst Ball und rülpst\" ist in einer Sekunde klar. Restzweifel: Rülpser oder Erbrechen, wegen Brühe im Bauch und fester grüner Masse. Gedemütigt wird niemand: Der Hütchenträger lacht, peinlich ist es nur dem Tor. Lagen: 1 und 6 am stärksten; 2 gespiegelt gut lesbar, aber gedrängt; 3 funktioniert, Köpfe und Tor kleben eng; 4 trägt, der Schuh ist aber links angeschnitten; 5 zeigt als Standbild den richtigen Moment und ist sofort verständlich.",
+   "witzig": 8,
+   "schoen": 7,
+   "grob": [
+    "4-niedrig-568, 1 s und 1,2 s: Der blaue Schuh ist am linken Bildrand angeschnitten und liest sich nur noch als blauer Klotz; bei 1,4 s klebt er weiterhin am Rand.",
+    "4-niedrig-568, 1,2 s: Der herausschießende Ball liegt genau auf der Fischgräte. Beide Silhouetten verklumpen, ausgerechnet der Nachschlag-Gag wird unleserlich.",
+    "3-nah-am-tor, 1,2 s: Ball, Hütchenspitze, Tempostriche und gelbe Funken drängen sich auf engstem Raum über dem Kopf mit dem Hütchen; das Ausspucken geht dort halb unter."
+   ],
+   "fein": [
+    "Wolke gasiger machen (alle Lagen, 0,8-1,1 s): Sie ist eine satte, hart konturierte grüne Masse mit gleichmäßigen Glanzflecken und wirkt eher wie Schleim, Brokkoli oder Erbrochenes als wie ein Rülpser. Hellere, leicht durchscheinende Ränder, eine klare Schattenseite unten, größere Unterschiede der Ballengrößen und Ringe oder Druckwellen am Maul würden den Rülpser eindeutig machen.",
+    "Den Höhepunkt stärker spielen: Von 0,9 bis 1,1 s steht die Wolke in 1-gross fast unverändert, das Tor ebenso. Maul beim Ausstoß weiter aufreißen, Augen zukneifen oder herausquellen lassen, Körper nach hinten stoßen und die Wolke bis zum Ende weiterrollen lassen. Die Oberlippe wirkt jetzt wie ein steif aufgeklappter Kastendeckel.",
+    "Schluss entzerren (1,2-1,5 s): Ballplopp, Handschuh-Kichern, Bandabgang und Verpuffen folgen in 0,3 s. Die Kicherpose ist der charmanteste Moment und braucht etwa 0,1 s mehr, zu holen aus der stehenden Wolke. Den Arm klarer am Körper ansetzen: Der lila Schlauch taucht seitlich als Kringel auf, und der große weiße Handschuh verdeckt den Mund samt Zunge unklar.",
+    "Requisiten besser staffeln: Fischgräte, Fahne, Schuh und Konfetti haben ähnliche Größe und gleiche harte Kontur und schweben fast in einer Reihe. Ein großes Hauptstück vorn (Fisch), die übrigen kleiner und stärker gedreht, dazu Flugbögen. Weiße und farbige Rechtecke sind als Konfetti kaum erkennbar und wirken wie Zettel, also weniger oder gewellt zeichnen.",
+    "Tor am Bildrand weiter hereinholen, vor allem in 1-gross und 3-nah-am-tor: Beim Aufblähen (0,5-0,7 s) ist die Außenseite abgeschnitten, sodass die runde Bauchsilhouette, die beste Form der Folge, nie ganz zu sehen ist. Außerdem den Ball im Bauch und die wellige Zunge bei 0,4 s trennen: Dort liegt die Zunge über dem Ball und das Schlucken ist unklar."
+   ]
+  }
+ }
+]

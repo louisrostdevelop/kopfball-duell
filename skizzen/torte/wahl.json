@@ -1,0 +1,54 @@
+{
+ "id": "torte",
+ "varianten": [
+  {
+   "nr": 1,
+   "modul": "/home/user/tore-b-skizzen/skizzen/torte/1.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/torte/1.jpg",
+   "gag": "Volltreffer: Ein Kochlöffel-Katapult schleudert die Hochzeitstorte auf den Gegner, er taucht verdutzt aus der Sahne auf, schleckt sich den Sahnebart, und als Nachzügler landet die Kirsche samt Wunderkerze auf seinem Kopf.",
+   "problem": "Der Flug ist mit rund 0,2 s knapp, und die Platsch-Wolke ist um 0,7 s eine große, noch ungegliederte weiße Fläche. Steht der Gegner nah am Tor, landet die Torte sichtbar neben ihm (Seite 1, Gegner bei 300) und verdeckt den Schützen kurz. Bei der Kirsche sieht man nicht, dass sie vom Löffel kommt. Bei weniger Bewegung steht der echte Gegner bis 0,64 s zusätzlich neben der Torte."
+  },
+  {
+   "nr": 2,
+   "modul": "/home/user/tore-b-skizzen/skizzen/torte/2.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/torte/2.jpg",
+   "gag": "Aufgefuttert: Die Riesentorte rollt aus dem Tor und verschluckt den Gegner, doch der mampft sie in sieben Bissen von innen auf und sitzt mit Hamsterbacken, Sahnebart und Kirsche auf dem leeren Teller.",
+   "problem": "Die Bissen kommen sehr schnell; der erste bei etwa 0,55 s wirkt eher wie ein Loch als wie ein Biss, und die Teigkante steht oben etwas über. Der leere Teller ist flach und geht neben dem großen Kopf unter. Die Torte überrollt beim Hereinfahren kurz den Schützen. Das Schlucken fehlt als eigener Moment. Bei weniger Bewegung steht der echte Gegner anfangs zusätzlich im Bild."
+  },
+  {
+   "nr": 3,
+   "modul": "/home/user/tore-b-skizzen/skizzen/torte/3.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/torte/3.jpg",
+   "gag": "Scheibe: Die Torte klatscht direkt an die Bildschirmscheibe, eine riesige Zunge schleckt von hinten ein Guckloch frei, und dahinter strahlt der Gegner in Großaufnahme mit Sahnebart.",
+   "problem": "Dass es die Bildschirmscheibe ist, wird nur durch Glanzstriche und Nasen angedeutet, der Klecks schwebt sonst über dem Rasen. Im Schlussbild ragt der Kopf aus dem Guckloch, das schwächt die Idee mit dem Glas; besser bliebe er dahinter und plattgedrückt. Die Zunge ist dick und bei 0,7 s nicht sofort mit dem Mund verbunden. Die Spritzer ballen sich noch, und der Bodenring des versteckten Gegners bleibt sichtbar."
+  }
+ ],
+ "wahl": {
+  "sieger": 1,
+  "verstanden": [
+   "Variante 1: Neben dem Torschützen steht ein Holzkatapult mit einer riesigen dreistöckigen Torte. Es schnellt hoch, die Torte fliegt kopfüber auf die Gegnerin und zerplatzt zu einer Sahnewolke. Dann schaut sie mit Sahnebart und Sahnehaube aus der Torte heraus, stutzt, leckt sich die Lippen und lacht. Zum Schluss landen Kirsche und Wunderkerze auf ihrem Kopf, sie ist selbst die Torte.",
+   "Variante 2: Eine große Torte rollt auf einer Servierplatte herein, am Torschützen vorbei und vor die Gegnerin. Sie frisst sich von hinten durch, hat dicke Hamsterbacken und einen Sahnebart, die Platte ist leer. Kirsche und Wunderkerze landen auf ihrem Kopf, sie streckt zufrieden die Zunge heraus. Freundlich und klar, aber das Durchfressen bei 0,55 s ist schwer zu erkennen, und es fehlt der Knall.",
+   "Variante 3: Eine kleine Torte fliegt trudelnd aus dem Tor, wird immer größer und trifft die Gegnerin. Sie klebt danach offenbar samt Sahne an der Bildschirmscheibe und leckt sich mit riesiger Zunge frei. Am Ende lacht sie mit Sahnebart, Kirsche und Wunderkerze. Dass es eine Scheibe sein soll, muss man erraten. Bei 0,7 und 0,85 s ist das Gesicht verzerrt und zerstückelt, das wirkt eher wirr und leicht eklig."
+  ],
+  "witzig": 7,
+  "grund": "Variante 1 versteht man ohne Nachdenken: Katapult plus Torte ist schon im ersten Bild ein Versprechen, das bei 0,55 s eingelöst wird. Sie hat die stärksten Silhouetten (geladenes Katapult, fliegende Torte, Kopf in der Torte) und einen sauberen Aufbau aus Erwartung, Platsch, Stutzen, Lachen und Kirsche. Die Gegnerin lacht und schleckt mit, deshalb wirkt es nicht demütigend. Variante 2 ist sympathisch, hat aber keinen Treffer, und der Fressmoment ist unklar. Variante 3 hat das frechste Einzelbild (Riesenzunge), doch die Glasscheibe ist nicht lesbar und die Silhouette zerfranst. Gruselig oder demütigend genug zum Ausscheiden ist keine.",
+  "uebernehmen": [
+   "Aus 2: die dicken Hamsterbacken beim Kauen, etwa bei 0,85 bis 1,0 s. Das zeigt, dass ihr die Torte schmeckt, und ist der freundlichste Lacher.",
+   "Aus 2: bunte Krümel und Streusel in Rosa, Gelb und Weiß statt nur weißer Sahneklumpen.",
+   "Aus 2: die Kirsche bleibt durchgehend sichtbar und hüpft über dem Kopf, bevor sie landet. So wird die Pointe vorbereitet.",
+   "Aus 3: eine deutlich größere Zunge für einen einzigen Schlecker rund um den Mund, aber ohne verzerrtes Gesicht.",
+   "Aus 3: die gezackte Platsch-Silhouette mit herausragenden Tortenstücken und Kirsche statt der glatten weißen Wolke."
+  ],
+  "verbessern": [
+   "Der Treffer bei 0,7 s ist eine leere weiße Wolke, die wie Rauch oder ein Schaf aussieht. Spritzer, rosa und mintgrüne Tortenstücke und die Haarknoten der Gegnerin müssen herausschauen, und die Wolke sollte kürzer stehen.",
+   "Die Pointe ist ab 1,15 s fast ein Standbild: Bis 1,4 s ändert sich nur die Zunge. Die Kirsche sollte mit sichtbarem Plopp landen, den Kopf kurz stauchen und die Wunderkerze danach erst zünden.",
+   "Die Torte nach dem Treffer ist fast nur weiß und nicht als dieselbe Torte erkennbar. Rosa Guss, Mintschicht und Schokotropfen der fliegenden Torte müssen am Sockel wieder auftauchen.",
+   "Am Start geht das Katapult im Blitzbild und vor dem Tor unter: Die Torte verdeckt Tor und Ball und ragt fast aus dem Bild. Katapult etwas nach links rücken oder verkleinern und mit kräftiger heller Kontur absetzen.",
+   "Der Flug ist zu kurz, nur in einem der gezeigten Bilder (0,55 s) zu sehen, und die Torte stößt dabei oben an das Band. Früher abschießen, Flugbogen tiefer legen und Bewegungsstreifen hinter die Torte setzen.",
+   "Die Gegnerin reagiert vor dem Treffer gar nicht. Ein Blick nach oben mit großen Augen und offenem Mund bei etwa 0,45 s würde den Lacher vorbereiten.",
+   "Der Torschütze steht nur neutral daneben. Er sollte das Katapult sichtbar auslösen und danach mitlachen oder einen Sahneklecks abschlecken, damit es wie ein gemeinsamer Spaß wirkt.",
+   "Das leere Katapult steht ab 0,7 s groß und untätig rechts und lenkt vom Gesicht ab. Nachwippen lassen oder früher wegploppen.",
+   "Der dunkle Kopf mit weißem Bart ist auf dem Handy gut lesbar, die Augen sind es bei 0,85 s kaum: Augen vergrößern und Sahne von ihnen fernhalten."
+  ]
+ }
+}

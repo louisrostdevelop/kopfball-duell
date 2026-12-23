@@ -1,0 +1,55 @@
+{
+ "id": "einkaufswagen",
+ "varianten": [
+  {
+   "nr": 1,
+   "modul": "/home/user/tore-b-skizzen/skizzen/einkaufswagen/1.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/einkaufswagen/1.jpg",
+   "gag": "Der Schütze rennt mit dem Gegner im Einkaufswagen los, Vollbremsung, der Wagen kippt auf die Vorderräder, und Melone, Käse und Tor-Ball landen Stück für Stück als wackliger Turm auf dem Kopf des Gegners, der nur noch nach oben schielt.",
+   "problem": "Der Turm braucht viel Höhe (hoch: 425 statt 300-370), dadurch sind die Figuren am Handy recht klein, und der Ball sitzt dort knapp unter dem Schild. Der Abgang ist nur Schrumpfen und Heimhüpfen; besser würde der Turm am Ende zusammenfallen. Das eiernde Rad fällt kaum auf."
+  },
+  {
+   "nr": 2,
+   "modul": "/home/user/tore-b-skizzen/skizzen/einkaufswagen/2.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/einkaufswagen/2.jpg",
+   "gag": "Der Schütze sitzt an der Supermarktkasse, der Gegner fährt zwischen den Einkäufen übers Band, PIEP, Strichcode auf der Stirn, und aus der Kasse schießt ein Kassenzettel, der kein Ende nimmt.",
+   "problem": "Der Einkaufswagen ist nur Nebensache, der Express fehlt. Nach dem PIEP steht das Bild ab etwa 1,1 s fast still, der Gegner braucht noch eine Reaktion (nach oben schielen, am Aufkleber zupfen). Die Theke ist breit und verdeckt viel Feld, beim Abgang kreuzen sich die beiden Köpfe."
+  },
+  {
+   "nr": 3,
+   "modul": "/home/user/tore-b-skizzen/skizzen/einkaufswagen/3.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/einkaufswagen/3.jpg",
+   "gag": "Der Wagen rast schlingernd von vorn auf uns zu, Vollbremsung, der Gegner klebt mit Schielaugen und zusammengebissenen Zähnen platt am Gitter und rutscht langsam ab, während die Ware an der Kamera vorbeifliegt und der Schütze dahinter jubelt.",
+   "problem": "Hinter dem Gitter ist es unruhig, das Gesicht könnte größer und die Restware ruhiger sein. Augen, Backen und Zähne liegen als eigene Teile über dem echten Kopf und sind nur mit zwei Gegnerköpfen (Nala, Rocco) geprüft, Köpfe mit Brille oder Maske noch nicht. Das Abrutschen ist zu klein, um als Quietschen aufzufallen."
+  }
+ ],
+ "wahl": {
+  "sieger": 1,
+  "verstanden": [
+   "Variante 1: Ein Einkaufswagen schießt aus dem Tor und sammelt beide Figuren ein. Der Torschütze schiebt die Gegnerin samt Ball, Melone, Käse und Baguette im Galopp über den Platz, ein langer Kassenbon flattert hinter ihm her. Bei 0,85 s Vollbremsung: Der Wagen kippt nach vorn, der Schütze hebt ab, der Einkauf fliegt hoch. Ab 1 s sitzt alles als Turm aus Melone, Käse und Ball auf ihrem Kopf, sie schielt genervt nach oben, er winkt. Danach hüpfen beide heraus.",
+   "Variante 2: Eine Supermarktkasse steht auf dem Platz. Der Torschütze kassiert, Milch und Melone wandern in den Wagen, dann liegt die Gegnerin auf dem Band, wird mit rotem Licht gescannt und bekommt einen Strichcode auf die Stirn. Ein riesiger Kassenbon schlängelt sich nach links. Ab 1 s steht das Bild praktisch still.",
+   "Variante 3: Ein kleiner Wagen fährt aus dem Tor, sammelt beide ein, dreht sich zur Kamera und wird groß. Bei der Bremsung wird das Gesicht der Gegnerin von innen ans Gitter gedrückt (Glupschaugen, Zähne, platte Backen), während der Torschütze oben auf ihr sitzt und jubelt. Ball, Käse, Melone und Banane fliegen nach vorn aus dem Bild."
+  ],
+  "witzig": 7,
+  "grund": "Variante 1 versteht man ab etwa 0,55 s ohne Erklärung: Wagen von der Seite, einer schiebt, eine sitzt drin. Sie hat die klarste Silhouette (Wagen, schiebende Figur, wehender Bon, hoher Turm) und eine echte Abfolge aus Tempo, Bremsung und Turm auf dem Kopf. Der Spaß trifft die Situation, nicht die Person. Variante 2 scheidet aus: Ein Kind wird als Ware gescannt und bekommt einen Strichcode auf die Stirn. Das ist demütigend und bei einer dunkelhäutigen Figur besonders heikel; der rote Strahl über den Augen wirkt zudem unangenehm. Außerdem ist das Bild mit Kasse, Scanner, Wagen und Bon überladen und steht ab 1 s still. Variante 3 scheidet ebenfalls aus: Die Gegnerin wirkt wie hinter Gittern eingesperrt, der Sieger sitzt jubelnd auf ihrem Kopf, und die gequetschte Grimasse mit Zähnen ist eher gruselig als lustig. Ihr Gesicht ist durch das Gitter auf dem Handy auch schlecht lesbar.",
+  "uebernehmen": [
+   "Aus 3: Bei der Bremsung fliegen einzelne Einkäufe (Banane, Käse) groß auf die Kamera zu. Das gibt der Vollbremsung Wucht und Tiefe.",
+   "Aus 3: Der Wagen wächst zum Höhepunkt hin deutlich an, damit die Pointe auf dem Handy größer ist. Die Seitenansicht aber behalten.",
+   "Aus 3: Beide Arme des Torschützen klar jubelnd nach oben statt nur eines kleinen Winkens.",
+   "Aus 3: Große, runde Augen als kurze Schreckreaktion beim Bremsen, aber frei über dem Wagenrand und ohne Gitter oder Quetschgesicht.",
+   "Aus 2: Den Kassenbon viel länger und breiter machen, mit einer Schlaufe in der Luft. Er füllt die leere rechte Seite und verstärkt die Silhouette.",
+   "Aus 2: Die Ananas mit ihrem Blattschopf. Sie ist als Umriss besser zu erkennen als der Käse und passt gut in den Turm."
+  ],
+  "verbessern": [
+   "Pointe: Von 1 s bis 1,4 s passiert fast nichts. Der Turm soll sichtbar nacheinander landen (Melone, Käse, Ball: plopp, plopp, plopp), stark schwanken und bei etwa 1,3 s einen Schlussgag bekommen, zum Beispiel kippt der Ball und sie fängt ihn.",
+   "Haltung der Gegnerin: Sie schaut durchgehend traurig und wirkt wie mitgeschleppte Ware. Besser eine Abfolge: überrascht beim Einsammeln, große Augen beim Bremsen, konzentriertes Balancieren mit ausgestreckten Armen, am Ende ein schiefes Grinsen. So lacht man mit ihr.",
+   "Größe: Wagen und Figuren auf dem Höhepunkt etwa 25 bis 30 Prozent größer. Links bleibt viel leerer Rasen, und auf dem Handy werden die Gesichter klein.",
+   "Bremsung (0,85 s) stärker ausspielen: mehr Kippwinkel, der Schütze waagerecht in der Luft am Griff, Bremsspuren und Staub, eine kurze Haltepause. Das ist die beste Pose und derzeit zu schnell vorbei.",
+   "Verdeckung im Wagen: Bei 0,4 bis 0,7 s verdecken Melone, Ball und Käse Teile ihres Gesichts. Die Waren an den Rand legen und Augen und Mund freihalten.",
+   "Anfang: Bei 0,25 s ballen sich beide Figuren, Ball und Waren vor dem Blitz, man erkennt nicht, wer wohin springt. Gegnerin zuerst in den Wagen, Schütze klar getrennt dahinter an den Griff.",
+   "Turm und Hintergrund: Käse und Ball liegen vor der orangefarbenen Bande und dem unruhigen Publikum und gehen dort unter. Dickere weiße Kontur, größere Gegenstände und Abstand zum Band TOR! einhalten.",
+   "Schütze: Die dünnen weißen Arme und die Füße lösen sich vom Kopf und verschmelzen mit dem weißen Bon. Der Bon sollte klar am Griff oder Wagen hängen, die Arme kräftiger sein.",
+   "Schluss: Bei 1,5 s schrumpft alles abrupt. Lieber beide mit einem gemeinsamen Hüpfer aus dem Wagen springen lassen, der Wagen rollt allein weg."
+  ]
+ }
+}

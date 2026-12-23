@@ -1,0 +1,54 @@
+{
+ "id": "pinguine",
+ "varianten": [
+  {
+   "nr": 1,
+   "modul": "/home/user/tore-b-skizzen/skizzen/pinguine/1.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/pinguine/1.jpg",
+   "gag": "Drei coole Rennpinguine rauschen auf dem Bauch aus dem Tor, laufen am Ball auf und stapeln sich mit Schielaugen zum Turm; das Küken schleudert rückwärts im Schwimmring hinterher, landet stolz obenauf und balanciert den Ball auf dem Kopf.",
+   "problem": "Die Pinguine verdecken beim Durchrutschen (bis ca. 0,7 s) kurz beide Spieler. Der Turm steht sehr ordentlich und dürfte schiefer und wackliger sein. Der hochspringende Ball klebt bei 0,55 bis 0,7 s am Schnabel, statt klar frei zu fliegen. Weil der Turm so hoch ist, wird die ganze Zeichnung (hoch 418) auf dem Handy eher klein. Nutzt figur.js im selben Ordner."
+  },
+  {
+   "nr": 2,
+   "modul": "/home/user/tore-b-skizzen/skizzen/pinguine/2.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/pinguine/2.jpg",
+   "gag": "Drei Profis springen über die Eisschanze und stecken kopfüber im Schneehaufen, nur Hintern und strampelnde Füße schauen heraus; das Küken segelt im Schwimmring hinterher, landet auf den Füßen des Mittleren und schwenkt die Siegerfahne, während dem Gegner eine Schneehaube auf den Kopf plumpst.",
+   "problem": "Die Fahne in Teamfarbe geht vor den gleichfarbigen Rängen etwas unter. Der Sprung der drei läuft zwischen 0,25 und 0,66 s sehr schnell und fällt teils noch in die Kamerafahrt. Die Schanze steht oft hinter einem Spieler. Der Abgang ist nur ein Schrumpfen und bräuchte einen eigenen Witz. Nutzt figur.js im selben Ordner."
+  },
+  {
+   "nr": 3,
+   "modul": "/home/user/tore-b-skizzen/skizzen/pinguine/3.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/pinguine/3.jpg",
+   "gag": "Die Rennpinguine rutschen auf die Kamera zu und klatschen platt an den Bildschirm, zuletzt das Küken rückwärts mit dem Po voran im Schwimmring; während die Großen quietschend abrutschen, klebt es zufrieden winkend fest.",
+   "problem": "Die Scheibe ist nur durch Hauchkreise und Spiegelstreifen angedeutet, im Standbild könnten die Großen auch schweben: Bäuche und Schnäbel müssten noch platter sein, dazu Schlieren beim Abrutschen. Vier gleich große Figuren nebeneinander lenken vom Küken ab, das größer oder mittiger sein dürfte. Das Abrutschen kommt erst ab 1,35 s und ist knapp; dabei gleiten die Großen kurz über die Spieler. Nutzt figur.js im selben Ordner (nur Farben und Eisbahn)."
+  }
+ ],
+ "wahl": {
+  "sieger": 2,
+  "verstanden": [
+   "Variante 1: Drei Pinguine mit Schwimmbrillen rutschen auf einer Eisbahn bäuchlings aus dem Tor, schieben den Ball vor sich her und stapeln sich links zum Turm. Das graue Küken mit Schwimmring hüpft obendrauf und balanciert den Ball auf dem Kopf; danach gleitet der Turm links aus dem Bild. Sauber und nett, aber eher ein Kunststück als ein Witz. Am Anfang verdecken die Pinguine beide Spieler, der Stapel verschmilzt zu einem blauen Klumpen.",
+   "Variante 2: Drei Pinguine rutschen aus dem Tor, heben an einer kleinen Schanze ab und landen kopfüber im Schneehaufen, sodass nur Hintern und orange Füße herausschauen. Das Küken im Schwimmring landet auf den Füßen des mittleren und schwenkt stolz eine orange Fahne. Der Gegner bekommt nebenbei eine Schneehaube auf den Kopf. Klarer Aufbau, Panne und Pointe.",
+   "Variante 3: Pinguine schießen aus dem Tor auf die Kamera zu, werden groß und klatschen nacheinander gegen eine unsichtbare Scheibe, mit platten Bäuchen und schielenden Augen. Das Küken prallt mit dem Schwimmring dagegen und winkt. Danach rutschen die Großen herunter. Die Scheibe ist nur als blasse Kreise zu sehen und wirkt wie Seifenblasen; ohne Erklärung schweben dort einfach vier Pinguine."
+  ],
+  "witzig": 7,
+  "grund": "Variante 2 versteht man auch als Standbild sofort: Hintern und orange Füße ragen aus dem Schnee, obendrauf jubelt das Küken. Das ist der einzige echte Slapstick mit Ursache, Panne und Pointe. Die Dreiecksform mit hellem Schneehaufen, dunklen Körpern und orangen Füßen hat die stärkste Silhouette und steht von etwa 1,0 bis 1,4 s ruhig. Niemand wird gedemütigt: Die Pinguine blamieren sich selbst, die Schneehaube des Gegners ist harmlos, solange er nicht zu traurig schaut. Variante 1 ist gut lesbar, aber ohne Lacher. Variante 3 hat die größten Figuren, doch die Scheibe wird nicht verstanden, die vier Pinguine stehen gleichförmig nebeneinander, und die schielenden Gesichter mit offenen Schnäbeln wirken eher benommen als lustig.",
+  "uebernehmen": [
+   "Aus 1: Der Ball als Teil der Pointe. Das Küken könnte ihn am Ende auf dem Kopf balancieren oder auf ihm landen, statt dass er unbeachtet im Tor liegt; dann aber die Fahne weglassen oder klein halten, nur eine Requisite.",
+   "Aus 1: Das kräftige Aufreihen am Boden mit klar getrennten Schalfarben Rot, Gelb, Grün und dem Küken als Nachzügler am Ende.",
+   "Aus 1: Ein aktiver Abgang in eine Richtung statt bloßem Schrumpfen.",
+   "Aus 3: Die Größe. Die Figuren dort sind auf dem Handy deutlich besser lesbar; Küken und Füße in Variante 2 sollten spürbar wachsen.",
+   "Aus 3: Aufprallstriche und Stauchung beim Landen des Kükens sowie sein breites Lachen mit rosa Wangen."
+  ],
+  "verbessern": [
+   "Pointe größer machen: Gruppe aus Schneehaufen, Füßen und Küken etwa 20 bis 30 Prozent größer, vor allem Füße und Küken. Rechts und in der Mitte ist noch viel leerer Rasen, oben aber Abstand zum Band halten.",
+   "Küken klar vom Publikum absetzen: Es ist hellgrau-blau und steht vor der bunten Tribüne, die orange Fahne geht in den orangen Fahnen und der Bande unter. Dickere weiße Außenkontur, Hintergrund dort abdunkeln oder die Gruppe etwas tiefer setzen.",
+   "Sturz entzerren: Zwischen 0,25 und 0,55 s passieren Absprung, Flug und drei Einschläge fast gleichzeitig. Klarer Rhythmus plopp, plopp, plopp mit je einer Schneewolke, dann eine kurze Pause vor dem Küken.",
+   "Einschlag stärker zeigen: Schneespritzer sind bisher nur kleine Punkte. Große, runde Schneebrocken mit dunkler Kontur und ein gestauchter Haufen.",
+   "Verdeckung lösen: Schanze und Pinguine liegen bei 0,25 bis 0,55 s genau auf dem Torschützen, die Schanze ist kaum zu erkennen. Schanze frei zwischen Tor und Spieler oder zwischen beide Spieler setzen, höher und mit klarer Kante, Flugbahn über die Köpfe.",
+   "Füße lebendiger: Im Haltebild deutlich strampeln oder im Takt wackeln lassen, unterschiedlich gespreizt, damit man sieht, dass es den Pinguinen gut geht. Bunte Schalzipfel aus dem Schnee ragen lassen, denn beim Eintauchen gehen die Farben verloren.",
+   "Gegner freundlicher: Mit Schneehaube nicht traurig, sondern verdutzt schauen lassen, damit es nicht nach Auslachen aussieht. Der Schneeklecks braucht einen sichtbaren Flug, sonst versteht man nicht, woher er kommt.",
+   "Abgang verbessern: Das Schrumpfen bei 1,5 s wirkt wie ausgeblendet. Besser ploppen die drei Köpfe kurz mit Schneemützen heraus oder der ganze Haufen rutscht mit dem winkenden Küken nach links hinaus.",
+   "Der Schneehaufen liegt schon bei 0,1 s fertig da und verrät das Ziel. Er sollte mit einem kurzen Plumps auftauchen."
+  ]
+ }
+}

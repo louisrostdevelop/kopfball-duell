@@ -1,0 +1,53 @@
+{
+ "id": "klopapier",
+ "varianten": [
+  {
+   "nr": 1,
+   "modul": "/home/user/tore-b-skizzen/skizzen/klopapier/1.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/klopapier/1.jpg",
+   "gag": "Die Riesenrolle rollt sich panisch quer übers Feld ab, wickelt im Vorbeirollen den Gegner zur Mumie mit rosa Schleife und merkt am Ende, dass sie nackt ist: Die Papprolle wird rot und hält sich das letzte Blatt vor den Bauch.",
+   "problem": "Der Sprung von der liegenden Rolle zur stehenden Pappe ist ein harter Schnitt; beim Abrollen verdeckt die Rolle kurz beide Spieler; beim Gegner schneidet der Wickel die Augen an, dadurch wirkt er eher grimmig als verdutzt. Braucht teile.js im selben Ordner."
+  },
+  {
+   "nr": 2,
+   "modul": "/home/user/tore-b-skizzen/skizzen/klopapier/2.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/klopapier/2.jpg",
+   "gag": "Die Rolle saust wie ein Karussell um den Riesenkopf des Gegners, bis nur noch die Augen herausgucken, und landet als leeres Papphütchen samt Schleife obenauf, wo sich beide verdutzt anschielen.",
+   "problem": "Der Gegner ist doppelt zu sehen (groß und klein, beide als Mumie); der Riesenkopf steht anfangs ohne Anlass da und halb am Bildrand; die Pappe ist auf dem Handy klein und ihr Mund liegt hinter der Schleife; die Papierspur endet beim Kreisen stumpf. Braucht teile.js und die Reaktion aus 1.js."
+  },
+  {
+   "nr": 3,
+   "modul": "/home/user/tore-b-skizzen/skizzen/klopapier/3.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/klopapier/3.jpg",
+   "gag": "Ein hungriges Klo schlürft der fliehenden Rolle das Papier wie Spaghetti weg, die Pappe bleibt ihm im Maul stecken und wird zur Partytröte: Tröööt!",
+   "problem": "Der Gegner spielt kaum mit (er zittert nur und bekommt ein Blatt auf den Kopf, das wie ein Stirnband aussieht); die Backe wirkt aufgesetzt statt aufgeblasen; das Zurückschnappen der Rolle bei 0,7 s ist sehr schnell, und ihre Beine streifen dabei den Gegner; das Klo überdeckt sich leicht mit einem Spieler, der nah am Tor steht. Braucht teile.js im selben Ordner."
+  }
+ ],
+ "wahl": {
+  "sieger": 3,
+  "verstanden": [
+   "Variante 1: Eine riesige Klopapierrolle mit Gesicht rollt aus dem Tor quer über den Platz und zieht eine Papierbahn hinter sich her. Dabei wickelt sie den Gegner als Mumie mit rosa Schleife ein. Am Ende ist sie leer: Die nackte Pappröhre erschrickt, schwitzt, wird rot und hält sich das letzte Blatt wie ein Handtuch vor. Klare Ursache und Wirkung, sehr gute Pointe. Die Figur ist am Ende aber schmal, braun und ziemlich klein, und der Gegner bleibt mürrisch eingewickelt stehen.",
+   "Variante 2: Links steht ein großer, trauriger Doppelgänger der Gegnerin. Eine kleine Klopapierrolle umkreist ihn und wickelt ihn zur Mumie ein, obendrauf landen Schleife und leere Pappröhre. Die kleine Gegnerin auf dem Platz wird ebenfalls eingewickelt. Man fragt sich, warum es sie zweimal gibt. Der Witz geht auf Kosten der traurigen Verliererin, das wirkt wie Vorführen und scheidet damit aus.",
+   "Variante 3: Ein Klo mit Glubschaugen und Klappdeckel-Maul springt am Tor ins Bild und schlürft das Papier einer panischen Klopapierrolle ein. Die Rolle wird herangezogen, und ihre Pappröhre wird zum Mundstück: Das Klo bläst mit dicken Backen und zugekniffenen Augen eine lange Papiertröte über den halben Platz. Es feiert also das Tor. Die Gegnerin bekommt nur einen Papierfetzen auf den Kopf."
+  ],
+  "witzig": 8,
+  "grund": "Das Klo mit Maul ist schon bei 0,1 s ohne Erklärung erkennbar und sofort komisch. Es hat die stärkste Silhouette der drei: klare Form, orange Brille, große Augen. Die ausgefahrene Tröte nutzt die ganze Breite unter dem Band und steht von 1,0 bis 1,4 s lange genug. Der Witz endet als Jubel und nicht auf Kosten der Verliererin. Variante 1 ist knapp Zweite: Die nackte, verschämte Pappröhre ist die feinere Pointe und die einfachere Geschichte, im Endbild aber kleiner und schwächer in der Form, und die Gegnerin bleibt gefesselt stehen. Variante 2 scheidet aus, weil die traurige Gegnerin groß vorgeführt wird und die Verdopplung verwirrt.",
+  "uebernehmen": [
+   "Aus 1: die Scham-Pose der leeren Pappröhre (rote Wangen, Schweißtropfen, verlegener Blick) als Ausdruck für das Mundstück, damit man die Rolle wiedererkennt und zweimal lacht.",
+   "Aus 1: der deutliche Moment 'Papier ist alle' mit einem kurzen Schreckbild der nackten Röhre, bevor das Klo sie als Tröte benutzt.",
+   "Aus 1: die sehr einfache Bewegung in einer Richtung mit klar sichtbarer Papierbahn; genauso eindeutig muss das Einschlürfen laufen.",
+   "Aus 2: das lose, flatternde Papierende als kleine Nachbewegung, zum Beispiel am Klomaul oder am Ende der Tröte. Die eingewickelte Gegnerin nicht übernehmen."
+  ],
+  "verbessern": [
+   "Der Umschlag von 0,7 zu 0,85 s ist unklar: Eben zappelt die Rolle noch vor dem Klo, dann ist plötzlich eine Pappröhre mit Spirale im Maul. Es braucht ein lesbares Zwischenbild: Papier komplett weggeschlürft, nackte Röhre ploppt ins Maul, Klo guckt kurz verdutzt. Dafür das Ziehen von 0,25 bis 0,55 s kürzen, da steht das Bild fast.",
+   "Die aufgeblasene Backe (weißes Oval mit rosa Fleck) liest sich eher als Loch, Zunge oder zweite Schüssel. Backen links und rechts direkt neben das Maul setzen, prall und rund, kräftiger rosa, ohne separate ovale Umrandung.",
+   "Die Tröte ist als Tröte zu wenig eindeutig: weißes Band mit dünnem orangem Strich. Kräftige orange-gelbe Querstreifen, größere Spirale am Ende, nach vorn dicker werdend.",
+   "Die Tröte steht von 1,0 bis 1,4 s praktisch still. Zwei Stöße einbauen (ausrollen, halb einrollen, noch einmal ausrollen), das Klo dabei stauchen und strecken und den Deckel klappern lassen.",
+   "Die Röhre als Mundstück ist auf dem Handy zu klein, ihr Gesicht geht verloren. Etwa um die Hälfte vergrößern und mit hellerem Pappton vom orangen Klodeckel absetzen.",
+   "Verdeckung: Bei 0,7 s tritt die Rolle der Gegnerin aufs Gesicht, das sieht nach Treten aus. Die Rolle höher in der Luft ziehen. Das Klo überlappt ab 0,85 s den Torschützen; weiter rechts oder klar hinter die Spieler setzen.",
+   "Die Rolle soll beim Ziehen eher albern als panisch wirken: weniger Todesangst im Blick, mehr Tauziehen mit nach hinten gestemmten Füßen, damit das Fressen nicht gruselig wird.",
+   "Weiß auf Weiß: Klo, Papier und Rolle trennen sich nur über die Kontur. Dem Klo einen leichten Blauschatten geben, dem Papier deutliche Perforationslinien.",
+   "Der Abgang bei 1,5 s ist bloßes Schrumpfen. Besser klappt das Klo den Deckel zu und spült sich mit einem kleinen Strudel weg. Den Fetzen auf dem Kopf der Gegnerin herunterwehen lassen und ihr eher einen verdutzten als einen traurigen Blick geben."
+  ]
+ }
+}

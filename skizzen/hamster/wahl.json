@@ -1,0 +1,54 @@
+{
+ "id": "hamster",
+ "varianten": [
+  {
+   "nr": 1,
+   "modul": "/home/user/tore-b-skizzen/skizzen/hamster/1.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/hamster/1.jpg",
+   "gag": "Der Hamster rennt, bis die Riesenbirne angeht, wird vom eigenen Schwung einmal im Rad herumgeschleudert und sitzt dann mit Spiralaugen, Sternchen und breitem Grinsen da.",
+   "problem": "Birne und Hamster sind gleich groß und streiten um den Blick; der Überschlag dauert nur rund 0,3 s und ist schnell übersehen. Der Gegner reagiert nicht, das Rad verdeckt den Rand des Schützen leicht, und dass die Birne am Ende ausgeht, sieht man kaum."
+  },
+  {
+   "nr": 2,
+   "modul": "/home/user/tore-b-skizzen/skizzen/hamster/2.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/hamster/2.jpg",
+   "gag": "Der Strom läuft Lampe für Lampe durch die Lichterkette, dann POFF: Der Hamster ist statisch zur riesigen Fellkugel aufgeplustert, das Rad hängt ihm als Reifen um den Bauch und der Gegner trägt ein Fellbüschel als Mütze.",
+   "problem": "Der Reifen liest sich nicht sofort als das alte Laufrad, das Aufgehen des Rads fehlt als Zwischenbild, und der alte Ständer schaut noch unten heraus. Reifen und Funken verdecken den Schützen teilweise. Das Fellbüschel taucht beim Gegner einfach auf, statt sichtbar hinüberzufliegen, und im Halten bewegt sich das Fell kaum."
+  },
+  {
+   "nr": 3,
+   "modul": "/home/user/tore-b-skizzen/skizzen/hamster/3.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/hamster/3.jpg",
+   "gag": "Im Dunkeln strampelt ein Umriss im Laufrad, Licht an: Es ist der Gegner, und der Hamster liegt mit Sonnenbrille und Saft im Liegestuhl unter der Birne.",
+   "problem": "Der Umriss ist nur eine dunkle Kugel und führt noch nicht klar auf die falsche Fährte Hamster. Der Gegner ist doppelt zu sehen (echt und im Rad), was kurz verwirren kann. Der Hamster ist als Held etwas klein, die Birne sitzt dicht über seinem Kopf, und die Verdunkelung fällt mitten in den Torjubel. Seine Entspannung (Schlürfen, Fußwippen) ist noch zu klein gespielt."
+  }
+ ],
+ "wahl": {
+  "sieger": 1,
+  "verstanden": [
+   "Variante 1: Ein Hamster rennt schwitzend im Laufrad, ein Kabel führt zu einer riesigen, dunklen Glühbirne. Funken wandern durchs Kabel, bei 0,85 s geht die Birne strahlend gelb an. Der Hamster wird vom eigenen Schwung im Rad herumgeschleudert und sitzt am Ende mit Spiralaugen und Sternchen glücklich grinsend da. Ursache und Wirkung sind sofort klar, niemand wird ausgelacht.",
+   "Variante 2: Der Hamster treibt eine bunte Lichterkette an, die Lampe für Lampe angeht. Bei 0,85 s bekommt er einen Schlag und platzt zur riesigen, stacheligen Fellkugel auf, das Rad hängt ihm verbogen um den Bauch. Der Gegnerin landet ein oranges Fellbüschel auf dem Kopf, sie schaut traurig und behält es bis zum Schluss. Der Zusammenhang zwischen Lichterkette und Fellkugel ist nur halb klar.",
+   "Variante 3: Das Licht geht aus, im Rad rennt eine dunkle Silhouette, daneben steht eine Laterne. Bei 0,85 s geht das Licht an: Der Hamster liegt mit Sonnenbrille und Saft auf der Liege, und im Rad schuftet verärgert die Gegnerin. Sie steht aber gleichzeitig noch als Spielfigur daneben, also doppelt. Die Idee ist eine gute Überraschung, geht aber auf ihre Kosten."
+  ],
+  "witzig": 7,
+  "grund": "Variante 1 versteht man ohne Nachdenken: Hamster rennt, Funken laufen, Birne geht an, Hamster ist schwindelig. Birne und Rad sind zwei große, klare Formen, und der Wechsel von Blaugrau zu Gelb liest sich auch auf dem Handy sofort. Der Witz trifft nur den Hamster, und der grinst dabei. Variante 3 scheidet aus, weil die Gegnerin verärgert im Hamsterrad schuften muss; das ist demütigend, dazu ist sie doppelt im Bild und die erste Hälfte ist sehr dunkel. Variante 2 hat mit der Fellkugel die stärkste Einzelpose und den größten Lacher, aber die Gegnerin steht traurig mit Fellbüschel auf dem Kopf da und wird so zur Witzfigur. In dieser Form scheidet sie ebenfalls aus. Außerdem zerfasert die Lichterkette in viele kleine Teile. Die Fellkugel selbst lässt sich in Variante 1 übernehmen.",
+  "uebernehmen": [
+   "Aus 2: der Hamster, der schlagartig zur runden, stacheligen Fellkugel mit großen Augen und Zahnlücke aufplufft, als Schlusspose statt des kleinen schwindeligen Hamsters im Rad",
+   "Aus 2: das verbogene Rad, das wie ein Gürtel um den Hamsterbauch hängt; so sprengt er den Kreis und die Silhouette verändert sich deutlich",
+   "Aus 2: das schrittweise Aufladen; in Variante 1 als Glühdraht, der sichtbar in Stufen heller wird und flackert, bevor die Birne angeht",
+   "Aus 3: das Umfeld vor dem Angehen kurz leicht abdunkeln, aber nur etwa ein Drittel so stark, damit das Licht mehr knallt und Figuren und Tor sichtbar bleiben",
+   "Nicht übernehmen: Fellbüschel und trauriges Gesicht der Gegnerin aus 2, Gegnerin im Rad aus 3"
+  ],
+  "verbessern": [
+   "Pointe verstärken: Der schwindelige Hamster ist nett, aber erwartbar und bleibt von 1,15 bis 1,4 s fast unverändert. Birne geht an, Hamster dreht einen Überschlag, dann plufft er auf und sprengt das Rad",
+   "Verdeckung: Das Rad überdeckt den Torschützen in fast allen Bildern halb. Rad weiter nach rechts oder deutlich hinter die Spielfiguren setzen, damit der Schütze ganz frei steht",
+   "Der Aufbau ist zu gleichförmig: Von 0,1 bis 0,7 s sieht man fast dieselbe Laufpose. Tempo sichtbar steigern mit Beinwirbel, wackelndem Rad, mehr Schweiß und schneller werdenden Funken",
+   "Kabel und Funken sind zu dünn und dunkel und verschwinden hinter den Figuren. Kabel dicker zeichnen, einen großen gelben Lichtpuls laufen lassen und ihn vor den Füßen oder in einem Bogen über den Köpfen führen",
+   "Die Überschlagbilder bei 0,85 und 1 s sind schwer lesbar: Der Hamster ist klein und liegt quer. Größer zeichnen, Arme und Beine weit abspreizen, klare Wischspur im Kreis",
+   "Die Birne ist vor dem Angehen blaugrau und wirkt leblos; bei 0,55 s ist der Farbwechsel kaum zu sehen. Früh ein warmes Glimmen im Draht zeigen und beim Angehen einen kurzen Größensprung mit hellem Schein auf Rasen und Figuren",
+   "Radinneres aufhellen: Die dunkelblaue Fläche mit Speichen macht das Rad schwer und lenkt vom Hamster ab. Speichen dünner und schwächer, damit der orange Hamster klar hervortritt",
+   "Links neben der Birne bleibt ab 0,85 s viel leerer Rasen. Birne etwas größer lassen oder die Strahlen weiter nach links ziehen",
+   "Abgang bei 1,5 s: Alles schrumpft einfach und die Birne ist plötzlich wieder aus. Besser geht die Birne mit einem kleinen Plopp aus, der Hamster winkt noch oder kippt um und ist dann weg"
+  ]
+ }
+}

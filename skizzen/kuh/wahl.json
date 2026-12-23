@@ -1,0 +1,54 @@
+{
+ "id": "kuh",
+ "varianten": [
+  {
+   "nr": 1,
+   "modul": "/home/user/tore-b-skizzen/skizzen/kuh/1.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/kuh/1.jpg",
+   "gag": "Eine Kuh steht reglos auf dem Feld und kaut das Tornetz, das sich vom Tor bis in ihr Maul spannt, während Hühner mit Fanschal durchdrehen; sie glotzt in die Kamera, schlürft das Netz wie eine Nudel ein und gleitet steif wie ein Pappaufsteller davon.",
+   "problem": "Das echte Tornetz bleibt sichtbar, obwohl sie es frisst; die Kopfdrehung zur Kamera ist zu schwach, die laufenden Hühner verschwinden zeitweise hinter Kuh und Spielern, und beim Abgang gleitet sie hinter den Spielern durch."
+  },
+  {
+   "nr": 2,
+   "modul": "/home/user/tore-b-skizzen/skizzen/kuh/2.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/kuh/2.jpg",
+   "gag": "Ein riesiger Kuhkopf mit dem Ball auf dem Horn schiebt sich direkt vor die Kamera, schnaubt sie an und bohrt sich mit völlig leerem Blick die Zunge ins eigene Nasenloch.",
+   "problem": "Der beschlagene Atem wirkt eher wie Wölkchen als wie eine beschlagene Scheibe; der Ball kommt auf dem Handy dem Tor-Band nahe (nach der letzten Verkleinerung dort nicht erneut geprüft), und steht ein Spieler in der Feldmitte, kann der Kopf ihn beim Auftritt kurz verdecken."
+  },
+  {
+   "nr": 3,
+   "modul": "/home/user/tore-b-skizzen/skizzen/kuh/3.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/kuh/3.jpg",
+   "gag": "Drei Cheerleader-Kühe: Die beiden äußeren reißen die Pompons hoch und schielen entgeistert zur mittleren, die nur Gras kaut, und erst als alle weg sind, hebt sie müde einen Pompon.",
+   "problem": "Der verspätete Pompon hat nur rund 0,15 s und geht im Abgang fast unter; das Wegschrumpfen der Nachbarinnen ist lieblos, die Schweißtropfen verschwinden zwischen den Pompons, Spieler verdecken Teile der Körper, und eine Reaktion des Gegners fehlt."
+  }
+ ],
+ "wahl": {
+  "sieger": 2,
+  "verstanden": [
+   "Variante 1: Eine Kuh steht seitlich im Bild und zieht mit dem Maul das Tornetz quer über den Platz, als würde sie es fressen. Hühner mit orangen Schals laufen herum, eines steht auf ihrem Rücken. Bei etwa 1,3 s reißt das Netz ab und wird verschluckt, die Glocke bimmelt, dann trabt die Kuh nach rechts aus dem Bild. Die Gegnerin hat plötzlich Gras im Mund; warum, bleibt unklar. Die Idee ist stark und hat mit dem Tor zu tun, aber es passiert zu viel gleichzeitig.",
+   "Variante 2: Ein riesiger Kuhkopf schiebt sich von unten ins Bild, der Ball steckt auf einem Horn. Die Kuh kaut gelangweilt Gras mit Blümchen, schnaubt, blinzelt und steckt sich dann die Zunge ins eigene Nasenloch. Die Gegnerin daneben schaut irritiert und schwitzt, die Kuh taucht ungerührt wieder ab. Das ist sofort klar.",
+   "Variante 3: Drei aufrecht stehende Kühe sind Cheerleader mit orangen Pompons. Die beiden äußeren jubeln begeistert, die mittlere kaut nur gelangweilt Gras. Die äußeren schielen schwitzend zu ihr, verschwinden dann, und erst jetzt hebt die mittlere lässig einen Pompon. Das ist gut verständlich, aber die Pointe ist leise und kommt spät."
+  ],
+  "witzig": 7,
+  "grund": "Variante 2 hat eine einzige große Figur mit der klarsten Silhouette (Hörner, Ohren, rosa Maul) und einen Witz, den Kinder ohne Erklärung verstehen: todernster Blick, dazu die Zunge im Nasenloch. Sie bleibt auch auf dem kleinen Handy lesbar. Niemand wird gedemütigt, und nichts wirkt gruselig. Variante 1 hat die originellere Fußballidee, zerfällt aber in Kuh, Netz, vier Hühner und Gras im Mund der Gegnerin; das dünne Netz geht vor Linien und Figuren unter. Variante 3 ist sauber und farbstark, aber drei ähnliche Kühe stehen lange fast still, werden von den Spielern verdeckt, und die Pointe fällt erst bei 1,4 s, wenn das Band schon wegfährt.",
+  "uebernehmen": [
+   "Aus 1: Die Kuh kaut statt Gras ein Stück Tornetz, das ihr aus dem Maul hängt und zum Schluss wie eine Nudel eingeschlürft wird. Das verbindet den Kuhkopf mit dem Tor. Das Netz kurz, dick und mit dunkler Kontur zeichnen.",
+   "Aus 1: Die goldene Glocke am orangen Halstuch, die beim Kauen oder Abtauchen einmal bimmelt.",
+   "Aus 3: Das Timing der lässigen Schlussgeste. Die Kuh tut lange gelangweilt und macht erst am Ende eine kleine Geste, zum Beispiel ein Zwinkern oder ein Kopfnicken, das den Ball vom Horn schnippt.",
+   "Aus 3: Mehr Orange als Teamfarbe an der Kuh, damit klar ist, zu wem sie hält.",
+   "Nicht übernehmen: die Hühnerschar und das Gras im Mund der Gegnerin aus 1 sowie die Dreiergruppe aus 3."
+  ],
+  "verbessern": [
+   "Pointe steigern: Von 0,85 bis 1,3 s ist die Zunge fast ein Standbild. Besser eine klare Abfolge: Zunge fährt weit heraus, kreist einmal ums Maul, ploppt ins Nasenloch, kurze Pause mit starrem Blick in die Kamera, dann zurückschnalzen.",
+   "Zunge lesbarer machen: Sie wirkt wie ein aufgeklebter roter Kringel neben dem dunklen Nasenloch. Sie muss sichtbar aus dem Maul kommen, breiter sein, eine helle Glanzkante haben und das Nasenloch deutlich ausbeulen.",
+   "Verdeckung lösen: Bei 0,25 bis 0,7 s überlappen Ohr, Maul und Schnaubwolke die Gegnerin. Den Kopf weiter nach links setzen oder dort aufsteigen lassen, damit ihr Gesicht frei bleibt.",
+   "Unteren Bildrand entlasten: Maul, Halstuch und Gras sind unten angeschnitten, das Gras mit Blümchen geht auf dem grünen Rasen unter. Den Kopf etwas höher zeigen und das helle Netzstück statt Gras verwenden, ohne dass die Hörner ins TOR!-Band stoßen.",
+   "Ball besser nutzen: Er sitzt klein auf der Hornspitze vor dem unruhigen Publikum und wird leicht übersehen. Größer zeigen, sichtbar aufgespießt oder eingedellt, und am Ende mit Pfiff schrumpfen oder wegfliegen lassen.",
+   "Rechte Bildhälfte ist leer: Zwischen Spielern und Tor passiert nach dem Blitz nichts. Ein Loch im Tornetz in Kuhmaulform oder ein Netzfetzen würde den Raum füllen und den Witz stützen.",
+   "Reaktionen verstärken: Der Torschütze blinzelt nur. Er sollte lachen oder staunen, die Gegnerin freundlich verblüfft statt traurig schauen, damit niemand als Verlierer vorgeführt wirkt.",
+   "Abgang nutzen: Die Kuh sackt bei 1,5 s einfach weg, danach ist das Bild leer. Mit einem Schwung abtauchen und zuletzt nur Hörner und ein blinzelndes Auge zeigen.",
+   "Schnaubwolken deckender und mit Kontur zeichnen; halbtransparent wirken sie wie ein Grafikfehler."
+  ]
+ }
+}

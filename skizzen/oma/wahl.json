@@ -1,0 +1,55 @@
+{
+ "id": "oma",
+ "varianten": [
+  {
+   "nr": 1,
+   "modul": "/home/user/tore-b-skizzen/skizzen/oma/1.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/oma/1.jpg",
+   "gag": "Turbo-Oma strickt im Schaukelstuhl mit qualmenden Nadeln einen Endlosschal, der den Gegner zu einer Wollspule mit Bommelmütze einwickelt, dann reißt sie jubelnd die Nadeln hoch.",
+   "problem": "Steht der Gegner nah am Tor, sitzt Oma auf dem Handy dicht am Schützen und verdeckt ihn im Aufbau kurz mit Nadeln und Pantoffeln. Der Abstand zum Gegner und damit die Länge des Schals schwankt je nach Position. Der Schal reißt vor der Pointe ohne sichtbaren Schnitt ab. Der Qualm ist noch dünn, im Abgang schrumpft Oma nur."
+  },
+  {
+   "nr": 2,
+   "modul": "/home/user/tore-b-skizzen/skizzen/oma/2.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/oma/2.jpg",
+   "gag": "Oma wirft dem Gegner einen viel zu großen Strickpulli über, auf dem ausgerechnet der Torschütze mit Herzchen prangt, sein Kopf ploppt oben heraus und Oma findet es zum Dahinschmelzen.",
+   "problem": "Steht der Gegner nah am Tor und der Schütze daneben, stellt sich Oma vor den Schützen und verdeckt ihn; sie braucht dann einen anderen Platz. Der lange Ärmel liegt über Omas Füßen. Im Flug verdeckt ein Ärmel kurz ihr Gesicht. Das Gesicht auf dem Pulli ist am Handy klein und könnte größer und gestrickter aussehen."
+  },
+  {
+   "nr": 3,
+   "modul": "/home/user/tore-b-skizzen/skizzen/oma/3.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/oma/3.jpg",
+   "gag": "Riesen-Oma strickt hinter dem Feld im Eiltempo eine Flickendecke, bringt den Gegner samt Zipfelmütze und Schlafmaske ins Bett und macht zwinkernd Psst ins tobende Stadion.",
+   "problem": "Der Gegner verschwindet fast ganz unter Mütze und Maske und ist kaum noch zu erkennen. Der Schuh steht lose unter dem Bett. Das kleinste Z liegt noch auf der Mütze. Beim Aufstehen kommt der Dutt dem Band sehr nahe. Das Publikum reagiert nicht auf das Psst; ein kurzes Verstummen würde die Pointe stärken."
+  }
+ ],
+ "wahl": {
+  "sieger": 2,
+  "verstanden": [
+   "Variante 1: Oma sitzt im Schaukelstuhl und strickt rasend schnell einen orange-weißen Schal. Er kriecht über den Rasen zur Gegnerin und wickelt sie ein, bis sie mit Bommelmütze wie ein Wollkegel dasteht. Oma wirft jubelnd die Arme hoch, die Gegnerin schmunzelt am Ende. Ursache und Wirkung sind sofort klar, der Schaukelstuhl ist die stärkste Einzelsilhouette. Der Witz bleibt aber bei 'eingewickelt', und das Einschnüren ohne sichtbare Arme wirkt kurz wie Fesseln.",
+   "Variante 2: Oma steht am Rand und strickt ein orangenes Stück. Plötzlich hält sie einen riesigen Pullover mit dem Gesicht des Torschützen und Herzchen hoch und stülpt ihn der Gegnerin über. Der Pullover klatscht erst flach zusammen, dann ploppt ihr Kopf mit skeptischem Blick aus dem Rollkragen. Oma ist gerührt, Herzchen steigen auf, die Gegnerin lächelt schließlich. Das ist der peinliche Oma-Pulli, den jeder kennt, dazu noch mit dem Gesicht des Rivalen.",
+   "Variante 3: Eine sehr große Oma taucht hinter den Spielern auf und strickt eine bunte Flickendecke. Dann liegt die Gegnerin plötzlich mit Schlafmütze in einem Bett, wird zugedeckt und schnarcht, Oma macht 'Psst' und zwinkert. Das Ende ist niedlich und verständlich, aber das Bett kommt aus dem Nichts, und der Zusammenhang Stricken, Bett, Tor braucht zu viel Nachdenken."
+  ],
+  "witzig": 8,
+  "grund": "Variante 2 hat die einzige echte Pointe mit Überraschung: Man erwartet irgendein Strickstück und bekommt den peinlichen Oma-Pulli mit dem Gesicht des Torschützen. Das versteht jedes Kind sofort, und es bezieht sich direkt auf das Tor. Der breite Pulli mit abstehenden Ärmeln und kleinem Kopf ergibt eine klare, komische Silhouette, die auch als Standbild am Ende funktioniert. Der Ablauf Hochhalten, Plattdrücken, Kopf ploppt heraus ist gut getaktet. Die Neckerei bleibt liebevoll, weil Oma es herzlich meint und die Gegnerin am Ende lächelt. Variante 1 ist knapp dahinter: genauso schnell lesbar und mit der besten Oma-Silhouette, aber weniger überraschend. Variante 3 ist zu verschachtelt: Bett, Decke, Oma und Kopf verdecken sich gegenseitig, und das Bett erscheint ohne Erklärung. Keine Variante ist gruselig oder demütigend.",
+  "uebernehmen": [
+   "Aus 1: den Schaukelstuhl für die Strickphase bis etwa 0,4 s. Er sagt sofort 'Oma strickt' und gibt eine viel stärkere Silhouette als die stehende Figur. Zum Überstülpen springt sie heraus.",
+   "Aus 1: Omas Jubelpose mit hochgerissenen Armen und Stricknadeln als Schlusshaltung. Sie ist viel größer und lesbarer als die gefalteten Hände vor der Brust.",
+   "Aus 1: die Bommelmütze als letzter kleiner Nachschlag, der auf den Kopf ploppt, nachdem dieser aus dem Kragen gekommen ist. Die Haarknoten müssen dabei erkennbar bleiben.",
+   "Aus 1: das Wollknäuel mit Faden, das beim Stricken wegrollt oder kleiner wird, damit das Tempo sichtbar ist.",
+   "Aus 3: Omas Zwinkern in Richtung Spieler als kleine Geste am Ende.",
+   "Aus 3: Omas Größe im Bild während des Strickens, aber ohne die Verdeckung der Gegnerin."
+  ],
+  "verbessern": [
+   "Pointe größer zeigen: Das Gesicht auf dem Pulli ist auf dem Handy zu klein. Es sollte etwa die halbe Pullibreite füllen, mit dicker Kontur und breitem Grinsen. Zacken und Herzen dafür reduzieren.",
+   "Das Hochhalten bei 0,55 s ist der wichtigste Moment und zu kurz und zu unruhig: Der linke Ärmel liegt über Omas Gesicht und Brille, der Pulli hängt schief. Er sollte frontal, mit beiden Ärmeln nach außen und etwa 0,15 s länger stehen, frei neben Omas Kopf. Dafür die Strickphase kürzen.",
+   "Überschneidungen am Ende auflösen: Der linke Ärmel stößt an Omas Rock und Schuhe, der rechte an den Torschützen, ab 0,85 s wird alles ein Klumpen. Oma sollte weiter links stehen, und die Ärmel sollten kürzer sein oder locker nach unten hängen, ohne den Torschützen zu berühren.",
+   "Orange auf Orange trennen: Pulli, Band, Bande und Torschütze haben denselben Ton. Eine kräftige weiße Außenkontur und breitere cremefarbene Streifen würden den Pulli abheben.",
+   "Omas Schlusshaltung ist schmal und geschlossen, von 1,0 bis 1,4 s passiert fast nichts. Sie braucht eine offene Pose mit Armen hoch oder Hände an den Wangen und ein Wippen, dazu größere Herzen. Die jetzigen sind auf dem Handy kaum zu sehen und verschwinden vor der orangen Bande.",
+   "Reaktion der Gegnerin deutlicher machen: erst große verdutzte Augen und ein Blick nach unten auf das Gesicht am Bauch, dann Lachen. Mit den viel zu langen Ärmeln könnte sie am Ende schlenkern, das ist lustiger und zeigt, dass es ihr Spaß macht.",
+   "Das flachgedrückte Bild bei 0,7 s verzerrt das Gesicht auf dem Pulli und lässt die Gegnerin fast verschwinden. Es sollte sehr kurz bleiben, mit sichtbaren Haarknoten und einer Beule im Kragen, damit klar ist, dass gleich ein Kopf herausploppt.",
+   "Das Strickstück bei 0,25 bis 0,4 s sieht wie eine Kiste oder Trommel aus. Schon hier sollten Ärmelansatz, Maschen und ein Faden zum Wollknäuel sichtbar sein.",
+   "Omas Abgang bei 1,5 s, bei dem sie einfach schrumpft, wirkt wie ein Fehler. Besser hüpft oder schaukelt sie nach links aus dem Bild."
+  ]
+ }
+}

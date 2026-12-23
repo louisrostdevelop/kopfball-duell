@@ -1,0 +1,53 @@
+{
+ "id": "tauben",
+ "varianten": [
+  {
+   "nr": 1,
+   "modul": "/home/user/tore-b-skizzen/skizzen/tauben/1.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/tauben/1.jpg",
+   "gag": "Vier schwitzende Warnwesten-Tauben schleppen den Gegner an Seilen hoch, da setzt sich die dicke Kollegin auf seinen Kopf, isst eine Brezel und alles sackt durch.",
+   "problem": "Fünf fast gleich gefärbte Tauben auf einer Höhe: Die Dicke hebt sich zu wenig ab (müsste größer sein), das Durchsacken ist klein, und am Handy sind Schweiß und angestrengte Gesichter kaum zu sehen. Bei 0,7 s stößt das Blaulicht noch an die Unterkante von Kopf und Unterzeile im Tor-Band."
+  },
+  {
+   "nr": 2,
+   "modul": "/home/user/tore-b-skizzen/skizzen/tauben/2.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/tauben/2.jpg",
+   "gag": "Der Tauben-Abschleppwagen kippt beim Anheben selbst hoch, zwei Leichtgewichte auf der Haube helfen nicht, erst die Dicke wuchtet ihn herunter und der Gegner schnellt nach oben.",
+   "problem": "Die Dicke verdeckt mit dem Schwanz den Fahrer im Fenster, und Neongelb auf Neongelb lässt sie mit dem Laster verschwimmen (Laster umfärben). Das Standbild zeigt nur das Ergebnis, nicht das Kippen davor. Der Gegner könnte beim Rumms höher schnellen, und die Kranspitze berührt bei 0,25 s kurz den Schriftzug."
+  },
+  {
+   "nr": 3,
+   "modul": "/home/user/tore-b-skizzen/skizzen/tauben/3.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/tauben/3.jpg",
+   "gag": "Drei kleine Tauben zerren vergeblich, da rauscht die riesige Tauben-Mutti mit Glubschaugen herein und hebt den Gegner mit dem Schnabel hoch wie ein Kätzchen, während die Kleinen salutieren.",
+   "problem": "Mutti gleitet eher herein, als dass sie landet; dem Auftritt fehlen Flügel und Wucht. Bei 0,7 bis 0,85 s verdecken die Kleinen kurz ihr Gesicht und den Griff mit dem Schnabel. Der Salut liest sich klein eher als Flügel vor dem Gesicht, und wenn der Gegner weit im Feld steht, können die Kleinen an den Bildrand geraten."
+  }
+ ],
+ "wahl": {
+  "sieger": 3,
+  "verstanden": [
+   "Variante 1: Kleine Tauben in Warnwesten mit Blaulicht knoten Seile an den traurigen Gegner und ziehen ihn hoch. Bei 0,55 s kommt eine etwas dickere Taube, setzt sich mit Brezel im Schnabel auf seinen Kopf, und alle fliegen ihn nach links weg. Der Abschleppdienst ist erkennbar, aber die Pointe (die Dicke fliegt nicht mit, sondern macht es schwerer) geht unter: Fünf fast gleiche Vögel bilden eine unruhige Reihe vor dem Publikum.",
+   "Variante 2: Ein gelber Abschleppwagen mit Taube am Steuer hängt den Gegner an den Haken. Der Wagen kippt hinten herunter, weil der Gegner zu schwer ist. Tauben setzen sich als Gegengewicht auf die Haube, erst die dicke mit Brezel bringt ihn wieder auf die Räder, dann fährt er ab. Die Idee Abschleppen versteht man sofort, der Ablauf Ursache-Wirkung ist der beste, aber die Tauben auf der Haube werden zum gelben Klumpen.",
+   "Variante 3: Drei kleine Tauben zerren mit Seilen am Gegner und schaffen es schwitzend nicht. Da watschelt eine riesige, kugelrunde Chef-Taube mit Glotzaugen, Weste und Blaulichtmütze herein, nimmt ihn am Ring in den Schnabel und trägt ihn weg. Die Kleinen stehen daneben und salutieren bzw. halten sich den Flügel vors Gesicht, dann trippeln sie hinterher."
+  ],
+  "witzig": 7,
+  "grund": "Die Riesentaube ist auch in Daumengröße sofort lesbar: eine einzige große, runde Silhouette mit Glotzaugen, frontal zum Betrachter. Der Größensprung von klein und überfordert zu riesig und ungerührt ist ein Witz, den man ohne Erklärung in einer halben Sekunde versteht. Das Endbild steht von 1,0 bis 1,4 s ruhig. Variante 2 hat die klarere Mechanik, ist aber kleinteilig, Variante 1 hat keine lesbare Pointe. Niemand wird gedemütigt: Der Gegner baumelt wie ein Katzenjunges, wird nicht verletzt und steht am Ende wieder da. Gruselig ist keine Variante, die starren Augen der Riesentaube sollten aber freundlich-dösig bleiben.",
+  "uebernehmen": [
+   "Aus 2: klare Ursache und Wirkung. Das Scheitern der Kleinen muss man körperlich sehen (Seile straff, Gegner hebt kurz ab und plumpst zurück), so wie dort der Wagen kippt.",
+   "Aus 2: der Abschlepp-Code mit orange-weißer Schraffur und gut sichtbarem blauem Blinklicht. Schraffur als Streifen auf der Weste oder am Ring, Blaulicht der Riesentaube größer und deutlich blinkend.",
+   "Aus 1 und 2: die Brezel als Charakterwitz. Die Chef-Taube kommt gemütlich mit Brezel herein und lässt sie fallen, um den Gegner zu greifen; eine Kleine trägt sie hinterher.",
+   "Aus 1: Der Gegner baumelt frei in der Luft mit Abstand zum Boden und eigenem Schatten, das zeigt das Abheben besser als in 3."
+  ],
+  "verbessern": [
+   "Verdeckung bei 0,7 bis 0,85 s: Eine kleine Taube fliegt genau vor dem Gesicht der Riesentaube, bei 0,85 s ist alles ein Knäuel. Im Moment der Pointe muss das Gesicht frei sein: Die Kleinen spritzen schon bei etwa 0,6 s zur Seite.",
+   "Der Griff mit dem Schnabel ist unklar: Der Gegner klebt mitten auf dem Bauch und wirkt wie ein Aufdruck auf der Weste. Chef-Taube in Dreiviertelansicht drehen oder Kopf vorstrecken, Gegner seitlich neben dem Bauch am Schnabel baumeln lassen, sodass Grün dahinter liegt und beide Umrisse getrennt sind.",
+   "Die Pointe braucht eine Reaktion: 1,0 bis 1,3 s sind fast Standbild. Gegner pendelt deutlich, Chef-Taube blinzelt einmal langsam oder ruckt taubentypisch mit dem Kopf, beim Watscheln kippt der ganze Körper von Fuß zu Fuß.",
+   "Der Auftritt ist zu glatt: Die Riesentaube gleitet herein. Besser zwei schwere Stampfer mit Staub, bei jedem hüpfen Gegner, Kleine und Torschütze kurz hoch.",
+   "Haltung der drei Kleinen ist auf dem Handy nicht lesbar (Salut oder Facepalm?). Etwa 30 Prozent größer zeichnen und eine eindeutige Geste wählen: strammer Salut mit Flügel an der Mütze, Beine zusammen, Brust raus. Beim Abgang im Gänsemarsch.",
+   "Abgang zu knapp: Bei 1,4 s steht sie noch, bei 1,5 s ist sie fast am Rand. Schon ab etwa 1,25 s loswatscheln, damit man den komischen Gang sieht.",
+   "Farben: Der Westenbauch ist eine große leere Neonfläche. Leicht abdunkeln oder zu Orangegelb verschieben, Schraffur ergänzen und dem Gegner einen kräftigen weißen Umriss lassen. Mützenlicht nicht in das Band TOR! ragen lassen.",
+   "Rechte Bildhälfte bleibt leer und der Torschütze steht unbeteiligt daneben: Er sollte verblüfft zur Riesentaube hochschauen und dann winken oder lachen, ohne den Gegner auszulachen.",
+   "Augen der Chef-Taube etwas schläfriger mit halbem Lid statt starrem Blick, damit sie gutmütig-stoisch und nicht bedrohlich wirkt. Der Gegner darf eher verdutzt als tieftraurig schauen."
+  ]
+ }
+}

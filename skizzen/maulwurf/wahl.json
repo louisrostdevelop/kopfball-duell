@@ -1,0 +1,54 @@
+{
+ "id": "maulwurf",
+ "varianten": [
+  {
+   "nr": 1,
+   "modul": "/home/user/tore-b-skizzen/skizzen/maulwurf/1.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/maulwurf/1.jpg",
+   "gag": "Der Maulwurf mit Schutzhelm rollt den Platz samt Ball wie einen Teppich ein, lehnt sich zwinkernd an die Riesenrolle, und auf der nackten Erde sitzt ein Regenwurm ertappt mit Duschhaube in der Badewanne.",
+   "problem": "Zwei Blickpunkte (Maulwurf und Wanne) teilen sich die Pointe, und zwischen 0,85 und 1,3 s steht das Bild fast still. Die nackte Erde ist nur ein schmaler Streifen am unteren Rand. Rolle und Maulwurf laufen vor den Spielern vorbei und verdecken sie kurz (um 0,4 s). Zwei Würmer stehen je nach Spielerplatz sehr eng beieinander."
+  },
+  {
+   "nr": 2,
+   "modul": "/home/user/tore-b-skizzen/skizzen/maulwurf/2.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/maulwurf/2.jpg",
+   "gag": "Er taucht aus immer neuen Hügeln mit Fahne, Karte und zuletzt einem ganzen Tor auf, doch das passt nicht durchs Loch, und der Dieb klebt mit platter Nase im eigenen Netz, während der Ball auf der Latte hüpft.",
+   "problem": "Zwei Schritte in kurzer Zeit: Das stolze Hochhalten dauert nur rund 0,2 s. Auf dem Handy (844x390) stößt die Latte beim Hochhalten um 0,7 s noch knapp an das Schildchen unter dem Band. Der zweite Hügel liegt hinter den Spielern, sein Diebesgut ist teils verdeckt. Netzlinien und Pfote neben der Nase machen das Gesicht unruhig. Der Abgang durchs Loch ist nur angedeutet."
+  },
+  {
+   "nr": 3,
+   "modul": "/home/user/tore-b-skizzen/skizzen/maulwurf/3.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/maulwurf/3.jpg",
+   "gag": "Vom Torjubel geweckt kommt der Maulwurf mürrisch mit Schlafmütze hoch, zieht sich den Rasen samt Eckfahne als Bettdecke über und schnarcht mit Schlafblase auf dem Ball als Kopfkissen weiter.",
+   "problem": "Steht der Gegner weit im Feld (Test mit Position 900), verdeckt ihn das Bett fast ganz; im Standardbild streift nur der Mützenzipfel ihn kurz. Das Herüberziehen der Decke beginnt am Bildrand und ist bei 0,55 s nur halb zu sehen. Die vordere Pfote verdeckt Schnauze und Mund, der Wurm auf der Decke ist klein. Das Platzen der Blase und das Verschwinden am Ende sind noch ohne eigenen Witz."
+  }
+ ],
+ "wahl": {
+  "sieger": 3,
+  "verstanden": [
+   "Variante 1: Ein Maulwurf mit Bauhelm und Warnweste rollt den Rasen wie einen Teppich von rechts nach links auf. Darunter kommen Würmer zum Vorschein, einer sitzt mit Duschhaube in der Badewanne und guckt ertappt. Der Maulwurf hält kurz an (Winken, Salut oder Hand vor dem Auge, das ist unklar) und rollt links hinaus. Die Idee ist sofort klar, aber es gibt zwei Witze an zwei Orten, und der bessere (Badewanne) ist klein.",
+   "Variante 2: Ein Maulwurf mit Helm taucht rechts neben dem Tor auf, dann mit gelber Karte oder Schild hinter den Spielern, dann groß links mit einem eigenen kleinen Tor über dem Kopf. Er sackt ab, das Tor fällt über ihn, er schaut durchs Netz und der Ball liegt auf der Latte. Es sind zu viele Stationen. Warum er ein Tor hat und was die gelbe Fläche ist, verstehe ich erst beim zweiten Hinsehen.",
+   "Variante 3: Ein Maulwurf mit Sternchen-Schlafmütze und Schlafanzug ist vom Torjubel geweckt worden und schaut völlig genervt aus seinem Hügel. Dann zieht er den Rasen wie eine Bettdecke über sich, nimmt den Ball als Kissen und schläft mit Nasenblase ein. Ein Wurm mit Schlafmütze schläft mit, hinten gucken die Zehen heraus. Eine Figur, ein Gedanke, klare Pointe."
+  ],
+  "witzig": 8,
+  "grund": "Variante 3 versteht man am schnellsten: Der müde Blick unter der Schlafmütze ist schon bei 0,1 s groß und frei lesbar, und Rasen als Bettdecke ist ein Bild, das jedes Kind ohne Erklärung begreift. Der Gegensatz zwischen lautem Torjubel und jemandem, der nur schlafen will, ist die beste Pointe der drei. Mütze mit Zipfel und Stern plus rosa Nase ergeben die eigenständigste Silhouette, und die Schlusspose steht rund 0,5 s ruhig. Niemand wird gedemütigt, nichts ist gruselig. Variante 1 ist ein guter Zweiter mit starker Bewegung, verdeckt aber bei 0,4 s beide Spieler und verteilt den Witz. Variante 2 zerfällt in zu viele kleine Auftritte, und das Netz verdeckt am Ende das Gesicht.",
+  "uebernehmen": [
+   "Aus 1: die sichtbare braune Erdkante, wo der Rasen fehlt. So sieht man, dass die Decke wirklich vom Spielfeld abgezogen wird und kein loses grünes Kissen ist.",
+   "Aus 1: die große, durchgehende Bewegung über das Feld. Das Ziehen der Decke soll genauso schwungvoll sein, mit einer Rasenwelle.",
+   "Aus 1: der überraschte Blick des Wurms mit großen Augen. Der Wurm im Bett darf kurz erschrocken gucken, bevor er mitschläft. Die Badewanne selbst weglassen, sie wäre ein zweiter Witz.",
+   "Aus 2: das kräftige Herausploppen aus dem Hügel mit fliegenden Erdbrocken als Auftakt.",
+   "Aus 2: Die Gegnerin lacht am Ende mit. Das ist freundlicher als das traurige Gesicht, das sie in 3 bis zum Schluss behält."
+  ],
+  "verbessern": [
+   "Übergang 0,55 bis 0,7 s: Die Decke kommt fast unbemerkt von links ins Bild, und der Maulwurf liegt plötzlich. Es fehlt das Zwischenbild: Er greift die Rasenkante mit beiden Pfoten und reißt sie mit Schwung hoch, dann lässt er sich fallen. Dafür den fast unveränderten Blick von 0,1 bis 0,55 s auf etwa 0,4 s kürzen.",
+   "Verdeckung: Zipfel und Stern der Mütze liegen von 0,7 bis 1,4 s auf der Gegnerin. Den Maulwurf samt Bett etwa eine halbe Kopfbreite nach links rücken oder den Zipfel nach vorn fallen lassen, damit zwischen beiden Luft bleibt.",
+   "Der Ball als Kissen ist kaum zu erkennen, weil Kopf, Mütze und Stern ihn fast ganz abdecken. Ball größer und weiter hervorschauen lassen, Kopf sichtbar darauf einsinken lassen.",
+   "Die Decke hat fast dasselbe Grün wie das Spielfeld und verschwimmt auf dem Handy. Dickere dunkle Kontur, breiter umgeschlagener brauner Erdsaum am Hals, hellere Streifen und ein deutliches dunkles Loch im Feld daneben.",
+   "Schlafhaltung: Der Kopf ist nach hinten gekippt, die Pfote liegt an der Nase und das Gesicht wirkt gequetscht. Gesicht mehr zum Betrachter drehen, zufriedenes Lächeln und klare geschlossene Augenbögen zeigen, Pfoten ordentlich auf die Deckenkante legen.",
+   "Die Pointe braucht einen Schlusspunkt: Die Nasenblase wächst bis 1,3 s und ist bei 1,4 s einfach weg. Sie soll sichtbar platzen, und er öffnet kurz ein genervtes Auge. Die Blase außerdem größer und mit weißem Glanzrand, damit sie sich vom Feld abhebt.",
+   "Zu viele Kleinteile: Eckfahne, Blümchen, Grasbüschel, Zehen und Wurm konkurrieren. Fahne und die meisten Blümchen streichen, dafür Wurm und Zehen deutlich größer, die Zehen mit Wackeln.",
+   "Abgang: Bei 1,5 s schrumpft die ganze Szene samt braunem Rechteck, das wirkt wie ein Fehler. Besser zieht er die Decke ganz über den Kopf und der Rasen klappt glatt zu.",
+   "Leere: Die rechte Hälfte zwischen Spieler und Tor bleibt ungenutzt. Die Spieler sollen reagieren, zum Beispiel legt der Torschütze den Finger an die Lippen und die Gegnerin schmunzelt."
+  ]
+ }
+}

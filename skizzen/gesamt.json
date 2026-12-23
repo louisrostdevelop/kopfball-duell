@@ -1,0 +1,686 @@
+{
+ "wartbar": [
+  {
+   "funde": [
+    {
+     "tor": "hamster, maulwurf, pinguine (ebenso kuh, oma, waschmaschine, tauben)",
+     "schwere": "grob",
+     "fund": "Derselbe Pfad-Helfer (2 Zahlen gerade, 4 Bogen, 6 Bézier) steht siebenmal im Bestand: hamster/bild.js:20 zug, maulwurf/bild.js:47 linie, pinguine/bild.js:16-19 linie und zug, dazu kuh:26, oma:20-24, waschmaschine:26, tauben:22-23. Die Namen widersprechen sich: zug ist beim Hamster ein offener Pfad aus mehreren Zügen, bei den Pinguinen ein geschlossener Pfad, im Popcorn (bild.js:64) zieht es selbst nach, im Maulwurf (bild.js:111) glättet es Punkte. In tor-werkzeug.js und zeichnen.js gibt es den Helfer nicht.",
+     "vorschlag": "Einmal in tor-werkzeug.js anlegen (offen und geschlossen, z. B. linie und form), über zeichnen.js ausgeben und die lokalen Fassungen ersetzen. Der Mehrfachzug des Hamsters lässt sich als Liste solcher Pfade abbilden."
+    },
+    {
+     "tor": "maulwurf",
+     "schwere": "grob",
+     "fund": "bild.js:39-45 (torlinie, bett) baut feld() nach: Torlinie, Verschieben nach G, Spiegeln, runde Enden. Unter dem Namen einer Zeichenhilfe liest bett zusätzlich die Kameramatrix aus dem Canvas und schreibt bei jedem Aufruf s.K und s.X. Zeile 222 verlässt sich darauf, dass vorher gezeichnet wurde. s.k (Zeile 205, Wunschgröße) und s.K (Zeile 43, aktuelle Größe) unterscheiden sich nur in Groß- und Kleinschreibung.",
+     "vorschlag": "Berechnung und Zeichnen trennen: eine Funktion ohne Nebenwirkung liefert { x, mass }, back und front nutzen sie. Sprechende Namen statt s.k, s.K, s.x0, s.X. Den Grund, warum feld() nicht reicht, in den Kommentar schreiben."
+    },
+    {
+     "tor": "maulwurf",
+     "schwere": "grob",
+     "fund": "bild.js:201-207: eigene Platzsuche statt frei(). Die Bewertung (Zeilen 203-205) besteht aus unerklärten Zahlen: 0.46, 0.04, 40, 1000, 93, 580/800, 1300/450, eng/8, best = -99. Der Kommentar darüber nennt nur das Ziel, nicht die Gewichte. Ohne Ausprobieren kann das niemand ändern.",
+     "vorschlag": "frei() mit wenigen Größenstufen verwenden. Falls das nicht reicht: Gewichte als benannte Teile (abstandTor, zuWeitDraussen, verdeckt) auf eigene Zeilen legen und je kurz begründen."
+    },
+    {
+     "tor": "pinguine",
+     "schwere": "grob",
+     "fund": "Die Höhe des Balls auf dem Küken wird an zwei Stellen berechnet: stapel (bild.js:148, 152) übergibt y je nach Phase, ballOben (bild.js:173-175) verwirft es während des ganzen Falls (0 < fall < 1) und rechnet selbst mit OBEN - AUF und der nackten -42. Diese -42 (Höhe des Kükens nach dem Einsacken) steht als Zahl in Zeile 148 und 175. Der Doc-Kommentar „Ball auf dem Küken (y)“ verschweigt das.",
+     "vorschlag": "Die Höhe je Phase an einer Stelle bestimmen (sitzt, fällt, liegt) und -42 als benannte Konstante neben OBEN führen."
+    },
+    {
+     "tor": "pinguine, popcorn, hamster, maulwurf (ebenso kuh, waschmaschine, tauben)",
+     "schwere": "fein",
+     "fund": "Kleine Bewegungskurven sind je Datei nachgebaut. Gedämpftes Nachfedern: pinguine/bild.js:24 feder, popcorn/bild.js:215 feder, dazu ausgeschrieben in popcorn:155 und 186 sowie hamster:160, ferner kuh:12, waschmaschine:16, tauben:14. Sinusbogen 0-1-0: maulwurf/bild.js:10 bogen, popcorn/bild.js:185 bogen und noch einmal ausgeschrieben in Zeile 175.",
+     "vorschlag": "feder(t, t0, dämpfung, takt) und bogen(k) in tor-werkzeug.js aufnehmen und dort nutzen."
+    },
+    {
+     "tor": "hamster, popcorn, pinguine",
+     "schwere": "fein",
+     "fund": "Derselbe Trick (Ort in Weltmaßen festhalten, weil s.gr während der Kamerafahrt wächst) ist dreimal verschieden gelöst: hamster/bild.js:201 rechnet s.hamsterX * s.ende / s.gr ohne Erklärung, popcorn/bild.js:154, 208, 217 mit s.X / s.gr, pinguine/bild.js:26 und 220 mit mitte(s). Auch die halbe Breite für frei() ist uneinheitlich: hamster:196-197 gibt 205 und 110 unskaliert, popcorn:208 200 * s.ende + 34, pinguine:220 BREIT * s.ende + 57. Die Zuschläge 34 und 57 sind nirgends erklärt.",
+     "vorschlag": "Eine kleine Hilfe im Werkzeug, die den mit frei() gefundenen Platz in aktuelle Feld-Koordinaten umrechnet. Bei frei() dokumentieren, dass die Breite in Weltmaßen zählt, und die Zuschläge benennen."
+    },
+    {
+     "tor": "hamster",
+     "schwere": "fein",
+     "fund": "bild.js:195-198: Die Suche nach zwei Plätzen ist ohne Erklärung: 52 Orte, 270 + k * 15, slice(0, 47), Mindestabstand 345. Die Grenze 47 sorgt offenbar dafür, dass für die Birne noch Platz bleibt, das steht nirgends.",
+     "vorschlag": "Mindestabstand und Raster als benannte Konstanten und ein Satz, warum der Hamster nur aus den ersten 47 Orten wählt."
+    },
+    {
+     "tor": "hamster",
+     "schwere": "fein",
+     "fund": "bild.js:164: Math.max(0, eo(k / 0.14)) ist wirkungslos, eo() begrenzt sein Argument selbst auf 0 bis 1 (layers.js:6) und wird nie negativ.",
+     "vorschlag": "Nur eo(k / 0.14) übergeben."
+    },
+    {
+     "tor": "hamster",
+     "schwere": "fein",
+     "fund": "bild.js:207: Die lokale Zahl glut (Glühen des Drahts) heißt wie die Hilfe glut aus zeichnen.js (tor-werkzeug.js, Feuerfarben des Schützen, im Drachen benutzt). Dazu stehen dunkel und glut mit einem reduce in einer einzigen langen Zeile.",
+     "vorschlag": "In drahtGlut umbenennen und auf zwei Zeilen trennen."
+    },
+    {
+     "tor": "pinguine",
+     "schwere": "fein",
+     "fund": "bild.js:163: clamp(stoss, -0.5, 1) ist wirkungslos. stoss = feder(t, LAND, 9, 25) liegt nachgerechnet immer zwischen -0,34 und 1.",
+     "vorschlag": "stoss direkt übergeben."
+    },
+    {
+     "tor": "pinguine",
+     "schwere": "fein",
+     "fund": "bild.js:180-194, springer: Anlauf und Flug von Pinguinen, Küken und Ball sind in einer Funktion mit dem Schalter flug verschränkt (f > 0 !== flug, return bei(...) mitten in forEach). Unbenannte Zahlen für Startzeit und Tempo: 0.7 (dreimal in Zeile 192), 1220, 2600, 640, 0.24. Die Startzeit 0.7 des Balls fehlt in der Zeitenliste in Zeile 9.",
+     "vorschlag": "Startzeit des Balls und die Anlauftempi als Konstanten zu den übrigen Zeiten, Zeile 192 aufteilen, Anlauf und Flug als zwei Funktionen."
+    },
+    {
+     "tor": "popcorn",
+     "schwere": "fein",
+     "fund": "bild.js:213-214: Die Abfragen t > x ? back(...) : 0 und t > QUILLT ? back(...) : 0 sind überflüssig, back() begrenzt selbst und liefert für k <= 0 bereits 0 (layers.js:8).",
+     "vorschlag": "back((t - x) / 0.08) / 3 und back((t - QUILLT) / 0.06) ohne Abfrage."
+    },
+    {
+     "tor": "popcorn",
+     "schwere": "fein",
+     "fund": "Lokale Namen verdecken Hilfen aus zeichnen.js mit anderer Bedeutung: kern (bild.js:27, Maiskorn oder Kerlchen; im Kasten der helle Kern einer Schussspur) und wolke (popcorn/bild.js:85, ebenso hamster/bild.js:145; im Kasten der Rauch aus spur-werkzeug.js). Außerdem steht der Parameter froh (0, 1, 2) für Armhaltung und Lachen zugleich, was in Zeile 29 und 160 (1 + winkt) schwer zu lesen ist.",
+     "vorschlag": "Umbenennen, z. B. kerlchen und dampfwolke, und statt froh eine benannte Haltung (still, jubelt, winkt) übergeben."
+    },
+    {
+     "tor": "maulwurf",
+     "schwere": "fein",
+     "fund": "Namen mit mehreren Bedeutungen: weg ist in stoff und rumpf (bild.js:50, 171) ein Pfad, in haltung, saum, szene und back (147, 181, 187, 210) der Fortschritt des Verschwindens. Im Maulwurf ist KOPF (19) eine Schlüsselbildliste, bei den Pinguinen (bild.js:9) der Zeitpunkt, an dem der Ball auf den Kopf plumpst.",
+     "vorschlag": "Pfad als bahn oder pfad bezeichnen, in den Pinguinen KOPF z. B. in PLUMPS umbenennen."
+    },
+    {
+     "tor": "hamster, maulwurf, pinguine",
+     "schwere": "fein",
+     "fund": "Konstanten und ihre Erklärung stehen getrennt: Sammelkommentare zählen Bedeutungen in Reihenfolge auf (pinguine/bild.js:8-9 neun Zeiten und 12-13 sechs Maße, maulwurf:5-8, hamster:7-9). Man muss abzählen, und beim Einfügen verrutscht die Zuordnung.",
+     "vorschlag": "Wie in popcorn/bild.js:6-9 kleinere Gruppen, am besten eine Konstante je Zeile mit eigenem Kommentar."
+    },
+    {
+     "tor": "hamster, maulwurf, popcorn, pinguine",
+     "schwere": "fein",
+     "fund": "dur: 1.6 steht als Zahl (hamster/bild.js:179, maulwurf:199, popcorn:204, pinguine:216), obwohl zeichnen.js dafür ENDE anbietet und der Maßstab drache/bild.js:23 es nutzt.",
+     "vorschlag": "dur: ENDE verwenden."
+    }
+   ]
+  },
+  {
+   "funde": [
+    {
+     "tor": "klo",
+     "schwere": "grob",
+     "fund": "bild.js:10 definiert ein eigenes `ENDE = 1.59`. ENDE ist aber der Name der gemeinsamen Hilfe aus zeichnen.js (tor-werkzeug.js:54, Wert 1.6), die drache, oma und einkaufswagen importieren. Dieselbe Bezeichnung trägt hier also einen anderen Wert und eine andere Bedeutung (Zeitpunkt, an dem das Klo weg ist; benutzt in Zeile 163, 202, 222, 248). Die Szenendauer steht in Zeile 240 daneben als nackte Zahl 1.6. Der Kommentar in Zeile 9 erklärt die Abweichung nicht.",
+     "vorschlag": "Eigene Konstante umbenennen (z. B. WEG_IST oder FORT = 1.59), gemeinsames ENDE importieren und `dur: ENDE` schreiben."
+    },
+    {
+     "tor": "oma, einkaufswagen, waschmaschine",
+     "schwere": "grob",
+     "fund": "Die Umrechnung Welt-x in Feld-x ist dreimal nachgebaut und zweimal davon mit anderer Einheit: oma/bild.js:12 `abstand` (ohne Teilen durch s.gr), einkaufswagen/bild.js:126 (in `hopp` ausgeschrieben, mit / s.gr), waschmaschine/bild.js:10 `imFeld` (mit / s.gr). Dieselbe Formel steckt auch in tor-werkzeug.js:60 (`frei`) und in tauben, maulwurf, torte. Es ist die fehlende Umkehrung von `welt` (tor-werkzeug.js:58).",
+     "vorschlag": "Eine Hilfe neben `welt` in tor-werkzeug.js anlegen (z. B. `imFeld(s, x)` in Welteinheiten ab Torlinie), über zeichnen.js ausgeben, überall benutzen und bei Bedarf sichtbar durch s.gr teilen."
+    },
+    {
+     "tor": "oma, klo, waschmaschine",
+     "schwere": "grob",
+     "fund": "Dieselbe Funktion unter drei Namen und mit verschiedener Reihenfolge der Parameter: oma/bild.js:28 `gefuellt(c, pfad, col, fn)`, klo/bild.js:30 `voll(c, pfad, farbe, innen, lw)`, waschmaschine/bild.js:23 `flaeche(c, p, col, lw, innen)`; auch kuh/bild.js:28. Alle: füllen, innen beschnitten malen, Kontur zuletzt. `voll` heißt in waschmaschine:106 und oma:75 zudem etwas ganz anderes (Zahl).",
+     "vorschlag": "Einmal in tor-werkzeug.js oder layers.js aufnehmen, über zeichnen.js ausgeben, die lokalen Fassungen löschen."
+    },
+    {
+     "tor": "oma, waschmaschine",
+     "schwere": "grob",
+     "fund": "Der Pfad-Kurzschreiber ist wortgleich doppelt vorhanden: oma/bild.js:20-23 `weg` und waschmaschine/bild.js:26 `zug`, beide mit dem Trick `[\"lineTo\", \"quadraticCurveTo\", \"bezierCurveTo\"][p.length / 2 - 1]`; er steht auch in tauben, maulwurf, hamster und kuh. In oma heißt `zug` dagegen Zugkraft (Zeile 150) oder Armpfad (Zeile 57, 166).",
+     "vorschlag": "Als eine beschriebene Hilfe (offen und geschlossen) ins Tor-Werkzeug ziehen, ein Name für alle."
+    },
+    {
+     "tor": "oma, einkaufswagen, klo, waschmaschine",
+     "schwere": "fein",
+     "fund": "Die Zeitrampe von a bis b hat in jedem Tor einen anderen Namen und andere Bedeutung: oma:13 `ab(t, von, dauer)` (weich, dritter Wert ist die Dauer), einkaufswagen:10 `teil(t, von, bis)` (linear), klo:12 `zw(t, a, b)` (weich), waschmaschine:12 `zeit(s, a, b)` (linear, bekommt s). Der Halbbogen `bogen` ist in einkaufswagen:11 und klo:13 inhaltsgleich. Bei `ab` und `zw` ist weder Einheit noch Weichheit kommentiert.",
+     "vorschlag": "`zwischen(t, a, b)` (linear) und `bogen(t, a, b)` ins Tor-Werkzeug aufnehmen, `smooth` außen anwenden; mindestens `ab` und `zw` kommentieren."
+    },
+    {
+     "tor": "einkaufswagen, klo, waschmaschine",
+     "schwere": "fein",
+     "fund": "Bodenschatten dreimal lokal: einkaufswagen/bild.js:100, klo/bild.js:34, waschmaschine/bild.js:24 (die letzten beiden fast zeichengleich), dazu tauben:26 und hamster:15. Die Fassung in einkaufswagen baut den Pfad mit beginPath/ellipse/fill von Hand, obwohl `shape` und `ell` importiert sind.",
+     "vorschlag": "Eine Hilfe `schatten(c, x, b)` im Tor-Werkzeug; wenigstens einkaufswagen:100 auf `shape(c, ell(…), farbe, null)` kürzen."
+    },
+    {
+     "tor": "einkaufswagen, waschmaschine",
+     "schwere": "fein",
+     "fund": "Lokale Namen belegen Namen aus zeichnen.js mit anderer Bedeutung: `wolke` in einkaufswagen/bild.js:101 (c, x, y, r) und waschmaschine/bild.js:38 (c, Kreisliste, Farben) gegen `wolke(c, x, y, r, col)` aus spur-werkzeug.js:59. In waschmaschine heißen außerdem in Zeile 210 und 214 Zahlen `rand` und `frei`, wie die beiden Hilfen. Auch `rand` in klo/bild.js:209 ist eine Zahl.",
+     "vorschlag": "Umbenennen, z. B. `staubwolke`, `flauschwolke`, `randX`, `luecke`."
+    },
+    {
+     "tor": "einkaufswagen, waschmaschine",
+     "schwere": "fein",
+     "fund": "`laut: 0` in einkaufswagen/ton.js:3 und waschmaschine/ton.js:3 ist wirkungslos: webaudio.js:263 rechnet mit `k.laut || 0`. klo/ton.js lässt das Feld bereits weg.",
+     "vorschlag": "Zeile streichen."
+    },
+    {
+     "tor": "waschmaschine",
+     "schwere": "fein",
+     "fund": "Die Szenendauer 1.6 steht fest verdrahtet an vier Stellen: bild.js:134 (Kranz), 198 (`dur`), 200 (`k < 1.6`) und 202 (`k > 1.6`). `ENDE` aus zeichnen.js wird nicht benutzt, einkaufswagen:112 löst dieselbe Prüfung mit `k < ENDE`.",
+     "vorschlag": "`ENDE` importieren und an allen vier Stellen einsetzen."
+    },
+    {
+     "tor": "waschmaschine",
+     "schwere": "fein",
+     "fund": "Ablaufzeiten ohne Namen, obwohl Zeile 5 sonst alle Zeiten sammelt: Zwinkern 1.29/1.34 (bild.js:119, gehört zum Pling in ton.js:12), Abtauchen 1.42/1.46 und 1.53/1.58 (Zeile 131). Die Konstantenliste in Zeile 5 hat keinen Kommentar, was die Kürzel bedeuten.",
+     "vorschlag": "`ZWINKER` und `DUCK` in die Liste aufnehmen und die Liste wie in klo:9 mit einem Satz zum Ablauf versehen."
+    },
+    {
+     "tor": "waschmaschine",
+     "schwere": "fein",
+     "fund": "Versteckte Abhängigkeit: Die `react`-Funktionen legen nebenbei `s.er = p` (bild.js:200) und `s.ich = p` (202) ab, `schluck` (154) und `beiseite` (190) lesen sie später in `front`. Das klappt nur, weil die Köpfe vor `front` gezeichnet werden. Nirgends erklärt; die Prüfungen in 224 und 226 wirken dadurch rätselhaft.",
+     "vorschlag": "Ein Satz über `react`: „Merkt sich die gezeichnete Figur (Ort, Größe) für front; die Köpfe werden vorher gezeichnet.“"
+    },
+    {
+     "tor": "klo",
+     "schwere": "fein",
+     "fund": "bild.js:11 `ROHR = 160, BEIN = 66, LANG = 430, QUER = PI / 2` mit dem Kommentar „Länge der Pappe, ihrer Beine, der Tröte“: Vier Konstanten, drei Erklärungen. `QUER` ist keine Länge, sondern ein Viertelkreis als Winkel.",
+     "vorschlag": "`QUER` in eine eigene Zeile: „Vierteldrehung: Rolle steht aufrecht“."
+    },
+    {
+     "tor": "klo",
+     "schwere": "fein",
+     "fund": "bild.js:222 `deckt = s.deck ?? 1`: Der Ersatzwert greift nie, render.js:121 setzt `deck: 1` für jede Szene, und die Reaktion bekommt immer diese Szene (render.js:613).",
+     "vorschlag": "`s.deck` direkt benutzen."
+    },
+    {
+     "tor": "klo",
+     "schwere": "fein",
+     "fund": "`klo()` (bild.js:162-198) führt rund 20 kurze Werte (l, h, st, w, d, b, q, da, ca, sa …) und viele unbenannte Zahlen; `heb` und `neig` rechnen gegeneinander (`heb = -neig - 0.2 * h …`), und Zeile 172 bestimmt die Lippen in einem Ausdruck für drei Zustände. In Zeile 222-231 heißt `d` dann etwas anderes, `h` ebenso. Ohne Ausprobieren nicht änderbar.",
+     "vorschlag": "Haltung (Deckel, Maul, Augen, Lippen) in eine Funktion `lage(s)` mit sprechenden Feldern auslagern, wie drache/bild.js:6 und oma/bild.js:149."
+    },
+    {
+     "tor": "oma",
+     "schwere": "fein",
+     "fund": "Die Spiegelung ist unerklärt: malePulli skaliert in bild.js:89 mit `* s.dir`, damit das Gesicht auf dem Pulli nicht gespiegelt wird, und deshalb muss Zeile 88 die Ärmelseite mit `f === -s.f * s.dir` zurückrechnen. Wer eine der beiden Stellen ändert, bricht die andere nur auf einer Feldseite.",
+     "vorschlag": "Kurzer Kommentar an Zeile 88/89: „Pulli ungespiegelt (Gesicht), darum Seite mit s.dir umrechnen“."
+    },
+    {
+     "tor": "oma",
+     "schwere": "fein",
+     "fund": "Ein Name, zwei Bedeutungen: `jubelt` ist in bild.js:87 eine Funktion für die Ärmelhöhe des Pullis, in Zeile 162/167 ein Wahrheitswert der Oma. Ebenso `hebt`: Funktion in Zeile 56/88, Nadelwinkel in 165.",
+     "vorschlag": "Umbenennen, z. B. `aermelJubel` und `nadelWinkel`."
+    },
+    {
+     "tor": "einkaufswagen",
+     "schwere": "fein",
+     "fund": "`fahrt` (bild.js:109-110) enthält voneinander abhängige Zahlen ohne Erklärung: `halt - 320` ist nur richtig, weil der Startpunkt 270 und das Ausrutschen 50 zusammen 320 ergeben. Wer 270 oder 50 ändert, verschiebt unbemerkt den Haltepunkt PARK.",
+     "vorschlag": "`const START = 270, RUTSCH = 50` und `halt - START - RUTSCH` schreiben."
+    },
+    {
+     "tor": "einkaufswagen",
+     "schwere": "fein",
+     "fund": "Zeile 72 im Kassenbon (`q.scale(s.dir, 1)`) und `s.dir` im Ebenennamen (66) heben die Spiegelung durch `feld` auf, damit „9,99“ lesbar bleibt; das steht nirgends.",
+     "vorschlag": "Kommentar ergänzen: „Spiegelung von feld() aufheben, sonst steht der Preis spiegelverkehrt“."
+    }
+   ]
+  },
+  {
+   "funde": [
+    {
+     "tor": "gemeinsam",
+     "schwere": "grob",
+     "fund": "Der Pfad-Helfer 'Punkte mit 2/4/6 Zahlen = Gerade/Bogen/Bézier' ist mit gleichem Kern (Array [\"lineTo\",\"quadraticCurveTo\",\"bezierCurveTo\"][n/2-1]) mehrfach nachgebaut und heißt überall anders: kuh/bild.js:26 (kurven), tauben/bild.js:22-23 (linie, form), dazu oma:22, waschmaschine:26, maulwurf:47, hamster:21 und pinguine:16. 'linie' und 'form' bedeuten je Datei Verschiedenes (oma: linie zeichnet, tauben: linie liefert einen Pfad).",
+     "vorschlag": "Einen offenen und einen geschlossenen Pfad-Helfer in layers.js oder tor-werkzeug.js anlegen, über zeichnen.js anbieten und die Kopien ersetzen."
+    },
+    {
+     "tor": "gemeinsam",
+     "schwere": "grob",
+     "fund": "Die Umrechnung Welt-x -> Feld-x, die Umkehrung von welt(), fehlt im Werkzeug und ist überall ausgeschrieben: tor-werkzeug.js:60 (in frei), tauben/bild.js:187 (ort), torte/bild.js:20 (ort), dazu oma:12, waschmaschine:10, einkaufswagen:126. Die Fassungen teilen mal durch s.ende, mal durch s.gr, mal gar nicht. 'ort' heißt in tauben und torte also gleich, liefert aber verschiedene Maße.",
+     "vorschlag": "Gegenstück zu welt() in tor-werkzeug.js, z. B. feldOrt(s, x, gr = s.gr), auch in frei benutzen und die Kopien ersetzen."
+    },
+    {
+     "tor": "gemeinsam",
+     "schwere": "grob",
+     "fund": "docs/inhalte.md:94 zählt für s nur x y dir i col t gr ch gegner auf. Die Szenen brauchen aber auch s.pos, s.ende, s.skin, s.deck und s.dur (gesetzt in render.js:121-122 und 148-149): kuh:20/113/159/175, tauben:187/198, torte:131/211, hungertor:90/229, drache:53. Nirgends steht, dass s.gr sich während der Kamerafahrt ändert, s.ende das Endmaß ist, s.pos leer sein kann und dass frei() mit s.ende rechnet. Bei 'Weniger Bewegung' ist s außerdem eine Ableitung mit festem t und dur 99.",
+     "vorschlag": "Diese Felder und das Verhalten bei 'Weniger Bewegung' in docs/inhalte.md (Tor) und im Kommentar von frei() (tor-werkzeug.js:59) ergänzen."
+    },
+    {
+     "tor": "gemeinsam",
+     "schwere": "fein",
+     "fund": "Kleine Hilfen sind mehrfach vorhanden: die gedämpfte Feder in kuh:12, tauben:14, popcorn:215, waschmaschine:16 und pinguine:24, jeweils mit anderer Parameterfolge und mal sin, mal cos. 'Fläche füllen, innen beschnitten malen, Kontur' in kuh:28, waschmaschine:23, pinguine:22 und oma (gefuellt). 'kreise' wortgleich in torte:23 und popcorn:13. Ein eigener einfacher Schuh in tauben:49-52, torte:121, hungertor:61-66, waschmaschine:85 und einkaufswagen:80.",
+     "vorschlag": "Mindestens feder, flaeche und einen schlichten Schuh in Teamfarbe nach tor-werkzeug.js ziehen."
+    },
+    {
+     "tor": "hungertor",
+     "schwere": "grob",
+     "fund": "bild.js:227: s.weit = Math.min(720, 980 - x0) ist wirkungslos. x0 = platz(s) = -(GOAL_W-8)/s.gr + 114 ist bei GOAL_W 112 und s.gr 0,45 bis 1,25 höchstens etwa 31. 980 - x0 ist also immer mindestens 949, das Ergebnis immer 720. Die Rechnung täuscht eine Begrenzung am Feldrand vor.",
+     "vorschlag": "Konstante WEIT = 720 oben anlegen, x0 und s.weit streichen, in Zeile 186 WEIT benutzen."
+    },
+    {
+     "tor": "hungertor",
+     "schwere": "fein",
+     "fund": "bild.js:230: KRAM.map verändert nebenbei zwei Listen: pos wächst, plaetze.reverse() dreht das Array an Ort und Stelle. 'pos.length > 2' heißt in Wahrheit 'zweites Fundstück' und gilt nur, wenn s.pos zwei Einträge hat (ohne Spieler ist es leer). Warum die Reihenfolge umgekehrt und 1000 ergänzt wird, steht nirgends.",
+     "vorschlag": "Zwei Fundstücke nacheinander mit zwei benannten Platzlisten setzen und den Grund (bei Gleichstand gewinnt der erste Platz, der Stiefel soll weiter weg) in einem Satz nennen."
+    },
+    {
+     "tor": "hungertor",
+     "schwere": "fein",
+     "fund": "bild.js:46-47: Abwurf (0.76) und Landung des Hütchens (+0.19) stehen als nackte Zahlen, obwohl alle übrigen Zeitpunkte in Zeile 8 benannt sind und ton.js:12 (Tock bei 0.95) daran hängt. Ebenso 1.52 (Zwinkern, Zeile 165) und 1.45 (Zeile 55).",
+     "vorschlag": "HUT und HUT_DA zu den Zeiten in Zeile 8 nehmen, dazu die Zeit für das Zwinkern."
+    },
+    {
+     "tor": "hungertor",
+     "schwere": "fein",
+     "fund": "Namen: Zeile 10-11 benutzt G/GX/GY (Gelenk), V (Pfosten), O, U, T. Im Projekt ist G der Boden. In tor() steht V neben v (Bauch), z. B. Zeile 76 'V - 12 * v', und in arm() ist v (Zeile 129) wieder etwas anderes. Der Kommentar in Zeile 74 erklärt nur auf, v, ball und brauen, nicht backe, zunge, gas, blick, pu und zu.",
+     "vorschlag": "Sprechende Namen (GELENK_X, PFOSTEN, LATTE, UNTEN, bauch) und die Parameterliste vervollständigen."
+    },
+    {
+     "tor": "hungertor",
+     "schwere": "fein",
+     "fund": "bild.js:45, 50 und 54: Die Reaktionen schreiben s.wer und s.hut, back und front lesen sie (Zeilen 58, 237, 247). Diese versteckte Reihenfolge erklärt nur Zeile 235 halb. s.hut ist eine in der Reaktion erzeugte Zeichenfunktion.",
+     "vorschlag": "Bei start einen Satz: s.wer = Köpfe [x, y, r], s.hut = Zeichnung des Hütchens, beides von den Reaktionen je Bild gesetzt."
+    },
+    {
+     "tor": "hungertor",
+     "schwere": "fein",
+     "fund": "bild.js:217-221 (nachzuegler): 0.33, 587, 1900 (zweimal in verschiedener Bedeutung), 60 und 50 stehen ohne Erklärung in der Flugformel.",
+     "vorschlag": "Dauer bis zum ersten Aufprall und Bodenhöhe benennen, Bogen mit einem Satz erklären."
+    },
+    {
+     "tor": "tauben",
+     "schwere": "grob",
+     "fund": "bild.js:185-195: Die Platzsuche ist ohne Erklärung nicht wartbar. Die Bewertung mischt die Gewichte 8, 4, 0.3, 1.2 und 160 mit den Maßen 262, 145, 194, 150, 86, 60 und 360. Der Kommentar nennt nur das Ziel. Wer die Chefin oder die Kleinen in der Größe ändert, weiß nicht, welche Zahl mitgehen muss.",
+     "vorschlag": "Halbe Breiten und Abstände als benannte Konstanten und je Summand der Note einen kurzen Hinweis. Die Suche in eine eigene Funktion legen."
+    },
+    {
+     "tor": "tauben",
+     "schwere": "fein",
+     "fund": "bild.js:182: 's.t < ZURUECK && k < ENDE' mischt zwei Uhren ohne Erklärung. Im normalen Ablauf laufen beide gleich, k < ENDE wirkt nur bei 'Weniger Bewegung', wo s.t auf 1.08 steht (render.js:148). Der Kommentar in Zeile 181 sagt das nicht, die zweite Bedingung sieht überflüssig aus.",
+     "vorschlag": "Kommentar ergänzen: k läuft auch im Standbild weiter, damit der Gegner danach zurückkommt."
+    },
+    {
+     "tor": "tauben",
+     "schwere": "fein",
+     "fund": "Irreführende Namen: ZURUECK (Zeile 7) ist der Zeitpunkt, an dem der Gegner zurückkommt, das lokale zurueck in lage() (Zeile 156) dagegen, wie weit die Chefin den Kopf zurücknimmt. takt ist in Zeile 14 eine Frequenz. ende (Zeile 187) ist die Feldbreite im Endmaß neben s.ende (Maß).",
+     "vorschlag": "zurueck -> kopfHinten, ende -> feldBreite."
+    },
+    {
+     "tor": "tauben",
+     "schwere": "fein",
+     "fund": "ton.js:1 nennt 'Hacken zusammen' (noise bei 0.88, Zeile 9). Im Bild schlagen keine Hacken zusammen: Die Kleinen führen nur den Flügel an die Mütze (bild.js:89-90, Gruß ab 0.8).",
+     "vorschlag": "Kommentar auf 'Flügel an die Mütze' ändern."
+    },
+    {
+     "tor": "torte",
+     "schwere": "fein",
+     "fund": "bild.js:17-20: Der Feldkatalog (o, X, m, h, R, S, weg, K, v, ruht) steht zwischen Zeitfunktionen und ort() statt bei start() (Zeile 210-216), wo die Felder entstehen. Der Doc-Kommentar in Zeile 19 beschreibt zwei Funktionen in einer Deklaration. Einbuchstabige Felder wie s.S, s.K, s.R, s.m und s.o sind an den Fundstellen (163-169, 174, 192) nur mit Nachschlagen lesbar.",
+     "vorschlag": "Felder benennen (erX, torteX, ichX, sitzX, wagenX, ichR), Katalog an start() stellen, ort und platz trennen."
+    },
+    {
+     "tor": "torte",
+     "schwere": "fein",
+     "fund": "bild.js:213-216: Die Platzwahl von Schütze und Wagen ist in zwei Zeilen mit verschachtelten Bedingungen gepackt. 455 und 265 sind nicht mit s.gr malgenommen, 315, 335 und 320 schon. 455 hängt am Rollweg 260 aus Zeile 174, ohne dass das dort steht. K = -4000 bedeutet 'kein Wagen'.",
+     "vorschlag": "In kleine Schritte aufteilen, Rollweg und Wagenabstand als Konstanten, statt -4000 ein Merker 'kein Wagen'."
+    },
+    {
+     "tor": "torte",
+     "schwere": "fein",
+     "fund": "bild.js:225: Das Ereignis 'happs' feuert bei SATT - 0.03 = 0.97, die Konstante HAPPS ist 0.8 und das Happs im Ton (ton.js:11) liegt ebenfalls bei 0.8. Zum Zeitpunkt 0.97 klappt das Maul zu.",
+     "vorschlag": "Merker 'zu' oder 'maulzu' nennen."
+    },
+    {
+     "tor": "torte",
+     "schwere": "fein",
+     "fund": "bild.js:95-105 (haut): 'bei(k, 1240, -80, 0, 20, () => drawHead(…100…))' hängt an der genauen Lage einer glatten Hautstelle im 20-fach vergrößerten Kopf. Der Kommentar nennt die Stelle, nicht die Rechnung. Der zweite Parameter mund ist an den Aufrufen (109, 112) nur true oder false.",
+     "vorschlag": "Rechnung nennen (1240/20 = 62, 80/20 = 4 vom Kopfmittelpunkt) und zwei Ebenen mit Namen 'mund' und 'backe' statt des Schalters."
+    },
+    {
+     "tor": "torte",
+     "schwere": "fein",
+     "fund": "bild.js:192: o = Math.min(s.o, s.X + 100) begrenzt nur auf einer Seite und ohne Begründung. bild.js:148-150: dy 4000 und danach translate(…, G - 4000) ist ein Kniff (echter Spieler aus dem Bild, Ebenbild zurückgeholt), erklärt wird nur 'Ebenbild'. tauben:182 nutzt für dasselbe 5000.",
+     "vorschlag": "Je ein Halbsatz zum Grund und eine gemeinsame Konstante WEG für 'aus dem Bild'."
+    },
+    {
+     "tor": "kuh",
+     "schwere": "fein",
+     "fund": "bild.js:198: Im Filter 'x > 214 && x < 960' ist der erste Teil wirkungslos. Die kleinste Stelle ist 620 - 8*49 = 228. Zudem ist die Liste (abwechselnd links und rechts von 620, in 16er-Schritten) nicht erklärt.",
+     "vorschlag": "x > 214 streichen und sagen: von der Mitte nach außen, bei Gleichstand gewinnt die Mitte."
+    },
+    {
+     "tor": "kuh",
+     "schwere": "fein",
+     "fund": "bild.js:13: Der Kommentar von lage() erklärt lang, w, rein, bohr, X und y, nicht aber da, tief, kreis, kau und offen, obwohl diese in netz, kopf und front (32-40, 130-137, 203-209) gebraucht werden.",
+     "vorschlag": "Liste vervollständigen: da aufgetaucht, tief abgetaucht, kreis Zunge schwingt, kau Kiefer, offen Maul."
+    },
+    {
+     "tor": "kuh",
+     "schwere": "fein",
+     "fund": "bild.js:175: Die lokale Variable rand meint den Versatz weg vom Feldrand. Im Werkzeug (zeichnen.js) ist rand der Zufall. eng und rand sind dicht gerechnet, die Schwellen 3.4 und 2.5 (Kopfradien) unerklärt.",
+     "vorschlag": "rand -> vomTor umbenennen und die Schwellen kurz erklären."
+    },
+    {
+     "tor": "kuh",
+     "schwere": "fein",
+     "fund": "ton.js:9 spielt bei 0.76 und 1.01 zwei Töne, die im Kopfkommentar fehlen. Sie passen nur, weil takt() (bild.js:10) dort seine Höchstwerte hat (0.763 und 1.014). Wer REIN oder die 25 ändert, verstellt den Ton unbemerkt.",
+     "vorschlag": "Kopfkommentar um 'zwei Bohrer beim Hochpunkt von takt (bild.js)' ergänzen."
+    }
+   ]
+  }
+ ],
+ "doppelt": {
+  "funde": [
+   {
+    "tor": "maulwurf, pinguine, oma, waschmaschine, kuh, tauben, hamster",
+    "schwere": "grob",
+    "fund": "linie / form: Pfad aus Punktlisten (2 Zahlen gerade, 4 quadratisch, 6 kubisch), offen oder geschlossen. In sieben Modulen dieselbe Funktion unter fünf Namen. Offen: maulwurf/bild.js:47 linie, pinguine:16-18 linie, oma:20-23 weg, waschmaschine:26 zug, tauben:22 linie. Geschlossen: pinguine:19 zug, oma:24 form, tauben:23 form, kuh:26 kurven. Mehrere offene Züge: hamster:20-22 zug. Achtung: zug heißt bei pinguine geschlossen, bei waschmaschine und hamster offen.",
+    "vorschlag": "In tor-werkzeug.js:\n/** Pfad: Anfang [x, y], dann je Punkt 2 Zahlen gerade, 4 oder 6 gebogen */\nexport const linie = (von, ...l) => c => { c.moveTo(...von); for (const p of l) c[[\"lineTo\", \"quadraticCurveTo\", \"bezierCurveTo\"][p.length / 2 - 1]](...p); };\n/** Wie linie, geschlossen */\nexport const form = (...l) => c => { linie(...l)(c); c.closePath(); };\nBeide in zeichnen.js exportieren (Namen dort noch frei). Umbenennen: oma weg -> linie, waschmaschine zug -> linie, pinguine zug -> form, kuh kurven -> form. Vorher lokale Namen freiräumen: oma:25 linie(c, w, col, ...pfade) umbenennen; pinguine:22 form(q, pfad, col, innen) wird zu gefuellt (nächster Fund). Lokale Variablen namens form (kuh, popcorn, maulwurf, einkaufswagen, klo) überdecken nur; in kuh aber prüfen, denn const form = form(...) im selben Block bricht ab: dort lokal umbenennen. Hamster behält nur: const zug = (...l) => c => l.forEach(z => linie(...z)(c)); Spart grob 15 Zeilen samt Kommentaren. Zeichnung bleibt gleich."
+   },
+   {
+    "tor": "pinguine, oma, klo, waschmaschine, kuh, popcorn, tauben, hamster",
+    "schwere": "grob",
+    "fund": "gefuellt: Fläche füllen, innen beschnitten malen, Kontur zuletzt darüber. Fünfmal als eigene Hilfe: pinguine/bild.js:22 form (Kontur fest 6), oma:28 gefuellt (Kontur L = 5), klo:30 voll (lw = 6), waschmaschine:23 flaeche (lw vor innen), kuh:28 flaeche (dick = 6, Farbe darf null sein). Dazu ausgeschrieben: popcorn:34-38 (Korn), 105-111 (Pfannenwand), 147 (Mund); tauben:62-69 (kleinLeib), 106-122 (Bauch, Kontur 7), 126-133 (Schwinge), dazu die Weste in 109-116; hamster:45-50 (leib) ohne Grundfarbe.",
+    "vorschlag": "In tor-werkzeug.js (inside mit importieren):\n/** Form füllen, innen() auf sie beschnitten malen, Kontur darüber */\nexport const gefuellt = (c, pfad, col, innen, lw = 6) => { shape(c, pfad, col, null); inside(c, pfad, innen); shape(c, pfad, null, INK, lw); };\nshape verträgt col = null, die Abfrage in kuh entfällt. Beim Umstellen: oma gibt L als lw mit (5 Aufrufe), waschmaschine tauscht die letzten beiden Argumente (5 Aufrufe), popcorn L bzw. L + 1, tauben 5 bzw. 7, hamster col = null und L + 1. Spart 5 Definitionen samt Kommentaren und an 8 ausgeschriebenen Stellen je 1 bis 2 Zeilen. Zeichnung bleibt gleich."
+   },
+   {
+    "tor": "oma, waschmaschine, tauben, torte, einkaufswagen, maulwurf",
+    "schwere": "grob",
+    "fund": "abstand: Welt-x in Abstand zur Torlinie, die Umkehrung von welt(). Als Hilfe: oma/bild.js:12 abstand, torte:20 ort, waschmaschine:10 imFeld (zusätzlich / s.gr), maulwurf:39 torlinie (mit der Rechnung (p - torlinie(s)) * s.dir in Zeile 202; torlinie auch in 42). Ausgeschrieben: einkaufswagen:126, tauben:187. Derselbe Ausdruck s.dir > 0 ? GOAL_W : W - GOAL_W steht außerdem dreimal in tor-werkzeug.js selbst (feld, welt, frei; Zeilen 56, 58, 60).",
+    "vorschlag": "In tor-werkzeug.js vor feld:\n/** Welt-x der Torlinie */\nexport const torlinie = s => (s.dir > 0 ? GOAL_W : W - GOAL_W);\n/** Welt-x -> Abstand zur Torlinie in Welt-Maßen; durch s.gr geteilt: x im Feld */\nexport const abstand = (s, x) => (x - torlinie(s)) * s.dir;\nfeld, welt und frei nutzen torlinie bzw. abstand. In den Modulen: waschmaschine imFeld = abstand(s, x) / s.gr, einkaufswagen abstand(s, s.pos[i]) / s.gr, tauben abstand(s, s.pos[i] ?? W / 2) / s.ende, torte ort -> abstand, maulwurf:202 s.pos.map(p => abstand(s, p)). Spart 3 Definitionen und zwei lange Ausdrücke, dazu Importe von GOAL_W/W, wo sie sonst ungenutzt sind. Hauptgewinn: Die Seitenrechnung steht nur noch an einer Stelle. Werte bleiben gleich."
+   },
+   {
+    "tor": "hamster, einkaufswagen, klo, waschmaschine, tauben, pinguine, popcorn, oma, hungertor",
+    "schwere": "grob",
+    "fund": "schatten: weiche Bodenellipse. Fünfmal eigene Hilfe mit gleichem Aufruf (c, x, b): hamster/bild.js:15 (y 0, Höhe b * 0.13, rgba(8,10,44,.28)), einkaufswagen:100 (y 2, 11, rgba(0,0,24,.36)), klo:34 (y 4, 11, rgba(0,0,20,.28)), waschmaschine:24 (y 3, 12, rgba(0,0,20,.28)), tauben:26 (y 3, b * 0.09 + 3, rgba(0,0,20,.35)). Ausgeschrieben: popcorn:219, pinguine:125 und 154 (Konstante SCHATTEN), oma am Anfang von feld in back (Farbe DUNKEL), hungertor:174 und 213. Neun Module, fast jedes mit leicht anderem Farbton.",
+    "vorschlag": "In tor-werkzeug.js:\n/** Schatten am Boden um x, b = halbe Breite, h = halbe Höhe, a = Deckkraft */\nexport const schatten = (c, x, b, h = 12, a = 0.3) => shape(c, ell(x, 3, b, h), `rgba(0,0,20,${a})`, null);\nDas ist nicht bildgleich: Farbe und Lage verschieben sich um wenige Einheiten, danach die Standbilder ansehen. Kleine oder schrumpfende Schatten geben h mit (hamster b * 0.13, tauben b * 0.09 + 3, sonst bleiben sie beim Schrumpfen hoch), pinguine h = 17, hungertor:174 a = 0.4. hungertor:213 liegt bei y -8 und bleibt besser stehen. Spart 5 Definitionen und die Konstante SCHATTEN in pinguine und macht die Bodenschatten einheitlich."
+   },
+   {
+    "tor": "maulwurf, einkaufswagen, klo, popcorn, waschmaschine, kuh, tauben, torte, hamster, pinguine, hungertor",
+    "schwere": "fein",
+    "fund": "bogen: 0 -> 1 -> 0 als halbe Sinuswelle, begrenzt auf 0..1 (Hüpfer, Wurfbogen). Als Hilfe: maulwurf/bild.js:10 bogen(k), einkaufswagen:11 bogen(t, von, bis), klo:13 bogen(t, a, b), torte:16 huegel(u), popcorn:185 bogen(t0, d) lokal, tauben:16 hopser. Ausgeschrieben mit clamp: popcorn:175, waschmaschine:187, kuh:16. Ohne clamp, meist weil k schon in 0..1 liegt: hamster:167, popcorn:132 und 156, pinguine:175, 184, 189, 193, 203, waschmaschine:154, 172, 190, tauben:212 und 216, hungertor:169 und 249, einkaufswagen:223.",
+    "vorschlag": "In tor-werkzeug.js neben mix:\n/** 0 -> 1 -> 0, während k von 0 nach 1 läuft */\nexport const bogen = k => Math.sin(clamp(k, 0, 1) * Math.PI);\nmaulwurf: eigene Zeile entfällt, torte huegel -> bogen, einkaufswagen bogen(teil(t, von, bis)), klo bogen((t - a) / (b - a)), popcorn lebt * bogen((t - WURF) / 0.2), tauben hopser = -h * bogen((t - PLUMPS) / 0.14), waschmaschine:187 bogen((t - AUF) / 0.2) * 26, kuh:16 0.05 * bogen((t - WEG + 0.08) / 0.08). Lokale Namen bogen in popcorn (arm, Zeile 64) und kuh (Zeile 135) überdecken nur. Spart 2 Definitionen ganz, vereinfacht 4 weitere und kürzt rund 15 Ausdrücke. Werte bleiben gleich, solange k in 0..1 liegt."
+   },
+   {
+    "tor": "pinguine, waschmaschine, tauben, oma, kuh, popcorn",
+    "schwere": "fein",
+    "fund": "feder: gedämpftes Nachschwingen nach einem Stoß. Dieselbe Formel exp(-k * ab) * cos(k * w), 0 vor dem Stoß: pinguine/bild.js:24 (t, z, ab = 11, w = 28), waschmaschine:16 (s, t0, d, w), tauben:14 (k, tempo = 13, takt = 26); ausgeschrieben tauben:154 und oma:191 (je 1 - exp * cos). Mit sin statt cos (Start bei 0): kuh:12 (w vor d), popcorn:215, ausgeschrieben popcorn:155 und 186, hamster:160, torte:230, hungertor:47. Fünf Hilfen mit gleichem Namen, aber verschiedenen Argumentfolgen und zwei Startwerten.",
+    "vorschlag": "In tor-werkzeug.js, k = Zeit seit dem Stoß wie in tauben:\n/** Nachfedern, k = Zeit seit dem Stoß: startet bei 1, klingt mit ab aus, w = Tempo */\nexport const feder = (k, ab = 11, w = 28) => (k > 0 ? Math.exp(-k * ab) * Math.cos(k * w) : 0);\npinguine feder(t - z, ...), waschmaschine feder(s.t - t0, d, w), tauben schreibt 13, 26 an den Aufrufen aus, wo sie fehlen. Die sin-Fassungen nicht darauf umstellen: cos springt im ersten Bild auf den vollen Ausschlag. Für sie höchstens ein zweiter Einzeiler mit eigenem Namen, oder so lassen. Spart 3 Definitionen und 2 Ausdrücke, Werte bleiben gleich. Kleinster Gewinn der sechs: im Zweifel weglassen."
+   }
+  ]
+ },
+ "bild": {
+  "funde": [
+   {
+    "tor": "Rangliste",
+    "schwere": "fein",
+    "fund": "Von stark nach schwach: 05, 03, 02, 11, 12, 01, 09, 08, 10, 04, 06, 07. Spitze (05, 03, 02, 11): eine große Figur, eine Idee, klare Pointe, der Gegner lacht am Ende mit. Mittelfeld (12, 01, 09, 08): starke Bilder mit einzelnen Makeln. Hinten (10, 04, 06, 07): zu kleinteilig, schwer lesbar oder auf Kosten des Gegners. Bewertet nur anhand von Standbildern, Tempo und Ton sind nicht beurteilt.",
+    "vorschlag": "05, 03, 02 und 11 als Messlatte nehmen. 06 und 08 inhaltlich entschärfen, 07 vereinfachen, danach 10 und 04 aufräumen."
+   },
+   {
+    "tor": "06",
+    "schwere": "grob",
+    "fund": "Der Gegner liegt als Ware im Einkaufswagen, auf dem Kassenzettel stehen sein trauriges Gesicht und 9,99. Danach wird er mit traurigem Blick weggeschoben. Ein Mensch mit Preisschild ist demütigend und bei anderen Kopf-Kombinationen (Hautfarben) noch heikler. Als einzige Folge endet sie ohne Versöhnung: Bei 1,58 s ist der Gegner ganz weg, auf dem Feld liegen nur leere Schattenringe.",
+    "vorschlag": "Gesicht vom Zettel nehmen und nur Melone, Käse und Ball abrechnen (oder „GRATIS“ mit Smiley). Den Gegner die Fahrt mit hochgerissenen Armen genießen lassen, am Schluss beide lachend. Schattenringe mit den Köpfen ausblenden."
+   },
+   {
+    "tor": "08",
+    "schwere": "grob",
+    "fund": "Der Gegner wird in die Waschmaschine gesogen, die Tür ist zu und er schaut traurig durchs Bullauge (0,35 bis 0,5 s). Für Neunjährige ist das beklemmend und zeigt eine real gefährliche Nachahm-Situation. Schade, denn der Schluss mit Schaumbart, Zwinkern und Socke auf dem Kopf gehört zu den besten Bildern der Sammlung.",
+    "vorschlag": "Statt des Kopfes den Ball, das Trikot oder die Socke waschen. Die Maschine niest den Schaum auf den Gegner, ab 0,65 s kann alles bleiben. Mindestens: Tür nie schließen und den Gegner von Anfang an lachen lassen."
+   },
+   {
+    "tor": "07",
+    "schwere": "grob",
+    "fund": "Schwächste Folge, die Idee ist auf einen Blick nicht lesbar: Klo mit Rüssel, Schnabel oder Lippen, Papierrolle als Figur, Partytröte, Strudel. Das sind zu viele Wechsel in 1,6 s. Die rosa Lippen, die an einer länglichen Rolle saugen (0,2 s und 0,8 bis 1,25 s), werden Jugendliche zweideutig lesen. Dazu steht der Gegner fast durchgehend traurig mit Klopapier am Kopf da. Bei 0,2 bis 0,5 s verdeckt er zudem die Rolle.",
+    "vorschlag": "Auf einen Gag kürzen: Das Klo klappt den Deckel als Mund auf, schlürft das Papier wie eine Spaghetti und spült sich selbst weg. Rosa Lippenring und Rüssel streichen, die Rolle frei neben den Köpfen zeigen, den Gegner über seine Papier-Schleife lachen lassen."
+   },
+   {
+    "tor": "04",
+    "schwere": "fein",
+    "fund": "Fällt durch Kleinteiligkeit ab: Pinguine, Eisrampe am Tor, Schneeball auf den Gegner, Küken mit Schwimmring und Ballbalance laufen parallel. Die Figuren sind deutlich kleiner als Kuh, Oma oder Maulwurf und auf dem Handy kaum lesbar. Die kopfüber im Schnee steckenden Pinguine sind nur als Knäuel aus Füßen erkennbar.",
+    "vorschlag": "Pinguine etwa 1,5-mal größer, Rampe oder Schneeball streichen. Alles auf die Pyramide mit Küken und Ball zulaufen lassen und diese länger stehen lassen."
+   },
+   {
+    "tor": "10",
+    "schwere": "fein",
+    "fund": "Die Abschlepp-Tauben sind originell, aber überladen: drei kleine Tauben, Riesentaube, Weste, Mütze mit Licht, Kranhaken und Kralle. Der Haken am Rücken bleibt ungenutzt, der Gegner hängt am Schnabel. Er schaut fast durchgehend unglücklich, das wirkt eher wie Verschleppen. Der Abflug bei 1,4 s verschwindet hinter dem TOR-Band, die Pointe geht verloren.",
+    "vorschlag": "Den Gegner am Kranhaken schaukeln und dabei staunen oder lachen lassen. Kleine Tauben auf eine reduzieren. Abflug seitlich unter dem Band oder erst nach dem Band zeigen."
+   },
+   {
+    "tor": "09",
+    "schwere": "fein",
+    "fund": "Die Kuh ist groß, klar und sehr komisch. Der Gegner macht aber mit verzerrtem Gesicht die Zunge in der Nase nach und behält diese Fratze bis 1,58 s, auch als die Kuh schon weg ist. Das wirkt leicht eklig und wie ein vergessener Zustand. Das Netz im Maul und der aufgespießte Ball sind zusätzliche Nebenideen.",
+    "vorschlag": "Die Fratze nur kurz als Nachmach-Moment zeigen, spätestens bei 1,4 s in ein Lachen auflösen und den Kopf auf Normalgröße zurückführen."
+   },
+   {
+    "tor": "01",
+    "schwere": "fein",
+    "fund": "Gute Kette aus Hamsterrad, Kabel und Glühbirne. Der Stromschlag-Look (Blitze an den Pfoten, gesträubtes Fell, geplatzte Birne) ist durch das Lachen harmlos, bleibt aber Strom als Spaß. Die Köpfe stehen auf dem Kabel und verdecken es. Am Ende klebt der Hamster ohne Abgang am Tor.",
+    "vorschlag": "Blitze durch Sterne oder Funkelstriche ersetzen, damit das Fell nur vom Schwung aufplustert. Kabel vor oder unter den Köpfen klar führen. Dem Hamster einen kurzen Abgang geben."
+   },
+   {
+    "tor": "12",
+    "schwere": "fein",
+    "fund": "Der Rülpser des Tors ist sofort verständlich und passt am besten zum Fußball. Die grüne Wolke mit Gräte ist nur mild eklig und für das Alter in Ordnung. Der schwarze Zickzack-Mund sieht eher nach losem Schnurrbart aus. Lila Kastenkörper mit Kulleraugen ähnelt der Waschmaschine aus 08 stark.",
+    "vorschlag": "Mund als klar geschlossene Wellenlinie mittig setzen. Das Tor in Weiß/Grau mit orangem Netz halten, damit es sich von 08 absetzt."
+   },
+   {
+    "tor": "11",
+    "schwere": "fein",
+    "fund": "Klare, freundliche Pointe: Der Gegner isst die Torte auf und strahlt. Bei 0,95 s wirkt der aufgerissene Mund mit Zahnreihe kurz unheimlich. Der Torschütze steht ab 0,5 s neben seinem Schattenring, der leer auf dem Rasen bleibt, und seine Schuhe erscheinen weiß statt orange.",
+    "vorschlag": "Mund weicher und ohne Einzelzähne zeichnen. Den Ring mitführen und die Schuhfarbe angleichen."
+   },
+   {
+    "tor": "05",
+    "schwere": "fein",
+    "fund": "Stärkste Folge: Die Oma mit Fan-Pulli ist warm, eigenständig und sofort verstanden. Kleiner Stolperer bei 1,4 s: Der Kopf des Gegners schwebt traurig weit über seinem Schuh, nachdem der Pulli aufgeribbelt ist. Das wirkt wie abgetrennt.",
+    "vorschlag": "Den Kopf mit Fallstrichen und überraschtem Gesicht statt traurigem Blick fallen lassen, der Schuh hüpft ihm entgegen."
+   },
+   {
+    "tor": "03",
+    "schwere": "fein",
+    "fund": "Sehr starke Verwandlung vom Ball zum Popcorn-Riesen mit gutem Größensprung. Nur der rote, gequält blickende Ball über Flammen (0,65 bis 0,8 s) sieht kurz nach Schmerz aus. Der Anfang bis 0,5 s ist klein.",
+    "vorschlag": "Den Ball eher kichernd oder angestrengt die Luft anhalten lassen und die Pfanne von Anfang an etwas größer zeigen."
+   },
+   {
+    "tor": "02",
+    "schwere": "fein",
+    "fund": "Charmant und als einzige leise Folge ein wichtiger Kontrast, die „Psst“-Geste ist prima. Zwischen 0,95 und 1,25 s passiert vergleichsweise wenig. Die Schlummerblase an der Nase kann als Rotzblase gelesen werden, bleibt aber harmlos.",
+    "vorschlag": "So lassen. Höchstens das genervte Auge und das Zuziehen der Rasendecke stärker überzeichnen."
+   },
+   {
+    "tor": "Sammlung: Wiederholungen",
+    "schwere": "fein",
+    "fund": "In sieben von zwölf Folgen landet etwas auf dem Kopf des Gegners: Popcorn (03), Schnee (04), Melone und Käse (06), Klopapier (07), Socke (08), Sahne (11), Hütchen (12). Beim Sammeln nutzt sich das ab. Auch „Gegenstand mit Kulleraugen“ kommt mehrfach vor (03, 07, 08, 12), und der Torschütze steht außer in 06 meist nur lächelnd daneben.",
+    "vorschlag": "Die Kopfbedeckung in 03, 11 und 12 behalten, in 04, 07 und 08 durch andere Reaktionen ersetzen. Den Torschützen in zwei oder drei Folgen aktiv mitspielen lassen. Ähnliche Folgen (08 und 12) nicht direkt nacheinander ausspielen."
+   },
+   {
+    "tor": "Sammlung: Stil",
+    "schwere": "fein",
+    "fund": "Insgesamt aus einem Guss: dicke dunkle Kontur, flächige Farben, gleiche Augen. Brüche: Staub ist in 01, 05, 07, 10 und 11 halbtransparente Kreise ohne Kontur, in 03, 06 und 08 gezeichnete Wölkchen. Oma und Köpfe haben einen weißen Stickerrand, Kuh, Maulwurf und Hamster nicht. Der Detailgrad schwankt zwischen Kuh (groß, ruhig) und Tauben oder Pinguinen (klein, dicht).",
+    "vorschlag": "Überall die gezeichneten Wölkchen mit Kontur verwenden, eine Regel für den weißen Rand festlegen und eine Mindestgröße für die Hauptfigur vorgeben (etwa doppelte Kopfhöhe)."
+   },
+   {
+    "tor": "Sammlung: Ton",
+    "schwere": "fein",
+    "fund": "Richtig gruselig ist nichts. Wo der Gegner mitlacht (02, 03, 05, 08 am Ende, 11, 12), ist der Humor warm. Wo er lange traurig schaut (06, 07, 10, teils 04), kippt es Richtung Auslachen, zumal der Torschütze daneben grinst.",
+    "vorschlag": "Feste Regel für alle zwölf: Der Gegner darf kurz staunen oder erschrecken, muss aber spätestens bei etwa 1,2 s lachen und am Ende unversehrt auf seinem Platz stehen."
+   }
+  ]
+ },
+ "spieler": [
+  {
+   "tore": [
+    {
+     "nr": 1,
+     "passiert": "Ein Hamster rennt im Rad und macht so Strom für eine große Glühbirne. Er kriegt selber einen Stromschlag und wird ganz aufgeplustert, die Birne knallt durch, und der stachelige Hamster hüpft ins Tor.",
+     "lustig": 8,
+     "unklar": "Warum der Gegner plötzlich eine Sonnenbrille hat (wegen dem hellen Licht wahrscheinlich). Am Ende geht alles sehr schnell weg."
+    },
+    {
+     "nr": 2,
+     "passiert": "Ein verschlafener Maulwurf mit Schlafmütze kommt aus einem Loch und deckt sich mit dem Rasen zu wie mit einer Bettdecke. Er hat eine Schnarchblase, die platzt, dann guckt er genervt und zieht sich die Decke über den Kopf. Mein Spieler macht 'pssst'.",
+     "lustig": 7,
+     "unklar": "Die Striche links, als die Blase platzt: ist das ein Geräusch? Dass der Ball unter ihm sein Kissen ist, sieht man erst beim zweiten Mal."
+    },
+    {
+     "nr": 3,
+     "passiert": "Der Ball sitzt mit Maiskörnern in einem Topf über Feuer. Die Körner werden Popcorn, der Ball wird rot und platzt selber zu einem riesigen Popcorn. Ein Popcorn setzt sich dem Gegner auf den Kopf.",
+     "lustig": 8,
+     "unklar": "Am Anfang erkennt man nicht sofort, dass die gelben Dinger Maiskörner sind."
+    },
+    {
+     "nr": 4,
+     "passiert": "Pinguine fliegen aus einem Eisding am Tor rüber, der Gegner kriegt einen Schneeball auf den Kopf. Die Pinguine stecken kopfüber im Schneehaufen, ein kleiner Pinguin mit Schwimmring landet obendrauf und macht Kopfball.",
+     "lustig": 7,
+     "unklar": "Sehr viel los und alles klein. Wo die Pinguine herkommen und warum am Ende alles wegschmilzt, ist nicht so klar."
+    },
+    {
+     "nr": 5,
+     "passiert": "Eine Oma im Schaukelstuhl strickt einen Pulli mit meinem Gesicht drauf und zieht ihn dem Gegner an. Dann zieht sie am Faden, der Pulli ribbelt auf und der Gegner ist nur noch ein Kopf ohne Körper.",
+     "lustig": 7,
+     "unklar": "Dass der Körper mit weg ist, weiß ich nicht: Soll das so sein oder ist das ein Fehler? Nur ein Schuh bleibt liegen."
+    },
+    {
+     "nr": 6,
+     "passiert": "Mein Spieler schiebt den Gegner im Einkaufswagen wie im Supermarkt, Melone und Käse fallen ihm auf den Kopf, dann kommt ein Kassenzettel mit seinem Gesicht und 9,99. Danach flitzen beide aus dem Bild.",
+     "lustig": 9,
+     "unklar": "Die Sachen im Wagen sind klein. Ich hab erst nicht gecheckt, dass der Käse Käse ist."
+    },
+    {
+     "nr": 7,
+     "passiert": "Ein Klo mit Gesicht saugt eine Klopapierrolle ein, bis nur noch die Pappe da ist. Dann saugt es auch die Pappe, die wird zu so einer Tröte, und das Klo spült sich selber weg.",
+     "lustig": 8,
+     "unklar": "Was das lange gelb-orange Ding mit dem Kringel ist. Vielleicht eine Tröte oder Zunge?"
+    },
+    {
+     "nr": 8,
+     "passiert": "Eine Waschmaschine schluckt den Gegner und spuckt ihn voller Schaum mit Socke auf dem Kopf wieder aus. Er niest den Schaum zurück und die Maschine kriegt einen Schaumbart wie ein Opa.",
+     "lustig": 9,
+     "unklar": "Beim Niesen sieht es kurz aus, als ob er schreit oder spuckt."
+    },
+    {
+     "nr": 9,
+     "passiert": "Eine Kuh mit Ball auf dem Horn kaut am Tornetz und zieht es wie Spaghetti raus, der Gegner streckt die Zunge raus wie sie. Der Ball platzt am Horn und liegt wie eine Mütze auf ihr, dann sinkt sie nach unten weg.",
+     "lustig": 6,
+     "unklar": "Warum der Gegner auch so eine Zunge hat. Dass die Kuh das Netz frisst, checkt man nicht gleich."
+    },
+    {
+     "nr": 10,
+     "passiert": "Tauben mit Bauhelmen tragen den Gegner wie auf einer Baustelle. Dann kommt eine riesige Kran-Taube, hebt ihn hoch und fliegt weg. Er fällt später klein wieder runter, überall Federn.",
+     "lustig": 6,
+     "unklar": "Warum die kleinen Tauben salutieren. Die große Taube steht lange nur rum."
+    },
+    {
+     "nr": 11,
+     "passiert": "Ein Katapult schießt eine Torte auf den Gegner. Er steckt in der Torte, frisst sie mit riesigem Mund ganz auf und hat dicke Backen mit Kirsche auf dem Kopf.",
+     "lustig": 8,
+     "unklar": "Fast nichts. Nur der weiße Sahneklecks mit Augen sieht kurz wie ein Geist aus."
+    },
+    {
+     "nr": 12,
+     "passiert": "Das Tor ist lebendig, schluckt den Ball, dem wird schlecht und es rülpst eine grüne Stinkwolke mit Gräte, Schuh und Hütchen aus. Das Hütchen landet auf dem Gegner, das Tor hält sich die Hand vor den Mund.",
+     "lustig": 9,
+     "unklar": "Ob das ein Rülpser oder Kotzen sein soll. Ich glaube Rülpser."
+    }
+   ],
+   "liebling": "Am liebsten hätte ich die 8 (Waschmaschine mit Schaumbart), die 12 (rülpsendes Tor) und die 6 (Einkaufswagen mit Kassenzettel). Danach die 11 (Torte) und die 7 (Klo).",
+   "langweilt": "Am ehesten langweilt die 10 (Tauben): lange passiert fast das Gleiche. Die 9 (Kuh) ist auch eher langsam, die kaut halt. Außerdem sieht der Anfang mit TOR-Band und Explosion immer gleich aus, da guckt man nach ein paar Mal nur noch auf das Untere.",
+   "gemein": "Nichts richtig schlimm. Ein bisschen gruselig ist die 5, weil der Gegner am Ende nur noch ein Kopf ist und traurig guckt. Die 9 mit Zunge und angekautem Netz und die 12 mit Stinkwolke und Gräte sind etwas eklig, aber lustig eklig. Die 7 mit dem Klo finden manche Eltern vielleicht eklig. In 6, 8 und 10 wird der Gegner ganz schön geärgert, wenn man selber verliert, könnte das nerven.",
+   "rangliste": [
+    8,
+    12,
+    6,
+    11,
+    7,
+    3,
+    1,
+    2,
+    5,
+    4,
+    9,
+    10
+   ]
+  },
+  {
+   "tore": [
+    {
+     "nr": 1,
+     "passiert": "Ein Hamster rennt im Rad und macht Strom für eine Glühbirne. Die wird hell, der Hamster steht unter Strom und wird ganz flauschig aufgeladen, die Birne knallt durch, und der Hamster fliegt ins Tor.",
+     "lustig": 7,
+     "unklar": "Die kleine Gegnerin setzt eine Sonnenbrille auf, das geht fast unter. Dass der Hamster am Ende einfach im Tor steht, wirkt etwas zufällig."
+    },
+    {
+     "nr": 2,
+     "passiert": "Ein müder Maulwurf in Schlafmütze legt sich mit dem Ball als Kissen ins Loch und deckt sich mit dem Rasen zu. Der Torschütze macht „psst“, der Maulwurf wacht kurz auf, zieht die Rasendecke über den Kopf, und der Ball hüpft weg.",
+     "lustig": 6,
+     "unklar": "Wovon er aufwacht (die Bögen und Striche links) versteht man nicht. Die Rutsche am Anfang erkennt man erst später als Rasendecke."
+    },
+    {
+     "nr": 3,
+     "passiert": "Der Ball sitzt mit zwei Maiskörnern in einer Pfanne oder Tasse auf dem Feuer. Die Körner poppen, der Ball wird knallrot und platzt selbst zu einem riesigen Popcorn, eins landet auf dem Kopf der Gegnerin.",
+     "lustig": 8,
+     "unklar": "Die Pfanne sieht eher aus wie eine Teetasse. Die gelben Körner erkennt man am Anfang kaum als Mais."
+    },
+    {
+     "nr": 4,
+     "passiert": "Pinguine rutschen übers Feld, werfen der Gegnerin Schnee auf den Kopf, stecken kopfüber im Schneehaufen, und ein Baby-Pinguin im Schwimmring balanciert oben den Ball.",
+     "lustig": 6,
+     "unklar": "Zu viel gleichzeitig und alles klein. Am Anfang weiß man nicht, wohin man schauen soll, die Eisrampe vor dem Tor versteht man kaum."
+    },
+    {
+     "nr": 5,
+     "passiert": "Eine Oma im Schaukelstuhl strickt einen Pulli mit dem Gesicht des Torschützen, zieht ihn der Gegnerin über und ribbelt ihn wieder auf. Danach hat sie ein großes Wollknäuel.",
+     "lustig": 7,
+     "unklar": "Warum die Gegnerin kurz nur ein Kopf ist und ihre Schuhe liegen bleiben. Das sieht aus, als wäre der Körper mit aufgeribbelt worden."
+    },
+    {
+     "nr": 6,
+     "passiert": "Der Torschütze schiebt die Gegnerin im Einkaufswagen herum, Melone und Käse stapeln sich auf ihrem Kopf, er zeigt einen Kassenzettel mit ihrem Gesicht für 9,99 und schiebt sie aus dem Bild.",
+     "lustig": 8,
+     "unklar": "Der Kassenzettel ist klein, man muss genau hinschauen, um zu checken, dass sie verkauft wird."
+    },
+    {
+     "nr": 7,
+     "passiert": "Eine lebende Toilette saugt das Klopapier ab, bis nur die Papprolle übrig ist, dann saugt sie auch die ein. Die Rolle wird zur Tröte, und die Toilette versinkt in einer Wasserpfütze.",
+     "lustig": 5,
+     "unklar": "Warum aus der Pappe eine bunte Tröte oder Luftschlange wird. Das Ende mit dem Versinken wirkt drangehängt."
+    },
+    {
+     "nr": 8,
+     "passiert": "Eine Waschmaschine verschluckt die Gegnerin, spuckt sie voller Schaum mit Socke auf dem Kopf wieder aus, sie niest den Schaum weg, und die Maschine trägt ihn als Opa-Bart.",
+     "lustig": 8,
+     "unklar": "Der Weg vom Niesen zum Bart geht sehr schnell. Sonst alles klar."
+    },
+    {
+     "nr": 9,
+     "passiert": "Eine Kuh frisst das Tornetz wie Spaghetti, die Gegnerin macht ihre Zunge nach, der Ball auf dem Horn platzt und liegt wie eine Mütze auf dem Kopf der Kuh, dann taucht die Kuh nach unten ab.",
+     "lustig": 6,
+     "unklar": "Dass sie das Netz kaut, sieht man erst beim zweiten Hinschauen. Warum die Gegnerin die Zunge rausstreckt, ist nicht klar."
+    },
+    {
+     "nr": 10,
+     "passiert": "Tauben in Warnwesten tragen die Gegnerin, dann kommt eine riesige Kran-Taube, hält sie wie ein Paket im Schnabel und fliegt weg. Federn bleiben, die Gegnerin ist wieder da.",
+     "lustig": 6,
+     "unklar": "Sie ist am Ende einfach wieder da. Die kleinen Tauben, die salutieren oder winken, haben keinen richtigen Gag."
+    },
+    {
+     "nr": 11,
+     "passiert": "Ein Katapult schleudert eine Torte auf die Gegnerin. Sie steckt drin, reißt den Mund riesig auf, isst alles auf und hat dicke Backen mit Kirsche auf dem Kopf.",
+     "lustig": 7,
+     "unklar": "Der Sahneklecks mit Augen sieht kurz wie ein eigenes Monster aus."
+    },
+    {
+     "nr": 12,
+     "passiert": "Das Tor ist lebendig, ihm wird vom Ball schlecht, es rülpst eine grüne Wolke mit Gräte, Schuh und Pylone aus, die Pylone landet auf der Gegnerin, dann spuckt es den Ball aus und hält sich verlegen die Hand vor.",
+     "lustig": 8,
+     "unklar": "Ob das ein Rülpser oder Kotzen sein soll. Der Handschuh vor dem Mund ist klein."
+    }
+   ],
+   "liebling": "Am liebsten hätte ich 8 (Waschmaschine mit Schaumbart), 6 (Einkaufswagen mit Kassenzettel, das reibt man dem Gegner richtig rein) und 12 (rülpsendes Tor). 3 (Popcorn-Ball) auch.",
+   "langweilt": "7 zieht sich und ich check das Ende nicht. 4 ist zu wuselig. 10 und 9 sind okay, aber da steht lange fast dasselbe Bild, bei der Kuh zum Beispiel ab 1,1 s. Bei 11 auch die dicken Backen von 1,1 bis 1,4 s. Außerdem ist das TOR!-Band riesig und bei jedem gleich, nach dem zehnten Mal nervt der Anfang.",
+   "gemein": "Richtig eklig ist nichts. 12 (grüne Rülpswolke) und 7 (lebendes Klo, das Sachen einsaugt) sind ein bisschen eklig, bei 7 eher peinlich-kindisch. 9 mit der heraushängenden Zunge und dem geplatzten Ball ist leicht unangenehm. 5 ist kurz etwas gruselig, weil von der Gegnerin nur der Kopf in der Luft bleibt. 6 und 8 sind etwas gemein gegen die Gegnerin, die guckt traurig, aber so, dass es noch lustig ist. 10 wirkt auch, als würde sie entführt, ist aber harmlos.",
+   "rangliste": [
+    8,
+    6,
+    12,
+    3,
+    11,
+    5,
+    1,
+    2,
+    9,
+    4,
+    10,
+    7
+   ]
+  }
+ ]
+}

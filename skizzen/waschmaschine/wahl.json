@@ -1,0 +1,54 @@
+{
+ "id": "waschmaschine",
+ "varianten": [
+  {
+   "nr": 1,
+   "modul": "/home/user/tore-b-skizzen/skizzen/waschmaschine/1.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/waschmaschine/1.jpg",
+   "gag": "Flauschkugel: Die Waschmaschine kracht über den Gegner, hüpft und bebt, PLING, Tür auf, und heraus platzt eine Flauschkugel mit Schleife, größer als die Maschine, aus der er grummelig herausschaut.",
+   "problem": "Die Hüpfer zwischen 0,25 und 0,7 s fallen im Standardbild noch zu zahm aus. Der Übergang vom Bullauge zur Kugel ist sehr schnell, ein Moment des Herausquetschens fehlt. Je nach Position steht der Schütze vor Trommel und Tür. Bei weniger Bewegung ist der echte Gegner anfangs kurz doppelt zu sehen (gilt für alle drei). Benutzt wie 2 und 3 die gemeinsame Datei /home/user/tore-b-skizzen/skizzen/waschmaschine/teile.js."
+  },
+  {
+   "nr": 2,
+   "modul": "/home/user/tore-b-skizzen/skizzen/waschmaschine/2.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/waschmaschine/2.jpg",
+   "gag": "Auf der Leine: Die Maschine saugt den Gegner ein, schleudert, spuckt die ganze Wäsche aus, und er hängt tropfend mit Klammern am Kopf zwischen Socken, Trikot und Herzchen-Unterhose über seiner Pfütze.",
+   "problem": "Die Wäscheleine ragt um 0,55 s, solange die Kamera noch fährt, bis an die Unterkante des Bands; sie müsste später oder niedriger hochkommen. Der Wasserschwall ist eine flache Form ohne Spritzer. Die Leine biegt sich unter ihm noch zu wenig durch. Der Schütze kann je nach Position vor den baumelnden Schuhen oder vor der Maschine stehen."
+  },
+  {
+   "nr": 3,
+   "modul": "/home/user/tore-b-skizzen/skizzen/waschmaschine/3.js",
+   "bild": "/home/user/tore-b-skizzen/skizzen/waschmaschine/3.jpg",
+   "gag": "Zu heiß gewaschen: Im riesigen Bullauge dreht sich der Gegner, das Thermometer steigt ins Rote, Tür auf, Dampf, und er steht eingelaufen neben einer Socke, die größer ist als er, während die Maschine verlegen zu ihm hinunterschielt.",
+   "problem": "Der Kleine geht auf dem Handy neben der bunten Socke fast unter; er braucht mehr Licht, eine eigene Bewegung (Hopser, Blick zur Socke) und Abstand zum Schützen. Der Dampf sieht beim Auflösen um 1,0 s nach einzelnen Perlen aus. Die Maschine stößt um 0,55 s fast an die Unterzeile des Bands. Sie steht von Anfang an da, der Auftritt ist schwach."
+  }
+ ],
+ "wahl": {
+  "sieger": 1,
+  "verstanden": [
+   "Variante 1: Eine Waschmaschine mit Kulleraugen fällt vom Himmel auf den Gegner. Er dreht sich mit Socken in der Trommel (0,25 bis 0,7 s), es macht Pling, die Tür geht auf. Er kommt als riesige weiße Flauschkugel mit rosa Schleife heraus und guckt grimmig. Pointe: weich gewaschen, aber stinksauer. Sofort verständlich.",
+   "Variante 2: Eine türkise Waschmaschine steht vor dem Tor, der Gegner fliegt hinein, wird gewaschen und mit einem Wasserschwall herausgespuckt. Dann hängt er mit Klammern an den Ohren zwischen Socken, Trikot und Herzchen-Unterhose an der Leine und tropft. Die Geschichte ist klar, braucht aber viele Teile. Der traurige Blick mit tränenartigen Tropfen und das Hängen an den Ohren wirken eher bemitleidenswert als lustig.",
+   "Variante 3: Eine große lila Waschmaschine mit Augen schluckt den Gegner, das Thermometer steigt auf Rot, Dampf quillt heraus. Dann sitzt er geschrumpft neben einer gleich großen Socke in der Trommel, und die Maschine schwitzt verlegen. Pointe: zu heiß gewaschen und eingelaufen. Man muss das Thermometer lesen und den Größenunterschied bemerken, das zündet auf dem Handy spät."
+  ],
+  "witzig": 7,
+  "grund": "Variante 1 hat die klarste Verwandlung und die stärkste Silhouette: Ein kleiner Kopf wird zur riesigen Flauschkugel, die sich hell vom grünen Rasen abhebt und auch auf dem Handy in einem Blick lesbar ist. Der grimmige Blick im Flausch ist der Witz: Er ist beleidigt, leidet aber nicht und behält seine Würde. Das Ergebnis steht von etwa 0,85 bis 1,4 s, also lange genug. Variante 2 ist kleinteilig, und das traurige Hängen an den Ohren kippt Richtung Demütigung. In Variante 3 ist die Pointe das kleinste Element im Bild, dunkel in der dunklen Trommel, und die Maschine stiehlt die Schau.",
+  "uebernehmen": [
+   "Aus 3: die Mimik der Maschine. Nach dem Öffnen soll sie erschrocken oder verlegen mit Schweißtropfen auf die Flauschkugel schielen, das gibt einen zweiten Lacher.",
+   "Aus 3: die größere Trommel und das größere Gesicht beim Schleudern (0,4 bis 0,7 s), dort ist der Gegner deutlich besser zu erkennen als in 1.",
+   "Aus 3: die dicke Dampfwolke beim Türöffnen (0,85 s) als kurze Spannung vor der Enthüllung, höchstens 0,1 s.",
+   "Aus 2: das Schräghüpfen der Maschine beim Pling (0,7 s) als deutliches Ausholen vor dem Herausploppen.",
+   "Aus 2: die bunte Ringelsocke als einzelnes Requisit, das am Flausch klebt. Die Wäscheleine nicht übernehmen."
+  ],
+  "verbessern": [
+   "Verdeckung: Der Torschütze steht vor Trommel und Tür und überdeckt beim Schleudern den Rand des Bullauges, später die offene Maschine. Maschine und Flauschkugel weiter nach links setzen, sodass der Schütze frei daneben steht.",
+   "Pointe steht still: Von 1,0 bis 1,4 s ändert sich fast nichts. Der Flausch soll beim Herausploppen überschwingen und nachwackeln, dann eine kleine Schlussaktion: Er pustet sich eine Fluse aus dem Gesicht, oder die Schleife springt mit einem Plopp ab.",
+   "Heikle Lesart: Eine dunkelhäutige Figur, die gewaschen wird und weiß umhüllt herauskommt, kann an rassistische Seifenwerbung erinnern. Den Flausch in der Teamfarbe des Gegners (helles Türkis) oder bunt färben und das Gesicht unverändert lassen. Das mit verschiedenen Figuren prüfen.",
+   "Rosa Schleife: Sie kann als Spott gegen Mädchenhaftes gelesen werden. Besser eine Ringelsocke oder ein Wäscheetikett am Flausch, das stützt auch den Waschwitz.",
+   "Flausch deutlicher machen: Im Moment kann man auch Schaf, Watte oder Schaum lesen. Unregelmäßige, abstehende Fusselbüschel und ein paar fliegende Flusen statt glatter Wolkenbögen zeichnen.",
+   "Anfang: Bei 0,1 s ist die Maschine oben angeschnitten und liegt hinter der Anzeige, bei 0,25 s ist der Gegner schon drin. Das Verschlucken fehlt. Bei der Landung ein klares Stauchen und ein Schnappen der Tür zeigen.",
+   "Trommel: Gesicht, Schaum und Socken sind auf dem Handy zu klein und kontrastarm. Das Gesicht größer zeichnen, nur eine Socke, hellerer Trommelhintergrund.",
+   "Farben: Das orange Bedienfeld verschmilzt mit der orangen Bande dahinter. Eine andere Farbe wie Lila oder Gelb wählen oder die Maschine tiefer setzen.",
+   "Abgang: Bei 1,5 s schrumpft alles nur weg. Lustiger wäre, wenn die Flauschkugel davonhüpft oder der Flausch mit einem Puff zerplatzt und der Gegner wieder normal dasteht."
+  ]
+ }
+}

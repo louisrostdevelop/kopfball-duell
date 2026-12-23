@@ -1,0 +1,576 @@
+[
+ {
+  "id": "klo",
+  "bau": "Das Tor „klo“ ist neu gebaut und als 53b0ab1 auf claude/inhalt-tore-b-klo hochgeladen: Der Deckel ist jetzt der Mund mit Schneidezähnen; das Klo wickelt den Gegner in eine getupfte Papierbahn, schlürft sie wie eine Spaghetti ein (er kreiselt dabei frei), zieht mit dicken Backen und Schielaugen die eigene Spülung, spuckt vier bunte Papierschlangen und eine Riesenschleife aus und dreht sich in den Abfluss, während der Gegner ab 0,86 s lacht und heil stehen bleibt. Lippen, Rüssel, Rollenfigur und Tröte sind weg, das gemeinsame Werkzeug samt `ENDE` ersetzt die eigenen Nachbauten, die Haltung steckt in einer eigenen Funktion, und der Ton ist neu, aber nur im Ablauf geprüft, nicht angehört. ESLint, Inhaltsprüfung sowie die sim- und e2e-Tests für tore/klo sind fehlerfrei (ein e2e-Test wird übersprungen) und den Bildersatz habe ich nach jeder Runde durchgesehen; offen bleiben die Bildzeit, die mit 1,14 bis 1,25 (drei Messungen) knapp um das Ziel 1,2 liegt, und bild.js mit 13,8 KB, also unter der Obergrenze von 16 KB, aber leicht über dem Ziel von 13 KB. „Klo-Tröte“ passt nicht mehr, weil es keine Tröte mehr gibt; mein Vorschlag ist „Schlürf-Klo“ (en etwa „Slurpy Toilet“), texte.js habe ich nicht angefasst, dort müssten alle sechs Sprachen geändert werden.",
+  "verlauf": [
+   [
+    {
+     "verstanden": "Nach dem Tor stampft ein Klo mit Glupschaugen, Hasenzähnen und Teamfarben-Deckel herein, guckt grimmig und schießt gepunktetes Klopapier auf den Gegner. Der ist kurz wie eine Mumie eingewickelt. Das Klo saugt das Papier wieder ein, hat dicke Backen, zieht sich selbst an der Spülung und prustet bunte Papierschlangen samt Riesenschleife heraus. Die Schleife landet auf dem Kopf des Gegners, der mitlacht. Danach spült sich das Klo selbst in einer Pfütze weg. Der Torschütze schaut verschmitzt zu.",
+     "witzig": 8,
+     "schoen": 8,
+     "grob": [],
+     "fein": [
+      "Die Schleife sitzt sehr tief: Bänder und Knoten verdecken Stirn, Frisur und bei 1,1-1,3 s fast die Augen des Gegners. Etwas höher setzen, damit das Lachen als Teil der Pointe besser lesbar ist (vor allem in 1-gross und 4-niedrig-568).",
+      "Der Griff zur Spülung geht unter: Der gelbe Hebel ist klein und liegt in 1-gross und 6-pointe-gross direkt vor Torpfosten und Netz. Hebel größer machen und den Zug deutlicher ausspielen, denn er ist der Auslöser des Witzes.",
+      "Die vier Papierschlangen stehen von 1,0 bis 1,3 s fast unverändert als parallele Bögen in der Luft und wirken etwas steif. Mehr Wellen, unterschiedliche Längen oder Kringel gäben dem Ausbruch mehr Wucht.",
+      "Das Wegspülen ist ein starker Schlussgag, aber sehr kurz: Bei 1,4 s steht das Klo noch ganz da, bei 1,58 s ist es weg. Etwas früher beginnen und einen Strudel oder eine Drehung zeigen; auch die Schleife verschwindet zum Schluss ohne sichtbaren Abgang."
+     ]
+    },
+    {
+     "kb": 13.45,
+     "verhaeltnis": 1.14,
+     "gruen": true,
+     "grob": [
+      "bild.js Zeile 76 (mit Zeile 22): NaN im Pfad der geschlürften Papierbahn. bahn() ruft f(u - 0.01) auf, beim ersten Stück ist u also negativ, und u ** 1.4 ergibt dann NaN (mit node nachgerechnet). Der Canvas verwirft die beiden Anfangspunkte still, das erste Neunzehntel der Bahn fehlt. Im Bild bei 0,2 s und 0,42 s sichtbar: Das Papier endet stumpf mit Kontur an der Maulöffnung statt im Schlund, und ein rosa Tupfen schwebt lose im dunklen Maul, und das genau beim Schlürf-Gag. Abhilfe: in Zeile 76 Math.max(0, u) ** 1.4 (oder u in bahn auf 0 begrenzen), danach Bilder bei 0,2, 0,42 und 0,6 s ansehen."
+     ],
+     "fein": [
+      "ton.js Zeile 2: `laut` fehlt. Alle anderen Tore setzen es, und EINBAU.md nennt es im Vertrag. Ohne Angabe gilt 0 dB, es läuft also. Lautheit im Labor abgleichen und den Wert ausdrücklich eintragen.",
+      "texte.js: Der Name heißt in allen sechs Sprachen noch „Klo-Tröte“ (Toilet tooter usw.), die Szene hat aber keine Tröte mehr, sondern Schlürfen, Fontäne und Schleife. Die Datei liegt außerhalb des Auftrags des Bauers, deshalb an die Leitung melden.",
+      "Größe: bild.js hat 13775 Byte (13,45 KB), knapp über dem Ziel von 13 KB und klar unter 16 KB. Kürzen ginge in Zeile 177/178 (das Maß r / 66 * mix(0.35, 1, flug) * (1 - weg) steht doppelt) und in Zeile 173 (dieselbe Ellipse zweimal, stattdessen ein Pfad mit zwei strich-Aufrufen).",
+      "Zeile 137/138: Die Armhaltungen sind tief verschachtelte mix-Ausdrücke in je einer Zeile und schwer zu ändern. Hand- und Ellbogenpunkte vorher benennen.",
+      "Messung schwankt auf dem stark belasteten Rechner (Last um 30): sechs Läufe mit 1,0 / 1,15 / 1,33 / 1,13 / 1,05 / 1,29, Median 1,14 und damit im Ziel von 1,2. Vor der Übergabe auf ruhigem Rechner einmal bestätigen. Alle anderen Prüfbefehle waren grün, im e2e-Lauf wurde ein Test (Freigabe) übersprungen."
+     ]
+    },
+    {
+     "passiert": "Nach dem Tor taucht ein riesiges Klo mit Augen, Armen und Zahnbürsten-farbigem Deckel als Maul auf. Es spuckt bzw. wirft Klopapier (lange bunte Luftschlangen mit Punkten) aus seinem Maul. Beim Gegentor-Beispiel wickelt es erst den Kopf des Verlierers ein, wie eine Mumie, dann dreht sich das Papier ab. Danach würgt es etwas Weißes mit rosa Fleck hoch und schießt Luftschlangen raus. Am Ende sitzt eine große rosa gepunktete Schleife auf dem Kopf des Spielers, der das Tor kassiert hat, und alle lachen. Dann versinkt das Klo in einer Wasserpfütze bzw. einem Loch und ist weg. Beim zweiten Bild (mein Tor, 1:0) passiert dasselbe: Der Gegner mit Brille bekommt die Schleife.",
+     "lustig": 7,
+     "unklar": "Sind die bunten Streifen Klopapier, Luftschlangen oder Zungen? Sie sehen aus wie Geschenkband. Das weiße Ding mit rosa Fleck bei 0,7 bis 0,85 s erkenne ich nicht (Zunge? Ei? Kaugummiblase? vielleicht die Schleife, die gerade rauskommt). Warum ein Klo beim Fußball kommt, weiß ich nicht. Die Mumien-Wicklung am Anfang ist auf dem kleinen Handy schnell vorbei. Das Maul sieht aus wie ein Deckel mit zwei Zähnen, das muss man zweimal angucken. Die Schleife ist auf einmal da, und ich sehe kaum, dass sie aus den Streifen kommt. In 1,6 Sekunden ist ganz schön viel los.",
+     "gemein": "Eigentlich nicht. Die Schleife ist ein bisschen Veräppeln, aber der Kopf mit Schleife lacht selber, also nett. Am Anfang guckt das Klo mit den schrägen Augenbrauen böse, und das dunkelrote große Maul kann für kleine Kinder kurz ein bisschen gruselig sein. Dass der Kopf eingewickelt wird, sieht kurz nach Verband aus. Eklig ist es nicht, weil kein Kacka oder so vorkommt. Die blauen Tropfen könnte man als Klowasser-Spritzer sehen, das ist höchstens ein bisschen iih."
+    }
+   ],
+   [
+    {
+     "verstanden": "Nach dem Tor rutscht ein freches Klo mit Gesicht ins Bild und wickelt den Gegner blitzschnell mit gepunktetem Klopapier zur Mumie ein. Dann schlürft es das Papier zurück, hat Hamsterbacken und schielt. Es zieht sich selbst an der Spülkette/am Hebel und prustet statt etwas Ekligem bunte Luftschlangen, Konfetti und eine riesige Schleife heraus. Die Schleife landet auf dem Kopf des Gegners, der mitlacht. Zum Schluss dreht sich das Klo um und spült sich selbst in einer Pfütze weg, die Schleife fliegt davon. Die Pointe: erst Schreck, dann Geschenk, und das Klo spült sich selbst runter.",
+     "witzig": 8,
+     "schoen": 8,
+     "grob": [],
+     "fein": [
+      "Selbstspülen am Ende (1,3 bis 1,5 s) ist der zweitbeste Witz, geht aber zu schnell vorbei: Bei 1,4 s steht das Klo noch groß da, bei 1,5 s ist es fast weg. Ein Bild mit Strudel, Drehung oder letztem Winken würde ihn lesbar machen.",
+      "Der Griff zum Spülhebel (0,8 s) ist der Auslöser der Pointe, geht aber in Bild 1 am rechten Rand vor Tor und Netz unter. Hebel deutlicher absetzen oder den Zug stärker übertreiben.",
+      "Die Luftschlangen sind auf dem Höhepunkt (1 bis 1,2 s) eckig geknickt und wirken steifer als das weich gezeichnete Klo. Rundere Wellen und mehr, größeres Konfetti gäben dem Ausbruch mehr Wucht; das Konfetti ist kaum zu sehen.",
+      "Die Schleife verdeckt Stirn und Frisur des Gegners, bei kleinen Köpfen reicht sie fast bis an die Augen. Etwas höher gesetzt bliebe das Lachen besser sichtbar. In der Lage nah am Tor stößt sie zudem an Netz und Nachbarkopf."
+     ]
+    },
+    {
+     "kb": 14.16,
+     "verhaeltnis": 1.17,
+     "gruen": true,
+     "grob": [],
+     "fein": [
+      "bild.js Z. 165: mood \"staunt\" gibt es im Kopfzeichner nicht (im Vertrag stehen happy, sad, angry; kein anderer Treffer als Stimmung im Code). Der Gegner schaut deshalb nur neutral. Entweder ehrlich als neutral benennen und kommentieren oder das Staunen in face(c) zeichnen.",
+      "bild.js Z. 190 und 87: Das Ziel der Papierbahn (s.gx, s.gy = -78) wird beim Start festgelegt, Wickel und Schleife folgen dagegen p.x/p.y. Springt oder rutscht der Gegner beim Tor noch, endet die Bahn neben ihm. Aus dem Code gelesen, im Bild nicht nachgestellt; bei stehenden Spielern passt es.",
+      "bild.js: Acht Zeilen sind länger als 180 Zeichen (36, 77, 93, 99, 105, 123, 162, 200), am schlimmsten 200 mit 261 und 123 mit 239. Umbrechen; bei 123 Ort und Drehung des Tropfens vorher in Namen fassen.",
+      "bild.js hat 14160 Byte: unter der Grenze von 16 KB, aber über dem Ziel von 13 KB. Sparen lässt sich etwa am Papierzipfel (Z. 98), den Drehstrichen (Z. 174-176) oder den Wassertropfen (Z. 121-124), die auf dem Handy kaum auffallen.",
+      "Namen: zu ist in haltung() (Z. 59) das Schließen des Deckels, in klo() (Z. 138) eine Mischfunktion für Punkte; dort besser punktMix. Außerdem heißt der Inhalt in texte.js weiter \"Klo-Tröte\" in allen Sprachen, obwohl die Tröte laut Commit 53b0ab1 entfallen ist (liegt außerhalb der zwei Dateien, bitte der Leitung melden)."
+     ]
+    },
+    {
+     "passiert": "Bild 1 (Strand, du liegst 0:1 hinten): Der Ball ist im Tor. Ein lebendiges Klo mit Glubschaugen taucht auf und hat eine lange weiße Zunge mit rosa Punkten, wohl eine Klopapier-Schlange. Es wickelt die Spielfigur links wie eine Mumie ein, dann wickelt sie sich wieder aus. Danach spuckt das Klo lachend bunte Luftschlangen, und die Figur bekommt eine riesige rosa Schleife auf den Kopf und lacht. Am Ende rutscht das Klo in ein Wasserloch und spült sich sozusagen selbst weg. Die Schleife verpufft. Bild 2 (Stadion, 1:0 für dich): Das Klo steht rechts am Tor, spuckt Luftschlangen mit Wassertropfen, und die Gegnerfigur mit Brille bekommt die Schleife auf den Kopf. Meine Figur guckt zufrieden bzw. zur Seite.",
+     "lustig": 7,
+     "unklar": "Warum kommt da überhaupt ein Klo am Strand oder im Stadion? Die gepunktete Zunge am Anfang erkennt man nicht gleich als Klopapier, sie sieht eher wie ein Tentakel oder eine Zunge aus. Das Mumien-Einwickeln geht sehr schnell. Bei 0.7 und 0.85 s hängt etwas Weiß-Rosanes aus dem Klo-Maul, das wie ein zweiter Kopf oder eine Blase aussieht und das ich nicht erkenne. In Bild 1 ist auch nicht klar, ob die Schleife eine Strafe oder ein Geschenk ist, weil die Figur, die das Tor kassiert hat, fröhlich lacht. Auf dem kleinen Handy sind die Figuren winzig, und das TOR!-Band lenkt ab.",
+     "gemein": "Nicht wirklich gemein oder gruselig. Am Anfang guckt das Klo mit schrägen Augenbrauen und offenem Maul mit dunklem Rachen kurz böse, und das Einwickeln könnte ganz kleine Kinder kurz erschrecken. Danach lacht es, und alles sieht nach Party aus. Die Schleife ist ein bisschen Necken, aber nett. Ein bisschen eklig ist, dass die Sachen aus dem Klo kommen, mit 12 findet man das aber eher witzig."
+    }
+   ]
+  ]
+ },
+ {
+  "id": "waschmaschine",
+  "bau": "Das Tor „waschmaschine“ ist umgebaut: Die Maschine schlürft den Ball aus dem Netz, schleudert ihn mit drei bunten Ringelsocken und bekommt Beulen, dann springt die Tür auf und die Schaumwolke macht den neugierig zuschauenden Gegner zur lachenden Flauschkugel mit Socke; der Ball hopst mit eigener Sockenmütze heraus, und der Kopf des Gegners ist nie in oder hinter der Maschine. Danach niest er wie bisher den Flausch auf die Maschine, der Schaumbart ist ab 1,07 s bis zum Schluss zu sehen (gut 0,5 s, ab 1,44 s verbeugt sie sich damit), der Gegner lacht ab etwa 1,1 s wieder mit, und stand er zu nah oder zu weit weg, pustet ihn die Wolke ein Stück zur Seite. Von den Funden aus gesamt.json sind die eigenen Nachbauten durch das gemeinsame Werkzeug ersetzt, `ENDE` und alle Ablaufzeiten benannt, doppelt belegte Namen und `laut: 0` weg und das Merken der Figuren in `react` erklärt; bewusst geblieben ist die Socke auf dem Kopf, weil der Auftrag sie verlangt, und bild.js ist nicht kleiner geworden, sondern mit 16.380 Byte (vorher 15.926) knapp unter der Obergrenze von 16 KB. eslint, die Inhaltsprüfung sowie Sim- und e2e-Tests sind grün, die Messung liegt bei 0,99 bis 1,09, der Bildersatz ist angesehen, und Commit ecae4eb ist auf `claude/inhalt-tore-b-waschmaschine` hochgeladen; den Ton habe ich nur auf die neuen Bildzeiten gelegt, nicht angehört.",
+  "verlauf": [
+   [
+    {
+     "verstanden": "Nach dem Tor plumpst eine lila Waschmaschine mit Glubschaugen aufs Feld, verschluckt den Ball und schleudert ihn mit bunten Socken. Dann geht die Tür auf und eine Schaumladung trifft den Gegner. Er steckt kurz in einem dicken Schaumkranz, mit Schaumnase und Ringelsocke. Er niest oder pustet den Kranz weg, und der landet auf der Maschine als riesiger Rauschebart mit Schnauzer. Die Maschine guckt cool, lacht und zwinkert. Der Gegner lacht mit, Socke auf dem Kopf, und der Ball trägt auch eine Socke. Das Standbild 5 zeigt den Endwitz und funktioniert allein, die Vorgeschichte fehlt dort natürlich.",
+     "witzig": 8,
+     "schoen": 8,
+     "grob": [],
+     "fein": [
+      "2-handy-links, 1,4 s: Beim Abgang des Bandes schiebt sich der große Bandkopf an die Augen der Maschine, genau beim Zwinkern. Das Zwinkern etwas später setzen oder die Maschine etwas tiefer halten; bei 1,58 s ist es frei.",
+      "Das Niesen als Ursache ist schwach lesbar (1-gross 1 s, 6-pointe-gross 0,95 s): Nur ein paar kleine weiße Kugeln verbinden Mund und Kranz, es könnte auch Gähnen oder Umfallen sein. Ein kräftiger Luftstoß mit Tempostrichen vom Mund zum Kranz würde den Witz klarer machen.",
+      "Zwischen 0,6 und 1,1 s passiert sehr viel: Schaumwolke, Kranz, Niesen, Bart. Der Kranz am Gegner steht nur etwa 0,2 s klar da. Die Schaumwolke kürzen und dem Kranzbild mit Schaumnase etwas mehr Zeit geben.",
+      "2-handy-links, ab 0,85 s: Sockenball, Tür und Torschütze kleben eng aneinander, der Sockenball überdeckt den Rand des Kopfes. Ein kleiner Abstand würde das Schlussbild aufräumen."
+     ]
+    },
+    {
+     "kb": 16,
+     "verhaeltnis": 1.01,
+     "gruen": true,
+     "grob": [],
+     "fein": [
+      "Größe: bild.js hat 16380 Bytes, nur 4 unter 16 KB (16384), und liegt über dem Ziel von 13 KB; es ist die größte aller Tor-Dateien. Jede weitere Korrektur muss zuerst etwas einsparen, z. B. eine der beiden kranz-Wolken in Zeile 238 oder einen Teil der Beulen (Z. 112).",
+      "bild.js Z. 206 und 211: s.er = p und s.ich = p werden in react bei jedem Bild geschrieben, also beim Zeichnen und nicht als einmaliges Ereignis. Kein sichtbarer Fehler: Die Köpfe werden vor front gezeichnet, front fängt fehlende Werte ab (Z. 232, 234), und bei „Weniger Bewegung“ landet der Wert in der ruhenden Szene. Es weicht aber von der Regel ab, und keine andere Tor-Szene macht es so.",
+      "ton.js Z. 6 gegen bild.js Z. 112: Das Bild zeigt vier Beulen (Beginn 0.30, 0.38, 0.46, 0.48, Höhepunkt je 0.05 s später), der Ton spielt drei Schläge bei 0.33, 0.40, 0.47. Die vierte Beule hat keinen eigenen Schlag. Eine Beule streichen spart zugleich Platz.",
+      "Irreführende oder knappe Namen: flausch(c, f, loch) (Z. 50) bekommt für loch \"\" oder \"-ring\", also einen Namensteil statt ja/nein; s.er und s.ich wären als s.gegnerFigur und s.schuetzeFigur klarer; D, KY und CY erklärt nur der Kommentar in Z. 7.",
+      "bild.js Z. 81 und 196: Der Gegner ab 0.59 s und der ausweichende Schütze tragen einen nachgezeichneten Einheitsschuh in Teamfarbe, ein ausgerüsteter Schuh-Skin verschwindet so lange. Der Kommentar in Z. 192 begründet das für den Schützen (sein echter Schuh bliebe stehen); beim Gegner fehlt der Hinweis."
+     ]
+    },
+    {
+     "passiert": "Nach dem Tor taucht eine lila Waschmaschine mit Glubschaugen auf. Sie schleudert Socken und den Ball durch die Gegend und spuckt einen flauschigen Ring auf den Kopf, der das Tor kassiert hat. Der Kopf kriegt eine rot-weiße Socke als Mütze. Am Ende bleibt das Flauschzeug an der Waschmaschine hängen und sie sieht aus wie ein Opa mit riesigem Bart und Schnurrbart, ziemlich genervt. Der andere Kopf hat danach einen Ball mit gelber Socke neben sich.",
+     "lustig": 7,
+     "unklar": "Warum kommt da überhaupt eine Waschmaschine? Ist das Ringding Schaum, Fussel oder Popcorn? Am Strand ist es orange und sieht aus wie Popcorn oder Chicken, im Stadion ist es blau und eher Schaum. Am Anfang passiert alles sehr schnell und klein, auf dem Handy checkt man kaum, dass der Ring aus der Maschine kommt und wie er zum Bart wird. Auch wer gerade getroffen hat und wer die Socke abbekommt, muss man erst suchen.",
+     "gemein": "Nicht wirklich. Der getroffene Kopf guckt kurz so, als würde er würgen oder wäre ausgeknockt, lacht aber gleich wieder. Die Maschine mit offenem Mund ist eher witzig als gruselig. Gemein ist nichts."
+    }
+   ]
+  ]
+ },
+ {
+  "id": "einkaufswagen",
+  "bau": "Das Tor „einkaufswagen“ ist neu inszeniert: Nach der Vollbremsung reißt der Gegner die Arme hoch und lacht unter einem Turm aus Melone, quer liegendem Brot und Ball, der auf dem Brot hin und her rollt, und auf dem größeren Kassenbon stehen nur diese drei Waren und 9,99. Als neue Schlusspointe plumpst der Ball dem Schützen selbst auf den Kopf, beide hüpfen mit Melone und Ball als Hut heim und stehen ab 1,5 s lachend auf ihrem Platz, während der Wagen allein davonrollt; leere Teamringe gibt es am Ende nicht mehr, während der Fahrt bleiben sie aber sichtbar, weil render.js sie zeichnet und ich nur bild.js und ton.js ändern durfte. Die berechtigten Funde sind behoben (gemeinsames Werkzeug statt Nachbauten, `START`/`RUTSCH` benannt, Spiegelung erklärt, `laut: 0` gestrichen, `wolke` umbenannt), nur `teil` bleibt lokal, weil das Werkzeug keine Zeitrampe hat; bild.js ist mit 16,4 KB statt 16,0 KB leicht gewachsen, also nicht kleiner geworden und über dem Ziel von 13 KB. ESLint, Inhaltsprüfung und beide Vertragstests sind grün (`npm test` lief nicht), die Bildzeit liegt bei 1,11, der Bildersatz ist erneuert und angesehen, und alles ist als 48c079b auf `claude/inhalt-tore-b-einkaufswagen` hochgeladen.",
+  "verlauf": [
+   [
+    {
+     "verstanden": "Nach dem Tor landet der Gegner in einem Einkaufswagen mit Baguette, Melone und Ball. Der Torschütze schiebt ihn im Sprint vom Tor weg und bremst hart, der Wagen kippt und die Einkäufe fliegen hoch. Sie landen als Stapel auf dem Kopf des Gegners, der lachend die Arme hochreißt. Der Schütze hält einen langen Kassenbon hoch: Melone, Baguette, Ball, 9,99. Der Gegner selbst steht nicht auf dem Bon. Zum Schluss rollt der Wagen weg, der Gegner behält die Melone als Hut und der Schütze bekommt den Ball auf den Kopf. Beide lachen. Das ist ohne Erklärung verständlich, auch gespiegelt, nah am Tor, im niedrigen Format und als Standbild.",
+     "witzig": 8,
+     "schoen": 8,
+     "grob": [
+      "Zweideutig: In 1-gross.jpg trägt die dunkelhäutige Figur von 0,8 s bis zum Schluss eine Wassermelonenscheibe auf dem Kopf, ab 1,4 s als alleinige Schlusspointe. Schwarze Menschen mit Wassermelone sind ein bekanntes rassistisches Klischeebild. Das ist sicher nicht gemeint, wird auf einem Screenshot aber so gelesen. Da jede Figur Gegner sein kann, die Melone überall durch etwas Unverfängliches ersetzen, etwa Käseecke, Torte oder Salatkopf, im Wagen, auf dem Stapel und auf dem Bon."
+     ],
+     "fein": [
+      "Der Bon wiederholt nur, was man schon auf dem Kopf sieht, und 9,99 ist eine beliebige Zahl. Der Witz wäre stärker, wenn der Gegner als letzter Posten mit kleinem Gesicht auf dem Bon stünde, freundlich gemeint, z. B. als Gratis-Zugabe.",
+      "Der Schlussgag (Ball ploppt dem Schützen auf den Kopf, großer Schreckblick) hat nur etwa 0,1 bis 0,2 s, während der Bon von 1,0 bis 1,3 s fast steht. Den Bon etwas früher zeigen und dem Ball mehr Zeit geben.",
+      "Bei 1,0 bis 1,2 s sitzt der Stapel tief auf der Stirn und verdeckt Haare und Frisur des Gegners. Etwas höher gesetzt bliebe die Figur besser erkennbar.",
+      "Der Ball stößt im Handyformat (2-handy-links.jpg, 0,85 bis 1,15 s) und in 6-pointe-gross.jpg bei 1,2 s fast an das Schild FÜHRUNG! Etwas mehr Luft würde die Stapelspitze klarer machen."
+     ]
+    },
+    {
+     "kb": 15.98,
+     "verhaeltnis": 1.04,
+     "gruen": true,
+     "grob": [
+      "bild.js Zeile 224 (echt), „Weniger Bewegung“: Die Szene ruht bei s.t = 1,2 und zeigt Gegner und Schütze bis 1,6 s, die Reaktion schaltet aber nach der echten Zeit k schon ab HEIM = 1,5 auf die echten Figuren um. Von 1,5 bis 1,6 s stehen darum beide Spieler doppelt im Bild: der Turm halb durchsichtig, daneben und teils darüber die echten Köpfe, samt zweiter Melone und zweitem Ball voll deckend. Beleg: bild.mjs einkaufswagen --ruhig bei 1,52, 1,55 und 1,58 s (/tmp/claude-0/-home-user-kopfball-duell/9440d99f-b1a7-5519-bdd2-b7b4e83ad13e/scratchpad/e.jpg); der übliche Satz mit --ruhig prüft nur bis 1,4 s und zeigt es nicht. Behebung in einer Zeile wie in tauben/bild.js Zeile 182: if (s.t < HEIM && k < ENDE) return { dy: 5000, feet: true }; (nicht ausprobiert; bleibt nach Rechnung unter 16384 Byte)."
+     ],
+     "fein": [
+      "Größe: bild.js hat 16362 Byte, nur 22 unter der Grenze von 16384 und weit über dem Ziel von 13 KB; es ist das größte aller Tore. Kandidaten zum Streichen: Sohlen mit eigener Innenzeichnung (Z. 95-99), Schielaugen des Schützen (Z. 217), vier Lagen für Rand und Griff (Z. 67-69).",
+      "Z. 127-128 hopp: Absprung und Rückkehr nutzen s.pos (x beim Tor) und fest -71 als Kopfhöhe. Nach dem Tor laufen und fallen die Spieler weiter (match.js, Phase goal). Wer beim Tor in der Luft oder in Bewegung ist oder eine andere Kopfgröße hat (p.sc), springt daher bei 0 s oder 1,5 s sichtbar um. Aus dem Code gelesen; die Bildproben zeigen nur stehende Spieler.",
+      "Z. 116-150 haltung: eine Funktion mit rund 20 Rückgabewerten und dicht verschachtelten Formeln (etwa Z. 141-147). Sie ist rein und schreibt nichts in s, aber schwer zu ändern. Aufteilen in Wagen, Gegner und Schütze würde helfen. Namen wie hang, f, wippe, wippt und wank liegen zu nah beieinander.",
+      "ton.js Z. 9: Die Kassenklingel kommt bei 0,99 und 1,05 s, der Bon springt im Bild ab 0,86 s auf und ist bei etwa 1,0 s fertig. Etwas früher (ab etwa 0,95 s) säße sie besser, ohne das dritte Plopp bei 0,91 s zu verdecken. Die übrigen Zeiten passen zum Bild.",
+      "Messung: dreimal für sich allein 1,04, 1,23 und 0,98 bei sehr hoher Last (Load etwa 30), Median 1,04, Ziel 1,2 erfüllt. eslint, inhalte --pruefen, Sim-Test (5 von 5) und e2e-Test (3 bestanden, 1 übersprungen) ohne Fehler; der Worktree ist unverändert."
+     ]
+    },
+    {
+     "passiert": "Nach dem Tor setzt sich die Figur, die das Tor kassiert hat bzw. die andere Spielerfigur, in einen Einkaufswagen. Der Torschütze schiebt den Wagen über den Platz. Drinnen landen eine Wassermelone, ein Baguette und der Ball auf dem Kopf der sitzenden Figur, alles übereinander gestapelt. Dann zieht der Schieber einen langen Kassenzettel hoch, auf dem Melone, Brot, Ball und 9,99 stehen. Der Ball wurde also quasi \"eingekauft\". Am Ende rollt der Wagen weg, die Figur behält die Melone als Hut und der andere den Ball auf dem Kopf, und es geht weiter.",
+     "lustig": 7,
+     "unklar": "Warum plötzlich ein Einkaufswagen da ist und was er mit dem Tor zu tun hat. Beim ersten Mal ist auch nicht sofort klar, wer im Wagen sitzt (ich oder der Gegner) und wer den Punkt gemacht hat; man muss oben auf den Spielstand schauen. Den Kassenzettel mit 9,99 checkt man in der kurzen Zeit vielleicht nicht ganz, auch weil er klein ist und das große TOR!-Band ablenkt. Ich weiß nicht, ob 9,99 Geld sein soll, denn es steht kein Euro-Zeichen dabei. In der kleinen Ansicht am Handy sind Melone und Brot schwer zu erkennen. Am Schluss geht alles sehr schnell (Wagen saust weg).",
+     "gemein": "Nein, nichts gruselig. Gemein ist es auch nicht wirklich, alle lachen, auch die Figur im Wagen. Die Figuren sind nur Köpfe mit Händen und Füßen ohne Körper, das ist aber eher witzig als gruselig. Die älter aussehende Figur mit Brille und grauen Haaren im Wagen wird mit Sachen zugestapelt, wirkt aber fröhlich, also okay."
+    }
+   ],
+   [
+    {
+     "verstanden": "Nach dem Tor landet der Gegner in einem Einkaufswagen mit Käse, Baguette und Ball. Der Torschütze schiebt ihn übers Feld und bremst hart. Der Wagen kippt an, der Einkauf fliegt hoch und stapelt sich auf dem Kopf des Gegners, der lachend die Arme hochreißt. Der Schütze zieht einen riesigen Kassenbon hoch: Käse, Brot, Ball, 9,99 €. Pointe: Der Gegner sitzt mitten im Einkauf, und das Tor wird abkassiert wie im Supermarkt. Danach springt der Ball zum Schützen, der Wagen rollt weg, und der Gegner behält den Käse als Hut. Beide lachen.",
+     "witzig": 8,
+     "schoen": 8,
+     "grob": [],
+     "fein": [
+      "Der Bon erklärt die Pointe nicht ganz: Er listet nur Käse, Brot und Ball. Der Gegner selbst, also der eigentliche Witz im Wagen, fehlt als Posten. Sein kleiner Kopf als letzte Zeile würde den Lacher deutlich stärker machen.",
+      "Der Käse sitzt beim Stapel sehr tief und verdeckt Stirn, Frisur und teils die Augenpartie (1-gross 0,8 bis 1,2 s, 2-handy-links 1 s). Das Lachen des Gegners ist auf dem Handy dadurch klein. Käse etwas höher setzen oder den Kopf weiter aus dem Wagen heben.",
+      "Das Ende ist gedrängt: Zwischen 1,3 und 1,5 s klappt der Bon weg, der Ball wechselt, der Gegner springt heraus und der Wagen fährt ab. In 2-handy-links überlappen sich bei 1,4 s beide Figuren und der Wagen. Der schöne Käsehut-Abschluss bekommt kaum Zeit.",
+      "Im Standbild (5-ruhig) scheint beim Ausblenden bei 1,4 s die Krone des Gegners durch den Käse, und Wagen und Bon werden durchsichtig, während der Schütze voll deckend bleibt. Das wirkt kurz unsauber."
+     ]
+    },
+    {
+     "kb": 15.93,
+     "verhaeltnis": 1.09,
+     "gruen": true,
+     "grob": [],
+     "fein": [
+      "Größe: bild.js hat 16309 Bytes, nur 75 unter 16 KB (16384) und klar über dem Ziel von 13 KB. Jede weitere Änderung muss Platz sparen. Kandidaten: der Staub (Z. 104-109, 238-241) und die Fahrtstriche (Z. 242-244).",
+      "„Weniger Bewegung“, Ausblenden ab etwa 1,4 s: Haare, Brillen und Münder der gezeichneten Köpfe bleiben voll deckend, während Haut und Wagen verblassen (Bild bei 1,58 s mit rocco/magnus: schwebende Frisuren). Ursache ist nicht dieses Tor, sondern das gemeinsame js/ui/render/kopf-werkzeug.js Z. 84 (ctx.globalAlpha = 1 statt des vorherigen Werts). Das trifft alle Tore mit drawHead und gehört dort behoben, nicht in bild.js.",
+      "Z. 126-129 und 224: Die Figuren landen bei s.pos, dem Ort beim Tor. Laut js/core/sim/match.js Z. 92-95 laufen die Spieler in der Torphase aber nach. Wer beim Tor in Bewegung war, kann deshalb bei HEIM (1,5 s) einen kleinen Sprung zur Seite machen. Im Code gelesen, nicht im Bild nachgestellt, weil die Testseite feste Stellungen benutzt.",
+      "Z. 116-150: haltung() rechnet Wagen, Gegner, Schütze, Turm und Hände in einer dichten Funktion mit 21 Rückgabewerten. Viele Zahlen haben keinen Namen (0.64, 0.83, 1.54, PLOPP - 0.05, AB + 0.02), obwohl oben ein Zeitplan steht. Verschiebt man eine Zeit, müssen diese Stellen von Hand mit. Mindestens die Landezeit des Brots (0.83 in Z. 51 und 133) sollte aus FLUG.brot.da kommen.",
+      "Messen dreimal auf dem ausgelasteten Rechner (Last etwa 11): 1,21 / 0,83 / 1,09, Median 1,09. Das Ziel 1,2 ist eingehalten, der Einzelwert 1,21 ist Streuung."
+     ]
+    },
+    {
+     "passiert": "Nach dem Tor knallt ein Männchen (im ersten Beispiel der Bärtige, mit dem eigenen Kopf-Bild im TOR-Band) den Gegner in einen Einkaufswagen. Es schiebt ihn herum wie beim Einkaufen. Im Wagen liegt ein Baguette, dann landen Baguette, Käse und Ball als Turm auf dem Kopf des Gegners. Der Schieber hält einen langen Kassenzettel mit Käse, Brot, Ball und 9,99 € hoch. Am Ende rollt der Wagen aus dem Bild, der Gegner hat den Käse noch als Hut auf und jubelt, und der Schieber hat den Ball auf dem Kopf.",
+     "lustig": 7,
+     "unklar": "Woher der Einkaufswagen plötzlich kommt. Ob man den Gegner samt Ball „gekauft“ hat oder was die 9,99 € sollen. Der Gegner im Wagen lacht und reißt die Arme hoch, obwohl er gerade ein Tor kassiert hat, da weiß man kurz nicht, wer gewonnen hat. Auf dem kleinen Handybild sind der Kassenzettel und die Sachen ziemlich klein, und alles geht sehr schnell.",
+     "gemein": "Nicht gruselig. Nur ein ganz kleines bisschen frech, weil der Gegner eingepackt und wie Ware behandelt wird. Er lacht aber mit, deshalb ist es nicht gemein. Die langen Gummiarme sehen etwas komisch aus, aber nicht schlimm."
+    }
+   ]
+  ]
+ },
+ {
+  "id": "pinguine",
+  "bau": "Das Tor „pinguine“ ist umgebaut und als 6ef872d auf claude/inhalt-tore-b-pinguine hochgeladen: Statt drei kleiner schießen jetzt zwei etwa 1,5-mal größere Pinguine in getupften Badehosen direkt aus dem Tor und stecken kopfüber im Schnee, das Küken landet auf ihren Füßen und fängt den Ball mit dem Kopf; Schneeball und die unverständliche Eisschanze sind weg. Das Küken steht ab 0,72 s, mit Ball ab 0,84 s, und die Pyramide hält bis 1,34 s (vorher Ball ab 0,93 s, Wackeln ab 1,17 s); danach saust der ganze Haufen strampelnd davon statt wegzuschmelzen, und beide Spieler hüpfen bei jedem Aufprall und lachen ab der Landung mit. Die Ballhöhe kommt nur noch aus `ballOrt`, die berechtigten Funde aus gesamt.json zu diesem Tor sind behoben (gemeinsames Werkzeug statt eigener Nachbauten, benannte Zeiten und Maße, `dur: ENDE`), bild.js schrumpft von 16,0 auf 12,3 KB, und der Ton ist auf die neuen Zeiten umgeschrieben, aber nur geprüft, nicht angehört. Lint, Inhaltsprüfung und alle 8 Tests sind grün, die Messung liegt bei 1,02 (Ziel 1,2), alle sechs Bilder habe ich angesehen und nachgebessert; zwei Kleinigkeiten bleiben: Der zweite Pinguin streift bei 0,4 s kurz die Füße des ersten, und steht ein Spieler dicht am Tor, fliegt der Ball bei 0,6 s kurz vor seinem Oberkopf vorbei.",
+  "verlauf": [
+   [
+    {
+     "verstanden": "Aus dem Tor schießen zwei Pinguine mit Taucherbrille und Badehose (rot gepunktet, gelb gepunktet). Sie wollen elegant ins Wasser springen, landen aber kopfüber in einem Schneehaufen, bis nur noch Badehosen, Füße und Flügel herausschauen. Ein Küken im Schwimmring in Teamfarbe segelt hinterher, landet auf den Füßen der beiden und fängt den Torball auf dem Kopf. Es jubelt, beide Spielerköpfe lachen mit, dann rutscht die ganze Pyramide auf der Scholle mit Schneespur aus dem Bild. Die Pointe: Die Großen stecken fest, der Kleinste ist der Star.",
+     "witzig": 8,
+     "schoen": 8,
+     "grob": [],
+     "fein": [
+      "Im Schlussbild sind die Großen schwer als Pinguine zu lesen: vier Füße, blaue Schwanzzipfel und Flügel drängen sich um den Schwimmring, die inneren Füße verdecken Ring und Schwänze. Im Standbild (5), wo der Anflug fehlt, wirken sie eher wie bunte Hügel. Innere Füße etwas auseinander, Schwanz kleiner, mehr dunkelblauer Rücken oder eine Taucherbrille im Schnee würden helfen.",
+      "Von etwa 0,9 bis 1,4 s passiert fast nichts Neues: Das Küken wippt nur, die Füße wackeln leicht. Ein kleiner Nachschlag fehlt, etwa strampelnde Füße im Wechsel oder ein kurzer Schreck, weil der Ball fast herunterfällt.",
+      "Die Flügelspitze der Pyramide stößt an den Kopf des nahen Spielers oder verschwindet dahinter (1 ab 0,9 s, 2 ab 0,85 s, 4 und 6). Etwas schmalere Flügel oder etwas mehr Abstand gäben eine sauberere Silhouette.",
+      "Der Ball auf dem Kükenkopf sitzt sehr knapp unter dem Band und dem großen Kopf; in 2 bei 1,4 s berührt er den Bart des Torschützenkopfs, in 6 fast das Kinn. Die Pyramide ein wenig niedriger gäbe der Pointe Luft."
+     ]
+    },
+    {
+     "kb": 12.3,
+     "verhaeltnis": 1.2,
+     "gruen": true,
+     "grob": [],
+     "fein": [
+      "bild.js Z. 131-138 (ballOrt): Der Ball ruckt mitten im Flug. Sein Ziel folgt der Stauchung des Turms, und feder() springt bei LAND (0,72 s) schlagartig auf 1. Nachgerechnet je 1/60 s: y -287 bei 0,710 s, -264 bei 0,727 s, dann wieder steigend; ohne Stauchung läuft die Bahn glatt (-287, -299, -310). Abhilfe: bis BALL auf den ruhenden Turm zielen (hoch und sitz ohne druck), die Stauchung erst danach einrechnen.",
+      "Bildzeit knapp am Ziel: sechs Messungen allein 1,13 / 1,26 / 1,07 / 1,04 / 1,26 / 1,33, Median rund 1,2. Der e2e-Kostentest (Grenze 1,5) ist grün. Falls Luft gewünscht ist: Die beiden Küken-tragenden Füße, die Bürzel (Z. 68) und der große glow (Z. 145, Radius 260) werden je Bild neu gezeichnet; Fuß und Bürzel ließen sich als Ebene ablegen.",
+      "bild.js Z. 185-191: Die Platzsuche in start() ist schwer lesbar (34 Kandidaten über i % 2 abwechselnd um 700, geteilt durch s.ende und wieder malgenommen; der Kommentar sagt nur 'möglichst nah an 700'). Ein Satz zu Einheit (Weltmaß) und Bereich (etwa 360 bis 1040) genügt.",
+      "bild.js Z. 112: In spritzer() ist g die Größe des Brockens, überall sonst in der Datei der Pinguin aus GROSSE. Besser gr oder mass. Ebenso heißt der Zeichenkontext in tupfen (Z. 32) q statt c, obwohl dort keine Ebene angelegt wird."
+     ]
+    },
+    {
+     "passiert": "Ein Tor fällt, dann fliegen zwei Pinguine in gepunkteten Badehosen (rot und gelb) aus der Richtung vom Tor durch die Luft. Sie landen kopfüber in einem weißen Haufen (Schnee oder Schaum), sodass nur noch Po und orange Füße rausgucken. Danach kommt ein kleiner dritter Pinguin mit Schwimmring, setzt sich zwischen die beiden, und der Ball landet auf seinem Kopf. Er freut sich, die Spielerköpfe lachen auch. Am Ende rutscht der ganze Haufen nach rechts weg und lässt Schneebällchen zurück. Auf dem zweiten Bild (grüner Rasen) sieht man dasselbe groß: kleiner Pinguin lacht mit dem Ball auf dem Kopf.",
+     "lustig": 7,
+     "unklar": "Ich weiß nicht, woher die Pinguine kommen und warum sie am Strand sind. Der weiße Haufen könnte Schnee, Schaum oder eine Wolke sein. Am Anfang geht alles so schnell, dass ich die fliegenden Pinguine kaum erkenne, und das TOR!-Band lenkt ab. Ob der kleine Pinguin den Ball absichtlich fängt, merkt man erst spät. Das Wegrutschen am Ende ist sehr kurz. Beim ersten Bild steht es 0 zu 1 und trotzdem lacht meine Figur mit, obwohl der Gegner getroffen hat, das ist komisch.",
+     "gemein": "Nein, nichts ist gruselig. Die zwei stecken kopfüber fest, aber sie zappeln nur lustig und keiner sieht verletzt aus. Gemein ist auch nichts."
+    }
+   ]
+  ]
+ },
+ {
+  "id": "tauben",
+  "bau": "Das Tor „tauben“ erzählt jetzt einen neuen Gag: Eine einzige kleine Taube zerrt vergeblich am Gegner, die Chefin plumpst dazu, und er schaukelt an ihrem Kranhaken (Lachen ab etwa 0,75 s), während die Kleine platt auf dem Rücken die weiße Fahne schwenkt. Danach springt er mit Salto ab und sitzt ab 1,42 s lachend auf seinem Platz, die leere Schaukel gabelt die Kleine auf, und die Chefin schleppt seitlich am Boden ihre eigene Kollegin ab; nur bei 844x390 mit Tor links streift das hinausfahrende Band dabei kurz ihre Mütze und den Kran, und bei 568x320 überlappt die Schaukel um 1,2 s knapp das Schild „FÜHRUNG!“. Die berechtigten Funde sind behoben (gemeinsames Werkzeug statt Nachbauten, Platzsuche als eigene erklärte Funktion, klare Namen, Staub mit Kontur, neuer Ton passend zu den Bildzeiten), aber `bild.js` ist mit 15,9 KB minimal größer als vorher (15,7 KB) statt kleiner und liegt über dem Ziel von 13 KB. eslint, Inhaltsprüfung, Sim- und E2E-Tests sind fehlerfrei (ein E2E-Test wird übersprungen), die Bildzeit lag in drei Messungen vor der letzten kleinen Kürzung bei 1,0, 1,22 und 0,97 (Ziel 1,2), der Bildersatz ist erneuert, und alles ist auf `claude/inhalt-tore-b-tauben` committet und hochgeladen.",
+  "verlauf": [
+   [
+    {
+     "verstanden": "Nach dem Tor will eine kleine Bautaube mit Warnweste, Helm und Blinklicht den Kopf, der das Tor kassiert hat, auf einer Baustellen-Schaukel wegtragen. Sie flattert, schwitzt und schafft es nicht. Da plumpst eine riesige, dicke Krantaube mit schwarz-gelbem Kranarm ins Bild, übernimmt die Last und wirft die Kleine dabei ab. Die Kleine liegt platt auf dem Rücken und schwenkt die weiße Fahne. Die Große schaut gelangweilt, während der Kopf bei ihr fröhlich schaukelt, bis hin zum Überschlag. Zum Schluss springt er lachend ab, und die erschöpfte kleine Taube wird selbst am Haken abtransportiert. Beide Köpfe lachen, das Spiel kann weitergehen.",
+     "witzig": 8,
+     "schoen": 8,
+     "grob": [],
+     "fein": [
+      "Der Schlussgag (die kleine Taube wird selbst abgeschleppt) ist die beste Pointe, hat aber nur etwa 0,15 s. In 2-handy-links bei 1,5 s verdeckt zudem das abziehende Band die Schaukel mit der Taube. Etwas früher beginnen oder das Band schneller wegziehen.",
+      "Am höchsten Punkt der Schaukel wird es eng: Bei 1,2 s liegt sie über Kranarm, Rücken und Kopf der großen Taube, und die Armspitze verschwindet hinter dem Schild FÜHRUNG! (1-gross, 6-pointe-gross). Der Überschlag bei 1,3 s ist dadurch schwer zu lesen.",
+      "Bei 0,9 bis 1 s stößt die Schaukel an die liegende Taube und ihre weiße Fahne; in 6-pointe-gross bei 0,95 s ist die Fahne halb verdeckt. Fahne oder Taube etwas zur Seite rücken, damit das Aufgeben sofort lesbar ist.",
+      "Die Ankunft der großen Taube bei 0,4 s ist vom Band verdeckt, man sieht nur Füße und Kopfstück. Der Aufprall dürfte mit stärkerem Stauchen und mehr Staub wuchtiger sein, damit der Größenwitz richtig knallt."
+     ]
+    },
+    {
+     "kb": 15.9,
+     "verhaeltnis": 1.18,
+     "gruen": true,
+     "grob": [],
+     "fein": [
+      "bild.js:200/223, „Weniger Bewegung“: Der echte Gegner ist die ganze Szene weg (k < ENDE), front zeichnet ihn aber erst ab halber Deckung. Er fehlt deshalb etwa 0,1 s am Anfang und 0,12 s am Ende ganz, sichtbar in eigenen Bildern bei 0,05 s, 1,52 s und 1,56 s. Abhilfe: in opp nur ausblenden, wenn auch s.deck >= 0.5 gilt (das Standbild s.ruhe trägt deck).",
+      "bild.js:177 und 231: Der Rücksprung zielt auf s.er, den Platz beim Tor. Laut js/core/sim/match.js:92-95 laufen die Spieler nach dem Tor noch aus, war der Gegner also in Bewegung, springt er bei SITZT seitlich zum echten Platz (aus dem Code abgeleitet, nicht im Bild geprüft). Abhilfe: den Platz p.x beim Rücksprung aus der Reaktion übernehmen. Ebenso ist das Maß g (Zeile 193) fest, ein Riesen- oder Minikopf (p.sc) wechselt daher beim Verschwinden und Auftauchen die Größe.",
+      "Größe: bild.js hat 15904 Byte, unter der Grenze von 16 KB, aber über dem Ziel von 13 KB. Kürzbar sind etwa die doppelte Federreihe und die Zusatzformen in chefFluegel (Zeilen 125-132) oder die Westenknöpfe. Vier Zeilen sind länger als 180 Zeichen: 30, 83, 191 und 231.",
+      "Namen: liegt ist in Zeile 214 ein Ort (Zahl), in kleine, kleinRumpf und bei LIEGT aber ein Zustand bzw. Abstand; besser liegeX. kleinRumpf(liegt) und kleinKopf(liegt) erzeugen ohne Argument Ebenen namens tauben-rumpfundefined und tauben-kopfundefined; besser liegt = false als Vorgabe.",
+      "Prüfungen: eslint, inhalte --pruefen, Sim-Test (5 von 5) und e2e (3 bestanden, 1 übersprungen) sind grün. Messung viermal allein: 1,25 / 1,38 / 0,94 / 1,10, Median 1,18; das Ziel von 1,2 ist nur knapp erreicht und schwankt. ton.js passt zeitlich, nur das Aufgabeln der Kleinen bei 1,39 s hat keinen eigenen Klang (dort nur Flügelschläge)."
+     ]
+    },
+    {
+     "passiert": "Nach dem Tor wird mein Gegner (im kleinen Bild das Mädchen mit dem Helm, im großen die Oma mit der lila Brille) von einer riesigen Taube in gelber Warnweste gepackt. Die Taube ist wie ein Abschleppwagen: Mit einem gelb-schwarzen Kranarm hebt sie den Gegner in einem Rahmen hoch und schwenkt ihn herum. Der Gegner lacht dabei. Eine kleine Taube mit Weste hängt da auch rum und schwenkt eine weiße Fahne, als ob sie aufgibt. Am Ende fährt bzw. läuft die große Taube im kleinen Bild mit der kleinen Taube am Haken nach rechts weg, und die zwei Spieler stehen wieder unten mit Wölkchen.",
+     "lustig": 6,
+     "unklar": "Ich check nicht sofort, dass die Taube ein Abschleppdienst sein soll, und warum überhaupt Tauben kommen. Was macht die kleine Taube mit der weißen Fahne? Ist die umgefallen, ergibt sie sich oder ist sie der Helfer? Im kleinen Handybild geht ganz viel gleichzeitig ab und das große TOR-Band nimmt den Blick weg. Am Schluss weiß ich nicht genau, wer abtransportiert wird, weil der Spieler plötzlich wieder unten steht, während die kleine Taube am Kran hängt. Der Rahmen sieht ein bisschen aus wie ein Bilderrahmen oder Käfig.",
+     "gemein": "Eigentlich nicht gruselig, alle sehen bunt aus und der Hochgehobene lacht. Ein bisschen schadenfroh ist es, weil der Verlierer abgeschleppt wird, aber nicht schlimm. Bei der Oma könnte man kurz denken „die arme Oma“, aber sie grinst ja. Die kleine Taube, die auf dem Rücken liegt, sieht vielleicht kurz so aus, als wäre ihr was passiert."
+    }
+   ]
+  ]
+ },
+ {
+  "id": "oma",
+  "bau": "Im Tor „oma“ sinkt der Gegner beim Aufribbeln jetzt mit dem schrumpfenden Pulli auf seine Schuhe, staunt kurz mit Kulleraugen und lacht ab 1,27 s; als neuer Gag bleiben ihm Rollkragen und zwei viel zu lange Ringelärmel, mit denen er bis zum Schluss winkt, der Kopf schwebt nie mehr allein. Aus dem Review sind behoben: gemeinsames Tor-Werkzeug statt eigener Helfer, eindeutige Namen, erklärte Spiegelung, Wölkchen mit Kontur statt durchsichtiger Kreise; steht der Pulli dicht neben dem Schützen, bleibt er jetzt über den Schuhen des Gegners, und der Ton hat die neuen Zeiten samt Lachen am Ende. ESLint, Inhaltsprüfung, Sim- und E2E-Test sind grün, und alle Bilder des Satzes plus eine zusätzliche Enge-Probe am Tor sind angesehen; die Bildzeit schwankte auf dem stark belasteten Rechner zwischen 0,94 und 1,63 (zuletzt 1,48, Ziel 1,2), im direkten Wechsel lag die alte Fassung mit 1,02 bis 1,33 ähnlich, also bitte in Ruhe nachmessen. Commit f62f3f5 ist auf `claude/inhalt-tore-b-oma` hochgeladen; `/home/user/tb-oma/js/inhalte/tore/oma/bild.js` ist mit 16.383 Byte nicht kleiner geworden, sondern 166 Byte größer als vorher und liegt genau an der 16-KB-Obergrenze, das Ziel von 13 KB ist verfehlt.",
+  "verlauf": [
+   [
+    {
+     "verstanden": "Nach dem Tor kommt eine Oma im Schaukelstuhl angeflogen und strickt in Windeseile einen Pulli in der Farbe des Torschützen, mit dessen lachendem Gesicht auf der Brust. Mit immer länger werdenden Armen stülpt sie ihn dem Gegner über, der eben noch skeptisch nach oben schaut. Der steckt nun im viel zu großen Fan-Pulli des Rivalen, die Ärmel jubeln von selbst, und er lacht mit; Oma zwinkert und reißt die Nadeln hoch. Dann zieht sie am Faden, der Pulli ribbelt sich von unten auf, und das Knäuel wird riesig. Übrig bleiben Kragen und zwei Ringelärmel, mit denen der Gegner fröhlich weiterwedelt. Im Standbild ist nur der Moment mit dem fertigen Pulli zu sehen, und auch der ist sofort verständlich.",
+     "witzig": 8,
+     "schoen": 8,
+     "grob": [],
+     "fein": [
+      "3-nah-am-tor, 0,8 bis 1,4 s: Der rechte Ärmel verschwindet hinter Pfosten, Netz und Bildrand, und der Torschütze steht vor dem linken Teil des Pullis. Das Gesicht auf der Brust bleibt lesbar, aber der Schlussgag mit den wedelnden Ärmeln geht bei 1,4 s fast unter. Ärmel hier steiler nach oben führen oder vor das Tor legen.",
+      "Schlussbild ab 1,3 s (1-gross, 2-handy-links): Nach dem großen Pulli ist der Rest aus Kragen und Ärmeln klein und niedrig, Oma und das Riesenknäuel ziehen den Blick auf sich. Ärmel etwas größer oder höher jubeln lassen, damit der zweite Lacher so stark ist wie der erste.",
+      "Aufribbeln bei 1,1 bis 1,2 s (1-gross, 6-pointe-gross): Die Zackenkante schneidet das Gesicht auf der Brust mitten durch, und der Faden von der Kante zu Omas Händen ist kurz und teils vom Ärmel verdeckt. Ein deutlicher, straff gespannter Faden würde Ursache und Wirkung schneller zeigen.",
+      "1-gross, 1,4 und 1,58 s: Die waagerecht ausgestreckten Ärmel stoßen an das Gesicht des Torschützen und an Omas Schuh, die Umrisse kleben zusammen. Etwas mehr Luft oder ein steilerer Winkel hielte die Silhouetten sauber."
+     ]
+    },
+    {
+     "kb": 16,
+     "verhaeltnis": 1.07,
+     "gruen": true,
+     "grob": [
+      "bild.js Z. 183-194 (react.opp) zusammen mit Z. 236/240: Springt der Gegner beim Tor, klebt sein Schuh mitten auf dem Gesicht des Pullis. Der Pulli liegt in back, also hinter den Spielern. dy versetzt nur den Kopf, der Schuh bleibt an der echten Sprunghöhe und wird nach dem Kopf gezeichnet. Beleg: eigene Bildfolge /tmp/claude-0/-home-user-kopfball-duell/9440d99f-b1a7-5519-bdd2-b7b4e83ad13e/scratchpad/luft.jpg (Gegner y 500, vy -650). Bei 0,7 s liegt der Schuh auf dem Kragen, von 0,8 bis 1,2 s auf der Stirn des Brustbilds, also während der ganzen Pointe; erst bei 1,5 s steht er wieder unten. In der Simulation (Absprung mit vy -900) ist der Gegner wegen der Zeitlupe nach dem Tor bei 1,2 s noch rund 140 über dem Boden. Ein springender Torwart ist beim Gegentor ein üblicher Fall, der Bildersatz satz.sh zeigt aber nur stehende Spieler. Vorschlag: Ist der Gegner in der Luft, den Pulli ab LANDE nach dem Schuh zeichnen, etwa im front der Reaktion oder der Szene; am Boden bleibt es wie jetzt. Den Platz dafür an anderer Stelle einsparen, siehe Größe."
+     ],
+     "fein": [
+      "Größe: bild.js hat 16383 Byte und liegt damit 1 Byte unter 16 KB (16384), weit über dem Ziel von 13 KB und als größte aller Tor-Dateien. Jede Korrektur braucht vorher eine Kürzung.",
+      "Z. 205 und 75: s.gegnerX wird beim Tor festgehalten, der Gegner rutscht aber aus dem Lauf noch 15 bis 24 Einheiten weiter (Simulation). Am Ende (u = 1) sitzen Kopf und Kragen bei p.x, die Ärmel bei gegnerX, also leicht daneben. Während der Pointe steht der Schuh ebenso versetzt unter dem Pulli.",
+      "Z. 9: HAUT ist in zeichnen.js schon vergeben (Liste der Hauttöne), hier aber eine einzelne Farbe. EINBAU.md verbietet das. Auch das Feld frei in lageOma (Z. 159, 163) trägt den Namen der Platzsuche aus zeichnen.js; hände oder jubelt wäre klarer.",
+      "lagePulli wird je Bild mehrfach gleich berechnet: in back, in lageOma, in malePulli und in der Reaktion. Das Ergebnis aus back/lageOma weiterzureichen, spart Zeichen und Rechenzeit.",
+      "Prüfungen: ESLint, inhalte --pruefen, Sim-Test (5 von 5) und E2E-Test (3 bestanden, 1 übersprungen) sind fehlerfrei; Messung 6,89 zu 6,46 ms = 1,07. Zufall, Canvas-Zustand, Ebenennamen, „Weniger Bewegung“ und Tonzeiten sind in Ordnung."
+     ]
+    },
+    {
+     "passiert": "Nach dem Tor strickt eine Oma im Schaukelstuhl ganz schnell einen riesigen Pulli in der Farbe der Torschützen, mit dem Gesicht vom Torschützen drauf. Dann zieht sie ihn dem Gegner über, der kassiert hat, sodass nur noch sein Kopf rausguckt und die Ärmel rumwedeln. Danach ribbelt sie alles wieder auf: Der Pulli wird kleiner (Zickzack-Rand), das Wollknäuel wird wieder dick und am Ende bleiben nur noch Ärmel und Kragen übrig. Oma lacht, der Torschütze freut sich auch.",
+     "lustig": 7,
+     "unklar": "Auf dem Handy ist das Ganze ziemlich klein und schnell. Am Anfang sieht man kaum, dass sie strickt. Warum der Pulli wieder aufgeht, versteht man nicht gleich, das sieht eher so aus, als würde er kaputtgehen oder schrumpfen. Und ich weiß erst nicht, ob der im Pulli steckende Kopf der Verlierer ist, weil vorne auf dem Bauch noch ein zweites Gesicht ist. Das sieht aus, als wären zwei Leute im Pulli oder einer im Bauch. Die Wolken unten am Pulli sind auch komisch.",
+     "gemein": "Gruselig nicht. Ein bisschen Auslachen ist dabei, weil der Gegner den Pulli mit dem Gesicht vom anderen tragen muss, aber er grinst meistens und es ist eher nett-frech. Nur das Gesicht im Bauch und Omas schielende Augen sind kurz etwas seltsam."
+    }
+   ],
+   [
+    {
+     "verstanden": "Nach dem Tor strickt eine Oma im Schaukelstuhl blitzschnell einen Pulli in der Farbe des Torschützen, mit dessen lachendem Gesicht im Herz auf der Brust. Mit immer länger werdenden Armen stülpt sie ihn dem Gegner über. Der steckt im viel zu großen Fanpulli des Rivalen, reißt die Ärmel hoch und jubelt mit, Oma zwinkert. Dann zieht sie am Faden, der noch am Knäuel hängt: Der Pulli ribbelt von unten auf, der Gegner schaut verdutzt nach unten, das Knäuel wird riesig. Übrig bleiben nur Kragen und zwei Ringelärmel, mit denen er vergnügt weiterwedelt. Auch das Standbild (Oma zwinkert, Gegner im Pulli mit dem Gesicht des Schützen) ist sofort verständlich.",
+     "witzig": 8,
+     "schoen": 8,
+     "grob": [],
+     "fein": [
+      "3-nah-am-tor, 0.8 bis 1.4 s: Der Torschütze steht vor dem Pulli und verdeckt dessen linken Rand, bei 1.2 und 1.4 s auch den Ansatz des linken Ärmels. Der Handschuh sitzt dann wie ein Bommel auf seiner Krone, und das Schlussbild (nur Kragen und zwei Ärmel) liest sich hier deutlich schwächer. Den linken Ärmel in dieser Lage steiler oder weiter weg vom Schützen führen.",
+      "3-nah-am-tor, 0.6 bis 1.2 s: Der rechte Ärmel stößt an den Bildrand und liegt im Tornetz; bei 0.6 und 0.8 s ist er angeschnitten. Ärmel nach innen beugen, damit die Jubelpose ganz im Bild bleibt.",
+      "1-gross und 6-pointe-gross, 1.1 bis 1.2 s: Beim Aufribbeln wird das Gesicht auf dem Pulli von der Zackenkante quer durchgeschnitten und sinkt in den Boden, statt sich Reihe für Reihe aufzulösen. Ein paar lose Maschen oder Garnschlaufen an der Kante würden das Aufribbeln klarer und lustiger machen.",
+      "1-gross, 1.2 auf 1.3 s: Vom halben Pulli zum reinen Kragen mit Ärmeln geht es sehr schnell, und danach passiert bis 1.58 s nur noch Winken. Der verdutzte Blick könnte einen Moment länger stehen, und am Ende fehlt ein kleiner letzter Lacher, etwa ein Wackeln des Riesenknäuels."
+     ]
+    },
+    {
+     "kb": 15.98,
+     "verhaeltnis": 1.09,
+     "gruen": true,
+     "grob": [],
+     "fein": [
+      "bild.js hat 16367 Byte (15,98 KiB, nur 17 Byte unter 16384; Ziel waren 13 KB). Mit 1 KB = 1000 Byte gerechnet läge es über der Grenze. Jede weitere Änderung muss zuerst kürzen.",
+      "bild.js:180 schreibt s.gegnerX in jedem Bild in der Reaktion. Das hängt nur von p.x ab, sammelt nichts an und kommt genauso bei torte vor (bild.js:134/160), ist also unschädlich. back() läuft aber vor der Reaktion: Solange der Gegner rutscht, liegt der Pulli ein Bild hinter Kopf und Kragen.",
+      "bild.js:183-185: Springt der Gegner beim Tor sehr hoch (y 330, vy -750 nachgestellt), steht er bei 0,67 s noch über dem Pulli und bei 0,70 s schon im Kragen. dx wird ab DRUEBER übergeblendet, dy nicht. Eine weiche Annäherung von dy ab DRUEBER würde den Sprung verdecken.",
+      "Lesbarkeit: u heißt in lagePulli, malePulli und der Reaktion „aufgeribbelt“, in lageOma (bild.js:150) dagegen Handabstand quer. In bild.js:204 ist ab (Funktion, Zeile 16) und eng leicht zu verwechseln: eng ist dort eine Strafe-Funktion, in pulli() (Zeile 53) ein Übergangswert.",
+      "Messung: 1,33 / 0,99 / 1,09 (Median 1,09), der erste Wert direkt nach den parallelen Tests bei hoher Last. eslint, inhalte --pruefen, sim (5/5) und e2e (3 bestanden, 1 übersprungen: Freigabe) sind grün. Eigene Bildfolgen mit beiden Seiten, ruhig, Spielern übereinander und Gegner im Sprung zeigen keine Fehler; Tonzeiten passen zum Bild."
+     ]
+    },
+    {
+     "passiert": "Nach dem Tor sitzt eine Oma im Schaukelstuhl auf dem Platz und strickt blitzschnell einen Pulli in den Teamfarben. Vorne drauf ist das Gesicht vom Torschützen. Sie zieht den Pulli dem Gegner über, der das Tor kassiert hat, sodass er mit langen geringelten Ärmeln und dem Gesicht des anderen auf dem Bauch dasteht. Dann zieht sie am Faden und ribbelt alles wieder auf. Der Faden wird wieder zum Wollknäuel, und dem Gegner bleiben am Ende nur die Ärmel und der Kragen. Alle lachen.",
+     "lustig": 7,
+     "unklar": "Warum plötzlich eine Oma da ist, erklärt nichts, aber das macht es auch witzig. Auf dem Handy sind die Stricknadeln und das Aufribbeln sehr klein und gehen schnell. Am Anfang habe ich kurz nicht erkannt, was sie da strickt. Dass am Ende nur Ärmel und Kragen übrig bleiben, sieht ein bisschen so aus, als würde er die Arme hochreißen und jubeln, obwohl er gerade das Tor kassiert hat. Das große „TOR!“-Band und der Kopf darin lenken auch etwas ab.",
+     "gemein": "Nicht gruselig. Ein kleines bisschen Ärgern ist dabei, weil der Verlierer das Gesicht vom Gegner auf dem Pulli tragen muss. Das ist aber harmlos und lieb gemacht, und er lacht dabei sogar."
+    }
+   ]
+  ]
+ },
+ {
+  "id": "maulwurf",
+  "bau": "Der Maulwurf hat jetzt einen klaren Weckgrund: Statt Nasenblase und Jubelbögen träumt er in einer Nachthimmel-Wolke vom Schaf, das bricht durch, plumpst ihm auf den Bauch und blökt ihm ins Gesicht; er glotzt mit Riesenauge, schaut genervt und zieht die Decke über den Kopf, das Schaf überschlägt sich und schläft auf dem Hügel ein, während der Gegner ab 0,86 s mitlacht. Im Code sind `bett` und das eigene `torlinie` samt Zustand beim Zeichnen weg (nur die einmal gemessene Bodenfarbe `s.boden` wird noch in `back` abgelegt), der Platz kommt aus `frei()` mit fünf Größenstufen, Pfade, Bogen, Federn und `ENDE` aus dem gemeinsamen Werkzeug, die Zeiten stehen einzeln erklärt, und der Ton passt zum neuen Ablauf. eslint, Inhaltsprüfung und beide Tests sind grün, das Labor misst 1,16, und den Bildersatz (beide Tore, nah am Tor, 568x320 niedrig, Standbild) habe ich ganz angesehen und nachgebessert; Commit 0d6ccbf ist auf `claude/inhalt-tore-b-maulwurf` hochgeladen. Offen bleiben drei Kleinigkeiten: `bild.js` liegt mit 16.383 Byte genau an der Obergrenze statt deutlich darunter (vorher 16.278), bei „Weniger Bewegung“ scheint der Rumpf beim kurzen Ein- und Ausblenden leicht durch, weil ich die Zwischenebene dafür gestrichen habe, und in der Standardstellung sind die Füße bis etwa 0,6 s am Bildrand angeschnitten, bis die Kamera aufzieht.",
+  "verlauf": [
+   [
+    {
+     "verstanden": "Der Torjubel weckt einen mürrischen Maulwurf mit Schlafmütze. Er steckt den Kopf aus dem Loch, zieht den Rasen (am Strand den Sandboden) wie eine Bettdecke über sich, nimmt den Ball als Kopfkissen und zählt Schäfchen. Das Schaf fällt aus der Traumblase und landet echt auf seinem Bauch: ein Auge riesig, das Schaf erschrickt mit. Der Torschütze macht \"Psst\", der Gegner lacht mit. Der Maulwurf guckt genervt, zieht sich die Decke über den Kopf, das Schaf hüpft hoch und schläft am Ende selbst auf dem Hügel mit dem Mützenzipfel, der Ball springt heraus und ist wieder frei. Das Standbild zeigt den Moment mit Schaf und Riesenauge.",
+     "witzig": 8,
+     "schoen": 8,
+     "grob": [],
+     "fein": [
+      "Traumblase zu kurz: In 1-gross ist das Schaf erst bei 0,6 s lesbar und bei 0,8 s schon draußen. Der Aufbau der Pointe (Schäfchen zählen) braucht etwas mehr Zeit; dafür das Aufdecken davor straffen.",
+      "Der Schlussgag ist klein und spät: Das schlafende Schaf auf dem Hügel steht erst ab 1,5 s und nur rund 0,1 s, während der hüpfende Ball den Blick wegzieht. Schaf früher landen lassen oder größer zeigen.",
+      "Handy links (2): Maulwurf und Schaf sind dort deutlich kleiner als in 3 und 4, Schafsgesicht und Traumblase werden auf dem Handy winzig. Figur größer ziehen, Platz nach oben ist da.",
+      "Standbild (5): Ohne Traumblase bleibt unklar, woher das Schaf kommt; eine blasse, geplatzte Blase darüber würde den Witz auch im Einzelbild erklären. Bei 1,4 s wirkt die halb durchsichtige Gruppe zudem ausgewaschen."
+     ]
+    },
+    {
+     "kb": 16,
+     "verhaeltnis": 1.08,
+     "gruen": true,
+     "grob": [],
+     "fein": [
+      "Größe: /home/user/tb-maulwurf/js/inhalte/tore/maulwurf/bild.js hat 16383 Byte, also genau 1 Byte unter der Obergrenze von 16 KB (16384) und klar über dem Ziel von 13 KB. Jede weitere Änderung muss zuerst kürzen, z. B. bei bodenfarbe (Z. 95-102), den drei Lichtstreifen je Augapfel oder den Schlüsselbildern.",
+      "Z. 130: Die eigene Funktion `wolke` trägt den Namen eines anderen Exports aus zeichnen.js (spur-werkzeug.js). EINBAU.md verbietet das. Wirkung hat es keine, weil der Export nicht importiert wird. Umbenennen, z. B. in `traumwolke`; `wolke` kommt nur in Z. 130 und 139 vor.",
+      "Z. 212-216: Bei engen Stellungen reicht auch die kleinste Stufe 0.6 nicht, dann verdecken Ball, Kopf und Decke einen Teil des Gegnerkopfs, auch während er mitlacht. Beleg: bild.mjs mit --gross 844x390 --seite 1 --pos 500,900 --koepfe yuki,oma, Bilder bei 0,9 s und 1,3 s. Rechts ist auf dem Feld noch Platz (Torlinie gegenüber bei etwa 1539), die Grenze 1300 lässt ihn aber ungenutzt; am Anfang der Kamerafahrt ist er allerdings knapp.",
+      "Z. 96-102 und 219: bodenfarbe liest den fertigen Canvas in einen einzigen Bildpunkt. Das Ergebnis hängt davon ab, wie der Browser verkleinert (weiße Linien, Hindernisse in der Bildmitte), und der Ausgleich 0.6 für den dunklen Tor-Moment ist ein Erfahrungswert. In Stadion, Mond und Zug (ruhig) passt die Farbe. Der Kommentar sollte sagen, dass nur der erste Aufruf in s.boden schreibt und die 0.6 an moments.js hängt.",
+      "Lesbarkeit: haltung (Z. 158-170) liefert rund 20 Kurznamen (li, un, ho, hx, x1, y2 ...), die saum und rumpf entpacken. `P` steht für die Deckenpunkte, während `a.P` Teilchen erzeugt; `kante`, `pfoteOben` und `pfoteUnten` wären sprechender. Messung: 1.2, 1.08 und 0.99 (Median 1.08, Ziel 1.2)."
+     ]
+    },
+    {
+     "passiert": "Nach dem Tor taucht ein lila Maulwurf mit blauer Schlafmütze aus einem Loch auf. Er zieht sich den Boden wie eine Bettdecke über, nimmt den Ball als Kopfkissen und schläft ein. Dabei träumt er von einem Schaf, und der Torschütze macht „Pssst“. Dann steht das Schaf wirklich auf der Decke und schreit oder blökt. Der Maulwurf reißt ein riesiges Auge auf, guckt danach total genervt und zieht sich die Decke über den Kopf. Am Ende schläft das Schaf oben auf dem Hügel, und der Ball hüpft raus und rollt weg.",
+     "lustig": 7,
+     "unklar": "Warum der Maulwurf überhaupt da ist und was er mit dem Tor zu tun hat. Das Schaf in der Traumblase ist auf dem Handy winzig, so dass man kaum merkt, dass es danach „aus dem Traum“ kommt. Die rosa Füße hinter der Decke und die rosa Hände mit den Zacken erkennt man schwer, die Zacken sehen kurz wie Zähne aus. Am Ende geht alles sehr schnell: Man sieht nicht richtig, wo der Maulwurf hin ist und warum der Ball plötzlich wegfliegt. Das große TOR-Band zieht außerdem den Blick weg.",
+     "gemein": "Nicht wirklich gemein oder gruselig. Das eine riesige Auge ist kurz etwas komisch, fast erschreckend, aber eher lustig. Das „Pssst“ vom Torschützen ist frech, aber nett. Die Zacken an den Pfoten könnten kurz wie ein Maul mit Zähnen wirken."
+    }
+   ]
+  ]
+ },
+ {
+  "id": "hungertor",
+  "bau": "Das Hungertor ist jetzt weiß/hellgrau mit Netz, Arm und Schuhen in der Farbe des Schützen, hat einen klaren Linienmund mit Grübchen und rülpst Luftringe, die zu einer hellen Kringelwolke werden; die Brühe im Bauch, die heraushängende Zunge und den Stiefel habe ich entfernt, Gräte und Hütchen bleiben. Neu sind drei Gags: Der Luftstoß bläst beide Köpfe nach hinten, das Tor hält sich danach die deutlich größere Hand vor den Mund, wird rot und kichert, und dann rutscht ihm noch ein Hickser mit kleinem Ring durch die Finger (auch im Ton); der Gegner lacht ab 0,95 s mit. Die Wartbarkeitsfunde zu diesem Tor sind behoben (sprechende Namen, benannte Zeiten, tote Rechnung raus, gemeinsames Werkzeug), eslint, Inhaltsprüfung und Vertragstests sind grün (der Freigabe-Test wird im Einzellauf übersprungen), alle sechs Bilderfolgen sind angesehen, und die Bildzeit liegt in drei Messungen bei 1,25, 1,10 und 1,16 (Ziel höchstens 1,2). Commit 7306976 ist auf claude/inhalt-tore-b-hungertor hochgeladen; offen bleiben die Größe von bild.js (15.998 Bytes, also unter der Obergrenze, aber über dem Ziel von 13 KB und nicht kleiner als vorher) und die lila Kartenfarbe #7a4fd0 in daten.js, die ich nicht ändern durfte.",
+  "verlauf": [
+   [
+    {
+     "verstanden": "Das Tor ist ein lebendiges Maul mit Augen und zwei Zähnen. Es schnappt den Ball, schmatzt zufrieden, dann wird ihm mulmig: Der Ball rumort sichtbar im Bauch und es bläht sich auf. Bei etwa 0,8 s rülpst es eine grüne Wolke mit Ringen, Fischgräte und Verkehrshütchen heraus. Das Hütchen landet als Partyhut auf dem Kopf des Gegners, der mitlacht. Zum Schluss ploppt der Ball hinterher, das Tor hält sich verlegen den Handschuh vor den Mund, schrumpft zum normalen Tor zurück und zwinkert. Das Standbild zeigt den Rülpser samt Hut und ist allein verständlich.",
+     "witzig": 8,
+     "schoen": 8,
+     "grob": [],
+     "fein": [
+      "3-nah-am-tor, 1,2 und 1,4 s: Hütchen, Handschuh, Arm und beide Köpfe liegen übereinander. Orange-weißes Hütchen vor orange-weißem Handschuh verschmilzt, der Hut-Gag und die verlegene Geste stören sich gegenseitig. Hand höher setzen oder den anderen Arm nehmen.",
+      "2-handy-links, 1,15 bis 1,4 s: Der türkise Arm endet genau an der Hütchenspitze, es wirkt, als hielte das Tor den Hut fest. Etwas Abstand schaffen.",
+      "4-niedrig-568 bei 1,4 s und 2-handy-links bei 1,4 s: Der zurückfliegende Ball verdeckt kurz ein lachendes Gesicht. Flugbahn höher über die Köpfe legen.",
+      "1-gross, 0,8 bis 0,9 s: Das Hütchen ist vor der Wolke und neben der großen Gräte klein und geht unter, dadurch kommt der Hut auf dem Kopf etwas überraschend. Im Flug größer zeigen und deutlicher von der Gräte trennen."
+     ]
+    },
+    {
+     "kb": 15.6,
+     "verhaeltnis": 1.13,
+     "gruen": true,
+     "grob": [],
+     "fein": [
+      "bild.js Z. 42, 47, 51: Die Reaktionen schreiben je Bild s.wer und s.hut. Das weicht von der Regel \"nur einmalige Ereignisse in s\" ab. Es ist unschädlich, weil jedes Bild dieselben Werte neu setzt (in Z. 218 erklärt, auch im Ruhebild geprüft; torte und waschmaschine merken sich den Kopf ebenso). Schlanker wäre, nur den Kopf zu merken und das Hütchen in front daraus zu rechnen.",
+      "bild.js Z. 55: Der Parameter `rand` in fenster() trägt den Namen des Zufalls aus zeichnen.js, was EINBAU.md ausschließt. Besser `mehr` oder `saum`.",
+      "bild.js Z. 171: Der Kommentar \"k 0..1 Weg und Größe\" passt nicht zu ring(c, x, y, g, dick), es gibt dort kein k. Richtig wäre etwa \"g halbe Höhe, dick Strichstärke\". Außerdem heißt `hoch` in figur Torhöhe, in arm Versatz und in auswurf Höhe der Gräte.",
+      "bild.js Z. 37 und 134-135: Das Ende des Windes (0.98) und die Schübe (0.295, 0.13, 0.21) stehen als lose Zahlen neben den benannten Zeiten. Verschiebt jemand RUELPS oder SCHLUCK, laufen Wind und Schwungholen auseinander. Besser relativ zu RUELPS angeben.",
+      "Größe und Messung: 15998 Byte liegen knapp unter 16 KB, das Ziel von 13 KB ist verfehlt. Sechs Messungen: 1.12, 1.11, 1.26, 1.07, 1.30, 1.14 (Median 1.13), zwei davon über dem Ziel 1.2. Stehen beide Spieler im Tor (Position 60 und 120), scheint im Fenster um die Köpfe der echte Pfosten durch, das ist hinnehmbar."
+     ]
+    },
+    {
+     "passiert": "Der Ball fliegt ins Tor, und das Tor ist ein lebendiges Wesen mit Augen und Mund. Erst freut es sich kurz, dann wird ihm schlecht (Wellenmund). Dann reißt es den Mund auf und rülpst: eine grüne Stinkwolke, Ringe, eine Fischgräte, ein Hütchen und der Ball kommen raus. Das Hütchen landet auf dem Kopf von einem Spieler, links auf dem Kopf von \"Du\", im großen Bild auf dem Gegner. Danach hält sich das Tor verlegen die Hand vor den Mund, alle lachen, und es wird wieder ein normales Tor.",
+     "lustig": 7,
+     "unklar": "- Warum hat das Tor eine Fischgräte und ein Hütchen im Bauch? Man kann es sich als \"hat alles verschluckt\" denken, aber man sieht nicht, dass es vorher etwas gefressen hat.\n- Auf dem Handy ist alles klein und geht sehr schnell, das Hütchen auf dem Kopf sieht man fast erst beim zweiten Mal.\n- Links steht \"0:1\", das Band sagt \"Führung!\" und zeigt den Bart-Mann. Also hat der Gegner getroffen, aber das Hütchen bekommt \"Du\". Ich wusste erst nicht, wer hier ausgelacht wird.\n- Die grüne Wolke könnte ein Rülpser oder ein Pups sein, ich glaube Rülpser, weil sie aus dem Mund kommt.\n- Die Ringe verstehe ich nicht gleich (Rauchringe? Rülps-Ringe?).",
+     "gemein": "Nichts richtig gruselig. Die Fischgräte ist ein Skelett, sieht aber wie im Cartoon aus. Das Tor mit dem großen offenen Mund und den zwei Zähnen ist kurz ein bisschen wild, aber eher witzig. Ein bisschen eklig ist die Stinkwolke, das finde ich mit 12 aber lustig. Gemein ist es kaum: Wer das Hütchen aufbekommt, lacht selber mit. Wenn man gerade das Gegentor kassiert hat und dann auch noch das Hütchen kriegt, ärgert es vielleicht ein kleines bisschen."
+    }
+   ]
+  ]
+ },
+ {
+  "id": "torte",
+  "bau": "Das Tor „torte“ ist überarbeitet und auf `claude/inhalt-tore-b-torte` hochgeladen (87861b9): Der Gegner lacht sofort mitten aus dem Sahnespritzer statt als Geisterklecks zu erscheinen, das größere Tortenbild steht mit schleckender Zunge von etwa 0,45 bis 0,88 s, dann kippt die ganze Torte ins zahnlose Maul, er kaut mit wandernden Backen, schluckt und hickst mit großen Augen ein Sahnewölkchen, während die Kirsche hochspringt. Schütze und Gegner sind jetzt durchgehend die echten Figuren über die Reaktion; der Schütze bleibt mit richtigem Schuh und Ring auf seinem Platz, stattdessen rückt die Torte etwas zur Seite, und die Wartbarkeitsfunde (Feldnamen, Platzwahl, `maulZu`, Haut-Ebenen, Nachbauten, -4000/4000-Kniffe) sind behoben. ESLint, Inhaltsprüfung sowie Sim- und E2E-Vertragstests sind fehlerfrei, die Messung liegt bei 0,92, und ich habe alle Bilder des Satzes angesehen und danach nachgebessert. Offen bleibt: `bild.js` ist mit 16,2 KB kaum kleiner als vorher (16,3 KB) und über dem 13-KB-Ziel, der Schütze wird direkt neben dem Gegner am Tor von der Torte großteils verdeckt, und steht der Gegner sehr weit vom Tor (etwa ab 1300), ist der Platsch bis etwa 0,6 s am Bildrand angeschnitten.",
+  "verlauf": [
+   [
+    {
+     "verstanden": "Nach dem Tor schleudert ein kleines Katapult eine dreistöckige Torte im Bogen auf den Kopf des Gegners. Der schaut erst traurig, dann erschrocken. Die Torte platzt, und er taucht vergnügt lachend mitten darin auf, mit Sahnehaube und Kirsche. Dann reißt er den Mund riesig auf, verschlingt die ganze Torte, kaut mit Hamsterbacken und Sahneklecks, hüpft mit der Kirsche, pustet ein Sahnewölkchen aus und steht am Ende zufrieden mit Kirsche neben dem lachenden Torschützen. Die Pointe: Der Beworfene hat den besten Teil abbekommen. Das ist ohne Text verständlich und freundlich. Im Standbild sitzt er kauend über der angebissenen Torte, das Katapult steht daneben.",
+     "witzig": 8,
+     "schoen": 8,
+     "grob": [],
+     "fein": [
+      "Hamsterbacken (6-pointe-gross 1,2 s, auch 1-gross 1,1-1,2 s): Die Backen wirken aufgesetzt. Die Kontur bricht zur Gesichtsmitte hin weich und verwaschen ab, und die linke Backe schiebt sich über das Brillenglas. Kontur sauber auslaufen lassen und die Backen tiefer setzen oder unter die Brille legen.",
+      "Verschlingen (6-pointe-gross 0,95 s): Die geschrumpfte Torte klebt quer vor dem Gesicht und verdeckt Augen und Mund. Mit den weißen Sahnereihen liest sie sich kurz wie ein Gebiss. Besser sichtbar in den offenen Mund rutschen lassen, unten vom Mundrand abgeschnitten.",
+      "Nah am Tor (3-nah-am-tor 0,6-1,2 s): Der Torschütze verschwindet fast ganz hinter Torte und Backe, nur Reste von Krone und Gesicht schauen heraus, und die Torte stößt rechts an den Bildrand. Torte und Kopf hier etwas kleiner halten oder leicht versetzen.",
+      "Standbild (5-ruhig): Die Bissstelle ist eine glatte, schräge Rampe mit gelbem Rand und sieht eher nach Rutsche oder herauslaufendem Teig aus als nach Abbeißen. Zwei, drei runde Bissbögen würden das sofort klären. Beim Ausblenden (1,4 s) wird die Torte durchsichtig, während der Kopf noch voll deckend darüber schwebt."
+     ]
+    },
+    {
+     "kb": 15.8,
+     "verhaeltnis": 1.01,
+     "gruen": true,
+     "grob": [],
+     "fein": [
+      "bild.js 220-223: Die lokale Variable `frei` (Platz des Wagens) trägt den Namen der Hilfe `frei` aus zeichnen.js, mit anderer Bedeutung. EINBAU.md verbietet das. Umbenennen, z. B. in `platz`.",
+      "bild.js 141 und 165: `opfer` und `lacher` schreiben s.erX, s.torteX und s.ichX in jedem Bild neu, also beim Zeichnen und nicht als einmaliges Ereignis. Die Werte hängen nur von p.x ab und sammeln nichts an, in 6 Stellungen war kein Fehler zu sehen. `back` läuft aber mit dem Wert des vorigen Bildes. Der Kommentar in 141 nennt den Grund nur halb; Ausnahme bei den Feldern (118-119) festhalten.",
+      "bild.js hat 16153 Byte = 15,8 KiB: unter 16 KB (16384 Byte), aber über 16000 Byte und klar über dem Ziel von 13 KB. Es ist kein Spielraum mehr da, jede weitere Änderung muss kürzen, z. B. `schleck` (112-115) oder die Krümel beim Happs (239).",
+      "bild.js 82 und 135 sind 181 und 182 Zeichen lang. In 135 steckt die ganze Gesichtszeichnung im Rückgabeobjekt; wie in `opfer` auf mehrere Zeilen verteilen.",
+      "bild.js 84 und 100-105: `haut` nimmt die Hautfarbe von einer festen Stelle des Kopfes (62 vor, 4 über der Mitte). Das sah bei allen 24 vorhandenen Köpfen im Bild sauber aus, ein neuer Kopf mit Brille, Bart oder Haar an dieser Stelle bekäme aber falsche Backen. Im Kommentar als Annahme nennen."
+     ]
+    },
+    {
+     "passiert": "Ein Tor fällt, dann schießt ein kleines Katapult eine große Torte in hohem Bogen auf die Figur, die das Tor kassiert hat. Die Torte klatscht drauf und die Figur guckt oben raus, mit Sahne und Kirsche auf dem Kopf. Dann macht sie den Mund riesig auf, verschlingt die ganze Torte, hat dicke Hamsterbacken, schluckt und grinst zufrieden. Am Ende bleiben Sahnehäubchen und Kirsche auf dem Kopf. Im zweiten Bild passiert dasselbe mit der Figur mit der rosa Brille: Torte im Mund, dann dicke Backen.",
+     "lustig": 8,
+     "unklar": "Erst dachte ich, die Torte ist eine Strafe, aber dann freut sich die Figur. Da weiß man nicht, ob das für den, der kassiert hat, blöd oder eine Belohnung ist. Am Handy ist das Katapult ganz klein am Rand und man sieht es nur kurz. Die dicken Backen sehen kurz komisch aus, fast wie eine zweite Figur oder Fäuste vor dem Gesicht, und die Augen sind teils verdeckt. Der große Kopf oben im Band lacht und gehört zum Torschützen, das checkt man nicht sofort.",
+     "gemein": "Nein, nicht wirklich. Die Torte ins Gesicht ist ein bisschen frech, aber die Figur lacht und isst sie auf, also ist keiner traurig. Gruselig ist nichts. Nur der riesige offene Mund sieht für einen Moment ein bisschen komisch aus, aber eher lustig als eklig."
+    }
+   ]
+  ]
+ },
+ {
+  "id": "kuh",
+  "bau": "Die Kuh bohrt jetzt mit einer Blume im Maul in der Nase und pumpt mit drei Stößen der Zunge den Ball auf ihrem Horn auf, bis er bei 1,06 s platzt; er klatscht ihr als Mütze auf den Kopf, sie lupft sie zwinkernd mit dem Ohr und taucht ab, während die Mütze kurz in der Luft hängen bleibt. Das Netzfressen ist gestrichen, und der Gegner versucht nur von etwa 0,75 bis 1,1 s, mit seiner zu kurzen Zunge die eigene Nase zu erreichen, danach lacht er in Normalgröße bis zum Schluss mit (auch bei „Weniger Bewegung“). Die Funde sind behoben: `form`, `linie`, `gefuellt`, `bogen`, `TAU` und `ENDE` kommen aus dem gemeinsamen Werkzeug, nur das bei 0 beginnende Nachwippen bleibt als eigene Funktion `wippen`, Kommentare und Tontakt sind ergänzt, und `bild.js` ist von 16,0 auf 14,9 KB geschrumpft (über dem Ziel von 13, unter der Grenze von 16). ESLint und die Inhaltstests (sim 5, e2e 3) laufen durch, das Labor misst 1,09, der Bildersatz ist angesehen und nachgebessert (nach der letzten Kleinigkeit, einem kürzeren Knallstern, nur noch das Pointenbild), den Ton habe ich nicht angehört; alles ist als 1d3761d auf `claude/inhalt-tore-b-kuh` hochgeladen.",
+  "verlauf": [
+   [
+    {
+     "verstanden": "Nach dem Tor taucht vorn eine gelangweilte Kuh mit Blume im Maul und Vereinsschal auf, der Ball steckt auf einem Horn. Sie bohrt sich mit der Zunge im Nasenloch, dabei bläht sich der Ball auf und die Augen quellen schielend hervor. Der Gegner macht das Zungenkunststück nach. Dann platzt der Ball, die Hülle landet als Mütze auf dem Kopf, die Kuh zwinkert cool und taucht ab, die Ballmütze bleibt liegen. Alle lachen. Im Standbild 5 sieht man nur Zunge in der Nase und dicken Ball, ohne Mütze.",
+     "witzig": 8,
+     "schoen": 8,
+     "grob": [],
+     "fein": [
+      "Der Zusammenhang Zunge in der Nase = Ball wird aufgepumpt ist nur zu erahnen: Der Ball wächst eher gleichmäßig. Ein sichtbarer Pumpstoß (Backen oder Nüstern dick, Ball ruckt im Takt) würde den Witz sofort klar machen.",
+      "Die geplatzte Ballhülle liest sich bei 1,2 s noch als zerknautschter Klumpen; erst mit dem Zwinkern wird sie zur Mütze. Klarere Mützenform mit deutlichem Schirm würde die Pointe schärfen.",
+      "Beim Gegner ist die Zunge an der Nase in Handygröße sehr klein und wirkt eher wie eine rote Nase oder ein offener Mund; das Nachmachen geht leicht unter.",
+      "In Folge 2 stößt die Ballmütze bei 1,4 s an den Bartkopf im Band, und bei 1,15 s verdeckt der Knall kurz das Schild FÜHRUNG; etwas mehr Luft nach oben täte gut."
+     ]
+    },
+    {
+     "kb": 14.5,
+     "verhaeltnis": 1.21,
+     "gruen": true,
+     "grob": [],
+     "fein": [
+      "bild.js Z. 32/132: Die eigene Funktion heißt `zunge`, zeichnen.js exportiert aber schon ein anderes `zunge` (Spezialschüsse, spur-werkzeug.js). EINBAU.md verbietet das. Es wird nicht importiert, stört also nicht zur Laufzeit. Umbenennen, z. B. `kuhzunge`.",
+      "bild.js Z. 155-172: `nachmachen` und `kichern` rechnen nur mit k und fragen s.t nicht ab. Bei „Weniger Bewegung“ steht die Kuh bei 1,04 s still (Ball noch prall), Gegner und Schütze wackeln und hüpfen laut Code weiter (bis 26 Einheiten), und der Gegner lacht über einen Knall, der nie zu sehen ist (Bildfolge --ruhig, 0,8 und 1,5 s). Bei Ruhe besser eine feste Pose ohne sin-Anteile.",
+      "Bildzeit knapp über dem Ziel 1,2: neun Messungen, Median 1,21, Spanne 0,84 bis 1,30, letzte drei nach Neustart des Rechners 1,26 / 1,25 / 0,84. Der e2e-Test (Grenze 1,5) ist grün. Möglicher Ansatz, nicht einzeln gemessen: `zunge` (Z. 42-53) baut je Bild den Umriss aus 21 Stützpunkten mit zwei Kurvenauswertungen je Punkt und zieht ihn mehrfach nach; n = 12 dürfte reichen.",
+      "bild.js Z. 8, 156-157: Der Knall steht in der Reaktion viermal als `k - KNALL + AB` oder `KNALL - AB`. Einmal `const t = k + AB` (Szenenzeit) und danach mit `t - KNALL` rechnen, wie überall sonst in der Datei. Auch `AB` ist als Name nichtssagend (Beginn der Reaktion), z. B. `REAKTION`.",
+      "bild.js Z. 25/151: Die nachschwebende Mütze ist bei 1,58 s noch ganz zu sehen, während die Kuh schon weg ist; mit dem Szenenende bei 1,6 s verschwindet sie hart. `tauch(t - 0.05)` auf etwa 0,02 kürzen oder WEG etwas vorziehen."
+     ]
+    },
+    {
+     "passiert": "Nach dem Tor taucht von unten eine riesige Kuh mit einer Blume im Maul auf, während das Band „TOR! Führung!“ läuft. Sie guckt erst müde, dann verdreht sie die Augen und streckt die Zunge raus, weil ein Ball auf sie zufliegt. Die kleine gegnerische Figur macht ihre Grimasse nach (Schielen, Zunge raus). Dann knallt der Ball auf den Kopf der Kuh, ist platt und liegt wie eine Mütze drauf. Die Kuh zwinkert, beide Figuren lachen, die Kuh taucht wieder ab und der platte Ball fällt auf den Boden.",
+     "lustig": 7,
+     "unklar": "Ich weiß nicht, warum da eine Kuh ist, am Strand oder im Stadion. Warum der Ball plötzlich platt ist wie eine Mütze, sieht man auf dem kleinen Handy auch nicht gleich. Der Knall ist kurz, und ob die Kuh den Ball köpft oder einfach getroffen wird, ist nicht ganz klar. Beim ersten Mal weiß ich auch nicht sofort, wessen Tor es war, vor allem weil am Strand „Führung!“ beim Gegner steht (0:1) und der Bärtige lacht. Die Figuren sind sehr klein, deshalb übersieht man leicht, dass die eine die Kuh nachmacht. Alles geht sehr schnell.",
+     "gemein": "Nein, nichts ist gruselig. Die Kuh tut sich anscheinend nicht weh, sie zwinkert danach. Die große Zunge und die Glubschaugen sind ein bisschen eklig-albern, aber eher witzig. Dass alle lachen, wirkt nicht wie Auslachen. Nur wenn man selbst das Tor kassiert hat, ärgert einen das lachende Gesicht vom Gegner ein bisschen."
+    }
+   ]
+  ]
+ },
+ {
+  "id": "popcorn",
+  "bau": "Das Tor „popcorn“ ist überarbeitet, als ba57eef committet und auf claude/inhalt-tore-b-popcorn hochgeladen: Die Pfanne ist jetzt eine Stahlpfanne mit Stiel in Teamfarbe (von Anfang an im Bild), bis zum Knall ein Fünftel größer und voller deutlich erkennbarer Maiskörner, und der Ball hält rosa, mit Hamsterbacken, Lachaugen und Lachtränen die Luft an. Neuer Gag: Ein Korn poppt, das andere verzieht keine Miene, sitzt auch auf der Hand des Popcorn-Riesen ungerührt da und steht nach der Schlusswolke allein auf dem Rasen; der Gegner hüpft beim Knall nur kurz vor Schreck und lacht ab etwa 1,15 s mit, und der Ton ist angepasst (Kichern statt Pressen, trockenes „Tock“ am Ende), von mir aber nicht angehört. Von den Wartbarkeitsfunden sind behoben: gemeinsame Hilfen und `ENDE` statt Nachbauten, keine verdeckten Namen und überflüssigen Abfragen mehr, erklärte Konstanten; geblieben sind die kleine Hilfe `wackeln` (Nachfedern ab 0, wofür `feder` nicht passt) und die eigene Umrechnung des Platzes, weil eine gemeinsame Hilfe ins Werkzeug gehört, das ich nicht ändern durfte. ESLint, Inhaltsprüfung und beide Vertragstests sind grün, die Bildzeit liegt bei 0,92 und alle sechs Bilder des Satzes sind angesehen, aber bild.js ist mit 16,1 KB statt vorher 15,7 KB nicht kleiner geworden und liegt damit knapp an der Obergrenze von 16 KB (16.384 Byte).",
+  "verlauf": [
+   [
+    {
+     "verstanden": "Nach dem Tor fällt eine Pfanne mit dem Fußball und zwei Maiskörnern aufs Feld, darunter brennt Feuer. Ein Korn poppt und erschrickt, das andere bleibt völlig ungerührt. Der Ball hält die Luft an, wird rosa, schwillt an und schwitzt. Dann platzt er selbst zu einem riesigen, lachenden Fußball-Popcorn mit Handschuhen und Schuhen in der Farbe des Torschützen. Es sitzt in der Pfanne und jongliert mit dem Korn und einem kleinen Popcorn. Ein weiteres Popcorn landet jubelnd auf dem Kopf des Gegners, der mitlacht. Zum Schluss sinkt der Riese zusammen und verpufft in einer Wolke. Übrig bleibt das gelangweilte Korn, das als einziges nie gepoppt ist. Das Standbild zeigt die Pointe verständlich, auch ohne Vorgeschichte.",
+     "witzig": 8,
+     "schoen": 8,
+     "grob": [],
+     "fein": [
+      "Der beste Gag, das ungerührte Korn als letzter Überlebender, steht erst bei 1,5 bis 1,58 s frei und ist fast sofort vorbei. Wolke früher auflösen oder den Riesen kürzer halten, damit das Korn etwa 0,2 s allein wirkt, gern mit einem trockenen Blinzeln.",
+      "In den Händen des Riesen sind Korn und kleines Popcorn auf dem Handy sehr klein. Das gelangweilte Gesicht, das den Schlussgag vorbereitet, geht dort fast unter. Das Korn deutlich größer zeichnen.",
+      "Um 0,9 bis 1 s überlappt das fliegende Popcorn das Popcorn in der Hand (Folgen 1, 2 und 6), in Folge 4 verdeckt es sogar das Korn. Flugbahn höher oder weiter weg von der Hand beginnen lassen.",
+      "Von 1 bis 1,3 s ändert der Riese kaum die Haltung, nur Augen und Jonglage wechseln. Ein kräftiges Nachwippen mit Stauchen und Strecken oder strampelnde Beine gäben dem Höhepunkt mehr Komik."
+     ]
+    },
+    {
+     "kb": 15.74,
+     "verhaeltnis": 0.87,
+     "gruen": true,
+     "grob": [],
+     "fein": [
+      "bild.js gesamt: 16121 Byte = 15,74 KiB. Unter der Obergrenze von 16 KB (16384 Byte), aber deutlich über dem Ziel von 13 KB und fast ohne Reserve. Dezimal gerechnet wären es 16,1 kB. Jede weitere Ergänzung sollte durch eine Kürzung ausgeglichen werden, z. B. bei den Fingern in arm (Z. 77-81) oder den doppelten Bollen in flocke.",
+      "bild.js Z. 114: Die lokale Konstante `rand` (Pfannenrand als Punkte) heißt wie die Zufallsfunktion `rand` aus zeichnen.js. EINBAU.md verbietet, diese Namen für etwas anderes zu benutzen. Besser `kante`. Kein Fehler im Ablauf, weil `rand` hier nicht importiert wird.",
+      "bild.js Z. 166-168: mitlachen rechnet da, q und schreck aus, bevor die Zeile `if (s.t < POPP) return null` kommt. Der Abbruch gehört an den Anfang. Die Zeiten 0.33 und 0.27 (Flug des Kerlchens bis 1,15 s) stehen als nackte Zahlen da, obwohl der übrige Zeitplan oben benannt ist und ton.js (1.15) davon abhängt.",
+      "bild.js Z. 173-176: front wird von render.js mit dy verschoben. Dadurch macht das noch fliegende Kerlchen den Schreckhüpfer des Gegners (bis 34 Einheiten, 0,82 bis 1,02 s) mit, obwohl es ihn noch nicht berührt. In den Bildern fällt es kaum auf. Sauber wäre, schreck während des Flugs in y wieder herauszurechnen.",
+      "ton.js Z. 5-9: Der Wurf bei 1,02 s (WURF) hat keinen eigenen Klang; alle anderen Schritte (0,19 / 0,34 / 0,46 / 0,52-0,64 / 0,82 / 1,15 / 1,29 / 1,42) passen zum Bild. Das Tock kommt bei 1,50 s, das Korn erscheint aber schon ab 1,47 s und federt noch nach. Beides ist verschmerzbar."
+     ]
+    },
+    {
+     "passiert": "Nach dem Tor taucht eine Pfanne mit dem Ball und zwei Maiskörnern auf und darunter geht Feuer an. Ein Korn ploppt zu Popcorn, der Ball wird rot und schwitzt und bläht sich auf. Dann platzt er zu einem riesigen lachenden Fußball-Popcorn mit Handschuhen und Schuhen, das mit den kleinen Popcorns und dem letzten Korn jongliert. Ein kleines Popcorn landet auf dem Kopf eines Spielers und alle lachen. Am Ende macht es puff, die Pfanne ist weg, und nur das müde guckende Korn steht noch da, das nicht gepoppt ist (im Handybild). Das Popcorn auf dem Kopf bleibt sitzen.",
+     "lustig": 7,
+     "unklar": "- Warum auf einmal eine Pfanne mit Popcorn kommt, hat mit dem Tor nichts zu tun. Lustig ist es trotzdem.\n- Die goldenen Dinger mit Augen erkenne ich nicht sofort als Maiskörner. Sie sehen eher aus wie Zähne oder Masken.\n- Das übrige genervte Korn am Ende ist vielleicht der beste Witz, aber es ist klein und nur ganz kurz da. Das verpasst man leicht.\n- Auf dem kleinen Handy sind die Mini-Popcorns winzig. Am Anfang (0,1 s) ist die Pfanne oben hinter der Anzeige halb versteckt.\n- Ich weiß nicht genau, ob der Ball jetzt selbst zu Popcorn geworden ist und ob er danach wieder zurückkommt.",
+     "gemein": "Nichts richtig Gemeines oder Gruseliges. Der Ball wird über dem Feuer gekocht und schwitzt, aber er grinst dabei und kommt lachend raus, also tut es ihm anscheinend nicht weh. Das Popcorn auf dem Kopf vom Spieler, der das Tor kassiert oder geschossen hat, ist eher lieb als Auslachen. Nur das übrige Korn guckt etwas beleidigt, das finde ich lustig und nicht traurig."
+    }
+   ]
+  ]
+ },
+ {
+  "id": "hamster",
+  "bau": "Das Tor „hamster“ ist überarbeitet, committet (6bf9cef) und auf claude/inhalt-tore-b-hamster hochgeladen: Blitze, Stromschlag und geplatzte Birne sind weg, das Fell plustert sich jetzt vom Tempo auf, und statt der Blitze funkeln zwei gelbe Sterne. Neu sind eine verschlafene Riesenbirne, die beim Angehen die Augen aufreißt, beide Spieler, die im Hula-Takt lachend mittanzen (der Gegner mit Sonnenbrille), und ein klarer Abgang: Der Hamster rollt ab 1,15 s im Reifen aus dem Bild, und das Kabel reißt die erschrockene Birne hüpfend hinterher. Das Kabel läuft jetzt unterhalb der Köpfe und Schuhe durch und trägt das Licht als gelbe Beulen, die Platzsuche hat benannte Maße mit Erklärung, die Pfad- und Kurvenhelfer kommen aus dem gemeinsamen Werkzeug, der Staub ist durch gezeichnete Wölkchen ersetzt und der Ton passt zum neuen Ablauf. ESLint, Inhaltsprüfung, Sim- und E2E-Test laufen durch, die Bildzeit liegt beim 1,01-Fachen des Vergleichs und alle sechs Bilder des Satzes sind angesehen; offen bleibt nur die Größe, denn bild.js ist mit 16.181 Byte kaum kleiner als vorher (16.319) und liegt weiter klar über dem Ziel von 13 KB, knapp unter 16 KB nur bei 1.024er-Zählung.",
+  "verlauf": [
+   [
+    {
+     "verstanden": "Ein Hamster mit Stirnband strampelt schwitzend im Laufrad und versorgt über ein Kabel eine schlafende Glühbirne. Sie wird langsam warm und geht mit „TOR!“ strahlend an. Der Gegner bekommt gegen das Licht eine Sonnenbrille und grinst cool mit. Der Hamster dreht sich nach vorn, sein Fell ist elektrisch zu einer Stachelkugel aufgeplustert, das Laufrad wird zum Hula-Hoop-Reifen. Er springt, rollt im Reifen davon und zieht die verdutzte Birne am Kabel hinter sich her. Am Ende lachen beide Köpfe. Das Standbild zeigt Hula-Hamster, leuchtende Birne und Sonnenbrille und ist auch allein verständlich.",
+     "witzig": 8,
+     "schoen": 8,
+     "grob": [],
+     "fein": [
+      "Viele Ideen in kurzer Zeit: Birne an, Brille, Plusterfell, Hula-Hoop, Sprung, Abrollen. Zwischen 0,6 und 0,85 s passiert fast alles zugleich; die Hula-Pose braucht etwas mehr Ruhe, damit der Hauptlacher sitzt.",
+      "Warum der Hamster plötzlich plustert, ist nur zu erraten: Ein kleiner Funke oder Blitz vom Kabel zum Hamster bei 0,65 s würde den Stromschlag-Witz sofort klar machen, ohne wehzutun.",
+      "Die Birne schaut ab 0,6 s bis 1,2 s fast unverändert. Eine Reaktion auf den Hula-Hamster (Staunen, Mitwippen, Mund) gäbe der rechten Bildhälfte mehr Leben.",
+      "Der Abgang gerät eng: In 3 und 4 verschwindet der Hamster bei 1,4 s schon hinter Tor und Bildrand, in 2 schiebt sich bei 1,5 s das Band über das Gesicht der Birne. Das Hinterherschleifen ist dadurch kaum zu genießen."
+     ]
+    },
+    {
+     "kb": 15.8,
+     "verhaeltnis": 1.25,
+     "gruen": true,
+     "grob": [],
+     "fein": [
+      "Bildzeit: sieben Messungen ergaben 1,10 / 1,20 / 1,24 / 1,25 / 1,34 / 1,36 / 1,42, Median 1,25. Das liegt knapp über dem Ziel von 1,2, aber unter der Testgrenze von 1,5 (e2e grün). Kandidaten, nicht einzeln gemessen: strahlen() (Z. 145-155, große überblendete Ebene) und reifen() (Z. 109-117), das nach dem POFF je Bild zweimal neu gezeichnet wird.",
+      "Größe: bild.js hat 16181 Byte. Das sind 15,8 KiB (Grenze 16384), aber 16,2 KB dezimal; die Nachbartore liegen ebenso. Das Ziel von 13 KB ist klar verfehlt und es bleibt kaum Luft. Streichbar wären die Funkelsterne (Z. 184-186), der Schatten auf dem Fell (Z. 172) und der Speichenschweif (Z. 101-102).",
+      "ton.js Z. 13: Der zweite Hüpfer klingt bei 1,52 s, die Birne setzt nach bild.js Z. 228 (|sin((t-RUCK)*19)|, RUCK = 1,24) aber bei etwa 1,405 und 1,57 s auf. Besser 1,41 und 1,57. Alle übrigen Klänge passen zum Bild.",
+      "Namen: `mit` heißt in react.opp (Z. 204) der Tanz und in back (Z. 228) der Mitzieh-Grad der Birne; in react.opp steht `ab` neben der Zeitkonstante AB, meint aber das Abnehmen der Brille. Besser etwa `tanzt`, `gezogen`, `brilleWeg`. Die feste Zahl 1.4 in Z. 204 gehört zu den benannten Zeiten oben.",
+      "Hinweis zur Prüfung, kein Mangel am Tor: Beim Nachsehen habe ich im gemeinsamen Scratchpad a.jpg, b.jpg und c.jpg direkt im Hauptordner geschrieben und dabei womöglich gleichnamige Bilder anderer Prüfer ersetzt. Wer diese Namen nutzt, sollte sie neu erzeugen. Meine Bilder liegen jetzt in /tmp/claude-0/-home-user-kopfball-duell/9440d99f-b1a7-5519-bdd2-b7b4e83ad13e/scratchpad/hamster-technik. Der Worktree ist unverändert."
+     ]
+    },
+    {
+     "passiert": "Nach dem Tor rennt ein Hamster mit blauem Stirnband im Laufrad. Über ein Kabel geht dabei eine schlafende Glühbirne an und macht die Augen auf. Eine Spielfigur setzt eine Sonnenbrille auf, weil es so hell wird. Dann steckt der Hamster plötzlich aufgeplustert wie eine Pusteblume im Laufrad, das wie ein Hula-Hoop-Reifen um seinen Bauch hängt, und jubelt. Am Ende saust er mit dem Rad nach links weg und zieht die Birne am Kabel hinterher, die ganz erschrocken mitfliegt. Im großen Bild ist es dasselbe in Orange: Hamster mit Reifen, leuchtende Birne, Figur mit Sonnenbrille.",
+     "lustig": 7,
+     "unklar": "Warum der Hamster auf einmal so stachelig-puschelig ist: Stromschlag, zu schnell gerannt oder freut er sich nur? Die kleinen Bilder sind auf dem Handy schwer zu erkennen, vor allem das Sonnenbrille-Aufsetzen. Ich weiß auch nicht sofort, ob der Hamster zu dem gehört, der das Tor geschossen hat (wahrscheinlich ja, wegen der Farbe). Und das Rad wird plötzlich zum Reifen, das geht sehr schnell. Das Wegsausen am Ende sieht man nur ganz kurz, weil das TOR-Band und alles gleichzeitig verschwindet.",
+     "gemein": "Nichts richtig Gemeines oder Gruseliges. Der aufgeplusterte Hamster könnte ein bisschen nach Stromschlag aussehen, aber er lacht und winkt, also ist es okay. Die Birne guckt beim Wegziehen erschrocken und tut mir ein ganz kleines bisschen leid, aber eher auf lustige Art. Über den Gegner wird nicht gelacht."
+    }
+   ]
+  ]
+ }
+]
