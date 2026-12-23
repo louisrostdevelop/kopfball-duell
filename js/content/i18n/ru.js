@@ -57,7 +57,7 @@ export default {
   "arena.strand.name": "Пляж",
   "arena.strand.desc": "Закат. Песок тормозит мяч.",
   "arena.neon.name": "Neon City",
-  "arena.neon.desc": "Яркие огни и гладкий пол. Всё быстрее.",
+  "arena.neon.desc": "Светящиеся башни и надземный поезд. Всё быстрее.",
   "arena.eis.name": "Каток",
   "arena.eis.desc": "Гладко как зеркало. Затормозить — дело удачи.",
   "arena.mond.name": "Луна",

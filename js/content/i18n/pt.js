@@ -56,7 +56,7 @@ export default {
   "arena.strand.name": "Praia",
   "arena.strand.desc": "Pôr do sol. A areia freia a bola.",
   "arena.neon.name": "Neon City",
-  "arena.neon.desc": "Luzes de néon e piso liso. Tudo é mais rápido.",
+  "arena.neon.desc": "Torres brilhantes e um trem suspenso. Tudo é mais rápido.",
   "arena.eis.name": "Pista de Gelo",
   "arena.eis.desc": "Lisa como vidro. Frear é questão de sorte.",
   "arena.mond.name": "Lua",

@@ -57,7 +57,7 @@ export default {
   "arena.strand.name": "Пляж",
   "arena.strand.desc": "Захід сонця. Пісок гальмує м’яч.",
   "arena.neon.name": "Neon City",
-  "arena.neon.desc": "Яскраві вогні й гладка підлога. Усе швидше.",
+  "arena.neon.desc": "Сяйливі вежі та надземний потяг. Усе швидше.",
   "arena.eis.name": "Ковзанка",
   "arena.eis.desc": "Слизько, як на склі. Загальмувати — справа везіння.",
   "arena.mond.name": "Місяць",

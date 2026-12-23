@@ -8,6 +8,9 @@ import { GFX, REACT, REACT_DUR, drawEmoji } from "./goalfx.js";
 import { makeArenaArt } from "./arena-art.js";
 import { JUBEL, makeArenaPlus } from "./arena-plus.js";
 import { makeArenaWelten, WELTEN_STYLE } from "./arena-welten.js";
+import { makeEis } from "./arena-eis.js";
+import { makeNeon } from "./arena-neon.js";
+import { makeVulkan } from "./arena-vulkan.js";
 import { DACH_STYLE, makeDach } from "./arena-dach.js";
 import { FT, VY } from "./feld.js";
 import { JAHRMARKT_STYLE, makeJahrmarkt } from "./arena-jahrmarkt.js";
@@ -29,7 +32,7 @@ export const viewStamp = () => viewN;
 const base = { s: 1, ox: 0, oy: 0 };
 let quality = "high";
 const cam = { z: 1, x: W / 2, y: H / 2, shake: 0, sx: 0, sy: 0, flash: 0, flashCol: "#fff", punch: 0 };
-let bgCanvas = null, crowdCanvas = null, bgKey = "", crowdRect = null, lastW = 0;
+let bgCanvas = null, bgKey = "", lastW = 0;
 const parts = [];
 const callouts = [];
 const trail = [];
@@ -39,9 +42,7 @@ const barWob = [9, 9];
 const headSq = [0, 0];
 const swoosh = [];
 const ballSq = { t: 9, ang: 0, p: 0 };
-let crowdHype = 0;
 const cheer = { t: 9, i: 0 };   // Jubel der Kulisse: Zeit seit dem Tor, Seite
-const flashes = [];
 const scenes = []; // laufende Torexplosionen (goalfx.js)
 let ballSkin = "klassik";
 const react = [null, null]; // Kopf-Reaktion je Spieler { kind, t }
@@ -90,7 +91,6 @@ export const fx = {
   flash(col = "#fff", a = 0.6) { if (reducedMotion()) return; cam.flash = a; cam.flashCol = col; },
   punch(z) { cam.punch = Math.max(cam.punch, z); },
   callout(text, col = COL.gold, sub = "", dur = 1.6, size = 1) { callouts.push({ text, col, sub, t: 0, dur, size }); if (callouts.length > 3) callouts.shift(); },
-  hype(v) { crowdHype = Math.max(crowdHype, v); },
   /** Tor-Moment und Super-Moment (moments.js) */
   goal(o) { MO.startGoal(o); },
   super(o) { MO.startSuper(o); },
@@ -307,18 +307,6 @@ function buildBg(arena) {
   setLayerScale(dpr * base.s); freeLayers();   // Zwischenbilder der vorigen Arena oder Größe sofort freigeben
   ARENA_BG[arena](b, R);
   if (quality !== "high") stillLife(b, arena, R);
-  // Publikum als eigene Ebene (hüpft bei Toren als Ganzes)
-  crowdCanvas = null; crowdRect = null;
-  const cr = CROWD[arena];
-  if (cr) {
-    crowdRect = { x0: R.x0, x1: R.x1, y0: cr.top - 20, y1: cr.bot + 4 };
-    const c = document.createElement("canvas");
-    const sc = base.s * dpr;
-    c.width = Math.max(1, Math.round((crowdRect.x1 - crowdRect.x0) * sc)); c.height = Math.max(1, Math.round((crowdRect.y1 - crowdRect.y0) * sc));
-    const x = c.getContext("2d"); x.setTransform(sc, 0, 0, sc, -crowdRect.x0 * sc, -crowdRect.y0 * sc);
-    seedN = 777; paintCrowd(x, crowdRect, cr);
-    crowdCanvas = c;
-  }
   return true;
 }
 
@@ -326,33 +314,6 @@ function buildBg(arena) {
 function stillLife(b, arena, R, st = null) {
   if (PLUS[arena]) paintDirect(() => { b.save(); PLUS[arena].mid(b, { st, el: 0, t: 2, x0: R.x0, x1: R.x1, y0: R.y0, goalT: 9, goalI: 0, calm: true, still: true }); b.restore(); });
 }
-
-function paintCrowd(b, R, cr) {
-  const rows = cr.rows, h = (cr.bot - cr.top) / rows;
-  for (let r = 0; r < rows; r++) {
-    const y = cr.top + r * h + h * 0.62, s = 0.8 + r * 0.05;
-    for (let x = R.x0 + (r % 2) * 10; x < R.x1; x += 17 * s + srand() * 5) {
-      if (srand() < cr.gaps) continue;
-      const side = x < W / 2 ? 0 : 1, t = srand();
-      const shirt = t < 0.42 ? shade(TEAM[side], -0.25 - srand() * 0.2) : t < 0.6 ? cr.alt : shade(cr.base, srand() * 0.25);
-      const yy = y + srand() * 3;
-      b.fillStyle = shirt; b.beginPath(); b.ellipse(x, yy + 6 * s, 7.5 * s, 7 * s, 0, Math.PI, TAU); b.fill();
-      b.fillRect(x - 7.5 * s, yy + 6 * s, 15 * s, 6 * s);
-      b.fillStyle = cr.skin[Math.floor(srand() * cr.skin.length)]; b.beginPath(); b.arc(x, yy - 3 * s, 5 * s, 0, TAU); b.fill();
-      if (srand() < 0.07) { b.fillStyle = TEAM[side]; b.fillRect(x - 1, yy - 22 * s, 2, 16 * s); b.fillRect(x - 1, yy - 22 * s, 14 * s * (side ? -1 : 1), 8 * s); }
-    }
-    // Reihen-Schatten für Tiefe
-    b.fillStyle = "rgba(0,0,20,.18)"; b.fillRect(R.x0, cr.top + r * h + h - 3, R.x1 - R.x0, 3);
-  }
-  const g = b.createLinearGradient(0, cr.top, 0, cr.bot);
-  g.addColorStop(0, "rgba(4,8,26,.55)"); g.addColorStop(1, "rgba(4,8,26,.12)");
-  b.fillStyle = g; b.fillRect(R.x0, cr.top - 20, R.x1 - R.x0, cr.bot - cr.top + 24);
-}
-
-const SKIN = ["#e9b98f", "#c98b5e", "#8d5a3b", "#f3d2b3", "#a86f4a"];
-const CROWD = {
-  eis: { top: 112, bot: FT - 52, rows: 6, gaps: 0.1, base: "#24485e", alt: "#e9f7ff", skin: SKIN },
-};
 
 function pitch(b, R, c1, c2, lines = "rgba(255,255,255,.6)") {
   // Mähstreifen in Perspektive
@@ -420,60 +381,7 @@ function front(b, R, turfCol, boardCol, glow, open = false) {
   b.fillStyle = g; b.fillRect(R.x0, G + 34, R.x1 - R.x0, R.y1 - G - 34);
   b.fillStyle = glow; b.fillRect(R.x0, G + 34, R.x1 - R.x0, 2);
 }
-function standsBlock(b, R, top, c1, c2) {
-  const h = FT - 40 - top;
-  const g = b.createLinearGradient(0, top, 0, FT - 40); g.addColorStop(0, c1); g.addColorStop(1, c2);
-  b.fillStyle = g; b.fillRect(R.x0, top, R.x1 - R.x0, h);
-  // Stufen
-  for (let i = 1; i < 7; i++) { b.fillStyle = "rgba(0,0,0,.12)"; b.fillRect(R.x0, top + h * i / 7, R.x1 - R.x0, 2); }
-  // Bande hinter dem Feld
-  b.fillStyle = "#08102a"; b.fillRect(R.x0, FT - 40, R.x1 - R.x0, 40);
-}
 
-function bgNeon(b, R) {
-  const sky = b.createLinearGradient(0, R.y0, 0, FT);
-  sky.addColorStop(0, "#06011a"); sky.addColorStop(0.6, "#250a49"); sky.addColorStop(1, "#4c1068");
-  b.fillStyle = sky; b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0);
-  b.fillStyle = "rgba(255,79,216,.16)"; b.beginPath(); b.arc(W * 0.72, 150, 96, 0, TAU); b.fill();
-  b.fillStyle = "#ff8be8"; b.beginPath(); b.arc(W * 0.72, 150, 56, 0, TAU); b.fill();
-  [[0.55, "#170935", 230], [1, "#0d0524", 130]].forEach(([depth, col, hy]) => {
-    let x = R.x0;
-    while (x < R.x1) {
-      const w = 44 + srand() * 90, h = hy + srand() * 190 * depth;
-      b.fillStyle = col; b.fillRect(x, FT - 40 - h, w, h + 40);
-      for (let yy = FT - 30 - h; yy < FT - 50; yy += 16) for (let xx = x + 6; xx < x + w - 8; xx += 12) if (srand() > 0.65) { b.fillStyle = srand() > 0.5 ? "rgba(255,79,216,.6)" : "rgba(34,211,238,.5)"; b.fillRect(xx, yy, 5, 7); }
-      x += w + 6;
-    }
-  });
-  b.font = `34px ${displayFont()}`; b.textAlign = "center";
-  [["HEAD", 260, 200, "#22d3ee"], ["STARS", W - 260, 180, "#ff4fd8"]].forEach(([t, x, y, c]) => { b.shadowColor = c; b.shadowBlur = 24; b.fillStyle = c; b.fillText(t, x, y); });
-  b.shadowBlur = 0;
-  b.fillStyle = "#120828"; b.fillRect(R.x0, FT - 10, R.x1 - R.x0, G - FT + 10);
-  b.strokeStyle = "rgba(255,79,216,.45)"; b.lineWidth = 2;
-  for (let i = 0; i < 9; i++) { const t = i / 8, y = FT + (G - FT) * t * t; b.beginPath(); b.moveTo(R.x0, y); b.lineTo(R.x1, y); b.stroke(); }
-  for (let i = -24; i <= 24; i++) { b.beginPath(); b.moveTo(W / 2 + i * 44, FT); b.lineTo(W / 2 + i * 150, G); b.stroke(); }
-  b.strokeStyle = "#22d3ee"; b.lineWidth = 4; b.shadowColor = "#22d3ee"; b.shadowBlur = 12;
-  b.beginPath(); b.moveTo(W / 2, FT); b.lineTo(W / 2, G); b.stroke(); b.shadowBlur = 0;
-  front(b, R, "#1c0c3a", "#0b0420", "rgba(255,79,216,.6)");
-}
-function bgEis(b, R) {
-  const sky = b.createLinearGradient(0, R.y0, 0, FT);
-  sky.addColorStop(0, "#03101b"); sky.addColorStop(1, "#0e2f42");
-  b.fillStyle = sky; b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0);
-  b.strokeStyle = "#0a2433"; b.lineWidth = 10;
-  for (let x = R.x0; x < R.x1; x += 150) { b.beginPath(); b.moveTo(x, R.y0); b.lineTo(x + 75, 100); b.lineTo(x + 150, R.y0); b.stroke(); }
-  standsBlock(b, R, 104, "#11293a", "#17394f");
-  b.fillStyle = "#dff3fb"; b.fillRect(R.x0, FT - 40, R.x1 - R.x0, 34);
-  b.fillStyle = "#22d3ee"; b.fillRect(R.x0, FT - 8, R.x1 - R.x0, 3);
-  const ice = b.createLinearGradient(0, FT, 0, G); ice.addColorStop(0, "#8fcfe6"); ice.addColorStop(1, "#e3f8ff");
-  b.fillStyle = ice; b.fillRect(R.x0, FT - 5, R.x1 - R.x0, G - FT + 5);
-  b.strokeStyle = "rgba(255,255,255,.6)"; b.lineWidth = 2;
-  for (let i = 0; i < 40; i++) { const x = R.x0 + srand() * (R.x1 - R.x0), y = FT + srand() * (G - FT); b.beginPath(); b.moveTo(x, y); b.lineTo(x + 40 + srand() * 60, y + srand() * 8); b.stroke(); }
-  b.strokeStyle = "rgba(220,40,60,.65)"; b.lineWidth = 6; b.beginPath(); b.moveTo(W / 2, FT); b.lineTo(W / 2, G); b.stroke();
-  b.strokeStyle = "rgba(34,120,220,.55)"; [W * 0.3, W * 0.7].forEach(x => { b.beginPath(); b.moveTo(persp(x), FT); b.lineTo(x, G); b.stroke(); });
-  b.strokeStyle = "rgba(220,40,60,.65)"; b.lineWidth = 4; b.beginPath(); b.ellipse(W / 2, (FT + G) / 2, 120, 44, 0, 0, TAU); b.stroke();
-  front(b, R, "#cdeefa", "#0d2b3c", "rgba(34,211,238,.5)");
-}
 function bgMond(b, R) {
   b.fillStyle = "#03030a"; b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0 + 40);
   for (let i = 0; i < 260; i++) { const s = srand() * 2.5 + 0.5; b.fillStyle = `rgba(255,255,255,${0.3 + srand() * 0.7})`; b.fillRect(R.x0 + srand() * (R.x1 - R.x0), R.y0 + srand() * (FT - R.y0), s, s); }
@@ -493,57 +401,13 @@ function bgMond(b, R) {
 }
 const ART = makeArenaArt({ srand, FT, front, pitch });   // Vulkan, Skatepark, Tiefsee, Backrooms
 const KIT = { pitch, fieldLines, front };
-const PLUS = { ...makeArenaPlus(KIT), ...makeArenaWelten(KIT), dach: makeDach(KIT), jahrmarkt: makeJahrmarkt(KIT) }; // mit eigenem Leben hinter dem Feld
-const ARENA_BG = { neon: bgNeon, eis: bgEis, mond: bgMond, ...ART.bg, ...Object.fromEntries(Object.entries(PLUS).map(([id, a]) => [id, a.bg])) };
+const PLUS = { ...makeArenaPlus(KIT), ...makeArenaWelten(KIT), dach: makeDach(KIT), jahrmarkt: makeJahrmarkt(KIT), neon: makeNeon(KIT), eis: makeEis(KIT), vulkan: makeVulkan(KIT) }; // mit eigenem Leben hinter dem Feld
+const ARENA_BG = { mond: bgMond, ...ART.bg, ...Object.fromEntries(Object.entries(PLUS).map(([id, a]) => [id, a.bg])) };
 
-function drawCrowd(ar, t, dt) {
-  if (!crowdCanvas) return;
-  const hype = crowdHype, cr = CROWD[ar], calm = reducedMotion();
-  // ganze Tribüne hüpft leicht im Takt
-  const j = quality === "high" && !calm ? -Math.abs(Math.sin(t * (4 + hype * 8))) * (0.6 + hype * 5) : 0;
-  ctx.drawImage(crowdCanvas, crowdRect.x0, crowdRect.y0 + j, crowdRect.x1 - crowdRect.x0, crowdRect.y1 - crowdRect.y0);
-  if (hype > 0.3 && quality === "high") {
-    // Arme hoch: helle Punkte zucken über die Tribüne
-    ctx.fillStyle = `rgba(255,255,255,${hype * 0.25})`;
-    for (let i = 0; i < 40; i++) { const x = ((i * 97.3 + t * 40) % (W + 200)) - 100, y = cr.top + ((i * 37) % (cr.bot - cr.top)); ctx.fillRect(x, y - Math.abs(Math.sin(t * 9 + i)) * 6, 3, 8); }
-  }
-  // Kamerablitze
-  if (!calm && Math.random() < (0.05 + hype * 0.5) * dt * 60) flashes.push({ x: rand(-200, W + 200), y: rand(crowdRect.y0 + 20, crowdRect.y1 - 10), t: 0.1 });
-  ctx.globalCompositeOperation = "lighter";
-  for (let i = flashes.length - 1; i >= 0; i--) {
-    const f = flashes[i]; f.t -= dt; if (f.t <= 0) { flashes.splice(i, 1); continue; }
-    const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 18); g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g; ctx.fillRect(f.x - 18, f.y - 18, 36, 36);
-  }
-  ctx.globalCompositeOperation = "source-over";
-}
-
-function boards(st, t) {
-  if (st.arena !== "eis") return;
-  const y = FT - 38, h = 28;
-  ctx.save(); ctx.beginPath(); ctx.rect(-900, y, W + 1800, h); ctx.clip();
-  ctx.fillStyle = "#0b2533"; ctx.fillRect(-900, y, W + 1800, h);
-  ctx.font = `17px ${displayFont()}`; ctx.textBaseline = "middle"; ctx.textAlign = "left";
-  const msg = "HEADSTARS  •  ", /* i18n-ok: Marke */ sp = ctx.measureText(msg).width + 24, off = (t * 50) % sp;
-  ctx.fillStyle = "rgba(140,220,255,.7)";
-  for (let i = -9; i < 18; i++) ctx.fillText(msg, i * sp - off, y + h / 2 + 1);
-  ctx.restore();
-}
-
-function lights(st, t) {
-  if (quality !== "high") return;
-  if (st.arena === "neon") {
-    ctx.globalCompositeOperation = "lighter";
-    const g = ctx.createLinearGradient(0, FT - 60, 0, G); g.addColorStop(0, "rgba(255,79,216,0)"); g.addColorStop(1, `rgba(255,79,216,${0.07 + Math.sin(t * 2) * 0.03})`);
-    ctx.fillStyle = g; ctx.fillRect(-900, FT - 60, W + 1800, G - FT + 60);
-    ctx.globalCompositeOperation = "source-over";
-  }
-}
-
-/** Leben hinter dem Feld: eigene Kulisse (PLUS), sonst Publikum, Bande und Licht; view: gezeigter Stand (Wiederholung) */
-function scenery(st, view, t, dt, x0, x1, y0, warm) {
+/** Leben hinter dem Feld: eigene Kulisse (PLUS), sonst steht alles im Hintergrund; view: gezeigter Stand (Wiederholung) */
+function scenery(st, view, t, x0, x1, y0, warm) {
   const plus = PLUS[st.arena];
-  if (!plus) { drawCrowd(st.arena, t, dt); boards(st, t); lights(st, t); return; }
+  if (!plus) return;
   ctx.save();
   plus[quality === "high" ? "mid" : "lite"](ctx, { st, view, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 });
   ctx.restore();
@@ -1449,7 +1313,6 @@ export function render(st, t, opts) {
   tickParts(dt);
   tickScenes(opts.frozen ? 0 : dt, st, !!(opts.replay && opts.replay.length > 2)); ballSkin = opts.ballSkin || "klassik";
   PX.puTick(opts.frozen ? 0 : dt, opts.replay && opts.replay.length > 2 ? null : st, !!(opts.replay && opts.replay.length > 2));
-  crowdHype = Math.max(0, crowdHype - dt * 0.35);
   if (cheer.t < JUBEL && !opts.frozen) cheer.t += dt;
   let view = st, rep = null;
   if (opts.replay && opts.replay.length > 2) {
@@ -1492,7 +1355,7 @@ export function render(st, t, opts) {
   camRest = !rep && Math.abs(z - 1) < 1e-5 && !cam.sx && !cam.sy;
   camLive = !rep;   // Wiederholung (lange und nah): Tore scharf und direkt
   if (camA !== dpr * base.s || camE !== dpr * base.ox || camF !== dpr * base.oy || camW !== W) { camA = dpr * base.s; camE = dpr * base.ox; camF = dpr * base.oy; camW = W; camKey = camA + "|" + camE + "|" + camF + "|" + W; }
-  scenery(st, view, t, dt, X1a, X1b, Y1a, opts.warm);
+  scenery(st, view, t, X1a, X1b, Y1a, opts.warm);
   if (!opts.still) PX.drawPuSky(ctx, view, t, { x0: X1a, x1: X1b, y0: Y1a }, FT);
   // Aufwärmen: statt des Spielstands steht dort die Tafel mit der Suche (ui/warmhud.js), alle Einblendungen rücken darunter
   const below = px => (px - base.oy) / base.s, under = opts.warm ? Math.max(0, below(opts.warm.under) - hudY() - 56) : 0;
@@ -1584,8 +1447,6 @@ export function arenaThumb(arena, w, h) {
   seedN = 12345;
   const R = { x0: -ox / s, x1: (w * r - ox) / s, y0: -oy / s, y1: (h * r - oy) / s };
   ARENA_BG[arena](b, R);
-  const cr = CROWD[arena];
-  if (cr) { seedN = 777; paintCrowd(b, R, cr); }
   stillLife(b, arena, R, { s: [0, 0], p: [{ ch: "kalle" }, { ch: "nala" }] });
   // Tore wie im Spiel, vereinfacht: vorderer und hinterer Rahmen
   b.lineCap = "round"; b.lineJoin = "round";
