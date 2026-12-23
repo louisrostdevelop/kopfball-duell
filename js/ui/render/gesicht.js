@@ -1,7 +1,7 @@
 // Gemeinsames Gesicht der Köpfe: Bausteine (Fläche mit hartem Schatten, Auge mit Lidern, Brauen, Mund, Comic-Zeichen, Handschuhe)
 // und drawKopf, das einen Kopf nach seiner Beschreibung (heads/*.js) zeichnet.
 // Kopf-Einheiten: Ursprung Kopfmitte, 1 = Radius, +x = Blickrichtung. K = { c Leinwand, C Farben des Kopfes (config.js), M Mienenwerte
-// (mienen.js), w Konturstärke, li Lichtseite (−1/+1, bleibt beim Spiegeln oben links), px Radius in Bildpunkten, t Zeit, klein (Menü und Anzeige), fein (groß genug für Zahnlinien), blick {x, y}, gx Mitte des Gesichts }
+// (mienen.js), w Konturstärke, li Lichtseite (−1/+1, bleibt beim Spiegeln oben links), px Radius in Bildpunkten, t Zeit, klein (Menü und Anzeige), fein (groß genug für Zahnlinien), blick {x, y}, gx Mitte des Gesichts, spiel (auf dem Feld, dort ist rundum Platz; Symbole sind bei etwa 1,6 abgeschnitten) }
 import { INK, TAU, shade } from "./paint.js";
 import { werte } from "./mienen.js";
 
@@ -113,16 +113,18 @@ const an = (c, k, fn) => { if (k < 0.05) return; c.save(); c.globalAlpha *= Math
 const WOLKE = "M-.3 .14 Q-.44 .1 -.38 -.02 Q-.36 -.14 -.22 -.12 Q-.14 -.3 .04 -.24 Q.2 -.26 .24 -.1 Q.4 -.1 .38 .04 Q.38 .16 .24 .15 Q.14 .24 .02 .18 Q-.14 .26 -.3 .14 Z";
 const TROPFEN = "M0 -.21 Q.18 .06 .14 .15 Q0 .32 -.14 .15 Q-.18 .06 0 -.21 Z";
 function tropfen(K, x, y, g) { const { c } = K; c.save(); c.translate(x, y); c.scale(g, g); const p = pf(TROPFEN); linie(c, p, 0.3, "#fff"); linie(c, p, K.w * 1.5); flaeche(c, p, "#6fd6ff"); flaeche(c, oval(K.li * 0.05, 0.09, 0.04, 0.07), "#fff"); c.restore(); }
+/** Plätze der Zugaben: Hände (Ziel x, y, Drehung), Atemwolke (x, y), Abstand der Schreckstriche (unten, oben). Köpfe mit breiter Silhouette setzen eigene (H.orte) */
+const ORTE = { kopf: [0.88, -0.9, -0.6], hoch: [1.14, -0.72, 0.15], atem: [0.98, 0.56], striche: [1.24, 1.24] };
 /** Comic-Zeichen: Schweißtropfen, Träne, Schreckstriche, Atemwölkchen */
 function zeichen(K, auge0) {
   const { c, M, w } = K, lauf = K.ruhig ? 0.4 : (K.t * 0.7) % 1;
   an(c, M.tropfen, k => tropfen(K, -0.78, -0.3 + lauf * 0.16, k * (K.klein ? 1.3 : 0.95)));
   an(c, M.traene * (K.klein ? 1 : Math.min(1, (1 - lauf) * 4)), k => tropfen(K, K.gx - auge0.x - auge0.rx * 0.8, auge0.y + auge0.ry * 0.8 + lauf * 0.2, k * (0.45 + 0.2 * Math.min(1, lauf * 4))));
-  an(c, M.atem * (K.ruhig ? 1 : Math.min(1, (1 - lauf) * 6)), k => { c.translate(0.98 + lauf * 0.26, 0.56 - lauf * 0.12); const g = k * (0.75 + lauf * 0.45); c.scale(g, g); const p = pf(WOLKE); linie(c, p, w * 1.7); flaeche(c, p, "#fff"); linie(c, pf("M-.12 .06 Q-.02 .12 .08 .05"), w * 0.6, "#a9bfe0"); });
-  an(c, M.striche, k => { const p = new Path2D(); for (const s of [-1, 1]) for (const a of [-0.62, -0.32, -0.02]) { const u = s * Math.cos(a), v = Math.sin(a), r0 = 1.24, r1 = r0 + (a === -0.32 ? 0.34 : 0.24) * k; p.moveTo(u * r0, v * r0); p.lineTo(u * r1, v * r1); } linie(c, p, w * 2.1); linie(c, p, w * 1.05, "#ffe14d"); });
+  an(c, M.atem * (K.ruhig ? 1 : Math.min(1, (1 - lauf) * 6)), k => { c.translate(K.orte.atem[0] + lauf * 0.26, K.orte.atem[1] - lauf * 0.12); const g = k * (0.75 + lauf * 0.45); c.scale(g, g); const p = pf(WOLKE); linie(c, p, w * 1.7); flaeche(c, p, "#fff"); linie(c, pf("M-.12 .06 Q-.02 .12 .08 .05"), w * 0.6, "#a9bfe0"); });
+  an(c, M.striche, k => { const p = new Path2D(), [unten, oben] = K.orte.striche; for (const s of [-1, 1]) for (const a of [-0.62, -0.32, -0.02]) { const u = s * Math.cos(a), v = Math.sin(a), r0 = unten + (oben - unten) * (-0.02 - a) / 0.6, r1 = r0 + (a === -0.32 ? 0.34 : 0.24) * k; p.moveTo(u * r0, v * r0); p.lineTo(u * r1, v * r1); } linie(c, p, w * 2.1); linie(c, p, w * 1.05, "#ffe14d"); });
 }
 const HAND = "M-.2 .16 Q-.3 -.02 -.24 -.14 Q-.22 -.3 -.1 -.26 Q-.06 -.36 .04 -.29 Q.14 -.34 .18 -.2 Q.26 -.16 .22 -.02 Q.4 -.08 .4 .04 Q.38 .14 .22 .16 Q.14 .28 -.02 .27 Q-.14 .27 -.2 .16 Z";
-const GRIFF = { kopf: [0.88, -0.9, -0.6], hoch: [1.14, -0.72, 0.15] }, RAUS = 0.6;   // Ziel: x, y, Drehung
+const RAUS = 0.6;
 /**
  * Weiße Handschuhe als kurze Geste: kopf = auf dem Schädel (Pfosten), hoch = Jubel; Augen und Brauen bleiben frei. Sie kommen hinter
  * dem Kopf hervor und verschwinden dort wieder: hinten = true vor dem Kopf aufrufen (Weg nach außen), false danach (Zugriff).
@@ -130,8 +132,8 @@ const GRIFF = { kopf: [0.88, -0.9, -0.6], hoch: [1.14, -0.72, 0.15] }, RAUS = 0.
 export function haende(K, h, hinten) {
   const { c, w } = K;
   if (K.klein) return;
-  for (const n in GRIFF) {
-    const k = h[n], [zx, zy, zrot] = GRIFF[n]; if (k < 0.03 || k < RAUS !== hinten) continue;
+  for (const n of ["kopf", "hoch"]) {
+    const k = h[n], [zx, zy, zrot] = K.orte[n]; if (k < 0.03 || k < RAUS !== hinten) continue;
     const a = Math.min(1, k / RAUS), b = Math.max(0, (k - RAUS) / (1 - RAUS)), x = 0.45 + 0.9 * a + (zx - 1.35) * b, y = -0.3 - 0.45 * a + (zy + 0.75) * b;
     for (const s of [-1, 1]) {
       c.save(); c.translate(s * x, y + (n === "hoch" && !K.ruhig ? Math.sin(K.t * 11 + s) * 0.06 * b : 0)); c.rotate(s * (0.4 + (zrot - 0.4) * b)); c.scale(-s, 1);
@@ -146,7 +148,7 @@ export function inKopf(ctx, C, x, y, r, o, eigene, fn) {
   const dir = o.dir || 1, a = o.look ?? (dir > 0 ? 0 : Math.PI), B = o.mimik?.blick || { x: Math.cos(a) * 0.85, y: Math.sin(a) * 0.85 }, M = werte(o, eigene, -B.y);
   ctx.save(); ctx.translate(x, y); ctx.scale(dir * r, r); ctx.lineJoin = ctx.lineCap = "round";
   const m = ctx.getTransform(), px = Math.hypot(m.a, m.b);   // Radius in Bildpunkten
-  fn({ c: ctx, C, M, w: Math.max(2 / r, 0.085), li: -dir, px, t: o.t || 0, uhr: o.t !== undefined, ruhig: !!o.ruhig, klein: px < 25, fein: px > 40, blick: { x: B.x * dir, y: B.y }, gx: 0.15 + 0.03 * B.x * dir });
+  fn({ c: ctx, C, M, w: Math.max(2 / r, 0.085), li: -dir, px, t: o.t || 0, uhr: o.t !== undefined, ruhig: !!o.ruhig, klein: px < 25, fein: px > 40, blick: { x: B.x * dir, y: B.y }, gx: 0.15 + 0.03 * B.x * dir, orte: ORTE, spiel: !!o.mimik });
   ctx.restore();
 }
 /** Alles, was über den fertigen Kopf kommt: Zeichen und Hände */
@@ -186,11 +188,13 @@ function starr(K, H) {
  *   nase, ueber (K)    unter und über dem Mund, mit der Miene beweglich (Bart, Knollennase)
  *   augen, mund, braue        Maße; je Kopf überschreibbar: { x, y, rx, ry, … }, { x, y, b, h, … }, { x, y, l, h, col, kante }
  *   gesicht: { augen, brauen, mund } (K)   eigene Zeichnung statt der gemeinsamen
+ *   orte            eigene Plätze für Hände, Atemwolke und Schreckstriche (ORTE)
  *   mienen          eigene Werte je Miene (mienen.js), wangen: Farbe oder false
  */
 export function drawKopf(ctx, C, H, x, y, r, o = {}) {
   inKopf(ctx, C, x, y, r, o, H.mienen, K => {
     const { c, M } = K, G = H.gesicht || {}, B = H.bewegt?.(K);
+    if (H.orte) K.orte = { ...ORTE, ...H.orte };
     if (o.mimik) haende(K, o.mimik.haende, true);
     if (B?.rand) stickerRand(c, K.w, B.rand);
     if (o.mimik && !K.klein && K.px < 120) c.drawImage(starrBild(K, H), -WEIT, -WEIT, WEIT * 2, WEIT * 2); else starr(K, H);
