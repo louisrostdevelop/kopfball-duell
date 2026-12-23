@@ -27,6 +27,7 @@ import modi_brauserausch from "../modi/brauserausch/mechanik.js";
 import modi_hatschi from "../modi/hatschi/mechanik.js";
 import modi_kerzenknall from "../modi/kerzenknall/mechanik.js";
 import modi_kopfueber from "../modi/kopfueber/mechanik.js";
+import modi_ringelschlange from "../modi/ringelschlange/mechanik.js";
 import modi_schnarchriese from "../modi/schnarchriese/mechanik.js";
 import modi_tresorknacker from "../modi/tresorknacker/mechanik.js";
 /** Mechanik je Art und id, nur für js/core/sim */
@@ -76,6 +77,7 @@ export const MECHANIK = {
     "hatschi": modi_hatschi,
     "kerzenknall": modi_kerzenknall,
     "kopfueber": modi_kopfueber,
+    "ringelschlange": modi_ringelschlange,
     "schnarchriese": modi_schnarchriese,
     "tresorknacker": modi_tresorknacker,
   },

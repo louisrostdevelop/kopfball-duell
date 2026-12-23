@@ -129,6 +129,7 @@ import modi_brauserausch from "../modi/brauserausch/bild.js";
 import modi_hatschi from "../modi/hatschi/bild.js";
 import modi_kerzenknall from "../modi/kerzenknall/bild.js";
 import modi_kopfueber from "../modi/kopfueber/bild.js";
+import modi_ringelschlange from "../modi/ringelschlange/bild.js";
 import modi_schnarchriese from "../modi/schnarchriese/bild.js";
 import modi_tresorknacker from "../modi/tresorknacker/bild.js";
 /** Zeichnung je Art und id, nur für js/ui */
@@ -280,6 +281,7 @@ export const BILDER = {
     "hatschi": modi_hatschi,
     "kerzenknall": modi_kerzenknall,
     "kopfueber": modi_kopfueber,
+    "ringelschlange": modi_ringelschlange,
     "schnarchriese": modi_schnarchriese,
     "tresorknacker": modi_tresorknacker,
   },

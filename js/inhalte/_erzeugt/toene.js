@@ -45,6 +45,7 @@ import modi_brauserausch from "../modi/brauserausch/ton.js";
 import modi_hatschi from "../modi/hatschi/ton.js";
 import modi_kerzenknall from "../modi/kerzenknall/ton.js";
 import modi_kopfueber from "../modi/kopfueber/ton.js";
+import modi_ringelschlange from "../modi/ringelschlange/ton.js";
 import modi_schnarchriese from "../modi/schnarchriese/ton.js";
 import modi_tresorknacker from "../modi/tresorknacker/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
@@ -113,6 +114,7 @@ export const TOENE = {
     "hatschi": modi_hatschi,
     "kerzenknall": modi_kerzenknall,
     "kopfueber": modi_kopfueber,
+    "ringelschlange": modi_ringelschlange,
     "schnarchriese": modi_schnarchriese,
     "tresorknacker": modi_tresorknacker,
   },
