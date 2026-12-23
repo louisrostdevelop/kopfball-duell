@@ -182,6 +182,7 @@ export const DATEN = {
     { id: "idee", status: "vorrat", rarity: "selten", col: "#ffdf2e", ic: "💡" },
     { id: "kiste", status: "vorrat", rarity: "episch", col: "#8a4cf5", ic: "🧰" },
     { id: "lupe", status: "vorrat", rarity: "selten", col: "#ffc62e", ic: "🔍" },
+    { id: "pokal", status: "vorrat", rarity: "legend", col: "#ffc21f", ic: "🏆" },
     { id: "popcorn", status: "vorrat", rarity: "selten", col: "#ff3b45", ic: "🍿" },
     { id: "schlaf", status: "vorrat", rarity: "selten", col: "#3f6bff", ic: "😴" },
     { id: "trampolin", status: "vorrat", rarity: "episch", col: "#ff4f9a", ic: "🤸" },

@@ -46,6 +46,7 @@ import emotes_highfive from "../emotes/highfive/ton.js";
 import emotes_idee from "../emotes/idee/ton.js";
 import emotes_kiste from "../emotes/kiste/ton.js";
 import emotes_lupe from "../emotes/lupe/ton.js";
+import emotes_pokal from "../emotes/pokal/ton.js";
 import emotes_popcorn from "../emotes/popcorn/ton.js";
 import emotes_schlaf from "../emotes/schlaf/ton.js";
 import emotes_trampolin from "../emotes/trampolin/ton.js";
@@ -112,6 +113,7 @@ export const TOENE = {
     "idee": emotes_idee,
     "kiste": emotes_kiste,
     "lupe": emotes_lupe,
+    "pokal": emotes_pokal,
     "popcorn": emotes_popcorn,
     "schlaf": emotes_schlaf,
     "trampolin": emotes_trampolin,

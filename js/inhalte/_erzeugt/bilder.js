@@ -160,6 +160,7 @@ import emotes_highfive from "../emotes/highfive/bild.js";
 import emotes_idee from "../emotes/idee/bild.js";
 import emotes_kiste from "../emotes/kiste/bild.js";
 import emotes_lupe from "../emotes/lupe/bild.js";
+import emotes_pokal from "../emotes/pokal/bild.js";
 import emotes_popcorn from "../emotes/popcorn/bild.js";
 import emotes_schlaf from "../emotes/schlaf/bild.js";
 import emotes_trampolin from "../emotes/trampolin/bild.js";
@@ -339,6 +340,7 @@ export const BILDER = {
     "idee": emotes_idee,
     "kiste": emotes_kiste,
     "lupe": emotes_lupe,
+    "pokal": emotes_pokal,
     "popcorn": emotes_popcorn,
     "schlaf": emotes_schlaf,
     "trampolin": emotes_trampolin,
