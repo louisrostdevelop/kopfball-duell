@@ -117,7 +117,8 @@ prüft), `serie` (Bühne für „Bis 5 Siege“). `regeln`: Abweichungen von `DE
 `ohnePu: ["wall", …]` (diese Power-ups kommen nie).
 **Weitere Haken in `mechanik.js`:** `vorher(st, z, dt)` ganz am Anfang jedes Schritts, in jeder Phase; `beruehrt(st, z, p, b, neu)` nach
 jeder Ballberührung (`b.ltk`: head, kick, …; `neu`: kein Nachschritt derselben Berührung); `groesse(st, z)` Faktor für den Ball;
-`schluss(st, z)` → `true` = nach diesem Torjubel ist Schluss. Dazu `endFx(st)` (Super beenden, z. B. am eigenen
+`schluss(st, z)` → `true` = nach diesem Torjubel ist Schluss; `rest(st, z)` Sekunden bis zum eigenen `abpfiff` (0 = jetzt; Pflicht für
+Regelsätze mit eigener Uhr, sonst lehnt online die Korrektur das Ende ab). Dazu `endFx(st)` (Super beenden, z. B. am eigenen
 Hindernis; vorher `fxHaelt(b, "torwand")` fragen), `abpfiff(st)`, `parke(p)` (zweite Figur aus dem Weg, in `spieler`),
 `fireSuper(st, p, charById(p.ch).super)`. Ereignis `ev(st, { t: "modus", k: "<id>-knall", v, x, y })` spielt den Klang `k` und ruft `ereignis`.
 Minispiel: `z.punkte` ist das Ergebnis, `st.rules.rekord` der bisherige Rekord, die Uhr läuft in `z`.

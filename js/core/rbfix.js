@@ -9,7 +9,7 @@ import { maxBall } from "./sim/rules.js";
 import { LATCH_MAX } from "./sim/match.js";
 import { GLIDE } from "./sim/player.js";
 import { PU } from "./sim/tuning.js";
-import { eigenOk } from "./sim/eigen.js";
+import { eigenOk, eigenRest } from "./sim/eigen.js";
 import { superMech } from "./sim/supers.js";
 
 /** so weit dürfen Restzeit und Phasen-Zeit abweichen (die Rechnung läuft höchstens gut eine Sekunde auseinander) */
@@ -123,8 +123,9 @@ function phaseOk(a, b, d) {
   const fresh = s => s.ph in PT_MAX && PT_MAX[s.ph] - s.pt <= FIX_DT;   // erst seit Kurzem in dieser Phase
   const late = s => s.ph in PT_MAX && s.pt <= FIX_DT;                  // bald vorbei
   if (a.ph === b.ph) return d === 0 && (!(a.ph in PT_MAX) || Math.abs(a.pt - b.pt) <= FIX_DT);
-  if (b.ph === "end") return d >= 0 && endOk(b) && (a.ph === "goal" || a.t <= FIX_DT);
-  if (a.ph === "end") return d <= 0 && endOk(a) && (b.ph === "goal" || b.t <= FIX_DT);
+  const bald = s => s.ph === "goal" || s.t <= FIX_DT || eigenRest(s) <= FIX_DT;   // das Ende steht kurz bevor
+  if (b.ph === "end") return d >= 0 && endOk(b) && bald(a);
+  if (a.ph === "end") return d <= 0 && endOk(a) && bald(b);
   if (d === 1) return a.ph === "play" && b.ph === "goal" && fresh(b);    // Tor beim Host, das der Gast nicht hatte
   if (d === -1) return a.ph === "goal" && b.ph === "play" && fresh(a);   // Tor beim Gast, das der Host nicht hatte
   if (d !== 0) return false;
@@ -139,8 +140,9 @@ function phaseOk(a, b, d) {
   if ((a.ph === "cd" && b.ph === "play") || (a.ph === "play" && b.ph === "cd")) return true;
   return false;
 }
-// Ende, wie es das Spiel selbst erreicht: Zeit um ohne Gleichstand, Golden Goal, „Erster bis N“
+// Ende, wie es das Spiel selbst erreicht: Zeit um ohne Gleichstand, Golden Goal, „Erster bis N“, eigene Uhr eines Spielmodus
 function endOk(s) {
+  if (eigenRest(s) <= 0) return true;
   const win = s.rules && s.rules.win;
   if (win) return Math.max(s.s[0], s.s[1]) >= win;
   if (s.train) return false;

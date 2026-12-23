@@ -4,8 +4,8 @@
 import { FT, G, GOAL_H, GOAL_W, TAU, W, back, bigText, blit, bodenX, box, clamp, ell, glow, inside, jubelRest, layer, lin, linX, poly, rng, shape, smooth, star, t } from "../../zeichnen.js";
 
 const VY = 166, RA = 178, RI = 136, RT = 146;       // Rundtür: Mitte, Rahmen außen, Öffnung, Türblatt
-const ZU = 15, RIESIG = 60, SPERRE = 2, GANZ = 230; // wie in mechanik.js
-const SPALT = [0, 64, 95, 126, 157, 188, GANZ];      // Lücke unter der Latte je Stufe
+const ZU = 15, RIESIG = 60, SPERRE = 2, RIESE = 120;   // wie in mechanik.js; RIESE: so viel höher liegt die Latte beim Riesentor
+const SPALT = [0, 64, 95, 126, 157, 188, 230], GANZ = 230;   // Lücke unter der Latte je Stufe
 const LINIE = "#0e1430";
 let M = W / 2;                                      // Feldmitte; folgt der Feldgröße (frisch)
 const frisch = () => { M = W / 2; };
@@ -238,7 +238,6 @@ const goldlicht = () => layer("tresorknacker-licht", -470, -250, 470, 300, b => 
 }, 0.25);
 
 // ---------- Türen vor den Toren ----------
-const RIESE = 120;   // so viel höher liegt die Latte beim Riesentor (es zählt von 6 auf 5 s herunter und bleibt dort)
 const latte = goal => G - GOAL_H * goal;
 /** Vorderseite der Tür in voller Höhe; Oberkante bei y = 0, Feldseite rechts (rechtes Tor: gespiegelt) */
 const HT = GOAL_H, BT = GOAL_W - 9;

@@ -29,6 +29,8 @@ export function eigenBeruehrt(st, p, b, neu) { const m = arenaM(st); if (m.berue
 export const eigenGroesse = st => { const m = arenaM(st); return m.groesse ? m.groesse(st, z(st, "arena")) : 1; };
 /** Nach einem Torjubel: ist das Spiel damit aus? */
 export const eigenSchluss = st => { const m = arenaM(st); return !!(m.schluss && m.schluss(st, z(st, "arena"))); };
+/** Sekunden bis zum eigenen Abpfiff der Bühne (Haken rest); ohne eigene Uhr: nie */
+export const eigenRest = st => { const m = arenaM(st), q = z(st, "arena"); return m.rest && q ? m.rest(st, q) : Infinity; };
 /** Nach der Bewegung eines Spielers (nicht in der Vorausrechnung des Bots: dort ist st.obs null) */
 export function eigenSpieler(st, p, dt) { if (st.obs) jede(st, (m, key, i) => { if (m.spieler) m.spieler(st, z(st, key), p, dt, i); }); }
 /** Wirkt ein Modul auf den Ball? */

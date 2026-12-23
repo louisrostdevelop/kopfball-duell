@@ -1,10 +1,11 @@
 // Regeln des Tresorknackers: vor 15 s fällt nie ein Tor, harte Schüsse knacken Riegel, das erste Tor beendet das Spiel,
-// ohne Tor ist nach vier Minuten Schluss
+// ohne Tor ist nach vier Minuten Schluss, und niemand schenkt es mit einem Eigentor her
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 const P = await import("../../../core/physics.js"), { modusSpiel } = await import("../../../core/modi.js"), C = await import("../../../content/config.js");
-const { fireSuper } = await import("../../../core/sim/supers.js"), { jeder } = await import("../../../content/bestand.js");
+const { fixOk } = await import("../../../core/rbfix.js"), { fireSuper } = await import("../../../core/sim/supers.js"), { jeder } = await import("../../../content/bestand.js"), { PU } = await import("../../../core/sim/tuning.js");
 const NIX = [{}, {}];
 function neu(chars = ["kalle", "nala"], z = {}) {
   const st = P.newMatch({ ...modusSpiel("tresorknacker"), chars, seed: 5, pus: false }); Object.assign(st, { ph: "play", pt: 0 }); Object.assign(st.ix.arena, z);
@@ -42,4 +43,44 @@ test("Riegel geben Vorsprung, durch den Spalt fällt das Siegtor", () => {
 test("Riesentore ab einer Minute, nach vier Minuten Schluss ohne Sieger", () => {
   const st = neu(undefined, { t: 59.9, stufe: [6, 6], spalt: [230, 230] }); lauf(st, 30); assert.ok(st.bigGoal.every(v => v > 5));
   st.ix.arena.t = 239.9; lauf(st, 30); assert.equal(st.ph, "end"); assert.deepEqual(st.s, [0, 0]);
+});
+
+test("Lichtgitter: was der Verteidiger aufs eigene Tor lenkt, prallt ab, ein abgefälschter Schuss zählt", () => {
+  for (const i of [0, 1]) for (const z of [{ t: 31, stufe: [3, 3], spalt: [126, 126] }, { t: 50, stufe: [6, 6], spalt: [230, 230] }, { t: 70, stufe: [6, 6], spalt: [230, 230] }]) {
+    const eigen = neu(undefined, z), ab = neu(undefined, z), hoch = z.t > 60 ? 360 : 470; if (z.t > 60) eigen.bigGoal = [6, 6];
+    schuss(eigen, i, 420, hoch, 1250, -110); eigen.b.lt = 1 - i; lauf(eigen, 70); assert.deepEqual(eigen.s, [0, 0], "eigener Ball"); assert.ok(eigen.ev.some(e => e.k === "tresorknacker-gitter"));
+    schuss(ab, i, 420, 480, 1250, -110); Object.assign(ab.b, { lt: 1 - i, shk: "kick", shx: ab.b.x }); lauf(ab, 70); assert.equal(ab.s[i], 1, "abgefälscht");
+  }
+});
+
+test("auf der Türkante bleibt kein Ball liegen", () => {
+  for (const i of [0, 1]) for (const [n, sp] of [[1, 64], [2, 95], [3, 126], [4, 157]]) for (let d = -14; d <= 20; d += 2) {
+    const st = neu(undefined, { t: 15.1, stufe: [n, n], spalt: [sp, sp] }), f = i ? 1 : -1; schuss(st, i, 0, 0, 0, 0);
+    Object.assign(st.b, { x: (i ? 116 : C.W - 116) + f * d, y: C.G - C.GOAL_H + 6 + sp - st.b.r, lt: i }); lauf(st, 60);
+    assert.ok(st.ph !== "play" || Math.abs(st.b.x - (i ? 116 : C.W - 116)) > 30, `Stufe ${n}, Lage ${d}`);
+  }
+});
+
+test("über der Latte ist Platz, darunter schiebt die Tür die Figur sanft hinaus", () => {
+  for (const i of [0, 1]) for (const y of [250, 430]) {
+    const st = neu(undefined, { t: 1 }), x = i ? C.W - 60 : 60; let sprung = 0; Object.assign(st.p[i], { x, y, vy: 0, onG: false });
+    for (let k = 0; k < 90; k++) { const vor = st.p[i].x; P.tick(st, NIX); sprung = Math.max(sprung, Math.abs(st.p[i].x - vor)); }
+    assert.equal(Math.abs(st.p[i].x - x) > 60, y > 400); assert.ok(sprung < 30, `Sprung ${sprung}`);
+  }
+}); P.tick(st, NIX); assert.equal(Math.round(p.x), x);
+    for (let k = 0; k < 90; k++) { const vor = p.x; P.tick(st, NIX); sprung = Math.max(sprung, Math.abs(p.x - vor)); }
+    assert.ok(Math.abs(p.x - x) > 60 && sprung < 30, `Sprung ${sprung}`);
+  }
+});
+
+test("online: Ende nach vier Minuten passt zu einem Stand wenige Takte davor, ein zu frühes nicht", () => {
+  const vor = neu(undefined, { t: 239.9 }), gleich = () => JSON.parse(JSON.stringify(vor)), nach = gleich(); lauf(nach, 30); assert.equal(nach.ph, "end");
+  assert.ok(fixOk(gleich(), nach)); assert.ok(fixOk(nach, gleich()));
+  const frueh = gleich(); frueh.ix.arena.t = 100; frueh.ph = "end"; assert.ok(!fixOk(gleich(), frueh));
+});
+
+test("bild.js zeichnet die Kante mit denselben Maßen wie die Mechanik", () => {
+  const lies = f => readFileSync(new URL(f, import.meta.url), "utf8"), wert = (s, n) => s.match(new RegExp(`\\b${n} = (\\[[^\\]]*\\]|[\\d.]+)`))?.[1], a = lies("mechanik.js"), b = lies("bild.js");
+  for (const n of ["ZU", "RIESIG", "SPERRE", "SPALT"]) { assert.ok(wert(a, n), n); assert.equal(wert(b, n), wert(a, n), n); }
+  assert.equal(+wert(b, "RIESE"), PU.goalUp);
 });

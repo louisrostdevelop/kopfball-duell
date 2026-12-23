@@ -1,18 +1,25 @@
 // Tresorknacker: vor jedem Tor steht eine Tresortür. 15 s ist sie zu (harte Schüsse knacken Riegel), dann versinkt sie
 // Stufe um Stufe, und das erste Tor gewinnt. spalt ist die Lücke unter der Latte: genau dort prallt der Ball ab, genau
-// dort zeichnet bild.js die Kante.
-import { BAR_T, G, GOAL_H, GOAL_W, W, abpfiff, clamp, dhypot, endFx, ev, fxHaelt, pr } from "../../werkzeug.js";
+// dort zeichnet bild.js die Kante. Den eigenen Tresor knackt niemand: was der Verteidiger selbst aufs eigene Tor lenkt, hält ein
+// Lichtgitter auf (ein geschenktes Tor wäre hier gleich das ganze Spiel). Ein nur abgefälschter Schuss zählt weiter.
+import { BAR_T, G, GOAL_H, GOAL_W, PU, W, abpfiff, clamp, dhypot, endFx, ev, fxHaelt, pr } from "../../werkzeug.js";
 
 const ZU = 15, TAKT = 6, RIESIG = 60, SCHLUSS = 240;   // Sekunden: Türen zu, je Stufe, Riesentore, Ende ohne Sieger
 const SPALT = [0, 64, 95, 126, 157, 188, 230], OFFEN = 6;
-const SINKT = 130, KRACHT = 1100;   // px/s, mit denen der Spalt wächst; beim Siegtor kracht die Tür herunter
+const SINKT = 130, KRACHT = 3600;   // px/s, mit denen der Spalt wächst; beim Siegtor kracht die Tür herunter (in Zeitlupe)
 const HART = 900, SPERRE = 2, FREI = 0.03;   // Treffer: Balltempo, Sperrzeit je Tür (s), so lange hat kein Spieler den Ball berührt
 const VORN = 4, PRALL = 0.42, KANTE = 40;   // Türfläche vor der Torlinie (wie der Pfosten), Abprall, Schubs von der Kante
+const RAUS = 1400;   // px/s, mit denen eine Figur aus dem Tor geschoben wird
 const START = 50;   // Super-Leiste beim Anpfiff
 
 const front = s => (s ? W - GOAL_W - VORN : GOAL_W + VORN);
 /** Oberkante der Tür s; geschlossen: die Latte */
 const kante = (st, z, s) => G - GOAL_H * st.rules.goal + (z.spalt[s] > 0 ? BAR_T / 2 + z.spalt[s] : 0);
+/** Unterkante der Latte, auch beim Riesentor (aus der Uhr der Türen: die Vorausrechnung des Bots kennt st.bigGoal nicht) */
+const oben = (st, z) => G - GOAL_H * st.rules.goal - (z.t >= RIESIG ? PU.goalUp : 0) + BAR_T / 2;
+
+/** Eigener Ball vor Tor s? Dann ist die Öffnung für ihn zu */
+const eigen = (b, s) => b.lt === s && !b.shk && !b.fx;
 
 /** Tür s eine oder mehrere Stufen tiefer */
 function tiefer(st, z, s, n) {
@@ -62,6 +69,7 @@ export default {
       z.spalt[s] = Math.min(SPALT[OFFEN], z.spalt[s] + KRACHT * dt);
     }
   },
+  rest: (st, z) => SCHLUSS - z.t,
   schritt(st, z, dt) {
     const b = st.b;
     uhr(st, z, dt);
@@ -70,32 +78,38 @@ export default {
       z.spalt[s] = Math.min(SPALT[z.stufe[s]], z.spalt[s] + SINKT * dt);
       // Im vorigen Schritt abgeprallt? ball() darf nur den Ball ändern, deshalb verrät es hier die umgekehrte Richtung
       const f = s ? -1 : 1;
-      if (z.stufe[s] >= OFFEN || z.vx * f >= 0 || b.vx * f <= 0 || (b.x - front(s)) * f > b.r + 24 || b.y < kante(st, z, s) - b.r) continue;
+      if (z.vx * f >= 0 || b.vx * f <= 0 || (b.x - front(s)) * f > b.r + 24) continue;
+      if (z.spalt[s] >= SPALT[OFFEN] || b.y < kante(st, z, s) - b.r) {
+        if (eigen(b, s) && z.v > 250 && b.tch >= FREI && b.y > oben(st, z)) ev(st, { t: "modus", k: "tresorknacker-gitter", v: 1, x: front(s), y: b.y, s });
+        continue;
+      }
       const kraft = b.fx ? 2 : 1;
       if (b.fx && !fxHaelt(b, "torwand")) endFx(st);
       if (b.lt === 1 - s && (kraft > 1 || (z.v >= HART && b.tch >= FREI)) && z.cd[s] === 0) treffer(st, z, s, kraft);
     }
     z.vx = clamp(b.vx, -1e4, 1e4); z.v = Math.min(1e4, dhypot(b.vx, b.vy));
   },
-  spieler(st, z, p) {   // die Tür füllt das ganze Tor: niemand steht darin, solange sie da ist
-    const s = p.x < W / 2 ? 0 : 1, f = s ? -1 : 1, x = front(s) + f * pr(p) * 0.8;
-    if (z.stufe[s] < OFFEN && (p.x - x) * f < 0) { p.x = x; if (p.vx * f < 0) p.vx = 0; }
+  spieler(st, z, p, dt) {   // die Tür füllt das ganze Tor: niemand steht darin, solange sie da ist (über der Latte ist Platz)
+    const s = p.x < W / 2 ? 0 : 1, f = s ? -1 : 1, d = (front(s) - p.x) * f + pr(p) * 0.8;
+    if (z.stufe[s] < OFFEN && d > 0 && p.y > G - GOAL_H * st.rules.goal) { p.x += f * Math.min(d, RAUS * dt); if (p.vx * f < 0) p.vx = 0; }
   },
   ball(st, z, b) {
     const s = b.x < W / 2 ? 0 : 1, f = s ? -1 : 1, d = (b.x - front(s)) * f;
-    if (d >= b.r || z.spalt[s] >= SPALT[OFFEN]) return;
+    if (d >= b.r || st.ph === "goal") return;
+    const zurueck = eigen(b, s);
+    if (z.spalt[s] >= SPALT[OFFEN] && !zurueck) return;
     const o = kante(st, z, s), zu = z.spalt[s] < b.r * 2;
-    if (b.y >= o || (zu && b.y > o - BAR_T)) {   // gegen die Fläche; wer dahinter steckt, kommt vorn heraus
+    if ((b.y >= o && z.spalt[s] < SPALT[OFFEN]) || (zurueck ? b.y > oben(st, z) : zu && b.y > o - BAR_T)) {   // gegen die Fläche; wer dahinter steckt, kommt vorn heraus
       b.x = front(s) + f * b.r;
       if (b.vx * f < 0) b.vx *= -PRALL;
       return;
     }
-    if (!z.spalt[s]) return;   // geschlossen: oben liegt nur die Latte
+    if (!z.spalt[s] || z.spalt[s] >= SPALT[OFFEN]) return;   // geschlossen: oben liegt nur die Latte
     const dx = Math.max(0, d), dy = b.y - o, l = dhypot(dx, dy);
     if (l >= b.r) return;
     const nx = l ? dx / l * f : 0, ny = l ? dy / l : -1, v = b.vx * nx + b.vy * ny;
     b.x = front(s) + f * (d > 0 ? 0 : d) + nx * b.r; b.y = o + ny * b.r;
     if (v < 0) { b.vx -= (1 + PRALL) * v * nx; b.vy -= (1 + PRALL) * v * ny; }
-    if (d > 0 && Math.abs(b.vy) < 90 && Math.abs(b.vx) < KANTE) b.vx = f * KANTE;   // bleibt nie auf der Kante liegen
+    if (Math.abs(b.vy) < 90 && Math.abs(b.vx) < KANTE) b.vx = f * KANTE;   // bleibt nie auf der Kante liegen
   },
 };
