@@ -101,6 +101,7 @@ export function supabaseServer(client, storage = safeStorage()) {
       try { return await rpc("claim_daily"); } catch (e) { if (e.code === "already_claimed") return null; throw e; }
     },
     importLocal: profile => rpc("import_local", { local: profile }),
+    setPrefs: prefs => rpc("set_prefs", { new_prefs: prefs }),
     setName: name => rpc("set_name", { new_name: name }),
     shop: () => rpc("shop"),
     deleteAccount: () => rpc("delete_account", { confirm: "DELETE" }),

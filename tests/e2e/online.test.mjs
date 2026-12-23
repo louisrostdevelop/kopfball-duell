@@ -257,3 +257,21 @@ test("Lobby verlassen: Code und „Verbinde mit …“ sind weg; ohne Namen steh
   assert.match(await B.textContent("#netNote"), /Verbinde mit ZZZZ/);
   await B.click("#btnLobbyLeave"); assert.match(await B.textContent("#netNote"), /Link geschickt/);
 });
+
+test("Toranimation je Kopf: Kopfwechsel in der Lobby und vor der Revanche nimmt die richtige mit, beide sehen dieselbe", async () => {
+  const fx = (p, i) => p.evaluate(n => { const c = window.__kd.cfg.cos[n]; return c.goalfxs || c.goalfx; }, i);
+  const a = await openPage(env, VIEW, { init: [MOCK], save: { name: "Eins", chars: ["kalle", "yuki", "bolt"], cos: ["goalfx:1", "goalfx:14", "goalfx:3"], equip: { goalfx: "goalfx:1", heads: { yuki: { goalfx: "goalfx:14" }, bolt: { goalfx: "goalfx:random" } } } } }), A = a.page;
+  await A.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("online")); await A.click("#btnHost"); await A.waitForTimeout(500);
+  const B = await a.ctx.newPage(); await B.goto(env.url + "/index.html?join=" + (await A.textContent("#lobbyCode")).trim()); await B.waitForTimeout(2500);
+  if (await B.locator("#modalOk").isVisible()) await B.click("#modalOk");
+  const kopf = async (p, id) => { await p.bringToFront(); await p.click("#btnLobbyHead"); await p.waitForTimeout(200); await p.click(`#charGrid [data-id="${id}"]`); await p.click("#btnSelOk"); await p.waitForTimeout(300); };
+  const anpfiff = async () => { await A.bringToFront(); await A.click("#btnLobbyStart"); await A.waitForTimeout(1500); };
+  // Host wechselt auf Yuki, der Gast (gleicher Spielstand) auf Bolt mit „Jedes Tor eine andere“
+  await kopf(A, "yuki"); await kopf(B, "bolt"); await anpfiff();
+  assert.equal(await fx(A, 0), "goalfx:14"); const reihe = await fx(A, 1); assert.deepEqual([...reihe].sort(), ["goalfx:1", "goalfx:14", "goalfx:3"]);
+  assert.deepEqual([await fx(B, 0), await fx(B, 1)], ["goalfx:14", reihe], "beim Gast dasselbe");
+  // zurück in die Lobby, anderer Kopf, Revanche
+  await A.evaluate(async () => (await import("/js/app/online.js")).leaveMatch()); await B.waitForFunction(() => window.__kd.screen === "lobby");
+  await kopf(A, "kalle"); await anpfiff(); assert.deepEqual([await fx(A, 0), await fx(B, 0)], ["goalfx:1", "goalfx:1"]);
+  assert.deepEqual(a.errors, []);
+});

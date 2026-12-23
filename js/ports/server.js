@@ -43,6 +43,7 @@
  * @property {(name: string) => Promise<{ status: string }>} friendRequest
  * @property {(name: string) => Promise<object>} friendRemove
  * @property {(fn: "sync"|"ask"|"request"|"drop"|"link"|"link_use"|"visible"|"invite"|"answer"|"invite_end"|"result", args?: object, o?: { keepalive?: boolean }) => Promise<object>} [friend]   Freunde (app/friends.js): Server-Funktion api.friend_<fn>; 404 = Server kennt sie noch nicht
+ * @property {(prefs: object) => Promise<object>} [setPrefs]   Einstellungen im Konto (heute: equip = Ausrüstung), ersetzt alle; kommen mit dem vollen Zustand zurück
  * @property {(name: string) => Promise<object>} setName
  * @property {() => Promise<boolean>} [amAdmin]   darf dieses Konto das Admin-Dashboard sehen (Gäste: immer false)
  * @property {(kind: string, data?: object) => Promise<object>} [track]   Nutzungsereignis melden (app/track.js; Arten und Felder prüft api.track)

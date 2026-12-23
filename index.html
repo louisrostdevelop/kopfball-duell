@@ -136,6 +136,7 @@
 <link rel="modulepreload" href="js/ui/render/classic-heads.js">
 <link rel="modulepreload" href="js/ui/render/frames.js">
 <link rel="modulepreload" href="js/ui/render/goalfx-neu.js">
+<link rel="modulepreload" href="js/ui/render/goalfx-preview.js">
 <link rel="modulepreload" href="js/ui/render/goalfx.js">
 <link rel="modulepreload" href="js/ui/render/juggle-art.js">
 <link rel="modulepreload" href="js/ui/render/layers.js">
@@ -157,6 +158,7 @@
 <link rel="modulepreload" href="js/ui/screens/end.js">
 <link rel="modulepreload" href="js/ui/screens/friends.js">
 <link rel="modulepreload" href="js/ui/screens/home.js">
+<link rel="modulepreload" href="js/ui/screens/locker-fx.js">
 <link rel="modulepreload" href="js/ui/screens/locker.js">
 <link rel="modulepreload" href="js/ui/screens/modes.js">
 <link rel="modulepreload" href="js/ui/screens/online.js">
@@ -214,8 +216,8 @@
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3V9Zm13.5-1.5a6 6 0 0 1 0 9l-1.4-1.4a4 4 0 0 0 0-6.2l1.4-1.4Zm2.8-2.8a10 10 0 0 1 0 14.6l-1.4-1.4a8 8 0 0 0 0-11.8l1.4-1.4Z"/></symbol>
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M20 2v14.5a3.5 3.5 0 1 1-2-3.2V6.4L10 8.2v10.3A3.5 3.5 0 1 1 8 15.3V5l12-3Z"/></symbol>
   <symbol id="i-vib" viewBox="0 0 24 24"><path d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm0 3v13h8V5H8ZM2 8h2v8H2V8Zm18 0h2v8h-2V8Z"/></symbol>
-  <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M7 3h3v7H3V7h4V3Zm7 0h3v4h4v3h-7V3ZM3 14h7v7H7v-4H3v-3Zm11 0h7v3h-4v4h-3v-7Z"/></symbol>
   <symbol id="i-calm" viewBox="0 0 24 24"><path d="M2 8.6c3.3-3.4 6.7-3.4 10 0 2.2 2.2 4.4 2.2 6.6 0L22 11c-3.9 3.9-8.1 3.9-12 0-2-2-3.9-2-5.9 0L2 8.6Zm0 7c3.3-3.4 6.7-3.4 10 0 2.2 2.2 4.4 2.2 6.6 0L22 18c-3.9 3.9-8.1 3.9-12 0-2-2-3.9-2-5.9 0L2 15.6Z"/></symbol>
+  <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M7 3h3v7H3V7h4V3Zm7 0h3v4h4v3h-7V3ZM3 14h7v7H7v-4H3v-3Zm11 0h7v3h-4v4h-3v-7Z"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M15.6 3.6a2 2 0 0 1 2.8 0l2 2a2 2 0 0 1 0 2.8L9.2 19.6 3.5 21l1.4-5.7L15.6 3.6Zm-9 13 2 2 9-9-2-2-9 9Z"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 3h7v3H6v4H3V3Zm11 0h7v7h-3V6h-4V3ZM3 14h3v4h4v3H3v-7Zm15 0h3v7h-7v-3h4v-4Z"/></symbol>
   <symbol id="i-ball" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 5.2-3.4 2.5 1.3 4h4.2l1.3-4L12 7.2Zm-5.6-.4A8 8 0 0 0 4 12.3l2.5-1.8-.1-3.7Zm11.2 0-.1 3.7 2.5 1.8a8 8 0 0 0-2.4-5.5ZM12 4a8 8 0 0 0-3.6.9L12 6.2l3.6-1.3A8 8 0 0 0 12 4Zm-3.9 12.1-3.5.3a8 8 0 0 0 4.2 4.1l-.7-4.4Zm7.8 0-.7 4.4a8 8 0 0 0 4.2-4.1l-3.5-.3Z"/></symbol>
@@ -495,8 +497,8 @@
   <section class="screen" id="scr-locker" hidden>
     <header class="bar"><button class="iconback" data-back aria-label="Zurück" data-i18n-attr="aria-label:html.attr.zurueck"><svg><use href="#i-back"/></svg></button><h2 data-i18n="locker.title">Ausrüstung</h2><span class="grow"></span><span class="chip static shard-chip" data-i18n-attr="title:chest.shardsTitle"><svg class="ic"><use href="#i-shard"/></svg><b id="lockerShards">0</b></span></header>
     <div class="lockerwrap">
-      <div class="lockerside"><div class="lockerprev" id="lockerPreview"></div><small class="titletag" id="lockerTitle"></small><div class="eslots" id="lockerSlots" hidden></div></div>
-      <div class="lockermain"><div class="tabs" id="lockerTabs"></div><p class="hint" id="lockerHint"></p><div class="lockergrid" id="lockerGrid"></div></div>
+      <div class="lockerside"><div class="lockerprev" id="lockerPreview"></div><small class="titletag" id="lockerTitle"></small><button class="btn small ghost" id="btnLockerHead" hidden><svg><use href="#i-user"/></svg><span data-i18n="locker.otherHead">Anderer Kopf</span></button><div class="eslots" id="lockerSlots" hidden></div></div>
+      <div class="lockermain"><div class="tabs" id="lockerTabs"></div><div class="fxfor"><div class="seg" id="lockerScope" hidden></div><div class="fxown" id="lockerOwn" hidden></div></div><p class="hint" id="lockerHint"></p><div class="lockergrid" id="lockerGrid"></div></div>
     </div>
   </section>
 
@@ -562,8 +564,8 @@
         <div class="setrow"><svg><use href="#i-vib"/></svg><span data-i18n="html.settings.vibration">Vibration</span><button class="toggle" id="tglVib" aria-label="Vibration" data-i18n-attr="aria-label:html.attr.vibration"></button></div>
         <div class="setrow" id="rowVisible" hidden><svg><use href="#i-users"/></svg><span><span data-i18n="fr.visible">Online-Status zeigen</span><small class="sethint" data-i18n="fr.visibleHint">Freunde sehen, ob du da bist.</small></span><button class="toggle" id="tglVisible" aria-label="Online-Status zeigen" data-i18n-attr="aria-label:fr.visible"></button></div>
         <div class="setrow"><svg><use href="#i-stadium"/></svg><span data-i18n="html.settings.grafik">Grafik</span><div class="seg" id="segQual"></div></div>
-        <div class="setrow" id="rowFull"><svg><use href="#i-expand"/></svg><span data-i18n="html.settings.vollbild">Vollbild</span><button class="btn small ghost" id="btnFull" data-i18n="html.settings.umschalten">Umschalten</button></div>
         <div class="setrow"><svg><use href="#i-calm"/></svg><span><span data-i18n="set.motion">Weniger Bewegung</span><small class="sethint" data-i18n="set.motionHint">Kein Wackeln, kein Zoom. Auto: wie auf deinem Gerät</small></span><div class="seg" id="segMotion"></div></div>
+        <div class="setrow" id="rowFull"><svg><use href="#i-expand"/></svg><span data-i18n="html.settings.vollbild">Vollbild</span><button class="btn small ghost" id="btnFull" data-i18n="html.settings.umschalten">Umschalten</button></div>
         <div class="setrow" id="rowInstall" hidden><svg><use href="#i-download"/></svg><span><span data-i18n="install.title">App installieren</span><small class="sethint" id="installFsHint" hidden data-i18n="install.fsHint">Auf dem iPhone geht Vollbild nur als App.</small></span><button class="btn small yellow" id="btnInstall2" data-i18n="install.btn">Installieren</button></div>
       </div>
     </div>
@@ -621,8 +623,8 @@
         <button class="btn green big" id="btnResume"><svg><use href="#i-play"/></svg><span data-i18n="html.pause.weiter">Weiter</span></button>
         <button class="btn ghost" id="btnPauseSound"><svg><use href="#i-sound"/></svg><span data-i18n="vol.title">Ton</span></button>
         <button class="btn ghost" id="btnPauseCtl"><svg><use href="#i-pad"/></svg><span data-i18n="html.settings.steuerung">Steuerung</span></button>
-        <button class="btn ghost" id="btnPauseMute" aria-pressed="false"><svg><use href="#i-chat"/></svg><span></span></button>
         <div class="setrow"><svg><use href="#i-calm"/></svg><span data-i18n="set.motion">Weniger Bewegung</span><div class="seg" id="pauseMotion"></div></div>
+        <button class="btn ghost" id="btnPauseMute" aria-pressed="false"><svg><use href="#i-chat"/></svg><span></span></button>
         <button class="btn ghost fsbtn" id="btnFullPause" hidden><svg><use href="#i-expand"/></svg><span data-i18n="html.settings.vollbild">Vollbild</span></button>
         <button class="btn ghost" id="btnRestart" data-i18n="html.pause.neuStarten">Neu starten</button>
         <button class="btn ghost danger" id="btnQuit"></button>

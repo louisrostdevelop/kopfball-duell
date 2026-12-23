@@ -173,3 +173,46 @@ test("Ausrüstung: mehrfach schnell auf „Herstellen“ kostet einmal und melde
   assert.equal(await page.locator("#toasts .toast").count(), 1); assert.match(await page.textContent("#toasts"), /hergestellt/);
   assert.deepEqual(errors, []);
 });
+
+test("Torexplosion je Kopf: für alle oder nur für einen, Vorschau läuft, gilt im Spiel für den gespielten Kopf", async () => {
+  for (const view of [VIEW.desktop, { ...VIEW.phone, viewport: { width: 568, height: 320 } }]) {
+    const { page, errors } = await openPage(env, { ...view, reducedMotion: "no-preference" }, { save: { cos: ["goalfx:1", "goalfx:14"], chars: ["kalle", "yuki", "bolt"], equip: { goalfx: "goalfx:1" } } });
+    await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker")); await click(page, '#lockerTabs [data-tab="goalfx"]', 300);
+    assert.equal(await page.locator("#lockerScope button.on").textContent(), "Für alle Köpfe"); assert.equal(await page.locator("#lockerOwn").isVisible(), false);
+    // Vorschau bewegt sich
+    const bild = () => page.evaluate(() => document.querySelector("#lockerPreview canvas").toDataURL()); const a = await bild(); await page.waitForTimeout(250); assert.notEqual(await bild(), a);
+    await click(page, '#lockerTabs [data-tab="shoes"]'); await click(page, '#lockerTabs [data-tab="goalfx"]', 200); const wieder = await bild(); await page.waitForTimeout(250); assert.notEqual(await bild(), wieder, "läuft nach dem Zurückkommen weiter");
+    // nur für Kalle, dann für Yuki über die Kopf-Auswahl
+    await click(page, "#lockerScope button:nth-child(2)"); assert.equal(await page.getAttribute("#lockerGrid .lcard.on", "data-id"), "same");
+    await click(page, '#lockerGrid [data-id="goalfx:14"]'); assert.match(await page.textContent("#lockerTitle"), /Drache/);
+    await page.click("#btnLockerHead"); await page.click('.fxheads [data-head="yuki"]'); await page.waitForTimeout(250);
+    assert.equal(await page.locator("#lockerScope button.on").textContent(), "Nur für Yuki"); await click(page, '#lockerGrid [data-id="goalfx:none"]');
+    assert.deepEqual(await page.locator("#lockerOwn button").evaluateAll(l => l.map(b => b.dataset.head)), ["kalle", "yuki"]);
+    let e = (await S(page)).equip; assert.deepEqual([e.goalfx, e.heads], ["goalfx:1", { kalle: { goalfx: "goalfx:14" }, yuki: { goalfx: "goalfx:none" } }]); assert.equal((await S(page)).char, "kalle", "gespielter Kopf bleibt");
+    // aus der Kopf-Auswahl: der angetippte Kopf ist angeboten, auch ohne „Auswählen“
+    await click(page, "#scr-locker [data-back]"); await click(page, "#navHeads", 300); await click(page, '#charGrid [data-id="bolt"]'); await click(page, "#btnSelLocker", 300);
+    assert.equal(await page.textContent("#lockerScope button:nth-child(2)"), "Nur für Bolt"); assert.equal(await page.locator("#lockerScope button.on").textContent(), "Für alle Köpfe");
+    // Kopf-Auswahl behält ihren Zweck, auch wenn man in der Ausrüstung den Kopf gewechselt hat
+    await page.click("#btnLockerHead"); await page.click('.fxheads [data-head="yuki"]'); await page.waitForTimeout(200); await click(page, "#scr-locker [data-back]", 300); await click(page, "#btnSelOk", 300);
+    assert.deepEqual([(await S(page)).char, await page.evaluate(() => window.__kd.screen)], ["bolt", "home"]); await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker")); await page.waitForTimeout(200);
+    await click(page, '#lockerOwn [data-head="yuki"]');
+    // wieder wie alle
+    await click(page, '#lockerGrid [data-id="same"]'); await click(page, "#lockerScope button:nth-child(1)"); await click(page, '#lockerGrid [data-id="goalfx:random"]');
+    e = (await S(page)).equip; assert.deepEqual([e.goalfx, e.heads], ["goalfx:random", { kalle: { goalfx: "goalfx:14" } }]);
+    const cfg = head => page.evaluate(async h => { const g = await import("/js/app/game.js"); g.beginMatch({ mode: "local", chars: [h, "bolt"], arena: "stadion", dur: 90, rules: {}, names: ["", ""], labels: [null, null] }); return window.__kd.cfg.cos; }, head);
+    assert.equal((await cfg("kalle"))[0].goalfx, "goalfx:14"); const z = await cfg("bolt"); assert.deepEqual([...z[0].goalfxs].sort(), ["goalfx:1", "goalfx:14"]); assert.deepEqual(z[1], {}, "Spieler 2 und Computer ohne");
+    assert.deepEqual(errors, []);
+  }
+});
+
+test("Jedes Tor eine andere: zweites Tor zeigt eine andere als das erste", async () => {
+  const { page, errors } = await openPage(env, VIEW.desktop, { save: { emoteTip: true, cos: ["goalfx:1", "goalfx:3"], equip: { goalfx: "goalfx:random" } } });
+  const da = await page.evaluate(async () => {
+    const g = await import("/js/app/game.js"), E = await import("/js/app/effects.js"), R = await import("/js/ui/render/render.js"), aus = [];
+    g.beginMatch({ mode: "cpu", chars: ["kalle", "nala"], arena: "stadion", dur: 90, rules: {}, golden: false, diff: 1, names: ["Du", "Gegner"], labels: [null, null] });
+    for (let n = 1; n <= 3; n++) { const st = window.__kd.st; st.ph = "goal"; st.pt = 3.7; st.slow = 0.9; E.onGoal({ i: 0, y: 500, kind: "kick", s: [n, 0] }); aus.push(R.sceneInfo().at(-1).fx); }
+    return aus;
+  });
+  assert.notEqual(da[0], da[1]); assert.equal(da[0], da[2]); assert.deepEqual([...new Set(da)].sort(), ["67", "peak"]);
+  assert.deepEqual(errors, []);
+});

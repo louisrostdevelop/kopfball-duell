@@ -47,6 +47,8 @@ export const GOALFX_DEFS = [
   { fx: "denkmal", ic: "🥇", rarity: "episch" },
   { fx: "ufo", ic: "🛸", rarity: "legend" },
 ];
+/** Statt einer id wählbar: jedes Tor eine andere (aus allen eigenen), oder keine (nur je Kopf: trotz gemeinsamer Wahl) */
+export const GOALFX_RANDOM = "goalfx:random", GOALFX_NONE = "goalfx:none";
 /** Schriftzüge der Torexplosionen: Meme-Wörter, in allen Sprachen gleich */
 export const GOALFX_TEXT = { crash: "CRASH OUT", peak: "PEAK", ko: "K.O.", aura: "AURA", dank: ["wow", "such goal", "very dank"], glitch: ["GOAOOL", "GOOAL", "G0AL", "GOAAAOL", "GAOL", "GOAOOL"] };
 // Seltenheit je Art: so viele Selten / Episch / Legendär (Schuhe: aus SHOES, Torexplosionen: aus GOALFX_DEFS)

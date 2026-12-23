@@ -3,8 +3,8 @@
 // Ohne Server passiert hier nichts, das Spiel läuft lokal wie bisher.
 import { applyChestItems, buyCosLocal, craftLocal, openChestLocal, owns, S, save, setHooks } from "./profile.js";
 import { PAYMENTS } from "../content/config.js";
-import { capCoins, cosOffer, TASKS, today, weekOf } from "../core/economy.js";
-import { OWN_KINDS } from "../content/cosmetics.js";
+import { capCoins, cleanEquip, cosOffer, TASKS, today, weekOf } from "../core/economy.js";
+import { GOALFX_NONE, GOALFX_RANDOM, OWN_KINDS } from "../content/cosmetics.js";
 import { auth, has, server } from "./services.js";
 import { t, lang } from "../content/i18n.js";
 import { CAREER } from "../content/career.js";
@@ -109,6 +109,27 @@ function importOnce(st) {
     .finally(() => { importing = null; });
   return importing;
 }
+let equipT = 0;
+/** Ausrüstung im Konto sichern, damit sie auf jedem Gerät gilt. Kommt es nicht durch, holt es der nächste Stand nach */
+export function sendEquip() {
+  clearTimeout(equipT); equipT = 0;
+  if (!last || !server.setPrefs) return Promise.resolve();
+  const prefs = { ...last.prefs, equip: S.equip };
+  return server.setPrefs(prefs).then(() => { if (last) last.prefs = prefs; }, () => {});
+}
+function equipChanged() {
+  const who = auth.user()?.id;
+  clearTimeout(equipT); equipT = setTimeout(() => { if (auth.user()?.id === who) sendEquip(); }, 2500);   // mehrere Tipps, eine Anfrage
+}
+/** Noch nicht gesicherte Änderung sofort senden (vor dem Abmelden) */
+export const flushEquip = () => (equipT ? sendEquip() : Promise.resolve());
+/** Ausrüstung hier und im Konto: die spätere Änderung gilt */
+function syncEquip(st) {
+  if (!st.prefs || typeof st.prefs !== "object") return;   // kurzer Stand
+  const theirs = cleanEquip(st.prefs.equip);
+  if (theirs.at > S.equip.at) S.equip = theirs;
+  else if (theirs.at < S.equip.at) equipChanged();
+}
 function apply(st) {
   const rq = st[REQ];
   if (rq && rq.n > appliedReq) appliedReq = rq.n;
@@ -130,10 +151,12 @@ function apply(st) {
     const sel = { chars: "char", balls: "ball", arenas: "arena" }[kind];
     if (mine.length && !owns(kind, S[sel])) S[sel] = mine[0];   // freie Arenen stehen nicht im Besitz auf dem Server
   }
+  syncEquip(st);
   if (Array.isArray(st.items)) {
     S.cos = st.items.filter(i => OWN_KINDS.includes(i.split(":")[0]));
     // Ausgerüstetes, das man nicht (mehr) hat, ablegen
-    for (const k of ["shoes", "goalfx", "title", "frame"]) if (S.equip[k] && !S.cos.includes(S.equip[k])) S.equip[k] = null;
+    for (const k of ["shoes", "goalfx", "title", "frame"]) if (S.equip[k] && S.equip[k] !== GOALFX_RANDOM && !S.cos.includes(S.equip[k])) S.equip[k] = null;
+    for (const [h, v] of Object.entries(S.equip.heads)) if (![GOALFX_RANDOM, GOALFX_NONE].includes(v.goalfx) && !S.cos.includes(v.goalfx)) delete S.equip.heads[h];
     S.equip.emotes = S.equip.emotes.map(e => (e && S.cos.includes(e) ? e : null));
   }
   if (Array.isArray(st.chests)) S.chests = st.chests.map(c => ({ id: c.id, tier: c.tier, source: c.source, ref: c.ref, sure: c.sure || null }));
@@ -180,7 +203,7 @@ export function initAccount() {
   if (!S.serverSynced && !hasLocalProgress()) { S.serverSynced = true; save(); }   // frisches Profil: nichts zu übernehmen
   setStatus();
   // Saison für neue Arenen (Pass zuerst, danach Shop): 0 = Stand noch nicht geladen, null = keine Saison
-  setHooks({ buy: confirmBuy, canBuy, serverDaily: true, serverChests: true, season: () => (last ? (last.season ? last.season.id : null) : 0) });
+  setHooks({ buy: confirmBuy, canBuy, equip: equipChanged, serverDaily: true, serverChests: true, season: () => (last ? (last.season ? last.season.id : null) : 0) });
   globalThis.addEventListener?.("online", () => { setNet(false); syncPending(); watchSeason(); });
   // Gast -> Konto (Code eingegeben oder woanders per Link bestätigt): Stand neu holen, schaltet Ranked und Co. frei
   let wasGuest = !auth.user() || auth.user().guest;

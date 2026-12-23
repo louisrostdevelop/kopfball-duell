@@ -3,7 +3,7 @@
 // auch in der installierten App auf dem iPhone (dort öffnet ein Link Safari statt der App).
 import { $, esc, toast } from "../dom.js";
 import { S, reset as resetProfile } from "../../app/profile.js";
-import { deleteAccount, online as serverOn } from "../../app/account.js";
+import { deleteAccount, flushEquip, online as serverOn } from "../../app/account.js";
 import { orHint } from "../../app/online-gate.js";
 import { withdrawConsent } from "../../app/consent.js";
 import { audio as A, auth } from "../../app/services.js";
@@ -123,6 +123,6 @@ export function accountUI() {
   wireDelete();
   $("accOut").onclick = async () => {
     if (!confirm(t("acc.confirmLogout"))) return;
-    await auth.signOut(); await resetProfile(PLAYED); location.reload();
+    await flushEquip(); await auth.signOut(); await resetProfile(PLAYED); location.reload();
   };
 }

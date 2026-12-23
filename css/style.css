@@ -1641,7 +1641,7 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms
 @media (max-height: 520px) and (orientation: landscape) {
   .lockerwrap { gap: 10px; }
   .lockerprev { width: 96px; height: 96px; }
-  .lockerprev canvas { width: 86px !important; height: 86px !important; }
+  .lockerprev canvas:not(.goalprev) { width: 86px !important; height: 86px !important; }
   .eslots { grid-template-columns: repeat(2, 48px); gap: 6px; }
   .eslot { width: 48px; height: 48px; border-radius: 12px; }
   .lockergrid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
@@ -1652,6 +1652,34 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms
 }
 
 @media (max-width: 700px) and (orientation: portrait) { .lockerwrap { flex-direction: column; } .lockerside { flex-direction: row; } }
+
+/* Torexplosion: Bühne statt Avatar, für wen gewählt wird, Köpfe mit eigener Wahl */
+.goalprev { display: block; border-radius: 16px; }
+#scr-locker.fx .lockerprev { width: auto; height: auto; overflow: hidden; }
+#scr-locker.fx .lockerside { width: 268px; position: sticky; top: 0; align-self: flex-start; }
+#scr-locker.fx .fxfor { position: sticky; top: 0; z-index: 2; padding: 4px; margin: -4px; border-radius: 14px; background: rgb(16 26 82 / 92%); }
+.fxfor { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.lcard .lprev > svg { width: 38px; height: 38px; color: var(--ink); }
+.fxown { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 3px; flex: none; }
+.fxown small { flex: none; font-weight: 800; }
+.fxown button { width: 40px; height: 40px; }
+.fxheads { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.fxheads button { width: 76px; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+.fxheads small { display: block; font-size: 12px; font-weight: 900; line-height: 1.1; }
+:is(.fxown button, .fxheads canvas) { flex: none; padding: 0; border: 3px solid var(--ink); border-radius: 50%; background: #cfe3ff; overflow: hidden; }
+:is(.fxown button.on, .fxheads .on canvas) { outline: 3px solid var(--yellow); }
+
+@media (max-height: 520px) and (orientation: landscape) {
+  #scr-locker.fx .lockerside { width: 178px; gap: 6px; }
+  .lcard .lprev > svg { width: 28px; height: 28px; }
+  #scr-locker.fx .lockermain { gap: 5px; }
+  .fxown button { width: 34px; height: 34px; }
+  .fxown canvas { width: 28px !important; height: 28px !important; }
+}
+
+@media (max-width: 620px) and (orientation: landscape) { .fxown small { display: none; } .fxfor { column-gap: 8px; } }
+
+@media (max-width: 700px) and (orientation: portrait) { #scr-locker.fx .lockerside { width: auto; flex-wrap: wrap; align-self: auto; position: static; } }
 #scr-search.found .searchwrap { flex-direction: row; gap: 40px; }
 
 /* Handy hochkant: Status oben, darunter beide Spieler nebeneinander (in einer Reihe ragen sie aus dem Bild) */

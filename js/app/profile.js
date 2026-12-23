@@ -27,6 +27,9 @@ export function save() {
   S.updatedAt = Date.now(); Object.assign(S, oldSwitches(S.vol));
   try { const r = store.save(S); if (r && r.catch) r.catch(() => {}); } catch (_) {}
 }
+/** Ausrüstung geändert: Zeitpunkt merken (immer später als die letzte Änderung, auch wenn eine Uhr falsch geht), speichern
+ *  und mit Server auch dort (app/account.js) */
+export function saveEquip() { S.equip.at = Math.max(Date.now(), S.equip.at + 1); save(); if (hooks.equip) hooks.equip(); }
 /** Was gerade gespeichert ist (ein anderer Tab kann weiter sein), oder null */
 export function stored() { try { const p = store && store.load(); return p && typeof p.then !== "function" ? p : null; } catch (_) { return null; } }
 /** keep: was ein neues Profil behält (nach Abmelden und Kontowechsel, js/ui/screens/account.js). „Weniger Bewegung“ bleibt
@@ -111,7 +114,7 @@ export function buyCosLocal(id) {
   return true;
 }
 // Mit Server (app/account.js) bestätigt der Server jeden Kauf, sonst wird er zurückgedreht
-const hooks = { buy: null, canBuy: null, serverDaily: false, serverChests: false, season: null };
+const hooks = { buy: null, equip: null, canBuy: null, serverDaily: false, serverChests: false, season: null };
 export function setHooks(h) { Object.assign(hooks, h); }
 /** Ab welchem Level ist ein Gegenstand im Shop kaufbar (0 = sofort) */
 export function shopLevel(kind, id) {

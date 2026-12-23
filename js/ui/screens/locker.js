@@ -1,11 +1,14 @@
 // Ausrüstung: Schuhe, Torexplosion, Titel, Rahmen, 4 Emote-Plätze. Besessenes antippen = tragen, Fehlendes mit Splittern herstellen.
+// Die Auswahl der Torexplosion je Kopf steht in locker-fx.js.
 import { COSMETICS, cosById, COS_PRICE, FRAMES, MASTERY, MASTERY_ITEMS, masteryReward, SHARDS } from "../../content/cosmetics.js";
 import { charById, RARITY } from "../../content/config.js";
-import { headStat, S, shopLevel } from "../../app/profile.js";
+import { headStat, owns, S, shopLevel } from "../../app/profile.js";
 import { buyCos, cosOfferNow, craft } from "../../app/account.js";
 import { emoteSlots, equip, isEquipped } from "../../app/cosmetics.js";
 import { avatarCanvas } from "../render/art.js";
 import { cosIcon } from "./chests.js";
+import { fxCards, fxPicked, fxPreview, fxScope, pickFx, startFx } from "./locker-fx.js";
+import { selCtx } from "./select.js";
 import { $, emptyState, esc, modal, toast } from "../dom.js";
 import { refreshTop } from "./home.js";
 import { registerScreen, showScreen } from "../nav.js";
@@ -14,8 +17,7 @@ import { num, t } from "../../content/i18n.js";
 
 const TABS = [["shoes", ["shoes"]], ["goalfx", ["goalfx"]], ["emotes", ["emote", "emoji"]], ["title", ["title"]], ["frame", ["frame"]]];
 let tab = "shoes", slot = 0, busy = false;
-
-export function lockerScreen() { showScreen("locker"); }
+let tapped = null;   // in der Kopf-Auswahl angetippter Kopf: mit ihm geht die Ausrüstung auf
 
 function slotLabel(e) {
   const c = COSMETICS.find(x => x.id === e);
@@ -39,14 +41,14 @@ function askGet(c) {
   const get = async (fn, done, failed) => {
     if (busy) return;   // zweiter Tipp während der Anfrage: sonst „hat nicht geklappt“, obwohl es geklappt hat
     busy = true;
-    try { if (!(await fn(c.id))) throw new Error("locker"); A.sfx("levelup"); toast(t(done, { name: c.name }), "i-star", true); if (!isEquipped(c.id)) equip(c.id, slot); refreshTop(); render(); }
+    try { if (!(await fn(c.id))) throw new Error("locker"); A.sfx("levelup"); toast(t(done, { name: c.name }), "i-star", true); if (c.kind === "goalfx") pickFx(c.id); else if (!isEquipped(c.id)) equip(c.id, slot); refreshTop(); render(); }
     catch (e) { toast(t(e && e.code === "offline" ? "sync.buyOffline" : failed), "i-lock"); }
     finally { busy = false; }
   };
   const buyIt = { text: `${t("locker.buy")} · ${COIN}${coins}`, go: () => get(buyCos, "shop.bought", "shop.buyFailed") }, craftIt = { text: `${t("locker.make")} · ${SHARD}${shards}`, go: () => get(craft, "locker.crafted", "locker.craftFailed") };
   const first = canBuy ? buyIt : craftIt, second = canBuy && canCraft ? craftIt : null;
   modal({ title: c.name, ribbon: "blue", cls: "askcost", body: `<div class="askprev"></div><p>${COIN}${num(S.coins)} &nbsp; ${SHARD}${num(S.shards || 0)}</p>`, btn: first.text, onOk: first.go, cancel: second ? second.text : t("ui.cancel"), onCancel: second && second.go, dismiss: true,
-    onShow: m => m.querySelector(".askprev").append(cosIcon(c.id, 84)) });
+    onShow: m => m.querySelector(".askprev").append(c.kind === "goalfx" ? fxPreview(c.id) : cosIcon(c.id, 84)) });
 }
 
 /** Noch kein Titel oder Rahmen: wie man den ersten bekommt, mit Stand für den gewählten Kopf */
@@ -58,8 +60,7 @@ function firstOne(grid, kind) {
 
 function render() {
   $("lockerShards").textContent = num(S.shards || 0);
-  const pv = $("lockerPreview"); pv.innerHTML = "";
-  pv.append(avatarCanvas(S.char, 120, { mood: "happy", frame: S.equip.frame, live: true }));
+  if (tab !== "goalfx") $("lockerPreview").replaceChildren(avatarCanvas(S.char, 120, { mood: "happy", frame: S.equip.frame, live: true }));
   const ti = cosById(S.equip.title); $("lockerTitle").textContent = ti ? ti.name : "";
   const tabs = $("lockerTabs"); tabs.innerHTML = "";
   for (const [id] of TABS) {
@@ -67,6 +68,7 @@ function render() {
     b.onclick = () => { A.sfx("click"); tab = id; render(); };
     tabs.append(b);
   }
+  fxScope(tab === "goalfx", render);
   // Emote-Plätze
   const sl = $("lockerSlots"); sl.innerHTML = ""; sl.hidden = tab !== "emotes";
   emoteSlots().forEach((e, n) => {
@@ -79,8 +81,9 @@ function render() {
   const list = [...COSMETICS.filter(x => kinds.includes(x.kind)), ...[...MASTERY_ITEMS, ...FRAMES].filter(x => kinds.includes(x.kind) && S.cos.includes(x.id))];
   $("lockerHint").textContent = list.length && ["title", "frame"].includes(tab) ? t("locker.masteryHint") : "";
   if (!list.length) firstOne(grid, tab);
+  if (tab === "goalfx") { fxCards(grid, render); list.sort((a, b) => S.cos.includes(b.id) - S.cos.includes(a.id)); }   // Eigenes zuerst
   for (const c of list) {
-    const own = S.cos.includes(c.id), on = own && isEquipped(c.id);
+    const own = S.cos.includes(c.id), on = own && (c.kind === "goalfx" ? fxPicked(c.id) : isEquipped(c.id));
     const d = document.createElement("button"); d.className = `lcard r-${c.rarity}` + (own ? "" : " locked") + (on ? " on" : ""); d.dataset.id = c.id;
     const box = document.createElement("span"); box.className = "lprev";
     if (c.kind === "title") box.append(Object.assign(document.createElement("span"), { className: "titletag", textContent: c.name }));
@@ -91,7 +94,7 @@ function render() {
     d.insertAdjacentHTML("beforeend", `<b>${esc(c.name)}</b><small>${RARITY[c.rarity]}</small>` +
       (own ? `<em>${on ? t("locker.worn") : t("locker.wear")}</em>` : price(c)));
     d.onclick = () => {
-      if (own) { A.sfx("click"); equip(c.id, slot); render(); return; }
+      if (own) { A.sfx("click"); if (c.kind === "goalfx") pickFx(on ? null : c.id); else equip(c.id, slot); render(); return; }
       A.sfx("click"); askGet(c);
     };
     grid.append(d);
@@ -99,6 +102,6 @@ function render() {
 }
 
 export function initLocker() {
-  registerScreen("locker", { show: render });
-  $("btnSelLocker").onclick = () => { A.sfx("click"); showScreen("locker"); };
+  registerScreen("locker", { show: () => { startFx(tapped || S.char); tapped = null; render(); } });
+  $("btnSelLocker").onclick = () => { A.sfx("click"); tapped = owns("chars", selCtx.pick) ? selCtx.pick : null; showScreen("locker"); };
 }

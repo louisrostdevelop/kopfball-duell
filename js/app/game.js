@@ -58,7 +58,7 @@ export function beginMatch(cfg, { resume = false } = {}) {
   // Gegen den Computer zählt nur das eigene Level, zu zweit beide; online bringt der Host die Level mit
   if (!cfg.levels && cfg.mode !== "guest" && cfg.mode !== "host") cfg = { ...cfg, levels: [headLevel(cfg.chars[0]), cfg.mode === "local" ? headLevel(cfg.chars[1]) : 1] };
   // Kosmetik: eigene aus der Ausrüstung, online bringt der Host beide mit, der Computer trägt nichts
-  if (!cfg.cos) cfg = { ...cfg, cos: [myCos(), {}] };
+  if (!cfg.cos) cfg = { ...cfg, cos: [myCos(cfg.chars[0]), {}] };
   App.cfg = cfg; App.lastCfg = orig;
   App.mode = cfg.mode;
   matchStarted(cfg.mode, resume);

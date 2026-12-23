@@ -335,7 +335,7 @@ export const NEU = {
       feld(c, s, () => {
         c.translate(s.X, 0);
         for (const f of [-1, 1]) rohr(c, q => { q.moveTo(f * 318, 0); q.lineTo(f * 318, -H * k - 16); }, 11, "#e8c170");
-        inside(c, q => q.rect(-340, -H * k - 40, 680, H * k + 40), () => {
+        inside(c, q => q.rect(-340, -H * k - 80, 680, H * k + 80), () => {   // Platz für hohe Köpfe (Brezel)
           c.translate(0, H * (1 - k)); const w = 316, ob = -H - 6, un = -26;
           const tuch = q => { q.moveTo(-w, ob); q.quadraticCurveTo(-w / 2, ob + 16 + wel, 0, ob + 8); q.quadraticCurveTo(w / 2, ob - wel, w, ob); q.lineTo(w, un); q.quadraticCurveTo(w / 2, un + 14 + wel, 0, un + 4); q.quadraticCurveTo(-w / 2, un - wel, -w, un); q.closePath(); };
           inside(c, tuch, () => {

@@ -1,7 +1,7 @@
 // Spielereignisse in Effekte, Sound und Vibration übersetzen
 import { clamp, COL, G, GOAL_W, POWERUPS, SUPERS, W } from "../content/config.js";
 import { emote } from "../core/physics.js";
-import { cosById } from "../content/cosmetics.js";
+import { goalfxAt } from "./cosmetics.js";
 import { fx, viewInfo } from "../ui/render/render.js";
 import { emoteTip } from "../ui/emotes.js";
 import { simT } from "./loop.js";
@@ -179,7 +179,7 @@ export function onGoal(e) {
   const side = e.i === 0 ? 1 : 0;
   const gx = side ? W - GOAL_W / 2 : GOAL_W / 2;
   // unbekannte Torexplosion (neuer als diese Seite): normales Tor
-  const gc = e.kind !== "own" ? cosById(App.cfg?.cos?.[e.i]?.goalfx) : null, gfx = gc?.kind === "goalfx" ? gc.id : null;
+  const gc = e.kind !== "own" ? goalfxAt(App.cfg?.cos?.[e.i], e.s[e.i]) : null, gfx = gc?.id;
   if (gfx) fx.burst("goal", gx, Math.min(e.y, G - 60), { col: [COL.p1, COL.p2][e.i], fx: gfx, i: e.i, p: st.p });
   if (gfx && gc.fx && !demo) A.sfx(gc.mastery ? "gfx-m-" + gc.head : "gfx-" + gc.fx);
   fx.net(side, e.y, 2.2);
