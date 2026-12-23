@@ -1,7 +1,7 @@
 // Wetter und Tageszeit der Arenen, nur Optik: legt eine Stimmung über die fertige Kulisse. Die Arenen wissen nichts davon.
 // Auf Vorrat: Gezeichnet wird eine Variante nur, wenn render() sie über opts.stimmung bekommt (Name aus stimmungen/<arena>.js).
 // Eine Variante (alle Felder freiwillig):
-//   himmel(b, R)   ersetzt den Himmel, sofern bg der Arena ihn abgibt; ohne das muss die Variante trotzdem fertig aussehen
+//   himmel(b, R)   ersetzt den Himmel; nur für Arenen, deren bg ihn abgibt (Strand, Zug, Tisch, Tempel), sonst nicht nutzen
 //   ton            [[Mischart, Farbe oder lin-Stufen [[y, Farbe], …]], …]: färbt den festen Hintergrund um, einmal je Bildgröße
 //   grund(b, R)    Ruhendes am Himmel, einmal in den festen Hintergrund (Sterne, Wolkenbank): Die bewegte Kulisse steht davor
 //   karte          Lichtkarte über Kulisse und Boden (Spieler, Ball, Tore und Anzeige liegen darüber und bleiben, wie sie sind)

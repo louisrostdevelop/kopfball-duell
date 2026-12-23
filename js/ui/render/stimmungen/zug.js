@@ -3,8 +3,8 @@
 import { W } from "../../../content/config.js";
 import { TAU } from "../paint.js";
 import { fahrt } from "../arena-welten.js";
-import { blit, ell, glow, layer, lin, rng, shape, streu, tile } from "../layers.js";
-import { FT, JUBEL, TEAM_RGB, glanz, hell, hopser, jubel, lauf, milchstrasse, mitte, ort, quer, regenbogen, schein, schnuppe, sterne, verlauf, wolke } from "./teile.js";
+import { blit, ell, glow, layer, rng, shape, streu, tile } from "../layers.js";
+import { FT, JUBEL, TEAM_RGB, glanz, hell, hopser, jubel, lauf, milchstrasse, mitte, ort, quer, regenbogen, schein, schnuppe, sterne, verlauf } from "./teile.js";
 
 const sonneX = () => W * 0.74;                           // dort steht die Sonne dieser Kulisse
 
@@ -57,7 +57,7 @@ export const zug = {
     karte: { ton: ["#ffdcb0", "#ffd2a0", "#e6c4a4"], feld: ["255,240,214", 0.5] },
     mal(c, s, t) {
       const { weg } = fahrt(s), o = weg * 620 + t * 8;
-      schleier(c, s, o * 0.35, s.y0 + 120, 110, 1, 2); schleier(c, s, o * 0.5, 110, 100, 0.8, 0); sandteufel(c, s, t); steppenlaeufer(c, s, weg); schleier(c, s, o, 262, 70, 0.95, 1);
+      schleier(c, s, o * 0.35, Math.max(40, s.y0 + 160), 80, 1, 0); sandteufel(c, s, t); steppenlaeufer(c, s, weg); schleier(c, s, o, 262, 70, 0.95, 1);
       const L = s.x1 - s.x0; c.fillStyle = "rgba(255,240,200,.9)"; c.beginPath(); for (let i = 0; i < (s.hi ? 44 : 20); i++) { const [a, d] = streu(i + 1), x = s.x0 + lauf(a - weg * (700 + (i % 4) * 160) / L) * L, y = s.y0 + 80 + d * (FT - s.y0 - 60) + Math.sin(t * 2 + i) * 8, q = 1.4 + (i % 3) * 0.8; c.moveTo(x + q * 3, y); c.ellipse(x, y, q * 3, q, 0, 0, TAU); } c.fill();
     },
   },
@@ -80,7 +80,7 @@ export const zug = {
     },
   },
   bluete: {
-    himmel(b, R) { verlauf(b, R, FT, [[0, "#4f9be4"], [0.45, "#9ad4f0"], [0.8, "#e6f3e0"], [1, "#fff0c8"]]); const x = sonneX(); glow(b, x, 40, 420, "255,250,210", 0.85); b.fillStyle = "#fffbe0"; b.beginPath(); b.arc(x, 40, 52, 0, TAU); b.fill(); b.save(); b.beginPath(); b.rect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0); b.clip(); regenbogen(b, ort(-420), 330, 430, 13, 0.5); b.transform(1, 0, -0.2, 1, 0, 0); b.fillStyle = lin(b, -140, 250, [[0, "rgba(110,130,190,.5)"], [1, "rgba(150,160,200,0)"]]); b.fillRect(ort(-760), -140, 190, 390); b.restore(); wolke(b, ort(-790), -130, 2, "#a9b8dc", "#7f92c4"); },
+    himmel(b, R) { verlauf(b, R, FT, [[0, "#4f9be4"], [0.45, "#9ad4f0"], [0.8, "#e6f3e0"], [1, "#fff0c8"]]); const x = sonneX(); glow(b, x, 40, 420, "255,250,210", 0.85); b.fillStyle = "#fffbe0"; b.beginPath(); b.arc(x, 40, 52, 0, TAU); b.fill(); b.save(); b.beginPath(); b.rect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0); b.clip(); regenbogen(b, ort(-420), 330, 430, 13, 0.5); b.restore(); },
     ton: [["soft-light", [[230, "rgba(120,190,90,0)"], [FT, "rgba(120,200,110,.4)"], [FT + 8, "rgba(255,240,200,.35)"]]]],
     boden: (b, R) => glanz(b, R, [[430, 180, "255,250,210", 0.28], [-360, 150, "190,235,255", 0.2]]),
     mal(c, s, t) {

@@ -44,8 +44,8 @@ function handys(c, s, t) {
 /** Verfolger vom Dach mit weichen Rändern und Lichtfleck auf dem Rasen; bleibt neben der Anzeigetafel */
 function verfolger(c, s, t) {
   hell(c, () => { for (const d of [-1, 1]) {
-    const x = ort(d * 400), y = -92, z = ort(d * 350 + Math.sin(t * 0.4 + d) * 100), h = 660;
-    const kegel = layer("stimm-kegel", -150, 0, 150, h, b => { for (let k = 0; k < 12; k++) { const q = (k + 1) / 12; b.fillStyle = lin(b, 0, h, [[0, "rgba(220,234,255,.034)"], [0.25, "rgba(212,230,255,.034)"], [0.6, "rgba(205,226,255,.024)"], [1, "rgba(200,225,255,0)"]]); b.beginPath(); b.moveTo(-40 * q, 0); b.lineTo(40 * q, 0); b.lineTo(150 * q, h); b.lineTo(-150 * q, h); b.fill(); } }, 0.5);
+    const x = ort(d * 400), y = -92, z = ort(d * 350 + Math.sin(t * 0.4 + d) * 100), h = 560;
+    const kegel = layer("stimm-kegel", -105, 0, 105, h, b => { for (let k = 0; k < 10; k++) { const q = (k + 1) / 10; b.fillStyle = lin(b, 0, h, [[0, "rgba(220,234,255,.034)"], [0.25, "rgba(212,230,255,.034)"], [0.6, "rgba(205,226,255,.024)"], [1, "rgba(200,225,255,0)"]]); b.beginPath(); b.moveTo(-40 * q, 0); b.lineTo(40 * q, 0); b.lineTo(105 * q, h); b.lineTo(-105 * q, h); b.fill(); } }, 0.5);
     c.save(); c.translate(x, y); c.rotate(-Math.atan2(z - x, h)); blit(c, kegel); c.restore();
     schein(c, x, y - 20, 120, "235,244,255", 0.8, 0.7); schein(c, z, 556, 250, "214,234,255", 0.34, 0.24);
   } });
