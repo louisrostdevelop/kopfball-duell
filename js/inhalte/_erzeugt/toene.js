@@ -50,6 +50,7 @@ import modi_kopfueber from "../modi/kopfueber/ton.js";
 import modi_ringelschlange from "../modi/ringelschlange/ton.js";
 import modi_schnarchriese from "../modi/schnarchriese/ton.js";
 import modi_schrottkran from "../modi/schrottkran/ton.js";
+import modi_teppich from "../modi/teppich/ton.js";
 import modi_tresorknacker from "../modi/tresorknacker/ton.js";
 import modi_weckdashaus from "../modi/weckdashaus/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
@@ -124,6 +125,7 @@ export const TOENE = {
     "ringelschlange": modi_ringelschlange,
     "schnarchriese": modi_schnarchriese,
     "schrottkran": modi_schrottkran,
+    "teppich": modi_teppich,
     "tresorknacker": modi_tresorknacker,
     "weckdashaus": modi_weckdashaus,
   },

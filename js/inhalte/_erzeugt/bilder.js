@@ -134,6 +134,7 @@ import modi_kopfueber from "../modi/kopfueber/bild.js";
 import modi_ringelschlange from "../modi/ringelschlange/bild.js";
 import modi_schnarchriese from "../modi/schnarchriese/bild.js";
 import modi_schrottkran from "../modi/schrottkran/bild.js";
+import modi_teppich from "../modi/teppich/bild.js";
 import modi_tresorknacker from "../modi/tresorknacker/bild.js";
 import modi_weckdashaus from "../modi/weckdashaus/bild.js";
 /** Zeichnung je Art und id, nur für js/ui */
@@ -290,6 +291,7 @@ export const BILDER = {
     "ringelschlange": modi_ringelschlange,
     "schnarchriese": modi_schnarchriese,
     "schrottkran": modi_schrottkran,
+    "teppich": modi_teppich,
     "tresorknacker": modi_tresorknacker,
     "weckdashaus": modi_weckdashaus,
   },
