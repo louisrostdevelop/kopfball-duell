@@ -1,4 +1,8 @@
 // ERZEUGT von tools/inhalte.mjs. Nicht von Hand ändern: npm run inhalte
+import arenen_fabrik from "../arenen/fabrik/mechanik.js";
+import arenen_schiff from "../arenen/schiff/mechanik.js";
+import arenen_schloss from "../arenen/schloss/mechanik.js";
+import arenen_station from "../arenen/station/mechanik.js";
 import koepfe_kalle from "../koepfe/kalle/mechanik.js";
 import koepfe_yuki from "../koepfe/yuki/mechanik.js";
 import koepfe_bolt from "../koepfe/bolt/mechanik.js";
@@ -26,6 +30,10 @@ import koepfe_brezel from "../koepfe/brezel/mechanik.js";
 /** Mechanik je Art und id, nur für js/core/sim */
 export const MECHANIK = {
   arenen: {
+    "fabrik": arenen_fabrik,
+    "schiff": arenen_schiff,
+    "schloss": arenen_schloss,
+    "station": arenen_station,
   },
   koepfe: {
     "kalle": koepfe_kalle,

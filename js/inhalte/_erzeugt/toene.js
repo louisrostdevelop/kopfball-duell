@@ -1,4 +1,8 @@
 // ERZEUGT von tools/inhalte.mjs. Nicht von Hand ändern: npm run inhalte
+import arenen_fabrik from "../arenen/fabrik/ton.js";
+import arenen_schiff from "../arenen/schiff/ton.js";
+import arenen_schloss from "../arenen/schloss/ton.js";
+import arenen_station from "../arenen/station/ton.js";
 import tore_67 from "../tore/67/ton.js";
 import tore_crash from "../tore/crash/ton.js";
 import tore_peak from "../tore/peak/ton.js";
@@ -18,9 +22,17 @@ import tore_denkmal from "../tore/denkmal/ton.js";
 import tore_tresor from "../tore/tresor/ton.js";
 import tore_ufo from "../tore/ufo/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
+import toene_fabrik from "../toene/fabrik/ton.js";
+import toene_schiff from "../toene/schiff/ton.js";
+import toene_schloss from "../toene/schloss/ton.js";
+import toene_station from "../toene/station/ton.js";
 /** Klang je Art und id, nur für js/adapters/audio */
 export const TOENE = {
   arenen: {
+    "fabrik": arenen_fabrik,
+    "schiff": arenen_schiff,
+    "schloss": arenen_schloss,
+    "station": arenen_station,
   },
   koepfe: {
   },
@@ -56,5 +68,9 @@ export const TOENE = {
   },
   toene: {
     "stadion": toene_stadion,
+    "fabrik": toene_fabrik,
+    "schiff": toene_schiff,
+    "schloss": toene_schloss,
+    "station": toene_station,
   },
 };

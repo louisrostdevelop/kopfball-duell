@@ -11,6 +11,10 @@ import arenen_backrooms from "../arenen/backrooms/bild.js";
 import arenen_zug from "../arenen/zug/bild.js";
 import arenen_tisch from "../arenen/tisch/bild.js";
 import arenen_tempel from "../arenen/tempel/bild.js";
+import arenen_fabrik from "../arenen/fabrik/bild.js";
+import arenen_schiff from "../arenen/schiff/bild.js";
+import arenen_schloss from "../arenen/schloss/bild.js";
+import arenen_station from "../arenen/station/bild.js";
 import koepfe_kalle from "../koepfe/kalle/bild.js";
 import koepfe_yuki from "../koepfe/yuki/bild.js";
 import koepfe_bolt from "../koepfe/bolt/bild.js";
@@ -114,6 +118,10 @@ export const BILDER = {
     "zug": arenen_zug,
     "tisch": arenen_tisch,
     "tempel": arenen_tempel,
+    "fabrik": arenen_fabrik,
+    "schiff": arenen_schiff,
+    "schloss": arenen_schloss,
+    "station": arenen_station,
   },
   koepfe: {
     "kalle": koepfe_kalle,
