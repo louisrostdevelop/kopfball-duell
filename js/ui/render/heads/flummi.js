@@ -2,7 +2,7 @@
 // platzt vor Schreck und zieht Fäden, wenn sie traurig ist.
 import { flaeche, glanz, linie, oval, pf, teil } from "../gesicht.js";
 
-const HELL = "#ffb3da", KAU = "#ff8bd1", TIEF = "#d63f8c";
+const HELL = "#ffb3da", KAU = "#ff8bd1", TIEF = "#d63f8c", DUNKEL = "#c4548b";
 const klemm = v => Math.max(0, Math.min(1, v));
 /** Pferdeschwanz: Band entlang einer eingerollten Bahn; Freude und Schreck strecken die Feder, Kummer lässt sie hängen */
 function zopf(K) {
@@ -12,7 +12,9 @@ function zopf(K) {
   const P = []; for (let i = 0; i <= N; i++) { const u = i / N; P.push([x, y, Math.sin(a), Math.cos(a), 0.29 * Math.pow(Math.sin(Math.PI * (0.2 + u * 0.8)), 0.9)]); a -= bogen / N * (0.35 + 1.3 * u); x += Math.cos(a) * L / N; y += Math.sin(a) * L / N; }
   const seite = (p, f, von, bis) => { for (let i = von; i !== bis; i += Math.sign(bis - von)) { const [px, py, s, c, d] = P[i]; p.lineTo(px + s * d * f, py - c * d * f); } return p; };
   const rand = seite(seite(new Path2D(), 1, 0, N + 1), -1, N, -1); rand.closePath();
-  return { rand, licht: seite(new Path2D(), 0.45, 3, 14), straehne: seite(new Path2D(), -0.3, 6, 20) };
+  // Schattenseite ist die innere Kante der Feder, unabhängig von der Lage
+  const hell = seite(seite(new Path2D(), 1, 0, N + 1), -0.5, N, -1); hell.closePath();
+  return { rand, hell, licht: seite(new Path2D(), 0.45, 3, 14), straehne: seite(new Path2D(), -0.3, 6, 20) };
 }
 /** Kaugummi bei geschlossenem Mund: Größe der Blase (0 bis 1,5) und frisch geplatzt (0 bis 1). Beim Zuschauen wächst sie langsam, gespannt und angestrengt steht sie prall */
 function kaugummi(K) {
@@ -26,10 +28,11 @@ export default {
   mienen: { ruhe: { oben: 0, s: 0.45, bh: 0.45, bt: -0.1, w: 0.75 }, gespannt: { o: 0, w: 0.6, bh: 0.9 }, anstrengung: { o: 0, w: 0.6, z: 0 }, angst: { w: 1 }, jubel: { w: 1.55 }, kampf: { w: 1.35 } },
   augen: { x: 0.31, y: 0, rx: 0.285, ry: 0.35 }, braue: { x: 0.33, y: -0.43, l: 0.22, h: 0.085, col: TIEF }, mund: { y: 0.56, b: 0.28, h: 0.44 },
   bewegt(K) {
-    const z = zopf(K), { c } = K;
+    const z = zopf(K), { c, w } = K;
     return { rand: [z.rand], malen() {
-      teil(K, z.rand, K.C.hair, 1, 0.11, 0.24); if (!K.klein) { linie(c, z.licht, 0.065, HELL); linie(c, z.straehne, 0.045, TIEF); }
-      for (const [x, y] of [[-0.7, -0.76], [-0.44, -1]]) { const p = oval(x, y, 0.15); teil(K, p, KAU, 0.9, 0.05); if (!K.klein) glanz(c, x + K.li * 0.05, y - 0.05, 0.045, 0.035); }
+      flaeche(c, z.rand, K.klein ? K.C.hair : DUNKEL); if (!K.klein) { flaeche(c, z.hell, K.C.hair); linie(c, z.licht, 0.065, HELL); linie(c, z.straehne, 0.045, TIEF); }
+      linie(c, z.rand, w * (K.klein ? 0.62 : 1));
+      for (const [x, y] of [[-0.7, -0.76], [-0.44, -1]]) { const p = oval(x, y, 0.15); flaeche(c, p, KAU); linie(c, p, w * (K.klein ? 0.56 : 0.9)); if (!K.klein) glanz(c, x + K.li * 0.05, y - 0.05, 0.045, 0.035); }
     } };
   },
   vorn(K) {

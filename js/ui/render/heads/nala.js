@@ -1,10 +1,10 @@
 // Nala: selbstsichere Trickserin. Zwei Locken-Puffs, grünes Stirnband, goldene Creolen. Die Puffs hüpfen mit der Laune, sträuben
 // sich vor Schreck und hängen bei Kummer; beim Tor zwinkert sie.
-import { auge, drin, linie, pf, teil } from "../gesicht.js";
+import { auge, drin, flaeche, linie, pf, teil } from "../gesicht.js";
 
-const HAAR = "#3d2622", LOCKE = "#80574a", GOLD = "#ffcb2e", LID = "#a87e61", SAUM = "#bd997d", ZWEI = [-1, 1];
+const HAAR = "#3d2622", DUNKEL = "#271816", LOCKE = "#80574a", GOLD = "#ffcb2e", LID = "#a87e61", SAUM = "#bd997d", ZWEI = [-1, 1];
 const AUGE = { x: 0.3, y: 0.03, rx: 0.285, ry: 0.32 };
-const OHNE_KOPF = "M-3 -3 L3 -3 L3 3 L-3 3 Z M0 -.98 A.98 .98 0 1 0 0 .98 A.98 .98 0 1 0 0 -.98 Z";   // alles außer dem Kopf: die Puffs sitzen dahinter
+const OHNE_KOPF = "M-1.7 -1.8 L1.7 -1.8 L1.7 .1 L-1.7 .1 Z M0 -.98 A.98 .98 0 1 0 0 .98 A.98 .98 0 1 0 0 -.98 Z";   // Umgebung der Puffs ohne den Kopf: sie sitzen dahinter
 const laune = M => ({ froh: Math.max(0, M.bogen), schreck: Math.max(0, M.hoch * (1 - M.bogen)), kummer: Math.max(0, -M.lidT), kampf: Math.max(0, M.lidT), angst: Math.max(0, M.tropfen) });
 /** Lockenbausch: acht Bögen um die Mitte; kraus zieht sie nach außen */
 function bausch(x, y, r, kraus, rot) {
@@ -32,7 +32,8 @@ export default {
     const { c, w } = K, P = puffs(K), wege = P.map(p => bausch(p.x, p.y, p.r, p.kraus, p.rot)), ringe = ZWEI.map(s => creole(K, s));
     return { rand: [...wege, ...ringe.map(p => [p, 0.07])], malen() {
       drin(c, pf(OHNE_KOPF), () => P.forEach((p, n) => {
-        teil(K, wege[n], HAAR, 1, 0.13, 0.36);
+        flaeche(c, wege[n], K.klein ? HAAR : DUNKEL); if (!K.klein) flaeche(c, bausch(p.x + K.li * 0.055, p.y - 0.045, p.r * 0.9, p.kraus, p.rot), HAAR);
+        linie(c, wege[n], w * (K.klein ? 0.62 : 1));
         if (K.klein) return;
         const L = new Path2D(); for (const [u, v] of [[-0.4, -0.45], [0.3, -0.38], [-0.02, 0.05], [-0.58, 0.14], [0.55, 0.12]]) { const x = p.x + u * p.r, y = p.y + v * p.r; L.moveTo(x - 0.075, y); L.arc(x, y, 0.075, Math.PI, Math.PI * 1.9); }
         linie(c, L, 0.045, LOCKE);

@@ -2,11 +2,11 @@
 // Band rutscht, und vor dem Superschuss dampfen die Ohren.
 import { flaeche, glanz, linie, mund, oval, pf, teil } from "../gesicht.js";
 
-const BART = "#a94f22", HELL = "#d98244", BUSCH = "#8a3c18", DAMPF = "M-.26 .12 Q-.36 -.02 -.2 -.1 Q-.14 -.3 .04 -.22 Q.24 -.3 .24 -.08 Q.38 .04 .22 .14 Q.1 .26 -.02 .18 Q-.16 .26 -.26 .12 Z", klemm = v => Math.max(0, Math.min(1, v));
-/** Vollbart: der untere Teil sinkt mit dem Kiefer (d) und schaukelt nach (q) */
-function bart(K) {
-  const { M } = K, d = M.o * 0.13 + 0.02 * M.hoch, q = K.ruhig ? 0 : Math.sin(K.t * 2.8) * 0.018 + Math.sin(K.t * 11) * 0.035 * klemm(M.bogen);
-  const n = (x, y, f = 1) => `${(x + q * f).toFixed(3)} ${(y + d * f).toFixed(3)}`;
+const BART = "#a94f22", DUNKEL = "#773818", HELL = "#d98244", BUSCH = "#8a3c18", DAMPF = "M-.26 .12 Q-.36 -.02 -.2 -.1 Q-.14 -.3 .04 -.22 Q.24 -.3 .24 -.08 Q.38 .04 .22 .14 Q.1 .26 -.02 .18 Q-.16 .26 -.26 .12 Z", klemm = v => Math.max(0, Math.min(1, v));
+/** Vollbart: der untere Teil sinkt mit dem Kiefer (d) und schaukelt nach (q). hell > 0: die beleuchtete Fläche, auf der Schattenseite und unten schmaler */
+function bart(K, hell = 0) {
+  const { M, li } = K, d = M.o * 0.13 + 0.02 * M.hoch, q = K.ruhig ? 0 : Math.sin(K.t * 2.8) * 0.018 + Math.sin(K.t * 11) * 0.035 * klemm(M.bogen);
+  const n = (x, y, f = 1) => `${(x + q * f + li * hell * Math.max(0, 1.1 - x * li)).toFixed(3)} ${(y + d * f - hell * y).toFixed(3)}`;
   return new Path2D(`M-.97 -.06 Q-1.2 .1 -1.12 .3 Q${n(-1.3, 0.5, 0.4)} ${n(-1.1, 0.66, 0.6)} Q${n(-1.14, 0.95)} ${n(-0.8, 0.94)} Q${n(-0.64, 1.2)} ${n(-0.32, 1.07)} Q${n(0, 1.28)} ${n(0.32, 1.08)} Q${n(0.64, 1.2)} ${n(0.8, 0.93)} Q${n(1.14, 0.93)} ${n(1.1, 0.64, 0.6)} Q${n(1.3, 0.48, 0.4)} 1.12 .29 Q1.2 .1 .97 -.06 Q.86 .36 .6 .34 Q.16 .24 -.3 .34 Q-.78 .38 -.97 -.06 Z`);
 }
 /** Schweißband: rutscht bei Kummer und Anstrengung nach unten, hüpft vor Schreck hoch */
@@ -28,8 +28,9 @@ export default {
   bewegt(K) {
     const { c, M } = K, B = bart(K), S = band(K);
     return { rand: [B], malen() {
-      teil(K, S, K.C.acc, 1, 0.06); teil(K, B, BART, 1, 0.14, 0.3);
-      if (K.klein) return;
+      const strich = K.w * (K.klein ? 0.62 : 1); flaeche(c, S, K.C.acc); linie(c, S, strich); flaeche(c, B, K.klein ? BART : DUNKEL);
+      if (!K.klein) flaeche(c, bart(K, 0.075), BART);
+      linie(c, B, strich); if (K.klein) return;
       const d = M.o * 0.13;
       c.save(); c.translate(0, d); for (const q of ["M-.82 .46 Q-.8 .66 -.66 .74", "M-.46 .8 Q-.4 .94 -.24 .95", "M.86 .42 Q.9 .6 .78 .7", "M.52 .86 Q.46 .97 .32 .97"]) linie(c, pf(q), 0.055, HELL); c.restore();
       const dampf = klemm((M.lidT - 0.45) * 2.2) + klemm(M.kneif);
