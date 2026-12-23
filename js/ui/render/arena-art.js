@@ -4,6 +4,7 @@
 // denselben Feldlinien (pitch aus render.js), feste Platzierung statt Zufallsgekritzel, Licht aus einer Richtung.
 import { W, G, COL } from "../../content/config.js";
 import { geyserState } from "../../content/layouts.js";
+import { FT, px as persp } from "./feld.js";
 import { streu } from "./layers.js";
 
 const TAU = Math.PI * 2, INK = COL.ink;
@@ -19,8 +20,7 @@ function ridge(b, R, base, h, fill, rim) {
   if (rim) { b.beginPath(); for (let x = R.x0 - 10; x <= R.x1 + 10; x += 12) b.lineTo(x, base - h(x)); b.strokeStyle = rim; b.lineWidth = 3; b.stroke(); }
 }
 
-export function makeArenaArt({ srand, FT, front, pitch }) {
-  const persp = x => W / 2 + (x - W / 2) * 0.82;
+export function makeArenaArt({ srand, front, pitch }) {
 
   // ---------- Vulkan ----------
   function vulkan(b, R) {

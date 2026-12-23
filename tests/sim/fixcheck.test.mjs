@@ -112,6 +112,16 @@ test("Korrektur: Schwung des Pendelsteins wird geprüft; ehrliche Stände (auch 
   for (const k of ["goal>ko", "ko>goal", "ko>play", "play>ko", "goal>play", "play>goal", "cd>play", "play>cd"]) assert.ok(seen[k], k + " kommt vor");
 });
 
+test("Korrektur: Fahrt im Tassenkarussell wird geprüft; ehrliche Stände gehen durch", () => {
+  const st = P.newMatch({ chars: ["kalle", "tank"], arena: "jahrmarkt", dur: 40, pus: true, golden: false, rules: { obs: 0 }, seed: 3, bots: [2, 2] });
+  let own = null, rides = 0;
+  for (let f = 0; f < 60 * 60 && st.ph !== "end"; f++) { gameTick(st, [0, 0]); if (!st.b.ride) continue; rides++; assert.equal(why(st, J(st)), "ok"); if (!own && st.ph === "play" && st.el - st.b.ride.t > 0.3) own = J(st); }
+  assert.ok(rides > 60 && own, rides + " Takte im Karussell");
+  const bad = { "kein Karussell": q => { q.n = own.obs.findIndex(o => o.t === "tramp"); }, "gibt es nicht": q => { q.n = 99; }, "Zukunft": q => { q.t = own.el + 1; }, "fährt ewig": q => { q.t = own.el - 3; }, "Winkel Text": q => { q.cup = "x"; }, "Rutschweg": q => { q.off = 2; } };
+  for (const [k, fn] of Object.entries(bad)) { const fx = J(own); fn(fx.b.ride); assert.notEqual(why(own, fx), "ok", k); }
+  const fx = J(own); fx.b.ride = null; fx.b.rideCD = own.el + 50; assert.notEqual(why(own, fx), "ok", "Sperre zu lang");
+});
+
 test("Korrektur: zu weit in der Zukunft oder veraltet; Limit je Minute in echter Zeit (rbpeer.js, rbnet.js)", async () => {
   const { createPeer } = await import("../../js/core/rbpeer.js");
   const st = midGame(), out = [];

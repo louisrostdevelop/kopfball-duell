@@ -13,7 +13,7 @@ export function seedFrom(id) {
 }
 
 /** Arena der Gegnersuche aus der Spiel-ID (beide Seiten gleich, auch nach einem Neustart) */
-const MM_ARENAS = ["stadion", "strand", "zug", "tisch", "tempel"];   // alle, die jeder hat
+const MM_ARENAS = ["stadion", "strand", "zug", "tisch", "tempel", "dach", "jahrmarkt"];   // alle, die jeder hat
 export const mmArena = id => MM_ARENAS[seedFrom(id) % MM_ARENAS.length];
 
 /** Nur die Bedingungen, die den Startzustand bestimmen (Kosmetik, Namen, Ball-Skin, Beschriftung nicht) */

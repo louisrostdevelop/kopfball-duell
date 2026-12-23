@@ -16,6 +16,18 @@ import { coachOn } from "./first.js";
 /** Eigener Klang zur Wirkung beim Einsammeln (dazu der Akkord der Familie) */
 const PU_SND = { boot: "puBoing", head: "puBoing", goal: "puBoing", mini: "puPuff", float: "puFloat", wind: "puWind", time: "puTime" };
 
+/** Ball oder Kopf trifft die Mechanik der Arena: Hindernis, das aufleuchtet, Klang, Lautstärke, Partikel, ab welchem Tempo es wackelt */
+const HIT = { jelly: ["jelly", "bumper", 0.5, "head"], stone: ["pend", "wallhit", undefined, "post", 500], tramp: ["tramp", "bumper", 0.45, "head"], wheel: ["wheel", "pop", 0.6, "head"], toss: ["wheel", "swing", undefined, "head"] };
+
+/** Arenen mit eigener Umgebung: so viele Sekunden zwischen zwei Klängen „amb-<arena>“ (synth.js) */
+const AMBIENT = { dach: 6, jahrmarkt: 8 };
+let ambientAt = 0, caughtAt = 0;
+/** Leise Umgebung der Arena, solange der Ball rollt (loop.js, je Bild) */
+export function ambient(st) {
+  if (!AMBIENT[st.arena] || st.ph !== "play" || simT < ambientAt) return;
+  ambientAt = simT + AMBIENT[st.arena]; A.sfx("amb-" + st.arena);
+}
+
 export const PHRASES = [0, 1, 2, 3, 4, 5, 6, 7].map(i => "fx.phrase." + i);   // Schlüssel, übersetzt beim Anzeigen
 
 export const CELEB = { kalle: "🔥", yuki: "❄️", bolt: "⚡", rocco: "🚀", nala: "🍌", flummi: "🎈", phantom: "👻", tank: "💪", tina: "🌪️", magnus: "🧲", max: "☄️", kaiser: "👑",
@@ -129,13 +141,17 @@ export function onEvent(e) {
         snd("bumper", e.v / 1200); fx.burst("head", e.x, e.y); fx.shake(3);
         let best = null, bd = 1e9; for (const o of st.obs || []) if (o.t === "bump") { const d = Math.hypot(o.x - e.x, o.y - e.y); if (d < bd) { bd = d; best = o; } }
         if (best) best.hitT = simT;
-      } else if (e.k === "jelly" || e.k === "stone") {
-        const jelly = e.k === "jelly"; snd(jelly ? "bumper" : "wallhit", jelly ? 0.5 : undefined); fx.burst(jelly ? "head" : "post", e.x, e.y); if (!jelly && e.v > 500) fx.shake(4);
-        const own = (st.obs || []).filter(o => o.t === (jelly ? "jelly" : "pend")); if (own.length) own.reduce((m, o) => (Math.abs(o.x - e.x) < Math.abs(m.x - e.x) ? o : m)).hitT = simT;
+      } else if (HIT[e.k]) {
+        const [typ, klang, laut, bild, wucht = Infinity] = HIT[e.k]; snd(klang, laut); fx.burst(bild, e.x, e.y); if (e.v > wucht) fx.shake(4);
+        const own = (st.obs || []).filter(o => o.t === typ); if (own.length) own.reduce((m, o) => (Math.abs(o.x - e.x) < Math.abs(m.x - e.x) ? o : m)).hitT = simT;
+        // sagt es dazu, aber nicht bei jeder Fahrt
+        if (e.k === "wheel" && simT > caughtAt) { caughtAt = simT + 12; fx.burst("text", e.x, e.y - 60, { text: t("fx.caught"), col: "#ffe14d", size: 34 }); }
       } else if (e.k === "geyser") fx.burst("dust", e.x, e.y, { n: 6, col: "rgba(255,200,160,.5)" });
       else if (e.k === "ramp") { snd("grind", e.v / 900); fx.burst("dust", e.x, e.y, { n: 5 }); }
       else { snd("wallhit"); if (e.v > 700) fx.burst("post", e.x, e.y); }
       break;
+    case "vent": if (e.x <= W / 2) snd("puWind");   // zwei Schächte blasen zugleich: ein Klang
+      fx.burst("dust", e.x, e.y, { n: 8, col: "rgba(200,240,255,.6)" }); break;
     case "geyser": snd("geyser"); fx.burst("geyser", e.x, e.y); fx.shake(4); break;
     case "noclip": {
       snd("noclip"); fx.burst("noclip", e.x, e.y); fx.burst("noclip", e.x2, e.y);

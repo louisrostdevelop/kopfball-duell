@@ -3,10 +3,14 @@ import { W, H, G, GOAL_W, GOAL_H, SR, FOOT, COL, SUPERS, POWERUPS, charById, cla
 import { drawHead, drawWornShoe, drawBall, shade } from "./art.js";
 import { TRAIL, drawBallTrail } from "./balls.js";
 import { cosById } from "../../content/cosmetics.js";
+import { WHEEL } from "../../content/layouts.js";
 import { GFX, REACT, REACT_DUR, drawEmoji } from "./goalfx.js";
 import { makeArenaArt } from "./arena-art.js";
-import { JUBEL, makeArenaPlus } from "./arena-plus.js";
+import { makeArenaPlus } from "./arena-plus.js";
 import { makeArenaWelten, WELTEN_STYLE } from "./arena-welten.js";
+import { makeDach } from "./arena-dach.js";
+import { FT, JUBEL, VY, px as persp } from "./feld.js";
+import { makeJahrmarkt } from "./arena-jahrmarkt.js";
 import { BALL_KLEID, drawSuperTrail } from "./super-trails.js";
 import * as MO from "./moments.js";
 import { blit, box, ell, freeLayers, layer as ebene, paintDirect, setLayerScale, shape, streu } from "./layers.js";
@@ -18,7 +22,6 @@ import * as PX from "./powerup-fx.js";
 const TAU = Math.PI * 2;
 const INK = COL.ink;
 const TEAM = [COL.p1, COL.p2];
-const FT = 330; // obere (hintere) Kante des Spielfelds
 
 let cv, ctx, cw = 0, ch = 0, dpr = 1, band = 0, safeTop = 0, viewN = 0;
 /** Zählt Größenänderungen: das Standbild hinter den Menüs wird nur dann neu gezeichnet */
@@ -37,8 +40,8 @@ const headSq = [0, 0];
 const swoosh = [];
 const ballSq = { t: 9, ang: 0, p: 0 };
 let crowdHype = 0;
-const cheer = { t: 9, i: 0 };   // Jubel der Kulisse: Zeit seit dem Tor, Seite
 const flashes = [];
+const cheer = { t: 9, i: 0 };   // Jubel der Kulisse: Zeit seit dem Tor, Seite
 const scenes = []; // laufende Torexplosionen (goalfx.js)
 let ballSkin = "klassik";
 const react = [null, null]; // Kopf-Reaktion je Spieler { kind, t }
@@ -283,8 +286,6 @@ function starShape(x, y, r, rot) {
 // ---------- Hintergründe ----------
 let seedN = 1;
 const srand = () => { seedN = (seedN * 16807) % 2147483647; return seedN / 2147483647; };
-const persp = x => W / 2 + (x - W / 2) * 0.82; // x an der hinteren Feldkante
-const VY = G - (G - FT) / 0.18;                  // Fluchtpunkt von Boden, Feldlinien und Toren
 
 /** false: Fenster ohne Fläche (eingeklappt), es gibt nichts zu zeichnen */
 function buildBg(arena) {
@@ -418,6 +419,7 @@ function front(b, R, turfCol, boardCol, glow, open = false) {
   b.fillStyle = g; b.fillRect(R.x0, G + 34, R.x1 - R.x0, R.y1 - G - 34);
   b.fillStyle = glow; b.fillRect(R.x0, G + 34, R.x1 - R.x0, 2);
 }
+
 function standsBlock(b, R, top, c1, c2) {
   const h = FT - 40 - top;
   const g = b.createLinearGradient(0, top, 0, FT - 40); g.addColorStop(0, c1); g.addColorStop(1, c2);
@@ -489,9 +491,14 @@ function bgMond(b, R) {
   b.fillStyle = "#ddd"; b.fillRect(W / 2 - 2, FT - 110, 4, 110); b.fillStyle = COL.p1; b.fillRect(W / 2 + 2, FT - 110, 50, 16); b.fillStyle = COL.p2; b.fillRect(W / 2 + 2, FT - 94, 50, 16);
   front(b, R, "#8a8c99", "#1d1e28", "rgba(255,255,255,.25)");
 }
-const ART = makeArenaArt({ srand, FT, front, pitch });   // Vulkan, Skatepark, Tiefsee, Backrooms
-const PLUS = { ...makeArenaPlus({ pitch, fieldLines, front }), ...makeArenaWelten({ pitch, fieldLines, front }) }; // mit eigenem Leben hinter dem Feld
-const ARENA_BG = { stadion: PLUS.stadion.bg, strand: PLUS.strand.bg, neon: bgNeon, eis: bgEis, mond: bgMond, ...ART.bg, zug: PLUS.zug.bg, tisch: PLUS.tisch.bg, tempel: PLUS.tempel.bg };
+const ART = makeArenaArt({ srand, front, pitch });   // Vulkan, Skatepark, Tiefsee, Backrooms
+const KIT = { pitch, fieldLines, front };
+// mit eigenem Leben hinter dem Feld
+const PLUS = {
+  ...makeArenaPlus(KIT), ...makeArenaWelten(KIT),
+  dach: makeDach(KIT), jahrmarkt: makeJahrmarkt(KIT),
+};
+const ARENA_BG = { neon: bgNeon, eis: bgEis, mond: bgMond, ...ART.bg, ...Object.fromEntries(Object.entries(PLUS).map(([id, a]) => [id, a.bg])) };
 
 function drawCrowd(ar, t, dt) {
   if (!crowdCanvas) return;
@@ -1086,7 +1093,7 @@ const OBS_STYLE = {
   neon:    { plat: "#1b0c3a", edge: "#ff4fd8", block: "#241047", bump: "#22d3ee" },
   eis:     { plat: "#3aa6dc", edge: "#ffffff", block: "#9fdcf5", bump: "#e9f7ff" },
   mond:    { plat: "#6c6e7e", edge: "#b8bac6", block: "#5d5f6e", bump: "#8d8f9e" },
-  ...ART.style, ...WELTEN_STYLE,
+  ...ART.style, ...WELTEN_STYLE, ...Object.fromEntries(Object.entries(PLUS).filter(([, a]) => a.style).map(([id, a]) => [id, a.style])),
 };
 function drawObstacles(st, view, t) {
   const obs = st.obs; if (!obs || !obs.length) return;
@@ -1100,7 +1107,7 @@ function drawObstacles(st, view, t) {
     const q = pos[i] || o, x = q.x, y = q.y;
     ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
     if (o.t === "wind") { ctx.restore(); return; }   // zeigen Windsäcke und Luftstreifen der Kulisse
-    if (PLUS[ar] && PLUS[ar].obs && PLUS[ar].obs(ctx, o, q, t, view.el ?? st.el, { goalT: cheer.t, calm: reducedMotion() })) { ctx.restore(); return; }
+    if (PLUS[ar] && PLUS[ar].obs && PLUS[ar].obs(ctx, o, q, t, view.el ?? st.el, { goalT: cheer.t, calm: reducedMotion(), ball: view.b, live: view.obsP ? null : st })) { ctx.restore(); return; }
     if (ART.draw(ctx, o, q, t, view.el ?? st.el, ar, quality === "high")) { ctx.restore(); return; }
     if (o.t === "plat" && o.block) {
       const x0 = x - o.w / 2, w = o.w, h = G - y;
@@ -1175,11 +1182,16 @@ export function layoutPreview(arena, obsList, w, h) {
   x.beginPath(); x.moveTo(w / 2, oy + 520 * k); x.lineTo(w / 2, h); x.stroke();
   for (const o of obsList) {
     if (o.t === "ramp") { x.fillStyle = "#d9b37a"; x.strokeStyle = INK; x.lineWidth = 1.5; x.beginPath(); x.moveTo((o.x - o.top / 2 - o.L) * k, oy + G * k); x.lineTo((o.x - o.top / 2) * k, oy + (G - o.h) * k); x.lineTo((o.x + o.top / 2) * k, oy + (G - o.h) * k); x.lineTo((o.x + o.top / 2 + o.R) * k, oy + G * k); x.closePath(); x.fill(); x.stroke(); continue; }
-    if (o.t === "geyser" || o.t === "bubbles") { x.fillStyle = o.t === "geyser" ? "rgba(255,120,40,.7)" : "rgba(170,235,255,.7)"; x.fillRect((o.x - o.w / 2) * k, oy + o.top * k, o.w * k, (G - o.top) * k); continue; }
+    if (o.t === "geyser" || o.t === "bubbles" || o.t === "vent") { x.fillStyle = o.t === "geyser" ? "rgba(255,120,40,.7)" : "rgba(170,235,255,.7)"; x.fillRect((o.x - o.w / 2) * k, oy + o.top * k, o.w * k, (G - o.top) * k); continue; }
     if (o.t === "wind") { // Pfeile in beide Richtungen
       x.strokeStyle = "rgba(255,255,255,.85)"; x.lineWidth = 2;
       for (const [d, y] of [[1, 220], [-1, 320]]) { const a = w / 2 - d * w * 0.24, e = w / 2 + d * w * 0.24, yy = oy + y * k; x.beginPath(); x.moveTo(a, yy); x.lineTo(e, yy); x.moveTo(e - d * 6, yy - 4); x.lineTo(e, yy); x.lineTo(e - d * 6, yy + 4); x.stroke(); }
       continue;
+    }
+    if (o.t === "tramp") { shape(x, box((o.x - o.w / 2) * k, oy + (G - o.h) * k, o.w * k, o.h * k, 2), "#59d5f0", INK, 1.5); continue; }
+    if (o.t === "wheel") {
+      const cx = o.x * k, cy = oy + o.y * k, rr = (o.r + WHEEL.ball) * k; for (let n = 0; n < WHEEL.cups; n++) { const a = -Math.PI / 2 + n / WHEEL.cups * TAU; shape(x, ell(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 3), "#ffc531", INK, 1.2); }
+      shape(x, ell(cx, cy, o.r * k), "#ff5470", INK, 1.5); continue;
     }
     if (o.t === "jelly") { shape(x, box((o.x - o.w / 2) * k, oy + (G - o.h) * k, o.w * k, o.h * k, [o.h * k * 0.5, o.h * k * 0.5, 0, 0]), "#86dd3c", INK, 1.5); continue; }
     if (o.t === "pend") {

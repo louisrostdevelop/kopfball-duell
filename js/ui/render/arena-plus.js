@@ -6,14 +6,13 @@
 import { W, W0, G, COL } from "../../content/config.js";
 import { displayFont, t as trn } from "../../content/i18n.js";
 import { drawHead } from "./art.js";
+import { FT, JUBEL, RGB, TEAM } from "./feld.js";
 import { INK, TAU, shade } from "./paint.js";
 import { blit, box, clamp, ell, eo, glow, inside, layer, lin, linX, poly, rng, shape, star, tile } from "./layers.js";
 
-const FT = 330, HOR = 196;                          // hintere Feldkante; Horizont am Strand
-const TEAM = [COL.p1, COL.p2], RGB = ["255,107,26", "34,211,238"];
+const HOR = 196;                                    // Horizont am Strand
 const SKIN = ["#e9b98f", "#c98b5e", "#8d5a3b", "#f3d2b3", "#a86f4a"], HAIR = ["#2b1d1a", "#5a3a22", "#15141c", "#c98d3a", "#7a3e1d"];
 const B3 = "#5b2a4a";                               // Kontur am Strand
-export const JUBEL = 3.4;                           // so lange feiert die Kulisse
 const at = x => x * W / W0, mid0 = () => W / 2;
 const jubel = g => clamp(JUBEL - g, 0, 1);
 

@@ -275,9 +275,9 @@ function plainStep(E, b, dt, t) {
   return -1;
 }
 
-// alle Felder (Spezialschüsse brauchen ihre Merker, sonst entsteht beim Abwehren NaN), Zeitsperren aus; der Magnetschuh-
-// Merker als eigene Kopie (die Bahn zählt seine Zeit herunter)
-const copyBall = b => ({ ...b, held: 0, ghost: 0, nhT: 0, vmem: b.vmem || 0, grow: 1, stick: b.stick ? { i: b.stick.i, t: b.stick.t } : null });
+// alle Felder (Spezialschüsse brauchen ihre Merker, sonst entsteht beim Abwehren NaN), Zeitsperren aus; Magnetschuh und
+// Karussellfahrt als eigene Kopie (die Bahn zählt ihre Zeit herunter)
+const copyBall = b => ({ ...b, held: 0, ghost: 0, nhT: 0, vmem: b.vmem || 0, grow: 1, stick: b.stick ? { i: b.stick.i, t: b.stick.t } : null, ride: b.ride ? { ...b.ride } : null });
 
 /**
  * Ballbahn ab b für T Sekunden in Schritten dt: [{x, y, vx, vy, t}], dazu goal = Seite eines Tors (-1 keins) und gt = Zeit.
@@ -323,7 +323,7 @@ const jumpCache = new Map();
 /** Höhenprofil eines Sprungs (voll gehalten bzw. kurz getippt): [{t, y, vy}] relativ zur Standhöhe (y < 0 = oben) */
 export function jumpProfile(st, p, full) {
   // alles, wovon der Sprung abhängt (Größe ändert sich fließend: genau genug im Schlüssel, Größen-Power-ups extra)
-  const k = [p.ch, (st.lv && st.lv[p.i]) || 1, st.arena, st.mod, st.rules.grav, st.rules.head, p.wingT > 0, p.bigT > 0, p.miniT > 0, p.sc.toFixed(4), p.onJel > 0, full].join("|");
+  const k = [p.ch, (st.lv && st.lv[p.i]) || 1, st.arena, st.mod, st.rules.grav, st.rules.head, p.wingT > 0, p.bigT > 0, p.miniT > 0, p.sc.toFixed(4), p.onSpring > 0, full].join("|");
   let prof = jumpCache.get(k);
   if (prof) return prof;
   const S = { arena: st.arena, rules: st.rules, mod: st.mod, lv: st.lv, stats: [{ slides: 0, bombs: 0 }, { slides: 0, bombs: 0 }], ev: [], obs: null, b: { x: 0 }, p: [], bigGoal: [0, 0], wall: [0, 0] };
