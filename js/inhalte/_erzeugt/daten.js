@@ -162,6 +162,8 @@ export const DATEN = {
     { id: "steinkopf", status: "aktiv", platz: 11, nr: 11, rarity: "legend", col: "#e8c170", glyph: "🗿" },
     { id: "ziege", status: "aktiv", platz: 12, nr: 12, rarity: "legend", col: "#9aa7ff", glyph: "🐐" },
   ],
+  modi: [
+  ],
   toene: [
     { id: "stadion", status: "aktiv", platz: 1 },
   ],

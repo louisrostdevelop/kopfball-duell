@@ -1,5 +1,5 @@
 // Spielereignisse in Effekte, Sound und Vibration übersetzen
-import { CELEB, clamp, COL, G, GOAL_W, KOEPFE, POWERUPS, SUPERS, W } from "../content/config.js";
+import { CELEB, clamp, COL, G, GOAL_W, HR, KOEPFE, POWERUPS, SUPERS, W } from "../content/config.js";
 import { emote } from "../core/physics.js";
 import { goalfxAt } from "./cosmetics.js";
 import { cosById } from "../content/cosmetics.js";
@@ -63,7 +63,8 @@ export function onEvent(e) {
       if (kp) fx.swoosh(e.x - dir * 20, e.y, dir, juice);
       if (sv > 0.5) fx.punch(0.008 + 0.014 * sv);
       if (hammer) { fx.burst("ring", e.x, e.y, { col: spd > 2300 ? COL.gold : "#fff", ang }); fx.flash("#ffffff", 0.12 + 0.12 * clamp((spd - 1750) / 900, 0, 1), e.x, e.y); }
-      const T = (text, col, size, dy = 42) => fx.burst("text", e.x, e.y - dy, { text, col, size });
+      // Schriftzug über dem Kopf, nicht auf dem Gesicht (Ball in der Ecke)
+      const ueber = kp && Math.abs(e.x - kp.x) < 140 ? kp.y - HR * kp.sc - 24 : G, T = (text, col, size, dy = 42) => fx.burst("text", e.x, Math.min(e.y - dy, ueber), { text, col, size });
       if (spd > 2300) T(t("fx.hammer"), COL.gold, 34, 46);
       else if (e.c > 0.85 && e.q > 0.75 && e.kind !== "lob") T(t("fx.bullseye"), COL.gold, 30, 46);
       else if (e.kind === "lob") T(t("fx.lob"), "#bfe9ff", 22, 40);
@@ -162,6 +163,7 @@ export function onEvent(e) {
       break;
     case "vent": if (e.x <= W / 2) snd("puWind");   // zwei Schächte blasen zugleich: ein Klang
       fx.burst("dust", e.x, e.y, { n: 8, col: "rgba(200,240,255,.6)" }); break;
+    case "modus": snd("obs-" + e.k, e.v ?? 1); fx.buehne(e, st); break;   // Ereignis eines Spielmodus (js/inhalte/modi)
     case "geyser": snd("geyser"); fx.burst("geyser", e.x, e.y); fx.shake(4); break;
     case "noclip": {
       snd("noclip"); fx.burst("noclip", e.x, e.y); fx.burst("noclip", e.x2, e.y);

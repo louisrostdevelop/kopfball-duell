@@ -20,6 +20,8 @@ export const App = {
   mm: null,   // Gegnersuche: { mode, state, match, role, opp, started, kicked, ask, ownSaves, show } (app/matchmaking.js)
   mmVoid: null, mmBye: null,   // Gegnersuche: Spiel ungültig machen, Grund der Gegenseite (matchmaking.js)
   over: null,   // Stand eines Spiels, das ohne Abpfiff zu Ende ging, weil der Gegner weg ist (results.js oppLeft, netEnded)
+  auftritt: null,   // Karte oder Boss-Auftritt vor dem Anpfiff: { t, dauer } (app/modi.js)
+  serie: null,   // Freunde-Serie „Bis 5 Siege“ mit diesem Gegenüber: { ich, offen, stand } (app/modi.js)
   mark: false,   // Spielbeginn online: eigene Figur groß markiert (loop.js)
   fixLog: null, rbSaves: null,   // Korrekturen je Spiel (rbnet.js), gesicherte Stände mit Takt (online.js keepSave)
 };
@@ -28,6 +30,8 @@ export const App = {
 export const CPU_MODES = ["cpu", "cup", "career", "endless", "daily", "train", "warm"];   // warm: Aufwärmen in der Gegnersuche (warmup.js)
 export const PLAY_MODES = [...CPU_MODES, "local", "host", "guest"];
 
+/** Bildschirme, hinter denen das Feld scharf zu sehen bleibt (ebenso css/style.css, #cv) */
+export const ON_PITCH = ["pause", "end", "mini"];
 export const inGame = () => PLAY_MODES.includes(App.mode) && App.screen === null;
 
 export const vsCpu = () => CPU_MODES.includes(App.mode);

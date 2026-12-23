@@ -16,6 +16,7 @@ export const ARTEN = {
   rahmen:  { pflicht: ["daten.js", "texte.js"], darf: ["bild.js"] },   // ohne bild.js: daten.style nennt den Rahmen, dessen Zeichnung gilt
   emotes:  { pflicht: ["daten.js", "texte.js", "bild.js"], darf: ["ton.js"] },
   emojis:  { pflicht: ["daten.js"], darf: [] },
+  modi:    { pflicht: ["daten.js", "texte.js", "bild.js"], darf: ["mechanik.js", "ton.js"] },   // Spielmodi, Minispiele, Bosse: eigene Bühne mit Regeln
   toene:   { pflicht: ["daten.js", "ton.js"], darf: [] },
 };
 export const SPRACHEN = ["de", "en", "es", "pt", "uk", "ru"];

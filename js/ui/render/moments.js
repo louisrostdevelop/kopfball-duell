@@ -106,7 +106,7 @@ function druckwelle(c, m) {
   if (m.t >= 0.6) return;
   const q = eo(m.t / 0.5), a = 1 - m.t / 0.6; for (const [w, f] of [[17, INK], [10, "#fff"]]) { c.lineWidth = w * a; c.strokeStyle = f; c.beginPath(); c.arc(m.x, m.y, 60 + q * 640, 0, TAU); c.stroke(); }
 }
-// S: { V sichtbarer Ausschnitt, w, h Bildschirm, k Entwurfs-Punkte zu Welt, top Unterkante der Anzeige in px, eng Aufwärmen, hi, calm,
+// S: { V sichtbarer Ausschnitt, w, h Bildschirm, k Entwurfs-Punkte zu Welt, top Unterkante der Anzeige in px, eng Aufwärmen, unten: gespielt wird an der Decke, die Bänder liegen deshalb über dem Boden (px, sonst 0), hi, calm,
 //      screen(fn) zeichnet in Bildschirmpunkten }
 export function momentBehind(c, st, S) {
   const { V, hi, calm } = S, dunkel = a => { c.fillStyle = `rgba(10,18,48,${a})`; c.fillRect(V.x0 - 80, V.y0 - 80, V.x1 - V.x0 + 160, V.y1 - V.y0 + 160); };
@@ -137,7 +137,7 @@ export function momentBehind(c, st, S) {
 /** Blick-Einblendung: Schrägstreifen in der Farbe des Spielers mit entschlossenem Blick und Namen des Supers */
 function blick(c, st, m, S) {
   const { w, h, calm } = S, s = mass(S), t = m.t, d = m.i ? -1 : 1, ab = Math.max(smooth((t - 0.54) / 0.2), m.aus), an = calm ? 1 : eo(t / 0.12);
-  const hoch = 150 * s * (calm ? 1 : an * (1 - ab)), y = Math.max(h * 0.245, S.top + 84 * s + 0.035 * w); if (hoch < 2) return;
+  const hoch = 150 * s * (calm ? 1 : an * (1 - ab)), y = S.unten ? S.unten - 80 * s : Math.max(h * 0.245, S.top + 84 * s + 0.035 * w); if (hoch < 2) return;
   c.save(); if (calm) c.globalAlpha = Math.min(1, t / 0.1) * (1 - ab);
   c.save(); c.translate(w / 2, y); c.transform(1, -0.07 * d, 0, 1, 0, 0);
   c.fillStyle = INK; c.fillRect(-w, -hoch / 2 - 9 * s, w * 2, hoch + 18 * s); c.fillStyle = "#fff"; c.fillRect(-w, -hoch / 2 - 4 * s, w * 2, hoch + 8 * s);
@@ -206,7 +206,7 @@ const zusatz = (c, m, S) => {
 /** Band quer durchs Bild: Kopf des Schützen, Buchstaben knallen einzeln herein, darunter die Zeile dazu */
 function band(c, S) {
   const m = tor, { w, h, calm } = S, s = mass(S) * (m.fx ? 0.8 : 1), e = m.t - TOR_BAND, d = m.i ? -1 : 1, an = calm ? 1 : eo(e / 0.16), ab = m.aus, col = TEAM[m.i];
-  const y = Math.max(h * (m.fx ? 0.24 : 0.32), S.top + 78 * s + 0.0225 * w), deck = calm ? clamp(e / 0.2, 0, 1) * (1 - ab) : 1;
+  const y = S.unten ? S.unten - 56 * s : Math.max(h * (m.fx ? 0.24 : 0.32), S.top + 78 * s + 0.0225 * w), deck = calm ? clamp(e / 0.2, 0, 1) * (1 - ab) : 1;
   c.save(); c.globalAlpha = deck; if (!calm) c.translate(d * ab * w * 1.4, -d * ab * w * 0.063);
   c.save(); c.translate(w / 2 + d * (an - 1) * w, y); c.transform(1, -0.045 * d, 0, 1, 0, 0);
   for (const [hh, f] of [[142, INK], [132, "#fff"], [116, shade(col, -0.18)]]) { c.fillStyle = f; c.fillRect(-w, -hh * s / 2, w * 2, hh * s); }

@@ -65,6 +65,8 @@ export const MECHANIK = {
   },
   emojis: {
   },
+  modi: {
+  },
   toene: {
   },
 };

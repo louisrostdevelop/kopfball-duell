@@ -11,14 +11,17 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const SELTEN = ["basis", "selten", "episch", "legend"], farbe = v => typeof v === "string" && /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v);
 const zahl = (a, b) => v => typeof v === "number" && v >= a && v <= b, text = v => typeof v === "string" && !!v.trim();
 const selten = v => SELTEN.includes(v), farben = v => v && ["plat", "edge", "block", "bump"].every(k => farbe(v[k]));
+/** Spielmodi. regeln: Regelsatz (Computer und Freunde), mini: Minispiel im Training, boss: Karriere-Spiel (stufe), serie: Bühne der Freunde-Serie */
+const TYPEN = ["regeln", "mini", "boss", "serie"];
 /** Pflichtfelder je Art mit dem, was erlaubt ist */
 const FELDER = {
   arenen: { price: zahl(0, 9999), g: zahl(0.4, 1.5), bounce: zahl(0.3, 0.95), grip: zahl(0.1, 1.5), roll: zahl(0.85, 1), spd: zahl(0.8, 1.2), maxB: zahl(0.8, 1.2), ballDrag: zahl(0, 0.6), farben, layouts: v => Array.isArray(v) && v.length === 3 && v.every(l => Array.isArray(l.items)) },
   koepfe: { name: text, price: zahl(0, 9999), rarity: selten, skin: farbe, hair: farbe, acc: farbe, spd: zahl(0.9, 1.15), jmp: zahl(0.9, 1.15), pow: zahl(0.85, 1.25), superCol: farbe, jubel: text, torfx: v => v && text(v.mode) && text(v.hero) && Array.isArray(v.items) && farbe(v.col) },
   tore: { rarity: selten, col: farbe, ic: text }, schuhe: { rarity: selten, col: farbe }, baelle: { rarity: selten },
   rahmen: { rarity: selten, src: text, col: farbe }, emotes: { rarity: selten, col: farbe, ic: text, label: text }, emojis: { rarity: selten, col: farbe, glyph: text }, toene: {},
+  modi: { typ: v => TYPEN.includes(v), g: zahl(0.4, 1.5), bounce: zahl(0.3, 0.95), grip: zahl(0.1, 1.5), roll: zahl(0.85, 1), spd: zahl(0.8, 1.2), maxB: zahl(0.8, 1.2), ballDrag: zahl(0, 0.6), farben, c1: farbe, c2: farbe, regeln: v => !!v && typeof v === "object" },
 };
-const TEXTE = { arenen: d => ["name", "desc", ...d.layouts.flatMap((_, i) => [`layout.${i}.name`, `layout.${i}.desc`])], koepfe: () => ["super.name", "super.desc"] };
+const TEXTE = { arenen: d => ["name", "desc", ...d.layouts.flatMap((_, i) => [`layout.${i}.name`, `layout.${i}.desc`])], koepfe: () => ["super.name", "super.desc"], modi: () => ["name", "desc"] };
 const platzhalter = v => [...v.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join();
 
 /** Verstöße als Liste von Sätzen (leer: alles gut) */
@@ -58,6 +61,12 @@ export async function pruefe() {
     if (x.art === "arenen") {
       if (d.ton !== undefined && !toene.has(d.ton)) no(`daten.js: ton „${d.ton}“ gibt es nicht in js/inhalte/toene`);
       if (d.himmel !== undefined && !["aussen", "innen", "weltraum"].includes(d.himmel)) no("daten.js: himmel ist aussen, innen oder weltraum");
+    }
+    if (x.art === "modi") {
+      // der Auftritt zählt zur Wartezeit des Spielers, der Torjubel dauert 3,7 s und lässt sich zuletzt nicht mehr überspringen
+      for (const [k, a, b] of [["auftritt", 1, 6], ["jubel", 0, 3.4], ["decke", -260, 200]]) if (d[k] !== undefined && !zahl(a, b)(d[k])) no(`daten.js: ${k} liegt zwischen ${a} und ${b}`);
+      if (d.typ !== "mini" && (d.ohneTore || d.ohneBall)) no("daten.js: ohneTore und ohneBall nur für Minispiele (der Computer-Gegner rechnet immer mit Toren und Ball)");
+      if (d.typ === "boss" && !/^[a-z]+\.\d$/.test(d.stufe || "")) no("daten.js: stufe fehlt (z. B. \"regional.4\")");
     }
     if (x.art === "koepfe") {
       const summe = d.spd + d.jmp + d.pow; if (summe < 2.95 || summe > 3.3) no(`daten.js: spd + jmp + pow = ${summe.toFixed(2)}, erlaubt sind 3,0 bis 3,25`); const s = d.super || d.id; if (supers.has(s)) no(`daten.js: den Super „${s}“ hat schon ${supers.get(s)}`); supers.set(s, x.id); }

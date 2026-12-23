@@ -6,6 +6,7 @@ import { $, closeModal, focusFirst, moveFocus } from "./dom.js";
 import { emotesOpen, flickEmote, hideEmotes, pickEmote, tabEmotes } from "./emotes.js";
 import { feedbackBack, feedbackOpen } from "./feedback.js";
 import { goBack } from "./nav.js";
+import { schliesseSerie, ueberspringeAuftritt } from "./screens/modi.js";
 import { pausePage, pausePageOpen } from "./volume.js";
 import { audio as A } from "../app/services.js";
 
@@ -21,8 +22,10 @@ export function onKey(code) {
     if (!$("modal").hidden) { closeModal(); return; }   // auch über der Pause („Spiel verlassen?“)
     if (App.screen === "pause") { if (code === "Escape" && pausePageOpen()) pausePage(null, true); else pause(false); return; }
     if (!$("chestOpen").hidden) { chestKey("coDone"); return; }
+    if (code === "Escape" && schliesseSerie()) return;
     if (code === "Escape" && App.screen && !["home", "end"].includes(App.screen)) { goBack(); return; }
   }
+  if ((code === "Space" || code === "Enter") && (schliesseSerie() || ueberspringeAuftritt())) return;
   if (/^(Digit|Numpad)[1-4]$/.test(code)) pickEmote(+code.slice(-1) - 1);
   // in der Wiederholung geht jede Taste, kurz nach ihrem Beginn aber nur Leertaste und Enter: die Lauftasten sind da oft noch vom Spiel
   const at = App.st.pt, any = !/^(Tab|Escape|(Digit|Numpad)[1-4])$/.test(code) && at < REPLAY_START - 0.5;
@@ -43,6 +46,8 @@ export function onPad(btn) {
     return;
   }
   if (btn === 9) { if (inGame()) pause(true); else if (App.screen === "pause" && $("modal").hidden) pause(false); return; }
+  if ((btn === 0 || btn === 1) && schliesseSerie()) return;
+  if (btn === 0 && ueberspringeAuftritt()) return;
   if (inGame()) { if (btn === 0 && App.st.ph === "goal" && App.mode !== "guest" && App.st.pt < REPLAY_START) skipGoal(); return; }
   if (!$("modal").hidden) {
     const card = $("modalCard");

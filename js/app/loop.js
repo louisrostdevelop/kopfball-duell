@@ -1,15 +1,15 @@
 // Hauptschleife: Eingaben sammeln, Spiel fortschreiben, zeichnen, Wiederholung aufnehmen
 import { clamp, MODS } from "../content/config.js";
-import { advance, REPLAY_END, REPLAY_START, skipCelebration } from "../core/physics.js";
+import { advance, canSkip, REPLAY_END, REPLAY_START, skipCelebration } from "../core/physics.js";
 import { S, save } from "./profile.js";
-import { render, setQuality, viewStamp } from "../ui/render/render.js";
+import { render, setQuality, stehtKopf, viewStamp } from "../ui/render/render.js";
 import { ambient, onEvent } from "./effects.js";
 import { menuHud, netWaitTick, pingHud, pingTick, sessionTick, watchNet } from "./online.js";
 import { rbFrame, rbView } from "./rbnet.js";
 import { noteError } from "./diagnostics.js";
 import { recordStep } from "./recorder.js";
 import { matchEnd, seriesText } from "./results.js";
-import { App, inGame, myIdx, vsCpu } from "./state.js";
+import { App, inGame, myIdx, ON_PITCH, vsCpu } from "./state.js";
 import { $, toast } from "../ui/dom.js";
 import { tickEmotes } from "../ui/emotes.js";
 import { drawShowcase } from "../ui/screens/home.js";
@@ -19,6 +19,8 @@ import { t } from "../content/i18n.js";
 import { warmFrame } from "../ui/warmhud.js";
 import { coachFrame } from "./first.js";
 import { reducedMotion } from "../ui/motion.js";
+import { auftrittLaeuft } from "./modi.js";
+import { karteWeg } from "../ui/screens/modi.js";
 
 export let lastT = performance.now(), simT = 0;
 export const perf = { t: 0, n: 0, slow: 0 };
@@ -54,6 +56,7 @@ function frame(now) {
   // Rollback: beide rechnen. Echte Zeit (bis 0,25 s): nach einem Hänger holt diese Seite auf, statt dauerhaft hinterherzulaufen
   else if (App.mode === "host" || App.mode === "guest") { if (App.rb) { rbFrame(Math.min(0.25, raw)); pingTick(dt); st = App.st; } }   // ohne Sitzung: wartet auf den Gast bzw. den Anpfiff
   else if (App.mode === "demo") { /* Menü: kein Spiel im Hintergrund, nur ein Standbild der Arena */ }
+  else if (!App.paused && !rotated && App.auftritt) { if (!auftrittLaeuft(dt)) karteWeg(); }
   else if (!App.paused && !rotated) App.acc = advance(st, dt, gatherInputs(), App.acc, App.mode === "warm" ? undefined : s => recordStep(App.rec, s));   // Wiederholung aufnehmen (Rollback: rbnet.js), beim Aufwärmen gibt es keine
   if (PH) PH.simEnd();
   pingHud(dt); menuHud();
@@ -71,7 +74,7 @@ function frame(now) {
   document.body.classList.toggle("replay", !!(replay || karte) && App.mode !== "demo");   // Spielknöpfe weg: sie lägen auf „Tippen zum Überspringen“
   // Menü-Musik: einzige Stelle, die sie ein- und ausschaltet. An auf jedem Bildschirm außer Spiel, Pause und Ergebnis, egal auf
   // welchem Weg man dorthin kam (App.mode kann im Menü noch das letzte Spiel sein, z. B. bei „Nächster Gegner“)
-  A.music(App.mode === "demo" || ![null, "pause", "end"].includes(App.screen), "menu");
+  A.music(App.mode === "demo" || ![null, ...ON_PITCH].includes(App.screen), "menu");
   A.replayMusic(replay && App.mode !== "demo" && inGame() && !App.paused && !rotated && !netWait ? replay : null);
   if ((st.ph === "ko" || st.ph === "cd") && !App.rb) App.rec = [];
   if (App.mode !== "demo" && !App.rb) { const me = myIdx(); if (me >= 0) App.maxDef = Math.max(App.maxDef, st.s[1 - me] - st.s[me]); }   // Rollback: rbnet.js (endgültig)
@@ -85,12 +88,13 @@ function frame(now) {
   if (App.mode === "demo") {
     // Standbild nur zeichnen, wenn es neu ist oder sich die Größe geändert hat
     // unscharf wie der CSS-Filter in style.css, wenn ein Menü darüber liegt (render.js rechnet die Unschärfe einmal ein)
-    const blur = !["", "end", "pause"].includes(document.body.dataset.scr || "");
+    const blur = !["", ...ON_PITCH].includes(document.body.dataset.scr || "");
     const key = viewStamp() + ":" + st.arena + ":" + (document.fonts ? document.fonts.status : "") + ":" + blur;   // Schrift nachgeladen: neu zeichnen
     if (App.stillKey !== key) { App.stillKey = key; render(st, simT, { dt, still: true, noHud: true, blur }); }
-  } else render(App.rb ? rbView(st) : st, simT, { dt, frozen: !!(App.paused || rotated || netWait), names: App.names, labels, ballSkin: App.ball, replay, replayFrac: frac, karte, noHud: App.mode === "demo", canSkip: App.mode !== "guest", keys: I.lastInput !== "touch", series: seriesText(), warm: warm && warmFrame(st), modName: st.mod ? (MODS.find(m => m.id === st.mod) || {}).name : "" });
+  } else render(App.rb ? rbView(st) : st, simT, { dt, frozen: !!(App.paused || rotated || netWait), names: App.names, labels, ballSkin: App.ball, replay, replayFrac: frac, karte, noHud: App.mode === "demo", canSkip: App.mode !== "guest" && canSkip(st), keys: I.lastInput !== "touch", series: seriesText(), auftritt: App.auftritt ? App.auftritt.t : undefined, warm: warm && warmFrame(st), modName: st.mod ? (MODS.find(m => m.id === st.mod) || {}).name : "" });
   if (PH) PH.drawEnd($("cv"));
   if (App.mode !== "demo") I.touchHud(st);
+  document.body.classList.toggle("kopf", App.mode !== "demo" && stehtKopf());   // Pfeile auf Sprung und Grätsche zeigen, wohin es im Bild geht
   tickEmotes();
   // Spielende (Rollback: erst wenn es endgültig ist, nicht schon nach einer Vorhersage)
   // (an genau dieses Spiel gebunden: wer in den 900 ms ins Menü geht oder ein neues Spiel bekommt, wird nicht gewertet)
