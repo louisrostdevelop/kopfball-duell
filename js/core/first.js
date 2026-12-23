@@ -36,10 +36,10 @@ const PAUSE = { run: 0, kick: 0.35, jump: 0.3, super: 0.3, fire: 0, clock: 0, or
 const PRAISE = 0.7, JUMP_CALM = 0.2, JUMP_LATER = 1.5;
 const SWINGS = 3;                                            // so oft daneben getreten: die Taste ist gefunden
 const JUMPS = 2;                                             // ein Sprung kann ein Versehen sein, zwei sind gekonnt
-const TURN = 6;                                              // so lange (s) hält ein Hinweis die nächsten auf, danach kommt er zuletzt
-const NEWS_MAX = { clock: 6, orb: 9 };                       // so lange (s) steht Neues höchstens
+const TURN = 6;                                              // so lange (s) hält ein Hinweis die nächsten auf, danach kommt er zuletzt noch einmal, dann ist Ruhe
+const NEWS_MAX = { clock: 6, orb: 20 };                       // so lange (s) steht Neues höchstens
 /** cur: gezeigter Schritt, ok: Restzeit des Hakens, still: Spielzeit seit dem letzten geschafften Schritt, seen: gezeigt (s). steps: was noch zu lernen ist */
-export const newCoach = (steps = STEPS, news = []) => ({ done: Object.fromEntries([...STEPS.map(k => [k, !steps.includes(k)]), ...NEWS.map(k => [k, !news.includes(k)])]), cur: "", ok: 0, wait: 0, moved: 0, still: 0, jumps: 0, swings: 0, seen: {} });
+export const newCoach = (steps = STEPS, news = []) => ({ done: Object.fromEntries([...STEPS.map(k => [k, !steps.includes(k)]), ...NEWS.map(k => [k, !news.includes(k)])]), cur: "", ok: 0, wait: 0, moved: 0, still: 0, jumps: 0, swings: 0, seen: {}, noted: {} });
 export const taught = c => STEPS.every(k => c.done[k]);
 export const learned = c => taught(c) && NEWS.every(k => c.done[k]);
 
@@ -64,13 +64,13 @@ function wanted(c, st, p) {
   if (p.armed > 0 && !c.done.super) return "fire";
   if (!c.done.orb && c.done.run && st.pu.some(u => u.t >= 0)) return "orb";   // die Kugel ist gleich wieder weg
   if (!c.done.run) return "run";
-  const open = k => !c.done[k] && (c.seen[k] || 0) < TURN, late = st.s[0] + st.s[1] > 0 ? JUMP_CALM : JUMP_LATER;
+  const open = (k, n = 1) => !c.done[k] && (c.seen[k] || 0) < TURN * n, late = st.s[0] + st.s[1] > 0 ? JUMP_CALM : JUMP_LATER;
   if (open("kick")) return "kick";
   if (open("jump") && c.done.kick && c.still <= late) return "";   // ohne Tor etwas später
   if (open("jump")) return "jump";
   if (p.full && !c.done.super) return "super";
-  if (!c.done.kick) return "kick";
-  if (!c.done.jump) return "jump";
+  if (open("kick", 2)) return "kick";
+  if (open("jump", 2)) return "jump";
   if (!c.done.clock) return "clock";
   return "";
 }

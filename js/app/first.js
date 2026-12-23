@@ -75,12 +75,12 @@ function stopCoach() { if (coach) keepTodo(); coach = help = null; hideCoach(); 
 function known() { if (!S.tutorial) { S.tutorial = true; S.firstAt = 0; save(); } }
 /** Noch nicht Geschafftes merken */
 function keepTodo() { const l = STEPS.filter(k => !coach.done[k]); if (S.tutorial && l.join() !== (S.todo || []).join()) { S.todo = l; save(); } }
-/** Gezeigtes Neues merken: die Uhr einmal, die Kugel, bis man eine getroffen hat */
+/** Gezeigtes Neues merken, je Spiel einmal: die Uhr genügt einmal, die Kugel zählt, bis man eine getroffen hat */
 function told() {
   for (const k of NEWS) {
-    const was = S.news && S.news[k], v = k === "clock" || coach.got === k ? true : typeof was === "number" ? was + 1 : 1;
-    if (was === true || !(coach.seen[k] > 2 || coach.got === k) || coach.noted === v) continue;
-    coach.noted = v; S.news = { ...S.news, [k]: v }; save();
+    const was = S.news && S.news[k], got = coach.got === k;
+    if (was === true || !(coach.seen[k] > 2 || got) || (coach.noted[k] && !got)) continue;
+    coach.noted[k] = true; S.news = { ...S.news, [k]: got || k === "clock" ? true : (was || 0) + 1 }; save();
   }
 }
 

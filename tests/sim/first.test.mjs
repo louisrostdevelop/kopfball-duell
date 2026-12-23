@@ -91,7 +91,7 @@ test("Der Sprung-Hinweis erreicht jeden: ein Sprung aus Versehen zählt nicht; R
   go(0.6); go(0.3, { ph: "play" }, { vx: 400 }); did("jump"); go(1, {}, { vx: 0 }); did("kick"); go(2.7); assert.equal(c.cur, "jump", "ohne Tor nach knapp zwei Sekunden");
   const d = F.newCoach(["super"]); assert.ok(d.done.run && d.done.jump && !d.done.super && !F.taught(d));
   const q = lesson(); q.go(0.6); q.go(0.3, { ph: "play" }, { vx: 400 }); q.go(3, {}, { vx: 0 }); assert.equal(q.c.cur, "kick");
-  q.go(5); assert.equal(q.c.cur, "jump", "wer nicht schießt, sieht den Sprung trotzdem"); q.go(7, {}, { full: true }); assert.equal(q.c.cur, "super"); q.did("super"); q.go(1.5, {}, { full: false }); assert.equal(q.c.cur, "kick", "zuletzt wieder der Schuss");
+  q.go(5); assert.equal(q.c.cur, "jump", "wer nicht schießt, sieht den Sprung trotzdem"); q.go(7, {}, { full: true }); assert.equal(q.c.cur, "super"); q.did("super"); q.go(1.5, {}, { full: false }); assert.equal(q.c.cur, "kick", "zuletzt wieder der Schuss"); q.go(14); assert.equal(q.c.cur, "", "irgendwann ist Ruhe");
   const z = lesson(); z.go(0.6); z.go(0.3, { ph: "play" }, { vx: 400 }); z.go(2, {}, { vx: 0 }); z.did("swing"); z.did("swing"); assert.ok(!z.c.done.kick); z.did("swing"); assert.ok(z.c.done.kick, "Taste gefunden, auch ohne Ball");
   F.coachEvent(d, { t: "arm", i: 0 }, 0); assert.equal(d.done.super, false, "scharf gestellt, aber nie geschossen");
 });
@@ -100,7 +100,7 @@ test("Neues in den Spielen danach: erst die Uhr, dann die erste Kugel, je einmal
   const st = { ph: "cd", s: [0, 0], pu: [], p: [{ vx: 0, full: false }, { vx: 0 }] }, c = F.newCoach([], ["clock", "orb"]), go = s => { for (let n = 0; n < s / 0.05; n++) F.coachTick(c, st, 0, 0.05); };
   go(1); assert.equal(c.cur, "clock"); st.ph = "play"; st.pu = [{ t: 1 }]; go(1); assert.equal(c.cur, "orb", "die Kugel geht vor"); F.coachEvent(c, { t: "pu", i: 1 }, 0); assert.equal(c.cur, "orb", "der Gegner war es"); F.coachEvent(c, { t: "pu", i: 0 }, 0); go(1); assert.equal(c.cur, "clock"); go(6); assert.ok(F.learned(c) && !c.cur);
   const d = F.newCoach([], ["orb"]); st.pu = []; for (let n = 0; n < 200; n++) F.coachTick(d, st, 0, 0.05); assert.equal(d.cur, "", "ohne Kugel nichts");
-  st.pu = [{ t: 0 }]; for (let n = 0; n < 240; n++) F.coachTick(d, st, 0, 0.05); assert.ok(F.learned(d), "läuft ab");
+  st.pu = [{ t: 0 }]; for (let n = 0; n < 420; n++) F.coachTick(d, st, 0, 0.05); assert.ok(F.learned(d), "läuft ab");
 });
 
 test("Schnelles Spiel steigt sanft an: Level 1 bis 3 Tore und mild, Level 2 und 3 mit Uhr, dann Locker; eigene Wahl gilt", () => {

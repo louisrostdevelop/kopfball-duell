@@ -228,3 +228,14 @@ test("Freundes-Link: direkt zum Freund, Hinweise dort im Rasen, danach kein erst
   await B.bringToFront(); await hint(B, "run"); assert.equal(await B.locator("#toasts .toast").count(), 0);
   assert.deepEqual(a.errors, []);
 });
+
+test("Auf die Kugel wird in drei Spielen gezeigt, bis man eine getroffen hat; dann nie wieder", async () => {
+  const { page, errors } = await fresh(PC, { save: { tutorial: true, stats: { games: 1 }, daily: { last: new Date().toISOString().slice(0, 10), streak: 1 } } });
+  const game = async () => { await page.evaluate(async () => { (await import("/js/app/modes.js")).quickMatch(); const s = window.__kd.st; s.ph = "play"; s.pu = [{ id: 9, k: "wings", x: 900, y: 300, t: 0 }]; s.b.x = 200; }); };
+  await game(); await page.locator("#coachGoal").waitFor({ state: "visible" }); assert.match(await page.innerText("#coachGoal"), /Ball hier drauf/); assert.equal(await page.evaluate(() => document.body.dataset.coach), "orb");
+  await page.evaluate(() => { window.__hold = setInterval(() => { const s = window.__kd.st; s.pu[0].t = 0; s.b.x = 200; s.b.y = 500; s.b.vx = s.b.vy = 0; s.ph = "play"; }, 16); }); await page.waitForTimeout(3000); await page.evaluate(() => clearInterval(window.__hold));
+  assert.deepEqual(await S(page, "news"), { orb: 1 }, "ein Spiel zählt einmal");
+  await game(); await page.locator("#coachGoal").waitFor({ state: "visible" }); await page.evaluate(async () => { const s = window.__kd.st; (await import("/js/core/sim/powerups.js")).applyPu(s, 0, "wings", 900, 300); s.pu = []; });
+  await page.waitForFunction(async () => (await import("/js/app/profile.js")).S.news.orb === true);
+  await game(); await page.waitForTimeout(800); assert.equal(await page.isVisible("#coachGoal"), false); assert.deepEqual(errors, []);
+});
