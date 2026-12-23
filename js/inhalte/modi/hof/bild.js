@@ -430,18 +430,20 @@ function kEbene(name, K, x0, y0, x1, y1, malen) {
 /** Ebene über die ganze Karte */
 const kGanz = (name, K, malen) => kEbene(name, K, -K.V / 2 - 4, -K.rand, K.V / 2 + 4, 720 + K.rand, malen);
 const kListe = (s, V) => ({ s: s ? 1 : -1, x: (s ? 1 : -1) * Math.min(V * 0.235, 380), y: 206, h: 146, d: Math.min(V * 0.045, 62), b: 25 });
-/** Schriftband als Ebene, Mitte bei 0, 0 */
-const kBand = (K, txt, g, breit, fuell) => kEbene(`band${txt}${fuell}`, K, -breit / 2 - 20, -g, breit / 2 + 20, g, c => {
+/** Schriftband, Mitte bei 0, y */
+function kBand(c, K, txt, g, breit, fuell, y) {
   c.font = `${g}px ${displayFont()}`; const w = Math.min(breit, c.measureText(txt).width + g * 1.5), h = g * 1.62;
-  shape(c, poly([[-w / 2 - 14, -h / 2 + 3], [w / 2 + 6, -h / 2 - 3], [w / 2 + 14, h / 2 - 3], [-w / 2 - 6, h / 2 + 3]]), fuell, INK, 6);
-  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = INK; c.fillText(txt, 0, 2, w - g * 0.8);
-});
+  blit(c, kEbene(`band${txt}${fuell}`, K, -w / 2 - 20, -g, w / 2 + 20, g, b => {
+    shape(b, poly([[-w / 2 - 14, -h / 2 + 3], [w / 2 + 6, -h / 2 - 3], [w / 2 + 14, h / 2 - 3], [-w / 2 - 6, h / 2 + 3]]), fuell, INK, 6);
+    b.font = c.font; b.textAlign = "center"; b.textBaseline = "middle"; b.fillStyle = INK; b.fillText(txt, 0, 2, w - g * 0.8);
+  }), 0, y);
+}
 /** Dicke Straßenkreide, steht mit der Spitze auf x, y */
 const kreidestueck = (c, x, y, k, col, schraeg = 0.12) => { c.save(); c.translate(x, y); c.rotate(schraeg); c.scale(k, k); shape(c, q => { q.moveTo(-10, 0); q.lineTo(-19, -14); q.lineTo(-17, -88); q.quadraticCurveTo(0, -97, 17, -88); q.lineTo(19, -14); q.lineTo(10, 0); q.closePath(); }, col, INK, 6); c.fillStyle = "rgba(255,255,255,.45)"; c.fillRect(-10, -82, 8, 64); c.restore(); };
 /** Krümel und Staub, die beim Ziehen eines Strichs herunterrieseln; seit: Sekunden seit dem Beginn, dauer des Zugs */
 function kruemel(c, [x0, y0], [x1, y1], seit, dauer, col, k = 1) {
   if (seit < 0 || seit > dauer + 0.9) return; const r = rng(63);
-  for (let i = 0; i < 34; i++) { const g = i / 34 * dauer, a = seit - g, vx = r(-60, 60) * k, v = r(1.8, 4.6) * k, staub = i % 4 === 0; if (a < 0 || a > 0.8) continue; const u = g / dauer; c.globalAlpha = (1 - a / 0.8) * (staub ? 0.3 : 1); c.fillStyle = staub ? "#fff" : col; c.beginPath(); c.arc(x0 + (x1 - x0) * u + vx * a, y0 + (y1 - y0) * u + (staub ? 60 : 420) * k * a * a, staub ? v * (3 + a * 12) : v, 0, TAU); c.fill(); }
+  for (let i = 0; i < 34; i++) { const g = i / 34 * dauer, a = seit - g, vx = r(-60, 60) * k, v = r(1.8, 4.6) * k, staub = i % 4 === 0; if (a < 0 || a > 0.8) continue; const u = g / dauer; c.globalAlpha = (1 - a / 0.8) * (staub ? 0.16 : 1); c.fillStyle = staub ? "#fff" : col; c.beginPath(); c.arc(x0 + (x1 - x0) * u + vx * a, y0 + (y1 - y0) * u + (staub ? 60 : 420) * k * a * a, staub ? v * (1.5 + a * 7) : v, 0, TAU); c.fill(); }
   c.globalAlpha = 1;
 }
 /** Kritzeleien der Hofkinder auf der unteren Mauer, blass, damit die Köpfe davor klar bleiben */
@@ -526,7 +528,7 @@ function zwischenstand(c, K, o) {
   if (tt < 1.02) kreidestueck(c, x + d * weit, y - 12, 1, FARBE[i], d * 0.14);
   // Was jetzt kommt
   const letztes = mb[0] && mb[1], ein = smooth((tt - 1.35) / 0.2);
-  if (ein > 0) { c.globalAlpha = ein; blit(c, kBand(K, letztes ? t("modus.hof.letztes") : mb[0] || mb[1] ? t("modus.hof.matchball") : t("modus.hof.gleich", { n: o.n + 1 }), 42, V * 0.8, letztes ? "#ffd75e" : mb[0] ? FARBE[0] : mb[1] ? FARBE[1] : "#fff6e4"), 0, 678); c.globalAlpha = 1; }
+  if (ein > 0) { c.globalAlpha = ein; kBand(c, K, letztes ? t("modus.hof.letztes") : mb[0] || mb[1] ? t("modus.hof.matchball") : t("modus.hof.gleich", { n: o.n + 1 }), 42, V * 0.8, letztes ? "#ffd75e" : mb[0] ? FARBE[0] : mb[1] ? FARBE[1] : "#fff6e4", 678); c.globalAlpha = 1; }
 }
 
 /** Pokal aus einer Konservendose mit Drahthenkeln, steht auf 0, 0 */
@@ -541,7 +543,7 @@ const pokal = () => layer("hof-pokal", -96, -176, 96, 14, c => {
   shape(c, c2 => { c2.ellipse(30, -166, 34, 9, -0.7, 0, TAU); }, "#dfe6f4", INK, 5);   // hochgeklappter Deckel
 }, 2);
 /** Strahlenkranz hinter dem Sieger */
-const strahlen = K => kEbene("strahlen", K, -330, -330, 330, 330, c => { const g = c.createRadialGradient(0, 0, 80, 0, 0, 330); g.addColorStop(0, "rgba(255,222,120,.42)"); g.addColorStop(1, "rgba(255,222,120,0)"); c.fillStyle = g; c.beginPath(); for (let n = 0; n < 12; n++) { const a = n / 12 * TAU; c.moveTo(0, 0); c.lineTo(Math.cos(a - 0.12) * 330, Math.sin(a - 0.12) * 330); c.lineTo(Math.cos(a + 0.12) * 330, Math.sin(a + 0.12) * 330); } c.fill(); });
+const strahlen = K => kEbene("strahlen", K, -265, -265, 265, 265, c => { const g = c.createRadialGradient(0, 0, 80, 0, 0, 265); g.addColorStop(0, "rgba(255,222,120,.42)"); g.addColorStop(1, "rgba(255,222,120,0)"); c.fillStyle = g; c.beginPath(); for (let n = 0; n < 12; n++) { const a = n / 12 * TAU; c.moveTo(0, 0); c.lineTo(Math.cos(a - 0.12) * 265, Math.sin(a - 0.12) * 265); c.lineTo(Math.cos(a + 0.12) * 265, Math.sin(a + 0.12) * 265); } c.fill(); });
 /** Siegerbild: Der fünfte Strich ist gezogen, im ganzen Hof gehen die Fenster an, der Sieger hüpft mit dem Pokal auf der Mauer */
 function siegerbild(c, kit, K, o) {
   const { V, rand } = K, tt = o.calm ? 9 : o.t, i = o.sieger, k = 0.95, z = Math.max(3, zeitVon(o.n - 1)), siege = o.siege.map(n => Math.min(4, n)), my = 452;
@@ -581,7 +583,7 @@ function siegerbild(c, kit, K, o) {
   const g = o.calm ? 1 : clamp((tt - 1.2) / 0.22, 0, 1), sc = o.calm ? 1 : g < 1 ? 0.5 + 0.7 * g : 1 + 0.2 * Math.exp(-(tt - 1.42) * 9);
   if (g > 0) {
     c.globalAlpha = g; c.save(); c.translate(0, 528); c.scale(sc, sc); blit(c, kEbene(`ende${o.siege}`, K, -170, -100, 170, 100, b => { for (const s of [0, 1]) bigText(b, String(o.siege[s]), s ? 72 : -72, 0, 138, FARBE[s], 0, 1); bigText(b, ":", 0, -12, 110, "#fff6e4", 0, 1); })); c.restore();
-    blit(c, kBand(K, t("modus.hof.sieg", { name: o.namen[i] || "" }), 54, V * 0.9, "#ffd75e"), 0, 660); c.globalAlpha = 1;
+    kBand(c, K, t("modus.hof.sieg", { name: o.namen[i] || "" }), 54, V * 0.9, "#ffd75e", 660); c.globalAlpha = 1;
   }
 }
 /** Papierschnipsel aus den Fenstern */
