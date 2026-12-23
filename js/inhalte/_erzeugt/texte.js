@@ -298,6 +298,7 @@ export const TEXTE = {
     "emote.pokal": "Pokalsprung",
     "emote.popcorn": "Popcorn",
     "emote.schlaf": "Nickerchen",
+    "emote.tanz": "Discofieber",
     "emote.trampolin": "Trampolin",
   },
   en: {
@@ -597,6 +598,7 @@ export const TEXTE = {
     "emote.pokal": "Trophy Jump",
     "emote.popcorn": "Popcorn",
     "emote.schlaf": "Nap time",
+    "emote.tanz": "Disco Fever",
     "emote.trampolin": "Trampoline",
   },
   es: {
@@ -896,6 +898,7 @@ export const TEXTE = {
     "emote.pokal": "Salto de campeón",
     "emote.popcorn": "Palomitas",
     "emote.schlaf": "Siesta",
+    "emote.tanz": "Fiebre disco",
     "emote.trampolin": "Trampolín",
   },
   pt: {
@@ -1195,6 +1198,7 @@ export const TEXTE = {
     "emote.pokal": "Salto do campeão",
     "emote.popcorn": "Pipoca",
     "emote.schlaf": "Soneca",
+    "emote.tanz": "Febre disco",
     "emote.trampolin": "Pula-pula",
   },
   uk: {
@@ -1494,6 +1498,7 @@ export const TEXTE = {
     "emote.pokal": "Стрибок із кубка",
     "emote.popcorn": "Попкорн",
     "emote.schlaf": "Дрімота",
+    "emote.tanz": "Диско",
     "emote.trampolin": "Батут",
   },
   ru: {
@@ -1793,6 +1798,7 @@ export const TEXTE = {
     "emote.pokal": "Прыжок из кубка",
     "emote.popcorn": "Попкорн",
     "emote.schlaf": "Тихий час",
+    "emote.tanz": "Диско",
     "emote.trampolin": "Батут",
   },
 };

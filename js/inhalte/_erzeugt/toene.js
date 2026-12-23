@@ -50,6 +50,7 @@ import emotes_lupe from "../emotes/lupe/ton.js";
 import emotes_pokal from "../emotes/pokal/ton.js";
 import emotes_popcorn from "../emotes/popcorn/ton.js";
 import emotes_schlaf from "../emotes/schlaf/ton.js";
+import emotes_tanz from "../emotes/tanz/ton.js";
 import emotes_trampolin from "../emotes/trampolin/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
 /** Klang je Art und id, nur für js/adapters/audio */
@@ -118,6 +119,7 @@ export const TOENE = {
     "pokal": emotes_pokal,
     "popcorn": emotes_popcorn,
     "schlaf": emotes_schlaf,
+    "tanz": emotes_tanz,
     "trampolin": emotes_trampolin,
   },
   emojis: {

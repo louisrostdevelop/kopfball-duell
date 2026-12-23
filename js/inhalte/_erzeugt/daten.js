@@ -186,6 +186,7 @@ export const DATEN = {
     { id: "pokal", status: "vorrat", rarity: "legend", col: "#ffc21f", ic: "🏆" },
     { id: "popcorn", status: "vorrat", rarity: "selten", col: "#ff3b45", ic: "🍿" },
     { id: "schlaf", status: "vorrat", rarity: "selten", col: "#3f6bff", ic: "😴" },
+    { id: "tanz", status: "vorrat", rarity: "episch", col: "#ff5cba", ic: "🪩" },
     { id: "trampolin", status: "vorrat", rarity: "episch", col: "#ff4f9a", ic: "🤸" },
   ],
   emojis: [
