@@ -158,8 +158,9 @@ function jubel(c, g, s) {
 /** Tassenkarussell an gestreifter Stange, dahinter läuft man vorbei. Sitzt der Ball in einer Tasse, leuchtet sie */
 function karussell(c, o, q, el, t, s) {
   const { x, y } = q, r = o.r, R = r + WHEEL.ball, w = wheelAng(o, el);
-  blit(c, layer("markt-stange", -34, 0, 34, 320, b => {
-    const p = box(-8, 0, 16, 306, 3); shape(b, p, CREME, INK, 4); inside(b, p, () => { b.fillStyle = "#ff5470"; for (let k = -10; k < 320; k += 34) { b.beginPath(); b.moveTo(-10, k + 14); b.lineTo(10, k); b.lineTo(10, k + 16); b.lineTo(-10, k + 30); b.fill(); } });
+  const lang = G - 14 - y;
+  blit(c, layer("markt-stange" + Math.round(lang), -34, 0, 34, lang + 6, b => {
+    const p = box(-8, 0, 16, lang, 3); shape(b, p, CREME, INK, 4); inside(b, p, () => { b.fillStyle = "#ff5470"; for (let k = -10; k < lang; k += 34) { b.beginPath(); b.moveTo(-10, k + 14); b.lineTo(10, k); b.lineTo(10, k + 16); b.lineTo(-10, k + 30); b.fill(); } });
   }), x, y);
   c.fillStyle = "rgba(20,14,50,.28)"; c.beginPath(); c.ellipse(x, G - 6, 44, 8, 0, 0, TAU); c.fill(); shape(c, box(x - 26, G - 20, 52, 14, 6), "#ffc531", INK, 4);
   const b = s.ball, sitzt = b && Math.abs(Math.hypot(b.x - x, b.y - y) - r - b.r) < 3 ? Math.atan2(b.y - y, b.x - x) : null;
