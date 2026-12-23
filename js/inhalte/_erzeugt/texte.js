@@ -302,6 +302,7 @@ export const TEXTE = {
     "emote.trampolin": "Trampolin",
     "emote.vorhang": "Vorhang auf!",
     "emojis.lachen": "Lachmuschel",
+    "emojis.staunen": "Glotzfrosch",
   },
   en: {
     "arena.stadion.name": "Floodlight",
@@ -604,6 +605,7 @@ export const TEXTE = {
     "emote.trampolin": "Trampoline",
     "emote.vorhang": "Curtain Call",
     "emojis.lachen": "Giggle Shell",
+    "emojis.staunen": "Pop-Eyed Frog",
   },
   es: {
     "arena.stadion.name": "Reflectores",
@@ -906,6 +908,7 @@ export const TEXTE = {
     "emote.trampolin": "Trampolín",
     "emote.vorhang": "¡Arriba el telón!",
     "emojis.lachen": "Ostra risueña",
+    "emojis.staunen": "Rana alucinada",
   },
   pt: {
     "arena.stadion.name": "Holofotes",
@@ -1208,6 +1211,7 @@ export const TEXTE = {
     "emote.trampolin": "Pula-pula",
     "emote.vorhang": "Abram as cortinas!",
     "emojis.lachen": "Concha risonha",
+    "emojis.staunen": "Sapo de queixo caído",
   },
   uk: {
     "arena.stadion.name": "Прожектори",
@@ -1510,6 +1514,7 @@ export const TEXTE = {
     "emote.trampolin": "Батут",
     "emote.vorhang": "Завіса!",
     "emojis.lachen": "Мушля-реготушка",
+    "emojis.staunen": "Жаба-роззява",
   },
   ru: {
     "arena.stadion.name": "Прожекторы",
@@ -1812,5 +1817,6 @@ export const TEXTE = {
     "emote.trampolin": "Батут",
     "emote.vorhang": "Занавес!",
     "emojis.lachen": "Ракушка-хохотушка",
+    "emojis.staunen": "Лягушка в шоке",
   },
 };
