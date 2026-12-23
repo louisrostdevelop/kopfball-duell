@@ -108,7 +108,8 @@ prüft), `serie` (Bühne für „Bis 5 Siege“). `regeln`: Abweichungen von `DE
 jeder Ballberührung (`b.ltk`: head, kick, …; `neu`: kein Nachschritt derselben Berührung); `groesse(st, z)` Faktor für den Ball;
 `schluss(st, z)` → `true` = nach diesem Torjubel ist Schluss. Dazu `abpfiff(st)`, `parke(p)` (zweite Figur aus dem Weg, einmal in `zustand`),
 `fireSuper(st, p, charById(p.ch).super)`. Ereignis `ev(st, { t: "modus", k: "<id>-knall", v, x, y })` spielt den Klang `k` und ruft `ereignis`.
-Minispiel: `z.punkte` ist das Ergebnis, `st.rules.rekord` der bisherige Rekord, die Uhr läuft in `z`.
+Eigene Bälle in `z` (`ohneBall`): `touchesBall({ x, y, r }, p)` prüft Kopf und Schuh, `p.lgS === 1` heißt, der Schuh schwingt gerade; der Kopf
+schaut immer zu `st.b`, dort den Ort des wichtigsten Balls eintragen. Minispiel: `z.punkte` ist das Ergebnis, `st.rules.rekord` der bisherige Rekord, die Uhr läuft in `z`.
 **Weitere Teile in `bild.js`:** `amSpieler(c, p, s)`, `amBall(c, b, s)`, `vorn(c, s)` vor Spielern und Ball; `ball(c, b, s)` und `anzeige(c, s)`
 ersetzen Ball bzw. Anzeigeleiste, wenn sie `true` liefern (`s.oben` = Unterkante der Leiste); `auftritt(c, s)` mit `s.k` Sekunden;
 `spiegel(s)` → `true` zeichnet Tore, Spieler und Ball auf dem Kopf (y → 800 - y); `ereignis(e, fx, s)`; `karte(c, w, h, o)` (nur Serie).

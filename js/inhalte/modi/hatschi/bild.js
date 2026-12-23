@@ -82,7 +82,8 @@ function burgHinten(b) {
   turm(b, 62, 158, 104, 230, 116, 3); fenster(b, 114, 214, 24, 40);
   const p = box(150, 262, 120, 110, 2); shape(b, p, "#756eb6", INK, 5); steine(b, p, 150, 262, 270, 372, 16, 9); kappe(b, 146, 262, 128, 16, 5); fenster(b, 196, 312, 20, 32);
   turm(b, 262, 232, 66, 130, 92, 4); fenster(b, 295, 278, 18, 32);
-  // Wehrgang
+}
+function wehrgang(b) {
   const m = box(226, 352, 262, 168, 2); shape(b, m, lin(b, 352, 520, STEIN), INK, 5); steine(b, m, 226, 352, 488, 520, 21, 12);
   for (const x of [276, 366, 456]) { b.fillStyle = "#1c1a4e"; b.beginPath(); box(x - 4, 408, 9, 38, 4)(b); b.fill(); }
 }
@@ -92,7 +93,7 @@ function torhaus(b) {
   // Zinnen des Wehrgangs
   for (const x of [252, 340, 428]) zinne(b, x, 356, 36, 30);
   shape(b, poly([[196, 344], [230, 352], [230, 612], [196, 652]]), lin(b, 344, 640, [[0, "#4b4590"], [1, "#322d6c"]]), INK, 5);
-  const front = q => { q.rect(-90, 344, 286, 310); }; shape(b, front, lin(b, 344, 650, STEIN), INK, 5.5); steine(b, front, -90, 344, 196, 654, 25, 31); shape(b, q => { q.moveTo(150, 660); q.quadraticCurveTo(170, 634, 200, 638); q.quadraticCurveTo(236, 610, 246, 640); q.quadraticCurveTo(250, 660, 220, 662); q.closePath(); }, SCHNEE, "#5d86d0", 3);
+  const front = q => { q.rect(-90, 344, 286, 310); }; shape(b, front, lin(b, 344, 650, STEIN), INK, 5.5); steine(b, front, -90, 344, 196, 654, 25, 31);
   // Bogen: innen warmes Fackellicht
   shape(b, BOGEN, lin(b, 377, 650, [[0, "#3b1c44"], [0.45, "#a8443c"], [1, "#ffb45a"]]), INK, 5);
   inside(b, BOGEN, () => { glow(b, 40, 560, 170, "255,214,120", 0.95); b.fillStyle = "rgba(70,24,50,.32)"; for (let y = 470; y < 640; y += 26) b.fillRect(-34, y, 200, 3); b.fillStyle = "#e9c08a"; b.beginPath(); b.moveTo(-40, 660); b.lineTo(-40, 606); b.lineTo(160, 594); b.lineTo(160, 660); b.fill(); });
@@ -128,7 +129,7 @@ function haltung(z, t, ruhig) {
   if (P.treff && z.ph !== 2) P.art = "getroffen";
   if (z.nase < 0.6) P.rueck = (z.voll ? 0.34 : 0.12) * Math.sin(Math.min(1, z.nase / 0.6) * Math.PI) * (ruhig ? 0 : 1);
   if (ruhig) { P.zitter = 0; P.los = P.los > 0.3 ? 1 : 0; }
-  P.gr = P.gross && z.ph < 3 ? 1 + 0.16 * P.ein : 1;
+  P.gr = P.gross && z.ph < 3 ? 1 + 0.07 * P.ein : 1; P.dick = P.gross * 0.16 * P.ein;   // vor dem Riesennieser bläst er sich auf wie ein Ballon
   return P;
 }
 const RUHE = { t: 0, ph: 0, pt: 0, k: 0, n: 0, w: 0, schuss: 9, nase: 9, gross: 0, voll: 0, baelle: [] };
@@ -142,7 +143,7 @@ function einsatz(c, teile, farbe, lw) { c.lineWidth = lw * 2; c.strokeStyle = IN
 const kopfDreh = P => 0.6 * P.ein - 0.5 * P.los - 0.2 * P.schlaf + P.rueck + P.atem * (0.012 + 0.03 * P.schlaf);
 /** Der Körper kippt als Scherung: Die Füße bleiben am Boden, die Brust geht zurück oder schnellt vor */
 const lehne = P => 0.2 * P.ein - 0.38 * P.los;
-const streck = P => [(1 + 0.12 * P.ein + 0.04 * P.los) * P.gr, (1 + 0.06 * P.ein - 0.12 * P.los - 0.07 * P.schlaf + P.atem * (0.008 + 0.012 * P.schlaf)) * P.gr];
+const streck = P => [(1 + 0.12 * P.ein + P.dick + 0.04 * P.los) * P.gr, (1 + 0.06 * P.ein - 0.12 * P.los - 0.07 * P.schlaf + P.atem * (0.008 + 0.012 * P.schlaf)) * P.gr];
 const halsOrt = P => { const [sx, sy] = streck(P); return [FUSS[0] + HALS[0] * sx - HALS[1] * sy * lehne(P), FUSS[1] + HALS[1] * sy]; };
 const kopfOrt = P => { const [x, y] = halsOrt(P); return [x + 14 * P.ein - 30 * P.los, y + 12 * P.ein + 10 * P.los]; };
 /** Punkt am Kopf (x, y im Kopfmaß) -> Welt */
@@ -157,16 +158,17 @@ function drache(c, P, t, s) {
   shape(c, q => { const [x, y] = schw[3]; q.moveTo(x + 14, y + 16); q.quadraticCurveTo(x + 34, y - 26, x - 4, y - 48); q.quadraticCurveTo(x - 44, y - 26, x - 16, y + 10); q.closePath(); }, "#ff8f3d", INK, 6);
   einsatz(c, [schlauch(schw, 40, 13)], lin(c, -130, 20, [[0, gruen[1]], [1, gruen[2]]]), 6);
   c.transform(sx, 0, -lehne(P) * sy, sy, 0, 0);
-  fluegel(c, 52, -138, -0.45 - 0.5 * P.ein + 0.9 * lag, 0.78, "#d9682a"); 
-  const korper = q => { const e = P.ein, x = -26 * e; q.moveTo(-92, 0); q.bezierCurveTo(-136 + x, -40, -126 + x * 1.5, -126, -70 + x * 0.6, -178); q.bezierCurveTo(-36, -212, 44, -212, 76, -176); q.bezierCurveTo(128, -118, 142, -40, 110, 0); q.closePath(); };
+  fluegel(c, 52, -138, -0.45 - 0.5 * P.ein + 0.9 * lag, 0.78, "#d9682a");
+  const brust = -26 * P.ein, vorderkante = q => { q.moveTo(-92, 0); q.bezierCurveTo(-136 + brust, -40, -126 + brust * 1.5, -126, -70 + brust * 0.6, -178); };
+  const korper = q => { vorderkante(q); q.bezierCurveTo(-36, -212, 44, -212, 76, -176); q.bezierCurveTo(128, -118, 142, -40, 110, 0); q.closePath(); };
   const hals = q => { q.ellipse(HALS[0], HALS[1] + 6, 60, 56, 0, 0, TAU); };
   einsatz(c, [korper, hals], lin(c, -230, 0, [[0, gruen[1]], [0.45, gruen[1]], [1, gruen[2]]]), 6);
   // Schatten rechts, Bauch entlang derselben Außenkante wie der Körper (spart das Beschneiden)
   c.fillStyle = "rgba(10,70,70,.2)"; c.beginPath(); c.moveTo(76, -176); c.bezierCurveTo(128, -118, 142, -40, 110, 0); c.lineTo(62, 0); c.bezierCurveTo(96, -60, 88, -130, 60, -188); c.fill();
-  const x = -26 * P.ein, rechts = q => { q.moveTo(-56 + x * 0.6, -186); q.bezierCurveTo(-14, -190, 18, -160, 22, -112); q.bezierCurveTo(28, -50, 16, -10, 0, 0); };
-  c.fillStyle = "#ffe9b0"; c.beginPath(); c.moveTo(-92, 0); c.bezierCurveTo(-136 + x, -40, -126 + x * 1.5, -126, -70 + x * 0.6, -178); rechts({ moveTo: (...a) => c.lineTo(...a), bezierCurveTo: (...a) => c.bezierCurveTo(...a) }); c.fill();
+  const rechts = q => { q.lineTo(-56 + brust * 0.6, -186); q.bezierCurveTo(-14, -190, 18, -160, 22, -112); q.bezierCurveTo(28, -50, 16, -10, 0, 0); };
+  c.fillStyle = "#ffe9b0"; c.beginPath(); vorderkante(c); rechts(c); c.fill();
   c.beginPath(); rechts(c); c.strokeStyle = "#c98f4a"; c.lineWidth = 4; c.stroke();
-  c.strokeStyle = "rgba(214,150,76,.7)"; c.lineWidth = 5; c.beginPath(); for (const [y, l, m] of [[-24, -101, 8], [-58, -112, 13], [-92, -111, 17], [-126, -100, 14], [-158, -82, 2]]) { const e = l + x * 1.12 * Math.sin(-y / 190 * Math.PI); c.moveTo(e, y - 4); c.quadraticCurveTo((e + m) / 2, y + 13, m, y - 7); } c.stroke();
+  c.strokeStyle = "rgba(214,150,76,.7)"; c.lineWidth = 5; c.beginPath(); for (const [y, l, m] of [[-24, -101, 8], [-58, -112, 13], [-92, -111, 17], [-126, -100, 14], [-158, -82, 2]]) { const e = l + brust * 1.12 * Math.sin(-y / 190 * Math.PI); c.moveTo(e, y - 4); c.quadraticCurveTo((e + m) / 2, y + 13, m, y - 7); } c.stroke();
   fluegel(c, 78, -146, -0.2 - 0.55 * P.ein + 1.1 * lag, 1, "#ff9a3d");
   arm(c, P, t, s);
   c.restore();
@@ -224,13 +226,14 @@ function augen(c, P, t, s) {
   const { art, ein } = P, A = [[-138, -184, 0.8], [-78, -176, 1]];
   for (const [i, [x, y, k]] of A.entries()) bei(c, x, y, 0, k, () => {
     if (art === "niest" || (art === "getroffen" && i === 1)) { c.strokeStyle = INK; c.lineWidth = 11; c.beginPath(); const d = i ? 1 : -1; c.moveTo(22 * d, -22); c.lineTo(-18 * d, 2); c.lineTo(22 * d, 22); c.stroke(); return; }
-    if (art === "schlaf") { c.strokeStyle = INK; c.lineWidth = 9; c.beginPath(); c.arc(0, -8, 26, 0.35, Math.PI - 0.35); c.stroke(); return; }
+    const zu = !s.calm && art === "matt" && Math.sin(t * 1.1) > 0.985;
+    if (art === "schlaf" || zu) { c.strokeStyle = INK; c.lineWidth = 9; c.beginPath(); c.arc(0, -8, 26, 0.35, Math.PI - 0.35); c.stroke(); return; }
     const p = ell(0, 0, 32, 37); shape(c, p, "#fff", INK, 6);
-    const zu = !s.calm && art === "matt" && Math.sin(t * 1.1) > 0.985, holt = art === "holt", px = holt ? -13 : art === "scham" ? 9 : art === "getroffen" ? -14 : -14, py = holt ? 10 : art === "scham" ? 15 : art === "getroffen" ? 13 : 8, gr = holt ? 11 + 3 * (1 - ein) : 15;
+    const holt = art === "holt", px = holt ? -13 : art === "scham" ? 9 : art === "getroffen" ? -14 : -14, py = holt ? 10 : art === "scham" ? 15 : art === "getroffen" ? 13 : 8, gr = holt ? 11 + 3 * (1 - ein) : 15;
     c.fillStyle = INK; c.beginPath(); c.ellipse(px, py, gr, gr * 1.2, 0, 0, TAU); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(px - gr * 0.3, py - gr * 0.5, gr * 0.36, 0, TAU); c.arc(px + gr * 0.4, py + gr * 0.4, gr * 0.18, 0, TAU); c.fill();
     // Tränensee unten und Lid oben als Abschnitte der Augenform
     c.fillStyle = "rgba(127,227,255,.75)"; c.beginPath(); c.ellipse(0, 0, 32, 37, 0, 0.75, Math.PI - 0.75); c.fill();
-    const lid = zu ? 0.98 : art === "matt" ? 0.4 : art === "scham" ? 0.24 : art === "erleichtert" ? 0.5 : 0, w = Math.asin(1 - 2 * lid), sl = zu || !lid ? 0 : i ? 0.26 : -0.26;   // schräge Lider: müde statt grimmig
+    const lid = art === "matt" ? 0.4 : art === "scham" ? 0.24 : art === "erleichtert" ? 0.5 : 0, w = Math.asin(1 - 2 * lid), sl = i ? 0.26 : -0.26;   // schräge Lider: müde statt grimmig
     if (lid) { c.beginPath(); c.ellipse(0, 0, 32, 37, 0, Math.PI + w + sl, TAU - w + sl); c.closePath(); c.fillStyle = "#29b07f"; c.fill(); c.strokeStyle = INK; c.lineWidth = 6; c.stroke(); }
     shape(c, p, null, INK, 6);
   });
@@ -268,7 +271,8 @@ function wolken(c, z, P, t, s) {
     const neu = z.ph === 1 && i === l.length - 1, k = neu && !s.calm ? clamp(z.pt / 0.2, 0, 1) : 1, x = mix(maul[0], b.x0, smooth(k)), y = mix(maul[1], b.y0, smooth(k)), weg = z.ph === 3 ? clamp((z.pt - 0.25 - i * 0.08) / 0.35, 0, 1) : 0, wob = s.calm ? 0 : Math.sin(t * 3 + i * 1.9) * 4, bald = z.ph === 2 && !s.calm ? Math.sin(t * 40) * 2 * clamp(1 - (b.w - z.pt) * 3, 0, 1) : 0;
     if (!b.hoch) { c.strokeStyle = INK; c.lineCap = "round"; c.lineWidth = 15; c.globalAlpha = (1 - weg) * k; c.beginPath(); c.moveTo(b.x0 - 30, 628); c.lineTo(b.x0 + 30, 628); c.stroke(); c.lineWidth = 7; c.strokeStyle = FEUER[1]; c.stroke(); c.globalAlpha = 1; }
     if (weg >= 1) return;
-    c.globalAlpha = 1 - weg * weg; bei(c, x + bald, y + wob + weg * 26, 0, 0.9 * back(k) * (1 + weg * 0.35), () => blit(c, wolkenBild(b.hoch)), 0.9 * back(k) * (1 - weg * 0.55)); c.globalAlpha = 1;
+    const gr = z.n > 3 ? 0.8 : 0.9;   // viele Wolken stehen enger
+    c.globalAlpha = 1 - weg * weg; bei(c, x + bald, y + wob + weg * 26, 0, gr * back(k) * (1 + weg * 0.35), () => blit(c, wolkenBild(b.hoch)), gr * back(k) * (1 - weg * 0.55)); c.globalAlpha = 1;
   });
   if (z.ph === 3 && z.pt > 0.5) punkte(c, maul[0] - 40, maul[1] - 10, clamp((z.pt - 0.5) / 0.15, 0, 1));
 }
@@ -310,6 +314,10 @@ function baelle(c, z, P, t, s) {
 // ---------- Volk auf der Mauer ----------
 const VOLK = [["oma", 28, 318, 25], ["yuki", 126, 318, 25], ["nala", 313, 330, 23], ["rocco", 401, 330, 23]];
 const kopfBild = (id, mood, r) => layer(`hatschi-${id}-${mood}`, -r * 1.7, -r * 1.9, r * 1.7, r * 1.4, b => drawHead(b, id, 0, 0, r, { dir: 1, look: 0.1, mood, t: 1 }));
+/** Aufprallstern hinter dem Torwart, damit sein Gesicht frei bleibt */
+function stern(c, z, s) {
+  if (z.halt < 0.26) { const k = z.halt / 0.26, r = (z.voll ? 96 : 68) * (s.calm ? 1 : back(k * 1.4)); c.globalAlpha = clamp((1 - k) * 2.4, 0, 1); shape(c, star(z.hx + 16, z.hy, r, r * 0.52, 9, z.hx), z.voll ? COL.gold : "#fff", INK, 6); shape(c, star(z.hx + 16, z.hy, r * 0.6, r * 0.32, 9, z.hx), z.voll ? "#fff" : "#ffe9a8", null); c.globalAlpha = 1; }
+}
 function volk(c, z, t, s) {
   for (const [i, [id, x, y, r]] of VOLK.entries()) {
     const weg = z.ph === 2 || z.schuss < 0.3 ? 1 : 0, duck = s.calm ? weg : z.ph === 2 ? smooth(z.pt * 12 - i * 0.4) : z.schuss < 0.6 ? 1 - smooth((z.schuss - 0.25 - i * 0.03) * 5) : 0, froh = z.halt < 0.8 || z.ph === 4, trau = z.netz < 1.4 && z.netz < z.halt;
@@ -343,7 +351,7 @@ function leben(c, s) {
     // warmer Schein des Niesers auf Schnee und Bauch
     if (wind > 0 && s.fein) { const q = smooth(z.schuss / 0.08) * wind; glow(c, 760, 640, 430, "255,150,60", 0.5 * q, 0.24); }
     drache(c, P, t, s);
-    dampf(c, z, P, t, s); wolken(c, z, P, t, s); baelle(c, z, P, t, s); if (P.schlaf) zzz(c, P, t, s);
+    dampf(c, z, P, t, s); wolken(c, z, P, t, s); baelle(c, z, P, t, s); stern(c, z, s); if (P.schlaf) zzz(c, P, t, s);
   });
 }
 /** Dampfstoß aus dem Maul bei jedem Abschuss, dazu Windstriche. Beim Luftholen ziehen Striche ins Maul hinein */
@@ -363,11 +371,11 @@ export default kit => ({
   bg(b, R) {
     imMass(b, () => {
       const k = W / BREIT, Q = { x0: R.x0 / k, x1: R.x1 / k, y0: G + (R.y0 - G) / k, y1: G + (R.y1 - G) / k };
-      himmel(b, Q); berge(b, Q); burgHinten(b); schneefeld(b, Q); 
+      himmel(b, Q); berge(b, Q); burgHinten(b); schneefeld(b, Q);
     });
     kit.front(b, R, "", "#2a4c96", "", true);
     // Mauer und Torhaus stehen im Schnee, das Netz davor zeichnet vorn()
-    imMass(b, () => { const m = box(226, 352, 262, 168, 2); shape(b, m, lin(b, 352, 520, STEIN), INK, 5); steine(b, m, 226, 352, 488, 520, 21, 12); for (const x of [276, 366, 456]) { b.fillStyle = "#1c1a4e"; b.beginPath(); box(x - 4, 408, 9, 38, 4)(b); b.fill(); } torhaus(b); });
+    imMass(b, () => { wehrgang(b); torhaus(b); });
   },
   mid(c, s) { if (s.still && !s.st) return; leben(c, s.still ? { ...s, z: SCHAU, fein: true } : s); if (s.still) imMass(c, () => vorne(c, SCHAU)); },
   lite(c, s) { leben(c, { ...s, fein: false }); },
@@ -379,7 +387,7 @@ export default kit => ({
   },
   anzeige(c, s) { leiste(c, s); return true; },
   ereignis(e, fx, { calm }) {
-    if (e.k === "hatschi-schuss" && !calm) { fx.shake(5); fx.punch(0.006); }
+    if (e.k === "hatschi-schuss" && !calm) { fx.shake(5); fx.punch(0.006); for (const x of [560, 700]) fx.burst("dust", x, 642, { n: 5, vx: -260, col: "rgba(255,255,255,.8)" }); }
     if (e.k === "hatschi-gross" && !calm) fx.shake(14);
     if (e.k === "hatschi-halt" || e.k === "hatschi-voll") {
       const voll = e.k === "hatschi-voll"; fx.squash(0); fx.burst(voll ? "kick" : "head", e.x, e.y, { pow: 1.7, dir: 1 }); fx.hype(0.5); if (voll) { fx.shake(6); fx.punch(0.02); }
@@ -391,6 +399,7 @@ export default kit => ({
   szenen: [
     { name: "ha", stelle: st => stelle(st, { t: 12, w: 4, ph: 1, pd: 0.5, n: 3, k: 2, baelle: [wolke(1, 620, 2), wolke(0, 730, 1)] }), bild: 48, takte: 260 },
     { name: "hatschi", stelle: st => stelle(st, { t: 22, w: 8, ph: 1, pt: 0.4, pd: 0.4, n: 3, k: 3, baelle: [wolke(0, 620, 1), wolke(1, 730, 2), wolke(0, 840, 0)] }), bild: 34, takte: 240 },
+    { name: "gehalten", stelle: st => { Object.assign(st.p[0], { x: 250, y: 560, vy: -760, onG: false }); stelle(st, { t: 25, w: 9, ph: 0, pt: 0, pd: 2, punkte: 9, serie: 9, schuss: 0.7, baelle: [{ ...wolke(1, 620, 2), ph: 1, u: 0.5, d: 1.1 }, { ...wolke(0, 730, 1), ph: 1, u: 0.12, d: 0.9 }] }); }, bild: 15, takte: 150 },
     { name: "nase", stelle: st => stelle(st, { t: 25, w: 9, ph: 0, pt: 0, pd: 2, punkte: 9, serie: 9, voll: 1, halt: 0.1, hx: 330, hy: 560, baelle: [{ ...wolke(0, 330), art: 0, y0: 560, d: 0.34, ph: 2, voll: 1 }] }), bild: 30, takte: 150 },
     { name: "gegentor", stelle: st => stelle(st, { t: 25, w: 9, ph: 1, pt: 0.4, pd: 0.4, n: 1, k: 1, baelle: [wolke(1, 620, 1)] }), bild: 90, takte: 200 },
     { name: "fehlalarm", stelle: st => stelle(st, { t: 28, w: 9, ph: 1, pt: 0.2, pd: 0.4, n: 2, k: 2, alarm: 1, baelle: [wolke(1, 620, 1), wolke(0, 730, 1)] }), bild: 44, takte: 150 },
@@ -400,12 +409,11 @@ export default kit => ({
 });
 const stelle = (st, was) => Object.assign(st.ix.arena, was);
 
-/** Torrahmen vorn, Ball im Netz, Aufprallstern: vor dem Torwart */
+/** Torrahmen vorn und Ball im Netz: vor dem Torwart */
 function vorne(c, z, s = { calm: true }) {
   const { x, hin, y } = TOR, n = z.netz < 1.2 && !s.calm ? Math.sin(z.netz * 15 + 0.5) * Math.exp(-z.netz * 3.4) * -34 : 0, beule = n ? (u, Y) => n * Math.sin(Math.min(1, u * 1.4) * Math.PI) * Math.exp(-((Y - z.ny) ** 2) / 5200) : null;
   for (const b of z.baelle) if (b.ph === 3) { const u = clamp(b.u, 0, 1), f = b.y0 + (614 - b.y0) * u * u; c.globalAlpha = clamp((1 - u) * 5, 0, 1); kugel(c, 112 - 58 * smooth(u * 2.4), f, -u * 5); c.globalAlpha = 1; }
   netz(c, [[x, y], [hin - 12, y], [hin - 12, GRUND], [x, GRUND]], 0.6, beule); stange(c, [[x, GRUND + 5], [x, y], [hin - 40, y]], 12);
-  if (z.halt < 0.26 && s.st) { const k = z.halt / 0.26, r = (z.voll ? 84 : 54) * (s.calm ? 1 : back(k * 1.4)); c.globalAlpha = clamp((1 - k) * 2.4, 0, 1); shape(c, star(z.hx + 16, z.hy, r, r * 0.52, 9, z.hx), z.voll ? COL.gold : "#fff", INK, 6); shape(c, star(z.hx + 16, z.hy, r * 0.6, r * 0.32, 9, z.hx), z.voll ? "#fff" : "#ffe9a8", null); c.globalAlpha = 1; }
 }
 function titel(c, z, s) {
   if (z.ph === 2 && z.pt < 0.62) schrift(c, s, T("niesen"), z.gross ? "#ff8a3d" : COL.gold, z.pt / 0.14, z.gross ? 1.12 : 1);
@@ -415,10 +423,10 @@ function titel(c, z, s) {
 }
 /** Zeit, gehaltene Bälle, Rekord; liegt links, rechts daneben bleibt Platz für das HATSCHI */
 function leiste(c, s) {
-  const z = s.z || RUHE, y = s.oben - 56, rest = Math.max(0, Math.ceil(45 - z.t)), rekord = s.st.rules.rekord || 0, p = z.punkte || 0, neu = p > rekord && rekord > 0, x0 = 146;
+  const z = s.z || RUHE, y = s.oben - 56, rest = z.ph === 4 ? 0 : Math.max(0, Math.ceil(45 - z.t)), rekord = s.st.rules.rekord || 0, p = z.punkte || 0, neu = p > rekord && rekord > 0, x0 = 146;
   const pille = (x, w) => { c.fillStyle = "rgba(0,0,0,.32)"; c.beginPath(); box(x + 2, y + 5, w, 52, 17)(c); c.fill(); shape(c, box(x, y + 1, w, 52, 17), "rgba(8,14,50,.92)", INK, 3); }, zahl = (v, x, px, col) => { c.font = `${px}px ${displayFont()}`; c.fillStyle = col; c.fillText(v, x, y + 29); };
   c.textBaseline = "middle"; c.textAlign = "left";
-  pille(x0, 112); c.lineWidth = 7; c.strokeStyle = "rgba(255,255,255,.18)"; c.beginPath(); c.arc(x0 + 28, y + 27, 13, 0, TAU); c.stroke(); c.strokeStyle = rest <= 10 ? "#ff6a6a" : "#7fe3ff"; c.beginPath(); c.arc(x0 + 28, y + 27, 13, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(1 - z.t / 45, 0, 1)); c.stroke(); zahl(rest, x0 + 52, 32, rest <= 10 ? "#ff9d9d" : "#fff");
+  pille(x0, 112); c.lineWidth = 7; c.strokeStyle = "rgba(255,255,255,.18)"; c.beginPath(); c.arc(x0 + 28, y + 27, 13, 0, TAU); c.stroke(); c.strokeStyle = rest <= 10 ? "#ff6a6a" : "#7fe3ff"; c.beginPath(); c.arc(x0 + 28, y + 27, 13, -Math.PI / 2, -Math.PI / 2 + TAU * (z.ph === 4 ? 0 : clamp(1 - z.t / 45, 0, 1))); c.stroke(); zahl(rest, x0 + 52, 32, rest <= 10 ? "#ff9d9d" : "#fff");
   const hup = !s.calm && z.halt < 0.2 ? 1 + 0.25 * Math.sin(z.halt / 0.2 * Math.PI) : 1; pille(x0 + 120, 122); drawBall(c, "klassik", x0 + 149, y + 27, 16, 0, 1, null, { t: 0, vx: 0, vy: 0, hit: 9 }); bei(c, x0 + 174, y + 29, 0, hup, () => { c.font = `38px ${displayFont()}`; c.fillStyle = COL.gold; c.fillText(p, 0, 0); });
   if (rekord) { pille(x0 + 250, 96); shape(c, star(x0 + 275, y + 27, 14, 6.5), neu ? COL.gold : "#9fb2dd", INK, 3); zahl(Math.max(p, rekord), x0 + 296, 28, neu ? "#7dffc8" : "#cfdaf5"); }
 }
