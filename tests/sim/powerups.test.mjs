@@ -795,7 +795,9 @@ test("Portal: Ein- und Ausgang frei von allen Hindernissen (alle Arenen × Layou
   const free = (o, x, y, m) => {
     if (o.t === "plat" || o.t === "portal") { const dx = Math.max(o.x - o.w / 2 - x, 0, x - o.x - o.w / 2), dy = Math.max(o.y - y, 0, y - o.y - o.h); return Math.hypot(dx, dy) >= m; }
     if (o.t === "bump") return Math.hypot(x - o.x, y - o.y) >= o.r + m;
-    if (o.t === "geyser" || o.t === "bubbles") return Math.abs(x - o.x) >= o.w / 2 + m || y < o.top - 30 - m;   // Geysir hebt bis knapp über die Säule
+    if (o.t === "wheel") return Math.hypot(x - o.x, y - o.y) >= o.r + m;
+    if (o.t === "tramp") return Math.abs(x - o.x) >= o.w / 2 + m || y < C.G - o.h - m;
+    if (o.t === "geyser" || o.t === "bubbles" || o.t === "vent") return Math.abs(x - o.x) >= o.w / 2 + m || y < o.top - 30 - m;   // Geysir hebt bis knapp über die Säule
     if (o.t === "ramp") { const a = o.x - o.top / 2 - o.L, z = o.x + o.top / 2 + o.R; return x <= a - m || x >= z + m || y < C.G - o.h - m; }
     return true;
   };

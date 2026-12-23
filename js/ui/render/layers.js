@@ -38,6 +38,11 @@ export const star = (x, y, r1, r2, n = 5, rot = -Math.PI / 2, sy = 1) => c => {
 /** Zeichnen, auf eine Form beschnitten */
 export function inside(c, path, draw) { c.save(); c.beginPath(); path(c); c.clip(); draw(); c.restore(); }
 
+/** Sterne: n Punkte im Himmel von R bis zur Höhe y1; r: fester Zufall (rng), rgb der Farbe */
+export function sterne(b, R, r, n, y1, rgb = "255,255,255") { for (let i = 0; i < n; i++) { b.fillStyle = `rgba(${rgb},${r(0.3, 0.9)})`; b.beginPath(); b.arc(r(R.x0, R.x1), r(R.y0, y1), r(1.2, 3), 0, TAU); b.fill(); } }
+/** Leuchtröhre: dunkle Kontur, Farbe, heller Kern */
+export function roehre(b, path, col, line, lw = 8) { for (const [f, w] of [[line, lw + 8], [col, lw], ["#fff", lw * 0.35]]) shape(b, path, null, f, w); }
+
 // ---------- Ebenen ----------
 const MAX_PX = 9e6;   // zusammen höchstens so viele Bildpunkte (36 MB); darüber fällt die am längsten ungenutzte weg
 const cache = new Map();

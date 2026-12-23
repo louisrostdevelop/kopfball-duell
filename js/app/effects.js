@@ -15,6 +15,18 @@ import { coachOn } from "./first.js";
 /** Eigener Klang zur Wirkung beim Einsammeln (dazu der Akkord der Familie) */
 const PU_SND = { boot: "puBoing", head: "puBoing", goal: "puBoing", mini: "puPuff", float: "puFloat", wind: "puWind", time: "puTime" };
 
+/** Ball oder Kopf trifft die Mechanik der Arena: Hindernis, das aufleuchtet, Klang, Lautstärke, Partikel, ab welchem Tempo es wackelt */
+const HIT = { jelly: ["jelly", "bumper", 0.5, "head"], stone: ["pend", "wallhit", undefined, "post", 500], tramp: ["tramp", "bumper", 0.45, "head"], wheel: ["wheel", "pop", 0.6, "head"], toss: ["wheel", "swing", undefined, "head"] };
+
+/** Arenen mit eigener Umgebung: so viele Sekunden zwischen zwei Klängen „amb-<arena>“ (synth.js) */
+const AMBIENT = { dach: 6, jahrmarkt: 8 };
+let ambientAt = 0, caughtAt = 0;
+/** Leise Umgebung der Arena, solange der Ball rollt (loop.js, je Bild) */
+export function ambient(st) {
+  if (!AMBIENT[st.arena] || st.ph !== "play" || simT < ambientAt) return;
+  ambientAt = simT + AMBIENT[st.arena]; A.sfx("amb-" + st.arena);
+}
+
 export const PHRASES = [0, 1, 2, 3, 4, 5, 6, 7].map(i => "fx.phrase." + i);   // Schlüssel, übersetzt beim Anzeigen
 
 export const CELEB = { kalle: "🔥", yuki: "❄️", bolt: "⚡", rocco: "🚀", nala: "🍌", flummi: "🎈", phantom: "👻", tank: "💪", tina: "🌪️", magnus: "🧲", max: "☄️", kaiser: "👑",
@@ -67,7 +79,7 @@ export function onEvent(e) {
       break;
     }
     case "bounce": App.jug.n = 0; if (e.v > 300) fx.ballHit(Math.PI / 2, e.v / 1400); if (e.v > 400) fx.burst("dust", e.x, e.y, { n: 4, col: "rgba(255,255,255,.35)" }); snd("bounce", e.v); break;
-    case "post": fx.bar(e.x < W / 2 ? 0 : 1); fx.burst("post", e.x, e.y); snd("post"); snd("ohh"); fx.shake(7); fx.burst("text", e.x, e.y - 30, { text: t("fx.bar"), col: "#fff", size: 28 }); fx.hype(0.6); break;
+    case "post": fx.bar(e.x < W / 2 ? 0 : 1); fx.burst("post", e.x, e.y); snd("post"); snd("ohh"); fx.shake(7); fx.burst("text", e.x, e.y - 30, { text: t("fx.bar"), col: "#fff", size: 28 }); break;
     case "goal": onGoal(e); break;
     case "super": {
       const sc = SUPERS[e.k].col;
@@ -115,11 +127,11 @@ export function onEvent(e) {
     case "quake":
       if (e.i !== undefined) { fx.pu(e, st); snd("quake"); fx.shake(16); if (isHuman(1 - e.i)) I.vibrate([30, 30, 30]); break; }   // Erdbeben-Power-up
       fx.burst("quake", e.x, e.y); snd("quake"); fx.shake(22); break;
-    case "save": snd("head"); fx.burst("text", e.x, e.y - 40, { text: t("fx.save"), col: "#8ef3ff", size: 28 }); fx.hype(0.4); break;
+    case "save": snd("head"); fx.burst("text", e.x, e.y - 40, { text: t("fx.save"), col: "#8ef3ff", size: 28 }); break;
     case "wallhit": snd("wallhit"); fx.burst("post", e.x, e.y); break;
     case "ten": if (!demo) { fx.callout(t("fx.tenSec"), "#ff5a5a", "", 1.1, 0.55); snd("tick"); } break;
-    case "golden": snd("whistle"); fx.hype(0.8); break;
-    case "end": snd("whistle"); fx.hype(1); break;
+    case "golden": snd("whistle"); break;
+    case "end": snd("whistle"); break;
     case "emote": snd("emote"); break;
     case "bump": fx.burst("stomp", e.x, e.y); snd("bump", e.pow); fx.shake(3 + 4 * (e.pow - 1)); if (e.pow > 1.6) fx.burst("text", e.x, e.y - 40, { text: t("fx.shove"), col: "#fff", size: 24 }); if (isHuman(1 - e.i)) I.vibrate(20); break;
     case "pop": fx.burst("dust", e.x, e.y + 10, { n: 10 }); snd("pop"); break;
@@ -128,13 +140,17 @@ export function onEvent(e) {
         snd("bumper", e.v / 1200); fx.burst("head", e.x, e.y); fx.shake(3);
         let best = null, bd = 1e9; for (const o of st.obs || []) if (o.t === "bump") { const d = Math.hypot(o.x - e.x, o.y - e.y); if (d < bd) { bd = d; best = o; } }
         if (best) best.hitT = simT;
-      } else if (e.k === "jelly" || e.k === "stone") {
-        const jelly = e.k === "jelly"; snd(jelly ? "bumper" : "wallhit", jelly ? 0.5 : undefined); fx.burst(jelly ? "head" : "post", e.x, e.y); if (!jelly && e.v > 500) fx.shake(4);
-        const own = (st.obs || []).filter(o => o.t === (jelly ? "jelly" : "pend")); if (own.length) own.reduce((m, o) => (Math.abs(o.x - e.x) < Math.abs(m.x - e.x) ? o : m)).hitT = simT;
+      } else if (HIT[e.k]) {
+        const [typ, klang, laut, bild, wucht = Infinity] = HIT[e.k]; snd(klang, laut); fx.burst(bild, e.x, e.y); if (e.v > wucht) fx.shake(4);
+        const own = (st.obs || []).filter(o => o.t === typ); if (own.length) own.reduce((m, o) => (Math.abs(o.x - e.x) < Math.abs(m.x - e.x) ? o : m)).hitT = simT;
+        // sagt es dazu, aber nicht bei jeder Fahrt
+        if (e.k === "wheel" && simT > caughtAt) { caughtAt = simT + 12; fx.burst("text", e.x, e.y - 60, { text: t("fx.caught"), col: "#ffe14d", size: 34 }); }
       } else if (e.k === "geyser") fx.burst("dust", e.x, e.y, { n: 6, col: "rgba(255,200,160,.5)" });
       else if (e.k === "ramp") { snd("grind", e.v / 900); fx.burst("dust", e.x, e.y, { n: 5 }); }
       else { snd("wallhit"); if (e.v > 700) fx.burst("post", e.x, e.y); }
       break;
+    case "vent": if (e.x <= W / 2) snd("puWind");   // zwei Schächte blasen zugleich: ein Klang
+      fx.burst("dust", e.x, e.y, { n: 8, col: "rgba(200,240,255,.6)" }); break;
     case "geyser": snd("geyser"); fx.burst("geyser", e.x, e.y); fx.shake(4); break;
     case "noclip": {
       snd("noclip"); fx.burst("noclip", e.x, e.y); fx.burst("noclip", e.x2, e.y);
@@ -165,7 +181,7 @@ function warmGoal(e) {
   const st = App.st, side = e.i === 0 ? 1 : 0, col = [COL.p1, COL.p2][e.i];
   hushWarm();
   fx.burst("goal", side ? W - GOAL_W / 2 : GOAL_W / 2, Math.min(e.y, G - 60), { col, fx: null, i: e.i });
-  fx.net(side, e.y, 1.4); fx.shake(8); fx.hype(0.4);
+  fx.net(side, e.y, 1.4); fx.shake(8);
   A.sfx("goal", 0.3);
   if (isHuman(e.i)) I.vibrate(40);
   fx.callout(t("warm.goal").toUpperCase(), col, "", 0.9, legible(1));
@@ -183,7 +199,7 @@ export function onGoal(e) {
   if (gfx) fx.burst("goal", gx, Math.min(e.y, G - 60), { col: [COL.p1, COL.p2][e.i], fx: gfx, i: e.i, p: st.p });
   if (gfx && gc.fx && !demo) A.sfx(gc.mastery ? "gfx-m-" + gc.head : "gfx-" + gc.fx);
   fx.net(side, e.y, 2.2);
-  fx.shake(26); fx.hype(1); fx.cheer(e.i);
+  fx.shake(26); fx.cheer(e.i);
   App.replay = replayOf(App.rec);
   if (!demo) A.sfx("goal", e.gold || e.lastSec || e.kind === "super" || e.long ? 1 : 0.6);
   if (isHuman(e.i)) I.vibrate([60, 40, 120]);

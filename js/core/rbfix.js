@@ -4,9 +4,11 @@
 // Spiel selbst so nicht erzeugen kann. In der Gegnersuche gibt es keine Korrektur: eine Abweichung macht das Spiel
 // ungültig (rbpeer.js strict, app/matchmaking.js).
 import { G, GOAL_W, POWERUPS, W } from "../content/config.js";
+import { WHEEL } from "../content/layouts.js";
 import { LIE } from "./sim/ball.js";
 import { maxBall } from "./sim/rules.js";
 import { LATCH_MAX } from "./sim/match.js";
+import { REBOUND, TOSS } from "./sim/obstacles.js";
 import { GLIDE } from "./sim/player.js";
 import { PU } from "./sim/tuning.js";
 
@@ -17,7 +19,7 @@ const PT_MAX = { cd: 3, ko: 1, goal: 3.7 };
 // (POWERUPS[k].dur) und PU, damit eine neue Dauer nicht als Betrug gilt
 const D = k => POWERUPS[k].dur;
 const P_MAX = { frz: Math.max(1.5, D("ice")) + 0.1, frzS: 1.1, stun: 1, knock: 0.45, pushCD: 0.6, slideCD: 0.6, slide: 0.31, tripCD: 1.25, bombRec: 0.11, stompImm: 2.1, sc2: 0.8,
-  bigT: D("head"), miniT: D("mini"), fireT: D("fire"), bootT: D("boot"), spinT: D("spin"), spinN: PU.spinN, wingT: D("wings"), magT: D("magnet"), shieldT: D("bubble"), confT: 3.5, sadT: 1.5, charmT: 0.6, yarnT: 1.3, armed: 4, emoT: 2.2, land: 0.3, hc: 0.12, bonkT: 0.3, coy: 0.08,
+  bigT: D("head"), miniT: D("mini"), fireT: D("fire"), bootT: D("boot"), spinT: D("spin"), spinN: PU.spinN, wingT: D("wings"), magT: D("magnet"), shieldT: D("bubble"), confT: 3.5, sadT: 1.5, charmT: 0.6, yarnT: 1.3, armed: 4, emoT: 2.2, land: 0.3, hc: 0.12, bonkT: 0.3, coy: 0.08, onSpring: REBOUND.jump,
   dBuf: 0.16, meter: 100, sc: 2.5 };
 const B_MAX = { ghost: 0.3, held: 0.05, nhT: 0.22, grow: 2, fxT: 4, r: 130, alpha: 1, spin: 1, magCD: PU.magLock, tch: 1 };
 const S_MAX = { hs: 0.15, slow: 0.9, puT: 11, jam: 2, lie: LIE.t + 1, floatT: D("float") };
@@ -42,7 +44,7 @@ const json = v => JSON.stringify(v === undefined ? null : v);
 // Hindernisse: alles bis auf die Lage (die folgt aus der Spielzeit), das Aufleuchten und die Merker im Takt. Der Schwung des
 // Pendelsteins (SWING) kann bei einem Resync abweichen, ihn prüfen swingRange und swingOk
 const SWING = { hold: 0, a0: 0, tk: 0, t0: 0, sg: 0 };
-const obsKey = o => json(o && typeof o === "object" ? { ...o, x: 0, y: 0, vx: 0, vy: 0, hitT: 0, ...SWING } : o);
+const obsKey = o => json(o && typeof o === "object" ? { ...o, x: 0, y: 0, vx: 0, vy: 0, hitT: 0, was: 0, ...SWING } : o);
 
 // Teile des Zustands, die sich im Spiel nie ändern
 const FIXED = ["arena", "mod", "dur", "golden", "fair", "train", "pus", "obsIdx", "rules", "lv"];
@@ -84,6 +86,15 @@ function swingOk(own, fix, o, q, dt) {
   return ((a === null || kick) && fresh(fix, b, 0)) || (kick && a !== null && fresh(own, a, 0));
 }
 
+/** Fahrt im Tassenkarussell für sich genommen möglich (obstacles.js rideBall)? */
+function rideRange({ b, obs, el, ph }) {
+  if (b.rideCD !== undefined && !(num(b.rideCD) && b.rideCD <= el + TOSS.lock + 1e-9)) return false;
+  const q = b.ride;
+  if (q === null || q === undefined) return true;
+  const o = typeof q === "object" && Array.isArray(obs) ? obs[q.n] : null;
+  return !!o && o.t === "wheel" && num(q.t) && q.t <= el + 1e-9 && (ph === "end" || el - q.t <= WHEEL.ride + 0.1) && num(q.cup) && num(q.off) && Math.abs(q.off) <= Math.PI / WHEEL.cups + 1e-9;
+}
+
 /** Werte im Rahmen dessen, was das Spiel erzeugt (Zeiten, Größen, Lage im Feld)? */
 function inRange(f) {
   if (!f.p.every(q => Object.keys(P_MAX).every(k => q[k] === undefined || within(q[k], P_MAX[k])) && within(q.x, W) && num(q.y) && q.y > -900 && q.y <= G
@@ -91,6 +102,7 @@ function inRange(f) {
   const b = f.b, bv = ballV(f);
   if (!num(b.vx) || !num(b.vy) || Math.abs(b.vx) > bv || Math.abs(b.vy) > bv) return false;
   if (!Object.keys(B_MAX).every(k => b[k] === undefined || within(b[k], B_MAX[k])) || !num(b.x) || b.x < -60 || b.x > W + 60 || !num(b.y) || b.y < -600 || b.y > G + 20) return false;
+  if (!rideRange(f)) return false;
   if (!Object.keys(S_MAX).every(k => f[k] === undefined || within(f[k], S_MAX[k]))) return false;
   if (!Array.isArray(f.wall) || f.wall.length !== 2 || !f.wall.every(v => within(v, D("wall")))) return false;
   if (!Array.isArray(f.bigGoal) || f.bigGoal.length !== 2 || !f.bigGoal.every(v => within(v, D("goal")))) return false;
