@@ -23,6 +23,7 @@ import koepfe_crypto from "../koepfe/crypto/mechanik.js";
 import koepfe_sigma from "../koepfe/sigma/mechanik.js";
 import koepfe_chad from "../koepfe/chad/mechanik.js";
 import koepfe_brezel from "../koepfe/brezel/mechanik.js";
+import modi_kerzenknall from "../modi/kerzenknall/mechanik.js";
 /** Mechanik je Art und id, nur für js/core/sim */
 export const MECHANIK = {
   arenen: {
@@ -66,6 +67,7 @@ export const MECHANIK = {
   emojis: {
   },
   modi: {
+    "kerzenknall": modi_kerzenknall,
   },
   toene: {
   },

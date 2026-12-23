@@ -17,6 +17,7 @@ import tore_choreo from "../tore/choreo/ton.js";
 import tore_denkmal from "../tore/denkmal/ton.js";
 import tore_tresor from "../tore/tresor/ton.js";
 import tore_ufo from "../tore/ufo/ton.js";
+import modi_kerzenknall from "../modi/kerzenknall/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
 /** Klang je Art und id, nur für js/adapters/audio */
 export const TOENE = {
@@ -55,6 +56,7 @@ export const TOENE = {
   emojis: {
   },
   modi: {
+    "kerzenknall": modi_kerzenknall,
   },
   toene: {
     "stadion": toene_stadion,

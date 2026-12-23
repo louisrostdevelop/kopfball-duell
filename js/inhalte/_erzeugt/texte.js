@@ -217,6 +217,9 @@ export const TEXTE = {
     "emote.unbothered": "Unbothered",
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
+    "modus.kerzenknall.name": "Kerzenknall",
+    "modus.kerzenknall.desc": "Jede Berührung zündet eine Kerze an und macht den Ball dicker. Wer die achte anzündet, lässt ihn knallen!",
+    "modus.kerzenknall.letzte": "LETZTE KERZE!",
   },
   en: {
     "arena.stadion.name": "Floodlight",
@@ -434,6 +437,9 @@ export const TEXTE = {
     "emote.unbothered": "Unbothered",
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
+    "modus.kerzenknall.name": "Candle Pop",
+    "modus.kerzenknall.desc": "Every touch lights a candle and makes the ball bigger. Light the eighth one and it goes pop!",
+    "modus.kerzenknall.letzte": "LAST CANDLE!",
   },
   es: {
     "arena.stadion.name": "Reflectores",
@@ -651,6 +657,9 @@ export const TEXTE = {
     "emote.unbothered": "Ni me inmuta",
     "emote.mog": "Te opaqué",
     "emote.aura": "Aura +1000",
+    "modus.kerzenknall.name": "¡Pum, velas!",
+    "modus.kerzenknall.desc": "Cada toque enciende una vela y el balón crece. ¡Quien encienda la octava lo hace estallar!",
+    "modus.kerzenknall.letzte": "¡ÚLTIMA VELA!",
   },
   pt: {
     "arena.stadion.name": "Holofotes",
@@ -868,6 +877,9 @@ export const TEXTE = {
     "emote.unbothered": "Nem aí",
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
+    "modus.kerzenknall.name": "Vela Bum",
+    "modus.kerzenknall.desc": "Cada toque acende uma vela e a bola cresce. Quem acender a oitava faz a bola estourar!",
+    "modus.kerzenknall.letzte": "ÚLTIMA VELA!",
   },
   uk: {
     "arena.stadion.name": "Прожектори",
@@ -1085,6 +1097,9 @@ export const TEXTE = {
     "emote.unbothered": "Unbothered",
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
+    "modus.kerzenknall.name": "Свічка-бум",
+    "modus.kerzenknall.desc": "Кожен дотик запалює свічку, і м’яч росте. Хто запалить восьму, у того він лусне!",
+    "modus.kerzenknall.letzte": "ОСТАННЯ СВІЧКА!",
   },
   ru: {
     "arena.stadion.name": "Прожекторы",
@@ -1302,5 +1317,8 @@ export const TEXTE = {
     "emote.unbothered": "Unbothered",
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
+    "modus.kerzenknall.name": "Свечка-бум",
+    "modus.kerzenknall.desc": "Каждое касание зажигает свечу, и мяч растёт. Кто зажжёт восьмую, у того он лопнет!",
+    "modus.kerzenknall.letzte": "ПОСЛЕДНЯЯ СВЕЧА!",
   },
 };
