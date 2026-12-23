@@ -7,6 +7,7 @@ let striche = 0;
 const ctx = () => new Proxy({}, {
   get: (o, k) => (k in o ? o[k] : (...a) => {
     if (++striche > 200000) throw new Error("zeichnet endlos");
+    if (k === "getTransform") return { a: 1, b: 0 };
     if (k === "measureText") return { width: 10 * String(a[0]).length };
     return k.startsWith?.("create") ? { addColorStop() {} } : undefined;
   }),
@@ -14,6 +15,7 @@ const ctx = () => new Proxy({}, {
 const leinwand = () => { const c = ctx(); return { width: 0, height: 0, style: {}, getContext: () => c, addEventListener() {} }; };
 const fenster = { innerWidth: 844, innerHeight: 0, devicePixelRatio: 1, addEventListener() {} };
 globalThis.window = fenster;
+globalThis.Path2D = class { constructor() { return ctx(); } };
 globalThis.document = {
   createElement: () => Object.assign(leinwand(), { getBoundingClientRect: () => ({ height: 0 }), remove() {} }),
   body: { append() {}, classList: { toggle() {} }, dataset: {} }, documentElement: {},

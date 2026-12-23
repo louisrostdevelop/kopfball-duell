@@ -3,7 +3,7 @@ import { INK, TAU, shade, stroke, headClip, lokal, pfad, hair, shine, kern, hash
 
 export default {
   kopf: {
-    face: { brow: "heavy", browW: 0.85, browCol: c => shade(c.hair, -0.45) },
+    face: { brow: "heavy", browCol: c => shade(c.hair, -0.45) },
     front(ctx, c, x, y, r, dir, lw) {
       lokal(ctx, x, y, dir, () => {
         // rasierte Seiten: etwas dunklere Haut oben

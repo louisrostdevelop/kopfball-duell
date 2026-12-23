@@ -13,6 +13,9 @@ export { drawBall, drawHead } from "../ui/render/figuren.js";
 export { bigText, drawEmoji, emoji, fade, schriftOrt, screenSize, starPath, zufallAus } from "../ui/render/tor-werkzeug.js";
 // Torexplosionen, gezeichnete Szenen: Feld-Koordinaten (feld, welt, frei, bei), Ablauf (ENDE, aus, einmal, mix), Staub, Linien mit Kontur, Auge, Feuer
 export { ENDE, aus, auge, bei, einmal, feld, frei, glut, mix, rohr, staub, strich, welt, zungen } from "../ui/render/tor-werkzeug.js";
+// Köpfe nach dem neuen Bauplan (kopf mit form, Beschreibung bei drawKopf in gesicht.js), Maße in Kopf-Einheiten: runde Grundform, Lage der Augen,
+// Flächen mit hartem Schatten, Linien, Glanz, Augen, Brauen, Mund
+export { AUGEN, KOPFRUND, auge as kopfAuge, augenpaar, brauen, drin, flaeche, glanz, linie, misch, mund, oval, svgPfad, teil } from "../ui/render/gesicht.js";
 // Köpfe: Formen mit weißem Sticker-Rand, Haut, Kinn, Münder, Haare, Bänder, Kette, Lockenwickler; lokal/pfad: gespiegeltes System in Kopfradien
 export { blob, blobOut, capPath, chain, glint, hair, headClip, headband, jawBack, jawCover, kopfStern, lokal, mouthStd, pfad, roller, shine, skinGrad, smirk, whiteOutside } from "../ui/render/kopf-werkzeug.js";
 // Spezialschüsse: Spur aus der Bahn (zunge, flamme, spurBand, stuecke, drillinge), heller Kern, Rauch, Herz, fester Zufall (hash), Warnung am Ziel, Doppelgänger, Scheibe statt Ball, Regenwolke

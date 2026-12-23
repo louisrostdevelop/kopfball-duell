@@ -7,11 +7,13 @@ import { jeder } from "../../content/bestand.js";
 import { BAUTEILE } from "../../content/layouts.js";
 import { bauteil } from "../../core/sim/eigen.js";
 import { bild, bilder } from "./inhalt-bilder.js";
+import { AUGEN } from "./gesicht.js";
 import { GFX, REACT, REACT_DUR, drawEmoji } from "./goalfx.js";
 import { BAUTEIL_BILD, FLUCHT_Y as VY, FT, HAUT, JUBEL, hintenX } from "./arena-werkzeug.js";
 import { drawSuperTrail, superBild } from "./super-trails.js";
 import { regenwolke } from "./spur-werkzeug.js";
 import * as MO from "./moments.js";
+import { leereMimik, mimik, pfostenMimik, superMimik } from "./mimik.js";
 import { blit, box, ell, freeLayers, layer as ebene, paintDirect, setLayerScale, shape } from "./layers.js";
 import { REPLAY_START, barY, shoePos, shoeGeo, pr, shownAt, superTarget, SHOE } from "../../core/physics.js";
 import { displayFont, lang, t as trn } from "../../content/i18n.js";
@@ -92,16 +94,16 @@ export const fx = {
   hype(v) { crowdHype = Math.max(crowdHype, v); },
   /** Tor-Moment und Super-Moment (moments.js) */
   goal(o) { MO.startGoal(o); },
-  super(o) { MO.startSuper(o); },
+  super(o) { MO.startSuper(o); superMimik(o.i); },
   /** Die Kulisse feiert ein Tor von Spieler i */
   cheer(i) { cheer.t = 0; cheer.i = i; },
   net(side, y, p) { netHit[side] = { t: 0, y, p }; },
-  bar(side) { barWob[side] = 0; },
+  bar(side) { barWob[side] = 0; pfostenMimik(side); },
   squash(i) { headSq[i] = 0.18; },
   ballHit(ang, p) { ballSq.t = 0; ballSq.ang = ang; ballSq.p = clamp(p, 0.2, 1); },
   swoosh(x, y, dir, pow) { swoosh.push({ x, y, dir, pow, t: 0 }); },
   clearTrail() { trail.length = 0; },
-  clear() { parts.length = 0; callouts.length = 0; trail.length = 0; swoosh.length = 0; scenes.length = 0; cheer.t = 9; MO.clearMoments(); react[0] = react[1] = null; PX.puClear(); },
+  clear() { parts.length = 0; callouts.length = 0; trail.length = 0; swoosh.length = 0; scenes.length = 0; cheer.t = 9; MO.clearMoments(); leereMimik(); react[0] = react[1] = null; PX.puClear(); },
   /** Power-up-Ereignis (powerup-fx.js): Einsammeln, Zerplatzen, Risse, Splitter …; o.tint: Rand in Familienfarbe */
   pu(e, st, o) { PX.puEvent(e, st, o); },
   burst(type, x, y, o = {}) { burst(type, x, y, o); },
@@ -687,10 +689,8 @@ function drawPlayer(st, p, t, label) {
   if (ea) { dx = ea.dx || 0; dy += ea.dy || 0; rot += ea.rot || 0; sqX *= ea.sc || 1; sqY *= ea.sc || 1; }
   ctx.save();
   ctx.translate(p.x + dx, p.y + r + dy); ctx.rotate(rot); ctx.scale(sqX, sqY); ctx.translate(-p.x, -p.y - r);
-  const b = st.b;
-  const look = Math.atan2(b.y - p.y, b.x - p.x);
-  const blink = Math.sin(t * 1.3 + p.i * 2) > 0.985;
-  drawHead(ctx, p.ch, p.x, p.y, r, { dir: ea?.dir || p.dir, look, mood: p.stun > 0 ? "sad" : ea?.mood || p.mood, blink, effort: p.lgS === 1, frozen: p.frz > 0, t: t + p.i * 3 });
+  const ruhig = reducedMotion();
+  drawHead(ctx, p.ch, p.x, p.y, r, { dir: ea?.dir || p.dir, mimik: mimik(st, p, t, { mood: ea?.mood, ruhig, live: camLive }), effort: p.lgS === 1, frozen: p.frz > 0, t: t + p.i * 3, ruhig });
   if (ea?.face) { ctx.save(); ea.face(ctx); ctx.restore(); }
   ctx.restore();
   shoe();
@@ -701,8 +701,8 @@ function drawPlayer(st, p, t, label) {
   if (p.sadT > 0) regenwolke(ctx, p.x, p.y - r * 1.45, r * 0.42, t);
   if (p.wk) { const w = superBild(p.wk.k)?.wirkung; if (w) { ctx.save(); w(ctx, p, r, t); ctx.restore(); } }   // Nachwirkung eines Supers aus js/inhalte
   if (p.charmT > 0) {
-    const ex = p.x + p.dir * r * 0.14;
-    [-1, 1].forEach(k => { heartShape(ex + k * r * 0.27, p.y - r * 0.02, r * 0.2); ctx.fillStyle = "#ff4f9a"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); });
+    const ex = p.x + p.dir * r * AUGEN.m;
+    [-1, 1].forEach(k => { heartShape(ex + k * r * AUGEN.x, p.y + r * (AUGEN.y + 0.06), r * 0.31); ctx.fillStyle = "#ff4f9a"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); });
     if (Math.random() < 0.08) P({ type: "heart", x: p.x + rand(-20, 20), y: p.y - r, vy: -50, life: 0.9, max: 0.9, size: 7, col: "#ff4f9a" });
   }
   if (p.confT > 0) {

@@ -1,17 +1,14 @@
 // NPC: grau, Punktaugen, flacher Mund, Tipp-Blase „…“ am Hinterkopf
-import { INK, TAU, circ, shade, stroke, box, shape, blob, stuecke, kern, drillinge, nebenbaelle } from "../../zeichnen.js";
+import { INK, TAU, circ, shade, stroke, box, shape, blob, stuecke, kern, drillinge, nebenbaelle, mouthStd } from "../../zeichnen.js";
 
 export default {
   kopf: {
     face: {
-      eye: "dot", brow: "flat", browMoods: ["angry"], blush: false, browCol: c => shade(c.hair, -0.35),
+      eye: "dot", brow: "flat", browAb: 0.5, blush: false, browCol: c => shade(c.hair, -0.35),
+      mienen: { ruhe: { s: 0, w: 0.8 }, jubel: { s: 0.25, o: 0.8, w: 1.15, hoch: 0 }, traurig: { s: -0.75, traene: 0 }, kampf: { s: 0, o: 0.55, w: 1.25 }, schreck: { w: 0.55, o: 0.8, hoch: 0 }, pfosten: { hoch: 0 } },
       mouth(ctx, c, x, y, r, dir, lw, o, P) {
-        const mx = P.fx, my = y + r * 0.45, m = P.mood;
         ctx.beginPath(); ctx.moveTo(P.fx + dir * r * 0.05, y + r * 0.02); ctx.lineTo(P.fx + dir * r * 0.1, y + r * 0.2); ctx.lineTo(P.fx, y + r * 0.21); stroke(ctx, lw * 0.6);
-        const tilt = m === "happy" ? 0.04 : m === "sad" ? -0.04 : 0;
-        ctx.beginPath(); ctx.moveTo(mx - r * 0.2, my + r * tilt); ctx.lineTo(mx + r * 0.2, my - r * tilt);
-        if (m === "angry") { ctx.moveTo(mx - r * 0.2, my + r * 0.05); ctx.lineTo(mx + r * 0.2, my + r * 0.05); }
-        stroke(ctx, lw * 0.9);
+        mouthStd(ctx, P.fx, y + r * 0.46, r, dir, lw, P.M, 0.85);
       },
     },
     front(ctx, c, x, y, r, dir, lw, o) {

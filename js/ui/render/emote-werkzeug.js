@@ -1,14 +1,16 @@
 // Werkzeug für Figur-Emotes (js/inhalte/emotes/*/bild.js, angeboten über js/inhalte/zeichnen.js)
+import { AUGEN } from "./gesicht.js";
 import { INK } from "./paint.js";
 
 /** Rechteck mit runden Ecken als Pfad */
 export function rundKasten(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 /** Sonnenbrille auf dem Kopf bei (x, y) mit Radius r, Blick nach dir */
 export function sonnenbrille(c, x, y, r, dir) {
-  const cx = x + dir * r * 0.14, ey = y - r * 0.02, es = r * 0.22;
-  c.fillStyle = INK;
-  for (const s of [-1, 1]) { const ex = cx + s * r * 0.27; rundKasten(c, ex - es * 1.05, ey - es * 0.75, es * 2.1, es * 1.4, es * 0.5); c.fill(); }
-  c.strokeStyle = INK; c.lineWidth = r * 0.07; c.beginPath(); c.moveTo(cx - r * 0.1, ey - es * 0.3); c.lineTo(cx + r * 0.1, ey - es * 0.3); c.stroke();
-  c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = r * 0.05;
-  for (const s of [-1, 1]) { const ex = cx + s * r * 0.27; c.beginPath(); c.moveTo(ex - es * 0.6, ey - es * 0.35); c.lineTo(ex - es * 0.15, ey - es * 0.35); c.stroke(); }
+  c.save(); c.translate(x, y); c.scale(dir * r, r); c.translate(AUGEN.m, AUGEN.y);
+  c.fillStyle = INK; rundKasten(c, -0.98, -0.3, 1.7, 0.13, 0.05); c.fill();
+  for (const s of [-1, 1]) {
+    rundKasten(c, s * AUGEN.x - 0.29, -0.31, 0.58, 0.62, 0.2); c.fillStyle = "#1b2550"; c.fill(); c.strokeStyle = INK; c.lineWidth = 0.08; c.stroke();
+    c.beginPath(); c.moveTo(s * AUGEN.x - 0.16, 0.08); c.lineTo(s * AUGEN.x + 0.06, -0.18); c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = 0.09; c.lineCap = "round"; c.stroke();
+  }
+  c.restore();
 }

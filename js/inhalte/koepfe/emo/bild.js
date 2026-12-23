@@ -4,11 +4,11 @@ import { G, INK, TAU, shade, stroke, ell, shape, whiteOutside, mouthStd, zunge, 
 export default {
   kopf: {
     face: {
-      eye: "std", lid: 0.22, eyeY: -0.02, liner: true, blush: false,
+      eye: "std", eyeY: -0.02, liner: true, blush: false, mienen: { ruhe: { oben: 0.15 }, traurig: { traene: 0 } },
       mouth(ctx, c, x, y, r, dir, lw, o, P) {
         const mx = P.fx, my = y + r * 0.46, m = P.mood;
         if (m === "") { ctx.beginPath(); ctx.moveTo(mx - r * 0.15, my + r * 0.04); ctx.quadraticCurveTo(mx, my - r * 0.03, mx + r * 0.15, my + r * 0.04); stroke(ctx, lw); }
-        else mouthStd(ctx, mx, my, r, dir, lw, m, m === "happy" ? 0.7 : 0.9);
+        else mouthStd(ctx, mx, my, r, dir, lw, P.M, 0.85);
         const wide = m === "angry" || m === "happy"; ctx.beginPath(); ctx.arc(mx + dir * r * (wide ? 0.3 : 0.2), my + r * (wide ? 0.12 : 0.09), r * 0.065, 0, TAU); ctx.lineWidth = lw * 0.9; ctx.strokeStyle = "#cfd6e0"; ctx.stroke();
       },
     },

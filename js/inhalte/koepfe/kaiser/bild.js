@@ -4,9 +4,9 @@ import { INK, TAU, circ, shade, stroke, poly, shape, mouthStd, glint, lokal, pfa
 export default {
   kopf: {
     face: {
-      brow: "heavy", browW: 0.85, browCol: c => shade(c.hair, -0.25),
+      brow: "heavy", browCol: c => shade(c.hair, -0.25),
       mouth(ctx, c, x, y, r, dir, lw, o, P) {
-        mouthStd(ctx, P.fx, y + r * 0.55, r, dir, lw, P.mood, 0.8);
+        mouthStd(ctx, P.fx, y + r * 0.55, r, dir, lw, P.M, 0.8);
         lokal(ctx, x, y, dir, () => {
           [-1, 1].forEach(sd => {
             const m = u => 0.14 + sd * u;

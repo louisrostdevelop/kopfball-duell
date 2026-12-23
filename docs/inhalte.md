@@ -87,7 +87,12 @@ Nichts blitzt öfter als 3-mal je Sekunde; bei `s.calm` („Weniger Bewegung“)
   `s.z` dein Zustand (fehlt in Vorschaubildern: `s.z?.uhr ?? 0`). Aus `s.z` und `s.el` zeichnen, dann stimmt auch die Wiederholung.
 - **Kopf** `{ kopf: { back, face, front }, spur(c, o), dazu(c, b, t, o), kleid(c, r, b, t), wirkung(c, p, r, t) }`. `back` und
   `front(c, d, x, y, r, dir, lw, o)`: `d` = daten.js, `dir` ±1, `lw` Kontur, `o` = `{ look, mood, blink, effort, frozen, t }` (`t` kann
-  fehlen). `face`: `{ eye: std|side|dot|socket|shades|slim, brow: std|heavy|dots|flat|none, eyeS, eyeGap, eyeY, lid, under, mouth }`.
+  fehlen, `mood` ist hier immer `"" happy sad angry`). `face`: `{ eye: std|side|dot|socket|shades|slim, brow: std|heavy|dots|flat|none, eyeS, eyeGap, eyeY, lid, under, mouth }`.
+  Blinzeln, Blick, Mitfiebern und die Reaktionen auf Pfosten, Tor und Super macht jedes Gesicht von selbst mit. Freiwillig: `browAb` (Brauen erst ab
+  dieser Neigung), `mienen: { ruhe: { oben: 0.15 }, jubel: { z: 1 } }` ändert einzelne Werte je Miene (Namen und Werte: `js/ui/render/mienen.js`).
+  Eigener `mouth`: `mouthStd(c, P.fx, y + r * 0.42, r, dir, lw, P.M, 1)` mit `P.M` geht weich über, mit `P.mood` springt er zwischen den vier Stimmungen.
+  Feiner geht es mit dem **neuen Bauplan** `kopf: { form, augen, braue, mund, mienen, vorn(K), … }` (Vorbild `koepfe/kalle`, Beschreibung bei `drawKopf` in
+  `js/ui/render/gesicht.js`): Umriss als SVG-Pfad in Kopfradien, `hinten` und `vorn` stehen still und werden nur einmal gezeichnet, Bewegtes gehört in `bewegt`.
   `spur` hinter dem Ball (`o.B` Bahn, `o.an` läuft noch, `o.dir`, `o.hi`), `dazu` direkt am Ball (Fadenkreuz, Warnung), `kleid`
   Kostüm um (0, 0), `wirkung` am Getroffenen, `feld(c, { z, p, i, t, el, calm, hi })` für Dinge des Kopfs auf dem Feld (sein `zustand`). Kein `Math.random`: die Wiederholung zeigt dasselbe.
 - **Tor** `{ dur: 1.6, hoch, still, ball, react, start(s, a), back(c, s, a), front(c, s, a), screen(c, s, a) }`: kleine Szene mit Pointe, nach
@@ -101,7 +106,7 @@ Nichts blitzt öfter als 3-mal je Sekunde; bei `s.calm` („Weniger Bewegung“)
   Durchsichtiges als `c.globalAlpha = ballDeckkraft * wert`, danach zurück auf `ballDeckkraft`.
 - **Rahmen** `(c, f, x, y, r, t, lw, ebene) => …`: `ebene` "back" hinter, "front" vor dem Kopf, `r` Radius des Avatars.
 - **Emote** `(c, p, r, k, e, t) => ({ dx, dy, rot, sc, dir, mood, feet, back(c), face(c), front(c) })`: `k` Sekunden seit Beginn (bis 2,2),
-  `e` ein- und ausgeblendet 0 bis 1, alle Felder freiwillig. `mood`: `happy sad angry`, `feet`: der Schuh geht mit `dy` mit. Kopfmitte `p.x`, `p.y`;
+  `e` ein- und ausgeblendet 0 bis 1, alle Felder freiwillig. `mood`: `happy sad angry` oder eine Miene aus `mienen.js`, `feet`: der Schuh geht mit `dy` mit. Kopfmitte `p.x`, `p.y`;
   vorn über dem Kopf sitzt die Blase mit `label` (wird nicht übersetzt: kurz und überall verständlich).
 
 ## Ton (`ton.js`)

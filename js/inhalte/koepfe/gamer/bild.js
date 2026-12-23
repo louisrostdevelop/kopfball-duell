@@ -1,44 +1,54 @@
-// Gamer: Headset mit RGB-Ring und Mikro, Augenringe, wild beim Schuss
-import { INK, TAU, stroke, blob, blobOut, mouthStd, spurBand, stuecke, kern } from "../../zeichnen.js";
+// Gamer: die ganze Nacht wach. Headset mit Leuchtring und Mikro, Augenringe, Strubbelhaare. Das Headset spielt mit: der Ring
+// leuchtet nach der Laune, die Augen werden beim Tor zu Pixeln und benommen zum Ladekreis („Lag“).
+import { augenpaar, flaeche, glanz, INK, kern, KOPFRUND, linie, oval, spurBand, stuecke, svgPfad, TAU, teil } from "../../zeichnen.js";
+
+const HAAR = "#6b4226", HELL = "#a06a3d", PLASTIK = "#343a58", E = { x: 0.3, y: 0.03, rx: 0.28, ry: 0.32 };
+const FRISUR = "M-.95 -.08 Q-1.12 -.6 -.86 -.88 Q-.62 -1.2 -.24 -1.14 Q-.2 -1.34 .04 -1.42 Q-.02 -1.24 .1 -1.14 Q.24 -1.3 .44 -1.28 Q.36 -1.16 .42 -1.08 Q.86 -1 .96 -.62 Q1.02 -.34 .95 -.1 Q.88 -.42 .7 -.56 Q.7 -.44 .62 -.38 Q.5 -.6 .3 -.64 Q.34 -.5 .26 -.42 Q.1 -.64 -.12 -.66 Q-.12 -.52 -.24 -.44 Q-.3 -.6 -.42 -.64 Q-.8 -.46 -.95 -.08 Z";
+const BUEGEL = "M-1 -.16 A1.02 1.02 0 0 1 1 -.16", muschel = s => svgPfad(s < 0 ? "M-1.14 -.26 Q-1.14 -.36 -1.02 -.36 L-.94 -.36 Q-.8 -.36 -.8 -.2 L-.8 .28 Q-.8 .42 -.94 .42 L-1.02 .42 Q-1.14 .42 -1.14 .32 Q-1.22 .02 -1.14 -.26 Z" : "M1.14 -.26 Q1.14 -.36 1.02 -.36 L.96 -.36 Q.84 -.36 .84 -.2 L.84 .28 Q.84 .42 .96 .42 L1.02 .42 Q1.14 .42 1.14 .32 Q1.22 .02 1.14 -.26 Z");
+/** Farbe des Leuchtrings: ruhig wandernd, bei großen Gefühlen fest */
+function licht(K) {
+  const { M } = K;
+  if (M.bogen > 0.5) return "#5dff9b"; if (M.kneif > 0.5 || M.bt > 0.7) return "#ff4a5e"; if (M.traene > 0.5 || M.wirbel > 0.5) return "#7d86a8"; if (M.striche > 0.5 || M.hoch > 1.05) return "#ffe14d";
+  return K.uhr && !K.ruhig ? `hsl(${245 + Math.sin(K.t * 0.8) * 75},95%,66%)` : K.C.acc;
+}
+/** Bild aus Pixeln: Zeilen mit # um (x, y) */
+function pixel(c, zeilen, x, y, g) { c.fillStyle = INK; zeilen.forEach((z, j) => [...z].forEach((q, i) => { if (q === "#") c.fillRect(x + (i - z.length / 2) * g, y + (j - zeilen.length / 2) * g, g * 1.04, g * 1.04); })); }
 
 export default {
   kopf: {
-    face: {
-      eye: "std", lid: 0.18, eyeY: 0.0, blush: false,
-      under(ctx, c, x, y, r, dir, lw, o, P) {
-        [-1, 1].forEach(s => { ctx.beginPath(); ctx.arc(P.fx + s * P.gap, P.ey + P.es * 0.55, P.es * 0.75, Math.PI * 0.2, Math.PI * 0.8); ctx.strokeStyle = "rgba(122,80,170,.55)"; ctx.lineWidth = lw * 1.2; ctx.stroke(); });
-      },
-      mouth(ctx, c, x, y, r, dir, lw, o, P) {
-        const mx = P.fx, my = y + r * 0.46;
-        if (P.mood === "angry") { // Rage
-          ctx.beginPath(); ctx.ellipse(mx, my + r * 0.04, r * 0.17, r * 0.13, 0, 0, TAU); ctx.fillStyle = "#7a1f2b"; ctx.fill(); stroke(ctx, lw * 0.8);
-          ctx.beginPath(); ctx.ellipse(mx, my - r * 0.05, r * 0.11, r * 0.035, 0, 0, TAU); ctx.fillStyle = "#fff"; ctx.fill();
-        } else mouthStd(ctx, mx, my, r, dir, lw, P.mood, 0.85);
+    form: KOPFRUND, wangen: false,
+    mienen: { ruhe: { oben: 0.14, s: 0.12, w: 0.8, bt: -0.12, bh: 0.1 }, gespannt: { pup: 1.25, o: 0.24 }, kampf: { o: 0.95, z: 0, w: 1.15, s: -0.3, pup: 0.6, oben: 0.08 }, jubel: { w: 1.35 } },
+    augen: E, braue: { x: 0.32, y: -0.39, l: 0.26, h: 0.1, col: HAAR, kante: "#ffe3c4" }, mund: { y: 0.53, b: 0.27, h: 0.42, x: -0.04 },
+    umriss: () => [svgPfad(FRISUR), [svgPfad(BUEGEL), 0.15], muschel(-1), muschel(1)],
+    bewegt: K => ({ malen() { const L = licht(K); for (const s of [-1, 1]) linie(K.c, oval(s * 0.99, 0.03, 0.075, 0.23), 0.075, L); } }),
+    vorn(K) {
+      const { c, w } = K;
+      if (!K.klein) for (const s of [-1, 1]) flaeche(c, oval(0.16 + s * E.x, E.y + 0.29, 0.22, 0.14), "#d3a3b0");
+      teil(K, svgPfad(FRISUR), HAAR, 1, 0.12, 0.3);
+      if (!K.klein) for (const d of ["M-.02 -1.28 Q0 -1.18 .06 -1.12", "M-.62 -.58 Q-.3 -.86 .1 -.84", "M.5 -.76 Q.68 -.7 .78 -.58"]) linie(c, svgPfad(d), 0.06, HELL);
+      const b = svgPfad(BUEGEL); linie(c, b, 0.15 + w); linie(c, b, 0.15, PLASTIK); if (!K.klein) linie(c, svgPfad(K.li < 0 ? "M-.78 -.72 A1.06 1.06 0 0 1 -.2 -1.04" : "M.78 -.72 A1.06 1.06 0 0 0 .2 -1.04"), 0.045, "#8993c4");
+      for (const s of [-1, 1]) { teil(K, muschel(s), PLASTIK, 1, 0.07, 0.24, 0); if (!K.klein) glanz(c, s * 0.99 + K.li * 0.09, -0.24, 0.035, 0.05, 0, 0.55); }
+    },
+    gesicht: {
+      augen(K) {
+        const { c, M } = K;
+        if (M.bogen > 0.52) { for (const s of [-1, 1]) pixel(c, ["..##..", ".####.", "##..##", "#....#"], K.gx + s * E.x, E.y - 0.05, 0.095); return; }
+        if (M.wirbel > 0.5) { // Verbindung weg: Ladekreis
+          for (const s of [-1, 1]) {
+            const x = K.gx + s * E.x, p = oval(x, E.y, E.rx, E.ry), an = K.ruhig ? 0 : Math.floor(K.t * 10); flaeche(c, p, "#e9efff");
+            for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, f = ((i - an) % 8 + 8) % 8 / 7; c.globalAlpha = 0.18 + 0.82 * f; flaeche(c, oval(x + Math.cos(a) * 0.15, E.y + Math.sin(a) * 0.17, 0.045), INK); }
+            c.globalAlpha = 1; linie(c, p, K.w * 0.85);
+          }
+          return;
+        }
+        augenpaar(K, E, K.C);
       },
     },
-    front(ctx, c, x, y, r, dir, lw, o) {
-      // Haarbüschel
-      blob(ctx, () => { ctx.beginPath(); ctx.moveTo(x - r * 0.95, y - r * 0.25); ctx.quadraticCurveTo(x - r * 0.95, y - r * 1.0, x - r * 0.3, y - r * 1.02);
-        ctx.quadraticCurveTo(x, y - r * 1.06, x + r * 0.42, y - r * 0.92);
-        ctx.quadraticCurveTo(x + r * 0.95, y - r * 0.85, x + r * 0.95, y - r * 0.25); ctx.quadraticCurveTo(x + dir * r * 0.5, y - r * 0.62, x + dir * r * 0.05, y - r * 0.5);
-        ctx.quadraticCurveTo(x - dir * r * 0.5, y - r * 0.6, x - r * 0.95, y - r * 0.25); }, c.hair, lw, false);
-      // Bügel
-      ctx.beginPath(); ctx.arc(x, y + r * 0.02, r * 1.08, Math.PI * 1.08, Math.PI * 1.92);
-      ctx.lineWidth = r * 0.16 + lw * 2.8; ctx.strokeStyle = "#fff"; ctx.stroke();
-      ctx.lineWidth = r * 0.16 + lw * 1.6; ctx.strokeStyle = INK; ctx.stroke();
-      ctx.lineWidth = r * 0.16; ctx.strokeStyle = "#2a2e45"; ctx.stroke();
-      // Mikro vom vorderen Ohr zum Mund
-      ctx.beginPath(); ctx.moveTo(x + dir * r * 0.98, y + r * 0.2); ctx.quadraticCurveTo(x + dir * r * 0.95, y + r * 0.62, x + dir * r * 0.55, y + r * 0.6);
-      ctx.lineWidth = lw * 2.4; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = lw * 1.1; ctx.strokeStyle = "#2a2e45"; ctx.stroke();
-      blob(ctx, () => { ctx.beginPath(); ctx.ellipse(x + dir * r * 0.5, y + r * 0.6, r * 0.1, r * 0.08, 0, 0, TAU); }, "#2a2e45", lw * 0.8, false);
-      // Ohrmuscheln mit RGB-Ring
-      const t = o.t || 0;
-      [-1, 1].forEach(s => {
-        const cx = x + s * r * 1.0, cy = y + r * 0.02;
-        blobOut(ctx, x, y, r, () => { ctx.beginPath(); ctx.roundRect(cx - r * 0.2, cy - r * 0.34, r * 0.4, r * 0.66, r * 0.18); }, "#2a2e45", lw);
-        ctx.beginPath(); ctx.roundRect(cx - r * 0.11, cy - r * 0.24, r * 0.22, r * 0.46, r * 0.1);
-        ctx.strokeStyle = o.t === undefined ? c.acc : `hsl(${(t * 140 + s * 90) % 360},95%,62%)`; ctx.lineWidth = lw * 1.1; ctx.stroke();
-      });
+    nase({ c, w, gx }) { c.save(); c.translate(gx, 0); linie(c, svgPfad("M.02 .33 Q.13 .38 .02 .42"), w * 0.75); c.restore(); },
+    ueber(K) { // Mikro: klappt weg, wenn der Mund aufgeht
+      const { c, M, w } = K, auf = Math.min(1, M.o * M.w), x = 0.62 + auf * 0.1, y = 0.68 + auf * 0.06, p = new Path2D(); p.moveTo(0.98, 0.36); p.quadraticCurveTo(0.98, y + 0.06, x, y);
+      linie(c, p, w * 1.9); linie(c, p, w * 0.85, "#8993c4");
+      const m = oval(x - 0.03, y, 0.12, 0.09, -0.2); flaeche(c, m, PLASTIK); linie(c, m, w * 0.9); if (!K.klein) glanz(c, x - 0.03 + K.li * 0.03, y - 0.03, 0.035, 0.02, 0, 0.5);
     },
   },
   // Aimbot: Zielrahmen am Ball, Messpunkte mit Kästchen auf der Bahn

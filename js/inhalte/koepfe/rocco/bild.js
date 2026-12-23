@@ -3,7 +3,7 @@ import { INK, TAU, shade, stroke, poly, shape, headClip, glint, lokal, pfad, hai
 
 export default {
   kopf: {
-    face: { brow: "heavy", browW: 0.85 },
+    face: { brow: "heavy" },
     front(ctx, c, x, y, r, dir, lw) {
       lokal(ctx, x, y, dir, () => {
         hair(ctx, r, lw, [["M", -0.99, -0.02], ["Q", -1.05, -1.0, -0.05, -1.08], ["Q", 0.5, -1.25, 0.86, -1.02], ["Q", 0.78, -0.92, 0.9, -0.74], ["Q", 0.98, -0.6, 0.94, -0.42],

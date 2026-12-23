@@ -42,7 +42,7 @@ const RULES = [
   [/^js\/inhalte\/_erzeugt\//, []],   // erzeugt: zählt über die Inhalte selbst
   [/^js\/inhalte\/[a-z]+\/[^/]+\/(bild|ton|daten|texte)\.js$|^tools\/(labor|inhalte)/, ["inhalte", "ui"]],
   [/^js\/inhalte\/([a-z]+\/[^/]+\/mechanik|werkzeug)\.js$/, ["inhalte", "ui", "bot", "rollback"]],
-  [/^js\/(inhalte\/zeichnen|ui\/render\/.*-werkzeug|ui\/render\/(figuren|inhalt-bilder|super-trails|layers)|content\/bestand)\.js$/, ["inhalte", "arenas", "balls", "cosmetics", "ui"]],
+  [/^js\/(inhalte\/zeichnen|ui\/render\/.*-werkzeug|ui\/render\/(figuren|gesicht|inhalt-bilder|mienen|mimik|super-trails|layers)|content\/bestand)\.js$/, ["inhalte", "arenas", "balls", "cosmetics", "ui"]],
   [/^js\/inhalte\/.*\.test\.mjs$/, []],
   [/^js\/(content\/layouts|core\/sim\/obstacles)|^js\/ui\/render\/(arena|field)/, ["arenas", "ui"]],
   [/^js\/(core\/chests|ui\/screens\/chests)/, ["chests", "server", "ui"]],

@@ -2,6 +2,7 @@
 import { charById } from "../../content/config.js";
 import { cosById } from "../../content/cosmetics.js";
 import { TAU, shade } from "./paint.js";
+import { drawKopf } from "./gesicht.js";
 import { drawStyledHead } from "./kopf-werkzeug.js";
 import { drawShoeSkin, drawStdShoe } from "./shoes.js";
 import { drawFrame } from "./frames.js";
@@ -12,10 +13,11 @@ import { setFiguren } from "./figuren.js";
 export { shade };
 
 const SCHLICHT = {};   // Kopf ohne bild.js: nur Haut und Standard-Gesicht
-// o: { dir, look (Winkel), mood, blink, effort, frozen, t }
+/** Kopf zeichnen. o: { dir, look (Winkel), mood ("" | happy | sad | angry oder eine Miene aus mienen.js), mimik (mimik.js, statt mood),
+ *  lid (0..1), blink, effort, frozen, t, ruhig } */
 export function drawHead(ctx, chId, x, y, r, o = {}) {
-  const c = charById(chId);
-  drawStyledHead(ctx, c, bild("koepfe", c.id)?.kopf || SCHLICHT, x, y, r, o);
+  const c = charById(chId), S = bild("koepfe", c.id)?.kopf || SCHLICHT;
+  (S.form ? drawKopf : drawStyledHead)(ctx, c, S, x, y, r, o);
 }
 
 // Standardschuh (ohne Skin): schlichter Sneaker in Teamfarbe, gezeichnet in shoes.js wie die Skins
