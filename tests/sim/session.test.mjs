@@ -29,6 +29,7 @@ test("resumable: frisch geschlossen ja, lebender Tab, alte Version, abgelaufen, 
   assert.equal(S.resumable({ role: "guest", phase: "play", code: "abcd", mid: 2, v: VERSION, t: 0, closing: true }, 1000).ok, true, "Gast braucht keinen Stand");
   assert.equal(S.resumable(null, 0).why, "none");
   assert.equal(S.resumable(game({ t: 10000 }), 5000).why, "expired", "Uhr zurückgestellt");
+  assert.equal(S.resumable(game({ t: 6300 }), 5000).ok, true, "Uhr beim Abgleich um 1,3 s zurückgesprungen");
   assert.equal(S.resumable(game(), 5000, { alive: true }).why, "alive", "Web-Sperre: Besitzer-Tab lebt (nur im Hintergrund)");
   assert.equal(S.resumable(game({ closing: false }), 1000, { alive: false }).ok, true, "Web-Sperre frei: Tab ist weg, auch ohne pagehide");
 });

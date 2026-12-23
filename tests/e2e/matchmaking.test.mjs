@@ -123,10 +123,31 @@ test("Ranked: suchen, gepaart, spielen, gewertet", { skip: !hasPg && "kein Postg
   assert.match(await until(async () => { const t = await host.textContent("#endNote"); return /Wertung \+/.test(t) && t; }), /Wertung \+16/);
 
   // Nächster Gegner: wieder in der Suche
-  await host.click("#btnEndAgain"); await host.waitForTimeout(500);
-  assert.equal(await host.evaluate(() => window.__kd.screen), "search");
-  await host.click("#srCancel"); await host.waitForTimeout(500);
-  assert.equal((await db("select count(*)::int n from game.match_queue where player_id = $1", [m.p1]))[0].n, 0, "aus der Warteschlange raus");
+  const queued = async () => (await db("select count(*)::int n from game.match_queue where player_id = $1", [m.p1]))[0].n;
+  await host.click("#btnEndAgain");
+  assert.ok(await until(() => host.evaluate(() => window.__kd.screen === "search")), "wieder in der Suche: " + await host.evaluate(() => window.__kd.screen));
+  assert.equal(await queued(), 1, "in der Warteschlange");
+  await host.click("#srCancel");
+  assert.ok(await until(async () => await queued() === 0), "aus der Warteschlange raus");
+  assert.deepEqual(errs.filter(e => !/status of 400/.test(e)), []);
+});
+
+test("Ranked: Gast schließt, danach läuft noch ein Bild und die Geräteuhr springt zurück → dieselbe Sitzung geht weiter", { skip: !hasPg && "kein Postgres" }, async () => {
+  const { a, host, guest, m, errs } = await pairUp("uhr", null, "ranked");
+  const ep = await guest.evaluate(() => window.__kd.rb.ep), url = guest.url();
+  // zwischen „pagehide“ und dem Ende des Tabs laufen Bilder weiter
+  await guest.evaluate(() => { dispatchEvent(new PageTransitionEvent("pagehide")); });
+  await guest.waitForTimeout(1300);
+  assert.equal(await guest.evaluate(() => JSON.parse(localStorage.getItem("headstars-net-guest")).closing), true, "bleibt als schließend gesichert");
+  await guest.close();
+  const back = await a.ctx.newPage(); back.on("pageerror", e => errs.push("Gast neu: " + e.message));
+  // Uhr der neuen Seite: beim Laden 1,3 s vor dem gesicherten Zeitpunkt
+  await back.addInitScript(() => { const s = JSON.parse(localStorage.getItem("headstars-net-guest") || "null"), now = Date.now.bind(Date), off = s ? now() - s.t + 1300 : 0; Date.now = () => now() - off; });
+  await back.goto(url);
+  assert.ok(await until(() => back.evaluate(inGame), 25000), "Gast wieder im Spiel: " + JSON.stringify(await status(m.id)));
+  assert.equal(await back.evaluate(() => window.__kd.rb.ep), ep, "ohne neuen Stand");
+  assert.equal(await host.evaluate(() => window.__kd.rb.ep), ep);
+  assert.equal((await status(m.id)).status, "open", "nicht als Aufgabe gewertet");
   assert.deepEqual(errs.filter(e => !/status of 400/.test(e)), []);
 });
 

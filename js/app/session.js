@@ -13,6 +13,8 @@ const KEY = role => "headstars-net-" + role;
 export const RESUME_GAME_MS = 40000, RESUME_LOBBY_MS = 120000;
 /** Ersatzregel ohne Web-Sperren: ein Tab, der seine Sitzung jünger als das hier aufgefrischt hat, lebt noch */
 export const ALIVE_MS = 3000;
+/** So weit darf die Geräteuhr seit dem Sichern zurückgesprungen sein (Abgleich mit der Netzzeit) */
+export const CLOCK_MS = 3000;
 
 const store = () => { try { return globalThis.localStorage || null; } catch (_) { return null; } };
 const read = role => { try { const s = store(), v = s && s.getItem(KEY(role)); return v ? JSON.parse(v) : null; } catch (_) { return null; } };
@@ -57,7 +59,7 @@ export function resumable(s, now, { version = VERSION, alive } = {}) {
   if (s.v !== version) return { ok: false, why: "version" };
   const age = now - (s.t || 0);
   if (alive === true || (alive === undefined && !s.closing && age < ALIVE_MS)) return { ok: false, why: "alive" };
-  if (age > (s.phase === "play" ? RESUME_GAME_MS : RESUME_LOBBY_MS) || age < 0) return { ok: false, why: "expired" };
+  if (age > (s.phase === "play" ? RESUME_GAME_MS : RESUME_LOBBY_MS) || age < -CLOCK_MS) return { ok: false, why: "expired" };
   if (s.phase === "play" && (!s.mid || (s.role === "host" && (!s.st || !s.cfg || !s.guestCfg || !s.opp)))) return { ok: false, why: "broken" };
   return { ok: true };
 }
