@@ -1,4 +1,4 @@
-// Schwimmflossen: Ein Fisch verschluckt den Fuß, sein Schwanz ist die Flosse. Spur: Tropfen und nasse Schwanzflossen-Abdrücke
+// Schwimmflosse: schmaler Fuß mit Taucherbrille, der Spann läuft in ein breites Flossenblatt, das peitscht. Spur: runde Spritzer und nasse Abdrücke
 import { INK, TAU, circ, stroke } from "/js/ui/render/paint.js";
 
 const fi = (c, form, farbe, w) => { form(); c.fillStyle = farbe; c.fill(); if (w) stroke(c, w); };
@@ -8,66 +8,60 @@ const strich = (c, farbe, w, form) => { c.beginPath(); form(); c.strokeStyle = f
 // Sticker-Rand für bewegte Teile (outline() kennt die Zeit nicht), immer vor allem anderen zeichnen
 const rand = (c, lw, ...formen) => formen.forEach(f => { f(); c.strokeStyle = "#fff"; c.lineWidth = lw * 2.4; c.stroke(); });
 
-const KOERPER = c => { c.beginPath(); c.moveTo(-1.02, 0.84); c.quadraticCurveTo(-1.4, 0.1, -1.0, -0.72); c.lineTo(0.06, -0.72); c.bezierCurveTo(0.2, -0.3, 0.72, -0.24, 1.24, 0.1); c.lineTo(1.24, 0.5); c.quadraticCurveTo(1.0, 0.84, 0.6, 0.84); c.closePath(); };
-const SCHAFT = c => { c.beginPath(); c.moveTo(-0.98, -0.6); c.quadraticCurveTo(-0.84, -1.0, -1.02, -1.4); c.quadraticCurveTo(-0.5, -1.62, 0.0, -1.52); c.quadraticCurveTo(-0.08, -1.0, 0.06, -0.6); c.closePath(); };
-// Dicke Fischlippe um das Bein; g = Schluck, drückt sie breit und flach
-const LIPPE = (c, g) => { const b = 0.68 + g * 0.06, y = -0.88 + g * 0.08, u = -0.34; c.beginPath(); c.moveTo(-0.47 - b, y); c.quadraticCurveTo(-0.47, y + 0.3, -0.47 + b, y); c.bezierCurveTo(-0.24 + b, y + 0.04, -0.3 + b, u - 0.06, -0.62 + b, u); c.quadraticCurveTo(-0.47, u + 0.12, -0.32 - b, u); c.bezierCurveTo(-0.64 - b, u - 0.06, -0.7 - b, y + 0.04, -0.47 - b, y); c.closePath(); };
-// Offenes Maul, schaut hinter dem Bein hervor
-const RACHEN = (c, g) => { c.beginPath(); c.ellipse(-0.47, -0.86 + g * 0.08, 0.68 + g * 0.06, 0.16, 0, 0, TAU); };
+const FUSS = c => { c.beginPath(); c.moveTo(-0.72, 0.85); c.quadraticCurveTo(-1.06, 0.84, -1.04, 0.48); c.bezierCurveTo(-1.02, 0.1, -0.86, -0.3, -0.92, -1.0); c.lineTo(-0.06, -1.0); c.bezierCurveTo(-0.04, -0.68, 0.4, -0.6, 0.6, -0.2); c.bezierCurveTo(0.7, 0.02, 0.84, 0.14, 1.0, 0.2); c.quadraticCurveTo(0.86, 0.54, 0.98, 0.85); c.closePath(); };
+const BUND = c => { c.beginPath(); c.roundRect(-1.02, -1.2, 1.06, 0.32, 0.15); };
+const BRILLE = c => { c.beginPath(); c.roundRect(-0.76, -0.68, 1.46, 1.04, 0.4); };
+const GLAS = c => { c.beginPath(); c.roundRect(-0.54, -0.48, 1.06, 0.64, 0.24); };
+// Schnorchel als dicke Linie: Kontur, Farbe und Rand sind nur verschiedene Breiten
+const ROHR = c => { c.moveTo(-0.5, 0.06); c.bezierCurveTo(-0.9, 0.2, -1.24, 0.14, -1.24, -0.3); c.lineTo(-1.24, -0.86); };
 
-// Schwanz schwingt nach vorn immer stärker, die Spitzen kommen später (weiches Wabbeln)
-const biege = (x, y, t) => { const u = Math.max(0, (x - 1.0) / 1.2); return [x - u * u * 0.05, Math.min(0.86, y - u * (0.08 + 0.24 * Math.sin((t ?? 0.2) * 7 - u * 1.5)))]; };
-const SCHWANZ = (c, t) => {
-  const b = (x, y) => biege(x, y, t); c.beginPath(); c.moveTo(...b(0.98, 0.1));
-  c.bezierCurveTo(...b(1.24, 0.06), ...b(1.42, -0.62), ...b(1.98, -0.76)); c.bezierCurveTo(...b(2.3, -0.8), ...b(2.26, -0.42), ...b(2.0, 0.06));
-  c.bezierCurveTo(...b(2.3, 0.3), ...b(2.42, 0.72), ...b(2.16, 0.82)); c.bezierCurveTo(...b(1.7, 0.92), ...b(1.36, 0.6), ...b(0.98, 0.5)); c.closePath();
+// Peitschen: das Blatt schnellt hoch und schwingt zurück, die Spitze kommt später
+const schlag = (t, u) => { const w = (t ?? 0.12) * 7 - u * 1.7; return Math.sin(w) + 0.32 * Math.sin(w * 2 + 0.6); };
+const biege = (x, y, t, tief = 0.87) => { const u = Math.max(0, (x - 0.6) / 1.65), h = u ** 1.6 * (0.14 + 0.4 * schlag(t, u)); return [x - Math.abs(h) * 0.12, Math.min(tief, y - h)]; };
+const BLATT = (c, t) => {
+  const b = (x, y) => biege(x, y, t), q = (...z) => c.quadraticCurveTo(...b(z[0], z[1]), ...b(z[2], z[3]));
+  c.beginPath(); c.moveTo(...b(0.6, 0.0)); q(1.0, 0.2, 1.4, -0.0); q(1.7, -0.16, 1.92, -0.24); q(2.2, -0.28, 2.16, -0.02); q(2.12, 0.1, 2.2, 0.18); q(2.38, 0.34, 2.24, 0.46); q(2.18, 0.54, 2.24, 0.62); q(2.32, 0.88, 2.04, 0.88); q(1.7, 0.88, 1.4, 0.86); q(1.0, 0.86, 0.6, 0.84); c.closePath();
 };
-const RUECKEN = (c, t) => { const w = 0.05 * Math.sin((t ?? 0) * 7 + 2); c.beginPath(); c.moveTo(0.42, -0.2); c.quadraticCurveTo(0.5, -0.66, 0.92 + w, -0.72); c.quadraticCurveTo(1.04 + w, -0.7, 0.98, -0.5); c.quadraticCurveTo(0.9, -0.2, 1.06, 0.06); c.closePath(); };
-const SEITE = c => { c.beginPath(); c.moveTo(-0.04, -0.13); c.bezierCurveTo(0.3, -0.34, 0.74, -0.16, 0.76, 0.12); c.quadraticCurveTo(0.62, 0.16, 0.58, 0.28); c.quadraticCurveTo(0.24, 0.34, -0.04, 0.15); c.closePath(); };
-const TROPFEN = (c, x, y, g, a = 0) => { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(0, -g * 1.7); c.quadraticCurveTo(g * 1.05, -g * 0.5, g, g * 0.1); c.arc(0, g * 0.1, g, 0, Math.PI); c.quadraticCurveTo(-g * 1.05, -g * 0.5, 0, -g * 1.7); c.closePath(); c.restore(); };
-const ABDRUCK = c => { c.beginPath(); c.moveTo(-0.95, -0.16); c.quadraticCurveTo(-0.2, -0.1, 0.5, -0.92); c.quadraticCurveTo(1.0, -1.0, 0.86, -0.62); c.quadraticCurveTo(0.5, 0, 0.86, 0.62); c.quadraticCurveTo(1.0, 1.0, 0.5, 0.92); c.quadraticCurveTo(-0.2, 0.1, -0.95, 0.16); c.closePath(); };
-
-// Wie weit die Schuhspitze gerade hochschwingt (0..1), aus der Lage der Leinwand: beim Schuss staunt der Fisch
-const schwung = c => { const m = c.getTransform(); return Math.max(0, Math.min(1, -m.b / (Math.hypot(m.a, m.b) || 1) * 1.8 - 0.5)); };
-
-function auge(c, x, y, g, lw, zu) {
-  if (zu) return strich(c, INK, lw * 0.8, () => c.arc(x, y - g * 0.4, g * 0.9, 0.3, Math.PI - 0.3));
-  fi(c, () => circ(c, x, y, g), "#fff", lw * 0.75); fi(c, () => circ(c, x - g * 0.14, y + g * 0.04, g * 0.6), INK); fi(c, () => circ(c, x - g * 0.36, y - g * 0.24, g * 0.25), "#fff");
-}
+const RIPPEN = [[1.18, 0.28, 1.55, 0.14, 1.92, -0.03], [1.22, 0.5, 1.6, 0.42, 2.02, 0.32], [1.18, 0.7, 1.6, 0.7, 2.0, 0.68]];
+const TROPFEN = (c, x, y, g, a = 0) => { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.arc(0, 0, g, -0.5, Math.PI + 0.5); c.quadraticCurveTo(-g * 0.35, -g * 1.05, 0, -g * 1.6); c.quadraticCurveTo(g * 0.35, -g * 1.05, g * Math.cos(0.5), -g * Math.sin(0.5)); c.closePath(); c.restore(); };
+// Nasser Abdruck: runde Ferse, dahinter drei weiche Lappen, alles Kreise
+const ABDRUCK = (c, g) => { c.beginPath(); [[-0.8, 0, 0.34], [-0.3, 0, 0.42], [0.25, 0, 0.55], [0.8, -0.5, 0.42], [0.95, 0, 0.42], [0.8, 0.5, 0.42]].forEach(([x, y, q]) => { c.moveTo(x + q + g, y); c.arc(x, y, q + g, 0, TAU); }); };
 
 export const varianten = [
-  { idee: "Fisch verschluckt den Fuß, Schwanz paddelt",
-    outline: s => [() => KOERPER(s.c), () => RACHEN(s.c, 0), () => SCHAFT(s.c), () => LIPPE(s.c, 0)],
+  { idee: "Peitschende Schwimmflosse mit Taucherbrille",
+    outline: s => [() => FUSS(s.c), () => BUND(s.c)],
     draw(s, t, lw) {
-      const c = s.c, T = t ?? 0.4, z = T % 2.6, schluck = z > 1.2 && z < 1.7 ? Math.sin((z - 1.2) * TAU) : 0, staun = Math.max(schwung(c), schluck * 0.5);
-      const schwanz = () => SCHWANZ(c, t), rue = () => RUECKEN(c, t), koerper = () => KOERPER(c), schaft = () => SCHAFT(c);
-      rand(c, lw, schwanz, rue); fi(c, rue, "#ffc22e", lw * 0.9); fi(c, schwanz, grad(c, -0.8, 0.85, "#ffe36b", "#ff9a1f"), lw);
-      strich(c, "#e87908", 0.1, () => [[1.42, 0.12, 1.94, -0.48], [1.5, 0.3, 1.82, 0.24], [1.46, 0.46, 2.04, 0.64]].forEach(([a, b, d, e]) => { c.moveTo(...biege(a, b, t)); c.lineTo(...biege(d, e, t)); }));
-      // Neoprenschaft, sinkt beim Schlucken ein wenig ein
-      fi(c, koerper, grad(c, -0.7, 0.7, "#ff8a9c", "#f5487a", "#e02e66"), lw); fi(c, () => RACHEN(c, schluck), "#7a1238", lw);
-      c.save(); c.translate(0, schluck * 0.07); fi(c, schaft, grad(c, -1.5, -0.7, "#3fe0dc", "#0f96b8"), lw);
-      clip(c, schaft, () => { strich(c, "#0b7f9f", 0.09, () => { c.moveTo(0.1, -1.12); c.quadraticCurveTo(-0.16, -1.0, -0.4, -1.04); c.moveTo(0.1, -0.88); c.quadraticCurveTo(-0.1, -0.8, -0.3, -0.84); }); strich(c, "rgba(255,255,255,.7)", 0.08, () => { c.moveTo(-0.74, -1.16); c.lineTo(-0.72, -0.94); }); });
-      fi(c, () => { c.beginPath(); c.ellipse(-0.5, -1.44, 0.53, 0.11, -0.1, 0, TAU); }, "#fff", lw * 0.75); c.restore();
-      clip(c, koerper, () => {
-        fi(c, () => { c.beginPath(); c.moveTo(-1.5, 0.56); c.quadraticCurveTo(0, 0.66, 1.5, 0.42); c.lineTo(1.5, 1.2); c.lineTo(-1.5, 1.2); c.closePath(); }, "#ffeeda", lw * 0.65);
-        strich(c, "rgba(255,255,255,.9)", 0.1, () => { c.moveTo(0.2, -0.24); c.quadraticCurveTo(0.42, -0.12, 0.66, -0.05); c.moveTo(0.86, 0.04); c.lineTo(0.88, 0.05); });
-        strich(c, "#b81d55", 0.09, () => [[0.86, 0.26], [1.12, 0.3]].forEach(([x, y]) => { c.moveTo(x, y - 0.12); c.quadraticCurveTo(x + 0.13, y, x, y + 0.12); }));
-      });
-      koerper(); stroke(c, lw); fi(c, () => LIPPE(c, schluck), grad(c, -0.85, -0.3, "#ffc0c6", "#ff7f95"), lw); strich(c, "#fff", 0.09, () => { c.moveTo(-1.08, -0.68); c.quadraticCurveTo(-0.92, -0.61, -0.74, -0.59); });
-      auge(c, -0.6, 0.13, 0.32 + staun * 0.09, lw, z > 2.45 && staun < 0.1);
-      c.save(); c.translate(0.0, 0.2); c.rotate(0.05 + 0.3 * Math.sin(T * 7 + 1)); fi(c, () => SEITE(c), "#ffe268", lw * 0.75); strich(c, "#f09a14", 0.08, () => { c.moveTo(0.2, 0.02); c.lineTo(0.48, 0.04); }); c.restore();
-      // Ein Tropfen löst sich von der Schwanzspitze
-      const u = (T * 0.9) % 1, [x, y] = biege(2.12, -0.44, t); if (u > 0.1 && u < 0.74) fi(c, () => TROPFEN(c, x, y + u * u * 1.5, 0.14 * Math.min(1, u * 5, (0.8 - u) * 8)), "#d5f7ff", lw * 0.5);
+      const c = s.c, T = t ?? 0.4, z = T % 2.6, w = schlag(t, 0.2), prust = z > 1 && z < 1.8 ? (z - 1) / 0.8 : 0, blatt = () => BLATT(c, t), fuss = () => FUSS(c), brille = () => BRILLE(c), rohr = (f, b) => strich(c, f, b, () => ROHR(c));
+      // Prusten: runder Strahl, oben lösen sich nacheinander drei Tropfen
+      const h = 0.34 * Math.sin(Math.min(1, prust * 1.7) * Math.PI), strahl = () => { c.beginPath(); c.roundRect(-1.35, -0.96 - h, 0.22, h + 0.14, 0.11); };
+      const tropfen = [[-0.16, 0.11], [1.1, 0.13], [0.5, 0.12]].map(([x, g], i) => [x, g, (prust - 0.14 - i * 0.16) / 0.52]).filter(([, , u]) => u > 0 && u < 1).map(([x, g, u]) => () => TROPFEN(c, -1.24 + x * u, -1.02 - 1.7 * u * (1 - u), g * Math.min(1, (1 - u) * 4), x * (u - 0.3)));
+      rand(c, lw, blatt, brille, ...tropfen); rohr("#fff", 0.2 + lw * 2.4); if (h > 0.04) rand(c, lw, strahl);
+      if (h > 0.04) fi(c, strahl, "#8fe6ff", lw * 0.5);
+      rohr(INK, 0.2 + lw * 1.7); rohr("#ff4f6d", 0.2); strich(c, "#fff", 0.2, () => { c.moveTo(-1.24, -0.72); c.lineTo(-1.24, -0.84); });
+      // Blatt mit drei Rippen, der Fuß greift weich darüber
+      fi(c, blatt, grad(c, -0.5, 0.85, "#ffe95e", "#ffae14"), lw);
+      strich(c, "#f07a0c", 0.12, () => RIPPEN.forEach(([x, y, a, b, d, e]) => { c.moveTo(...biege(x, y, t, 0.7)); c.quadraticCurveTo(...biege(a, b, t, 0.7), ...biege(d, e, t, 0.7)); }));
+      fi(c, fuss, grad(c, -1, 0.85, "#4deedb", "#12b3bf"), lw);
+      clip(c, fuss, () => { strich(c, "#078496", 0.3, () => { c.moveTo(-1.1, 0.84); c.lineTo(1.1, 0.84); }); strich(c, INK, 0.3, () => { c.moveTo(-1.2, -0.32); c.lineTo(0, -0.14); }); strich(c, "#ff4f6d", 0.16, () => { c.moveTo(-1.2, -0.32); c.lineTo(0, -0.14); }); strich(c, "#d6fffa", 0.1, () => { c.moveTo(-0.72, -0.78); c.lineTo(-0.72, -0.56); }); });
+      fuss(); stroke(c, lw); fi(c, () => BUND(c), "#fff", lw);
+      // Große Brille; beim Prusten kneift er die Augen zu
+      fi(c, brille, "#ff4f6d", lw * 0.8); fi(c, () => GLAS(c), "#dcf7ff", lw * 0.45);
+      const zu = prust > 0.05 && prust < 0.8 || z > 2.45 && z < 2.55;
+      clip(c, () => GLAS(c), () => [-0.24, 0.24].forEach(x => {
+        if (zu) return strich(c, INK, 0.1, () => c.arc(x, -0.06, 0.17, Math.PI + 0.3, TAU - 0.3));
+        fi(c, () => { c.beginPath(); c.ellipse(x + 0.04, -0.14 - 0.03 * w, 0.18, 0.23, 0, 0, TAU); }, INK); fi(c, () => circ(c, x - 0.02, -0.23 - 0.03 * w, 0.085), "#fff");
+      }));
+      tropfen.forEach(f => fi(c, f, "#8fe6ff", lw * 0.45));
     },
     spur(c, pts, r) {
       c.save(); c.lineJoin = "round";
+      pts.forEach(p => { // Abdrücke liegen flach auf dem Boden, abwechselnd links und rechts
+        if (p.id % 11) return; const links = p.id / 11 % 2; c.save(); c.translate(p.x, p.y + (links ? -0.06 : 0.12) * r); c.scale(p.dir * r * 0.72, r * 0.34); c.globalAlpha = Math.max(0, Math.min(1, (0.5 - p.age) * 4)) * p.k;
+        fi(c, () => ABDRUCK(c, 0.13), "#2a78c4"); fi(c, () => ABDRUCK(c, -0.04), "#a5eaff"); c.restore();
+      });
       pts.forEach(p => {
-        if (p.id % 11 === 0) { // Abdruck liegt flach auf dem Boden, abwechselnd links und rechts
-          const links = p.id / 11 % 2, a = Math.max(0, Math.min(1, (0.5 - p.age) * 4)) * p.k; c.save(); c.translate(p.x, p.y + (links ? -0.08 : 0.1) * r); c.scale(p.dir * r * 1.05, r * 0.36); c.rotate(links ? -0.2 : 0.2); c.globalAlpha = a;
-          fi(c, () => ABDRUCK(c), "#1c5fa8"); c.translate(0, -0.2); fi(c, () => ABDRUCK(c), "#a5eaff"); c.restore();
-        }
-        if (p.id % 5 || p.age > 0.44) return; const n = p.id / 5, s = n * 7 % 5, u = p.age / 0.44, vx = -p.dir * (0.5 + s * 0.22), h = 0.62 + (n * 3 % 4) * 0.16;
-        const x = p.x + vx * u * r, y = p.y - r * (0.12 + 4 * h * u * (1 - u)), g = r * (0.15 + s * 0.022) * (u > 0.8 ? (1 - u) * 5 : 1) * p.k; if (g < 0.4) return;
+        if (p.id % 4 || p.age > 0.44) return; const n = p.id / 4, s = n * 7 % 5, u = p.age / 0.44, vx = -p.dir * (0.4 + s * 0.24), h = 0.6 + (n * 3 % 4) * 0.2;
+        const x = p.x + vx * u * r, y = p.y - r * (0.14 + 4 * h * u * (1 - u)), g = r * (0.15 + s * 0.03) * (u > 0.8 ? (1 - u) * 5 : 1) * p.k; if (g < 0.4) return;
         fi(c, () => TROPFEN(c, x, y, g, vx * (u - 0.5) * 0.9), "#5fd4ff", r * 0.085); fi(c, () => circ(c, x - g * 0.3, y, g * 0.32), "#fff");
       }); c.restore();
     } },

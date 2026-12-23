@@ -34,7 +34,7 @@ function mund(c, o, kau) {
 }
 /** Dicke Backen, v = Fülle 0..1 */
 function backen(c, haut, v, kau) {
-  if (v > 0.05) for (const s of [-1, 1]) { const q = v * (0.31 + 0.03 * Math.sin(kau + s)), x = 0.14 + s * (0.3 + 0.2 * v); circ(c, x, 0.42, q); fuell(c, haut, 0); c.beginPath(); c.arc(x, 0.42, q, s > 0 ? -1.2 : 1.6, s > 0 ? 1.55 : TAU / 2 + 1.2); stroke(c, 0.065); circ(c, x, 0.4, q * 0.5); fuell(c, "rgba(255,110,130,.5)", 0); }
+  if (v > 0.05) for (const s of [-1, 1]) { const q = v * (0.37 + 0.03 * Math.sin(kau + s)), x = 0.14 + s * (0.28 + 0.34 * v); circ(c, x, 0.42, q); fuell(c, haut, 0); c.beginPath(); c.arc(x, 0.42, q, s > 0 ? -1.2 : 1.6, s > 0 ? 1.55 : TAU / 2 + 1.2); stroke(c, 0.065); circ(c, x, 0.4, q * 0.5); fuell(c, "rgba(255,110,130,.5)", 0); }
 }
 function augen(c) { for (const x of [-0.17, 0.45]) { c.beginPath(); c.ellipse(x, -0.06, 0.26, 0.31, 0, 0, TAU); fuell(c, "#fff"); circ(c, x + 0.03, -0.07, 0.09); fuell(c, INK, 0); circ(c, x, -0.1, 0.035); fuell(c, "#fff", 0); } }
 /** Pappbrille rot/cyan, schein = wandernder Reflex der Leinwand -1..1 */
@@ -52,20 +52,20 @@ function armlehne(c, x) { const form = () => { c.beginPath(); c.moveTo(x - 0.21,
 
 const KNALL = 0.92, FANG = 1.6, TX = 0.98, HAPPS = [0.46, 0.74];          // Schreck, Riesenflocke im Mund, Tüte, Häppchen
 // Fächer beim Schreck: Landepunkt x, Bogenhöhe, Größe; die mittleren fallen hinter dem Kopf herunter, das Gesicht bleibt frei
-const FLUG = [[-1.55, 0.95, 0.18], [-1.15, 0.5, 0.29], [-0.55, 1.1, 0.16], [-0.05, 0.62, 0.21], [0.5, 1.15, 0.29], [1.2, 0.6, 0.15], [1.55, 1.0, 0.2]];
+const FLUG = [[-1.55, 0.75, 0.18], [-1.15, 1.2, 0.29], [-0.55, 0.78, 0.16], [-0.05, 1.22, 0.2], [0.5, 0.78, 0.29], [1.2, 1.12, 0.17], [1.55, 0.55, 0.2]];
 const Endfassung = {
   idee: "Kinosessel und 3D-Brille: Schreck, alles fliegt, die Riesenflocke landet im Mund",
   fx(c0, p, r, k, e, t) {
     const raus = glatt((2.2 - k) * 5.5), da = plopp(k / 0.24) * raus, sitz = glatt(k / 0.2) * raus, s = k - KNALL, hop = s > 0 && s < 0.4 ? Math.sin(s / 0.4 * Math.PI) : 0;
     const schreck = glatt(s / 0.05) * glatt((1.34 - k) / 0.1), warten = glatt((k - 1.3) / 0.1) * glatt((FANG + 0.03 - k) / 0.05), voll = glatt((k - FANG) / 0.07) * glatt((2.06 - k) / 0.1), happs = Math.max(...HAPPS.map(h => huegel(k, h - 0.03, 0.1)));
     const kau = k * 26, kaut = (k > HAPPS[0] && s < 0) || voll > 0.5, o = Math.max(happs * 0.75, schreck * 1.2, warten * 1.25), zurueck = 0.13 * schreck + 0.24 * warten, hoch = plopp(s / 0.12) * glatt((1.98 - k) / 0.14) * (s > 0);
-    const S = mix(1, 0.76, sitz), X = -0.27 * sitz, Y = -0.42 * sitz - 0.2 * hop, rot = -zurueck + 0.03 * voll * Math.sin(kau / 2), biss = huegel(k, FANG + 0.06, 0.08), sy = 1 + 0.08 * hop - 0.1 * biss + (kaut ? 0.02 * Math.sin(kau) : 0);
+    const zu = plopp(k / 0.24) * glatt((2.09 - k) / 0.07), S = mix(1, 0.76, sitz), X = -0.27 * sitz, Y = -0.42 * sitz - 0.2 * hop, rot = -zurueck + 0.03 * voll * Math.sin(kau / 2), biss = huegel(k, FANG + 0.06, 0.08), sy = 1 + 0.08 * hop - 0.1 * biss + (kaut ? 0.02 * Math.sin(kau) : 0);
     const mx = X + S * (0.14 * Math.cos(rot) - 0.44 * Math.sin(rot)), my = Y - S + S * 0.44 * Math.cos(rot), haut = charById(p.ch)?.skin || "#f2c79b";
     const fliegt = (c, vorn) => FLUG.forEach(([zx, h, g], i) => {
-      const u = s / 0.6; if (u > 0 && u < 1 && vorn === (u < 0.45 || Math.abs(zx) > 1.18)) korn(c, mix(TX, zx, u ** 0.45), -1.95 - h * 4 * u * (1 - u) + 1.8 * u ** 3, g * glatt(u * 9) * glatt((1 - u) * 7), i + u * (i % 2 ? 4 : -4));
+      const u = s / 0.6; if (u > 0 && u < 1 && vorn === (u < 0.45 || Math.abs(zx) > 1.18)) korn(c, mix(TX, zx, u ** 0.45), -2.05 - h * 4 * u * (1 - u) + 1.9 * u ** 3, g * glatt(u * 9) * glatt((1 - u) * 7), i + u * (i % 2 ? 4 : -4));
     });
     // Weg einer Flocke in den Mund: kommt von vorn oben, nie über die Augen
-    const happen = (c, u, g) => { if (u > 0 && u < 1) korn(c, mix(0.66, mx, u ** 3), mix(-2.35, my, Math.sin(u * Math.PI / 2)), g * (1 - 0.35 * glatt((u - 0.8) * 5)) * glatt(u * 8), u * 5); };
+    const happen = (c, u, g) => { if (u > 0 && u < 1) korn(c, mix(0.74, mx, u ** 3), mix(-2.35, my, Math.sin(u * Math.PI / 2)), g * (1 - 0.35 * glatt((u - 0.8) * 5)) * glatt(u * 8), u * 5); };
     return {
       weg: true,
       back: c => { c.translate(p.x, p.y + r); c.scale(p.dir * r, r); c.lineJoin = c.lineCap = "round";
@@ -75,16 +75,16 @@ const Endfassung = {
         teil(c, X, Y - S, rot, S * (1 - 0.04 * hop + 0.09 * biss), S * sy, () => {
           teil(c, 0, 0, 0, p.dir / r, 1 / r, () => drawHead(c, p.ch, 0, 0, r, { dir: p.dir, look: p.dir > 0 ? 0 : Math.PI, mood: k > 2.06 ? "happy" : "", t }));
           backen(c, haut, voll, kau); if (o > 0.12 || kaut) mund(c, o, kau); if (hoch > 0.3) augen(c);
-          teil(c, 0.14 + 0.02 * hoch, -0.04 - 0.98 * hoch, -0.2 * hoch * Math.cos(s * 9), sitz, da, () => brille(c, Math.sin(k * 7)));
+          teil(c, 0.14 + 0.02 * hoch, -0.04 - 0.98 * hoch, -0.2 * hoch * Math.cos(s * 9), zu, zu, () => brille(c, Math.sin(k * 7)));
         });
         teil(c, X + 0.26 * S + 0.12 * sitz, -0.26 * S - 0.1 * hop, -0.2 * hop, p.dir / r * S, S / r, () => drawWornShoe(c, p.shoes, 0, 0, r * 18 / 46, p.dir, p.i ? "#22d3ee" : "#ff6b1a", 0, t));
         teil(c, 0, 0, 0, 1, da, () => { armlehne(c, -1.24); armlehne(c, 0.88); });
         teil(c, TX, -0.93 * da - 0.3 * hop, 0.22 * hop, da, da * (1 + 0.08 * hop), () => tuete(c, s > 0 ? 0.25 : 1 - 0.25 * k, p.dir));
         // Zwei Häppchen im Bogen, beim Schreck ein Fächer einzelner Flocken, zuletzt die Riesenflocke von vorn
         for (const h of HAPPS) happen(c, 1 - (h - k) / 0.27, 0.19);
-        fliegt(c, true); happen(c, 1 - (FANG - k) / 0.3, 0.33);
-        const q = (k - FANG - 0.03) / 0.35; if (q > 0 && q < 1) for (const [x, y] of [[0.75, -0.25], [0.6, -0.7], [-0.75, -0.3]]) korn(c, mx + x * q * 1.1, my + y * q + 0.6 * q * q, 0.09 * (1 - q * q), q * 6);
-        if (s > 0 && s < 0.36) for (const w of [-2.85, -2.5, -0.62, -0.28]) for (const [lw, f] of [[0.22, INK], [0.12, "#ffe14d"]]) { const d = 1.62 + 0.1 * glatt(s * 8), d1 = d + 0.24 * glatt(s * 12); c.beginPath(); c.moveTo(-0.2 + Math.cos(w) * d, -1.75 + Math.sin(w) * d); c.lineTo(-0.2 + Math.cos(w) * d1, -1.75 + Math.sin(w) * d1); c.lineWidth = lw * (1 - (s / 0.36) ** 2); c.strokeStyle = f; c.stroke(); }
+        fliegt(c, true); happen(c, 1 - (FANG - k) / 0.3, 0.31);
+        const q = (k - FANG - 0.03) / 0.3; if (q > 0 && q < 1) for (const [x, y] of [[0.75, 0], [0.7, 0.3], [-0.95, 0.25]]) korn(c, mx + x * (0.5 + 0.5 * q), my + y + 0.5 * q * q, 0.09 * (1 - q * q), q * 6);
+        if (s > 0 && s < 0.36) for (const w of [-2.95, -2.62, -2.29]) for (const [lw, f] of [[0.22, INK], [0.12, "#ffe14d"]]) { const d = 1.62 + 0.1 * glatt(s * 8), d1 = d + 0.24 * glatt(s * 12); c.beginPath(); c.moveTo(-0.2 + Math.cos(w) * d, -1.75 + Math.sin(w) * d); c.lineTo(-0.2 + Math.cos(w) * d1, -1.75 + Math.sin(w) * d1); c.lineWidth = lw * (1 - (s / 0.36) ** 2); c.strokeStyle = f; c.stroke(); }
       },
     };
   },

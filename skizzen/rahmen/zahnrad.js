@@ -1,81 +1,76 @@
-// Rahmen "Zahnrad": Kupferrohr als Ring, sechs Zahnräder in drei Größen, die wirklich greifen, unten Manometer und Dampf.
-// Einheit = r, Mitte 0/0. Zahnstellung wird aus Zähnezahl und Berührungswinkel gerechnet, nie geschätzt.
+// Rahmen "Zahnrad": ein einziges großes Messingrad ist der Ring. Unten rechts treibt es ein türkises Ritzel mit Druckanzeige, oben sitzt die Dampfpfeife.
+// Einheit = r, Mitte 0/0. Das große Rad ist um OBEN nach links oben versetzt (Achse um NEIG geneigt): es deckt die Haare, unten rechts bleibt Platz für das Ritzel.
 import { INK, TAU, circ, shade } from "/js/ui/render/paint.js";
 
-const PI = Math.PI, RAD = PI / 180, STILL = 3.05, TAKT = 4, MODUL = 0.073, ZAHN = 0.058;
-const MESS = "#ffcb3d", KUPF = "#ee6a45", STAHL = "#9cc0f2", TUERKIS = "#35d0bd", ROT = "#ff4056";
-const DUNKEL = { [MESS]: "#dd8412", [KUPF]: "#9c2f2c", [STAHL]: "#4a69b4", [TUERKIS]: "#14807f" };
-const klemm = v => Math.min(1, Math.max(0, v)), weich = v => (v = klemm(v), v * v * (3 - 2 * v)), polar = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
-const metall = (c, x, y, r, col) => { const g = c.createLinearGradient(x - r * 0.8, y - r * 0.8, x + r * 0.8, y + r * 0.8); g.addColorStop(0, shade(col, 0.55)); g.addColorStop(0.42, col); g.addColorStop(1, DUNKEL[col]); return g; };
-function rand(c, wege, lw) { [["#fff", 4], [INK, 1.9]].forEach(([col, w]) => { c.strokeStyle = col; c.lineWidth = lw * w; wege.forEach(f => { f(); c.stroke(); }); }); }
-const strich = (c, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+const PI = Math.PI, STILL = 2.82, TAKT = 4, MODUL = 0.0986, ZAHN = 0.056, N = 24, n = 6, R = N * MODUL / 2, RP = n * MODUL / 2, OBEN = 0.27, NEIG = 0.44, RITZEL = R - OBEN + RP;
+const MESS = "#ffc933", KUPF = "#ff8a4a", TUERKIS = "#2fdcc8", DUNKEL = { [MESS]: "#e08a12", [KUPF]: "#b8442a", [TUERKIS]: "#128a88" };
+const klemm = v => Math.min(1, Math.max(0, v)), weich = v => (v = klemm(v), v * v * (3 - 2 * v));
+const fuell = (c, col) => { c.fillStyle = col; c.fill(); }, strich = (c, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+const metall = (c, y, r, col) => { const g = c.createLinearGradient(-r * 0.8, y - r * 0.8, r * 0.8, y + r * 0.8); g.addColorStop(0, shade(col, 0.5)); g.addColorStop(0.4, col); g.addColorStop(1, DUNKEL[col]); return g; };
 
-// ---------- Zahnräder ----------
-/** Rad mit n Zähnen auf Winkel w (Grad) und Radius R des Rings */
-const neu = (n, w, R, col) => { const [x, y] = polar(w * RAD, R); return { n, w: w * RAD, x, y, rt: n * MODUL / 2, a: 0, col }; };
-/** Nachbar von g: Abstand = Summe der Teilkreise, Drehung so, dass seine Zähne in die Lücken greifen; seite 1 = Uhrzeigersinn */
-function nachbar(g, n, R, col, seite) {
-  const d = (g.n + n) * MODUL / 2, q = Math.hypot(g.x, g.y), h = neu(n, g.w / RAD + seite * Math.acos((q * q + R * R - d * d) / (2 * q * R)) / RAD, R, col), al = Math.atan2(h.y - g.y, h.x - g.x);
-  h.a = al + PI - (0.5 - (al - g.a) * g.n / TAU) * TAU / n; return h;
-}
-function radPfad(c, { x, y, rt, n, a }) {
-  const st = TAU / n; c.beginPath();
-  for (let k = 0; k < n; k++) [[-ZAHN, -0.33], [ZAHN * 0.9, -0.19], [ZAHN * 0.9, 0.19], [-ZAHN, 0.33]].forEach(([q, d]) => { const m = a + (k + d) * st; c.lineTo(x + Math.cos(m) * (rt + q), y + Math.sin(m) * (rt + q)); });
+/** Zahnkranz mit z Zähnen um 0/y, Drehung a (Mitte eines Zahns) */
+function kranz(c, y, z, a) {
+  const st = TAU / z, rt = z * MODUL / 2;
+  for (let k = 0; k < z; k++) [[-ZAHN, -0.3], [ZAHN, -0.19], [ZAHN, 0.19], [-ZAHN, 0.3]].forEach(([q, d], i) => { const w = a + (k + d) * st, p = [Math.cos(w) * (rt + q), y + Math.sin(w) * (rt + q)]; k + i ? c.lineTo(...p) : c.moveTo(...p); });
   c.closePath();
 }
-function rad(c, g, lw) {
-  const { x, y, a, col } = g, ri = g.rt - ZAHN, sp = g.n > 9 ? 5 : g.n > 7 ? 4 : 0; radPfad(c, g); strich(c, INK, lw * 1.6); c.fillStyle = metall(c, x, y, g.rt, col); c.fill();
-  if (sp) { // große Speichenlöcher in einem Zug
-    c.beginPath(); for (let k = 0; k < sp; k++) { const m = a + (k + 0.5) * TAU / sp, d = PI / sp; c.moveTo(x + Math.cos(m - d * 0.7) * ri * 0.76, y + Math.sin(m - d * 0.7) * ri * 0.76); c.arc(x, y, ri * 0.76, m - d * 0.7, m + d * 0.7); c.arc(x, y, ri * 0.42, m + d * 0.45, m - d * 0.45, true); c.closePath(); }
-    c.fillStyle = "#2d2350"; c.fill(); strich(c, INK, lw * 0.7);
-  } else { circ(c, x, y, ri * 0.68); c.fillStyle = shade(col, -0.22); c.fill(); }
-  c.beginPath(); c.arc(x, y, ri * 0.89, PI * 1.05, PI * 1.65); strich(c, "rgba(255,255,255,.8)", ri * 0.11);
-  circ(c, x, y, ri * (sp ? 0.27 : 0.36)); c.fillStyle = shade(col, 0.5); c.fill(); strich(c, INK, lw * 0.8);
-}
+const loch = c => { c.moveTo(0.83, 0); c.arc(0, 0, 0.83, 0, TAU, true); };
 
-// ---------- Rohr, Dampf, Manometer ----------
-/** Kupferrohr zwischen den Winkeln a0 und a1 (Grad) */
-function rohr(c, a0, a1, lw) {
-  const R = 0.985, b = 0.12, ring = (q, col, w) => { c.beginPath(); c.arc(0, 0, q, a0 * RAD, a1 * RAD); strich(c, col, w); };
-  ring(R, INK, b + lw * 1.9); ring(R, metall(c, 0, 0, 1.1, KUPF), b); ring(R - 0.035, "rgba(90,15,40,.35)", 0.04); ring(R + 0.025, "rgba(255,255,255,.55)", 0.03);
+function grossrad(c, a, lw) {
+  const pfad = () => { c.beginPath(); kranz(c, -OBEN, N, a); loch(c); };
+  pfad(); strich(c, INK, lw * 1.9); pfad(); c.fillStyle = metall(c, -OBEN, R, MESS); c.fill("evenodd");
+  // Löcher im Kranz wandern mit und zeigen die Drehung
+  c.save(); c.beginPath(); c.rect(-2, -2, 4, 4); loch(c); c.clip("evenodd");
+  for (let k = 0; k < 10; k++) { const w = a + k * TAU / 10; circ(c, Math.cos(w) * 0.99, Math.sin(w) * 0.99 - OBEN, 0.068); fuell(c, "#8a4210"); strich(c, INK, lw * 0.7); }
+  c.restore();
+  c.beginPath(); c.arc(0, -OBEN, 1.095, PI * 1.08, PI * 1.4); strich(c, "rgba(255,255,255,.85)", 0.035);
+  // Kupferring, oben breit und unten schmal, damit die Zähne am Ritzel frei bleiben
+  c.beginPath(); c.arc(0, -0.09, 0.965, 0, TAU); loch(c); strich(c, INK, lw * 1.8); c.fillStyle = metall(c, 0, 1, KUPF); c.fill("evenodd");
+  c.beginPath(); c.arc(0, -0.06, 0.93, PI * 1.03, PI * 1.38); strich(c, "#ffe6cf", 0.045);
 }
-/** Teil am Ring (Schelle oder Düse): Kasten von Radius r0 bis r1, halbe Breite b */
-function kasten(c, a, r0, r1, b, col, lw, aussen) {
-  c.save(); c.rotate(a * RAD); const p = () => { c.beginPath(); c.roundRect(r0, -b, r1 - r0, b * 2, 0.035); };
-  if (aussen) rand(c, [p], lw); else { p(); strich(c, INK, lw * 1.7); }
-  p(); c.fillStyle = metall(c, (r0 + r1) / 2, 0, b * 1.4, col); c.fill(); c.restore();
+/** Ritzel mit Druckanzeige als Nabe; p = Druck 0..1 */
+function ritzel(c, a, p, t, lw) {
+  const y = RITZEL, kreis = (q, col) => { circ(c, 0, y, q); fuell(c, col); }, w = v => PI * (0.85 + v * 1.3) + NEIG;
+  c.beginPath(); kranz(c, y, n, a); strich(c, INK, lw * 1.9); fuell(c, metall(c, y, RP, TUERKIS));
+  kreis(0.205, "#fffaf0"); strich(c, INK, lw); c.lineCap = "butt"; c.beginPath(); c.arc(0, y, 0.145, w(0.62), w(1.05)); strich(c, "#ff4056", 0.08); c.lineCap = "round";
+  const z = w(p + (p > 0.8 ? Math.sin(t * 26) * 0.03 : 0)), x = Math.cos(z), q = Math.sin(z); c.beginPath(); c.moveTo(-x * 0.04, y - q * 0.04); c.lineTo(x * 0.13, y + q * 0.13); strich(c, INK, 0.055); kreis(0.05, INK);
 }
-/** Dampfwolke aus drei großen Ballen: schießt von x/y in Richtung w, wächst, verpufft; k 0..1 */
-function dampf(c, x, y, w, weit, s, k, lw) {
-  if (k <= 0 || k >= 1) return; const q = 1 - (1 - k) ** 3, g = s * (0.4 + 0.6 * q) * (1 - 0.7 * weich((k - 0.7) / 0.3)), [dx, dy] = polar(w, weit * q);
-  const b = [[-0.95, 0.12, 0.62], [0, -0.2, 1], [0.95, 0.15, 0.72]], ballen = (d, u0, m0, col) => { c.beginPath(); b.forEach(([u, v, m]) => { const bx = x + dx + (u + u0) * g, by = y + dy + (v + u0) * g, rr = m * g * m0 + d; c.moveTo(bx + rr, by); c.arc(bx, by, rr, 0, TAU); }); c.fillStyle = col; c.fill(); };
-  ballen(lw * 1.9, 0, 1, "#fff"); ballen(lw * 0.95, 0, 1, INK); ballen(0, 0, 1, "#bcd6ff"); ballen(0, -0.08, 0.86, "#fff");
+/** Dampfpfeife: Becher, Spalt mit Stange, Glocke mit hellem Band und Knauf; auf = 0..1 hebt die Glocke */
+function pfeife(c, auf, lw) {
+  const h = -0.03 - auf * 0.1, teile = [
+    [MESS, () => c.roundRect(-0.045, -1.2 + h, 0.09, 0.25 - h, 0.02)],
+    [KUPF, () => { c.moveTo(-0.2, -1.07); c.lineTo(0.2, -1.07); c.lineTo(0.15, -0.95); c.lineTo(0.08, -0.93); c.lineTo(0.08, -0.85); c.lineTo(-0.08, -0.85); c.lineTo(-0.08, -0.93); c.lineTo(-0.15, -0.95); }],
+    [MESS, () => c.arc(0, -1.44 + h, 0.06, 0, TAU)],
+    [TUERKIS, () => c.roundRect(-0.165, -1.4 + h, 0.33, 0.3, [0.1, 0.1, 0.02, 0.02])],
+    [MESS, () => c.roundRect(-0.195, -1.18 + h, 0.39, 0.09, 0.03)]];
+  const pfad = f => { c.beginPath(); f(); c.closePath(); };
+  teile.forEach(([, f]) => { pfad(f); strich(c, "#fff", lw * 4); }); teile.forEach(([col, f]) => { pfad(f); strich(c, INK, lw * 1.9); fuell(c, metall(c, -1.2, 0.3, col)); });
+  c.beginPath(); c.moveTo(-0.09, -1.24 + h); c.lineTo(-0.09, -1.31 + h); strich(c, "rgba(255,255,255,.9)", 0.045);
 }
-/** Druck 0..1: steigt langsam, wird mit dem Dampf abgelassen */
-const druck = u => (u < 0.66 ? 0.12 + weich(u / 0.66) * 0.84 : 0.96 - weich((u - 0.66) / 0.24) * 0.84);
-function manometer(c, y, s, p, t, lw) {
-  const kreis = (q, col) => { circ(c, 0, y, s * q); c.fillStyle = col; c.fill(); }, w = v => PI * (0.82 + v * 1.36), zeiger = w(p + (p > 0.8 ? Math.sin(t * 26) * 0.03 : 0));
-  kreis(1, metall(c, 0, y, s, MESS)); kreis(0.76, "#fffaf0"); strich(c, INK, lw * 0.8); c.lineCap = "butt";
-  [["#2fc968", 0, 0.42], ["#ffc21f", 0.42, 0.72], [ROT, 0.72, 1]].forEach(([col, a, b]) => { c.beginPath(); c.arc(0, y, s * 0.57, w(a), w(b)); strich(c, col, s * 0.26); }); c.lineCap = "round";
-  const [ex, ey] = polar(zeiger, s * 0.6); c.beginPath(); c.moveTo(-ex * 0.3, y - ey * 0.3); c.lineTo(ex, y + ey); strich(c, INK, s * 0.14); kreis(0.17, INK);
-  c.beginPath(); c.arc(0, y, s * 0.88, PI * 1.08, PI * 1.6); strich(c, "rgba(255,255,255,.9)", s * 0.09);
+/** Dampfstoß aus dem Spalt: zwei schmale Strahlen steigen auf und quellen zu Wolken; k 0..1, hinten reißt der Strahl ab */
+const WOLKE = [[-0.12, 0.01, 0.12], [0.09, 0.06, 0.12], [-0.03, -0.08, 0.14], [0.11, -0.05, 0.11]];
+function dampf(c, k, lw) {
+  if (k <= 0 || k >= 1) return; const vorn = 1 - (1 - klemm(k / 0.2)) ** 3, hinten = weich((k - 0.45) / 0.3), rest = 1 - weich((k - 0.6) / 0.4), b = [];
+  const ort = (s, q) => [s * (0.15 + 0.44 * q), -1.09 - 0.25 * q ** 1.6];
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 9; i++) { const q = hinten + (vorn - hinten) * i / 8; b.push([...ort(s, q), (0.025 + 0.06 * q) * (0.3 + rest * 0.7)]); }
+    const [x, y] = ort(s, vorn); WOLKE.forEach(([dx, dy, m], i) => b.push([x + s * dx * vorn * rest, y + dy * vorn * rest - (1 - rest) * 0.05, m * vorn * rest * (1 + Math.sin(k * 26 + i * 1.7) * 0.12)]));
+  }
+  [["#fff", lw * 2], [INK, lw * 0.95], ["#eef6ff", 0]].forEach(([col, d]) => { c.beginPath(); b.forEach(([x, y, m]) => { const q = m + d * klemm(m * 20); c.moveTo(x + q, y); c.arc(x, y, q, 0, TAU); }); fuell(c, col); });
 }
+/** Druck 0..1: steigt langsam, fällt mit dem Dampfstoß */
+const druckBei = u => (u < 0.62 ? 0.05 + weich(u / 0.62) * 0.93 : 0.98 - weich((u - 0.64) / 0.2) * 0.93);
 
 const maschine = {
-  idee: "Sechs Zahnräder in drei Größen drehen sich an einem Kupferrohr, das Manometer steigt und lässt seitlich Dampf ab",
+  idee: "Ein großes Zahnrad dreht sich um den Kopf und treibt ein Ritzel, bis die Dampfpfeife hüpft und Dampf ablässt",
   draw(ctx, f, x, y, r, t, lw0, layer) {
-    const c = ctx, tt = t ?? STILL, u = (tt % TAKT) / TAKT, p = druck(u), lw = lw0 / r; c.save(); c.translate(x, y); c.scale(r, r); c.lineJoin = c.lineCap = "round";
-    if (layer === "back") { rand(c, [() => circ(c, 0, 0, 1.045)], lw); rohr(c, 0, 360, lw); }
-    else {
-      const L = neu(11, -160, 1.11, MESS), R = neu(9, -4, 1.16, STAHL); L.a = tt * 0.7; R.a = 0.2 - tt * 0.85;
-      const g = [nachbar(L, 6, 1.24, TUERKIS, 1), nachbar(L, 7, 1.2, KUPF, -1), nachbar(R, 7, 1.2, MESS, -1), nachbar(R, 6, 1.26, KUPF, 1), L, R];
-      // Räder vor der Frisur, aber hinter dem Rohr; oben bleibt Platz für Haare und Hüte
-      c.save(); c.beginPath(); c.rect(-2, -2, 4, 4); c.arc(0, 0, 0.98, 0, TAU, true); c.clip("evenodd"); rand(c, [() => { c.beginPath(); c.arc(0, 0, 1, -50 * RAD, -112 * RAD); }, ...g.map(h => () => radPfad(c, h))], lw); g.forEach(h => rad(c, h, lw)); c.restore();
-      rohr(c, -50, 248, lw); [-50, 248].forEach(a => kasten(c, a, 0.9, 1.09, 0.055, MESS, lw, true));
-      const k = (u - 0.66) / 0.26, gr = 0.34 * (1 + weich((p - 0.7) / 0.25) * 0.05), rund = () => circ(c, 0, 1.17, gr);
-      [-1, 1].forEach(s => { dampf(c, s * 0.5, 1.2, s > 0 ? -0.12 : PI + 0.12, 0.5, 0.2, k, lw); kasten(c, 90 - s * 21, 0.98, 1.28, 0.095, KUPF, lw, true); });
-      rand(c, [rund], lw); manometer(c, 1.17, gr, p, tt, lw);
-    }
+    if (layer === "back") return;
+    const c = ctx, tt = t ?? STILL, u = (tt % TAKT) / TAKT, k = (u - 0.64) / 0.32, lw = lw0 / r, a = tt * 0.45, b = -PI / 2 + PI / n - (a - PI / 2) * N / n;
+    const auf = k > 0 ? weich(k / 0.07) * (1 - weich((k - 0.55) / 0.2)) * (0.85 + Math.sin(k * 40) * 0.15) : 0;
+    c.save(); c.translate(x, y); c.scale(r, r); c.lineJoin = c.lineCap = "round";
+    // weißer Rand nur aussen, das Gesicht bleibt frei; als glatte Scheibe deckt er Haarspitzen in den Zahnlücken
+    c.save(); c.rotate(-NEIG); c.save(); c.beginPath(); c.rect(-2, -2, 4, 4); loch(c); c.clip("evenodd"); circ(c, 0, -OBEN, 1.32); fuell(c, "#fff"); c.beginPath(); kranz(c, RITZEL, n, b); strich(c, "#fff", lw * 4); c.restore();
+    grossrad(c, a, lw); ritzel(c, b, druckBei(u), tt, lw); c.restore(); dampf(c, k, lw); pfeife(c, auf, lw);
     c.restore();
   },
 };

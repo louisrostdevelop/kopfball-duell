@@ -23,21 +23,23 @@ const flausch = (x, y, rx, ry, n, h) => c => {
 };
 const plusch = (c, form, fill, w) => { form(c); ink(c, w * 1.55); c.fillStyle = fill; c.fill(); }; // Kontur nur aussen
 
-// Schlappohr: Band mit Welle von der Wurzel zur Spitze; f = Breitenanteil (1 = aussen, kleiner = Innenohr)
-const ohr = (x, y, len, w, a0, bieg, ph) => (t, f = 1) => c => {
-  const n = 18, L = [], R = []; let px = x, py = y;
+// Ohr: Band von der Wurzel zur Spitze mit Knick bei u = 0.5; f = Breitenanteil (1 = aussen, kleiner = Innenohr)
+const ohr = (x, y, len, w, a0, knick, ph) => (t, f = 1) => c => {
+  const n = 22, L = [], R = []; let px = x, py = y;
   for (let i = 0; i <= n; i++) {
-    const u = i / n, a = a0 + bieg * u * u + 0.26 * Math.sin(t * 8 - u * 1.9 + ph) * (0.25 + u * 0.75), b = w * f * (0.62 + 0.38 * Math.sin(u * 2.8)) * Math.sqrt(Math.max(0, 1 - u ** 5));
-    if (f === 1 || (i > 1 && i < n - 1)) { L.push([px + Math.sin(a) * b, py - Math.cos(a) * b]); R.push([px - Math.sin(a) * b, py + Math.cos(a) * b]); }
+    const u = i / n, k = Math.min(1, Math.max(0, (u - 0.3) / 0.36)), a = a0 + knick * k * k * (3 - 2 * k) + Math.sin(t * 8 - u * 1.9 + ph) * (0.07 + u * 0.24), b = w * f * (0.66 + 0.34 * Math.sin(u * 2.8)) * Math.sqrt(Math.max(0, 1 - u ** 6));
+    if (f === 1 || (i > 2 && i < n - 1)) { L.push([px + Math.sin(a) * b, py - Math.cos(a) * b]); R.push([px - Math.sin(a) * b, py + Math.cos(a) * b]); }
     px += Math.cos(a) * len / n; py += Math.sin(a) * len / n;
   }
   c.beginPath(); L.concat(R.reverse()).forEach(p => c.lineTo(...p)); c.closePath();
 };
-const OHR_HINTEN = ohr(1.06, -0.45, 1.4, 0.29, -1.7, 2.2, 0.9), OHR_VORN = ohr(0.62, -0.5, 1.95, 0.32, -2.3, -1.1, 0);
+const OHR_STEHT = ohr(0.62, -0.48, 1.1, 0.23, -1.85, 0.1, 0.9), OHR_HAENGT = ohr(0.98, -0.48, 1.56, 0.21, -1.32, 2.2, 0);
 
 // ---------- Formen ----------
-const LEIB = c => { c.beginPath(); c.moveTo(-0.86, 0.5); c.bezierCurveTo(-1.0, 0.1, -1.02, -0.3, -0.9, -0.5); c.lineTo(0.08, -0.52); c.bezierCurveTo(0.3, -0.72, 0.75, -0.86, 1.16, -0.7); c.bezierCurveTo(1.44, -0.58, 1.54, -0.42, 1.58, -0.28); c.bezierCurveTo(2.0, -0.36, 2.16, 0.1, 2.0, 0.32); c.quadraticCurveTo(1.88, 0.5, 1.6, 0.5); c.closePath(); };
-const SOHLE = kasten(-0.98, 0.46, 2.86, 0.4, 0.2), SCHWANZ = flausch(-1.14, 0.08, 0.24, 0.24, 8, 0.08), KRAGEN = flausch(-0.42, -0.5, 0.5, 0.17, 10, 0.1);
+const LEIB = c => { c.beginPath(); c.moveTo(-0.62, 0.5); c.bezierCurveTo(-1.16, 0.5, -1.14, -0.1, -0.98, -0.5); c.lineTo(0.2, -0.42); c.bezierCurveTo(0.42, -0.68, 0.8, -0.8, 1.16, -0.66); c.bezierCurveTo(1.44, -0.55, 1.56, -0.4, 1.62, -0.26); c.bezierCurveTo(2.02, -0.3, 2.14, 0.12, 1.98, 0.32); c.bezierCurveTo(1.84, 0.46, 1.5, 0.5, 1.2, 0.5); c.closePath(); };
+// Weiche Sohle: runde Ferse, vorn leicht hochgezogen
+const SOHLE = c => { c.beginPath(); c.moveTo(-0.98, 0.42); c.bezierCurveTo(-0.6, 0.54, 0.8, 0.6, 1.3, 0.5); c.quadraticCurveTo(1.6, 0.44, 1.76, 0.34); c.bezierCurveTo(2.0, 0.34, 1.98, 0.54, 1.84, 0.64); c.bezierCurveTo(1.56, 0.86, 1.2, 0.88, 0.9, 0.88); c.lineTo(-0.62, 0.88); c.bezierCurveTo(-1.02, 0.88, -1.18, 0.56, -0.98, 0.42); c.closePath(); };
+const SCHWANZ = flausch(0, 0, 0.23, 0.23, 8, 0.08), KRAGEN = flausch(-0.4, -0.5, 0.62, 0.25, 11, 0.09), EINSTIEG = oval(-0.4, -0.52, 0.49, 0.19);
 
 // Möhre, Spitze unten bei 0/0, Höhe H ohne Kraut
 function moehre(c, x, y, H, rot, lw) {
@@ -48,33 +50,32 @@ function moehre(c, x, y, H, rot, lw) {
 }
 
 const A = {
-  idee: "Plüschhase im Profil: ein Ohr steht, eines weht nach hinten",
-  outline: s => [SCHWANZ, SOHLE, LEIB, KRAGEN].map(f => () => f(s.c)),
+  idee: "Plüschhase im Profil: ein Ohr steht, eines knickt um und wippt",
+  outline: s => [SOHLE, LEIB, KRAGEN].map(f => () => f(s.c)),
   draw(s, t = 1.2, lw) {
-    const c = s.c, ohren = (o, aussen) => { fi(c, o(t), aussen, lw); fi(c, o(t, 0.38), "#f0508c"); };
-    [OHR_HINTEN, OHR_VORN].forEach(o => { o(t)(c); ink(c, lw * 2.4, "#fff"); }); // weißer Rand wandert mit
-    ohren(OHR_HINTEN, "#ffb3d0");
-    plusch(c, SCHWANZ, "#fff", lw);
-    fi(c, LEIB, vg(c, -0.8, 0.5, "#ffc4db", "#ff94be"), lw);
-    clip(c, LEIB, () => {
-      fi(c, oval(0.1, 0.62, 1.25, 0.36), "#ffe6f0"); // heller Bauch
-      fi(c, oval(1.76, 0.12, 0.42, 0.42), "#fff"); // Schnauze
-      for (const [x, y] of [[-0.72, -0.08], [-0.3, 0.06], [0.18, -0.12]]) bogen(c, "#f06a9f", 0.08, x - 0.12, y, x, y + 0.14, x + 0.12, y);
-      bogen(c, "#fff", 0.09, 0.78, -0.62, 0.98, -0.66, 1.14, -0.58);
-    });
+    const c = s.c, ohren = (o, aussen) => { fi(c, o(t), aussen, lw); fi(c, o(t, 0.4), "#f0508c"); };
+    const wackel = 0.09 * Math.sin(t * 11) * (0.4 + 0.6 * Math.max(0, Math.sin(t * 2.4))), schwanz = fn => { c.save(); c.translate(-1.13, 0.16 + wackel); c.rotate(wackel * 3); fn(); c.restore(); };
+    [OHR_STEHT, OHR_HAENGT].forEach(o => { o(t)(c); ink(c, lw * 2.4, "#fff"); }); // weißer Rand wandert mit
+    schwanz(() => { SCHWANZ(c); ink(c, lw * 2.6, "#fff"); plusch(c, SCHWANZ, "#fff", lw); });
+    ohren(OHR_STEHT, "#ffb3d0");
+    fi(c, SOHLE, vg(c, 0.46, 0.88, "#ff7fb0", "#e8447f"), lw);
+    const nase = 0.035 * Math.sin(t * 17) * Math.max(0, Math.sin(t * 3.1 + 0.6));
+    fi(c, LEIB, vg(c, -0.8, 0.6, "#ffc9de", "#ff94be"), lw);
+    clip(c, LEIB, () => { fi(c, oval(1.8, 0.12, 0.44, 0.38), "#fff"); bogen(c, "#fff", 0.09, 0.62, -0.5, 0.78, -0.58, 0.92, -0.56); });
     LEIB(c); ink(c, lw);
-    plusch(c, KRAGEN, vg(c, -0.62, -0.3, "#ffffff", "#ffd3e4"), lw * 0.9); fi(c, oval(-0.42, -0.58, 0.36, 0.09), "#a82a62"); // Wulst mit Öffnung
-    fi(c, SOHLE, vg(c, 0.46, 0.86, "#ff7fb0", "#f0508c"), lw);
+    // Flauschkragen, darin tief und dunkel der Einstieg
+    plusch(c, KRAGEN, vg(c, -0.75, -0.25, "#ffffff", "#ffe0ec"), lw * 0.9); fi(c, EINSTIEG, "#5c1040");
+    clip(c, EINSTIEG, () => fi(c, oval(-0.3, -0.3, 0.46, 0.15), "#c23a78"));
     // Vorderpfote mit Zehen
-    fi(c, oval(0.6, 0.42, 0.38, 0.23), "#fff", lw * 0.75); for (const x of [0.66, 0.8]) bogen(c, INK, lw * 0.32, x, 0.4, x + 0.03, 0.47, x, 0.54);
+    fi(c, oval(0.5, 0.42, 0.32, 0.2), "#fff", lw * 0.75); for (const x of [0.55, 0.69]) bogen(c, INK, lw * 0.32, x, 0.39, x + 0.03, 0.45, x, 0.51);
     // Gesicht
-    if ((t + 1.3) % 2.4 < 0.13) bogen(c, INK, lw * 0.65, 1.0, -0.2, 1.17, -0.04, 1.34, -0.2);
-    else { fi(c, oval(1.17, -0.2, 0.18, 0.23), INK); fi(c, oval(1.12, -0.29, 0.075, 0.075), "#fff"); fi(c, oval(1.23, -0.1, 0.035, 0.035), "#fff"); }
-    fi(c, oval(0.98, 0.14, 0.17, 0.11), "rgba(255,60,125,.45)");
-    for (const x of [1.48, 1.7]) fi(c, kasten(x, 0.28, 0.22, 0.34, 0.07), "#fff", lw * 0.5); // Hasenzähne
-    bogen(c, INK, lw * 0.5, 1.42, 0.2, 1.68, 0.38, 1.92, 0.18);
-    const n = 0.02 * Math.sin(t * 9); fi(c, oval(1.9, -0.17 + n, 0.16, 0.125), "#ff5f98", lw * 0.55); fi(c, oval(1.86, -0.21 + n, 0.045, 0.035), "#fff");
-    ohren(OHR_VORN, "#ffd0e2");
+    if ((t + 1.3) % 2.4 < 0.13) bogen(c, INK, lw * 0.65, 0.98, -0.16, 1.15, 0, 1.32, -0.16);
+    else { fi(c, oval(1.15, -0.16, 0.18, 0.23), INK); fi(c, oval(1.1, -0.25, 0.075, 0.075), "#fff"); fi(c, oval(1.21, -0.06, 0.035, 0.035), "#fff"); }
+    fi(c, oval(0.95, 0.18, 0.17, 0.11), "rgba(255,60,125,.45)");
+    fi(c, kasten(1.66, 0.24, 0.24, 0.2, 0.06), "#fff", lw * 0.45); c.beginPath(); c.moveTo(1.78, 0.28); c.lineTo(1.78, 0.4); ink(c, lw * 0.3); // Hasenzähne
+    c.beginPath(); c.moveTo(1.42, 0.1); c.quadraticCurveTo(1.46, 0.27, 1.64, 0.26); c.quadraticCurveTo(1.84, 0.26, 1.88, 0.06); ink(c, lw * 0.5); // Maul mit Mundwinkel
+    c.save(); c.translate(1.9, -0.14 + nase); c.scale(1 + nase * 3, 1 - nase * 3); fi(c, oval(0, 0, 0.16, 0.125), "#ff5f98", lw * 0.55); fi(c, oval(-0.04, -0.04, 0.045, 0.035), "#fff"); c.restore();
+    ohren(OHR_HAENGT, "#ffd0e2");
   },
   spur(c, pts, r) {
     // Möhren ploppen aus der Erde

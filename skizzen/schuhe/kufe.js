@@ -29,47 +29,55 @@ function flocke(c, x, y, R, rot, w, col, saum) {
 }
 
 // ---------- Formen ----------
-const STIEFEL = c => { c.beginPath(); c.moveTo(-0.84, 0.04); c.bezierCurveTo(-0.98, -0.3, -0.66, -0.6, -0.72, -1.15); c.lineTo(0.32, -1.15); c.bezierCurveTo(0.3, -0.78, 0.5, -0.62, 0.88, -0.54); c.bezierCurveTo(1.36, -0.44, 1.7, -0.3, 1.66, 0.04); c.closePath(); };
-const SOHLE = c => { c.beginPath(); c.roundRect(-0.98, -0.05, 2.74, 0.2, 0.09); };
-const STEGE = c => { c.beginPath(); c.rect(-0.66, 0.1, 0.32, 0.56); c.rect(0.72, 0.1, 0.32, 0.56); };
-const LUECKE = c => { c.beginPath(); c.rect(-0.9, 0.1, 2.4, 0.55); };
-// Klinge: hinten schräg, vorn Zacken und hoch aufgebogene Spitze
-const KLINGE = c => { c.beginPath(); c.moveTo(-1.36, 0.6); c.lineTo(1.3, 0.6); c.bezierCurveTo(1.68, 0.58, 1.84, 0.34, 1.98, -0.14); c.quadraticCurveTo(2.14, -0.24, 2.2, -0.06); [2.22, 0.3, 2.0, 0.34, 2.04, 0.6, 1.8, 0.58, 1.74, 0.84, 1.5, 0.78].forEach((v, i, a) => { if (i % 2) c.lineTo(a[i - 1], v); }); c.quadraticCurveTo(1.42, 0.88, 1.25, 0.88); c.lineTo(-1.08, 0.88); c.closePath(); };
-const PELZ = flausch(-0.2, -1.18, 0.58, 0.2, 9, 0.13, 0.2);
+// Hoher Schaft, schmale Fessel, runde Kappe
+const STIEFEL = c => { c.beginPath(); c.moveTo(-0.86, 0.26); c.bezierCurveTo(-1.02, -0.12, -0.7, -0.36, -0.74, -1.2); c.lineTo(0.2, -1.2); c.bezierCurveTo(0.12, -0.7, 0.24, -0.42, 0.72, -0.34); c.bezierCurveTo(1.3, -0.26, 1.62, -0.14, 1.6, 0.26); c.closePath(); };
+const SOHLE = c => { c.beginPath(); c.roundRect(-0.96, 0.18, 2.66, 0.17, 0.08); };
+// Klinge aus einem Stück: kurze, kräftige Stützen, vorn runde Schnecke
+const KLINGE = c => { c.beginPath(); c.moveTo(-0.8, 0.26); c.lineTo(1.2, 0.26); c.quadraticCurveTo(1.22, 0.52, 1.44, 0.54); c.bezierCurveTo(1.7, 0.54, 1.84, 0.4, 1.82, 0.2); c.arc(1.94, -0.03, 0.27, 2.2, TAU + 0.3); c.bezierCurveTo(2.2, 0.56, 1.9, 0.88, 1.4, 0.88); c.lineTo(-0.98, 0.88); c.quadraticCurveTo(-1.26, 0.86, -1.24, 0.6); c.lineTo(-0.9, 0.56); c.closePath(); };
+const LUECKE = c => { c.beginPath(); c.roundRect(-0.14, 0.3, 0.7, 0.25, 0.11); };
+const PELZ = flausch(-0.27, -1.27, 0.56, 0.17, 9, 0.12, 0.2);
 // Bommel an der Kordel, eigener weißer Rand, weil sie schwingt
-const BOMMEL = [[-0.6, -1.0, 0.56, 0.18, 1.0, 0], [-0.5, -1.0, 1.0, 0.25, 0.5, 0.5]];
-function bommel(c, [x, y, len, R, neigung, ph], t, lw, rand) {
-  const a = -neigung + 0.16 * Math.sin(t * 5.2 - ph), bx = x + Math.sin(a) * len, by = y + Math.cos(a) * len, ball = flausch(bx, by, R * 0.88, R * 0.88, 8, R * 0.24, a);
-  if (rand) { linie(c, "#fff", lw * 2.6, x, y, bx, by); ball(c); return ink(c, lw * 3, "#fff"); }
-  linie(c, INK, lw * 1.25, x, y, bx, by); linie(c, "#ff8a9e", lw * 0.5, x, y, bx, by);
-  plusch(c, ball, "#ff4668", lw * 0.85);
-  c.fillStyle = "#ffb3c0"; c.beginPath(); c.ellipse(bx - R * 0.3, by - R * 0.36, R * 0.34, R * 0.22, -0.6, 0, TAU); c.fill();
+const BOMMEL = [[-0.66, -1.12, 0.62, 0.14, 1.0, 0.9, "#3f95f5", "#b5dcff"], [-0.66, -1.12, 1.12, 0.25, 0.36, 0, "#ff4668", "#ffb3c0"]];
+function bommel(c, [x, y, len, R, neigung, ph, farbe, hell], t, lw, rand) {
+  const a = -neigung + 0.2 * Math.sin(t * 5.2 - ph), bx = x + Math.sin(a) * len, by = y + Math.cos(a) * len, ball = flausch(bx, by, R * 0.88, R * 0.88, 8, R * 0.24, a);
+  if (rand) { linie(c, "#fff", lw * 2.8, x, y, bx, by); ball(c); return ink(c, lw * 3, "#fff"); }
+  linie(c, INK, lw * 1.35, x, y, bx, by); linie(c, "#ffd23f", lw * 0.62, x, y, bx, by);
+  plusch(c, ball, farbe, lw * 0.85);
+  c.fillStyle = hell; c.beginPath(); c.ellipse(bx - R * 0.3, by - R * 0.36, R * 0.34, R * 0.22, -0.6, 0, TAU); c.fill();
+}
+// Schnürung an der Vorderkante: Öse innen, Senkel zur Kante
+const SENKEL = [[-0.06, -0.66, 0.2, -0.72], [0.02, -0.36, 0.32, -0.5], [0.3, -0.13, 0.54, -0.37], [0.64, -0.03, 0.8, -0.32]];
+function schleife(c, x, y, w, lw) {
+  c.save(); c.translate(x, y); c.rotate(w);
+  for (const m of [-1, 1]) linie(c, INK, 0.2, 0, 0, m * 0.12, 0.28), linie(c, "#ff4668", 0.09, 0, 0, m * 0.12, 0.28);
+  for (const m of [-1, 1]) fi(c, c => { c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(m * 0.16, -0.26, m * 0.4, -0.2, m * 0.36, 0); c.bezierCurveTo(m * 0.36, 0.18, m * 0.16, 0.14, 0, 0); c.closePath(); }, "#ff4668", lw * 0.65);
+  circ(c, 0, 0, 0.09); c.fillStyle = "#ff8a9e"; c.fill(); ink(c, lw * 0.55); c.restore();
 }
 
 const A = {
-  idee: "Eiskunstlauf-Stiefel mit hoch gebogener Kufe, zwei Bommeln pendeln",
+  idee: "Eiskunstlauf-Stiefel mit runder Kufenschnecke, zwei Bommeln schwingen",
   outline: s => [KLINGE, SOHLE, STIEFEL, PELZ].map(f => () => f(s.c)),
   draw(s, t = 1.2, lw) {
-    const c = s.c, x = -1.9 + (t % 2.1) / 2.1 * 5.6; // Lichtstreif wandert über die Klinge
+    const c = s.c, x = -1.9 + (t % 1.8) / 1.8 * 5.6, wipp = 0.1 * Math.sin(t * 5.2); // Lichtstreif wandert über die Klinge
     BOMMEL.forEach(b => bommel(c, b, t, lw, true));
-    fi(c, LUECKE, "#fff"); fi(c, STEGE, "#5f8fd0", lw * 0.75);
-    fi(c, KLINGE, vg(c, -0.1, 0.88, "#d9f4ff", "#8fd6ff"), lw * 0.75);
-    clip(c, KLINGE, () => { linie(c, "#fff", 0.1, -1.3, 0.66, 1.3, 0.66); linie(c, "#fff", 0.24, x, 1, x + 0.35, -0.2); });
-    KLINGE(c); ink(c, lw * 0.75);
-    fi(c, STIEFEL, vg(c, -1.1, 0.05, "#ffffff", "#e3f3ff", "#8ccbff"), lw);
+    fi(c, KLINGE, vg(c, 0.2, 0.88, "#7fb6ea", "#c9ecff", "#8fd6ff"), lw * 0.8);
+    clip(c, KLINGE, () => { linie(c, "#fff", 0.09, -1.1, 0.68, 1.4, 0.68); linie(c, "#fff", 0.42, x, 1.1, x + 0.45, -0.3); });
+    KLINGE(c); ink(c, lw * 0.8); LUECKE(c); c.fillStyle = INK; c.fill();
+    c.beginPath(); c.arc(1.93, -0.02, 0.1, 0.2, 4.6); ink(c, lw * 0.5); // Windung der Schnecke
+    fi(c, STIEFEL, vg(c, -1.1, 0.2, "#ffffff", "#eaf6ff", "#a9d9ff"), lw);
     clip(c, STIEFEL, () => {
-      c.fillStyle = "#2f7fe8"; circ(c, -0.92, 0.1, 0.52); c.fill(); // Fersenkappe
-      c.beginPath(); c.ellipse(1.72, 0.16, 0.6, 0.46, 0, 0, TAU); c.fill(); // Spitze
-      linie(c, "#fff", 0.09, 1.0, -0.36, 1.2, -0.3);
+      c.fillStyle = "#2f7fe8"; circ(c, -0.98, 0.3, 0.46); c.fill(); // Fersenkappe
+      c.beginPath(); c.ellipse(1.62, 0.3, 0.52, 0.5, 0, 0, TAU); c.fill(); // Spitze
     });
     STIEFEL(c); ink(c, lw);
-    flocke(c, -0.16, -0.42, 0.34, 0.12 * Math.sin(t * 1.5), 0.075, "#2f7fe8");
-    // Kreuzschnürung mit Haken
-    [[0.2, -0.68, 0.5], [0.46, -0.4, 0.85], [0.8, -0.24, 1.15]].forEach(([px, py, rot]) => { c.save(); c.translate(px, py); c.rotate(rot - 0.35); linie(c, "#ff4668", 0.085, -0.13, -0.09, 0.13, 0.09); linie(c, "#ff4668", 0.085, -0.13, 0.09, 0.13, -0.09); c.restore(); });
-    fi(c, SOHLE, "#2f7fe8", lw * 0.75);
+    for (const p of SENKEL) linie(c, "#ff4668", 0.1, ...p);
+    for (const [ox, oy] of SENKEL) { circ(c, ox, oy, 0.055); c.fillStyle = INK; c.fill(); }
+    flocke(c, -0.4, -0.22, 0.25, 0.12 * Math.sin(t * 1.5), 0.075, "#2f7fe8");
+    fi(c, SOHLE, "#2f7fe8", lw * 0.7);
     BOMMEL.forEach(b => bommel(c, b, t, lw));
-    plusch(c, PELZ, vg(c, -1.42, -0.92, "#ffffff", "#a9d6ff"), lw);
-    const g = Math.max(0, 1 - Math.abs(x - 1.3) / 0.9); if (g) funkel(c, 2.06, 0.18, 0.15 * g);
+    plusch(c, PELZ, vg(c, -1.48, -1.05, "#ffffff", "#a9d6ff"), lw);
+    schleife(c, 0.2, -0.86, 0.12 + wipp, lw);
+    const g = Math.max(0, 1 - Math.abs(x - 1.5) / 1.1); if (g) funkel(c, 2.1, -0.14, 0.3 * g);
   },
   spur(c, pts, r, t) {
     // Eisrille, nach hinten schmaler

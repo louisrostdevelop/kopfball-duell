@@ -1,4 +1,4 @@
-// Schuh "robo": Roboterfuß in Türkis und Weiß, Leuchtauge auf dem Rist, Schaft auf gelber Stoßfeder
+// Schuh "robo": Roboterfuß in Türkis und Weiß, Antenne über dem Leuchtauge, Greifzehen, Schaft auf gelber Schraubenfeder
 import { INK, TAU, circ, stroke } from "/js/ui/render/paint.js";
 
 const GRAU = "#b9c7de", TUERKIS = "#19c9c4", TIEF = "#0c7f90", DUNKEL = "#16224a", LICHT = "#7dfff2", GELB = "#ffd23f";
@@ -11,20 +11,18 @@ const form = (...pts) => c => { c.beginPath(); pts.forEach(p => (p.length > 2 ? 
 const kasten = (x, y, b, h, r) => c => { c.beginPath(); c.roundRect(x, y, b, h, r); };
 const kreis = (x, y, r) => c => circ(c, x, y, r);
 
-const ferse = form([-1.06, 0.6], [-1.1, -0.1], [-1.08, -0.34, -0.84, -0.34], [0.5, -0.34], [0.9, 0.6]);
-const platte1 = form([0.42, 0.6], [0.42, -0.5], [1.3, -0.6, 1.5, 0.0], [1.5, 0.6]);
-const platte2 = form([1.22, 0.6], [1.18, -0.16], [1.88, -0.14, 1.96, 0.6]);
-const sohle = kasten(-1.14, 0.44, 3.12, 0.42, 0.18);
-const schaft = kasten(-1.14, -1.36, 1.2, 0.44, 0.14);
-const AUGE = [0.46, -0.32, 0.5];
-const antenne = [[-0.9, -1.3], [-0.98, -1.52]];
+const ferse = form([-1.06, 0.6], [-1.1, 0.16], [-1.08, -0.06, -0.84, -0.06], [0.3, -0.06], [0.7, 0.6]);
+// Vorfuß und zwei Greifzehen, jedes Glied flacher als das davor
+const ZEHEN = [[0.4, -0.5, 0.72, "#ffffff", GRAU], [0.9, -0.24, 0.66, "#4be6dc", TIEF], [1.36, 0.02, 0.63, "#6ff2e8", "#12a3ac"]].map(([x, y, b, f, g]) => [c => { c.beginPath(); c.roundRect(x, y, b, 0.62 - y, [0.1, 0.32, 0, 0]); }, f, g, y]);
+const sohle = kasten(-1.14, 0.44, 3.16, 0.42, 0.18);
+const schaft = kasten(-1.14, -1.52, 1.24, 0.42, 0.15);
+const AUGE = [0.48, -0.28, 0.55], FUSS = [0.6, -0.7], KNOPF = [0.92, -1.38];
 
-/** Zwei breite Windungen zwischen oben und unten, rücken beim Einfedern zusammen */
+/** Drei schräge Windungen mit dunklen Lücken, rücken beim Einfedern zusammen */
 function feder(c, oben, unten) {
-  const h = (unten - oben) / 2, bahn = i => [[-0.88, oben + h * (i + 0.76)], [-0.18, oben + h * (i + 0.24)]];
-  strich(c, INK, 0.4, [[-0.53, oben], [-0.53, unten]]);
-  for (let i = 0; i < 2; i++) strich(c, INK, 0.36, bahn(i));
-  for (let i = 0; i < 2; i++) strich(c, GELB, 0.2, bahn(i));
+  const h = (unten - oben) / 3;
+  strich(c, INK, 0.5, [[-0.52, oben], [-0.52, unten]]);
+  [[INK, 0.33], [GELB, 0.17]].forEach(([f, w]) => { for (let i = 0; i < 3; i++) strich(c, f, w, [[-0.86, oben + h * (i + 0.68)], [-0.18, oben + h * (i + 0.32)]]); });
 }
 function auge(c, t, lw) {
   const [x, y, r] = AUGE, u = (t % 3) - 2, zu = u > 0 && u < 0.3 ? Math.sin(u / 0.3 * Math.PI) : 0, bx = x + 0.05 + Math.sin(t * 1.7) * 0.07;
@@ -48,29 +46,26 @@ const punkt = (c, x, y, g, kern) => { c.fillStyle = INK; c.fillRect(x - g / 2 - 
 export const varianten = [{
   idee: "Roboterfuß mit Leuchtauge, der Schaft federt",
   outline: s => [
-    c => { c.beginPath(); c.rect(-0.9, -1.1, 0.76, 0.9); }, c => { c.beginPath(); antenne.forEach(p => c.lineTo(...p)); },
-    kreis(-1.0, -1.52, 0.11), schaft, ferse, kreis(...AUGE), platte1, platte2, sohle,
+    c => { c.beginPath(); c.rect(-0.96, -0.9, 0.88, 0.9); }, c => { c.beginPath(); c.moveTo(...FUSS); c.lineTo(...KNOPF); },
+    kreis(...KNOPF, 0.17), ferse, kreis(...AUGE), ...ZEHEN.map(z => z[0]), sohle,
   ].map(bau => () => bau(s.c)),
   draw(s, t = 0, lw) {
-    const c = s.c, d = 0.1 * (0.5 - 0.5 * Math.cos(t * 4.2)), w = 0.07 * Math.sin(t * 4.2 - 0.9);
-    feder(c, -0.94 + d, -0.32);
+    // Hub des Schafts: sackt weich ein und schnellt zurück; die Antenne wippt nach
+    const c = s.c, d = 0.24 * (0.5 - 0.5 * Math.cos(t * 4.2 + 0.5 * Math.sin(t * 4.2))), w = 0.1 * Math.sin(t * 4.2 - 0.9);
+    c.save(); c.translate(0, d); schaft(c); c.strokeStyle = "#fff"; c.lineWidth = lw * 2.4; c.stroke(); c.restore(); // weißer Rand wandert mit
+    feder(c, -1.12 + d, -0.06);
     c.save(); c.translate(0, d);
-    strich(c, INK, 0.15, [antenne[0], [-0.98 + w, -1.52]]); fi(c, kreis(-1.0 + w, -1.52, 0.15), GELB, lw * 0.7);
-    fi(c, schaft, verlauf(c, -1.36, -0.92, "#4be6dc", TIEF), lw); strich(c, "#fff", 0.1, [[-0.94, -1.2], [-0.5, -1.2]]);
+    fi(c, schaft, verlauf(c, -1.52, -1.1, "#4be6dc", TIEF), lw); strich(c, "#fff", 0.1, [[-0.94, -1.36], [-0.5, -1.36]]);
     c.restore();
-    fi(c, ferse, verlauf(c, -0.34, 0.5, "#ffffff", GRAU), lw);
-    // Fersenplatte mit Fuge, Nieten und Glanzkante
-    strich(c, INK, 0.065, [[-0.34, -0.3], [-0.34, 0.04], [-0.16, 0.24], [-0.16, 0.44]]);
-    fi(c, kasten(-0.88, 0.02, 0.36, 0.2, 0.08), TUERKIS, lw * 0.5);
-    strich(c, "#fff", 0.09, [[-0.92, -0.16], [-0.56, -0.18]]);
-    fi(c, platte1, verlauf(c, -0.45, 0.5, "#4be6dc", TIEF), lw);
-    fi(c, platte2, verlauf(c, -0.15, 0.5, "#6ff2e8", "#12a3ac"), lw);
-    strich(c, "#fff", 0.1, [[1.4, 0.0], [1.56, 0.06]]);
+    c.beginPath(); c.moveTo(...FUSS); c.quadraticCurveTo(0.72, -1.05, KNOPF[0] + w, KNOPF[1]); c.lineWidth = 0.16; c.strokeStyle = INK; c.stroke();
+    fi(c, kreis(KNOPF[0] + w, KNOPF[1], 0.17), GELB, lw * 0.8);
+    fi(c, ferse, verlauf(c, -0.06, 0.5, "#ffffff", GRAU), lw);
+    [...ZEHEN].reverse().forEach(([bau, f, g, y]) => fi(c, bau, verlauf(c, y, 0.5, f, g), lw));
     auge(c, t, lw * 0.9);
     fi(c, sohle, DUNKEL, lw);
-    for (let i = 0; i < 4; i++) { // Lauflicht, wandert nach vorn
-      const h = Math.max(0, Math.cos(t * 4 - i * 1.57));
-      fi(c, kasten(-0.92 + i * 0.7, 0.56, 0.52, 0.18, 0.06), h > 0.6 ? "#eafffd" : h > 0.1 ? LICHT : "#2fd8d2");
+    for (let i = 0; i < 3; i++) { // Lauflicht, wandert nach vorn
+      const h = Math.max(0, Math.cos(t * 4 - i * TAU / 3));
+      fi(c, kasten(-0.9 + i * 0.94, 0.55, 0.74, 0.2, 0.07), h > 0.6 ? "#eafffd" : h > 0.1 ? LICHT : "#2fd8d2");
     }
   },
   // Leiterbahn: knickt schräg zwischen zwei Höhen, an den Knoten sitzen Lichtpunkte

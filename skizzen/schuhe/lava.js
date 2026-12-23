@@ -1,7 +1,7 @@
-// Schuh "lava": Vulkanstiefel, aus dem Krater am Schaft fließt Lava über den Rist bis zur Spitze
+// Schuh "lava": Vulkanstiefel, der Schaft ist der Kegel; Rauch steigt, alle 2,4 s spuckt der Krater Funken
 import { INK, TAU, circ, stroke } from "/js/ui/render/paint.js";
 
-const STEIN = "#5b5177", FACETTE = "#8b7dab", STEINTIEF = "#342c4e", GLUT = "#ff5a1f", ORANGE = "#ff9420", GELB = "#ffe25a", KERN = "#fff3a0", ROT = "#c92a1c";
+const STEIN = "#8f82ba", FACETTE = "#b9add9", STEINTIEF = "#62568c", GLUT = "#ff5a1f", ORANGE = "#ff9420", GELB = "#ffe25a", KERN = "#fff3a0", ROT = "#c92a1c";
 const fi = (c, bau, farbe, w) => { bau(c); c.fillStyle = farbe; c.fill(); if (w) stroke(c, w); };
 const clip = (c, bau, fn) => { c.save(); bau(c); c.clip(); fn(); c.restore(); };
 const verlauf = (c, y0, y1, a, b) => { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
@@ -11,38 +11,45 @@ const oval = (x, y, a, b) => c => { c.beginPath(); c.ellipse(x, y, a, b, 0, 0, T
 const hexe = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, u) => { const y = hexe(b); return `rgb(${hexe(a).map((v, i) => Math.round(v + (y[i] - v) * u)).join(",")})`; };
 
-// Berg mit gezacktem Kraterrand und ausgestellter Ferse
-const berg = form([-1.12, 0.6], [-1.02, 0.1, -0.94, -0.5], [-1.16, -1.22], [-0.92, -0.86], [-0.74, -0.96], [-0.52, -0.68], [-0.26, -0.8], [0.18, -1.16], [0.12, -0.8], [0.3, -0.36, 0.8, -0.26], [1.6, -0.2, 1.8, 0.2], [1.84, 0.6]);
-const krater = oval(-0.48, -1.04, 0.62, 0.27);
-// Lavastrom: Quelle im Krater, drei Zungen, w = Atmen der Enden
-const lava = w => form([-0.2, -0.94], [-0.06, -1.26, 0.2, -1.12], [0.26, -0.6, 0.84, -0.4], [1.72, -0.34, 1.92, 0.08],
-  [2.02, 0.26 + w, 1.88, 0.3 + w], [1.74, 0.32 + w, 1.68, 0.12], [1.56, -0.02, 1.46, 0.1], [1.42, 0.38 - w, 1.28, 0.38 - w], [1.12, 0.38 - w, 1.1, 0.1],
-  [0.94, -0.08, 0.74, -0.02], [0.68, 0.18 + w, 0.54, 0.18 + w], [0.4, 0.16 + w, 0.36, -0.1], [0.24, -0.4, 0.06, -0.5], [-0.02, -0.36 - w, -0.14, -0.4 - w], [-0.28, -0.5, -0.2, -0.94]);
-const STEINE = [-1.15, -0.37, 0.41, 1.19].map(x => c => { c.beginPath(); c.roundRect(x, 0.47, 0.64, 0.39, 0.15); });
-const fuge = c => { c.beginPath(); c.roundRect(-1.12, 0.5, 2.94, 0.32, 0.12); };
-const FACETTEN = [form([-1.2, -1.3], [-0.9, -0.86], [-0.72, -0.5], [-1.0, -0.2]), form([-0.74, -0.96], [-0.52, -0.68], [-0.56, -0.34]), form([-0.98, 0.3], [-0.74, 0.0], [-0.56, 0.42]), form([0.76, 0.08], [1.04, 0.14], [0.86, 0.36]), form([1.5, 0.22], [1.62, 0.16], [1.8, 0.42], [1.6, 0.4])];
-// Risse als spitz zulaufende Äste: [Punkte], breit am Anfang
-const RISSE = [[[-1.12, -0.12], [-0.72, -0.3], [-0.46, -0.02], [-0.06, -0.12], [0.24, 0.2], [0.62, 0.36]], [[-0.46, -0.02], [-0.38, 0.22], [-0.52, 0.4]], [[-0.06, -0.12], [-0.02, -0.3], [-0.14, -0.42]], [[0.24, 0.2], [0.1, 0.32], [0.16, 0.46]]];
+// Kegel mit gezacktem Kraterrand, läuft unten in die Stiefelkappe aus
+const berg = form([-1.18, 0.6], [-0.98, 0.0, -0.86, -0.92], [-0.7, -0.6], [-0.54, -0.72], [-0.4, -0.46], [0.0, -0.5], [0.16, -0.92], [0.38, -0.66], [0.46, -0.24, 0.86, -0.16], [1.7, -0.16, 1.86, 0.6]);
+// Lavastrom: quillt durch die Scharte, wird breiter und endet in drei Zungen, w = Atmen der Enden
+const lava = w => form([-0.36, -0.64], [-0.2, -0.78, 0.0, -0.66], [0.1, -0.3, 0.62, -0.2], [1.2, -0.24, 1.5, 0.0], [1.66, 0.16 + w, 1.52, 0.22 + w], [1.38, 0.24 + w, 1.3, 0.08],
+  [1.2, 0.0, 1.14, 0.12], [1.12, 0.42 - w, 0.96, 0.42 - w], [0.78, 0.42 - w, 0.76, 0.14], [0.66, 0.0, 0.5, 0.06], [0.44, 0.22 + w, 0.3, 0.2 + w], [0.14, 0.18 + w, 0.12, -0.06], [-0.1, -0.36, -0.36, -0.64]);
+const BROCKEN = [[-1.18, -1.1, -0.52, -0.4], [-0.36, -0.42, 0.32, 0.24], [0.4, 0.46, 1.0, 1.1], [1.2, 1.12, 1.76, 1.9]].map(([a, b, d, e]) => form([a, 0.56], [b, 0.46], [d, 0.44], [e, 0.6], [e - 0.06, 0.86], [a + 0.05, 0.86]));
+const fuge = form([-1.1, 0.5], [1.8, 0.5], [1.8, 0.82], [-1.1, 0.82]);
+const FACETTEN = [form([-1.2, -1.0], [-0.7, -0.7], [-0.72, -0.3], [-1.2, 0.0]), form([1.42, -0.2], [1.7, 0.2], [1.6, 0.5], [2, 0.5], [2, -0.2])];
+const RISSE = [[[-1.1, 0.0], [-0.72, -0.14], [-0.5, 0.16], [-0.06, 0.14]], [[-0.5, 0.16], [-0.6, 0.5]]];
 
 /** Ast als Keil: unten herum versetzt zurück, Ende spitz */
 const keil = (pts, b) => form(...pts.map(([x, y], i) => [x, y - b * (1 - i / (pts.length - 1))]), ...pts.slice(0, -1).map(([x, y], i) => [x, y + b * (1 - i / (pts.length - 1))]).reverse());
-const AESTE = [[0.13, ROT], [0.075, null]].map(([b, f]) => [RISSE.map((r, i) => keil(r, i ? b * 0.8 : b)), f]);
-const FLUSS = u => [0.28 * u * (1 - u) + 1.74 * u * u, -1.16 * (1 - u) ** 2 - 0.68 * u * (1 - u) - 0.14 * u * u];
+const AESTE = [[0.2, INK], [0.13, GLUT], [0.06, KERN]].map(([b, f]) => [RISSE.map(r => keil(r, b)), f]);
+/** Weg des Stroms vom Krater zur Kappe: Punkt bei u = 0..1 */
+const FLUSS = u => [-0.2 + 0.5 * u * (1 - u) + 1.65 * u * u, -0.66 * (1 - u) ** 2 - 0.3 * u * (1 - u) + 0.06 * u * u];
 
-const wolke = (x, y, g) => c => { c.beginPath(); c.arc(x, y, g, 0, TAU); c.arc(x + g * 0.95, y + 0.03, g * 0.75, 0, TAU); };
-/** Zwei Wölkchen steigen versetzt aus dem Krater */
-function rauch(c, t) {
-  for (let i = 0; i < 2; i++) {
-    const u = (t / 2.1 + 0.1 + i / 2) % 1, g = 0.14 * Math.min(1, u * 3, (1 - u) * 3), x = -0.76 + 0.32 * i + Math.sin(u * 5 + i) * 0.06, y = -1.08 - u * 0.42;
-    if (g < 0.03) continue;
-    wolke(x, y, g + Math.min(0.06, g * 0.5))(c); c.fillStyle = INK; c.fill(); fi(c, wolke(x, y, g), "#f1ecfa");
-  }
+const SCHOLLE = form([-1.1, -0.2], [-0.3, -0.75], [0.8, -0.6], [1.2, 0.2], [0.3, 0.75], [-0.8, 0.6]);
+/** Ballen steigen aus dem Krater, wachsen, ziehen nach hinten und lösen sich auf; unten vom Feuer angeleuchtet */
+function rauch(c, t, lw) {
+  const ballen = [0, 1, 2, 3].map(i => { const u = (t * 0.45 + i / 4) % 1; return [-0.38 - 0.5 * u * u + 0.1 * Math.sin(u * 5 + i * 2), -0.88 - 0.48 * u, 0.15 + 0.13 * Math.sin(Math.min(1, u * 1.25) * Math.PI), u]; });
+  [[lw * 1.2, "#fff"], [lw * 0.5, INK]].forEach(([e, f]) => ballen.forEach(([x, y, g]) => fi(c, k => circ(k, x, y, g + e), f)));
+  const glimm = verlauf(c, -1.32, -0.98, "#8f84b6", "#ff8a3c");
+  ballen.forEach(([x, y, g]) => fi(c, k => circ(k, x, y, g), glimm));
+  ballen.forEach(([x, y, g, u]) => { if (u > 0.3) fi(c, k => circ(k, x - g * 0.25, y - g * 0.3, g * 0.45), "#b9afd8"); });
 }
-/** Tropfen wächst an der mittleren Zunge und fällt zu Boden, alle 1,8 s */
-function tropf(c, t, lw) {
-  const u = (t % 1.8) / 1.8, g = 0.18 * Math.min(1, u / 0.55), f = Math.max(0, u - 0.6) / 0.22, y = 0.3 + 0.1 * Math.min(1, u / 0.6) + 0.36 * f * f;
-  if (u < 0.08 || f > 1) return;
-  fi(c, form([1.28 - g, y], [1.28 - g * 0.5, y - g, 1.28, y - g * 2.2], [1.28 + g * 0.5, y - g, 1.28 + g, y], [1.28 + g, y + g * 1.1, 1.28, y + g * 1.1], [1.28 - g, y + g * 1.1, 1.28 - g, y]), GELB, lw * 0.6);
+/** Ausbruch: 0..1 über 0,8 s, sonst 0 */
+const ausbruch = t => { const u = (t % 2.4 - 0.5) / 0.8; return u > 0 && u < 1 ? u : 0; };
+const FUNKEN = [[-0.9, 0.6, 0.1, 0.12], [-0.4, 1.1, 0.15, 0], [0.3, 0.8, 0.1, 0.2], [0.7, 1.1, 0.13, 0.06], [1.5, 0.75, 0.11, 0]];
+function funken(c, u, lw) {
+  if (!u) return;
+  const da = FUNKEN.map(([vx, h, g, s]) => { const k = Math.max(0, (u - s) / (1 - s)); return [-0.3 + vx * k, -0.6 - h * 3.4 * k * (1 - k), g * Math.min(1, (1 - k) * 3)]; });
+  [[lw * 0.45, INK], [0, ORANGE], [-0.05, KERN]].forEach(([e, f]) => da.forEach(([x, y, g]) => { if (g + e > 0) fi(c, k => circ(k, x, y, g + e), f); }));
+}
+/** Tropfen an der mittleren Zunge: Hals streckt sich, reißt, der Tropfen fällt lang gezogen; alle 1,8 s */
+function tropf(t) {
+  const u = (t % 1.8) / 1.8, zug = Math.min(1, u / 0.6), f = Math.max(0, u - 0.6) / 0.24, X = 0.96, g = 0.06 + 0.1 * zug, y = 0.3 + 0.22 * zug * zug + 0.3 * f * f;
+  if (f > 1) return null;
+  const oben = f ? y - g * (2 + f) : 0.24, hals = f ? 0.01 : 0.13 - 0.07 * zug;
+  return form([X - hals, oben], [X - hals, y - g, X - g, y], [X - g, y + g * 1.2, X, y + g * 1.2], [X + g, y + g * 1.2, X + g, y], [X + hals, y - g, X + hals, oben]);
 }
 
 const zufall = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
@@ -50,27 +57,32 @@ const zufall = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Mat
 const kuehl = u => (u < 0.42 ? mix(KERN, ORANGE, u / 0.42) : u < 0.7 ? mix(ORANGE, ROT, (u - 0.42) / 0.28) : mix(ROT, STEIN, Math.min(1, (u - 0.7) / 0.18)));
 
 export const varianten = [{
-  idee: "Vulkanstiefel mit Krater und Lavastrom",
-  outline: s => [krater, berg, lava(0), ...STEINE].map(bau => () => bau(s.c)),
+  idee: "Vulkanstiefel spuckt Funken und Lava",
+  outline: s => [berg, ...BROCKEN].map(bau => () => bau(s.c)),
   draw(s, t = 0, lw) {
-    const c = s.c, w = 0.04 * Math.sin(t * 2.4), p = 0.5 + 0.5 * Math.sin(t * 2.6), strom = lava(w);
-    fi(c, krater, GLUT, lw); fi(c, oval(-0.48, -0.94, 0.46, 0.17), mix(GELB, KERN, p)); rauch(c, t);
-    fi(c, berg, verlauf(c, -1.1, 0.6, STEIN, STEINTIEF), lw);
-    clip(c, berg, () => {
-      FACETTEN.forEach(f => fi(c, f, FACETTE));
-      AESTE.forEach(([aeste, f]) => aeste.forEach(a => fi(c, a, f || mix(ORANGE, KERN, p))));
-    });
+    const c = s.c, w = 0.04 * Math.sin(t * 2.4), p = 0.5 + 0.5 * Math.sin(t * 3.2), a = ausbruch(t), strom = lava(w), tropfen = tropf(t);
+    rauch(c, t, lw);
+    fi(c, oval(-0.34, -0.68, 0.46, 0.27 + 0.2 * Math.sin(a * Math.PI)), mix(ORANGE, KERN, Math.max(p * 0.6, Math.sin(a * Math.PI))), lw * 0.7);
+    funken(c, a, lw);
+    fi(c, berg, verlauf(c, -0.9, 0.6, STEIN, STEINTIEF), lw);
+    clip(c, berg, () => { FACETTEN.forEach(f => fi(c, f, FACETTE)); AESTE.forEach(([aeste, f]) => aeste.forEach(k => fi(c, k, f))); });
     berg(c); stroke(c, lw);
-    fi(c, strom, verlauf(c, -1.2, 0.35, GELB, GLUT), lw);
-    clip(c, strom, () => { // Glanzstreifen gleiten mit dem Strom hinab
-      c.strokeStyle = KERN;
-      for (let i = 0; i < 3; i++) { const u = (t * 0.3 + i / 3) % 1; if (u < 0.08 || u > 0.92) continue; c.beginPath(); [0, 0.06, 0.12, 0.18].forEach(d => c.lineTo(...FLUSS(u * 0.84 + d - 0.02))); c.lineWidth = 0.11 * Math.sin(u * Math.PI) + 0.01; c.stroke(); }
+    // Strom und Tropfen erst umranden, dann füllen: der Hals wächst ohne Naht aus der Zunge
+    const heiss = verlauf(c, -0.8, 0.4, ORANGE, GLUT), teile = tropfen ? [strom, tropfen] : [strom];
+    teile.forEach(f => { f(c); stroke(c, lw); }); teile.forEach(f => fi(c, f, heiss));
+    const kern = () => clip(c, strom, () => { // heißer Kern, darauf treiben dunkle Krustenschollen hinab
+      c.beginPath(); for (let u = 0; u <= 1; u += 0.1) c.lineTo(...FLUSS(u * 0.88)); c.strokeStyle = GELB; c.lineWidth = 0.15 + 0.05 * p; c.stroke();
+      for (let i = 0; i < 3; i++) {
+        const u = (t * 0.22 + 0.2 + i / 3) % 1, [x, y] = FLUSS(u), [x2, y2] = FLUSS(u + 0.02), g = 0.17 * Math.min(1, u * 5, (1 - u) * 5) + 0.001;
+        c.save(); c.translate(x, y + (i % 2 ? 0.07 : -0.03)); c.rotate(Math.atan2(y2 - y, x2 - x)); c.scale(g, g); fi(c, SCHOLLE, "#5b2a3c"); c.restore();
+      }
     });
-    // Sohle: runde Felsplatten, dazwischen glühen die Fugen
-    fuge(c); stroke(c, lw * 1.5); fi(c, fuge, mix(ORANGE, GELB, p));
-    STEINE.forEach(f => fi(c, f, "#6a5f8a", lw * 0.5));
-    c.strokeStyle = "#a99bcb"; c.lineWidth = 0.08; c.beginPath(); [-0.99, -0.21, 0.57, 1.35].forEach(x => { c.moveTo(x, 0.59); c.lineTo(x + 0.2, 0.59); }); c.stroke();
-    tropf(c, t, lw);
+    kern();
+    // Sohle: kantige Basaltbrocken, dazwischen glühen die Fugen
+    fuge(c); stroke(c, lw * 1.5); fi(c, fuge, mix(ORANGE, KERN, p));
+    BROCKEN.forEach(f => fi(c, f, "#7468a0", lw * 0.45));
+    [[-1.04, 0.3], [-0.24, 0.3], [0.56, 0.26], [1.26, 0.26]].forEach(([x, b]) => fi(c, form([x, 0.55], [x + b, 0.53], [x + b - 0.08, 0.63], [x + 0.04, 0.65]), FACETTE));
+    if (tropfen) { c.save(); c.beginPath(); c.rect(0.6, 0.3, 0.7, 0.7); c.clip(); teile.forEach(f => { f(c); stroke(c, lw * 0.8); }); c.restore(); teile.forEach(f => fi(c, f, heiss)); kern(); }
   },
   // Lavatropfen am Boden kühlen ab und zerfallen zu Steinchen, vorn hüpfen Funken
   spur(c, pts, r) {

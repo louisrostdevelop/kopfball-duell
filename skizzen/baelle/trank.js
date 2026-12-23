@@ -1,4 +1,4 @@
-// Zaubertrank: runder Glaskolben, zwei schwappende Farben mit Sternen, Schaum und Korken
+// Zaubertrank: runder Glaskolben, zwei schwappende Farben, darin schläft ein Leuchtstern
 import { INK, TAU, circ } from "/js/ui/render/paint.js";
 const T = 0.45, hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 // je Trank: Oberkante, oben, Grenze, unten
@@ -19,37 +19,46 @@ function glas(c, r, e = 0) {
   c.moveTo(x, y); c.arc(0, BY * r, R, b - Math.PI / 2, 1.5 * Math.PI - b); c.quadraticCurveTo(-h, y - r * 0.08, -h, -r * 0.99); c.lineTo(-h, -r * 1.1); c.lineTo(h, -r * 1.1); c.lineTo(h, -r * 0.99); c.quadraticCurveTo(h, y - r * 0.08, x, y); c.closePath();
 }
 const lippe = (c, r) => c.roundRect(-r * 0.41, -r * 1.11, r * 0.82, r * 0.14, r * 0.07);
-const korken = (c, r, s) => c.roundRect(-r * 0.27, -r * (1.36 + wucht(s) * 0.12), r * 0.54, r * 0.38, r * 0.11);
-const SCHAUM = [[-0.38, -1.0, 0.12], [-0.34, -0.86, 0.08], [0.4, -1.02, 0.09]];
-const schaum = (c, r, s) => { for (const [x, y, q] of SCHAUM) { const R = q * r * (1 + wucht(s) * 0.45 + 0.07 * Math.sin(s.t * 4 + x * 9)); c.moveTo(x * r + R, y * r); c.arc(x * r, y * r, R, 0, TAU); c.closePath(); } };
+const korken = (c, r, s) => c.roundRect(-r * 0.27, -r * (1.36 + wucht(s) * 0.2), r * 0.54, r * 0.38, r * 0.11);
 
-/** Flüssigkeit ab Höhe y0 (in r), Oberfläche schwappt */
-function saft(c, r, s, y0, col, kipp, ph) {
-  const a = 0.05 + wucht(s) * 0.05; c.beginPath(); c.moveTo(-r * 1.4, r * 1.4);
-  for (let i = 0; i <= 12; i++) { const x = (i / 6 - 1) * 1.4; c.lineTo(x * r, (y0 + x * kipp + a * Math.sin(x * 4.2 + s.t * 5 + ph)) * r); }
-  c.lineTo(r * 1.4, r * 1.4); c.closePath(); fuell(c, col);
+const klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const hex = (h, i) => parseInt(h.slice(i, i + 2), 16), misch = (a, b, u) => `rgb(${[1, 3, 5].map(i => Math.round(hex(a, i) + (hex(b, i) - hex(a, i)) * u))})`;
+/** Flüssigkeit ab Höhe y0 (in r); beim Treffer schwappt die Oberfläche hoch */
+function saft(c, r, s, y0, kipp, ph) {
+  const w = wucht(s), a = 0.045 + w * 0.13; c.beginPath(); c.moveTo(-r * 1.5, r * 1.5);
+  for (let i = 0; i <= 16; i++) { const x = (i / 8 - 1) * 1.5; c.lineTo(x * r, (y0 - w * 0.06 + x * kipp + a * Math.sin(x * 4.2 + s.t * 5 + ph)) * r); }
+  c.lineTo(r * 1.5, r * 1.5); c.closePath();
 }
-function trank(c, r, s, f) { const k = kippen(s); saft(c, r, s, -0.5, f[0], k, 0); saft(c, r, s, -0.41, f[1], k, 0); saft(c, r, s, 0.2, f[2], -k * 0.5, 2); saft(c, r, s, 0.29, f[3], -k * 0.5, 2); }
-/** neuer Trank läuft als wachsender Kreis vom Hals her ein, heller Saum voran */
-function welle(c, r, s, u, f) {
-  if (u <= 0) return; const x = Math.sin(s.a) * r, y = -Math.cos(s.a) * r, R = 2.15 * r * Math.min(1, u);
-  c.save(); circ(c, x, y, R); c.clip(); trank(c, r, s, f); c.restore(); if (u < 1) { circ(c, x, y, R); rand(c, r * 0.1, "#fff"); }
+function trank(c, r, s, f) { const k = kippen(s); [[-0.5, k, 0], [-0.41, k, 0], [0.24, -k * 0.5, 2], [0.33, -k * 0.5, 2]].forEach((p, i) => { saft(c, r, s, ...p); fuell(c, f[i]); }); }
+/** Farbwechsel: Grün läuft als Welle vom Aufprallpunkt durch die Flüssigkeit, später färbt alles zusammen zurück */
+function farben(c, r, s) {
+  const u = s.hit / 0.24; if (u >= 1) { const z = klemm((s.hit - 0.42) / 0.2); trank(c, r, s, z < 1 ? GRUEN.map((g, i) => misch(g, PINK[i], z)) : PINK); return; }
+  trank(c, r, s, PINK); const v = Math.hypot(s.vx, s.vy) || 1, x = -s.vx / v * r * 0.9, y = (v > 1 ? -s.vy / v : 1) * r * 0.9, R = 2.2 * r * u ** 0.8;
+  c.save(); saft(c, r, s, -0.5, kippen(s), 0); c.clip(); circ(c, x, y, R); rand(c, r * 0.34, "rgba(255,246,150,.55)"); c.save(); c.clip(); trank(c, r, s, GRUEN); c.restore(); rand(c, r * 0.09, "#fbffd8"); c.restore();
+}
+/** Leuchtstern in der Mitte: schläft, beim Treffer wacht er auf */
+function leuchtstern(c, r, s) {
+  const wach = klemm((0.62 - s.hit) * 8), q = r * (0.4 + 0.015 * Math.sin(s.t * 3) + wucht(s) * 0.1), y = r * (0.14 + 0.025 * Math.sin(s.t * 2)), g = c.createRadialGradient(0, y, 0, 0, y, r * 0.78);
+  g.addColorStop(0, "rgba(255,250,190,.95)"); g.addColorStop(0.45, "rgba(255,240,170,.5)"); g.addColorStop(1, "rgba(255,240,170,0)"); c.fillStyle = g; c.fillRect(-r, -r, r * 2, r * 2);
+  c.save(); c.translate(0, y); c.rotate(Math.sin(s.t * 1.5) * 0.12 + wucht(s) * 0.3 * Math.sin(s.hit * 30)); stern(c, 0, 0, q); rand(c, r * 0.17); rand(c, r * 0.07, "#ffe04d"); fuell(c, "#ffe04d");
+  for (const d of [-1, 1]) { if (wach > 0.3) { c.beginPath(); c.ellipse(d * q * 0.23, 0, q * 0.11, q * 0.17 * wach, 0, 0, TAU); fuell(c, INK); circ(c, d * q * 0.23 - q * 0.04, -q * 0.06, q * 0.045); fuell(c, "#fff"); } else { c.beginPath(); c.arc(d * q * 0.24, -q * 0.03, q * 0.12, 0.2, Math.PI - 0.2); rand(c, q * 0.075); } }
+  if (wach > 0.3) { circ(c, 0, q * 0.26, q * 0.085); fuell(c, INK); } else { c.beginPath(); c.arc(0, q * 0.16, q * 0.1, 0.3, Math.PI - 0.3); rand(c, q * 0.07); }
+  c.restore();
 }
 
 const zaubertrank = {
-  idee: "Schwappkolben: Kolben dreht, der leuchtende Trank bleibt unten", shade: false,
-  path(c, r, s) { c.save(); c.rotate(s.a); glas(c, r); lippe(c, r); korken(c, r, s); schaum(c, r, s); c.restore(); },
+  idee: "Schwappkolben: im Trank schläft ein Stern, der Treffer weckt ihn", shade: false, wobble: true,
+  path(c, r, s) { c.save(); c.rotate(s.a); glas(c, r); lippe(c, r); korken(c, r, s); c.restore(); },
   draw(c, r, s) {
     c.save(); c.rotate(s.a); c.beginPath(); glas(c, r); fuell(c, "#5aa9dc"); c.restore();
     c.save(); c.rotate(s.a); c.beginPath(); glas(c, r, 0.1); c.restore(); c.save(); c.clip(); c.fillStyle = "#a9dcf5"; c.fillRect(-r * 1.4, -r * 1.4, r * 2.8, r * 2.8);
-    trank(c, r, s, PINK); if (s.hit < 0.55) { welle(c, r, s, s.hit / 0.13, GRUEN); welle(c, r, s, (s.hit - 0.38) / 0.15, PINK); }
-    const g = c.createRadialGradient(0, r * 0.2, 0, 0, r * 0.2, r * 0.8), p = 0.5 + 0.12 * Math.sin(s.t * 3); g.addColorStop(0, `rgba(255,235,255,${p})`); g.addColorStop(1, "rgba(255,235,255,0)"); c.fillStyle = g; c.fillRect(-r, -r * 0.4, r * 2, r * 1.4);
+    farben(c, r, s);
     for (let i = 0; i < 5; i++) { const u = (s.t * (0.4 + 0.1 * i) + i * 0.37) % 1, q = r * [0.1, 0.07, 0.045][i % 3] * Math.min(1, u * 5, (1 - u) * 6); blase(c, ([-0.5, 0.42, -0.12, 0.6, 0.16][i] + 0.04 * Math.sin(s.t * 5 + i)) * r, (0.75 - u * 1.05) * r, q, "rgba(255,255,255,.35)", "rgba(255,255,255,.95)"); }
-    [[-0.3, 0.02, 0.17], [0.34, 0.3, 0.21], [-0.2, 0.56, 0.13]].forEach(([x, y, q], i) => { stern(c, x * r, (y + 0.04 * Math.sin(s.t * 2 + i * 2)) * r, q * r * (1 + 0.12 * Math.sin(s.t * 5 + i * 2) + wucht(s) * 0.4), Math.sin(s.t * 1.5 + i) * 0.3); fuell(c, "#fff6a8"); });
+    leuchtstern(c, r, s);
     c.restore();
     c.save(); c.rotate(s.a); c.beginPath(); glas(c, r); rand(c, r * 0.1);
-    c.beginPath(); korken(c, r, s); fuell(c, "#dd9a52"); rand(c, r * 0.09); stern(c, 0, -r * (1.22 + wucht(s) * 0.12), r * 0.09); fuell(c, "#fff0a8");
-    c.beginPath(); lippe(c, r); fuell(c, "#d8f3ff"); rand(c, r * 0.09); c.beginPath(); schaum(c, r, s); rand(c, r * 0.09); fuell(c, "#fff"); c.restore();
+    c.beginPath(); korken(c, r, s); fuell(c, "#dd9a52"); rand(c, r * 0.09); stern(c, 0, -r * (1.22 + wucht(s) * 0.2), r * 0.09); fuell(c, "#fff0a8");
+    c.beginPath(); lippe(c, r); fuell(c, "#d8f3ff"); rand(c, r * 0.09); c.beginPath(); c.roundRect(-r * 0.32, -r * 1.07, r * 0.3, r * 0.05, r * 0.025); fuell(c, "#fff"); c.restore();
     bogen(c, r * 0.72, 3.5, 4.2, r * 0.11, "#fff"); bogen(c, r * 0.72, 4.48, 4.5, r * 0.11, "#fff"); bogen(c, r * 0.76, 0.4, 1.1, r * 0.06, "rgba(255,255,255,.45)");
   },
   over(c, r, s) { // Blubbern schießt aus dem Hals
@@ -58,7 +67,8 @@ const zaubertrank = {
   },
   trail(c, pts, r, t) {
     for (const p of pts) {
-      const u = p.age / T; if (p.id % 3 || u >= 1 || p.k <= 0.01) continue; const n = p.id / 3, x = p.x + Math.sin(t * 6 + p.id) * r * 0.07, y = p.y + ([-0.35, 0.3, 0][n % 3] - u * 0.6) * r, k = p.k * Math.min(1, (1 - u) * 1.8);
+      const u = p.age / T; if (p.id % 3 || u >= 1 || p.k <= 0.01) continue; const n = p.id / 3, x = p.x + Math.sin(t * 6 + p.id) * r * 0.07, y = p.y + ([-0.35, 0.3, 0][n % 3] - u * 0.6) * r, k = p.k * Math.min(1, (1 - u) * 1.8) * klemm(Math.hypot(x - pts[0].x, y - pts[0].y) / r / 0.4 - 4.3); if (k < 0.3) continue; // am Kolben erst ganz frei zeigen
+     
       if (n % 4 === 3) { stern(c, x, y, r * 0.3 * k, t * 2 + n); rand(c, r * 0.12 * k); fuell(c, "#fff6a8"); } else blase(c, x, y, r * [0.36, 0.25, 0.16][n % 3] * k, n % 2 ? "#ff7fc0" : "#a77bff");
     }
   },

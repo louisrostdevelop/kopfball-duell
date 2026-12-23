@@ -1,9 +1,15 @@
-// Disco: Kopf groovt unter der Discokugel, Bodenplatten leuchten ruhig im Takt
+// Disco: springt mit Sternbrille unter der Discokugel von Platte zu Platte, die getroffene leuchtet auf
 import { INK, TAU, circ } from "/js/ui/render/paint.js";
+import { drawHead, drawWornShoe } from "/js/ui/render/art.js";
 const LW = 0.07, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), glatt = u => { u = cl(u); return u * u * (3 - 2 * u); };
 const auf = u => { u = cl(u); const q = u - 1; return 1 + 2.7 * q * q * q + 1.7 * q * q; };
 /** weich zwischen Stützpunkten [zeit, wert] */
-const bahn = (k, ps) => { if (k <= ps[0][0]) return ps[0][1]; for (let i = 1; i < ps.length; i++) if (k < ps[i][0]) { const [a, x] = ps[i - 1], [b, y] = ps[i]; return x + (y - x) * glatt((k - a) / (b - a)); } return ps[ps.length - 1][1]; };
+const bahn = (k, ps) => {
+  const i = ps.findIndex(q => k < q[0]); if (i < 0) return ps[ps.length - 1][1]; if (!i) return ps[0][1];
+  const [a, x] = ps[i - 1], [b, y] = ps[i]; return x + (y - x) * glatt((k - a) / (b - a));
+};
+/** Buckel 0..1..0 zwischen a und b */
+const puls = (k, a, b) => Math.sin(cl((k - a) / (b - a)) * Math.PI);
 /** Aufkleber: erst weißer Rand um alles, dann Flächen mit Kontur */
 function kleb(c, teile, lw = LW) {
   c.lineJoin = c.lineCap = "round"; c.strokeStyle = "#fff"; c.lineWidth = lw * 3.2; for (const [p] of teile) { c.beginPath(); p(c); c.stroke(); }
@@ -11,102 +17,82 @@ function kleb(c, teile, lw = LW) {
 }
 /** Einheit r, Ursprung am Boden unter dem Kopf, y nach oben negativ */
 const boden = (c, p, r, fn) => { c.save(); c.translate(p.x, p.y + r); c.scale(r, r); c.lineJoin = c.lineCap = "round"; fn(c); c.restore(); };
-/** front wird mit dx/dy verschoben: hier zurück auf den Boden */
-const fest = (c, a, p, r, fn) => { c.save(); c.translate(-(a.dx || 0), -(a.dy || 0)); boden(c, p, r, fn); c.restore(); };
-// Takt: 2 Schläge je Sekunde, jede Platte atmet nur einmal je Sekunde (weich, kein Blitzen)
-const TAKT = 2, FARB = ["#ff4fa3", "#ffc62e", "#2fd9c8", "#8a5bff", "#ff7a3c", "#3f9bff"], DUNKEL = { "#ff4fa3": "#a03480", "#ffc62e": "#b8791f", "#2fd9c8": "#22909a", "#8a5bff": "#5a40b8", "#ff7a3c": "#a04a3a", "#3f9bff": "#2a57a5" };
-const glut = (k, v) => 0.5 - 0.5 * Math.cos((k + v) * TAU); // 1 Hz
-const misch = (a, b, u) => { const n = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = n(a), y = n(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * u)).join()})`; };
-/** Nicken: schnell runter auf den Schlag, weich hoch. 0..1 */
-const nick = k => { const u = (k * TAKT) % 1; return u < 0.3 ? glatt(u / 0.3) : 1 - glatt((u - 0.3) / 0.7); };
-/** Discokugel: gewölbte Spiegelplättchen wandern, Glanz oben links */
-function kugel(c, R, k, faden) {
-  if (R < 0.02) return; if (faden) { for (const [l, f] of [[0.17, "#fff"], [0.075, INK]]) { c.strokeStyle = f; c.lineWidth = l; c.beginPath(); c.moveTo(0, -R - faden); c.lineTo(0, -R); c.stroke(); } }
-  kleb(c, [[q => q.roundRect(-0.09, -R - 0.09, 0.18, 0.14, 0.03), "#ffc93a"], [q => q.arc(0, 0, R, 0, TAU), "#5b78c9"]], 0.06);
-  c.save(); circ(c, 0, 0, R - 0.02); c.clip(); const Z = 5, S = 10, dr = k * 0.9;
-  for (let z = 0; z < Z; z++) { const b0 = -Math.PI / 2 + z / Z * Math.PI, b1 = b0 + Math.PI / Z; for (let i = 0; i < S; i++) { let w0 = (i / S * TAU + dr + (z % 2) * 0.3) % TAU - Math.PI; const w1 = w0 + TAU / S; if (w1 < -Math.PI / 2 || w0 > Math.PI / 2) continue; w0 = Math.max(w0, -Math.PI / 2); const we = Math.min(w1, Math.PI / 2);
-    const X = (w, b) => Math.sin(w) * Math.cos(b) * R, Y = b => Math.sin(b) * R, li = cl(0.55 - 0.42 * Math.sin((w0 + we) / 2) - 0.4 * Math.sin((b0 + b1) / 2)), h = (i * 7 + z * 3) % 9;
-    c.beginPath(); c.moveTo(X(w0, b0), Y(b0)); c.lineTo(X(we, b0), Y(b0)); c.lineTo(X(we, b1), Y(b1)); c.lineTo(X(w0, b1), Y(b1)); c.closePath(); c.fillStyle = h === 0 ? "#ff9ed6" : h === 4 ? "#8ff3e6" : h === 7 ? "#ffe57a" : misch("#6f8fe0", "#ffffff", li); c.fill(); c.strokeStyle = "#3a55a8"; c.lineWidth = R * 0.055; c.stroke(); } }
-  c.restore(); c.fillStyle = "#fff"; c.beginPath(); c.ellipse(-R * 0.42, -R * 0.45, R * 0.22, R * 0.14, -0.7, 0, TAU); c.fill(); circ(c, 0, 0, R); c.strokeStyle = INK; c.lineWidth = 0.06; c.stroke();
+const misch = (a, b, u) => { const n = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), y = n(b); return `rgb(${n(a).map((v, i) => Math.round(v + (y[i] - v) * cl(u))).join()})`; };
+const stern = (x, R, tief = 0.55, n = 5) => q => { for (let i = 0; i < n * 2; i++) { const w = i * Math.PI / n, h = i % 2 ? R * tief : R; q[i ? "lineTo" : "moveTo"](x + Math.sin(w) * h, -Math.cos(w) * h); } q.closePath(); };
+/** Discokugel an der Schnur: gewölbte Spiegelplättchen wandern, Glanz oben links */
+function kugel(c, R, k) {
+  for (const [l, f] of [[0.17, "#fff"], [0.075, INK]]) { c.strokeStyle = f; c.lineWidth = l; c.beginPath(); c.moveTo(0, -R - 0.2); c.lineTo(0, -R); c.stroke(); }
+  kleb(c, [[q => q.roundRect(-0.09, -R - 0.08, 0.18, 0.14, 0.03), "#ffc93a"], [q => q.arc(0, 0, R, 0, TAU), "#4f6cc4"]], 0.06);
+  c.save(); circ(c, 0, 0, R - 0.03); c.clip(); const Z = 4, S = 9, g = 0.022, H = Math.PI / 2;
+  for (let z = 0; z < Z; z++) for (let i = 0; i < S; i++) {
+    const w = (i / S * TAU + k * 0.9 + z % 2 * 0.3) % TAU - Math.PI, w0 = Math.max(w, -H), w1 = Math.min(w + TAU / S, H); if (w0 >= w1) continue;
+    const b0 = -H + z / Z * Math.PI, b1 = b0 + Math.PI / Z, X = (w, b) => Math.sin(w) * Math.cos(b) * R, h = (i * 7 + z * 3) % 9;
+    c.beginPath(); c.moveTo(X(w0, b0) + g, Math.sin(b0) * R + g); c.lineTo(X(w1, b0) - g, Math.sin(b0) * R + g); c.lineTo(X(w1, b1) - g, Math.sin(b1) * R - g); c.lineTo(X(w0, b1) + g, Math.sin(b1) * R - g); c.closePath();
+    c.fillStyle = h === 0 ? "#ff8fd0" : h === 4 ? "#7ff0e0" : h === 7 ? "#ffe26a" : misch("#7f9ff0", "#ffffff", 0.6 - 0.45 * Math.sin((w0 + w1) / 2) - 0.45 * Math.sin((b0 + b1) / 2)); c.fill();
+  }
+  c.restore(); c.fillStyle = "#fff"; c.beginPath(); c.ellipse(-R * 0.42, -R * 0.45, R * 0.24, R * 0.15, -0.7, 0, TAU); c.fill();
 }
-const funkel = (c, x, y, s, f = "#fff") => { if (s < 0.02) return; c.save(); c.translate(x, y); c.scale(s, s); kleb(c, [[q => { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, d = i % 2 ? 0.34 : 1; q[i ? "lineTo" : "moveTo"](Math.sin(a) * d, -Math.cos(a) * d); } q.closePath(); }, f]], 0.17); c.restore(); };
-/** Lichtstrahlen von der Kugel, wandern langsam */
-function strahlen(c, y, k, a, unten = 0.05) { c.save(); for (let i = 0; i < 5; i++) { const x = -1.25 + i * 0.625 + 0.16 * Math.sin(k * 1.6 + i * 1.3), g = c.createLinearGradient(0, y, 0, unten), n = [255, 232, 150, 255, 170, 225, 175, 255, 245, 215, 190, 255, 255, 240, 170].slice(i * 3, i * 3 + 3).join(); g.addColorStop(0, `rgba(${n},${0.75 * a})`); g.addColorStop(1, `rgba(${n},${0.16 * a})`); c.fillStyle = g; c.beginPath(); c.moveTo(-0.03, y); c.lineTo(0.03, y); c.lineTo(x + 0.21, unten); c.lineTo(x - 0.21, unten); c.closePath(); c.fill(); } c.restore(); }
-function note(c, s, w, f) { if (s < 0.02) return; c.save(); c.rotate(w); c.scale(s, s); for (const [l, g] of [[0.62, "#fff"], [0.4, INK]]) { c.strokeStyle = g; c.fillStyle = g; c.lineWidth = l; c.lineJoin = "round"; c.beginPath(); c.moveTo(0.36, 0.5); c.lineTo(0.36, -1); c.quadraticCurveTo(0.55, -0.6, 1, -0.5); c.stroke(); c.beginPath(); c.ellipse(0, 0.55, 0.45, 0.34, -0.3, 0, TAU); c.stroke(); } c.strokeStyle = f; c.lineWidth = 0.2; c.beginPath(); c.moveTo(0.36, 0.5); c.lineTo(0.36, -1); c.quadraticCurveTo(0.55, -0.6, 1, -0.5); c.stroke(); c.fillStyle = f; c.beginPath(); c.ellipse(0, 0.55, 0.45, 0.34, -0.3, 0, TAU); c.fill(); c.restore(); }
-// A ------------------------------------------------------------
-const A = {
-  idee: "Leuchtplatten in Perspektive, Hüftschwung und Pirouette",
-  fx(c0, p, r, k, e) {
-    const d = p.dir, n = nick(k), sw = Math.sin(k * TAKT * Math.PI), zu = bahn(k, [[1.2, 0], [1.62, 1]]) * TAU, co = Math.cos(zu), dr = k > 1.2 && k < 1.62, da = auf(k / 0.35) * cl((2.18 - k) * 6), spr = Math.sin(cl((k - 1.2) / 0.42) * Math.PI);
-    const a = {
-      sc: 1 - 0.3 * e, dx: d * sw * 0.24 * r * e * (dr ? 0.3 : 1), rot: d * (dr ? 0 : sw * 0.2) * e, dy: -(spr * 0.22 + (1 - n) * 0.05) * r * e, feet: true, sy: 1 - 0.11 * n * e * (dr ? 0 : 1), sx: (dr ? 0.7 + 0.3 * co * co : 1) * (1 + 0.06 * n * e), dir: co < 0 ? -d : d, mood: "happy", blink: n > 0.55 && !dr,
+/** Neonbogen über der Tanzfläche, daran hängt die Kugel */
+function bogen(c, k) {
+  const g = c.createLinearGradient(-1.3, 0, 1.3, 0); [["#ff4fae", 0], ["#ffcf33", 0.5], ["#25dccb", 1]].forEach(([f, u]) => g.addColorStop(u, f));
+  for (const [l, f] of [[0.3, "#fff"], [0.2, INK], [0.1, g]]) { c.strokeStyle = f; c.lineWidth = l; c.beginPath(); c.moveTo(-1.24, -0.3); c.lineTo(-1.24, -1.75); c.bezierCurveTo(-1.2, -2.72, 1.2, -2.72, 1.24, -1.75); c.lineTo(1.24, -0.3); c.stroke(); }
+}
+/** Tanzboden, drei mal zwei Platten in Perspektive; an(i, z) = Helligkeit 0..1 */
+const YK = -2.02, YS = [-0.5, -0.2, 0.12], BS = [1.16, 1.33, 1.5], FARBE = [["#ff86cb", "#e5268f"], ["#fff06a", "#f7a414"], ["#74ffec", "#10b2c6"]];
+const plattenX = (i, z) => BS[z] * (i * 2 / 3 - 1);
+function tanzboden(c, an) {
+  kleb(c, [[q => { q.moveTo(-BS[0], YS[0]); q.lineTo(BS[0], YS[0]); q.lineTo(BS[2], YS[2]); q.lineTo(BS[2], YS[2] + 0.11); q.lineTo(-BS[2], YS[2] + 0.11); q.lineTo(-BS[2], YS[2]); q.closePath(); }, "#5a45e0"]]);
+  for (let z = 0; z < 2; z++) for (let i = 0; i < 3; i++) {
+    const [f, matt] = FARBE[(i + z * 2) % 3], g = an(i, z), form = m => { const my = m * 0.75; c.beginPath(); c.moveTo(plattenX(i, z) + m, YS[z] + my); c.lineTo(plattenX(i + 1, z) - m, YS[z] + my); c.lineTo(plattenX(i + 1, z + 1) - m, YS[z + 1] - my); c.lineTo(plattenX(i, z + 1) + m, YS[z + 1] - my); c.closePath(); };
+    form(0); c.fillStyle = misch(matt, f, g); c.fill(); c.strokeStyle = INK; c.lineWidth = 0.055; c.stroke();
+    if (g > 0.2) { form(0.075); c.strokeStyle = `rgba(255,255,235,${g})`; c.lineWidth = 0.05; c.stroke(); }
+  }
+}
+/** Weicher Strahl von der Kugel auf die Plattenspalte i, von dort steigt Schein auf und läuft nach oben aus */
+function schein(c, i, a) {
+  if (a < 0.05) return; const h = 1.25, g = c.createLinearGradient(0, YS[2], 0, YS[2] - h), f = ["255,120,190", "255,226,90", "90,240,225"][(i + 2) % 3];
+  const m = (i - 1) * 0.94, s = c.createLinearGradient(0, YK, 0, YS[2]); s.addColorStop(0, `rgba(${f},${a})`); s.addColorStop(1, `rgba(${f},${0.3 * a})`); c.fillStyle = s;
+  for (const b of [0.44, 0.34, 0.22]) { c.globalAlpha = 0.5; c.beginPath(); c.moveTo(-0.06, YK); c.lineTo(0.06, YK); c.lineTo(m + b, -0.05); c.lineTo(m - b, -0.05); c.closePath(); c.fill(); } c.globalAlpha = 1;
+  g.addColorStop(0, `rgba(${f},${0.85 * a})`); g.addColorStop(0.4, `rgba(${f},${0.6 * a})`); g.addColorStop(1, `rgba(${f},0)`); c.fillStyle = g;
+  c.beginPath(); c.moveTo(plattenX(i, 2), YS[2]); c.lineTo(plattenX(i + 1, 2), YS[2]); c.lineTo(plattenX(i + 1, 2), YS[2] - h); c.lineTo(plattenX(i, 2), YS[2] - h); c.closePath(); c.fill();
+}
+/** Lichtband um den Kopf, an den Enden spitz; vorn = untere Hälfte */
+function band(c, y, R, f, st, vorn) {
+  if (st < 0.05) return; const h = 0.3, b = 0.15 * st, z = vorn ? 1 : -1;
+  kleb(c, [[q => { q.moveTo(-R, y); q.bezierCurveTo(-R * 0.8, y + z * (h + b), R * 0.8, y + z * (h + b), R, y); q.bezierCurveTo(R * 0.75, y + z * (h - b), -R * 0.75, y + z * (h - b), -R, y); q.closePath(); }, f]], 0.055);
+}
+function brille(c) {
+  c.strokeStyle = INK; c.lineWidth = 0.13; c.beginPath(); c.moveTo(-0.2, -0.02); c.lineTo(0.2, -0.02); c.stroke();
+  kleb(c, [-1, 1].map(s => [stern(s * 0.4, 0.46, 0.6), "#ff2f92"]), 0.07);
+  for (const s of [-1, 1]) { c.beginPath(); stern(s * 0.4, 0.27, 0.62)(c); c.fillStyle = "#ffe14a"; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 0.075; c.beginPath(); c.moveTo(s * 0.4 - 0.1, 0.05); c.lineTo(s * 0.4 + 0.03, -0.1); c.stroke(); }
+}
+function note(c, s, w) {
+  if (s < 0.02) return; c.save(); c.rotate(w); c.scale(s, s);
+  for (const [l, f] of [[0.85, "#fff"], [0.55, INK], [0.2, "#ffd62e"]]) { c.strokeStyle = c.fillStyle = f; c.lineWidth = l; c.beginPath(); c.moveTo(0.36, 0.5); c.lineTo(0.36, -1); c.quadraticCurveTo(0.55, -0.55, 1, -0.45); c.stroke(); c.beginPath(); c.ellipse(0, 0.55, 0.42, 0.32, -0.3, 0, TAU); if (l > 0.2) c.stroke(); c.fill(); } c.restore();
+}
+const funkel = (c, x, y, s) => { if (s < 0.02) return; c.save(); c.translate(x, y); c.scale(s, s); kleb(c, [[stern(0, 1, 0.36, 4), "#fff6b0"]], 0.2); c.restore(); };
+export const varianten = [{
+  idee: "Sternbrille, Sprünge von Leuchtplatte zu Leuchtplatte, Drehsprung, Pose",
+  fx(c0, p, r, k, e, t) {
+    // ort: -1 hinten, 1 vorne; drei Sprünge, dann Drehsprung und Schlusspose
+    const d = p.dir, D0 = 1.26, D1 = 1.66, S = [[0.1, 0.32], [0.48, 0.7], [0.84, 1.04]], ort = bahn(k, [[0.1, 0], [0.32, -1], [0.48, -1], [0.7, 1], [0.84, 1], [1.04, -1], [D0, -1], [D1, 0.9], [2.0, 0.9], [2.18, 0]]);
+    const da = auf(k / 0.28) * cl((2.19 - k) * 8), h = glatt(k / 0.2) * glatt((2.2 - k) / 0.18), dreh = puls(k, D0, D1), zu = glatt((k - D0) / (D1 - D0)), co = Math.cos(zu * TAU);
+    const sprung = S.reduce((q, [a, b]) => q + puls(k, a, b), 0) * 0.27 + dreh * 0.22, land = [...S.map(q => q[1]), D1].reduce((q, a) => q + puls(k, a, a + 0.17), 0), hol = [...S.map(q => q[0]), D0].reduce((q, a) => q + puls(k, a - 0.1, a + 0.04), 0), fin = bahn(k, [[D1 + 0.08, 0], [D1 + 0.2, 1], [2.0, 1], [2.14, 0]]);
+    const s = 1 - 0.36 * h, sy = 1 - 0.2 * land - 0.1 * hol + 0.3 * sprung, X = d * 0.52 * ort * h, M = s * sy + 0.42 * h + sprung, rot = d * (0.3 * ort * (1 - dreh) - 0.62 * fin) * h, br = auf((k - 0.08) / 0.22) * cl((2.15 - k) * 8), blick = co < 0 ? -d : d;
+    const an = i => dreh > 0.05 ? 0.75 * dreh : Math.max(cl(1.15 - Math.abs(d * ort - (i - 1)) * 1.5) * cl(1.2 - sprung * 3) * h, fin * 0.75), ring = (c, vorn) => band(c, -M + 0.62 * s, 1.4 * s, "#ffd62e", dreh, vorn);
+    return {
+      weg: true,
       back: c => boden(c, p, r, () => {
-        c.save(); c.globalAlpha = cl(da); strahlen(c, -2.3, k, cl((k - 0.2) * 4) * e); c.restore();
-        // vier mal zwei Platten, vorne breiter
-        c.save(); c.translate(0, 0.14); c.scale(Math.max(0.01, da), Math.max(0.01, da)); c.translate(0, -0.14); const ys = [-0.4, -0.17, 0.12], bs = [1.14, 1.33, 1.52];
-        kleb(c, [[q => { q.moveTo(-bs[0], ys[0]); q.lineTo(bs[0], ys[0]); q.lineTo(bs[2], ys[2]); q.lineTo(bs[2], ys[2] + 0.1); q.lineTo(-bs[2], ys[2] + 0.1); q.lineTo(-bs[2], ys[2]); q.closePath(); }, "#2b2f78"]]);
-        for (let z = 0; z < 2; z++) for (let i = 0; i < 4; i++) { const f = FARB[(i + z * 2) % 4], g = glut(k, ((i + z) % 2) * 0.5) * e, x = (j, b) => -b + j * b / 2; c.beginPath(); c.moveTo(x(i, bs[z]), ys[z]); c.lineTo(x(i + 1, bs[z]), ys[z]); c.lineTo(x(i + 1, bs[z + 1]), ys[z + 1]); c.lineTo(x(i, bs[z + 1]), ys[z + 1]); c.closePath(); c.fillStyle = misch(DUNKEL[f], f, g); c.fill(); c.strokeStyle = INK; c.lineWidth = 0.05; c.stroke(); if (g > 0.4) { const mx = (x(i + 0.5, bs[z]) + x(i + 0.5, bs[z + 1])) / 2, my = (ys[z] + ys[z + 1]) / 2; c.fillStyle = `rgba(255,255,230,${(g - 0.4) * 0.95})`; c.beginPath(); c.ellipse(mx, my, 0.22, 0.055, 0, 0, TAU); c.fill(); } }
-        c.restore();
+        const g = Math.max(0.01, da); c.save(); c.scale(g, g); bogen(c, k); tanzboden(c, (i, z) => an(i) * (z ? 1 : 0.6)); for (let i = 0; i < 3; i++) schein(c, i, an(i)); c.save(); c.translate(0, YK); c.rotate(0.06 * Math.sin(k * TAU)); kugel(c, 0.33, k); c.restore(); c.restore(); ring(c, false);
+        c.save(); c.translate(X, -M); c.rotate(rot); c.scale(s * (1 + 0.14 * land) * (1 - 0.6 * dreh * (1 - Math.abs(co))), s * sy); c.save(); c.scale(1 / r, 1 / r); drawHead(c, p.ch, 0, 0, r, { dir: blick, look: blick > 0 ? 0 : Math.PI, mood: "happy", t }); c.restore();
+        if (br > 0.03) { c.translate(blick * 0.13, -0.09 - Math.max(0, 1 - br) * 0.9); c.scale(0.94, 0.94); brille(c); } c.restore(); ring(c, true);
+        // Schuh hebt im Sprung ab und kippt, in der Pose steht er auf der Hacke
+        c.save(); c.translate(X + d * (0.26 + 0.14 * h + 0.04 * fin), -0.26 * (1 - 0.3 * h) - 0.27 * h - sprung * 1.3 - 0.1 * fin); c.scale(1 / r, 1 / r); drawWornShoe(c, p.shoes, 0, 0, r * 18 / 46 * (1 - 0.3 * h), d, p.i ? "#22d3ee" : "#ff6b1a", d * (1.9 * sprung * (dreh > 0 ? -1 : 1) - 0.5 * fin), t); c.restore();
       }),
-      front: c => fest(c, a, p, r, () => {
-        const y = -2.29 - (1 - glatt(k / 0.3)) * 0.4 - (1 - cl((2.2 - k) * 5)) * 0.4; c.globalAlpha = cl(k * 8) * cl((2.18 - k) * 7); c.save(); c.translate(0, y); kugel(c, 0.29, k, 0.14); c.restore();
-        [[-0.46, -2.42, 0.1], [0.5, -2.2, 0.6], [-0.42, -2.02, 1.1], [0.42, -2.52, 1.5]].forEach(([x, yy, v]) => funkel(c, x, yy, 0.24 * Math.sin(cl((k - v) / 0.6) * Math.PI), "#fff6b0"));
-        // Lichtpunkte ziehen über Kopf und Platten
-        for (let i = 0; i < 5; i++) { const u = ((i * 0.23 + k * 0.22) % 1), x = -1.35 + u * 2.7; c.globalAlpha = 0.5 * e * Math.sin(u * Math.PI); c.fillStyle = "#fff"; c.beginPath(); c.ellipse(x, -0.55 - ((i * 0.37) % 1) * 1.05, 0.1, 0.075, 0.4 * x, 0, TAU); c.fill(); }
+      front: c => boden(c, p, r, () => {
+        [[0.85, 0.1, -1], [-0.85, 0.52, 1], [0.8, 0.98, -1]].forEach(([x, v, w]) => { const u = (k - v) / 0.42; if (u <= 0 || u >= 1) return; c.save(); c.translate(d * x + Math.sin(u * 7) * 0.08, -1.1 - u * 0.8); note(c, 0.25 * auf(u * 4) * cl((1 - u) * 6), w * 0.15 + Math.sin(k * TAU) * 0.2); c.restore(); });
+        for (const [x, y, g] of [[-0.85, -1.5, 0.3], [-0.55, -0.85, 0.2], [0.72, -1.95, 0.2]]) funkel(c, d * x, y, g * fin);
       }),
     };
-    return a;
   },
-};
-// B ------------------------------------------------------------
-const B = {
-  idee: "Sternbrille, Drehteller und Lichterbogen, Posen",
-  fx(c0, p, r, k, e) {
-    const d = p.dir, pose = bahn(k, [[0.3, 0], [0.44, 1], [0.8, 1], [0.94, -1], [1.3, -1], [1.44, 0], [1.72, 0], [1.84, 1]]), n = nick(k), da = auf(k / 0.35) * cl((2.18 - k) * 6), zu = bahn(k, [[1.38, 0], [1.76, 1]]) * TAU, co = Math.cos(zu), dr = k > 1.38 && k < 1.76, br = auf((k - 0.12) / 0.25) * cl((2.15 - k) * 8), P = 0.24 * cl(da);
-    const a = {
-      sc: 1 - 0.32 * e, rot: d * pose * 0.34 * e, dx: d * pose * 0.12 * r * e, dy: -(P + 0.05 * n * e + 0.68 * (1 - Math.cos(pose * 0.34 * e))) * r, feet: true, sy: 1 - 0.07 * n * e, sx: dr ? 0.7 + 0.3 * co * co : 1, dir: (pose < -0.2 ? -d : d) * (co < 0 ? -1 : 1), mood: "happy",
-      back: c => boden(c, p, r, () => {
-        c.save(); c.scale(Math.max(0.01, da), Math.max(0.01, da)); // Bogen mit Lampen
-        const bog = q => { q.moveTo(-1.48, 0); q.lineTo(-1.48, -1.12); q.arc(0, -1.12, 1.48, Math.PI, 0); q.lineTo(1.48, 0); q.lineTo(1.2, 0); q.lineTo(1.2, -1.12); q.arc(0, -1.12, 1.2, 0, Math.PI, true); q.lineTo(-1.2, 0); q.closePath(); };
-        c.fillStyle = "#3a2a86"; c.globalAlpha = 0.92; c.beginPath(); c.moveTo(-1.3, 0); c.lineTo(-1.3, -1.12); c.arc(0, -1.12, 1.3, Math.PI, 0); c.lineTo(1.3, 0); c.fill(); c.globalAlpha = 1;
-        c.save(); c.beginPath(); c.moveTo(-1.2, 0); c.lineTo(-1.2, -1.12); c.arc(0, -1.12, 1.2, Math.PI, 0); c.lineTo(1.2, 0); c.clip(); strahlen(c, -2.0, k, cl((k - 0.3) * 4) * e); c.restore();
-        kleb(c, [[bog, "#8a3fe0"]]);
-        for (let i = 0; i < 13; i++) { const v = i / 12, L = 5.9, s = v * L; let x, y; if (s < 0.75) { x = -1.34; y = -0.42 - s; } else if (s > L - 0.75) { x = 1.34; y = -0.42 - (L - s); } else { const w = Math.PI + (s - 0.75) / (L - 1.5) * Math.PI; x = Math.cos(w) * 1.34; y = -1.15 + Math.sin(w) * 1.34; } const g = glut(k, i % 2 * 0.5) * e; circ(c, x, y, 0.088); c.fillStyle = misch("#c0732c", "#fff2a0", g); c.fill(); c.strokeStyle = INK; c.lineWidth = 0.04; c.stroke(); }
-        // Drehteller mit Tortenstück-Platten
-        const oy = -0.24, rx = 1.12, ry = 0.17; kleb(c, [[q => { q.moveTo(-rx, oy); q.lineTo(-rx, 0.02); q.ellipse(0, 0.02, rx, ry, 0, Math.PI, 0, true); q.lineTo(rx, oy); q.ellipse(0, oy, rx, ry, 0, 0, Math.PI, true); }, "#ff4fa3"]]);
-        c.fillStyle = "#ffc93a"; c.beginPath(); c.moveTo(-rx + 0.04, -0.13); c.ellipse(0, -0.1, rx - 0.04, ry, 0, Math.PI, 0, true); c.lineTo(rx - 0.04, -0.03); c.ellipse(0, -0.0, rx - 0.04, ry, 0, 0, Math.PI); c.closePath(); c.fill();
-        const dw = k * 1.5 + zu * d * 0.5; for (let i = 0; i < 8; i++) { const f = FARB[[0, 2, 1, 3][i % 4]], g = glut(k, i % 2 * 0.5) * e, w = i / 8 * TAU + dw; c.beginPath(); c.moveTo(0, oy); c.ellipse(0, oy, rx, ry, 0, w, w + TAU / 8); c.closePath(); c.fillStyle = misch(DUNKEL[f], f, g); c.fill(); c.strokeStyle = INK; c.lineWidth = 0.035; c.stroke(); } c.beginPath(); c.ellipse(0, oy, rx, ry, 0, 0, TAU); c.lineWidth = LW; c.stroke(); c.restore();
-      }),
-      face: c => boden(c, p, r, () => { if (br <= 0.02) return; const D = a.dir; c.translate(D * 0.14, -1.02 - (1 - br) * 0.6); c.scale(br, br); c.strokeStyle = INK; c.lineWidth = 0.1; c.beginPath(); c.moveTo(-0.2, -0.06); c.lineTo(0.2, -0.06); c.stroke();
-        for (const s of [-1, 1]) { const st = R => q => { for (let i = 0; i < 10; i++) { const w = i * TAU / 10, h = i % 2 ? R * 0.58 : R; q[i ? "lineTo" : "moveTo"](s * 0.33 + Math.sin(w) * h, -Math.cos(w) * h); } q.closePath(); }; kleb(c, [[st(0.37), "#ff4fa3"]], 0.06); c.beginPath(); st(0.23)(c); c.fillStyle = "#3b1d7a"; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 0.05; c.beginPath(); c.moveTo(s * 0.33 - 0.09, 0.02); c.lineTo(s * 0.33 + 0.01, -0.1); c.stroke(); } }),
-      front: c => fest(c, a, p, r, () => {
-        const y = -2.12 - (1 - glatt((k - 0.1) / 0.3)) * 0.35; c.globalAlpha = cl((k - 0.1) * 8) * cl((2.12 - k) * 8); c.save(); c.translate(0, y); kugel(c, 0.26, k, 0.12); c.restore();
-        [[0.62, -1.72, 0.44], [-0.72, -1.6, 0.94]].forEach(([x, yy, v]) => funkel(c, d * x, yy, 0.22 * Math.sin(cl((k - v) / 0.4) * Math.PI), "#fff"));
-      }),
-    };
-    return a;
-  },
-};
-// C ------------------------------------------------------------
-const C = {
-  idee: "Platten hüpfen wie ein Equalizer, er reitet mit",
-  fx(c0, p, r, k, e) {
-    const d = p.dir, da = glatt(k / 0.3) * cl((2.18 - k) * 6), wel = (v, o = 0.14, h = 0.42) => (o + h * (0.5 - 0.5 * Math.cos((k * TAKT + v) * Math.PI * 1))) * da, H = wel(0, 0.14, 0.36), sw = Math.sin(k * TAKT * Math.PI), wippe = Math.cos(k * TAKT * TAU), schl = bahn(k, [[0.3, 0], [0.5, 1], [2.0, 1], [2.18, 0]]);
-    const S = [[-1.27, 0.5, 0.5], [-0.8, 0.44, 1], [0.8, 0.44, 1.5], [1.27, 0.5, 0.5]];
-    const a = {
-      sc: 1 - 0.34 * e, dy: -H * r, feet: true, rot: d * sw * 0.19 * e, dx: 0, sy: 1 - 0.07 * wippe * e, sx: 1 + 0.05 * wippe * e, mood: "happy", blink: wippe > 0.45, dir: d,
-      back: c => boden(c, p, r, () => {
-        if (da < 0.02) return; strahlen(c, -2.36, k, e * cl((k - 0.2) * 4));
-        const turm = (x, b, h, i) => { const f = FARB[i], g = glut(k * 0.999, i * 0.31) * e, y = -h - 0.02, fr = b * 0.92; kleb(c, [[q => q.roundRect(x - fr / 2, y, fr, h + 0.12, 0.06), DUNKEL[f]]]); c.save(); c.beginPath(); c.roundRect(x - fr / 2, y, fr, h + 0.12, 0.06); c.clip(); for (let j = 0; j < 6; j++) { const yy = y + 0.13 + j * 0.17; c.fillStyle = misch(DUNKEL[f], f, 0.35 + 0.65 * g * (1 - j * 0.12)); c.fillRect(x - fr / 2, yy + 0.02, fr, 0.12); } c.fillStyle = misch(f, "#ffffff", 0.25 + 0.5 * g); c.fillRect(x - fr / 2, y, fr, 0.12); c.restore(); c.beginPath(); c.roundRect(x - fr / 2, y, fr, h + 0.12, 0.06); c.strokeStyle = INK; c.lineWidth = LW; c.stroke(); };
-        S.forEach(([x, b, v], i) => turm(x, b, wel(v, 0.12, i % 3 ? 0.62 : 0.95), [2, 0, 3, 5][i])); turm(0, 1.22, H, 1);
-      }),
-      front: c => fest(c, a, p, r, () => {
-        // Kugel pendelt am Faden gegen den Kopf
-        c.save(); c.globalAlpha = cl(k * 7) * cl((2.18 - k) * 7); c.translate(0, -3.0 + 0.3 * schl); c.rotate(-d * sw * 0.3 * e); c.translate(0, 0.42); c.strokeStyle = INK; kugel(c, 0.25, k, 0.17); c.restore();
-        [[-1.18, 0.35, 1.0], [1.2, 0.7, -0.8], [-1.32, 1.1, 0.5], [1.05, 1.35, -0.6]].forEach(([x, v, w], i) => { const u = (k - v) / 0.8; if (u > 0 && u < 1) { c.save(); c.translate(x + Math.sin(u * 7) * 0.09, -1.25 - u * 1.05); c.globalAlpha = cl((1 - u) * 4); note(c, 0.2 * auf(u * 4), Math.sin(u * 8 + w) * 0.25, FARB[[0, 1, 2, 4][i]]); c.restore(); } });
-      }),
-    };
-    return a;
-  },
-};
-export const varianten = [A, B, C];
+}];
