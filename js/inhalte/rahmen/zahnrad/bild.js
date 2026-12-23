@@ -25,9 +25,9 @@ function rohr(c, lw) {
   zug(breit + lw * 1.9, INK); zug(breit, metall(c, 0, 0, 0.8, KUPFER));
   c.beginPath(); c.arc(0, 0, mitte + 0.015, PI * 1.03, PI * 1.36); strich(c, 0.04, "#ffe6cf");
 }
-// ---------- Druckanzeige unten rechts, sitzt fest auf dem Rohr ----------
+// ---------- Druckanzeige unten rechts, sitzt außen auf dem Rad ----------
 function anzeige(c, druck, t, lw) {
-  const [x, y] = rahmenPunkt(0.78, 1.2), winkel = v => PI * (0.8 + v * 1.4);
+  const [x, y] = rahmenPunkt(0.78, 1.42), winkel = v => PI * (0.8 + v * 1.4);
   rahmenTeile(c, lw, [[ell(x, y, 0.38), metall(c, x, y, 0.27, TUERKIS)]], 4);
   shape(c, ell(x, y, 0.27), "#fffaf0", INK, lw);
   c.lineCap = "butt";
@@ -39,7 +39,7 @@ function anzeige(c, druck, t, lw) {
 }
 // ---------- Dampfpfeife aus Kupfer: Flansch, schlankes Rohr, Schlitz, Glocke mit Knopf; rechts zieht der kurze Hebel nach unten ----------
 function pfeife(c, zug, t, lw) {
-  bei(c, 0, -0.94, Math.sin(t * 26) * 0.02 * zug, 1, () => {
+  bei(c, 0, -1.3, Math.sin(t * 26) * 0.02 * zug, 1, () => {
     const gelenk = [0.1, -0.2], griff = [0.36, mix(-0.38, -0.08, zug)];
     const rund = (x, y, b, h, farbe, ecken) => [box(x - b / 2, y, b, h, ecken), metall(c, x, y + h / 2, b * 0.6, farbe)];
     const arm = k => { k.moveTo(...gelenk); k.lineTo(...griff); };
@@ -58,7 +58,7 @@ const BALLEN = [[-0.55, 0.15, 0.6], [0.5, 0.2, 0.62], [0, -0.3, 0.72], [0.05, 0.
 function dampf(c, seit) {
   for (const i of [2, 1, 0]) {
     const k = (seit - i * 0.3) / 1.25; if (k <= 0 || k >= 1) continue;
-    const weg = eo(k), s = (0.1 + 0.05 * i + 0.1 * weg) * smooth(k / 0.12), x = -0.16 - (0.62 - i * 0.06) * weg, y = -1.27 - 0.3 * weg ** 1.5;
+    const weg = eo(k), s = (0.1 + 0.05 * i + 0.1 * weg) * smooth(k / 0.12), x = -0.16 - (0.62 - i * 0.06) * weg, y = -1.63 - 0.3 * weg ** 1.5;
     const fort = smooth((k - 0.5) / 0.5); // zuerst verblasst die Kante, dann die Wolke
     c.save(); c.globalAlpha *= 1 - fort ** 2;
     for (const [mehr, farbe] of [[0.032, shade("#5f76b4", Math.min(1, fort * 1.6))], [0, "#f4f9ff"]]) {
