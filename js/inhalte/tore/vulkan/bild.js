@@ -1,5 +1,5 @@
 // Vulkan: hat den Ball als Korken im Krater, hält die Luft an, bläht sich in drei Stufen knallrot auf … Stille … PLOPP! Der
-// Ball fliegt als Feuerkugel dem Gegner auf den Kopf. Der steht verrußt da, der Vulkan pafft zufrieden einen Rauchring.
+// Ball fliegt als Feuerkugel dem Gegner auf den Kopf. Der steht mit Aschetupfern da, der Vulkan pafft zufrieden einen Rauchring.
 import {
   aus, back, bei, blit, clamp, COL, drawBall, einmal, ell, ENDE, eo, feld, glow, G, GOAL_W, HR, INK, inside, layer, mix, poly, rand, rng, shape, smooth, star, strich, TAU, W, welt,
 } from "../../zeichnen.js";
@@ -72,9 +72,9 @@ function lage(s) {
 // ---------- Rauch ----------
 /** Umriss einer Wolke aus Kreisen (die ersten drei liegen unten), Farben dunkel nach hell */
 const BALLEN = [[-58, 14, 42], [6, 30, 54], [64, 12, 42], [-26, -34, 48], [32, -38, 46]],
-  RUSS = ["#2f2843", "#4a3f63", "#6b5c88"], ASCHE = ["#4b4169", "#6a5d8c", "#8d80b0"], DAMPF = ["#b4c0da", "#e4eaf6", "#ffffff"];
+  ASCHE = ["#4b4169", "#6a5d8c", "#8d80b0"], DAMPF = ["#b4c0da", "#e4eaf6", "#ffffff"];
 const kreise = (c, l, dx, dy, f) => { c.beginPath(); for (const [x, y, r] of l) { c.moveTo(x + dx + r * f, y + dy); c.arc(x + dx, y + dy, r * f, 0, TAU); } };
-/** Wölkchen aus Ruß oder Dampf, einmal gemalt; kleine aus einer kleinen Ebene: schneller und sauberer verkleinert */
+/** Wölkchen aus Asche oder Dampf, einmal gemalt; kleine aus einer kleinen Ebene: schneller und sauberer verkleinert */
 function qualm(c, x, y, r, farben = DAMPF) {
   if (r < 3) return;
   const klein = r < 45;
@@ -274,30 +274,25 @@ function vulkan(c, s, p, F) {
 const kulleraugen = (c, x, y, r, lid = 1) => {
   for (const u of [x - r * 0.35, x + r * 0.35]) { shape(c, ell(u, y, r * 0.35, r * 0.35 * lid), "#fff", INK, 4); if (lid > 0.4) shape(c, ell(u, y + r * 0.02, r * 0.1), INK, null); }
 };
-/** Zwei große Rußflecken im Gesicht aus Kreisen: x, y, Radius in Kopfradien */
-const FLECKEN = [[-0.78, 0.3, 0.26], [-0.5, 0.56, 0.3], [-0.14, 0.76, 0.22], [0.48, -0.6, 0.2], [0.76, -0.38, 0.26], [0.86, -0.04, 0.17]];
-/** Sieht den Ball kommen, wird gestaucht und ist auf einen Schlag voller Ruß; Gesicht, Haut und Haar bleiben zu erkennen */
-function verrusst(p, r, k, e, s) {
+/** Kleine Aschetupfer auf Wangen und Stirn: x, y, halbe Breite, halbe Höhe, Drehung in Kopfradien. Die Hautfarbe bleibt frei */
+const TUPFER = [[-0.62, 0.36, 0.15, 0.1, 0.5], [-0.4, 0.58, 0.09, 0.06, 0.2], [0.72, 0.36, 0.14, 0.09, -0.5], [-0.3, -0.48, 0.13, 0.07, -0.3]];
+/** Sieht den Ball kommen, wird gestaucht und hat danach ein paar Aschetupfer im Gesicht */
+function betupft(p, r, k, e, s) {
   const { x, y, dir } = p; s.kopf = { x: (x - (s.dir > 0 ? GOAL_W : W - GOAL_W)) * s.dir, y: y - G, r };
   const h = s.calm ? 0.5 : k - LANDET; if (h < 0) return { mood: "sad", rot: -dir * 0.1 * smooth((h + 0.2) / 0.15) };
   return {
     mood: "sad", sc: 1 - 0.24 * Math.sin(Math.min(1, h / 0.18) * Math.PI), rot: dir * 0.09 * Math.sin(h * 30) * Math.exp(-h * 9),
     face(c) {
-      // helle Aschekante: hebt sich auf heller und dunkler Haut ab
-      inside(c, ell(x, y, r * 0.96), () => {
-        for (const [farbe, z, d] of [["#c3bbdc", 0.07, 0], ["#2a2342", 0, 0], ["#54487a", -0.12, -0.05]]) {
-          kreise(c, FLECKEN.map(([u, v, g]) => [x + u * r, y + v * r, (g + z) * r]), d * r, d * r, 1); c.fillStyle = farbe; c.fill();
-        }
-      });
+      for (const [u, v, b, g, w] of TUPFER) shape(c, ell(x + dir * u * r, y + v * r, b * r, g * r, dir * w), "#9d93b8", null);
       kulleraugen(c, x + dir * r * 0.14, y, r, s.calm ? 1 : 1 - 0.92 * Math.sin(clamp((h - 0.33) / 0.12, 0, 1) * Math.PI));   // blinzelt einmal verdutzt
     },
     front(c) {
-      // Qualm steigt links und rechts vom Ball auf, dann hustet er ein Rußwölkchen aus: das Gegenstück zum Rauchring
+      // Qualm steigt links und rechts vom Ball auf, dann hustet er ein Aschewölkchen aus: das Gegenstück zum Rauchring
       for (const [f, o] of [[-1, 0], [1, 0.3], [-1, 0.5], [1, 0.8]]) {
         const d = (h * 1.7 + o) % 1; qualm(c, x + f * r * (1.12 + 0.3 * d), y - r * (0.62 + 1.05 * d), r * 0.55 * Math.min(1, h * 20) * Math.sin(d * Math.PI) ** 0.6);
       }
       const hust = s.calm ? 0 : clamp((k - HUSTET) / 0.34, 0, 1);
-      qualm(c, x + dir * r * (0.7 + 1.15 * eo(hust)), y + r * (0.5 - 0.45 * hust), r * 0.52 * Math.sin(hust * Math.PI) ** 0.6, RUSS);
+      qualm(c, x + dir * r * (0.7 + 1.15 * eo(hust)), y + r * (0.5 - 0.45 * hust), r * 0.52 * Math.sin(hust * Math.PI) ** 0.6, ASCHE);
     },
   };
 }
@@ -327,11 +322,11 @@ function feuerschweif(c, t, bahn, q, F) {
     for (const [x, y, r, n] of l) { c.beginPath(); c.arc(x, y + Math.sin(n * 1.7 - t * 40) * n * 0.5, r * z * (1 - n / 21) + kontur, 0, TAU); c.fill(); }
   }
 }
-/** Rußwolke verpufft am Kopf, heraus schauen gleich die Augen; h: Zeit seit dem Treffer */
+/** Dampfwolke verpufft am Kopf, heraus schauen gleich die Augen; h: Zeit seit dem Treffer */
 function einschlag(c, s, x, y, h) {
   const g = eo(h / 0.24), z = 1 - smooth((h - 0.03) / 0.15), r0 = s.kopf.r / s.gr, m = r0 / 43, ky = s.kopf.y / s.gr - 0.3 * r0;
   for (const [u, v, r] of [[-1, -0.2, 40], [1, -0.25, 42], [-0.65, 0.65, 34], [0.7, 0.6, 32], [0, 0.1, 46]]) {
-    qualm(c, x + u * (22 + 70 * g) * m, ky + v * (24 + 46 * g) * m, r * m * z * (0.8 + g * 0.5), RUSS);
+    qualm(c, x + u * (22 + 70 * g) * m, ky + v * (24 + 46 * g) * m, r * m * z * (0.8 + g * 0.5));
   }
   if (h < 0.1) kulleraugen(c, x, ky, r0);
   if (z < 0.1) return;
@@ -341,7 +336,7 @@ function einschlag(c, s, x, y, h) {
 }
 
 export default {
-  dur: ENDE, still: 1, hoch: 368, ball: true, react: { opp: verrusst },
+  dur: ENDE, still: 1, hoch: 368, ball: true, react: { opp: betupft },
   start(s, a) {
     s.calm = a.calm; s.platz = platz(s); s.X = s.platz / s.gr; s.kopf = { x: ort(s, 1 - s.i), y: -HR, r: HR }; zielen(s); a.shake(16);
     for (let i = 0; i < a.n(14); i++) {
