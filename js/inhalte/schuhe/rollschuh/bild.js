@@ -41,6 +41,7 @@ function rollen(c, t, lw) {
 }
 
 export default {
+  umfang: [-2.69, -1.95, 2.69, 1.09],
   outline: () => [],   // draw füllt den weißen Rand als eigene Form: viel schneller als breite Striche
   draw(s, t, lw) {
     const c = s.c, T = t ?? 0, z = T % 2.6, kipp = kippen(z), pendel = 0.16 + 0.14 * Math.sin(T * 7) + kipp + 0.6 * nach(z, 1.2) - 0.8 * nach(z, 1.92);

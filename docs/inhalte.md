@@ -98,8 +98,9 @@ Nichts blitzt öfter als 3-mal je Sekunde; bei `s.calm` („Weniger Bewegung“)
   halbeBreite)` sucht den Platz neben den Spielern, `welt(s, x, y)` rechnet für Teilchen um. `still`: Zeitpunkt des Standbilds bei „Weniger Bewegung“.
 - **Schuh** `{ outline(s) => [() => pfad, …], draw(s, t, lw), spur(c, pts, r, t) }`: Schuhradius 1, Spitze bei +x, Sohle unten 0,85. `s.c` ist der Kontext,
   fertige Formen: `s.low()`, `s.high()`, `s.boot()`, `s.sole(oben, unten)`, `s.studs(y, [x, …], h)`. `t` fehlt im Standbild.
+  `umfang: [x0, y0, x1, y1]` (freiwillig, wie beim Ball): so weit reicht die Zeichnung samt weißem Rand; sonst schneiden Karten hohe und lange ab.
   `spur` ist freiwillig: `pts` Fußpunkte am Boden beim Laufen, neueste zuerst, `{ id, x, y, age (bis 0,55 s), k (Stärke 0 bis 1), dir }`; `id % n` wählt feste Punkte aus.
-- **Ball** `{ draw(c, r, s), trail(c, pts, r, t), shade, wobble, glass, path, under, over }` um (0, 0); `s` = `{ t, a, vx, vy, hit }`.
+- **Ball** `{ draw(c, r, s), trail(c, pts, r, t), shade, wobble, glass, path, under, over, umfang }` um (0, 0); `s` = `{ t, a, vx, vy, hit }`.
   Durchsichtiges als `c.globalAlpha = ballDeckkraft * wert`, danach zurück auf `ballDeckkraft`.
 - **Rahmen** `(c, f, x, y, r, t, lw, ebene) => …`: `ebene` "back" hinter, "front" vor dem Kopf, `r` Radius des Avatars.
 - **Emoji** `(c, r, t) => …`: Gesicht um (0, 0), alles innerhalb von `r`; `t` Sekunden seit dem Senden, fehlt im Standbild.

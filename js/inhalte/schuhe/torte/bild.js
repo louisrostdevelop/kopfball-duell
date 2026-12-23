@@ -48,6 +48,7 @@ function toertchen(c, lw) {
 }
 
 export default {
+  umfang: [-1.52, -1.95, 2.29, 1.09],
   outline: s => [GUSS, FORM, wulst(UNTEN)].map(f => () => { s.c.beginPath(); f(s.c); }),
   draw(s, zeit, lw) {
     const c = s.c, t = zeit ?? 0, u = feder(t, 13), tropfen = feder(t - 0.12, 9),

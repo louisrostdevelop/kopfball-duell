@@ -6,6 +6,7 @@ import { drawStyledHead } from "./kopf-werkzeug.js";
 import { drawShoeSkin, drawStdShoe } from "./shoes.js";
 import { drawFrame } from "./frames.js";
 import { drawBallSkin } from "./balls.js";
+import { clamp } from "./layers.js";
 import { drawIcon } from "./powerup-art.js";
 import { bild } from "./inhalt-bilder.js";
 import { setFiguren } from "./figuren.js";
@@ -58,13 +59,21 @@ export function emojiCanvas(cos, px) {
   return drawEmojiBild(x, cos, n * 0.47) ? c : null;
 }
 
+/** Schuh oder Ball mit Radius r um (x, y) ganz in ein Bild von w mal h bringen: ragt sein umfang (bild.js, in Radien) darüber
+ *  hinaus, rückt er herein, und ist er zu groß, wird er kleiner. Ohne umfang bleibt alles, wie es ist. Liefert [x, y, r] */
+export function einpassen(umfang, w, h, x, y, r) {
+  if (!umfang) return [x, y, r];
+  const [x0, y0, x1, y1] = umfang; r = Math.min(r, (w - 2) / (x1 - x0), (h - 2) / (y1 - y0));   // 1 px Luft
+  return [clamp(x, 1 - x0 * r, w - 1 - x1 * r), clamp(y, 1 - y0 * r, h - 1 - y1 * r), r];
+}
+
 /** Schuh-Skin als kleines Bild für Karten (Ausrüstung, Kisten, Shop) */
 export function shoeCanvas(skin, px) {
   const c = document.createElement("canvas");
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   c.width = c.height = Math.round(px * dpr); c.style.width = c.style.height = px + "px";
   const x = c.getContext("2d"), r = px * 0.24; x.scale(dpr, dpr);
-  drawShoeSkin(x, skin, px / 2 - r * 0.4, px * 0.56, r, 1, 0);
+  drawShoeSkin(x, skin, ...einpassen(bild("schuhe", skin)?.umfang, px, px, px / 2 - r * 0.4, px * 0.56, r), 1, 0);
   return c;
 }
 
@@ -75,10 +84,11 @@ let showcaseOn = false, showcaseFrames = 0, showcasePaints = 0, showcaseNew = 0;
 const onScreen = c => { const r = c.getBoundingClientRect(); return r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth; };
 const visible = c => (c.checkVisibility ? c.checkVisibility() : c.offsetParent !== null);
 function paintShowcase(c, t) {
-  const { x, w, h, skin } = c._shoe, r = Math.min(w / 3.9, h / 2.6), k = Math.sin(t * 2.2 + c._shoe.ph);
+  const { x, w, h, skin } = c._shoe, r0 = Math.min(w / 3.9, h / 2.6), k = Math.sin(t * 2.2 + c._shoe.ph);
+  const u = bild("schuhe", skin)?.umfang, [sx, sy, r] = einpassen(u && [u[0] - 0.1, u[1] - 0.24, u[2] + 0.1, u[3] + 0.16], w, h, w / 2 - r0 * 0.42, h / 2 + r0 * 0.12, r0);   // Luft fürs Wippen
   x.clearRect(0, 0, w, h);
-  x.fillStyle = "rgba(10,18,48,.22)"; x.beginPath(); x.ellipse(w / 2, h / 2 + r * 1.05, r * 1.55 * (1 - k * 0.04), r * 0.16, 0, 0, TAU); x.fill();
-  drawShoeSkin(x, skin, w / 2 - r * 0.42, h / 2 + r * 0.12 - Math.max(0, k) * r * 0.1, r, 1, -0.05 - k * 0.04, t);
+  x.fillStyle = "rgba(10,18,48,.22)"; x.beginPath(); x.ellipse(sx + r * 0.42, sy + r * 0.93, r * 1.55 * (1 - k * 0.04), r * 0.16, 0, 0, TAU); x.fill();
+  drawShoeSkin(x, skin, sx, sy - Math.max(0, k) * r * 0.1, r, 1, -0.05 - k * 0.04, t);
 }
 function showcaseLoop(ms) {
   let shown = 0;

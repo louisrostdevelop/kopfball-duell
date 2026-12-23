@@ -43,6 +43,7 @@ const STERN_UNTEN = star(-0.16, -0.74, 0.1, 0.19, 5, -1.4), STERN_OBEN = star(-0
 const FLOCKE = [[-0.75, 0.12, 0.5], [0, -0.22, 0.68], [0.75, 0.1, 0.52]];
 
 export default {
+  umfang: [-1.87, -1.79, 2.44, 1.12],
   outline: ({ c }) => [() => SOHLE(c)],
   draw({ c }, zeit, lw) {
     const u = ((zeit ?? 1.2) % 2.4) / 2.4, atem = 0.5 - 0.5 * Math.cos(u * TAU), w = Math.sin(u * TAU) * 0.24;

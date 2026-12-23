@@ -56,6 +56,7 @@ const STUFEN = [[255, 246, 184], [255, 148, 32], [201, 42, 28], [109, 87, 150]];
 const kuehl = u => { const s = Math.min(2.999, u * 3.4), i = Math.floor(s); return mischeRgb(STUFEN[i], STUFEN[i + 1], s - i); };
 
 export default {
+  umfang: [-1.52, -2.22, 2.15, 1.07],
   outline: () => [],   // draw füllt den weißen Rand als eigene Form: viel schneller als breite Striche
   draw(s, zeit, lw) {
     const t = zeit ?? 1, c = s.c, puls = 0.5 + 0.5 * Math.sin(t * 3.2), u = moment(t, 0.4, 1), aus = Math.sin(u * Math.PI), lava = strom(0.04 * Math.sin(t * 2.4)),

@@ -3,7 +3,8 @@ import { ARENAS, BALLS, charById, CHARS, gemPrice, gemsInEuro, PAYMENTS, RARITY,
 import { arenaInShop, buy, buyDeal, checkAch, deal, owns, S, save, seasonNow, shopLevel } from "../../app/profile.js";
 import { COSMETICS, cosById, COS_PRICE } from "../../content/cosmetics.js";
 import { cosIcon } from "./chests.js";
-import { avatarCanvas, drawBall, shoeShowcase } from "../render/art.js";
+import { avatarCanvas, drawBall, einpassen, shoeShowcase } from "../render/art.js";
+import { bild } from "../render/inhalt-bilder.js";
 import { arenaThumb } from "../render/render.js";
 import { $, $$, RCOL, svg, toast } from "../dom.js";
 import { askCost, unlockModal } from "../modals.js";
@@ -158,7 +159,7 @@ async function gemShop() {
 export function ballCanvas(id, px) {
   const c = document.createElement("canvas"), r = Math.min(2, devicePixelRatio || 1);
   c.width = c.height = px * r; c.style.width = c.style.height = px + "px";
-  const x = c.getContext("2d"); x.scale(r, r); drawBall(x, id, px / 2, px / 2, px * 0.36, 0.4, 1, null, { t: 4.28 }); return c; // t: Mond hinter dem Ball, Orakel-Auge offen
+  const x = c.getContext("2d"); x.scale(r, r); drawBall(x, id, ...einpassen(bild("baelle", id)?.umfang, px, px, px / 2, px / 2, px * 0.36), 0.4, 1, null, { t: 4.28 }); return c; // t: Mond hinter dem Ball, Orakel-Auge offen
 }
 
 // Knöpfe verdrahten und bei der Navigation anmelden (einmal beim Start)

@@ -48,6 +48,7 @@ function augen(c, T, zu, y, hoch, lid) {
 }
 
 export default {
+  umfang: [-2.04, -1.79, 2.65, 1.04],
   outline: () => [],   // draw füllt den weißen Rand als eigene Form: viel schneller als breite Striche
   draw(s, t, lw) {
     const c = s.c, T = t ?? 0, z = T % 3, a = offen(z), blinzelt = z > 0.86 && z < 1;

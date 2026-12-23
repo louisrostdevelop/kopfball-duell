@@ -41,6 +41,7 @@ function auge(c, t, lw) {
 }
 
 export default {
+  umfang: [-1.47, -1.97, 2.22, 1.07],
   outline: () => [],   // draw füllt den weißen Rand als eigene Form: viel schneller als breite Striche
   draw(s, zeit, lw) {
     const t = zeit ?? 0, c = s.c, tief = 0.5 * ducken(t), u = t % 1.6 - 0.95, schwung = 0.3 * wippe(u, 15, 0) + 0.05 * Math.sin(t * 4),

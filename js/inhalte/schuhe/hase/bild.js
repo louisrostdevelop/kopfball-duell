@@ -53,6 +53,7 @@ function moehre(c, H, lw) {
 }
 
 export default {
+  umfang: [-1.42, -1.37, 2.22, 1.07],
   outline: () => [],   // draw füllt den weißen Rand als eigene Form: viel schneller als breite Striche
   draw(s, zeit, lw) {
     const c = s.c, t = zeit ?? 0.6, wackel = 0.09 * Math.sin(t * 11) * (0.4 + 0.6 * Math.max(0, Math.sin(t * 2.4)));

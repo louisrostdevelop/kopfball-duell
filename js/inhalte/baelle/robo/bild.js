@@ -75,6 +75,7 @@ function mutter(c) {
 }
 
 export default {
+  umfang: [-1.46, -1.53, 1.46, 1.23],
   shade: false,
   path: umriss,
   // breiter weißer Rand: hält den Ball in Spielgröße vor Tribüne und Rasen zusammen

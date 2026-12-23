@@ -66,6 +66,7 @@ function gesicht(c, r, s) {
 }
 
 export default {
+  umfang: [-1.43, -1.1, 1.51, 1.1],
   shade: false,
   // Kugel und Ring als ein Umriss: ein weißer Rand, dunkle Lücke dazwischen
   path(c, r, s) {

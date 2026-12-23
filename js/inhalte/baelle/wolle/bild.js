@@ -85,6 +85,7 @@ const schlaufen = (pts, r, t) => pts.slice(1).flatMap((q, i) => {
 });
 
 export default {
+  umfang: [-1.18, -1.18, 1.55, 1.18],
   shade: false,
   path(c, r, s) { bei(c, 0, 0, 0, r, () => { umriss(c, s.a); imKopf(c, s, () => { ohr(c, s, 1); ohr(c, s, -1); }); }); },
   under(c, r, s) { bei(c, 0, 0, 0, r, () => { c.lineCap = "round"; faden(c, s, true); }); },

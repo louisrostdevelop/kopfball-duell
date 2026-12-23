@@ -49,6 +49,7 @@ function gesicht(c, auf, zu, lw) {
 }
 
 export default {
+  umfang: [-1.27, -1.4, 1.97, 1.09],
   outline: () => [],   // draw füllt den weißen Rand als eigene Form: viel schneller als breite Striche
   draw(s, zeit, lw) {
     const c = s.c, t = zeit ?? 1.9, u = t % RUNDE;

@@ -49,6 +49,7 @@ function schuh(c, lw) {
 }
 
 export default {
+  umfang: [-2.27, -1.84, 2.5, 1.12],
   outline: () => [],
   draw(s, zeit, lw) {
     const c = s.c, t = zeit ?? 0.3, kraft = schub(t),

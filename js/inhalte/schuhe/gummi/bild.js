@@ -30,6 +30,7 @@ function tropfen(c, weit, hoch, u, g) {
 }
 
 export default {
+  umfang: [-2.1, -1.7, 2.25, 1.09],
   outline: ({ c }) => [STIEFEL, BUND, SOHLE, ovale([1.24, 0.02, 0.64, 0.6], [-0.43, -1.2, 0.62, 0.19])].map(form => () => { c.beginPath(); form(c); }),
   draw({ c }, zeit, lw) {
     const t = zeit ?? 0;

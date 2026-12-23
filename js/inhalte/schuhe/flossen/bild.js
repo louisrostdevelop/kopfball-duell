@@ -35,6 +35,7 @@ const tropfen = (x, y, g, w) => c => {
 };
 
 export default {
+  umfang: [-1.79, -2.15, 2.82, 1.07],
   outline: () => [],   // der ganze Schuh staucht sich, deshalb malt draw den weißen Rand selbst
   draw(s, t, lw) {
     const c = s.c, z = (t ?? 0) % 2.6, prust = z > 1 && z < 1.8 ? (z - 1) / 0.8 : 0, blatt = blattForm(t), druck = schlag(t, 0.1);

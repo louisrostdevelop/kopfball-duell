@@ -58,6 +58,7 @@ const SPLITTER = poly([[-1, 0.35], [-0.6, -0.7], [0.35, -0.9], [0.3, -0.25], [0.
 const splitter = (c, x, y, w, g) => bei(c, x, y, w, g, () => { shape(c, SPLITTER, HELL, INK, 2 / g); shape(c, ell(-0.3, -0.25, 0.26), TUPFEN, null); });
 
 export default {
+  umfang: [-1.9, -1.65, 2.27, 1.09],
   // Vom Bein ragt nur der Rist über Schale, Sohle und Zacken hinaus
   outline: ({ c }) => [() => { c.beginPath(); teil([1.47, 0.08], ...RIST)(c); }, () => SCHALE(c), () => SOHLE(c)],
   draw({ c }, zeit, lw) {

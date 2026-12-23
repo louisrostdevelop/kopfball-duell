@@ -80,6 +80,7 @@ function gesicht(c, s) {
 }
 
 export default {
+  umfang: [-1.16, -1.41, 1.16, 1.16],
   shade: false,
   path: (c, r, s) => bei(c, 0, 0, 0, r, () => {
     koerper(s.a)(c); OEFFNUNG(c); inGlut(c, s, () => FLAMME(c));

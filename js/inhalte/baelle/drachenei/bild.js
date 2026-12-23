@@ -53,6 +53,7 @@ function schale(c, s, form) {
 }
 
 export default {
+  umfang: [-1.33, -1.76, 1.33, 1.16],
   shade: false, wobble: true,
   path(c, r, s) { bei(c, 0, 0, 0, r, () => { koerper(c, s); hoerner(c); amHut(c, s, () => { kamm(c); hut(c, 0.15); }); }); },
   draw(c, r, s) {

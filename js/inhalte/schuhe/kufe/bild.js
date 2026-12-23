@@ -64,6 +64,7 @@ function klinge(c, t, lw) {
 }
 
 export default {
+  umfang: [-1.67, -1.37, 2.29, 1.02],
   outline: () => [],   // draw füllt den weißen Rand als eigene Form: viel schneller als breite Striche
   draw(s, zeit, lw) {
     const c = s.c, t = zeit ?? 0.6, u = (t - 1.2 + RUNDE) % RUNDE; // u = Sekunden, seit das Licht die Spitze erreicht hat

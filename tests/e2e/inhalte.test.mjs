@@ -76,6 +76,18 @@ test("neue Inhalte kosten höchstens das Anderthalbfache vergleichbarer vorhande
   await b.close(); assert.deepEqual(zu, []);
 });
 
+test("Karten schneiden Schuhe und Bälle nicht ab (sonst umfang in bild.js eintragen)", async () => {
+  const l = ALLE.filter(x => ["schuhe", "baelle"].includes(x.art) && (NUR || x.status === "vorrat")).map(x => [x.art, x.id]); if (!l.length) return;
+  const { page, ctx } = await openPage(env, {}, { query: "?inhalte=alle" });
+  const zu = await page.evaluate(async liste => {
+    const A = await import("/js/ui/render/art.js"), S = await import("/js/ui/screens/shop.js");
+    // deckende Bildpunkte in der äußersten Reihe
+    const rand = c => { const { width: w, height: h } = c, d = c.getContext("2d").getImageData(0, 0, w, h).data; let n = 0; for (let i = 0; i < w * h; i++) { const x = i % w, y = (i - x) / w; if ((!x || !y || x === w - 1 || y === h - 1) && d[i * 4 + 3] > 90) n++; } return n; };
+    return liste.flatMap(([art, id]) => (art === "baelle" ? [60, 84].map(p => S.ballCanvas(id, p)) : [A.shoeCanvas(id, 52), A.shoeShowcase(id, 160, 100)]).filter(c => rand(c) > 0).map(c => `${art}/${id} bei ${c.width}x${c.height}`));
+  }, l);
+  await ctx.close(); assert.deepEqual(zu, []);
+});
+
 test("Freigabe: die normale Seite zeigt nur Aktives, die Testfassung alles; Unbekanntes im Spielstand fällt zurück", { skip: !!NUR }, async () => {
   const zaehle = p => p.evaluate(async () => { const C = await import("/js/content/config.js"), K = await import("/js/content/cosmetics.js"), D = await import("/js/content/bestand.js"), { S } = await import("/js/app/profile.js"); return { koepfe: C.CHARS.length, arenen: C.ARENAS.length, baelle: C.BALLS.length, tore: K.COSMETICS.filter(c => c.kind === "goalfx").length, alle: Object.fromEntries(["koepfe", "arenen", "baelle", "tore"].map(a => [a, D.jeder(a).length])), test: D.TESTFASSUNG, char: S.char, arena: S.arena, besitz: S.chars.length, cos: S.cos }; });
   const soll = Object.fromEntries(["koepfe", "arenen", "baelle", "tore"].map(a => [a, inhalte().filter(x => x.art === a && x.status === "aktiv").length]));

@@ -71,6 +71,7 @@ function muenze(c, y, r, dreh) {
 }
 
 export default {
+  umfang: [-1.54, -1.95, 2.47, 1.15],
   outline: s => [STULPE, LEDER].map(f => () => f(s.c)),
   draw(s, zeit, lw) {
     const c = s.c, t = zeit ?? 0.5, takt = t % 1.5, schlag = takt > 0.6 && takt < 1.4 ? Math.sin((takt - 0.6) / 0.8 * Math.PI) : 0,
