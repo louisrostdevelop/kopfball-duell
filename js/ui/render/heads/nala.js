@@ -9,8 +9,8 @@ const ring = (K, s) => { const a = K.ruhig ? 0 : Math.sin(K.t * 5 + s) * 0.05; r
 
 export default {
   form: "M0 -.957 A.957 .957 0 1 1 0 .957 A.957 .957 0 1 1 0 -.957 Z",
-  mienen: { ruhe: { oben: 0.34, s: 0.35, schief: 0.5, bh: 0.25, bt: 0.02, w: 0.85 }, kampf: { oben: 0.3 }, jubel: { bh: 0.55 } },
-  augen: { x: 0.3, y: 0.03, rx: 0.285, ry: 0.32 }, braue: { x: 0.33, y: -0.42, l: 0.26, h: 0.085, col: "#24120f", kante: "#c08a66" }, mund: { y: 0.54, b: 0.27, h: 0.42 },
+  mienen: { ruhe: { oben: 0.12, s: 0.45, schief: 0.5, bh: 0.2, bt: 0.12, ba: 0.35, w: 0.75 }, jubel: { bh: 0.55 } },
+  augen: { x: 0.3, y: 0.03, rx: 0.285, ry: 0.32 }, braue: { x: 0.33, y: -0.42, l: 0.26, h: 0.085, col: "#24120f", kante: "#c08a66" }, mund: { y: 0.58, b: 0.27, h: 0.42 },
   umriss: puffs,
   bewegt(K) {
     const { c, w } = K, ringe = [ring(K, -1), ring(K, 1)];
@@ -27,7 +27,7 @@ export default {
     });
   },
   vorn(K) {
-    const { c } = K, B = pf("M-.95 -.46 Q0 -1.2 .95 -.46 L.84 -.72 Q0 -1.44 -.84 -.72 Z");
+    const { c } = K, B = pf(K.klein ? "M-.95 -.34 Q0 -1.06 .95 -.34 L.88 -.76 Q0 -1.52 -.88 -.76 Z" : "M-.95 -.46 Q0 -1.2 .95 -.46 L.84 -.72 Q0 -1.44 -.84 -.72 Z");
     teil(K, pf("M-.96 -.02 C-1 -.7 -.55 -.96 0 -.96 C.55 -.96 1 -.7 .96 -.06 Q.72 -.72 .08 -.74 Q-.66 -.74 -.96 -.02 Z"), HAAR, 1, 0.1, 0.34);
     teil(K, B, "#2fe27f", 1, 0.06);
     if (!K.klein) drin(c, B, () => linie(c, pf("M-.66 -.88 Q-.3 -1.06 .12 -1.07"), 0.055, "#c5ffdc"));

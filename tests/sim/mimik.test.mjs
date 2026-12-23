@@ -70,3 +70,8 @@ test("Mienen: jede kennt nur bekannte Werte, eigene Mienen der Köpfe auch, und 
   }
   assert.equal(werte({ mood: "happy" }).bogen, 1); assert.equal(werte({ blink: true }).oben, 1); assert.equal(grob({ mood: "angry" }), "angry");
 });
+
+test("Blick nach oben: das Lid geht mit, Blinzeln und geschlossene Mienen bleiben zu", () => {
+  const e = { ruhe: { oben: 0.15 } }; assert.ok(werte({}, e, 0.85).oben < werte({}, e).oben / 2);
+  assert.equal(werte({ blink: true }, e, 1).oben, 1); assert.equal(werte({ mood: "erleichtert" }, e, 1).oben, 1);
+});

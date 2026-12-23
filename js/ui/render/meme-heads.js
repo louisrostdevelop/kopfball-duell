@@ -3,7 +3,7 @@
 // der Witz dieser Köpfe im Blick steckt. Köpfe nach dem neuen Bauplan stehen in heads/.
 import { INK, TAU, circ, shade, stroke } from "./paint.js";
 import { box } from "./layers.js";
-import { auge, brauen, flaeche, inKopf, linie, mund, oval, pf, zugabe } from "./gesicht.js";
+import { auge, brauen, flaeche, haende, inKopf, lidfarben, linie, mund, oval, pf, zugabe } from "./gesicht.js";
 import { grob } from "./mienen.js";
 
 export function capPath(ctx, x, y, r, from, to, inset) { ctx.beginPath(); ctx.arc(x, y, r - inset, from, to); ctx.closePath(); }
@@ -52,6 +52,7 @@ export function drawStyledHead(ctx, c, S, x, y, r, o0 = {}) {
   const o = { ...o0, mood: grob(o0) }, dir = o.dir || 1, lw = Math.max(2, r * 0.085), F = S.face || {};
   ctx.save();
   ctx.lineJoin = "round"; ctx.lineCap = "round";
+  if (o0.mimik) inKopf(ctx, c, x, y, r, o0, F.mienen, K => haende(K, o0.mimik.haende, true));
   if (S.back) S.back(ctx, c, x, y, r, dir, lw, o);
   circ(ctx, x, y, r + lw * 1.4); ctx.fillStyle = "#fff"; ctx.fill();
   circ(ctx, x, y, r); ctx.fillStyle = INK; ctx.fill();
@@ -69,9 +70,9 @@ export function drawStyledHead(ctx, c, S, x, y, r, o0 = {}) {
 }
 
 // ---------- Gesicht ----------
-// F: { eye: std|dot|shades|slim, lid (0..1), eyeY, eyeS, eyeGap, brow: std|heavy|flat|none, browCol, blush (Standard an), liner,
+// F: { eye: std|dot|shades|slim, eyeY, eyeS, eyeGap, brow: std|heavy|flat|none, browCol, blush (Standard an), liner,
 //      mienen: eigene Werte (mienen.js), under(ctx,…) vor den Augen, mouth(ctx,…) statt Standard-Mund }
-// Augen, Brauen und Standard-Mund kommen aus dem gemeinsamen Gesicht (gesicht.js); P.M sind die Mienenwerte, P.mood die grobe Stimmung.
+// Augen, Brauen und Standard-Mund kommen aus dem gemeinsamen Gesicht (gesicht.js); P.K ist der Zeichenkasten (K.M: Mienenwerte), P.mood die grobe Stimmung.
 function face(ctx, c, F, x, y, r, dir, lw, o, o0) {
   const P = { fx: x + dir * r * 0.14, ey: y - r * 0.02 + (F.eyeY || 0) * r, es: r * 0.22 * (F.eyeS || 1), mood: o.mood, gap: r * 0.27 * (F.eyeGap || 1) };
   if (F.under) F.under(ctx, c, x, y, r, dir, lw, o, P);
@@ -81,10 +82,10 @@ function face(ctx, c, F, x, y, r, dir, lw, o, o0) {
     ctx.globalAlpha = 1;
   }
   inKopf(ctx, c, x, y, r, o0, F.mienen, K => {
-    P.M = K.M; K.gx = 0.14; K.M.oben = Math.max(K.M.oben, F.lid || 0);
+    P.K = K; K.gx = 0.14;
     const u = P.es / r, ey = (P.ey - y) / r, gap = P.gap / r;
     if (!F.eye || F.eye === "std") for (const s of [-1, 1]) {
-      const ex = 0.14 + s * gap; auge(K, { x: ex, y: ey, rx: u * 0.86, ry: u * 1.05, s, lid: shade(c.skin, -0.12) });
+      const ex = 0.14 + s * gap; auge(K, { x: ex, y: ey, rx: u * 0.86, ry: u * 1.05, s, ...lidfarben(c.skin) });
       if (F.liner && K.M.bogen < 0.5) linie(ctx, pf(`M${ex + s * u * 0.72} ${ey - u * 0.35} L${ex + s * u * 1.2} ${ey - u * 0.75}`), K.w * 1.1);
     }
     if (F.eye === "dot") for (const s of [-1, 1]) {
@@ -94,30 +95,14 @@ function face(ctx, c, F, x, y, r, dir, lw, o, o0) {
     if (F.brow !== "none" && !(F.eye === "dot" && Math.abs(K.M.bt) < 0.5)) brauen(K, { x: gap, y: ey - u * 1.5, l: u * (F.brow === "heavy" ? 1.0 : 0.85), h: u * (F.brow === "heavy" ? 0.42 : F.brow === "flat" ? 0.22 : 0.3), col: F.browCol ? F.browCol(c) : shade(c.hair, -0.3) });
   });
   if (F.mouth) F.mouth(ctx, c, x, y, r, dir, lw, o, P);
-  else mouthStd(ctx, P.fx, y + r * 0.42, r, dir, lw, P.M, 1);
+  else mouthStd(ctx, P.fx, y + r * 0.42, r, dir, lw, P.K, 1);
   return P;
 }
-/** Gemeinsamer Mund um (mx, my) in Bildpunkten, k: Größe; M: Mienenwerte */
-export function mouthStd(ctx, mx, my, r, dir, lw, M, k) {
+/** Gemeinsamer Mund um (mx, my) in Bildpunkten, K: Zeichenkasten des Gesichts (P.K), k: Größe, zahn: Farbe der Zähne */
+export function mouthStd(ctx, mx, my, r, dir, lw, K, k, zahn) {
   ctx.save(); ctx.translate(mx, my); ctx.scale(dir * r, r); ctx.lineJoin = ctx.lineCap = "round";
-  mund({ c: ctx, M, w: lw / r }, 0, 0.04, { b: 0.25 * k, h: 0.42 * k, unten: 0.42 * k });
+  mund({ ...K, c: ctx, w: lw / r }, 0, 0.04, { b: 0.25 * k, h: 0.42 * k, unten: 0.42 * k, zahn });
   ctx.restore();
-}
-
-// Selbstsicheres Grinsen (Chad, Crypto Bro, Sigma)
-export function smirk(ctx, mx, my, r, dir, lw, mood, teeth) {
-  if (mood === "sad") { ctx.beginPath(); ctx.moveTo(mx - r * 0.2, my + r * 0.04); ctx.lineTo(mx + r * 0.2, my + r * 0.04); stroke(ctx, lw); return; }
-  if (mood === "angry" || (teeth && mood === "happy")) {
-    const w = mood === "happy" ? 0.3 : 0.24;
-    ctx.beginPath(); ctx.moveTo(mx - r * w, my - r * 0.04); ctx.quadraticCurveTo(mx, my + r * (mood === "happy" ? 0.26 : 0.14), mx + r * w, my - r * 0.04 - dir * r * 0.04); ctx.closePath();
-    ctx.fillStyle = "#fff"; ctx.fill(); stroke(ctx, lw * 0.8);
-    ctx.beginPath(); ctx.moveTo(mx - r * w * 0.85, my + r * 0.02); ctx.lineTo(mx + r * w * 0.85, my + r * 0.02); stroke(ctx, lw * 0.4);
-    return;
-  }
-  const lift = mood === "happy" ? 0.14 : 0.09;
-  ctx.beginPath(); ctx.moveTo(mx - dir * r * 0.22, my + r * 0.03);
-  ctx.quadraticCurveTo(mx + dir * r * 0.05, my + r * 0.08, mx + dir * r * 0.24, my - r * lift); stroke(ctx, lw);
-  ctx.beginPath(); ctx.moveTo(mx + dir * r * 0.24, my - r * lift); ctx.lineTo(mx + dir * r * 0.28, my - r * (lift - 0.05)); stroke(ctx, lw * 0.7);
 }
 
 // ---------- Stile ----------
@@ -126,11 +111,11 @@ export const MEME_STYLES = {
   // Emo: schwarzer Seitenpony über einem Auge, pinke Strähne, Kajal, Lippenpiercing
   emo: {
     face: {
-      eye: "std", lid: 0.22, eyeY: -0.02, liner: true, blush: false,
+      eye: "std", eyeY: -0.02, liner: true, blush: false, mienen: { ruhe: { oben: 0.15 }, traurig: { traene: 0 } },
       mouth(ctx, c, x, y, r, dir, lw, o, P) {
         const mx = P.fx, my = y + r * 0.46, m = P.mood;
         if (m === "") { ctx.beginPath(); ctx.moveTo(mx - r * 0.15, my + r * 0.04); ctx.quadraticCurveTo(mx, my - r * 0.03, mx + r * 0.15, my + r * 0.04); stroke(ctx, lw); }
-        else mouthStd(ctx, mx, my, r, dir, lw, P.M, 0.85);
+        else mouthStd(ctx, mx, my, r, dir, lw, P.K, 0.85);
         const wide = m === "angry" || m === "happy"; ctx.beginPath(); ctx.arc(mx + dir * r * (wide ? 0.3 : 0.2), my + r * (wide ? 0.12 : 0.09), r * 0.065, 0, TAU); ctx.lineWidth = lw * 0.9; ctx.strokeStyle = "#cfd6e0"; ctx.stroke();
       },
     },
@@ -162,7 +147,8 @@ export const MEME_STYLES = {
   // Rapper: Snapback mit flachem Schirm, Bartschatten, Ziegenbart, Brauen-Schlitze, Goldzähne, dicke Goldkette
   rapper: {
     face: {
-      eye: "std", lid: 0.3, eyeY: 0.02, brow: "heavy", browW: 1.15, blush: false,
+      eye: "std", eyeY: 0.02, brow: "heavy", blush: false,
+      mienen: { ruhe: { oben: 0.14, s: 0.7, o: 0.36, z: 1, schief: 0.3 }, jubel: { z: 0.9, w: 1.55, o: 0.85 }, kampf: { w: 1.6, o: 0.7 }, traurig: { z: 0, o: 0.3, traene: 0 }, benommen: { z: 0, o: 0 } },
       browCol: () => "#1a1210",
       under(ctx, c, x, y, r, dir, lw, o, P) {
         headClip(ctx, x, y, r, lw);
@@ -174,20 +160,12 @@ export const MEME_STYLES = {
         ctx.restore();
       },
       mouth(ctx, c, x, y, r, dir, lw, o, P) {
-        const mx = P.fx, my = y + r * 0.5, m = P.mood, beard = "#1a1210";
+        const mx = P.fx, my = y + r * 0.5, beard = "#1a1210";
         // Schnurrbart + Kinnbart
         ctx.beginPath(); ctx.moveTo(mx - r * 0.28, my - r * 0.04); ctx.quadraticCurveTo(mx, my - r * 0.2, mx + r * 0.28, my - r * 0.04 - dir * r * 0.03);
         ctx.quadraticCurveTo(mx, my - r * 0.11, mx - r * 0.28, my - r * 0.04); ctx.fillStyle = beard; ctx.fill();
         ctx.beginPath(); ctx.moveTo(mx - r * 0.14, my + r * 0.2); ctx.quadraticCurveTo(mx, my + r * 0.16, mx + r * 0.14, my + r * 0.2); ctx.lineTo(mx + r * 0.1, my + r * 0.38); ctx.quadraticCurveTo(mx, my + r * 0.42, mx - r * 0.1, my + r * 0.38); ctx.closePath(); ctx.fillStyle = beard; ctx.fill();
-        if (m === "sad") { ctx.beginPath(); ctx.moveTo(mx - r * 0.18, my + r * 0.07); ctx.quadraticCurveTo(mx, my, mx + r * 0.18, my + r * 0.07); stroke(ctx, lw); return; }
-        const w = m === "happy" ? 0.28 : 0.24, d = m === "happy" ? 0.36 : m === "angry" ? 0.22 : 0.3;
-        ctx.beginPath(); ctx.moveTo(mx - r * w, my); ctx.quadraticCurveTo(mx, my + r * d, mx + r * w, my - dir * r * 0.05); ctx.closePath();
-        ctx.fillStyle = c.acc; ctx.fill(); stroke(ctx, lw * 0.8);
-        ctx.save(); ctx.clip();
-        ctx.beginPath(); for (let k = -2; k <= 2; k++) { ctx.moveTo(mx + k * r * w * 0.38, my - r * 0.04); ctx.lineTo(mx + k * r * w * 0.38, my + r * 0.3); }
-        ctx.moveTo(mx - r * w, my + r * 0.06); ctx.lineTo(mx + r * w, my + r * 0.06); stroke(ctx, lw * 0.4);
-        ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fillRect(mx - r * w * 0.55, my + r * 0.01, r * 0.07, r * 0.03);
-        ctx.restore();
+        mouthStd(ctx, mx, my, r, dir, lw, P.K, 0.95, c.acc);
       },
     },
     front(ctx, c, x, y, r, dir, lw) {
@@ -258,14 +236,11 @@ export const MEME_STYLES = {
   // NPC: grau, Punktaugen, flacher Mund, Tipp-Blase „…“ am Hinterkopf
   npc: {
     face: {
-      eye: "dot", brow: "flat", blush: false, browCol: c => shade(c.hair, -0.35),
+      eye: "dot", brow: "flat", blush: false,
+      mienen: { ruhe: { s: 0, w: 0.8 }, jubel: { s: 0.25, o: 0.8, w: 1.15, hoch: 0 }, traurig: { s: -0.75, traene: 0 }, kampf: { s: 0, o: 0.55, w: 1.25 }, schreck: { w: 0.55, o: 0.8, hoch: 0 }, pfosten: { hoch: 0 } }, browCol: c => shade(c.hair, -0.35),
       mouth(ctx, c, x, y, r, dir, lw, o, P) {
-        const mx = P.fx, my = y + r * 0.45, m = P.mood;
         ctx.beginPath(); ctx.moveTo(P.fx + dir * r * 0.05, y + r * 0.02); ctx.lineTo(P.fx + dir * r * 0.1, y + r * 0.2); ctx.lineTo(P.fx, y + r * 0.21); stroke(ctx, lw * 0.6);
-        const tilt = m === "happy" ? 0.04 : m === "sad" ? -0.04 : 0;
-        ctx.beginPath(); ctx.moveTo(mx - r * 0.2, my + r * tilt); ctx.lineTo(mx + r * 0.2, my - r * tilt);
-        if (m === "angry") { ctx.moveTo(mx - r * 0.2, my + r * 0.05); ctx.lineTo(mx + r * 0.2, my + r * 0.05); }
-        stroke(ctx, lw * 0.9);
+        mouthStd(ctx, P.fx, y + r * 0.46, r, dir, lw, P.K, 0.85);
       },
     },
     front(ctx, c, x, y, r, dir, lw, o) {
@@ -301,7 +276,8 @@ export const MEME_STYLES = {
   crypto: {
     face: {
       eye: "shades", eyeY: -0.04,
-      mouth(ctx, c, x, y, r, dir, lw, o, P) { smirk(ctx, P.fx, y + r * 0.44, r, dir, lw, P.mood, true); },
+      mienen: { ruhe: { s: 0.5, schief: 0.7, w: 0.95 }, jubel: { z: 1, w: 1.6, o: 0.8, hoch: 0.4 }, kampf: { w: 1.55, o: 0.7, schief: 0.3 }, traurig: { traene: 0, w: 1.15 } },
+      mouth(ctx, c, x, y, r, dir, lw, o, P) { mouthStd(ctx, P.fx, y + r * 0.42, r, dir, lw, P.K, 1); },
     },
     front(ctx, c, x, y, r, dir, lw, o) {
       ctx.beginPath(); ctx.moveTo(x - dir * r * 0.97, y - r * 0.15);
@@ -338,9 +314,10 @@ export const MEME_STYLES = {
   sigma: {
     face: {
       eye: "slim", brow: "heavy", blush: false,
+      mienen: { ruhe: { s: 0.25, schief: 0.8, w: 0.9 }, jubel: { s: 0.55, schief: 0.9, o: 0.5, z: 1, w: 1.35, hoch: 0 }, kampf: { s: -0.25, w: 1.45, o: 0.6 }, traurig: { traene: 0, s: -0.7, schief: 0.5 } },
       mouth(ctx, c, x, y, r, dir, lw, o, P) {
         ctx.beginPath(); ctx.arc(x, y + r * 0.05, r * 0.78, Math.PI * 0.22, Math.PI * 0.78); ctx.strokeStyle = shade(c.skin, -0.18); ctx.lineWidth = lw * 0.7; ctx.stroke();
-        smirk(ctx, P.fx, y + r * 0.44, r, dir, lw, P.mood === "sad" ? "" : P.mood === "happy" ? "happy" : P.mood === "angry" ? "sad" : "", false);
+        mouthStd(ctx, P.fx, y + r * 0.42, r, dir, lw, P.K, 1);
       },
     },
     front(ctx, c, x, y, r, dir, lw) {
@@ -376,7 +353,8 @@ export const MEME_STYLES = {
   chad: {
     back(ctx, c, x, y, r, dir, lw) { jawBack(ctx, chadJaw(ctx, x, y, r, dir), lw); },
     face: {
-      eye: "std", lid: 0.36, eyeY: -0.1, eyeS: 0.92, brow: "heavy", browW: 1.25, blush: false,
+      eye: "std", eyeY: -0.1, eyeS: 0.92, brow: "heavy", blush: false,
+      mienen: { ruhe: { oben: 0.15, s: 0.6, schief: 0.6 }, jubel: { z: 1, w: 1.6, o: 0.85, hoch: 0.3 }, kampf: { w: 1.6, o: 0.75, hoch: 0 }, traurig: { o: 0.34, traene: 0 }, pfosten: { hoch: 0.4 }, schreck: { hoch: 0.4 } },
       browCol: c => shade(c.hair, -0.2),
       under(ctx, c, x, y, r, dir, lw, o, P) {
         const jaw = chadJaw(ctx, x, y, r, dir);
@@ -400,7 +378,7 @@ export const MEME_STYLES = {
         // Schnurrbart
         ctx.beginPath(); ctx.moveTo(P.fx - r * 0.3, y + r * 0.5); ctx.quadraticCurveTo(P.fx, y + r * 0.34, P.fx + r * 0.3, y + r * 0.47);
         ctx.quadraticCurveTo(P.fx, y + r * 0.44, P.fx - r * 0.3, y + r * 0.5); ctx.fillStyle = shade(c.hair, 0.08); ctx.fill();
-        smirk(ctx, P.fx, y + r * 0.56, r, dir, lw, P.mood === "" ? "happy" : P.mood, true);
+        mouthStd(ctx, P.fx, y + r * 0.54, r, dir, lw, P.K, 1);
         ctx.beginPath(); ctx.moveTo(x + dir * r * 0.08, y + r * 1.02); ctx.lineTo(x + dir * r * 0.08, y + r * 0.91); stroke(ctx, lw * 0.6);
       },
     },
@@ -443,7 +421,7 @@ export const MEME_STYLES = {
       eye: "std", eyeY: -0.08, brow: "heavy", browCol: () => "#3b1f0e",
       mouth(ctx, c, x, y, r, dir, lw, o, P) {
         const mx = P.fx + dir * r * 0.04;
-        mouthStd(ctx, mx, y + r * 0.56, r, dir, lw, P.M, 0.8);
+        mouthStd(ctx, mx, y + r * 0.56, r, dir, lw, P.K, 0.8);
         const my = y + r * 0.36;
         [-1, 1].forEach(s => blob(ctx, () => {
           ctx.beginPath(); ctx.moveTo(mx, my - r * 0.04);
@@ -514,7 +492,7 @@ export const MEME_STYLES = {
         c.beginPath(); c.ellipse(x - r * 0.5, y - r * 0.38, r * 0.09, r * 0.28, 0.5, 0, TAU); c.fillStyle = shade(d.skin, 0.45); c.globalAlpha = 0.7; c.fill();
         c.restore();
       },
-      mouth(c, d, x, y, r, dir, lw, o, P) { mouthStd(c, P.fx, y + r * 0.44, r, dir, lw, P.M, 1); },
+      mouth(c, d, x, y, r, dir, lw, o, P) { mouthStd(c, P.fx, y + r * 0.44, r, dir, lw, P.K, 1); },
     },
     front(c, d, x, y, r, dir, lw, o) {
       // Stachel-Kreuzchen auf dem Kopf (hell, damit sie auch klein zu sehen sind)

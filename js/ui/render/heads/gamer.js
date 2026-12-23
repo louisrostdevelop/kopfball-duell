@@ -9,7 +9,7 @@ const BUEGEL = "M-1 -.16 A1.02 1.02 0 0 1 1 -.16", muschel = s => pf(s < 0 ? "M-
 /** Farbe des Leuchtrings: ruhig wandernd, bei großen Gefühlen fest */
 function licht(K) {
   const { M } = K;
-  if (M.bogen > 0.5) return "#5dff9b"; if (M.kneif > 0.5 || M.bt > 0.7) return "#ff4a5e"; if (M.traene > 0.5 || M.wirbel > 0.5) return "#7d86a8"; if (M.striche > 0.5 || M.blass > 0.5) return "#ffe14d";
+  if (M.bogen > 0.5) return "#5dff9b"; if (M.kneif > 0.5 || M.bt > 0.7) return "#ff4a5e"; if (M.traene > 0.5 || M.wirbel > 0.5) return "#7d86a8"; if (M.striche > 0.5 || M.hoch > 1.05) return "#ffe14d";
   return K.uhr && !K.ruhig ? `hsl(${245 + Math.sin(K.t * 0.8) * 75},95%,66%)` : K.C.acc;
 }
 /** Bild aus Pixeln: Zeilen mit # um (x, y) */
@@ -17,7 +17,7 @@ function pixel(c, zeilen, x, y, g) { c.fillStyle = INK; zeilen.forEach((z, j) =>
 
 export default {
   form: "M0 -.957 A.957 .957 0 1 1 0 .957 A.957 .957 0 1 1 0 -.957 Z", wangen: false,
-  mienen: { ruhe: { oben: 0.42, s: 0.12, w: 0.8, bt: -0.12, bh: 0.1 }, gespannt: { pup: 1.25, o: 0.24 }, kampf: { o: 0.95, z: 0, w: 1.15, s: -0.3, pup: 0.6, oben: 0.08 }, jubel: { w: 1.35 } },
+  mienen: { ruhe: { oben: 0.14, s: 0.12, w: 0.8, bt: -0.12, bh: 0.1 }, gespannt: { pup: 1.25, o: 0.24 }, kampf: { o: 0.95, z: 0, w: 1.15, s: -0.3, pup: 0.6, oben: 0.08 }, jubel: { w: 1.35 } },
   augen: E, braue: { x: 0.32, y: -0.39, l: 0.26, h: 0.1, col: HAAR, kante: "#ffe3c4" }, mund: { y: 0.53, b: 0.27, h: 0.42, x: -0.04 },
   umriss: () => [pf(FRISUR), [pf(BUEGEL), 0.15], muschel(-1), muschel(1)],
   bewegt: K => ({ malen() { const L = licht(K); for (const s of [-1, 1]) linie(K.c, oval(s * 0.99, 0.03, 0.075, 0.23), 0.075, L); } }),

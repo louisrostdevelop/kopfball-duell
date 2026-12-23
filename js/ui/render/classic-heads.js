@@ -55,7 +55,7 @@ export const CLASSIC_STYLES = {
 
   // Bolt: hoher gelber Irokese mit Sticker-Rand, rasierte Seiten, Blitz-Tattoo an der Schläfe
   mohawk: {
-    face: { brow: "heavy", browW: 0.85, browCol: c => shade(c.hair, -0.45) },
+    face: { brow: "heavy", browCol: c => shade(c.hair, -0.45) },
     front(ctx, c, x, y, r, dir, lw) {
       local(ctx, x, y, dir, () => {
         // rasierte Seiten: etwas dunklere Haut oben
@@ -77,7 +77,7 @@ export const CLASSIC_STYLES = {
 
   // Rocco: kurze Haare mit Tolle, Rennbrille hochgeschoben auf der Stirn (Augen frei)
   goggles: {
-    face: { brow: "heavy", browW: 0.85 },
+    face: { brow: "heavy" },
     front(ctx, c, x, y, r, dir, lw) {
       local(ctx, x, y, dir, () => {
         hair(ctx, r, lw, [["M", -0.99, -0.02], ["Q", -1.05, -1.0, -0.05, -1.08], ["Q", 0.5, -1.25, 0.86, -1.02], ["Q", 0.78, -0.92, 0.9, -0.74], ["Q", 0.98, -0.6, 0.94, -0.42],
@@ -117,7 +117,7 @@ export const CLASSIC_STYLES = {
       brow: "std",
       mouth(ctx, c, x, y, r, dir, lw, o, P) {
         const mx = P.fx, my = y + r * 0.42;
-        mouthStd(ctx, mx, my, r, dir, lw, P.M, 1);
+        mouthStd(ctx, mx, my, r, dir, lw, P.K, 1);
         if (!P.mood && o.t !== undefined && Math.sin(o.t * 0.9) > 0.6) {
           const s = (Math.sin(o.t * 0.9) - 0.6) / 0.4;
           circ(ctx, mx + dir * r * 0.12, my + r * 0.05, r * 0.25 * s); ctx.fillStyle = "rgba(255,139,209,.88)"; ctx.fill(); stroke(ctx, lw * 0.5);
@@ -142,7 +142,7 @@ export const CLASSIC_STYLES = {
       local(ctx, x, y, dir, () => hair(ctx, r, lw, [["M", -1.12, 0.75], ["Q", -1.3, -0.6, -0.5, -1.15], ["Q", -0.25, -1.26, -0.4, -1.4], ["Q", 0.55, -1.3, 0.9, -0.9], ["Q", 1.3, -0.3, 1.12, 0.75], ["Q", 0, 1.05, -1.12, 0.75], ["Z"]], c.hair));
     },
     face: {
-      lid: 0.18, blushCol: "#b9a7ff",
+      mienen: { ruhe: { oben: 0.12 } }, blushCol: "#b9a7ff",
       under(ctx, c, x, y, r, dir, lw, o, P) {
         [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(P.fx + s * P.gap, P.ey + P.es * 0.2, P.es * 1.05, P.es * 1.2, 0, 0, TAU); ctx.fillStyle = "rgba(91,75,138,.18)"; ctx.fill(); });
       },
@@ -185,7 +185,7 @@ export const CLASSIC_STYLES = {
 
   // Magnus: silberne, nach hinten gekämmte Haare mit Kammspuren, runde pinke Brille mit Bügel
   slick: {
-    face: { brow: "heavy", browW: 0.8, browCol: c => shade(c.hair, -0.35) },
+    face: { brow: "heavy", browCol: c => shade(c.hair, -0.35) },
     front(ctx, c, x, y, r, dir, lw) {
       local(ctx, x, y, dir, () => {
         hair(ctx, r, lw, [["M", -0.99, 0.02], ["Q", -1.06, -1.0, -0.1, -1.12], ["Q", 0.62, -1.18, 0.9, -0.82], ["Q", 1.0, -0.66, 0.93, -0.5], ["Q", 0.62, -0.7, 0.2, -0.64],
@@ -230,9 +230,9 @@ export const CLASSIC_STYLES = {
   // King: goldene Krone mit Edelsteinen, weiße gewellte Haare an den Seiten, gezwirbelter Schnurrbart
   crown: {
     face: {
-      brow: "heavy", browW: 0.85, browCol: c => shade(c.hair, -0.25),
+      brow: "heavy", browCol: c => shade(c.hair, -0.25),
       mouth(ctx, c, x, y, r, dir, lw, o, P) {
-        mouthStd(ctx, P.fx, y + r * 0.55, r, dir, lw, P.M, 0.8);
+        mouthStd(ctx, P.fx, y + r * 0.55, r, dir, lw, P.K, 0.8);
         local(ctx, x, y, dir, () => {
           [-1, 1].forEach(sd => {
             const m = u => 0.14 + sd * u;

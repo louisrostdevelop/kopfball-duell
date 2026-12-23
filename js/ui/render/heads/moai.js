@@ -4,13 +4,13 @@ import { auge, drin, flaeche, linie, oval, pf, teil } from "../gesicht.js";
 import { shade } from "../paint.js";
 
 const FORM = "M-.72 -.68 L-.4 -.9 L.04 -.97 L.46 -.89 L.75 -.64 L.86 -.24 L.86 .16 L.95 .7 L.82 .98 L-.8 .98 L-.94 .7 L-.86 .14 L-.86 -.26 Z";
-const LICHT = "#e9efe2", RUHIG = 0.18;
+const LICHT = "#e9efe2";
 
 export default {
   form: FORM, wangen: false, augen: { x: 0.35, y: -0.04, rx: 0.17, ry: 0.16 },
   mienen: {
-    ruhe: { oben: 0.3, bt: 0, bh: 0, s: 0, w: 1.05 }, jubel: { o: 0.7, w: 1.25, bh: 0.9 }, kampf: { w: 1.25, bt: 0.9, o: 0.4 }, traurig: { bt: -0.9 }, schreck: { bh: 1.3 }, pfosten: { bh: 1.2, o: 0.95, blass: 0 },
-    regung: { gespannt: RUHIG, angst: RUHIG, erleichtert: 0.6, anstrengung: 0.35 },
+    ruhe: { oben: 0.14, bt: 0, bh: 0, s: 0, w: 1.05 }, jubel: { o: 0.7, w: 1.25, bh: 0.9 }, kampf: { w: 1.25, bt: 0.9, o: 0.4 }, traurig: { bt: -0.9, traene: 0 }, schreck: { bh: 1.3 }, pfosten: { bh: 1.2, o: 0.95 },
+    gespannt: { auge: 1.22, ba: 1.3, bh: 0.1, bt: 0, s: 0.75, o: 0 }, angst: { auge: 1.2, pup: 0.6, bh: 0.75, bt: -0.7, s: -0.9, w: 0.7, v: 0 }, anstrengung: { bt: 0.9, o: 0.36, w: 1.1 }, benommen: { o: 0.36 },
   },
   bewegt(K) { // Blüte im Moos
     const { c, w } = K;
@@ -45,10 +45,10 @@ export default {
       linie(c, p, w * 0.95);
     },
     brauen(K) { // eine Platte, die in der Mitte bricht, sobald sie sich bewegt
-      const { c, M, w, gx } = K, g = shade(K.C.skin, 0.1), p = pf("M-.02 -.12 L.56 -.14 L.62 .02 L.54 .13 L-.02 .13 Z"), haelften = fn => { for (const s of [-1, 1]) { c.save(); c.translate(gx, -0.36 - M.bh * 0.13 + M.bt * 0.05); c.scale(s, 1); c.rotate(-M.bt * 0.3); fn(s); c.restore(); } };
+      const { c, M, w, gx } = K, g = shade(K.C.skin, 0.1), p = pf("M-.02 -.12 L.56 -.14 L.62 .02 L.54 .13 L-.02 .13 Z"), haelften = fn => { for (const s of [-1, 1]) { c.save(); c.translate(gx, -0.36 - M.bh * 0.13 + M.bt * 0.05 - (s > 0 ? M.ba * 0.12 : 0)); c.scale(s, 1); c.rotate(-M.bt * 0.3); fn(s); c.restore(); } };
       haelften(() => linie(c, p, w * 1.9));
       haelften(s => { flaeche(c, p, g); if (!K.klein) { flaeche(c, pf("M-.02 -.12 L.56 -.14 L.6 -.05 L-.02 -.03 Z"), shade(K.C.skin, 0.38)); flaeche(c, pf("M-.02 .07 L.58 .06 L.54 .13 L-.02 .13 Z"), shade(K.C.skin, s * K.li < 0 ? -0.28 : -0.16)); } });
-      if (Math.abs(M.bt) > 0.25) linie(c, pf(`M${gx} ${-0.46 - M.bh * 0.13} L${gx + 0.03} ${-0.36 - M.bh * 0.13} L${gx - 0.02} ${-0.26 - M.bh * 0.13}`), w * 0.7);
+      if (Math.abs(M.bt) + M.ba > 0.25) linie(c, pf(`M${gx} ${-0.46 - M.bh * 0.13} L${gx + 0.03} ${-0.36 - M.bh * 0.13} L${gx - 0.02} ${-0.26 - M.bh * 0.13}`), w * 0.7);
     },
   },
   ueber(K) {

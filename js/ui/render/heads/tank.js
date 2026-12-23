@@ -7,7 +7,7 @@ const VOLLBART = "M-.96 -.02 Q-1.1 .46 -.93 .7 Q-.88 .98 -.63 .97 Q-.48 1.2 -.22
 export default {
   form: "M0 -.957 A.957 .957 0 1 1 0 .957 A.957 .957 0 1 1 0 -.957 Z", wangen: "#e58a6a",
   mienen: {
-    ruhe: { oben: 0.27, lidT: 0.42, bh: -0.12, bt: 0.62, s: -0.32, w: 0.9 }, jubel: { bh: 0.55, o: 1.05 }, gespannt: { bt: 0.25 }, kampf: { o: 0.52 }, anstrengung: { o: 0.44 }, angst: { o: 0.3 }, traurig: { o: 0.2, w: 0.8 },
+    ruhe: { oben: 0.13, lidT: 0.4, bh: -0.12, bt: 0.62, s: -0.32, w: 0.9 }, jubel: { bh: 0.55, o: 1.05 }, gespannt: { bt: 0.25 }, kampf: { o: 0.52 }, anstrengung: { o: 0.44 }, angst: { o: 0.3 }, traurig: { o: 0.2, w: 0.8, traene: 0 },
   },
   augen: { x: 0.285, y: -0.03, rx: 0.255, ry: 0.27 }, braue: { x: 0.31, y: -0.38, l: 0.31, h: 0.17, col: BUSCH, kante: "#f3bd8e" }, mund: { y: 0.57, b: 0.29, h: 0.4 },
   umriss: () => [pf(VOLLBART)],
