@@ -1,10 +1,10 @@
 // Power-ups als Sticker: Der Umriss zeigt die Familie (Zackenstern Angriff, Schild Abwehr, Pfeil Tempo, Wolke Chaos,
-// Krone Gold), der farbige Gegenstand (powerup-dinge.js) das einzelne Power-up. Dazu Abzeichen mit Ablauf-Ring entlang
-// des Umrisses, fliegender Gegenstand und Zacken-Knall. Alles einmal vorgezeichnet (layers.js), im Bild nur kopiert.
+// Krone Gold), der farbige Gegenstand (powerup-dinge.js) das einzelne Power-up. Dazu runde Abzeichen mit einfachem Zeichen und
+// Ablauf-Ring, fliegender Gegenstand und Zacken-Knall. Alles einmal vorgezeichnet (layers.js), im Bild nur kopiert.
 import { POWERUPS, PU_FAM } from "../../content/config.js";
 import { blit, layer } from "./layers.js";
 import { INK, TAU, circ, shade } from "./paint.js";
-import { ding } from "./powerup-dinge.js";
+import { ding, zeichen } from "./powerup-dinge.js";
 
 /** Helle Zweitfarbe der Familie (Glanz, Teilchen) */
 export const FAM_HI = { atk: "#ffd36b", def: "#c9f2ff", mov: "#d9ffe9", chaos: "#ffc2f4", gold: "#fff4b8" };
@@ -32,7 +32,7 @@ export function starPath(c, x, y, r, rot = 0) {
 /** Gefüllter Stern mit 4 Zacken, rot: Drehung */
 export function star(c, x, y, r, col, rot = 0) { c.beginPath(); starPath(c, x, y, r, rot); c.fillStyle = col; c.fill(); }
 
-// ---------- Umriss der Familie: Linienzug mit Radius etwa 1, im Uhrzeigersinn ab oben (so läuft auch der Ablauf-Ring) ----------
+// ---------- Umriss der Familie: Linienzug mit Radius etwa 1 ----------
 const kurve = (p, n = 8) => { const out = []; for (let i = 1; i <= n; i++) { const u = i / n, v = 1 - u; out.push([0, 1].map(d => v * v * v * p[0][d] + 3 * v * v * u * p[1][d] + 3 * v * u * u * p[2][d] + u * u * u * p[3][d])); } return out; };
 const spiegeln = r => [...r, ...r.slice(1, -1).reverse().map(([x, y]) => [-x, y])];
 const zacken = (n, aussen, innen) => Array.from({ length: n * 2 }, (_, i) => { const a = i * Math.PI / n - Math.PI / 2, r = i % 2 ? innen : aussen; return [Math.cos(a) * r, Math.sin(a) * r]; });
@@ -43,7 +43,6 @@ const FORM = {
   chaos: Array.from({ length: 70 }, (_, i) => { const a = i / 70 * TAU - Math.PI / 2, r = 0.94 + 0.26 * Math.abs(Math.cos(a * 3.5 + Math.PI * 1.75)); return [Math.cos(a) * r, Math.sin(a) * r]; }),
   gold: spiegeln([[0, -1.42], [0.2, -1.3], [0.17, -1.12], [0.5, -0.36], [1.12, -0.82], [1.16, -1.02], [1.36, -1.02], [1.42, -0.8], [1.26, -0.68], [1.06, 0.62], [1.12, 0.96], [0, 1.04]]),
 };
-const UMFANG = Object.fromEntries(Object.entries(FORM).map(([f, p]) => [f, p.reduce((s, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return s + Math.hypot(u - x, v - y); }, 0)]));
 /** Umriss der Familie als Pfad, Radius r um den Ursprung */
 export function form(c, fam, r) { c.beginPath(); for (const [x, y] of FORM[fam]) c.lineTo(x * r, y * r); c.closePath(); }
 // Grund hinter dem Gegenstand [oben, unten], deutlich heller oder dunkler als die Dinge der Familie; Platz des Gegenstands [x, y, Größe]
@@ -123,18 +122,17 @@ export function drawKnall(c, fam, x, y, r, s, alpha) {
 }
 
 /**
- * Abzeichen: Umriss der Familie mit Gegenstand, der Ablauf-Ring (left 0..1) läuft am Umriss entlang. Unter 20 % wechselt
- * er mit 2 Hz nach Gelb (weniger Bewegung: bleibt gelb), in der letzten Sekunde (last) pulsiert das Abzeichen weich.
+ * Abzeichen: Scheibe in Familienfarbe mit einfachem Zeichen, der Ablauf-Ring (left 0..1) läuft außen herum. Unter 20 %
+ * wechselt er mit 2 Hz nach Gelb (weniger Bewegung: bleibt gelb), in der letzten Sekunde (last) pulsiert das Abzeichen weich.
  */
 export function drawBadge(c, k, x, y, r, left, t, last = false) {
-  const fam = famOf(k), R = r * 0.98, L = UMFANG[fam] * R;
   c.save(); if (last) c.globalAlpha *= endPulse(t);
   c.translate(x, y);
-  blit(c, layer("pubadge-" + k + r, -r * 1.7, -r * 1.7, r * 1.7, r * 1.7, q => {
-    form(q, fam, R); q.lineWidth = r * 0.46; q.strokeStyle = INK; q.stroke();
-    flaeche(q, fam, r * 0.92); setzDing(q, k, r * 0.92, 1.14);
+  blit(c, layer("pubadge-" + k + r, -r * 1.3, -r * 1.3, r * 1.3, r * 1.3, q => {
+    circ(q, 0, 0, r * 1.12); q.fillStyle = INK; q.fill();
+    circ(q, 0, 0, r * 0.84); q.fillStyle = shade(famCol(famOf(k)), -0.12); q.fill(); q.scale(r * 0.76, r * 0.76); zeichen(q, k);
   }, 1.3));
-  form(c, fam, R); c.lineJoin = "round"; c.lineWidth = r * 0.2; c.strokeStyle = left < 0.2 && (reduce || Math.sin(t * TAU * 2) > 0) ? "#ffd02b" : "#fff";
-  if (left < 1) c.setLineDash([L * clamp(left, 0, 1), L]);
+  c.beginPath(); c.arc(0, 0, r * 0.96, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(left, 0, 1));
+  c.lineCap = "butt"; c.lineWidth = r * 0.17; c.strokeStyle = left < 0.2 && (reduce || Math.sin(t * TAU * 2) > 0) ? "#ffd02b" : "#fff";
   c.stroke(); c.restore();
 }

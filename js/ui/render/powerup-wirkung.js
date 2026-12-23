@@ -2,7 +2,7 @@
 // Portale, Windböen … Reine Zeichnung: Ort, Größe und Zeit kommen von powerup-fx.js. Was sich nicht bewegt, liegt als
 // Ebene vor (layers.js). t ist bei „Weniger Bewegung“ schon angehalten (ruhe in powerup-fx.js).
 import { FOOT, G, HR, SR } from "../../content/config.js";
-import { box, blit, eo, layer, lin, poly } from "./layers.js";
+import { box, blit, eo, layer, lin, poly, streu } from "./layers.js";
 import { INK, TAU, circ, shade } from "./paint.js";
 import { famCol, form, gestanzt, hexA } from "./powerup-art.js";
 import { flamme, fluegel, hufeisen, pfeil, sanduhr } from "./powerup-dinge.js";
@@ -10,6 +10,8 @@ import { flamme, fluegel, hufeisen, pfeil, sanduhr } from "./powerup-dinge.js";
 const malen = (c, path, col, lw = 3) => { c.beginPath(); path(c); if (col) { c.fillStyle = col; c.fill(); } if (lw) { c.lineWidth = lw; c.strokeStyle = INK; c.stroke(); } };
 /** Offener Pfad als farbiges Band mit Kontur */
 const band = (c, w, col) => { c.lineWidth = w + 4; c.strokeStyle = INK; c.stroke(); c.lineWidth = w; c.strokeStyle = col; c.stroke(); };
+/** Wie band, dazwischen ein weißer Rand: hebt sich auch von Rasen gleicher Farbe ab */
+const bandHell = (c, w, col) => { c.lineWidth = w + 9; c.strokeStyle = INK; c.stroke(); c.lineWidth = w + 4.5; c.strokeStyle = "#fff"; c.stroke(); c.lineWidth = w; c.strokeStyle = col; c.stroke(); };
 const an = (c, x, y, sx, sy, draw) => { c.save(); c.translate(x, y); c.scale(sx, sy); draw(); c.restore(); };
 
 // ---------- Bodenmarken ----------
@@ -81,19 +83,21 @@ export function eisblock(c, x, y, r, risse, a) {
 }
 
 // ---------- Torwand ----------
-const STEIN = 34, WAND_W = 24;
+const STEIN = 46;
+/** Breite der Stirnseite der Torwand */
+export const WAND_W = 34;
 const steinReihen = h => Math.max(3, Math.round(h / STEIN));
 const wandRiss = (c, x, y) => { c.beginPath(); [[-9, -44], [5, -24], [-6, -8], [8, 12], [-3, 34]].forEach(([u, v], i) => c[i ? "lineTo" : "moveTo"](x + u, y + v)); c.moveTo(x + 5, y - 24); c.lineTo(x + 11, y - 36); c.lineCap = "round"; band(c, 3, "#fff"); };
 const glas = (c, y0, y1) => lin(c, y0, y1, [[0, "#d8f6ff"], [0.35, "#6fcbff"], [1, "#2a86e4"]]);
 /** Hinterer Teil der Mauer: die Seite zum Feld, schräg in die Tiefe wie das Tor, dazu blaues Licht auf dem Rasen */
 export function wandHinten(c, fx, top, d, tiefe, riss, a) {
-  const [dx, dy] = tiefe, h = G - top, hb = Math.round(h / 40) * 40, n = steinReihen(hb), D = Math.abs(dx);
+  const [dx, dy] = tiefe, h = G - top, hb = Math.round(h / 40) * 40, n = steinReihen(hb), D = Math.abs(dx) * 1.6, dyD = dy * 1.6;
   const schein = layer("puwandlicht", -4, -34, 184, 34, q => {
     const g = q.createRadialGradient(0, 0, 10, 0, 0, 180); g.addColorStop(0, "rgba(90,200,255,.75)"); g.addColorStop(1, "rgba(90,200,255,0)");
     q.save(); q.beginPath(); q.rect(-4, -40, 194, 74); q.clip(); q.scale(1, 0.17); circ(q, 0, 0, 180); q.fillStyle = g; q.fill(); q.restore();
   }, 0.5);
-  const l = layer(["puwandh", hb, D | 0, riss].join(), -4, -hb + dy - 8, D + 4, 6, q => {
-    q.save(); q.transform(1, dy / D, 0, 1, 0, 0); q.lineJoin = "round";   // Schräge: x läuft in die Tiefe
+  const l = layer(["puwandh", hb, D | 0, riss].join(), -4, -hb + dyD - 8, D + 4, 6, q => {
+    q.save(); q.transform(1, dyD / D, 0, 1, 0, 0); q.lineJoin = "round";   // Schräge: x läuft in die Tiefe
     malen(q, box(0, -hb, D, hb, 0), "#173f8e", 4);
     for (let i = 0; i < n; i++) for (const [u, v] of i % 2 ? [[0, 0.5], [0.5, 1]] : [[0, 1]]) {
       const y = -hb + i * hb / n; malen(q, box(u * D + 1, y + 1, (v - u) * D - 2, hb / n - 2, 3), glas(q, y, y + hb / n), 2.2);
@@ -126,29 +130,31 @@ export function wandVorn(c, wx, top, d, riss, licht, a) {
 // ---------- Magnetschuh ----------
 /** Hufeisenmagnet über der Ferse, Pole zum Ball (b fehlt: nach vorn) */
 export function magnet(c, g, b) {
-  const x = g.x - g.dir * g.L * 0.95, y = g.y - g.L * 0.16, w = b ? Math.atan2(b.y - y, b.x - x) : Math.atan2(g.uy, g.ux);
-  const l = layer("puhuf", -36, -36, 36, 36, q => gestanzt(q, z => { z.scale(20, 20); hufeisen(z); }, { weiss: 2.5, tinte: 2.5 }), 1.4);
+  const x = g.x - g.dir * g.L * 0.72, y = g.y - g.L * 0.1, w = b ? Math.atan2(b.y - y, b.x - x) : Math.atan2(g.uy, g.ux);
+  const l = layer("puhuf", -36, -36, 36, 36, q => gestanzt(q, z => { z.scale(23, 23); hufeisen(z); }, { weiss: 3, tinte: 2.5 }), 1.4);
   c.save(); c.translate(x, y); c.rotate(w - Math.PI / 2); c.scale(g.L / 48, g.L / 48); blit(c, l); c.restore();
 }
-const zug = () => layer("puzug", -14, -17, 14, 17, q => { q.lineJoin = q.lineCap = "round"; q.beginPath(); q.moveTo(6, -10); q.lineTo(-5, 0); q.lineTo(6, 10); band(q, 6.5, "#4df09a"); }, 1.3);
-/** Zug am Ball: grüner Rand, drei dicke Winkel laufen von außen auf den Schuh zu. x, y: Schuhspitze */
+const zug = () => layer("puzug", -17, -20, 17, 20, q => { q.lineJoin = q.lineCap = "round"; q.beginPath(); q.moveTo(6, -10); q.lineTo(-5, 0); q.lineTo(6, 10); bandHell(q, 6, "#19d873"); }, 1.3);
+/** Zug am Ball: grüner Ring mit weißem Rand, drei dicke Winkel laufen von außen auf den Schuh zu. x, y: Schuhspitze */
 export function magnetZug(c, x, y, b, t, a) {
   const w = Math.atan2(b.y - y, b.x - x), u = (t * 1.1) % 1;
-  c.save(); c.globalAlpha *= a; circ(c, b.x, b.y, b.r + 3); band(c, 5, "#3ddc84");
+  c.save(); c.globalAlpha *= a; circ(c, b.x, b.y, b.r + 5); bandHell(c, 5, "#19d873");
   c.translate(b.x, b.y);
   for (let i = 0; i < 3; i++) for (const v of [u, u + 1]) {
-    const d = b.r + 14 + (2 - v) * 19;
+    const d = b.r + 20 + (2 - v) * 21;
     c.save(); c.globalAlpha *= Math.min(1, v * 2, (2 - v) * 3); c.rotate(w + (i - 1) * 0.62); c.translate(d, 0); blit(c, zug()); c.restore();
   }
   c.restore();
 }
 
 // ---------- Schuh und Kopf ----------
-/** Comic-Flamme an der Ferse, L: Schuhlänge */
+/** Brennender Schuh, L: Schuhlänge. eine große Flamme schlägt von der Ferse nach hinten hoch, eine kleine an der Spitze */
 export function schuhFlamme(c, g, t) {
-  const f = Math.floor(t * 9) % 3;
-  const l = layer("puflamme" + f, -34, -50, 34, 12, q => { q.scale(30, 30); flamme(q, [-0.1, 0.02, 0.12][f]); }, 1.3), k = g.L / 48;
-  c.save(); c.translate(g.x - g.ux * g.L * 0.42, g.y - g.uy * g.L * 0.42 + 2); c.scale(g.dir * k, k); c.rotate(-1.05 - Math.atan2(-g.uy, Math.abs(g.ux)) * 0.5); blit(c, l); c.restore();
+  const f = Math.floor(t * 9), k = g.L / 48;
+  const bild = n => layer("puflamme" + n, -40, -56, 40, 18, q => gestanzt(q, z => { z.scale(30, 30); flamme(z, [-0.1, 0.02, 0.12][n], 0.08); }, { weiss: 1.8, tinte: 1.4 }), 1.6);
+  c.save(); c.translate(g.x, g.y); c.scale(g.dir, 1); c.rotate(-Math.atan2(-g.uy, Math.abs(g.ux))); c.scale(k, k);
+  [[18, 4, 0.25, 0.85], [-15, 0, -0.88, 1.9]].forEach(([x, y, w, s], i) => { c.save(); c.translate(x, y); c.rotate(w); c.scale(s, s); blit(c, bild((f + i) % 3)); c.restore(); });
+  c.restore();
 }
 /** Restliche Effet-Schüsse als dicke Bögen vorn um den Schuh (unter dem Gesicht) */
 export function effetBogen(c, g, rest, t) {
@@ -167,11 +173,13 @@ export function schuhFluegel(c, g, schlag) {
   const l = layer("pufluegel", -50, -46, 14, 20, q => { q.scale(31, 31); fluegel(q); }, 1.3), k = g.L / 48;
   for (const [dx, dy, w, s] of [[-12, 2, -0.35, 0.8], [-6, -2, 0.42, 1.1]]) { c.save(); c.translate(g.x - g.ux * g.L * 0.4 + g.dir * dx * k, g.y - g.uy * g.L * 0.4 + (dy - 2) * k); c.scale(g.dir * k * s, k * s); c.rotate(w + schlag); blit(c, l); c.restore(); }
 }
-/** Dicke Pfeile links und rechts am Kopf: wachsen (nach außen, grün) oder schrumpfen (nach innen, lila); u 0..1 */
+/** Dicke Pfeile links und rechts am Kopf: wachsen (nach außen) oder schrumpfen (nach innen, dazu gestrichelt die alte Größe); u 0..1 */
 export function groessenPfeile(c, x, y, r, u, gross) {
-  const d = r * (gross ? 1.25 + eo(u) * 0.55 : 2.05 - eo(u) * 0.65), s = Math.max(15, r * 0.34);
+  const s = Math.max(30, r * 0.5), d = r + s * (gross ? 0.95 + eo(u) * 0.5 : 2 - eo(u) * 0.5);
+  const l = layer("pugroesse" + gross, -36, -36, 36, 36, q => gestanzt(q, z => pfeil(z, 0, 0, 0, 26, gross ? "#12c96a" : "#d45cff"), { weiss: 4, tinte: 3 }), 1.4);
   c.save(); c.globalAlpha *= Math.min(1, u * 8, (1 - u) * 4);
-  for (const q of [-1, 1]) pfeil(c, x + q * d, y, (q > 0) === gross ? 0 : Math.PI, s, gross ? "#3ddc84" : "#c86bff");
+  if (!gross) { const R = HR * 1.12; c.setLineDash([13, 10]); c.lineCap = "round"; circ(c, x, y + r - HR, R); c.lineWidth = 8; c.strokeStyle = INK; c.stroke(); c.lineWidth = 4; c.strokeStyle = "#fff"; c.stroke(); c.setLineDash([]); }
+  for (const q of [-1, 1]) an(c, x + q * d, y, (gross ? q : -q) * s / 26, s / 26, () => blit(c, l));
   c.restore();
 }
 /** Wumms-Striche vor der Spitze des Riesenschuhs */
@@ -197,6 +205,33 @@ export function planetenring(c, b, vorn, a) {
   c.save(); c.globalAlpha *= a; c.translate(b.x, b.y); c.rotate(-0.32); c.lineCap = "round";
   c.beginPath(); c.ellipse(0, 0, b.r * 1.62, b.r * 0.5, 0, vorn ? 0 : Math.PI, vorn ? Math.PI : TAU); band(c, 5, "#ffd24a"); c.restore();
 }
+/** Scholle mit Gras (0) oder Stein (1), schwebend */
+const brocken = art => layer("pubrocken" + art, -20, -20, 20, 20, q => {
+  q.lineJoin = "round"; malen(q, poly(art ? [[-12, 3], [-7, -10], [6, -11], [13, 0], [5, 10], [-7, 10]] : [[-14, -4], [14, -4], [11, 7], [3, 12], [-8, 9]]), art ? "#b9b4d6" : "#a5612f", 3.5);
+  if (art) malen(q, poly([[-6, -1], [-3, -7], [4, -7]]), "#fff", 0); else malen(q, poly([[-15, -2], [-15, -10], [-8, -12], [8, -12], [15, -10], [15, -2], [7, 1], [0, -2], [-7, 1]]), "#5fdc62", 3.5);
+}, 1.3);
+/** Schwerelos: Schollen und Steine steigen von x0 bis x1 vom Rasen auf, n Stück; h: Steighöhe */
+export function schwebeteile(c, x0, x1, n, h, t, a) {
+  for (let i = 0; i < n; i++) {
+    const [u, v] = streu(i + 1), k = (v + t * (0.1 + u * 0.06)) % 1, s = 1.05 + (i % 3) * 0.3;
+    c.save(); c.globalAlpha *= a * Math.min(1, k * 7, (1 - k) * 4); c.translate(x0 + (x1 - x0) * (i + 0.2 + u * 0.6) / n, G + 6 - k * h); c.rotate((u - 0.5) * 1.2 + Math.sin(t * 0.9 + i) * 0.35); c.scale(s, s); blit(c, brocken(i % 2)); c.restore();
+  }
+}
+/** Schwerelos an einer Figur: lila Schein am Boden, Auftriebswinkel steigen links und rechts auf */
+export function auftrieb(c, x, r, t, a) {
+  const l = layer("puauftrieb", -24, -20, 24, 20, q => { q.lineJoin = q.lineCap = "round"; q.beginPath(); q.moveTo(-12, 6); q.lineTo(0, -6); q.lineTo(12, 6); bandHell(q, 6, "#b45cff"); }, 1.3);
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const k = (i / 3 + t * 0.55) % 1; c.save(); c.globalAlpha *= a * Math.min(1, k * 5, (1 - k) * 4); c.translate(x + s * (r + 28), G - 6 - k * 120); blit(c, l); c.restore(); }
+}
+/** Ball in der Zeitblase: Nachbilder hinter ihm und ein Zifferblatt als Rand zeigen das Abbremsen */
+export function zeitball(c, b, t, a) {
+  const v = Math.hypot(b.vx || 0, b.vy || 0), l = layer("puzeitball", -48, -48, 48, 48, q => {
+    circ(q, 0, 0, 33); q.lineWidth = 11; q.strokeStyle = INK; q.stroke(); q.lineWidth = 7; q.strokeStyle = "#8fe0ff"; q.stroke();
+    q.beginPath(); for (let i = 0; i < 12; i++) { const w = i * TAU / 12, m = Math.cos(w), n = Math.sin(w); q.moveTo(m * 30.5, n * 30.5); q.lineTo(m * 35.5, n * 35.5); } q.lineWidth = 2.5; q.strokeStyle = "#1f6fd6"; q.stroke();
+  });
+  c.save(); c.globalAlpha *= a; const ga = c.globalAlpha;
+  if (v > 60) for (let i = 3; i > 0; i--) { const d = i * b.r * 1.15 + b.r * 0.3; c.globalAlpha = ga * (0.85 - i * 0.2); circ(c, b.x - b.vx / v * d, b.y - b.vy / v * d, b.r * (1.05 - i * 0.13)); c.fillStyle = "#c9f2ff"; c.fill(); c.lineWidth = 3; c.strokeStyle = "#1f6fd6"; c.stroke(); }
+  c.globalAlpha = ga; c.translate(b.x, b.y); c.scale(b.r / 24, b.r / 24); blit(c, l); c.restore();
+}
 const PORTAL = [30, 60];
 /** Portal hinter den Figuren: dunkler Schlund mit Schein */
 export function portalHinten(c, x, y, col, s, a) {
@@ -214,31 +249,51 @@ export function portalVorn(c, x, y, col, s, a, t, dir, rein) {
   for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, 42 - i * 12, i * 2.1, i * 2.1 + 2.6); c.stroke(); } c.restore();
   const u = (t * 0.8) % 1; c.globalAlpha *= Math.min(1, u * 4, (1 - u) * 4); pfeil(c, dir * (rein ? -58 + u * 20 : 38 + u * 20), 0, dir > 0 ? 0 : Math.PI, 14, col); c.restore();
 }
-/** Windböen: wenige fette Schwünge mit lila Kante quer übers Feld */
+const boe = () => layer("puboe", -30, -48, 250, 32, q => {
+  q.lineCap = q.lineJoin = "round";
+  const zug2 = (y, s, e, r) => { q.beginPath(); q.moveTo(s, y); q.quadraticCurveTo((s + e) / 2, y - 9, e, y); q.arc(e, y - r, Math.abs(r), r > 0 ? Math.PI / 2 : -Math.PI / 2, r > 0 ? -Math.PI * 0.8 : Math.PI * 0.8, r > 0); };
+  for (const [w, col] of [[19, INK], [13, "#9b6bf2"], [7, "#fff"]]) { q.lineWidth = w; q.strokeStyle = col; zug2(0, 0, 205, 17); q.stroke(); zug2(16, 60, 150, -7); q.stroke(); }
+}, 0.75);
+/** Windböen: fette Schwünge mit lila Kante quer über den Rasen (nicht über Bande und Ränge) */
 export function windboeen(c, x0, x1, d, t, a) {
-  const l = layer("puboe", -30, -46, 250, 30, q => {
-    q.lineCap = q.lineJoin = "round";
-    const zug2 = (y, s, e, r) => { q.beginPath(); q.moveTo(s, y); q.quadraticCurveTo((s + e) / 2, y - 9, e, y); q.arc(e, y - r, Math.abs(r), r > 0 ? Math.PI / 2 : -Math.PI / 2, r > 0 ? -Math.PI * 0.8 : Math.PI * 0.8, r > 0); };
-    for (const [w, col] of [[14, "rgba(74,40,140,.55)"], [8, "#f3eaff"]]) { q.lineWidth = w; q.strokeStyle = col; zug2(0, 0, 205, 17); q.stroke(); zug2(14, 60, 150, -7); q.stroke(); }
-  });
   const B = x1 - x0 + 560;
   c.save(); c.globalAlpha *= a;
-  for (let i = 0; i < 6; i++) { const y = 150 + (i * 197) % 400, u = (t * (520 + i % 3 * 90) + i * 311) % B - 280; c.save(); c.translate(d > 0 ? x0 + u : x1 - u, y); const s = 0.95 + i % 3 * 0.25; c.scale(d * s, s); blit(c, l); c.restore(); }
+  for (let i = 0; i < 4; i++) { const y = 385 + (i * 83) % 200, u = (t * (520 + i % 3 * 90) + i * 431) % B - 280, s = 0.7 + i % 3 * 0.15; c.save(); c.translate(d > 0 ? x0 + u : x1 - u, y); c.scale(d * s, s); blit(c, boe()); c.restore(); }
   c.restore();
 }
-/** Riss im Boden von x0 bis x1: dunkler Spalt mit lila Glut, hochgeklappte Rasenschollen */
+/** Rückenwind an der Figur, der er hilft: drei Böen schieben von hinten */
+export function rueckenwind(c, x, y, r, d, t, a) {
+  c.save(); c.globalAlpha *= a;
+  for (let i = 0; i < 3; i++) { const u = Math.sin(t * 5 + i * 2) * 8, s = i === 1 ? 0.8 : 0.62; c.save(); c.translate(x - d * (r * 1.05 + 232 * s - u), y + (i - 1) * r * 0.72); c.scale(d * s, s); blit(c, boe()); c.restore(); }
+  c.restore();
+}
+/** Riss im Boden von x0 bis x1: aufgerissene Spalte mit Erdkante und lila Glut, Seitenrisse, hochgekippte Schollen und Brocken */
 export function bodenriss(c, x0, x1, a) {
-  const d = x1 >= x0 ? 1 : -1, L = Math.abs(x1 - x0), n = Math.max(1, Math.floor(L / 30)), oben = [], unten = [];
-  for (let i = 0; i <= n; i++) { const x = x0 + d * L * i / n, y = G + 10 + (i % 2 ? 6 : -4), w = i === 0 || i === n ? 0 : 8 + (i * 5 % 4) * 1.5; oben.push([x, y - w * 0.7]); unten.unshift([x, y + w]); }
-  c.save(); c.globalAlpha *= a; c.lineJoin = "round";
-  malen(c, poly([...oben, ...unten]), "#2a1050", 5); c.beginPath(); oben.forEach(([x, y], i) => c[i ? "lineTo" : "moveTo"](x, y + 5)); c.lineWidth = 4.5; c.strokeStyle = "#c58bff"; c.stroke();
-  for (let i = 2; i < n; i += 3) { const [x, y] = oben[i], s = i % 2 ? 1 : -1; malen(c, poly([[x - 13, y + 1], [x - 5 * s, y - 15], [x + 13, y]]), "#9a5f35", 3); malen(c, poly([[x - 11, y - 3], [x - 5 * s, y - 16], [x + 11, y - 4], [x, y - 7]]), "#5fdc62", 2.5); }
+  const d = x1 >= x0 ? 1 : -1, L = Math.abs(x1 - x0), oben = [[x0, G + 8]], unten = [[x0, G + 8]], n = Math.floor(L / 34);
+  for (let i = 1; i <= n; i++) {
+    const [u, v] = streu(i + 3), x = x0 + d * Math.min(L - 4, (i - 0.5 + (u - 0.5) * 0.7) * 34), m = G + 12 + (v - 0.5) * 20, w = (5 + u * 13) * Math.min(1, i / 2, (n + 1 - i) / 2);
+    oben.push([x, m - w]); unten.push([x + d * (v - 0.5) * 22, m + w * 0.9]);
+  }
+  oben.push([x1, G + 12]); unten.push([x1, G + 12]);
+  const spalte = [...oben, ...unten.slice().reverse()], tiefer = (p, y) => p.map(([u, v]) => [u, v + y]);
+  c.save(); c.globalAlpha *= a; c.lineJoin = "miter"; c.miterLimit = 3;
+  // Seitenrisse: kurze Zacken weg von der Spalte
+  c.beginPath(); for (let i = 2; i < n; i += 2) { const [x, y] = i % 4 ? unten[i] : oben[i], s = i % 4 ? 1 : -1; c.moveTo(x, y); c.lineTo(x + d * 10, y + s * 8); c.lineTo(x + d * 7, y + s * 13); c.lineTo(x + d * 20, y + s * 19); } c.lineWidth = 4.5; c.strokeStyle = INK; c.stroke();
+  malen(c, poly(spalte), "#1c0a3c", 9);
+  c.save(); c.beginPath(); poly(spalte)(c); c.clip();
+  malen(c, poly([...oben, ...tiefer(oben, 8).reverse()]), "#b9733d", 0); malen(c, poly([...tiefer(unten, -4), ...tiefer(unten, 6).reverse()]), "#c58bff", 0); c.restore();
+  for (let i = 2; i < n; i += 2) {
+    const [u, v] = streu(i + 3), [x, y] = oben[i], s = 0.85 + u * 0.7;
+    c.save(); c.translate(x, y - 5); c.rotate((v - 0.5) * 1.3); c.scale(s, s); c.lineJoin = "round";
+    malen(c, poly([[-17, 5], [-13, -9], [14, -13], [17, 4], [3, 9]]), "#a5612f", 3.5); malen(c, poly([[-15, -4], [-15, -14], [-2, -13], [15, -19], [16, -9]]), "#5fdc62", 3); c.restore();
+    if (i % 4 === 0) an(c, x + d * 17, y - 34 - u * 22, 0.7 + v * 0.35, 0.7 + v * 0.35, () => blit(c, brocken(1)));
+  }
   c.restore();
 }
-/** Zeitblase: Bogen als Zifferblatt mit Sanduhr am Scheitel; von, bis: Winkel des Bogens */
+/** Zeitblase: Bogen als Zifferblatt mit Sanduhr am Scheitel, unten schließt eine Bodenkante; von, bis: Winkel des Bogens */
 export function zeitbogen(c, cx, rx, ry, von, bis, t, a) {
-  c.save(); c.globalAlpha *= a; c.lineCap = "round"; c.beginPath(); c.ellipse(cx, G, rx, ry, 0, von, bis);
-  c.lineWidth = 11; c.strokeStyle = "rgba(21,17,46,.55)"; c.stroke(); c.lineWidth = 6; c.strokeStyle = "#8fdcff"; c.stroke();
+  c.save(); c.globalAlpha *= a; c.lineCap = "round"; c.beginPath(); c.ellipse(cx, G, rx, 24, 0, TAU - bis, TAU - von); c.fillStyle = "rgba(90,170,255,.25)"; c.fill(); c.beginPath(); c.ellipse(cx, G, rx, ry, 0, von, bis);
+  c.ellipse(cx, G, rx, 24, 0, TAU - bis, TAU - von); c.lineWidth = 11; c.strokeStyle = "rgba(21,17,46,.55)"; c.stroke(); c.lineWidth = 6; c.strokeStyle = "#8fdcff"; c.stroke();
   c.beginPath(); for (let i = 1; i < 12; i++) { const w = Math.PI + i * Math.PI / 12; if (w < von || w > bis || i === 6) continue; const k = i % 3 ? 16 : 28, m = Math.cos(w), n = Math.sin(w); c.moveTo(cx + m * (rx - 10), G + n * (ry - 10)); c.lineTo(cx + m * (rx - 10 - k), G + n * (ry - 10 - k)); }
   c.lineWidth = 5; c.strokeStyle = "rgba(220,245,255,.8)"; c.stroke();
   c.translate(cx, G - ry + 6); c.rotate(Math.sin(t * 1.2) * 0.22); blit(c, layer("pusand", -36, -40, 36, 40, q => gestanzt(q, z => { z.scale(23, 23); sanduhr(z); }, { weiss: 3, tinte: 3 }))); c.restore();

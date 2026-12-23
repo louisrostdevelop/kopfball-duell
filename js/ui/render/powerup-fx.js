@@ -24,7 +24,7 @@ const fade = (v, d, kin = 4, kout = 4) => clamp(Math.min((d - v) * kin, v * kout
 /** Radius des Stickers (nur Bild; der Einsammel-Abstand steht in core/sim/powerups.js) */
 const ORB_R = 38;
 /** Halbe Größe der Abzeichen über dem Kopf */
-const BADGE_R = 20;
+const BADGE_R = 28;
 /** Halbe Größe des fliegenden Gegenstands */
 const DING_R = 27;
 const BANNER_DUR = 1.6;
@@ -148,7 +148,7 @@ export function puEvent(e, st, o = {}) {
       banner = { k: e.k, t: -0.3 };   // erscheint, wenn der Gegenstand landet; ein neues ersetzt das alte
       if (o.tint) tint = { col, t: 0 };
       const me = st && st.p[e.i], tp = st && st.p[to];
-      if (e.k === "head" || e.k === "mini") anims.push({ kind: "groesse", i: to, gross: e.k === "head", t: -0.3, dur: 0.9 });
+      if (e.k === "head" || e.k === "mini") anims.push({ kind: "groesse", i: to, gross: e.k === "head", t: -0.3, dur: 1.4 });
       if (e.k === "boot" && me) { const g = shoeGeo(me); puff(g.x, g.y, 8, 0.7); }
       if (e.k === "head" && me) puff(me.x, me.y, 8, 0.9);
       if (e.k === "mini" && tp) puff(tp.x, tp.y, 12, 0.9);
@@ -385,7 +385,12 @@ export function drawPuFieldBack(c, st, t) {
   marken(c, st, t);
   portale(st, (x, y, col, s, a) => WK.portalHinten(c, x, y, col, s, a));
   if (st.clone) for (let i = 0; i < 2; i++) if (st.clone[i] && st.clone[i].t > 0) clone(c, st, i, t);
-  if (st.b && st.floatT > 0) WK.planetenring(c, st.b, false, fade(st.floatT, POWERUPS.float.dur, 3, 3));
+  if (st.floatT > 0) {
+    const a = fade(st.floatT, POWERUPS.float.dur, 3, 3), rt = ruhe(t);
+    WK.schwebeteile(c, GOAL_W, W - GOAL_W, hi ? 12 : 8, 250, rt, a);
+    for (const p of st.p) { WK.figurMarke(c, p.x, pr(p), "chaos", false, a, 1); WK.auftrieb(c, p.x, pr(p), rt + p.i * 0.17, a); }
+    if (st.b) WK.planetenring(c, st.b, false, a);
+  }
   c.globalAlpha = ga;
 }
 
@@ -399,8 +404,8 @@ export function drawPuFieldFront(c, st, t) {
   lensRim(c, st, rt);
   portale(st, (x, y, col, s, a, d, rein) => WK.portalVorn(c, x, y, col, s, a, rt, d, rein));
   const b = st.b;
-  if (st.slow2 && b && st.slow2[b.x < W / 2 ? 0 : 1] > 0 && rate(24)) P({ type: "ring", x: b.x, y: b.y, life: 0.7, size: b.r, grow: 8, col: "rgba(140,215,255,.7)", w: 4 });
-  if (st.wind && st.wind.t > 0) wind(c, st.wind, rt);
+  const lahm = b ? lensA(st, b.x < W / 2 ? 0 : 1) : 0; if (lahm > 0) WK.zeitball(c, b, rt, lahm);
+  if (st.wind && st.wind.t > 0) wind(c, st, rt);
   if (b && st.floatT > 0) {
     WK.planetenring(c, b, true, fade(st.floatT, POWERUPS.float.dur, 3, 3));
     if (Math.hypot(b.vx || 0, b.vy || 0) > 80 && rate(18)) P({ type: "star", x: b.x - 12, y: b.y + rand(-10, 10), vx: -30, vy: 10, life: 0.9, size: rand(5, 8), col: Math.random() < 0.5 ? "#fff6c8" : "#ffc2f4", vr: 3 });
@@ -426,6 +431,14 @@ function flugziel(st, k, to) {
   }
   return [p.x, badgeY(p)];
 }
+const flugbahn = (a, u) => [lerp(a.x0, a.tx, u), lerp(a.y0, a.ty, u) - Math.sin(u * Math.PI) * 90];
+/** Spur hinter dem fliegenden Gegenstand: Schweif in Familienfarbe vom Fundort bis zum Ziel */
+function spur(c, a, u) {
+  const F = famOf(a.k), p = Array.from({ length: 9 }, (_, i) => flugbahn(a, u * i / 8)), links = [], rechts = [];
+  p.forEach(([x, y], i) => { const [q, w] = p[Math.max(0, i - 1)], [r, s] = p[Math.min(8, i + 1)], n = Math.hypot(r - q, s - w) || 1, b = i * 2.2; links.push([x - (s - w) / n * b, y + (r - q) / n * b]); rechts.unshift([x + (s - w) / n * b, y - (r - q) / n * b]); });
+  c.save(); c.lineJoin = "round"; c.beginPath(); for (const [x, y] of [...links, ...rechts]) c.lineTo(x, y); c.closePath();
+  c.lineWidth = 11; c.strokeStyle = INK; c.stroke(); c.lineWidth = 6; c.strokeStyle = "#fff"; c.stroke(); c.fillStyle = famCol(F); c.fill(); c.restore();
+}
 /** Teilchen und Abläufe in der Welt (ganz vorn): fliegender Gegenstand, Pfeile beim Wachsen und Schrumpfen */
 export function drawPuWorldTop(c, st) {
   for (const a of anims) {
@@ -433,8 +446,8 @@ export function drawPuWorldTop(c, st) {
     if (a.kind === "fly" && p) {
       const u = easeOut(a.t / a.dur); [a.tx, a.ty] = flugziel(st, a.k, a.to);
       if (a.t >= a.dur) continue;   // gelandet: ab hier steht das Abzeichen
-      const x = lerp(a.x0, a.tx, u), y = lerp(a.y0, a.ty, u) - Math.sin(u * Math.PI) * 90;
-      drawDing(c, a.k, x, y, DING_R);
+      const [x, y] = flugbahn(a, u);
+      spur(c, a, u); drawDing(c, a.k, x, y, DING_R);
       if (rate(40)) P({ type: "star", x, y, life: 0.35, size: 7, col: FAM_HI[famOf(a.k)], vr: 4, add: true });
     } else if (a.kind === "groesse" && p && a.t > 0) WK.groessenPfeile(c, p.x, p.y, pr(p), a.t / a.dur, a.gross);
     else if (a.kind === "gold" && p) for (let n = rate(30); n > 0; n--) P({ type: "star", x: p.x + rand(-60, 60), y: p.y + rand(-60, 60), vy: -60, life: 0.7, size: 8, col: "#ffe14d", vr: 4, add: true });
@@ -492,9 +505,11 @@ function clone(c, st, side, t) {
   if (kaputt) { c.beginPath(); for (const [u, v] of [[-0.2, -0.9], [0.05, -0.35], [-0.15, 0], [0.2, 0.5]]) c.lineTo(x + jx + HR * u, y + HR * v); c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); c.lineWidth = 3; c.strokeStyle = "#fff"; c.stroke(); }
   c.globalAlpha = ga;
 }
-function wind(c, w, t) {
+function wind(c, st, t) {
+  const w = st.wind;
   const a = fade(w.t, POWERUPS.wind.dur, 3, 3), d = w.dir || 1;
-  WK.windboeen(c, 0, W, d, t, 0.75 * a);
+  WK.windboeen(c, 0, W, d, t, 0.85 * a);
+  const p = st.p[d > 0 ? 0 : 1]; WK.rueckenwind(c, p.x, p.y, pr(p), d, t, a);
   if (endK < 1) return;
   for (let n = rate(7 * a); n > 0; n--) P({ type: "leaf", x: d > 0 ? -20 : W + 20, y: rand(120, G - 30), vx: d * rand(600, 900), vy: rand(-30, 30), life: 2.2, size: 9, col: Math.random() < 0.5 ? "#3ddc84" : "#ffd36b", rot: rand(0, 6), vr: 6 });
 }
@@ -547,7 +562,7 @@ export function drawWall(c, st, side, g, vorn) {
   // fährt beim Erscheinen aus dem Boden hoch
   const y = reducedMotion() ? top : G - (G - top) * easeOut((POWERUPS.wall.dur - st.wall[side]) / 0.25 + 0.15);
   if (vorn) WK.wandVorn(c, wandX(side), y, d, riss, wandLicht[side], a);
-  else WK.wandHinten(c, wandX(side) + d * 12, y, d, [g.fGlB[0] - g.gl, g.fGlB[1] - G], riss, a);
+  else WK.wandHinten(c, wandX(side) + d * WK.WAND_W / 2, y, d, [g.fGlB[0] - g.gl, g.fGlB[1] - G], riss, a);
 }
 
 // ---------- Spieler ----------
@@ -589,7 +604,7 @@ export function drawPuIce(c, p) {
 /** Abzeichen über dem Kopf mit Ablauf-Ring (nebeneinander, letzte Sekunde pulsiert, neue springen bei Ankunft des Gegenstands auf) */
 export function drawPuBadges(c, st, p, t) {
   const list = puBadges(p); if (!list.length || endK <= 0) return;
-  const r = BADGE_R, gap = 2.7 * r, y = badgeY(p), x0 = p.x - (list.length - 1) * gap / 2;
+  const r = BADGE_R, gap = 2.4 * r, y = badgeY(p), x0 = p.x - (list.length - 1) * gap / 2;
   list.forEach(([k, v], n) => {
     const x = x0 + n * gap, e = live && act[p.i].get(k);
     if (e) { e.x = x; e.y = y; }
@@ -601,22 +616,25 @@ export function drawPuBadges(c, st, p, t) {
 
 // ---------- Banner, Rand ----------
 /**
- * Banner mit Name und Kurzzeile (Basiskoordinaten, unter dem HUD bei y0). Nur eins gleichzeitig, ein neues ersetzt das alte.
+ * Banner mit Name und Kurzzeile auf dunklem Schild, das eine Anzeigetafel dahinter ganz verdeckt (Basiskoordinaten, unter dem HUD bei y0). Nur eins gleichzeitig, ein neues ersetzt das alte.
  */
 export function drawPuBanner(c, y0) {
   if (!banner || banner.t < 0) return;
   const tt = banner.t, k = banner.k, col = famCol(famOf(k)), info = POWERUPS[k];
   const s = reducedMotion() ? 1 : tt < 0.25 ? lerp(0.7, 1.05, easeOut(tt / 0.25)) : tt < 0.4 ? lerp(1.05, 1, (tt - 0.25) / 0.15) : 1;
-  const a = Math.min(1, tt * 6) * (tt > BANNER_DUR - 0.3 ? Math.max(0, (BANNER_DUR - tt) / 0.3) : 1);
+  const a = Math.min(1, tt * 12) * (tt > BANNER_DUR - 0.3 ? Math.max(0, (BANNER_DUR - tt) / 0.3) : 1);
   const name = String(info.name || k).toUpperCase(), tag = String(info.tag || ""), by = y0 + 44 - (reducedMotion() ? 0 : (1 - Math.min(1, tt * 5)) * 30);
-  c.save(); c.globalAlpha = a; c.translate(W / 2, by); c.rotate(-0.04); c.scale(s, s);
-  c.textAlign = "center"; c.textBaseline = "alphabetic"; c.lineJoin = "round"; c.font = `44px ${displayFont()}`;
-  const hw = Math.max(c.measureText(name).width, tag ? tag.length * 9 : 0) / 2 + 8;
-  bannerBox = { x0: W / 2 - hw, x1: W / 2 + hw, y0: by - 44, y1: by + (tag ? 38 : 10) };
-  c.lineWidth = 11; c.strokeStyle = INK; c.strokeText(name, 0, 0); c.lineWidth = 4.5; c.strokeStyle = "#fff"; c.strokeText(name, 0, 0); c.fillStyle = col; c.fillText(name, 0, 0);
-  if (tag) { c.rotate(0.04); c.font = "900 18px Nunito, sans-serif"; c.lineWidth = 5; c.strokeStyle = INK; c.strokeText(tag, 0, 30); c.fillStyle = "#fff"; c.fillText(tag, 0, 30); }
+  c.save(); c.globalAlpha = a; c.translate(W / 2, by); c.rotate(-0.02); c.scale(s, s);
+  c.textAlign = "center"; c.textBaseline = "alphabetic"; c.lineJoin = "round";
+  const nw = c.measureText(name).width; c.font = TAG_FONT;
+  const hw = Math.max(nw, c.measureText(tag).width, 248) / 2 + 26, oben = -64, h = tag ? 128 : 96;
+  c.beginPath(); c.roundRect(-hw, oben, 2 * hw, h, 20); c.lineWidth = 12; c.strokeStyle = INK; c.stroke(); c.lineWidth = 6; c.strokeStyle = col; c.stroke(); c.fillStyle = "#15112e"; c.fill();
+  bannerBox = { x0: W / 2 - hw, x1: W / 2 + hw, y0: by + oben, y1: by + oben + h };
+  c.font = `44px ${displayFont()}`; c.fillStyle = FAM_HI[famOf(k)]; c.fillText(name, 0, 0);
+  if (tag) { c.font = TAG_FONT; c.fillStyle = "#fff"; c.fillText(tag, 0, 36); }
   c.restore();
 }
+const TAG_FONT = "900 25px Nunito, sans-serif";
 let bannerBox = null;
 /** Für Tests: welches Banner gerade steht und wo (Basiskoordinaten, ungefähr) */
 export const puBannerInfo = () => (banner && banner.t >= 0 ? { k: banner.k, t: banner.t, box: bannerBox } : null);

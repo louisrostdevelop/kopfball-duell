@@ -1202,7 +1202,7 @@ function avatar(chId, size, mood) {
 /** Oberkante des HUD in Basiskoordinaten: mittig auf Höhe von Pause- und Emote-Knopf (46 px, 8 px vom Rand) */
 const hudY = () => (safeTop + Math.max(8, 31 - 56 * base.s / 2) - base.oy) / base.s;
 function pill(x, y, w, h, r, fill) { roundRect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); }
-const BADGE = { r: 18, gap: 48 };
+const BADGE = { r: 23, gap: 52 };
 /** Aktive Power-ups als Abzeichen unter der Leiste (eigene, fremde und Feldwirkungen dieser Seite) */
 function badges(st, p, i, t, by, maxB) {
   const cx = W / 2, Wd = 600, d = i ? 1 : -1;
