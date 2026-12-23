@@ -23,6 +23,18 @@ import koepfe_crypto from "../koepfe/crypto/mechanik.js";
 import koepfe_sigma from "../koepfe/sigma/mechanik.js";
 import koepfe_chad from "../koepfe/chad/mechanik.js";
 import koepfe_brezel from "../koepfe/brezel/mechanik.js";
+import modi_brauserausch from "../modi/brauserausch/mechanik.js";
+import modi_gewitterschaf from "../modi/gewitterschaf/mechanik.js";
+import modi_hatschi from "../modi/hatschi/mechanik.js";
+import modi_hof from "../modi/hof/mechanik.js";
+import modi_kerzenknall from "../modi/kerzenknall/mechanik.js";
+import modi_kopfueber from "../modi/kopfueber/mechanik.js";
+import modi_ringelschlange from "../modi/ringelschlange/mechanik.js";
+import modi_schnarchriese from "../modi/schnarchriese/mechanik.js";
+import modi_schrottkran from "../modi/schrottkran/mechanik.js";
+import modi_teppich from "../modi/teppich/mechanik.js";
+import modi_tresorknacker from "../modi/tresorknacker/mechanik.js";
+import modi_weckdashaus from "../modi/weckdashaus/mechanik.js";
 /** Mechanik je Art und id, nur für js/core/sim */
 export const MECHANIK = {
   arenen: {
@@ -66,6 +78,18 @@ export const MECHANIK = {
   emojis: {
   },
   modi: {
+    "brauserausch": modi_brauserausch,
+    "gewitterschaf": modi_gewitterschaf,
+    "hatschi": modi_hatschi,
+    "hof": modi_hof,
+    "kerzenknall": modi_kerzenknall,
+    "kopfueber": modi_kopfueber,
+    "ringelschlange": modi_ringelschlange,
+    "schnarchriese": modi_schnarchriese,
+    "schrottkran": modi_schrottkran,
+    "teppich": modi_teppich,
+    "tresorknacker": modi_tresorknacker,
+    "weckdashaus": modi_weckdashaus,
   },
   toene: {
   },

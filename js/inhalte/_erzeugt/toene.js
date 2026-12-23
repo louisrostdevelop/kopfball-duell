@@ -17,7 +17,20 @@ import tore_choreo from "../tore/choreo/ton.js";
 import tore_denkmal from "../tore/denkmal/ton.js";
 import tore_tresor from "../tore/tresor/ton.js";
 import tore_ufo from "../tore/ufo/ton.js";
+import modi_brauserausch from "../modi/brauserausch/ton.js";
+import modi_gewitterschaf from "../modi/gewitterschaf/ton.js";
+import modi_hatschi from "../modi/hatschi/ton.js";
+import modi_hof from "../modi/hof/ton.js";
+import modi_kerzenknall from "../modi/kerzenknall/ton.js";
+import modi_kopfueber from "../modi/kopfueber/ton.js";
+import modi_ringelschlange from "../modi/ringelschlange/ton.js";
+import modi_schnarchriese from "../modi/schnarchriese/ton.js";
+import modi_schrottkran from "../modi/schrottkran/ton.js";
+import modi_teppich from "../modi/teppich/ton.js";
+import modi_tresorknacker from "../modi/tresorknacker/ton.js";
+import modi_weckdashaus from "../modi/weckdashaus/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
+import toene_nachtstrasse from "../toene/nachtstrasse/ton.js";
 /** Klang je Art und id, nur für js/adapters/audio */
 export const TOENE = {
   arenen: {
@@ -55,8 +68,21 @@ export const TOENE = {
   emojis: {
   },
   modi: {
+    "brauserausch": modi_brauserausch,
+    "gewitterschaf": modi_gewitterschaf,
+    "hatschi": modi_hatschi,
+    "hof": modi_hof,
+    "kerzenknall": modi_kerzenknall,
+    "kopfueber": modi_kopfueber,
+    "ringelschlange": modi_ringelschlange,
+    "schnarchriese": modi_schnarchriese,
+    "schrottkran": modi_schrottkran,
+    "teppich": modi_teppich,
+    "tresorknacker": modi_tresorknacker,
+    "weckdashaus": modi_weckdashaus,
   },
   toene: {
     "stadion": toene_stadion,
+    "nachtstrasse": toene_nachtstrasse,
   },
 };
