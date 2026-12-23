@@ -5,7 +5,7 @@ import { ballPhysics, unjam } from "./ball.js";
 import { addMeter, ev } from "./base.js";
 import { shoeLeg, shoePush } from "./shoe.js";
 import { brainInput } from "../bot/brain.js";
-import { eigenSchluss, eigenSchritt, eigenVorher } from "./eigen.js";
+import { eigenEingabe, eigenSchluss, eigenSchritt, eigenVorher } from "./eigen.js";
 import { GOAL_S } from "./goal.js";
 import { obsTick } from "./obstacles.js";
 import { glide, movePlayer, playerVsPlayer, tickCosmetics } from "./player.js";
@@ -82,6 +82,7 @@ export function step(st, dt, inp) {
 function play(st, dt, inp) {
   // Neuer Bot: rechnet seine Eingabe selbst im Schritt (deterministisch, auch online im Rollback)
   if (st.bot) inp = st.p.map((p, i) => (st.bot[i] ? brainInput(st, st.bot[i], dt) : inp[i]));
+  inp = eigenEingabe(st, inp);
   st.el += dt;
   if (st.obs && st.obs.length) { moveObstacles(st.obs, st.el, dt); obsTick(st); }
   if (st.ph === "end") { tickCosmetics(st, dt); return; }

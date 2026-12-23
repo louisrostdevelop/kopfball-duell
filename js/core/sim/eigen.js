@@ -23,6 +23,8 @@ export function eigenSchritt(st, dt) { jede(st, (m, key, i) => { if (m.schritt) 
 // Nur für die Bühne (Arena oder Spielmodus):
 /** Ganz am Anfang jedes Physikschritts, in jeder Phase */
 export function eigenVorher(st, dt) { const m = arenaM(st); if (m.vorher) m.vorher(st, z(st, "arena"), dt); }
+/** Eingaben beider Spieler, wie die Bühne sie zulässt (eingabe in mechanik.js); auch die des Bots */
+export function eigenEingabe(st, inp) { const m = arenaM(st); return m.eingabe ? st.p.map((p, i) => m.eingabe(st, z(st, "arena"), p, inp[i] || {})) : inp; }
 /** Spieler p hat den Ball gerade berührt (womit: st.b.ltk); neu: kein Nachschritt derselben Berührung */
 export function eigenBeruehrt(st, p, b, neu) { const m = arenaM(st); if (m.beruehrt) m.beruehrt(st, z(st, "arena"), p, b, neu); }
 /** Faktor für die Ballgröße (1, solange die Bühne noch keinen Zustand hat) */

@@ -1,7 +1,7 @@
 // Werkzeug für bild.js: Formen, Ebenen, Farben und Maße aus einer Hand (Beschreibung bei den Funktionen selbst und in
 // docs/inhalte.md). bild.js lädt nur diese Datei. W ist die Feldbreite im laufenden Spiel und kann sich ändern: Orte erst
 // beim Zeichnen ausrechnen, nicht beim Laden.
-export { BR, COL, FOOT, G, GOAL_H, GOAL_W, H, HR, SR, W, W0, rand } from "../content/config.js";
+export { BR, COL, FOOT, G, GOAL_H, GOAL_W, H, HR, SR, W, W0, charById, rand } from "../content/config.js";
 export { geyserState, pendAt, pendSwing, rampY, windAt, windWarn } from "../content/layouts.js";
 export { displayFont, t, t as trn } from "../content/i18n.js";
 // Farben und Grundformen
