@@ -269,3 +269,5 @@ export function drawShoeSkin(ctx, skin, x, y, r, dir, rot, t) {
 export function drawStdShoe(ctx, x, y, r, dir, col, rot) {
   inShoeSpace(ctx, x, y, r, dir, rot, STD_SHOE, (s, lw) => STD_SHOE.draw(s, col, lw));
 }
+
+export { P, inShoeSpace };
