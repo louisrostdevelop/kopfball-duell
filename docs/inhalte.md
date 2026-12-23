@@ -63,7 +63,7 @@ Berührung den Super, durch Hindernisse fliegt er hindurch. Der Bot rechnet `flu
 `zustand(st, i)` liefert ein Objekt `z`, das im Spielstand mitreist, dazu Pflicht `grenzen`: `{ zeit: [0, 5], an: true, dinge: { liste: 4, von: { x: [0, 3000] } } }`
 (alles andere lehnt die Prüfung einer Korrektur ab). `bleibt: true` behält `z` über den Anstoß. `schritt(st, z, dt, i)` je Schritt im
 laufenden Spiel. `spieler(st, z, p, dt, i)` nach jeder Bewegung. `ball(st, z, b, dt, i)` wirkt auf den Ball, läuft auch in der
-Vorausrechnung: nur `b` ändern, `z` nur lesen, `if (b.fx || b.stick) return` lässt Supers und den gehaltenen Ball in Ruhe. `bot(st, z, p, x, i)` → `{ x, spring }` rät dem Computer ein anderes Ziel oder einen Sprung.
+Vorausrechnung: nur `b` ändern, `z` nur lesen, `if (b.fx || b.stick) return` lässt Supers und den gehaltenen Ball in Ruhe. Ändert `ball` das Tempo, ist der Effet weg; `return true` = nur geschoben (Wind), er bleibt. `bot(st, z, p, x, i)` → `{ x, spring }` rät dem Computer ein anderes Ziel oder einen Sprung.
 Reihenfolge je Schritt: `takt` der Bauteile (auch bei Anstoß und Jubel), Spieler, `schritt`, dann `ball` bis zu 4-mal mit kleinerem `dt`.
 
 **Bauteile.** `layouts` benutzt die gemeinsamen Bauteile (`plat bump ramp geyser bubbles wind jelly pend portal`, beschrieben in
@@ -112,30 +112,56 @@ Arena wählbar. `typ`: `regeln` (Schnelles Spiel, Zu zweit, mit Freunden; je Woc
 Rekord, keine Münzen), `boss` (übernimmt das Karriere-Spiel `stufe: "regional.4"`; Kopf und Stärke bleiben, weil der Server sie
 prüft), `serie` (Bühne für „Bis 5 Siege“). `regeln`: Abweichungen von `DEFAULT_RULES` (js/core/sim/rules.js), `len` = Sekunden oder "w5".
 
-**Weitere Felder in `daten.js`** (freiwillig): `golden: false`; `decke` (Oberkante für den Ball, sonst -260; das Bild
-wird dann so gelegt, dass Decke und Boden zwischen Anzeige und Knöpfe passen); `ohneTore`, `ohneBall`;
-`jubel` (Mindestdauer des Torjubels in Sekunden, bevor man ihn überspringen kann); `auftritt` (Sekunden vor dem Anpfiff, Boss).
-**Weitere Haken in `mechanik.js`:** `vorher(st, z, dt)` ganz am Anfang jedes Schritts, in jeder Phase; `beruehrt(st, z, p, b, neu)` nach
-jeder Ballberührung (`b.ltk`: head, kick, …; `neu`: kein Nachschritt derselben Berührung); `groesse(st, z)` Faktor für den Ball;
-`schluss(st, z)` → `true` = nach diesem Torjubel ist Schluss. Dazu `abpfiff(st)`, `parke(p)` (zweite Figur aus dem Weg, in `spieler`),
-`fireSuper(st, p, charById(p.ch).super)`. Ereignis `ev(st, { t: "modus", k: "<id>-knall", v, x, y })` spielt den Klang `k` und ruft `ereignis`.
-Minispiel: `z.punkte` ist das Ergebnis, `st.rules.rekord` der bisherige Rekord, die Uhr läuft in `z`.
-**Weitere Teile in `bild.js`:** `amSpieler(c, p, s)`, `amBall(c, b, s)`, `vorn(c, s)` vor Spielern und Ball; `ball(c, b, s)` und `anzeige(c, s)`
-ersetzen Ball bzw. Anzeigeleiste, wenn sie `true` liefern (`s.oben` = Unterkante der Leiste); `auftritt(c, s)` mit `s.k` Sekunden;
-`spiegel(s)` → `true` zeichnet Tore, Spieler, Ball, Teilchen und Torexplosionen auf dem Kopf (y → 800 - y), auch `amSpieler`, `amBall`
-und `vorn`; Schrift bleibt lesbar, `mid` bleibt ungespiegelt, `s` enthält hier nur `st`, `view`, `z` (Vorbild `modi/kopfueber`).
-`figur(c, p, s)` dreht oder staucht vor dem Zeichnen die ganze Figur, `tor(c, seite, s)` ebenso ein Tor (`true`, solange es sich bewegt).
-`ereignis(e, fx, s)` (`fx.burst("brocken", x, y, { n, cols, vy })`: Stücke in eigenen Farben); `karte(c, w, h, o)` (nur Serie).
-`s.z` ist der Zustand aus `mechanik.js`, auch in der Wiederholung, und fehlt im Vorschaubild. `s.fein` = hohe Grafik.
-`szenen: [{ name, stelle(st, W), w, bild, takte }]` zeigt eigene Momente im Labor. `amSpieler` kommt nach dem Kopf, der Körper bleibt, wie er ist.
-**Server:** ein Spiel wird nur gewertet, wenn es 15 bis 900 s dauert, höchstens 30 Tore je Seite hat, Tore ≤ Dauer/3 + 1, Supers ≤ Dauer/8 + 3.
-Regeln so bauen, dass jedes ehrliche Spiel passt; `tests/sim/modi.test.mjs` prüft es mit Bots.
+**Weitere Felder in `daten.js`** (freiwillig): `golden: false`; `decke` (Oberkante für den Ball, sonst -260; das Bild wird dann so
+gelegt, dass Decke und Boden zwischen Anzeige und Knöpfe passen; endet ein Super von oben über ihr, springt der Ball auf ihre Höhe);
+`ohneTore`, `ohneBall` (nur `mini`: der Computer-Gegner rechnet immer mit Toren und Ball); `jubel` (Mindestdauer des Torjubels in
+Sekunden bis 3,4, vorher lässt er sich nicht überspringen); `auftritt` (Sekunden vor dem Anpfiff, 1 bis 6, sonst 2,2 für die Karte;
+bei „Weniger Bewegung“ ein Standbild von 2,2 s); `daumen` (so viele Pixel liegt
+der Boden am Handy höher als sonst); `ohnePu: ["wall", …]` (diese Power-ups kommen nie); `eigeneLeiste: true` (die
+Super-Leiste lädt nur deine Mechanik über `p.meter` und `p.full`, die Super-Taste stellt nicht scharf); `farben.tor: ["#rohr",
+"#streifen"]` färbt die Torrohre (Streifen freiwillig, auch in Arenen).
+**Weitere Haken in `mechanik.js`:** `vorher(st, z, dt)` ganz am Anfang jedes Schritts, in jeder Phase; `eingabe(st, z, p, c)` → Tasten,
+die gelten (`{ l r j d k s }`, auch die des Bots); `beruehrt(st, z, p, b, neu)` nach jeder Ballberührung (`b.ltk`: head, kick, …; `neu`:
+kein Nachschritt derselben Berührung), auch während des Torjubels: Wer zählt, fragt `st.ph === "play"`; `groesse(st, z)` Faktor für
+den Ball, gilt schon beim Anstoß; `schluss(st, z)` → `true` = nach diesem Torjubel ist Schluss. Wer mit `abpfiff(st)` beendet, liefert
+dort ebenfalls `true`, sonst gilt der Abpfiff online als unplausibel (Minispiele brauchen das nicht).
+Dazu `endFx(st)` (Super beenden, z. B. am eigenen Hindernis; vorher `fxHaelt(b, "torwand")` fragen), `parke(p)` (zweite Figur aus dem
+Weg, einmal in `zustand`), `fireSuper(st, p, charById(p.ch).super)`. Ereignis `ev(st, { t: "modus", k: "<id>-knall", v, x, y })` spielt
+den Klang `k` und ruft `ereignis`; online gilt dasselbe `k` innerhalb von 2 Takten als dasselbe Ereignis, für jede Seite eins: `i: p.i`.
+Minispiel: `z.punkte` ist das Ergebnis, `st.rules.rekord` der bisherige Rekord, die Uhr läuft in `z`. Eigene Bälle in `z` (`ohneBall`):
+`touchesBall({ x, y, r }, p)` prüft Kopf und Schuh, `p.lgS === 1` heißt, der Schuh schwingt gerade; der Kopf schaut immer zu `st.b`,
+dort den Ort des wichtigsten Balls eintragen. Serie: `st.rules.serie` = `{ n, a, b }` (Spiele, Siege Gastgeber und Gast vor diesem Spiel).
+**Weitere Teile in `bild.js`** (`s.z` = Zustand aus `mechanik.js`, auch in der Wiederholung, fehlt im Vorschaubild; `s.fein` = hohe Grafik;
+`s.k` = Sekunden seit Beginn des Auftritts, sonst `undefined`; `s.oben` = Unterkante der Anzeige; `s.namen`):
+- `hinten(c, s)` zwischen Toren und Spielern, `amSpieler(c, p, s)` nach jeder Figur, `amBall(c, b, s)`, `vorn(c, s)` vor Spielern und Ball.
+- `figur(c, p, s)` vor jeder Figur: dreht oder staucht sie mit dem Kontext; `true` = ersetzt sie ganz (Kopf, Schuh, Wirkungen).
+  `tor(c, seite, s)` ebenso für ein Tor (`true`, solange es sich bewegt).
+- `ball(c, b, s)` und `anzeige(c, s)` ersetzen Ball und Anzeigeleiste, wenn sie `true` liefern (`s.stauch` `{ ang, k }` oder `null`: Ball
+  entlang `ang` um `k` gedehnt; `s.abzeichen(i, y, max)` zeichnet die Power-ups einer Seite); `uhr(s)` → Text der Zeile unter dem Spielstand.
+- `auftritt(c, s)` über allem; `auftrittLage(st, k)` → Kopie von `st`, in der die Figuren erst an ihren Platz kommen (bei „Weniger
+  Bewegung“ `k = Infinity`). Die Karte mit Name und `desc` liegt dabei unten in der Mitte, dort bleibt das Bild ruhig.
+- `spiegel(s)` → `true` zeichnet Tore, Spieler, Ball, Teilchen und Torexplosionen auf dem Kopf (y → 800 - y), auch `hinten`, `amSpieler`,
+  `amBall` und `vorn`; Schrift bleibt lesbar, `mid` bleibt ungespiegelt, `s` enthält hier nur `st`, `view`, `z` (Vorbild `modi/kopfueber`).
+- `ereignis(e, fx, s)` (`fx.burst("brocken", x, y, { n, cols, vy })`: Stücke in eigenen Farben); `fassung(st)` → Text: ändert er sich,
+  wird `bg(b, R, st)` neu gemalt (Tageszeit, Strichlisten; `st` fehlt im Vorschaubild).
+- `karte(c, w, h, o)` (nur Serie): Zwischenstand nach jedem Spiel, `o` = `{ t, siege: [Gastgeber, Gast], n, aus, sieger, letzter, tore, koepfe, namen, calm }`.
+- `szenen: [{ name, stelle(st, W), w, bild, takte }]` zeigt eigene Momente im Labor, mit `w: { auftritt: true }` erst den Auftritt, mit
+  `karte: { … }` statt des Spiels die Karte.
+
+**Server:** ein Spiel wird nur gewertet, wenn es 15 bis 900 s dauert, höchstens 30 Tore je Seite hat, Tore ≤ Dauer/3 + 1, Supers ≤ Dauer/8 + 3,
+Kopfballtore ≤ eigene Tore und ≤ Spielstand. Regeln so bauen, dass jedes ehrliche Spiel passt; `tests/sim/modi.test.mjs` prüft es mit Bots.
+Die Dauer zählt ab dem Ende des Auftritts. **Statistik:** Ein Regelsatz erscheint als „cpu“, ein Boss als „career“, ein Minispiel als
+„training“ (nur das erste je Aufruf, „Nochmal“ zählt nicht); ein eigenes Feld braucht eine Migration von `api.track`.
+**Freunde-Serie:** Sie gehört zu zwei Personen, nicht zum Raum. Beide merken sich den Stand auf ihrem Gerät (`S.serien`), verbindlich
+ist der des Gastgebers; der Gast darf nur ein Spiel nachtragen, das der Gastgeber angepfiffen und nicht mehr gewertet hat. Ein
+Unentschieden (`golden: false`) zählt nicht. Ablauf: `js/app/modi.js`.
 
 ## Ton (`ton.js`)
 
 Importiert nichts, Zeiten wie im Bild (Tor 1,6 s, Emote 2,2 s), im Labor anhören. Eine Funktion `(K, v) => …` oder `{ laut: dB, spiel(K, v) }`; `K.tone(wann, { type, f0, f1, glide, d, vol, pan })`,
 `K.hiss(wann, { type, f0, f1, vol, d })`, `K.fm`, `K.osc(type, f0, f1, dauer, vol, wann)`, `K.noise(dauer, vol, type, freq, q, wann, f1)`.
-Kopf: `{ super, treffer, meister }`. Arena: `{ "<bauteil>": … }`. Umgebung (`toene`): `{ laut, publikum: 0 bis 1, dauer: Sekunden, takt(K, n) }`.
+Kopf: `{ super, treffer, meister }`. Arena: `{ "<bauteil>": … }`. Spielmodus: der Klang jedes `k`,
+dazu `<id>-auftritt`, Serie `<id>-karte` und `<id>-sieg`. Umgebung (`toene`): `{ laut, publikum: 0 bis 1, dauer: Sekunden, takt(K, n) }`.
 
 ## Fertig, wenn
 

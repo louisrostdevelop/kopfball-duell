@@ -136,7 +136,7 @@ export function exitFullscreen() {
 
 export function updateBand() {
   const ig = PLAY_MODES.includes(App.mode);
-  setBand(I.isTouch && ig ? (App.mode === "local" ? 92 : 104) : 0);
+  setBand(I.isTouch && ig ? (App.mode === "local" ? 92 : 104) + (arenaById(App.st.arena).daumen || 0) : 0);
 }
 
 /** Torjubel überspringen (Tippen, Leertaste): online mit Rollback als Eingabe, sonst direkt */

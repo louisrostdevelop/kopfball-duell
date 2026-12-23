@@ -110,7 +110,7 @@ export const fx = {
   bar(side) { barWob[side] = 0; },
   squash(i) { headSq[i] = 0.18; },
   ballHit(ang, p) { ballSq.t = 0; ballSq.ang = ang; ballSq.p = clamp(p, 0.2, 1); },
-  swoosh(x, y, dir, pow) { swoosh.push({ x, y, dir, pow, t: 0 }); },
+  swoosh(x, y, dir, pow) { if (!swoosh.some(w => w.t < 0.1 && Math.abs(w.x - x) < 70)) swoosh.push({ x, y, dir, pow, t: 0 }); },
   clearTrail() { trail.length = 0; },
   clear() { parts.length = 0; callouts.length = 0; trail.length = 0; swoosh.length = 0; scenes.length = 0; cheer.t = 9; MO.clearMoments(); react[0] = react[1] = null; PX.puClear(); },
   /** Power-up-Ereignis (powerup-fx.js): Einsammeln, Zerplatzen, Risse, Splitter …; o.tint: Rand in Familienfarbe */
@@ -183,8 +183,9 @@ function burst(type, x, y, o) {
     case "dust": for (let i = 0; i < n(o.n || 8); i++) P({ type: "smoke", x: x + rand(-14, 14), y: y - 4, vx: rand(-90, 90) + (o.vx || 0), vy: rand(-80, -10), life: rand(0.35, 0.6), size: rand(5, 10), col: o.col || "rgba(255,255,255,.45)", drag: 3 }); break;
     case "kick": {
       const pow = o.pow || 1, dir = o.dir || 1;
+      if (parts.some(q => q.kick && q.max - q.life < 0.15 && Math.hypot(q.x - x, q.y - y) < 70)) break;   // Dauerschuss auf einen eingeklemmten Ball: kein Knäuel aus Ringen
       P({ type: "flash", x, y, life: 0.09, max: 0.09, size: 34 * pow, col: "#fff", add: true });
-      P({ type: "ring", x, y, life: 0.28, max: 0.28, size: 8, grow: 150 + 160 * (pow - 1), col: pow > 1.5 ? COL.gold : "#fff", add: true, w: 5 + 4 * (pow - 1) });
+      P({ type: "ring", x, y, life: 0.28, max: 0.28, size: 8, grow: 150 + 160 * (pow - 1), col: pow > 1.5 ? COL.gold : "#fff", add: true, w: 5 + 4 * (pow - 1), kick: true });
       for (let i = 0; i < n(8 + 10 * (pow - 1)); i++) { const a = (dir > 0 ? 0 : Math.PI) + rand(-0.9, 0.9) - 0.3 * dir, sp = rand(250, 650) * pow; P({ type: "spark", x, y, vx: Math.cos(a) * sp * dir * dir, vy: Math.sin(a) * sp, life: rand(0.12, 0.3), size: rand(2, 4), col: pow > 1.5 ? COL.gold : "#fff", add: true, drag: 5 }); }
       break;
     }
@@ -287,7 +288,7 @@ function drawParts(addPass) {
       case "glyph": ctx.save(); ctx.translate(p.x, p.y); if (kopf) ctx.scale(1, -1); ctx.rotate(p.rot); ctx.scale(p.size / 50, p.size / 50); blit(ctx, ebene(`gl-${p.text}${p.col}`, -40, -40, 40, 40, c => { c.font = `50px ${displayFont()}`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = 8; c.strokeStyle = INK; c.strokeText(p.text, 0, 0); c.fillStyle = p.col; c.fillText(p.text, 0, 0); })); ctx.restore(); break;
       case "emoji": ctx.save(); ctx.translate(p.x, p.y); if (kopf) ctx.scale(1, -1); ctx.rotate(p.rot); drawEmoji(ctx, p.text, p.size); ctx.restore(); break;
       case "pix": ctx.fillStyle = p.col; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); break;
-      case "text": ctx.save(); ctx.translate(p.x, p.y); ctx.font = `${p.size}px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeText(p.text, 0, 0); ctx.fillStyle = p.col; ctx.fillText(p.text, 0, 0); ctx.restore(); break;
+      case "text": ctx.save(); ctx.font = `${p.size}px ${displayFont()}`; { const w = ctx.measureText(p.text).width / 2 + 10; ctx.translate(clamp(p.x, w, W - w), p.y); } ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeText(p.text, 0, 0); ctx.fillStyle = p.col; ctx.fillText(p.text, 0, 0); ctx.restore(); break;
     }
   }
   ctx.globalAlpha = 1;
@@ -457,10 +458,10 @@ const ARENEN = Object.fromEntries(Object.entries({ ...bilder("arenen"), ...bilde
 /** Zeichnung der Arena: { bg, mid, lite, obs, air, publikum }, alles außer bg darf fehlen; unbekannte Arena: Stadion */
 const arenaBild = id => ARENEN[id] || ARENEN.stadion;
 /**
- * Zusätzliche Zeichnung eines Spielmodus (js/inhalte/modi/<id>/bild.js): hinten, figur, amSpieler, ball, amBall, vorn, anzeige. szene ist
- * für alle gleich: { st laufendes Spiel, view gezeichneter Stand, z Zustand der Bühne darin, t, el, x0, x1, y0, oben, calm, fein,
- * goalT, goalI, wdh Wiederholung, stauch Dehnung des Balls { ang, k }, k Sekunden im Auftritt, namen, abzeichen(i, y, max) }. true: der Haken ersetzt die übliche
- * Zeichnung
+ * Zusätzliche Zeichnung eines Spielmodus (js/inhalte/modi/<id>/bild.js): hinten, figur, amSpieler, ball, amBall, vorn, anzeige.
+ * szene ist für alle gleich: { st laufendes Spiel, view gezeichneter Stand, z Zustand der Bühne darin, t, el, x0, x1, y0, oben,
+ * calm, fein, goalT, goalI, wdh Wiederholung, stauch Dehnung des Balls { ang, k }, k Sekunden im Auftritt, namen,
+ * abzeichen(i, y, max) }. true: der Haken ersetzt die übliche Zeichnung
  */
 let szene = null;
 function haken(name, ...was) {
