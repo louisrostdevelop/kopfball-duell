@@ -127,6 +127,7 @@ import emotes_mog from "../emotes/mog/bild.js";
 import emotes_aura from "../emotes/aura/bild.js";
 import modi_brauserausch from "../modi/brauserausch/bild.js";
 import modi_hatschi from "../modi/hatschi/bild.js";
+import modi_hof from "../modi/hof/bild.js";
 import modi_kerzenknall from "../modi/kerzenknall/bild.js";
 import modi_kopfueber from "../modi/kopfueber/bild.js";
 import modi_ringelschlange from "../modi/ringelschlange/bild.js";
@@ -280,6 +281,7 @@ export const BILDER = {
   modi: {
     "brauserausch": modi_brauserausch,
     "hatschi": modi_hatschi,
+    "hof": modi_hof,
     "kerzenknall": modi_kerzenknall,
     "kopfueber": modi_kopfueber,
     "ringelschlange": modi_ringelschlange,

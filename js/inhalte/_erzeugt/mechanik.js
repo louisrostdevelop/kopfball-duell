@@ -25,6 +25,7 @@ import koepfe_chad from "../koepfe/chad/mechanik.js";
 import koepfe_brezel from "../koepfe/brezel/mechanik.js";
 import modi_brauserausch from "../modi/brauserausch/mechanik.js";
 import modi_hatschi from "../modi/hatschi/mechanik.js";
+import modi_hof from "../modi/hof/mechanik.js";
 import modi_kerzenknall from "../modi/kerzenknall/mechanik.js";
 import modi_kopfueber from "../modi/kopfueber/mechanik.js";
 import modi_ringelschlange from "../modi/ringelschlange/mechanik.js";
@@ -76,6 +77,7 @@ export const MECHANIK = {
   modi: {
     "brauserausch": modi_brauserausch,
     "hatschi": modi_hatschi,
+    "hof": modi_hof,
     "kerzenknall": modi_kerzenknall,
     "kopfueber": modi_kopfueber,
     "ringelschlange": modi_ringelschlange,
