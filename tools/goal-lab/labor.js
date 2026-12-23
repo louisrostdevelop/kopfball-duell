@@ -19,7 +19,7 @@ function tor(name) {
   Object.assign(st.p[i], { x: x + dir * 460, mood: "happy" }); Object.assign(st.p[1 - i], { x: x + dir * 700, mood: "sad" });
   Object.assign(st.b, { x, y: 520, vx: -dir * 80, vy: 0 });
   fx.scene(name, x, 520, { i, col: [COL.p1, COL.p2][i], p: st.p, head: st.p[i].ch });
-  fx.net(1 - i, 520, 2.2); fx.shake(26); fx.hype(1); fx.cheer(i);
+  fx.net(1 - i, 520, 2.2); fx.shake(26); fx.cheer(i);
   fx.goal({ i, x, y: 520, text: trn("goal.goal"), sub: trn("goal.lead"), ch: st.p[i].ch, mood: "happy", fx: true });
   for (const b of document.querySelectorAll("[data-fx]")) b.setAttribute("aria-pressed", String(b.dataset.fx === name));
 }

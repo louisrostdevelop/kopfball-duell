@@ -80,7 +80,7 @@ export function onEvent(e) {
       break;
     }
     case "bounce": App.jug.n = 0; if (e.v > 300) fx.ballHit(Math.PI / 2, e.v / 1400); if (e.v > 400) fx.burst("dust", e.x, e.y, { n: 4, col: "rgba(255,255,255,.35)" }); snd("bounce", e.v); break;
-    case "post": fx.bar(e.x < W / 2 ? 0 : 1); fx.burst("post", e.x, e.y); snd("post"); snd("ohh"); fx.shake(7); fx.burst("text", e.x, e.y - 30, { text: t("fx.bar"), col: "#fff", size: 28 }); fx.hype(0.6); break;
+    case "post": fx.bar(e.x < W / 2 ? 0 : 1); fx.burst("post", e.x, e.y); snd("post"); snd("ohh"); fx.shake(7); fx.burst("text", e.x, e.y - 30, { text: t("fx.bar"), col: "#fff", size: 28 }); break;
     case "goal": onGoal(e); break;
     case "super": {
       const sc = SUPERS[e.k].col;
@@ -128,11 +128,11 @@ export function onEvent(e) {
     case "quake":
       if (e.i !== undefined) { fx.pu(e, st); snd("quake"); if (!reducedMotion()) fx.shake(16); if (isHuman(1 - e.i)) I.vibrate([30, 30, 30]); break; }   // Erdbeben-Power-up
       fx.burst("quake", e.x, e.y); snd("quake"); fx.shake(22); break;
-    case "save": snd("head"); fx.burst("text", e.x, e.y - 40, { text: t("fx.save"), col: "#8ef3ff", size: 28 }); fx.hype(0.4); break;
+    case "save": snd("head"); fx.burst("text", e.x, e.y - 40, { text: t("fx.save"), col: "#8ef3ff", size: 28 }); break;
     case "wallhit": snd("wallhit"); fx.burst("post", e.x, e.y); break;
     case "ten": if (!demo) { fx.callout(t("fx.tenSec"), "#ff5a5a", "", 1.1, 0.55); snd("tick"); } break;
-    case "golden": snd("whistle"); fx.hype(0.8); break;
-    case "end": snd("whistle"); fx.hype(1); break;
+    case "golden": snd("whistle"); break;
+    case "end": snd("whistle"); break;
     case "emote": snd("emote"); break;
     case "bump": fx.burst("stomp", e.x, e.y); snd("bump", e.pow); fx.shake(3 + 4 * (e.pow - 1)); if (e.pow > 1.6) fx.burst("text", e.x, e.y - 40, { text: t("fx.shove"), col: "#fff", size: 24 }); if (isHuman(1 - e.i)) I.vibrate(20); break;
     case "pop": fx.burst("dust", e.x, e.y + 10, { n: 10 }); snd("pop"); break;
@@ -182,7 +182,7 @@ function warmGoal(e) {
   const st = App.st, side = e.i === 0 ? 1 : 0, col = [COL.p1, COL.p2][e.i];
   hushWarm();
   fx.burst("goal", side ? W - GOAL_W / 2 : GOAL_W / 2, Math.min(e.y, G - 60), { col, fx: null, i: e.i });
-  fx.net(side, e.y, 1.4); fx.shake(8); fx.hype(0.4);
+  fx.net(side, e.y, 1.4); fx.shake(8);
   A.sfx("goal", 0.3);
   if (isHuman(e.i)) I.vibrate(40);
   fx.callout(t("warm.goal").toUpperCase(), col, "", 0.9, legible(1));
@@ -200,7 +200,7 @@ export function onGoal(e) {
   if (gfx) fx.burst("goal", gx, Math.min(e.y, G - 60), { col: [COL.p1, COL.p2][e.i], fx: gfx, i: e.i, p: st.p });
   if (gfx && gc.fx && !demo) A.sfx(gc.mastery ? "gfx-m-" + gc.head : "gfx-" + gc.fx);
   fx.net(side, e.y, 2.2);
-  fx.shake(26); fx.hype(1); fx.cheer(e.i);
+  fx.shake(26); fx.cheer(e.i);
   App.replay = replayOf(App.rec);
   if (!demo) A.sfx("goal", e.gold || e.lastSec || e.kind === "super" || e.long ? 1 : 0.6);
   if (isHuman(e.i)) I.vibrate([60, 40, 120]);
