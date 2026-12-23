@@ -2,7 +2,7 @@
 import { INK, ballBand, ballPunkte, bei, box, circ, clamp, ell, fuellen, glow, hash, inside, shape, smooth, star, strich, trefferFeder, trefferFlug } from "../../zeichnen.js";
 
 const PINK = "#ff5fae", LILA = "#7a3ff0", GRUEN = "#8fe83a", GELB = "#ffe04d", GLAS = "#a9dcf5";
-const BAUCH = 0.87, MITTE = 0.13, HALS = 0.25;
+const BAUCH = 0.98, MITTE = 0.06, HALS = 0.27;
 
 const wucht = s => (s.hit < 0.7 ? Math.exp(-s.hit * 5) : 0);
 const kippen = s => clamp(-s.vx * 0.0006, -0.35, 0.35) + 0.08 * Math.sin(s.t * 2.3) + 0.3 * trefferFeder(s, 26);
@@ -14,11 +14,11 @@ function blase(c, x, y, q, farbe, kante = INK) {
 /** Glas aus einem Stück, Hals nach oben; e = nach innen versetzt */
 function glas(c, r, e = 0) {
   const R = (BAUCH - e) * r, h = (HALS - e) * r, x = Math.sin(0.44) * R, y = MITTE * r - Math.cos(0.44) * R;
-  c.moveTo(x, y); c.arc(0, MITTE * r, R, 0.44 - Math.PI / 2, 1.5 * Math.PI - 0.44); c.quadraticCurveTo(-h, y - r * 0.08, -h, -r * 0.95);
-  c.lineTo(-h, -r * 1.14); c.lineTo(h, -r * 1.14); c.lineTo(h, -r * 0.95); c.quadraticCurveTo(h, y - r * 0.08, x, y); c.closePath();
+  c.moveTo(x, y); c.arc(0, MITTE * r, R, 0.44 - Math.PI / 2, 1.5 * Math.PI - 0.44); c.quadraticCurveTo(-h, y - r * 0.04, -h, -r * 0.97);
+  c.lineTo(-h, -r * 1.08); c.lineTo(h, -r * 1.08); c.lineTo(h, -r * 0.97); c.quadraticCurveTo(h, y - r * 0.04, x, y); c.closePath();
 }
-const lippe = r => box(-r * 0.38, -r * 1.2, r * 0.76, r * 0.15, r * 0.07);
-const korken = (r, s) => box(-r * 0.22, -r * (1.42 + wucht(s) * 0.2), r * 0.44, r * 0.34, r * 0.1);
+const lippe = r => box(-r * 0.4, -r * 1.14, r * 0.8, r * 0.15, r * 0.07);
+const korken = (r, s) => box(-r * 0.22, -r * (1.33 + wucht(s) * 0.2), r * 0.44, r * 0.31, r * 0.1);
 
 /** Flüssigkeit von der Höhe hoch (in r) bis unten; beim Treffer schwappt die Oberfläche */
 function saft(c, r, s, hoch, kipp, phase, farbe) {
@@ -41,7 +41,7 @@ function fuellung(c, r, s) {
 const bauchMitte = (r, s) => [-Math.sin(s.a) * MITTE * r, Math.cos(s.a) * MITTE * r];
 /** Leuchtstern: schläft, beim Treffer wacht er kurz auf */
 function leuchtstern(c, r, s) {
-  const wach = clamp((0.62 - s.hit) * 8, 0, 1), q = r * (0.5 + 0.015 * Math.sin(s.t * 3) + wucht(s) * 0.07), [x, my] = bauchMitte(r, s);
+  const wach = clamp((0.62 - s.hit) * 8, 0, 1), q = r * (0.6 + 0.015 * Math.sin(s.t * 3) + wucht(s) * 0.07), [x, my] = bauchMitte(r, s);
   const y = my + r * (0.03 + 0.025 * Math.sin(s.t * 2));
   glow(c, x, y, r * 0.85, "255,246,180", 0.95);
   bei(c, x, y, Math.sin(s.t * 1.5) * 0.12 + 0.3 * trefferFeder(s, 30), q, () => {
@@ -74,9 +74,9 @@ export default {
     mitgedreht(c, s, () => {
       c.beginPath(); glas(c, r); strich(c, r * 0.1, INK);
       shape(c, korken(r, s), "#dd9a52", INK, r * 0.09);
-      shape(c, lippe(r), "#d8f3ff", INK, r * 0.09); shape(c, box(-r * 0.29, -r * 1.16, r * 0.28, r * 0.05, r * 0.025), "#fff", null);
+      shape(c, lippe(r), "#d8f3ff", INK, r * 0.09); shape(c, box(-r * 0.31, -r * 1.1, r * 0.28, r * 0.05, r * 0.025), "#fff", null);
     });
-    bei(c, ...bauchMitte(r, s), 0, 1, () => { bogen(c, r * 0.68, 3.55, 4.15, r * 0.1, "#fff"); bogen(c, r * 0.68, 4.43, 4.45, r * 0.1, "#fff"); });
+    bei(c, ...bauchMitte(r, s), 0, 1, () => { bogen(c, r * 0.79, 3.55, 4.15, r * 0.1, "#fff"); bogen(c, r * 0.79, 4.4, 4.42, r * 0.1, "#fff"); });
   },
   over(c, r, s) { // Blubbern schießt aus dem Hals
     trefferFlug(s, (u, weg, gr) => {
@@ -88,12 +88,12 @@ export default {
   },
   trail(c, pts, r, t) { // Schwapp aus Trank, darauf dicht Blasen und Sterne, zum Kolben hin größer
     c.lineCap = c.lineJoin = "round";
-    const breite = b => (u, p) => r * p.k * (b * (1 - u) ** 0.8 + 0.12 * Math.sin(p.id * 0.7) * (1 - u));
-    for (const [b, farbe] of [[1.2, INK], [1.05, LILA], [0.62, PINK]]) ballBand(c, pts, breite(b), () => farbe);
+    const breite = b => (u, p) => r * p.k * (b * (1 - u) + 0.1 * Math.sin(p.id * 0.7) * (1 - u));
+    for (const [b, farbe] of [[0.95, INK], [0.8, LILA], [0.45, PINK]]) ballBand(c, pts, breite(b), () => farbe);
     ballPunkte(pts, 1, (p, u) => {
       const seite = [-0.62, 0.55, -0.15, 0.72, -0.45, 0.25, 0.65][p.id % 7], gr = p.k * Math.min(1, (1 - u) * 1.25);
-      const x = p.x + Math.sin(t * 6 + p.id) * r * 0.07, y = p.y + (seite * (1 - u * 0.4) - u * 0.25) * r;
-      if (p.id % 4) { blase(c, x, y, r * [0.24, 0.3, 0.2, 0.34, 0.16][p.id % 5] * gr, p.id % 2 ? "#ff9fd0" : "#b98aff"); return; }
+      const x = p.x + Math.sin(t * 6 + p.id) * r * 0.07, y = p.y + (seite * 0.75 * (1 - u * 0.4) - u * 0.25) * r;
+      if (p.id % 4) { blase(c, x, y, r * [0.19, 0.24, 0.16, 0.27, 0.13][p.id % 5] * gr, p.id % 2 ? "#ff9fd0" : "#b98aff"); return; }
       c.beginPath(); star(x, y, r * 0.2 * gr, r * 0.42 * gr, 5, t * 2 + p.id)(c); strich(c, r * 0.14 * gr, INK); fuellen(c, "#fff6a8", 0);
     });
   },
