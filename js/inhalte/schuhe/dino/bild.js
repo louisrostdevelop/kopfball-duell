@@ -1,5 +1,5 @@
 // Dino-Pfote, frisch geschlüpft: Stampfbein in einer Eierschale, drei Krallenzehen trommeln, die Zacken schlagen nacheinander aus
-import { INK, bei, ell, hash, ovalPfad, poly, schuhBallen, schuhForm, schuhRand, schuhStrich, shape } from "../../zeichnen.js";
+import { INK, bei, blit, ell, hash, ovalPfad, poly, schuhBallen, schuhEbene, schuhForm, schuhRand, schuhStrich, shape } from "../../zeichnen.js";
 
 const RIST = [[1.24, -0.14, 0.79, -0.13], [0.34, -0.12, 0.32, -0.31], [0.3, -0.5, 0.45, -0.65]];
 const BEIN = schuhForm([-0.93, -0.8], [-1.0, -0.62, -0.76, -0.46], [-0.52, -0.3, -0.57, -0.15], [-0.62, 0, -0.89, 0.15], [-1.16, 0.3, -1.11, 0.57],
@@ -42,6 +42,18 @@ const krallen = (lagen, form, ab = 0) => c => ZEHEN.forEach(([x, y, g], i) => {
   if (i >= ab) bei(c, x + druck * g * 0.12, y - hub * 0.2, -hub * 0.42, g * (1 + druck * 0.2), () => form(c), g * (1 - druck * 0.06));
 });
 
+// Unbewegte Teile, vorgezeichnet: das Bein mit Sohle und die Eierschale
+function bein(c, lw) {
+  shape(c, BEIN, "#a05cf5", null); shape(c, BEIN_SCHATTEN, "#7a3ad6", null); shape(c, BAUCH, "#ecc9ff", null);
+  shape(c, () => FLECKEN.forEach(f => ovalPfad(c, ...f, -0.3)), "#5b22b0", null);
+  schuhStrich(c, INK, lw, BEIN); shape(c, SOHLE, "#f07818", INK, lw * 0.8);
+}
+function eierschale(c, lw) {
+  shape(c, ell(-0.22, -1.12, 0.84, 0.28), INK, null); schuhStrich(c, INK, lw * 1.25, SCHALE);
+  shape(c, SCHALE, HELL, null); shape(c, SCHALE_SCHATTEN, "#a9e6dc", null);
+  shape(c, () => SPRENKEL.forEach(f => ovalPfad(c, ...f)), TUPFEN, null); schuhStrich(c, INK, 0.07, RISS);
+}
+
 // ---------- Spur ----------
 const STAUB = [[0.6, 3, 0.28], [0.86, 5, 0.24], [1.12, 1, 0.16]];
 const ABDRUCK = [teil([-0.2, -0.2], [0, -0.47, 0.2, -0.74]), teil([0, 0], [0.33, 0, 0.66, 0]), teil([-0.2, 0.2], [0, 0.47, 0.2, 0.74])];
@@ -66,15 +78,11 @@ export default {
     const zack = zacken(t, ZACKE), vorn = krallen(lagen, KRALLE, 2);
     schuhRand(c, lw, () => { zack(c); vorn(c); });   // Weißer Rand für alles, was sich über den Umriss hinaus bewegt
     schuhStrich(c, INK, lw * 1.2, zack); shape(c, zack, "#ffad33", null); shape(c, zacken(t, ZACKE_SCHATTEN), "#f07818", null);
-    shape(c, BEIN, "#a05cf5", null); shape(c, BEIN_SCHATTEN, "#7a3ad6", null); shape(c, BAUCH, "#ecc9ff", null);
-    shape(c, () => FLECKEN.forEach(f => ovalPfad(c, ...f, -0.3)), "#5b22b0", null);
-    schuhStrich(c, INK, lw, BEIN); shape(c, SOHLE, "#f07818", INK, lw * 0.8);
+    blit(c, schuhEbene(c, "dino-bein", lw, [-1.35, -1, 1.95, 1.1], e => bein(e, lw)));
     shape(c, zehen(lagen, ZEH_KONTUR), INK, null); shape(c, zehen(lagen, ZEH), "#b67aff", null);
     shape(c, zehen(lagen, () => ovalPfad(c, -0.3, -0.55, 0.32, 0.16, -0.4)), "#e6d0ff", null);
     shape(c, krallen(lagen, KRALLE_KONTUR), INK, null); shape(c, krallen(lagen, KRALLE), "#fff3d2", null);
-    shape(c, ell(-0.22, -1.12, 0.84, 0.28), INK, null); schuhStrich(c, INK, lw * 1.25, SCHALE);
-    shape(c, SCHALE, HELL, null); shape(c, SCHALE_SCHATTEN, "#a9e6dc", null);
-    shape(c, () => SPRENKEL.forEach(f => ovalPfad(c, ...f)), TUPFEN, null); schuhStrich(c, INK, 0.07, RISS);
+    blit(c, schuhEbene(c, "dino-schale", lw, [-1.35, -1.6, 0.95, -0.25], e => eierschale(e, lw)));
   },
   spur(c, pts, r) {
     for (const { id, x, y, age, k, dir } of [...pts].reverse()) {
