@@ -1,7 +1,7 @@
 // Winternacht vor der Burg: Rechts sitzt ein kleiner Drache mit Schnupfen, links das Fußballtor im Burgbogen. Jedes HA ist
 // eine Atemwolke, aus der beim Niesen ein Ball wird (oben Eis, unten Feuer). Alles ist auf BREIT Einheiten Feldbreite
 // gezeichnet und wächst mit W, damit auch das Vorschaubild (dort gilt eine andere Feldbreite) stimmt
-import { back, bei, blit, box, clamp, COL, displayFont, drawBall, drawHead, ell, FT, G, glow, hash, INK, inside, layer, lin, linX, mix, poly, rng, shade, shape, smooth, star, streu, TAU, trn, W, bigText } from "../../zeichnen.js";
+import { back, bei, blit, box, clamp, COL, displayFont, drawBall, drawHead, ell, eo, FT, G, glow, INK, inside, layer, lin, linX, mix, poly, rng, shade, shape, smooth, star, streu, TAU, trn, W, bigText } from "../../zeichnen.js";
 
 const BREIT = 1287, GRUND = 640;
 const EIS = ["#e9fbff", "#7fe3ff", "#2f9be0"], FEUER = ["#fff0b8", "#ff9a3d", "#f0452b"], SCHNEE = "#eaf4ff";
@@ -118,14 +118,15 @@ function stange(c, pts, w) {
 const luft = k => 1 - 0.52 ** k;   // so weit hat er nach k-mal HA eingeatmet
 /** { ein Luft geholt, los nach vorn geschnellt, art Gesicht, … } aus z; ohne Bewegung (ruhig) stehen die Haltungen still */
 function haltung(z, t, ruhig) {
-  const P = { ein: 0, los: 0, art: "matt", stufe: z.t > 30 ? 2 : z.t > 15 ? 1 : 0, gross: z.gross, nase: z.nase, treff: z.nase < 0.9 && z.voll, tuch: 0, atem: ruhig ? 0 : Math.sin(t * 2.2), zitter: 0 };
+  const P = { ein: 0, los: 0, art: "matt", stufe: z.t > 30 ? 2 : z.t > 15 ? 1 : 0, gross: z.gross, nase: z.nase, treff: z.nase < 0.9 && z.voll, tuch: 0, schlaf: 0, rueck: 0, atem: ruhig ? 0 : Math.sin(t * 2.2), zitter: 0 };
   const stoss = z.schuss < 0.05 ? z.schuss / 0.05 : Math.exp(-(z.schuss - 0.05) * (z.ph === 2 ? 3 : 6));
   if (z.ph === 1) { const k = ruhig ? 1 : smooth(z.pt / (z.pd * 0.55)); P.ein = mix(luft(z.k - 1) * 0.92, luft(z.k), k) * (ruhig ? 1 : 1 - 0.08 * smooth((z.pt / z.pd - 0.55) / 0.45)); P.art = "holt"; P.zitter = z.k > 1 ? luft(z.k) : 0; }
-  else if (z.ph === 2) { const vor = smooth(z.pt / 0.11), offen = z.baelle.some(b => b.ph === 0); P.ein = luft(z.n) * (1 - vor); P.los = vor * Math.max(offen || z.pt < 0.12 ? 0.62 : 0, stoss); P.art = "niest"; }
+  else if (z.ph === 2) { const vor = smooth(z.pt / 0.11), offen = z.baelle.some(b => b.ph === 0); P.ein = luft(z.n) * (1 - vor); P.los = vor * Math.max(offen || z.pt < 0.12 ? 0.34 : 0, stoss); P.art = "niest"; }
   else if (z.ph === 3) { const k = smooth(z.pt / 0.6); P.ein = luft(z.n) * (1 - k); P.zitter = 1 - k; P.art = z.pt < 0.45 ? "holt" : "erleichtert"; }
   else if (z.ph === 4) { P.art = z.pt > 0.7 ? "schlaf" : "scham"; P.tuch = smooth(z.pt / 0.5); P.schlaf = smooth((z.pt - 0.5) / 0.6); }
   else { P.los = z.schuss < 2 ? stoss : 0; P.art = z.w && z.schuss < 0.25 ? "niest" : z.schuss < 1.2 ? "scham" : "matt"; }
   if (P.treff && z.ph !== 2) P.art = "getroffen";
+  if (z.nase < 0.6) P.rueck = (z.voll ? 0.34 : 0.12) * Math.sin(Math.min(1, z.nase / 0.6) * Math.PI) * (ruhig ? 0 : 1);
   if (ruhig) { P.zitter = 0; P.los = P.los > 0.3 ? 1 : 0; }
   P.gr = P.gross && z.ph < 3 ? 1 + 0.16 * P.ein : 1;
   return P;
@@ -138,12 +139,12 @@ const FUSS = [1090, 640], HALS = [-6, -196], KS = 0.9;
 const schlauch = ([a, b, d, e], w0, w1) => q => { const L = [], M = []; for (let i = 0; i <= 12; i++) { const u = i / 12, v = 1 - u, f = k => v * v * v * a[k] + 3 * v * v * u * b[k] + 3 * v * u * u * d[k] + u * u * u * e[k], g = k => v * v * (b[k] - a[k]) + 2 * v * u * (d[k] - b[k]) + u * u * (e[k] - d[k]), l = Math.hypot(g(0), g(1)) || 1, w = mix(w0, w1, u); L.push([f(0) - g(1) / l * w, f(1) + g(0) / l * w]); M.unshift([f(0) + g(1) / l * w, f(1) - g(0) / l * w]); } [...L, ...M].forEach((p, i) => (i ? q.lineTo(...p) : q.moveTo(...p))); q.closePath(); };
 /** Mehrere Teile als eine einzige Form: erst alle Konturen, dann alle Flächen */
 function einsatz(c, teile, farbe, lw) { c.lineWidth = lw * 2; c.strokeStyle = INK; for (const p of teile) { c.beginPath(); p(c); c.stroke(); } c.fillStyle = farbe; for (const p of teile) { c.beginPath(); p(c); c.fill(); } }
-const kopfDreh = P => 0.66 * P.ein - 0.5 * P.los - 0.12 * (P.schlaf || 0) + P.atem * 0.012;
+const kopfDreh = P => 0.6 * P.ein - 0.5 * P.los - 0.2 * P.schlaf + P.rueck + P.atem * (0.012 + 0.03 * P.schlaf);
 /** Der Körper kippt als Scherung: Die Füße bleiben am Boden, die Brust geht zurück oder schnellt vor */
 const lehne = P => 0.2 * P.ein - 0.38 * P.los;
-const streck = P => [(1 + 0.12 * P.ein + 0.04 * P.los) * P.gr, (1 + 0.06 * P.ein - 0.12 * P.los + P.atem * 0.008) * P.gr];
+const streck = P => [(1 + 0.12 * P.ein + 0.04 * P.los) * P.gr, (1 + 0.06 * P.ein - 0.12 * P.los - 0.07 * P.schlaf + P.atem * (0.008 + 0.012 * P.schlaf)) * P.gr];
 const halsOrt = P => { const [sx, sy] = streck(P); return [FUSS[0] + HALS[0] * sx - HALS[1] * sy * lehne(P), FUSS[1] + HALS[1] * sy]; };
-const kopfOrt = P => { const [x, y] = halsOrt(P); return [x + 14 * P.ein - 30 * P.los, y - 6 * P.ein + 10 * P.los]; };
+const kopfOrt = P => { const [x, y] = halsOrt(P); return [x + 14 * P.ein - 30 * P.los, y + 12 * P.ein + 10 * P.los]; };
 /** Punkt am Kopf (x, y im Kopfmaß) -> Welt */
 function amKopf(P, x, y) { const a = kopfDreh(P), k = KS * P.gr, [X, Y] = kopfOrt(P); return [X + (x * Math.cos(a) - y * Math.sin(a)) * k, Y + (x * Math.sin(a) + y * Math.cos(a)) * k]; }
 
@@ -160,10 +161,14 @@ function drache(c, P, t, s) {
   const korper = q => { const e = P.ein, x = -26 * e; q.moveTo(-92, 0); q.bezierCurveTo(-136 + x, -40, -126 + x * 1.5, -126, -70 + x * 0.6, -178); q.bezierCurveTo(-36, -212, 44, -212, 76, -176); q.bezierCurveTo(128, -118, 142, -40, 110, 0); q.closePath(); };
   const hals = q => { q.ellipse(HALS[0], HALS[1] + 6, 60, 56, 0, 0, TAU); };
   einsatz(c, [korper, hals], lin(c, -230, 0, [[0, gruen[1]], [0.45, gruen[1]], [1, gruen[2]]]), 6);
-  // Bauch, Schatten rechts, Rückenzacken
-  inside(c, korper, () => { c.fillStyle = "rgba(10,70,70,.2)"; c.beginPath(); c.ellipse(118, -70, 74, 150, 0.1, 0, TAU); c.fill(); const e = P.ein * 26; shape(c, q => { q.moveTo(-120, 20); q.bezierCurveTo(-150 - e, -40, -136 - e * 1.5, -130, -70 - e * 0.6, -180); q.bezierCurveTo(-20, -196, 18, -160, 22, -112); q.bezierCurveTo(28, -50, 16, -10, 0, 20); q.closePath(); }, "#ffe9b0", "#c98f4a", 4); c.strokeStyle = "rgba(214,150,76,.7)"; c.lineWidth = 5; for (let i = 0; i < 5; i++) { const y = -20 - i * 34; c.beginPath(); c.moveTo(-150 - e, y - 4); c.quadraticCurveTo(-60, y + 14, 30, y - 8); c.stroke(); } });
+  // Schatten rechts, Bauch entlang derselben Außenkante wie der Körper (spart das Beschneiden)
+  c.fillStyle = "rgba(10,70,70,.2)"; c.beginPath(); c.moveTo(76, -176); c.bezierCurveTo(128, -118, 142, -40, 110, 0); c.lineTo(62, 0); c.bezierCurveTo(96, -60, 88, -130, 60, -188); c.fill();
+  const x = -26 * P.ein, rechts = q => { q.moveTo(-56 + x * 0.6, -186); q.bezierCurveTo(-14, -190, 18, -160, 22, -112); q.bezierCurveTo(28, -50, 16, -10, 0, 0); };
+  c.fillStyle = "#ffe9b0"; c.beginPath(); c.moveTo(-92, 0); c.bezierCurveTo(-136 + x, -40, -126 + x * 1.5, -126, -70 + x * 0.6, -178); rechts({ moveTo: (...a) => c.lineTo(...a), bezierCurveTo: (...a) => c.bezierCurveTo(...a) }); c.fill();
+  c.beginPath(); rechts(c); c.strokeStyle = "#c98f4a"; c.lineWidth = 4; c.stroke();
+  c.strokeStyle = "rgba(214,150,76,.7)"; c.lineWidth = 5; c.beginPath(); for (const [y, l, m] of [[-24, -101, 8], [-58, -112, 13], [-92, -111, 17], [-126, -100, 14], [-158, -82, 2]]) { const e = l + x * 1.12 * Math.sin(-y / 190 * Math.PI); c.moveTo(e, y - 4); c.quadraticCurveTo((e + m) / 2, y + 13, m, y - 7); } c.stroke();
   fluegel(c, 78, -146, -0.2 - 0.55 * P.ein + 1.1 * lag, 1, "#ff9a3d");
-  arm(c, P);
+  arm(c, P, t, s);
   c.restore();
   kopf(c, P, t, s);
   schal(c, P, lag, t, s);
@@ -173,29 +178,30 @@ function drache(c, P, t, s) {
 function fluegel(c, x, y, rot, k, col) { bei(c, x, y, rot, k, () => { shape(c, q => { q.moveTo(-8, 14); q.bezierCurveTo(4, -40, 40, -92, 104, -118); q.quadraticCurveTo(98, -92, 122, -74); q.quadraticCurveTo(98, -62, 102, -34); q.quadraticCurveTo(74, -38, 62, -6); q.quadraticCurveTo(36, -14, 16, 24); q.closePath(); }, col, INK, 6); c.strokeStyle = shade("#c9571f", -0.1); c.lineWidth = 4; c.beginPath(); c.moveTo(8, 4); c.quadraticCurveTo(44, -58, 94, -104); c.moveTo(20, -4); c.quadraticCurveTo(60, -48, 104, -70); c.stroke(); }); }
 function tatze(c, x, y, k) { shape(c, q => { q.moveTo(x + 56 * k, y + 14); q.bezierCurveTo(x + 66 * k, y - 34 * k, x - 10, y - 44 * k, x - 48 * k, y - 18 * k); q.bezierCurveTo(x - 80 * k, y - 4, x - 70 * k, y + 16, x - 48 * k, y + 16); q.closePath(); }, lin(c, y - 40, y + 14, [[0, "#4fd8a4"], [1, gruen[2]]]), INK, 6); for (const d of [0, 1, 2]) shape(c, ell(x - 58 * k + d * 24 * k, y + 9, 9 * k, 8 * k), "#fff8e4", INK, 4); }
 /** Nahe Pfote: hängt matt, geht beim Einatmen hoch, fliegt beim Niesen nach hinten, hält am Ende das Taschentuch */
-function arm(c, P) {
-  let h = [mix(-92, -150, P.ein), mix(-78, -150, P.ein)]; h = [mix(h[0], 6, P.los), mix(h[1], -70, P.los)];
-  if (P.tuch) h = [mix(h[0], -168, P.tuch), mix(h[1], -150, P.tuch)]; if (P.art === "erleichtert") h = [-150, -168];
-  const e = [mix(-58, h[0], 0.5) - 14, mix(-134, h[1], 0.5) + 26];
-  c.beginPath(); c.moveTo(-50, -132); c.quadraticCurveTo(e[0], e[1], h[0], h[1]); c.lineWidth = 42; c.strokeStyle = INK; c.stroke(); c.lineWidth = 30; c.strokeStyle = "#3ad19a"; c.stroke();
-  shape(c, ell(h[0], h[1], 21), "#3ad19a", INK, 6); c.lineWidth = 32; c.beginPath(); c.moveTo(-50, -132); c.lineTo(-54, -124); c.strokeStyle = "#3ad19a"; c.stroke(); c.lineWidth = 24; c.beginPath(); c.moveTo(mix(e[0], h[0], 0.6), mix(e[1], h[1], 0.6)); c.lineTo(h[0], h[1]); c.stroke();
+function arm(c, P, t, s) {
+  const S = [22, -128], mk = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k)];
+  let h = mk(mk([-66, -74], [-148, -150], P.ein), [40, -62], P.los); h = mk(h, [-112, -112], P.tuch); if (P.art === "erleichtert") h = [-126, -158];
+  if (P.tuch > 0.2) bei(c, h[0] - 22, h[1] + 26, 0.12 + (s.calm ? 0 : Math.sin(t * 2.4) * 0.04), smooth(P.tuch * 1.4 - 0.3), () => { shape(c, q => { q.moveTo(-34, -30); q.quadraticCurveTo(-10, -44, 12, -34); q.lineTo(40, -26); q.quadraticCurveTo(32, 4, 42, 34); q.quadraticCurveTo(14, 26, 4, 46); q.quadraticCurveTo(-14, 28, -40, 38); q.quadraticCurveTo(-28, 2, -34, -30); q.closePath(); }, "#fff", INK, 5.5); c.strokeStyle = "#7fb8ff"; c.lineWidth = 5; c.beginPath(); c.moveTo(-24, 24); c.quadraticCurveTo(2, 14, 28, 20); c.moveTo(-22, -16); c.quadraticCurveTo(4, -24, 28, -14); c.stroke(); });
+  const e = [mix(S[0], h[0], 0.5) - 6, mix(S[1], h[1], 0.5) + 30], zug = () => { c.beginPath(); c.moveTo(...S); c.quadraticCurveTo(...e, ...h); };
+  zug(); c.lineWidth = 42; c.strokeStyle = INK; c.stroke(); shape(c, ell(h[0], h[1], 20), "#3ad19a", INK, 6);
+  c.fillStyle = gruen[1]; c.beginPath(); c.arc(S[0] + 8, S[1] - 2, 25, 0, TAU); c.fill(); zug(); c.lineWidth = 30; c.strokeStyle = "#3ad19a"; c.stroke();
 }
 function schal(c, P, lag, t, s) {
   const x = 0, y = 6, w = s.calm ? 0 : Math.sin(t * 2.6) * 5; c.save(); c.translate(...halsOrt(P)); c.rotate(lehne(P) * 0.9); c.scale(P.gr, P.gr);
   // loses Ende: fliegt beim Niesen verzögert nach hinten hoch
-  const a = 1.25 - 1.45 * lag + 0.25 * P.ein; bei(c, x + 46, y + 6, a, 1, () => { const p = q => { q.moveTo(-4, -20); q.bezierCurveTo(34, -26, 66, -10 + w, 112, -20 + w * 2); q.lineTo(116, 20 + w * 2); q.bezierCurveTo(70, 26 + w, 34, 14, -4, 20); q.closePath(); }; shape(c, p, "#c42a48", INK, 6); inside(c, p, () => { c.fillStyle = "#fff"; c.fillRect(56, -40, 13, 90); c.fillRect(82, -40, 13, 90); }); c.strokeStyle = INK; c.lineWidth = 4; for (const d of [-10, 2, 13]) { c.beginPath(); c.moveTo(114, d + w * 2); c.lineTo(126, d + w * 2 + 2); c.stroke(); } });
+  const a = 1.25 - 1.45 * lag + 0.25 * P.ein; bei(c, x + 46, y + 6, a, 1, () => { const p = q => { q.moveTo(-4, -20); q.bezierCurveTo(34, -26, 66, -10 + w, 112, -20 + w * 2); q.lineTo(116, 20 + w * 2); q.bezierCurveTo(70, 26 + w, 34, 14, -4, 20); q.closePath(); }; shape(c, p, "#c42a48", INK, 6); c.lineCap = "butt"; c.strokeStyle = "#fff"; c.lineWidth = 12; for (const [X, o, u] of [[58, -13, 18], [86, -14, 18]]) { c.beginPath(); c.moveTo(X, o + w * X / 60); c.lineTo(X, u + w * X / 60); c.stroke(); } c.lineCap = "round"; c.strokeStyle = INK; c.lineWidth = 4; for (const d of [-10, 2, 13]) { c.beginPath(); c.moveTo(114, d + w * 2); c.lineTo(126, d + w * 2 + 2); c.stroke(); } });
   const zug = () => { c.beginPath(); c.moveTo(x - 66, y - 8); c.bezierCurveTo(x - 40, y + 30, x + 40, y + 32, x + 66, y - 10); };
   zug(); c.lineWidth = 56; c.strokeStyle = INK; c.stroke(); zug(); c.lineWidth = 44; c.strokeStyle = RED; c.stroke();
   c.strokeStyle = "#fff"; c.lineWidth = 11; c.lineCap = "butt"; for (const u of [-46, -16, 16, 46]) { const yy = y + 21 - Math.abs(u) * Math.abs(u) * 0.0095; c.beginPath(); c.moveTo(x + u - u * 0.12, yy - 21); c.lineTo(x + u + u * 0.12, yy + 21); c.stroke(); } c.lineCap = "round";
   zug(); c.save(); c.translate(0, -14); c.lineWidth = 7; c.strokeStyle = "rgba(255,255,255,.22)"; c.stroke(); c.restore(); c.restore();
 }
 function kopf(c, P, t, s) {
-  const { ein, los, art } = P, auf = clamp(0.1 + 0.5 * ein + 1.0 * los - (P.schlaf ? 0.05 : 0), 0, 1), bk = clamp(ein * 1.1 - los * 0.5, 0, 1.1);
+  const { ein, los, art } = P, auf = clamp(0.1 + 0.5 * ein + 1.0 * los - (0.05 * P.schlaf), 0, 1), bk = clamp(ein * 1.1 - los * 0.5, 0, 1.1);
   c.save(); c.translate(...kopfOrt(P)); c.rotate(kopfDreh(P)); c.scale(KS * P.gr, KS * P.gr);
   // Hörner, Kamm und Ohr hinter der Kopfform
   const ohr = -0.25 + 0.75 * (P.lag ?? los) - 0.35 * ein;
   for (const [x, y, k, r] of [[-34, -236, 0.86, -0.18], [26, -222, 1, 0.12]]) bei(c, x, y, r, k, () => { shape(c, q => { q.moveTo(-22, 14); q.bezierCurveTo(-22, -26, -2, -56, 34, -66); q.bezierCurveTo(26, -36, 28, -12, 22, 14); q.closePath(); }, "#ffe9b0", INK, 6.5); c.strokeStyle = "#d8a75c"; c.lineWidth = 4; c.beginPath(); c.moveTo(-14, -10); c.quadraticCurveTo(2, -4, 20, -12); c.moveTo(-6, -30); c.quadraticCurveTo(6, -24, 20, -32); c.stroke(); });
-  shape(c, q => { q.moveTo(56, -206); q.quadraticCurveTo(100, -214, 104, -178); q.quadraticCurveTo(122, -168, 104, -138); q.quadraticCurveTo(120, -120, 92, -96); q.lineTo(60, -90); q.closePath(); }, "#ff8f3d", INK, 6);
+  bei(c, 62, -146, ohr * 0.5, 1, () => shape(c, q => { q.moveTo(-6, -60); q.quadraticCurveTo(38, -68, 42, -32); q.quadraticCurveTo(60, -22, 42, 8); q.quadraticCurveTo(58, 26, 30, 50); q.lineTo(-2, 56); q.closePath(); }, "#ff8f3d", INK, 6));
   const K = [-80, -74], oben = q => { q.moveTo(58, -24); q.bezierCurveTo(104, -90, 94, -208, 8, -238); q.bezierCurveTo(-58, -260, -122, -238, -150, -190); q.bezierCurveTo(-184, -186, -206, -182, -224, -170); q.bezierCurveTo(-266, -146, -264, -88, -234, -74); q.bezierCurveTo(-190, -60, -130, -62, -84, -74); q.bezierCurveTo(-64, -60, -62, -26, -56, 26); q.lineTo(56, 30); q.closePath(); };
   const wange = ell(-54, -92, 36 + 26 * bk, 34 + 24 * bk), kiefer = q => { const a = -0.62 * auf, d = ([x, y]) => { const X = x - K[0], Y = y - K[1]; return [K[0] + X * Math.cos(a) - Y * Math.sin(a), K[1] + X * Math.sin(a) + Y * Math.cos(a)]; }, f = p => p.flatMap(d); q.moveTo(...d([-62, -92])); q.bezierCurveTo(...f([[-110, -70], [-168, -66], [-212, -70]])); q.bezierCurveTo(...f([[-236, -46], [-200, -14], [-146, -10]])); q.bezierCurveTo(...f([[-100, -4], [-62, -8], [-26, -26]])); q.closePath(); };
   const haut = lin(c, -250, 10, [[0, gruen[0]], [0.4, gruen[1]], [1, "#1fa67b"]]);
@@ -205,11 +211,11 @@ function kopf(c, P, t, s) {
     const a = -0.62 * auf, X = -212 - K[0], Y = -70 - K[1], sp = [K[0] + X * Math.cos(a) - Y * Math.sin(a), K[1] + X * Math.sin(a) + Y * Math.cos(a)];
     const mund = q => { q.moveTo(-84, -78); q.bezierCurveTo(-130, -66, -190, -64, -230, -76); q.quadraticCurveTo(-246, mix(-76, sp[1], 0.5), sp[0] + 6, sp[1] + 6); q.quadraticCurveTo(mix(sp[0], K[0], 0.5), mix(sp[1], K[1], 0.5) + 22, -84, -78); q.closePath(); };
     shape(c, mund, "#7d1f3f", INK, 5); inside(c, mund, () => { if (los > 0.05) glow(c, -130, -50, 90, "255,190,80", 0.9 * los); shape(c, ell(mix(sp[0], K[0], 0.42), mix(sp[1], K[1], 0.42) + 16, 46, 20, a - 0.1), "#ff8fa3", "#b8425f", 4); c.fillStyle = "#fffdf2"; for (const x of [-212, -186]) { c.beginPath(); box(x - 9, -84, 18, 26, 8)(c); c.fill(); } });
-  } else { c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.moveTo(-228, -74); c.bezierCurveTo(-190, -60, -130, -62, -84, -74); c.quadraticCurveTo(-70, -80, -66, -92); c.stroke(); }
+  } else { c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.moveTo(-228, -74); c.bezierCurveTo(-190, -60, -130, -62, -84, -74); if (art === "matt" || art === "scham") c.quadraticCurveTo(-66, -70, -58, -54); else c.quadraticCurveTo(-70, -80, -66, -92); c.stroke(); }
   // Glanz, Schuppen, Wangenröte
   c.fillStyle = "rgba(255,255,255,.34)"; c.beginPath(); c.ellipse(-26, -214, 44, 13, -0.12, 0, TAU); c.fill(); c.beginPath(); c.ellipse(-206, -166, 20, 7, -0.3, 0, TAU); c.fill();
   c.fillStyle = "rgba(14,110,86,.4)"; for (const [x, y, r] of [[48, -150, 11], [62, -118, 8], [40, -96, 9]]) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
-  c.fillStyle = `rgba(255,122,132,${art === "scham" || P.schlaf ? 0.85 : 0.55})`; c.beginPath(); c.ellipse(-52, -104, 26 + 14 * bk, 15 + 9 * bk, 0, 0, TAU); c.fill();
+  c.fillStyle = "rgba(255,142,150,.8)"; c.beginPath(); c.ellipse(-52, -104, 26 + 14 * bk, 15 + 9 * bk, 0, 0, TAU); c.fill();
   augen(c, P, t, s);
   nase(c, P, t, s);
   c.restore();
@@ -221,12 +227,15 @@ function augen(c, P, t, s) {
     if (art === "schlaf") { c.strokeStyle = INK; c.lineWidth = 9; c.beginPath(); c.arc(0, -8, 26, 0.35, Math.PI - 0.35); c.stroke(); return; }
     const p = ell(0, 0, 32, 37); shape(c, p, "#fff", INK, 6);
     const zu = !s.calm && art === "matt" && Math.sin(t * 1.1) > 0.985, holt = art === "holt", px = holt ? -13 : art === "scham" ? 9 : art === "getroffen" ? -14 : -14, py = holt ? 10 : art === "scham" ? 15 : art === "getroffen" ? 13 : 8, gr = holt ? 11 + 3 * (1 - ein) : 15;
-    inside(c, p, () => { c.fillStyle = INK; c.beginPath(); c.ellipse(px, py, gr, gr * 1.2, 0, 0, TAU); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(px - gr * 0.3, py - gr * 0.5, gr * 0.36, 0, TAU); c.arc(px + gr * 0.4, py + gr * 0.4, gr * 0.18, 0, TAU); c.fill(); c.fillStyle = "rgba(127,227,255,.75)"; c.beginPath(); c.ellipse(0, 36, 30, 12, 0, 0, TAU); c.fill();
-      const lid = zu ? 1 : art === "matt" ? 0.4 : art === "scham" ? 0.24 : art === "erleichtert" ? 0.5 : 0; if (lid) { c.fillStyle = "#29b07f"; c.fillRect(-40, -42, 80, lid * 84); c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.moveTo(-40, -42 + lid * 84); c.lineTo(40, -42 + lid * 84); c.stroke(); } });
+    c.fillStyle = INK; c.beginPath(); c.ellipse(px, py, gr, gr * 1.2, 0, 0, TAU); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(px - gr * 0.3, py - gr * 0.5, gr * 0.36, 0, TAU); c.arc(px + gr * 0.4, py + gr * 0.4, gr * 0.18, 0, TAU); c.fill();
+    // Tränensee unten und Lid oben als Abschnitte der Augenform
+    c.fillStyle = "rgba(127,227,255,.75)"; c.beginPath(); c.ellipse(0, 0, 32, 37, 0, 0.75, Math.PI - 0.75); c.fill();
+    const lid = zu ? 0.98 : art === "matt" ? 0.4 : art === "scham" ? 0.24 : art === "erleichtert" ? 0.5 : 0, w = Math.asin(1 - 2 * lid), sl = zu || !lid ? 0 : i ? 0.26 : -0.26;   // schräge Lider: müde statt grimmig
+    if (lid) { c.beginPath(); c.ellipse(0, 0, 32, 37, 0, Math.PI + w + sl, TAU - w + sl); c.closePath(); c.fillStyle = "#29b07f"; c.fill(); c.strokeStyle = INK; c.lineWidth = 6; c.stroke(); }
     shape(c, p, null, INK, 6);
   });
   // Brauen: hoch und schräg beim Luftholen, besorgt danach
-  const hoch = art === "holt" ? 2 + 6 * ein : 0, sch = art === "niest" ? 0.35 : art === "scham" || art === "holt" || art === "getroffen" ? -0.32 : -0.12;
+  const hoch = art === "holt" ? 2 + 6 * ein : 0, sch = art === "niest" ? 0.35 : art === "scham" || art === "holt" || art === "getroffen" || art === "matt" ? -0.34 : -0.12;
   for (const [i, [x, y, k]] of A.entries()) bei(c, x, y - 46 * k - hoch + (art === "niest" ? 14 : 0), (i ? -1 : 1) * sch, k, () => { c.strokeStyle = "#0c5c48"; c.lineWidth = 12; c.beginPath(); c.moveTo(-22, 0); c.quadraticCurveTo(0, -8, 22, 0); c.stroke(); });
   // Tränen
   if (art === "holt" || art === "niest" || art === "scham") for (const [x, y] of [[-50, -150], [-172, -152]]) shape(c, q => { q.moveTo(x, y - 16); q.bezierCurveTo(x + 13, y + 2, x + 9, y + 15, x, y + 15); q.bezierCurveTo(x - 9, y + 15, x - 13, y + 2, x, y - 16); }, "#a9ecff", INK, 4);
@@ -239,7 +248,7 @@ function nase(c, P, t, s) {
     shape(c, ell(0, 0, r * 1.06, r), ["#ff8076", "#ff5a5f", "#ff3149"][P.stufe], INK, 6.5); c.fillStyle = "rgba(160,12,48,.3)"; c.beginPath(); c.ellipse(r * 0.24, r * 0.36, r * 0.74, r * 0.52, 0.4, 0, TAU); c.fill();
     c.fillStyle = "#7d1434"; c.beginPath(); c.ellipse(-r * 0.34, r * 0.18, r * 0.2, r * 0.28, 0.3, 0, TAU); c.ellipse(r * 0.24, r * 0.3, r * 0.17, r * 0.25, 0.3, 0, TAU); c.fill(); c.fillStyle = "rgba(255,255,255,.88)"; c.beginPath(); c.ellipse(-r * 0.3, -r * 0.46, r * 0.3, r * 0.17, -0.5, 0, TAU); c.fill();
   }, 1 - w * 0.8 + kitz);
-  if (P.schlaf) { const q = s.calm ? 0.8 : 0.62 + 0.38 * Math.sin(t * 2.4), R = 40 * q * P.schlaf; c.globalAlpha = 0.85; shape(c, ell(x - 22 - R * 0.6, y + 34 + R * 0.5, R), "#c8f7ff", INK, 4.5); c.fillStyle = "#fff"; c.beginPath(); c.arc(x - 30 - R * 0.9, y + 26 + R * 0.2, R * 0.2, 0, TAU); c.fill(); c.globalAlpha = 1; }
+  if (P.schlaf) { const q = s.calm ? 0.8 : 0.62 + 0.38 * Math.sin(t * 2.4), R = 58 * q * P.schlaf; c.globalAlpha = 0.85; shape(c, ell(x - 22 - R * 0.6, y + 34 + R * 0.5, R), "#c8f7ff", INK, 4.5); c.fillStyle = "#fff"; c.beginPath(); c.arc(x - 30 - R * 0.9, y + 26 + R * 0.2, R * 0.2, 0, TAU); c.fill(); c.globalAlpha = 1; }
   else if (P.los < 0.3) { const l = 20 + (s.calm ? 0 : 7 * Math.sin(t * 1.7)) + P.stufe * 4; shape(c, q => { q.moveTo(x - 20, y + r * 0.62); q.bezierCurveTo(x - 20, y + r + l * 0.5, x - 30, y + r + l, x - 16, y + r + l); q.bezierCurveTo(x - 2, y + r + l, x - 10, y + r + l * 0.4, x - 6, y + r * 0.7); }, "#c3f5e4", INK, 4); }
 }
 
@@ -263,6 +272,7 @@ function wolken(c, z, P, t, s) {
   });
   if (z.ph === 3 && z.pt > 0.5) punkte(c, maul[0] - 40, maul[1] - 10, clamp((z.pt - 0.5) / 0.15, 0, 1));
 }
+function zzz(c, P, t, s) { const [x, y] = amKopf(P, -40, -270); for (let i = 0; i < 3; i++) { const u = s.calm ? 0.3 + i * 0.22 : (t * 0.45 + i / 3) % 1; c.globalAlpha = P.schlaf * Math.sin(u * Math.PI); bigText(c, "Z", x - 20 - u * 90 + Math.sin(u * 7) * 10, y + 20 - u * 84, 26 + u * 26, "#cfe9ff", -0.2); } c.globalAlpha = 1; }   // i18n-ok: Schnarchen
 function punkte(c, x, y, k) { for (let i = 0; i < 3; i++) shape(c, ell(x - 44 + i * 30, y, Math.max(0, 9 * back(clamp(k * 1.6 - i * 0.25, 0, 1)))), "#fff", INK, 4.5); }
 
 const ZIEL = [614, 466], BOG = [16, 0, 40];   // wie in mechanik.js
@@ -302,8 +312,8 @@ const VOLK = [["oma", 28, 318, 25], ["yuki", 126, 318, 25], ["nala", 313, 330, 2
 const kopfBild = (id, mood, r) => layer(`hatschi-${id}-${mood}`, -r * 1.7, -r * 1.9, r * 1.7, r * 1.4, b => drawHead(b, id, 0, 0, r, { dir: 1, look: 0.1, mood, t: 1 }));
 function volk(c, z, t, s) {
   for (const [i, [id, x, y, r]] of VOLK.entries()) {
-    const weg = z.ph === 2 || z.schuss < 0.3 ? 1 : 0, duck = s.calm ? weg : z.ph === 2 ? smooth(z.pt * 12 - i * 0.4) : z.schuss < 0.6 ? 1 - smooth((z.schuss - 0.25 - i * 0.03) * 5) : 0, froh = z.halt < 0.8, trau = z.netz < 1.4 && z.netz < z.halt;
-    const hup = s.calm ? 0 : froh ? Math.abs(Math.sin((z.halt + i * 0.05) * 11)) * 14 * (1 - z.halt / 0.8) : Math.sin(t * 1.8 + i * 1.7) * 1.6;
+    const weg = z.ph === 2 || z.schuss < 0.3 ? 1 : 0, duck = s.calm ? weg : z.ph === 2 ? smooth(z.pt * 12 - i * 0.4) : z.schuss < 0.6 ? 1 - smooth((z.schuss - 0.25 - i * 0.03) * 5) : 0, froh = z.halt < 0.8 || z.ph === 4, trau = z.netz < 1.4 && z.netz < z.halt;
+    const hup = s.calm ? 0 : froh ? Math.abs(Math.sin((z.ph === 4 ? z.pt : z.halt) * 9 + i * 0.7)) * 14 * (z.ph === 4 ? 1 : 1 - z.halt / 0.8) : Math.sin(t * 1.8 + i * 1.7) * 1.6;
     c.save(); c.beginPath(); c.rect(x - 60, y - 90, 120, 90 + (i < 2 ? 27 : 24)); c.clip();
     blit(c, kopfBild(id, trau ? "sad" : froh ? "happy" : "", r), x, y - hup + duck * 34);
     // nach einem Gegentor rutscht Schnee von den Zinnen auf die Köpfe
@@ -318,8 +328,8 @@ function fackel(c, x, y, t, s) { const f = s.calm ? 0 : Math.sin(t * 9 + x) * 2.
 /** Schriftzug im freien Himmel zwischen Anzeige und Drache, nie über Wolken oder Bällen; y0 = Oberkante des Bilds */
 function schrift(c, s, txt, col, k, gr = 1, breit = 380) {
   if (k <= 0) return;
-  c.font = `80px ${displayFont()}`; const px = 80 * Math.min(gr, breit / c.measureText(txt).width);
-  bigText(c, txt, 668, Math.max(oberkante(s) + 50, 190), px, col, s.calm ? 0 : -0.05, s.calm ? 1 : back(clamp(k, 0, 1)));
+  c.font = `76px ${displayFont()}`; const px = 76 * Math.min(gr, breit / c.measureText(txt).width);
+  bigText(c, txt, 668, Math.max(oberkante(s) + 45, 190), px, col, s.calm ? 0 : -0.05, s.calm ? 1 : back(clamp(k, 0, 1)));
 }
 const oberkante = s => G + (s.y0 - G) / (W / BREIT);
 
@@ -333,7 +343,7 @@ function leben(c, s) {
     // warmer Schein des Niesers auf Schnee und Bauch
     if (wind > 0 && s.fein) { const q = smooth(z.schuss / 0.08) * wind; glow(c, 760, 640, 430, "255,150,60", 0.5 * q, 0.24); }
     drache(c, P, t, s);
-    dampf(c, z, P, t, s); wolken(c, z, P, t, s); baelle(c, z, P, t, s);
+    dampf(c, z, P, t, s); wolken(c, z, P, t, s); baelle(c, z, P, t, s); if (P.schlaf) zzz(c, P, t, s);
   });
 }
 /** Dampfstoß aus dem Maul bei jedem Abschuss, dazu Windstriche. Beim Luftholen ziehen Striche ins Maul hinein */
@@ -342,7 +352,8 @@ function dampf(c, z, P, t, s) {
   if (P.art === "holt" && !s.calm) { const [x, y] = amKopf(P, -240, -40); c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = 5; for (let i = 0; i < 5; i++) { const u = (t * 1.9 + i * 0.37) % 1, a = Math.PI + 0.9 - i * 0.42, d = 210 * (1 - u) + 26, e = d + 46 * (1 - u) + 6; c.globalAlpha = Math.sin(u * Math.PI) * P.ein; c.beginPath(); c.moveTo(x + Math.cos(a) * e, y + Math.sin(a) * e); c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); c.stroke(); } c.globalAlpha = 1; }
   if (z.schuss > 0.3 || !z.w) return; const k = z.schuss / 0.3, [x, y] = amKopf(P, -250, -30);
   if (!s.calm) { c.strokeStyle = "#fff"; c.lineWidth = 7 * (1 - k * 0.6); for (const [dy, l] of [[-92, 70], [-52, 120], [58, 120], [96, 70]]) { const X = x - 60 - smooth(k) * 170; c.beginPath(); c.moveTo(X, y + dy * (0.6 + k * 0.6)); c.lineTo(X - l * (1 - k), y + dy * (0.6 + k * 0.75)); c.stroke(); } }
-  const d = s.calm ? 0.7 : smooth(k * 1.6), L = [[-70, -34, 22], [-78, 26, 21], [-36, -52, 24], [-40, 46, 23], [-104, -4, 15], [-8, 0, 30]].map(([X, Y, r]) => ell(x + X * d, y + Y * d, r * 1.15 * (1 - k * k * k))); einsatz(c, L, "#fff4dc", 5 * (1 - k * k * k));
+  c.globalAlpha = clamp((1 - k) * 2.2, 0, 1); bei(c, x - 34 - 40 * smooth(k), y + 2, 0, s.calm ? 1 : 0.55 + 0.75 * eo(k * 1.3), () => blit(c, layer("hatschi-dampf", -90, -84, 80, 84, b => einsatz(b, [[-44, -30, 26], [-50, 24, 24], [-8, -44, 26], [-10, 42, 25], [-66, -2, 18], [0, 0, 44], [30, -18, 24], [30, 22, 22]].map(([X, Y, q]) => ell(X, Y, q)), "#fff4dc", 5))));
+  c.globalAlpha = 1;
 }
 
 const wolke = (hoch, x0, art) => ({ hoch, art, x0, y0: hoch ? 330 : 540, u: 0, d: 1, w: 9, ph: 0, voll: 0 });
@@ -383,7 +394,7 @@ export default kit => ({
     { name: "nase", stelle: st => stelle(st, { t: 25, w: 9, ph: 0, pt: 0, pd: 2, punkte: 9, serie: 9, voll: 1, halt: 0.1, hx: 330, hy: 560, baelle: [{ ...wolke(0, 330), art: 0, y0: 560, d: 0.34, ph: 2, voll: 1 }] }), bild: 30, takte: 150 },
     { name: "gegentor", stelle: st => stelle(st, { t: 25, w: 9, ph: 1, pt: 0.4, pd: 0.4, n: 1, k: 1, baelle: [wolke(1, 620, 1)] }), bild: 90, takte: 200 },
     { name: "fehlalarm", stelle: st => stelle(st, { t: 28, w: 9, ph: 1, pt: 0.2, pd: 0.4, n: 2, k: 2, alarm: 1, baelle: [wolke(1, 620, 1), wolke(0, 730, 1)] }), bild: 44, takte: 150 },
-    { name: "riesennieser", stelle: st => stelle(st, { t: 40, w: 15, gross: 1, ph: 1, pd: 0.35, n: 5, k: 1, punkte: 31, serie: 12, baelle: [wolke(0, 530, 1)] }), bild: 118, takte: 420 },
+    { name: "riesennieser", stelle: st => stelle(st, { t: 40, w: 15, gross: 1, ph: 1, pd: 0.35, n: 5, k: 1, punkte: 31, serie: 12, baelle: [wolke(0, 500, 1)] }), bild: 118, takte: 420 },
     { name: "eingeschlafen", stelle: st => stelle(st, { t: 45, w: 16, gross: 1, ph: 4, pd: 2.8, n: 5, k: 5, punkte: 38 }), bild: 90, takte: 150 },
   ],
 });

@@ -25,7 +25,8 @@ function welle(st, z) {
 function ha(st, z) {
   const i = z.k++, s = tempo(z), davor = i ? z.baelle[z.baelle.length - 1].hoch : z.hoch;
   // die ersten beiden Wellen zeigen je eine Höhe, danach wechselt sie öfter, als sie bleibt
-  const hoch = z.w === 1 ? 0 : z.w === 2 ? 1 : rnd(st) < 0.6 ? 1 - davor : davor, x = z.n > 3 ? 530 + i * 92 : 620 + i * 110;
+  const l = z.baelle.length, dritter = i > 1 && z.baelle[l - 1].hoch === z.baelle[l - 2].hoch;   // nie dreimal hintereinander dieselbe Höhe
+  const wechsel = rnd(st) < 0.6 || dritter, hoch = z.w === 1 ? 0 : z.w === 2 ? 1 : wechsel ? 1 - davor : davor, x = z.n > 3 ? 500 + i * 84 : 620 + i * 110;
   z.hoch = hoch;
   z.baelle.push({ hoch, art: rnd(st) < 0.5 ? 0 : hoch ? 2 : 1, x0: x, y0: WOLKE[hoch], u: 0, d: 1, w: 9, ph: 0, voll: 0 });
   phase(z, 1, mix(0.54, 0.33, s)); klang(st, "ha", i + 1, x, WOLKE[hoch]);
@@ -80,7 +81,7 @@ export default {
       } else if (b.ph === 2 && b.u >= 1) { z.nase = 0; z.voll = b.voll; klang(st, "nase", b.voll, NASE[0], NASE[1]); }
     }
     z.baelle = z.baelle.filter(b => b.ph < 2 || b.u < 1);
-    if (z.ph === 0 && z.pt >= z.pd) { if (z.gross) { if (!z.baelle.some(b => b.ph === 1)) { phase(z, 4, 2.8); klang(st, "ende", 1, NASE[0], NASE[1]); } } else welle(st, z); }
+    if (z.ph === 0 && z.pt >= z.pd) { if (z.gross) { if (!z.baelle.some(b => b.ph === 1)) { phase(z, 4, 2.8); p.mood = "happy"; p.moodT = 3; klang(st, "ende", 1, NASE[0], NASE[1]); } } else welle(st, z); }
     else if (z.ph === 1 && z.pt >= z.pd + (z.k === z.n ? 0.12 : 0)) { if (z.k < z.n) ha(st, z); else if (z.alarm) { z.fa++; phase(z, 3, 1.1); klang(st, "alarm", 1, NASE[0], NASE[1]); } else niesen(st, z); }
     else if (z.ph === 2 && !z.baelle.some(b => b.ph === 0)) phase(z, 0, z.gross ? 0.5 : mix(0.95, 0.42, tempo(z)));
     else if (z.ph === 3 && z.pt >= z.pd) { z.baelle = z.baelle.filter(b => b.ph); phase(z, 0, 0.3); }
