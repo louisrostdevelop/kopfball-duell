@@ -25,7 +25,7 @@ async function tour(view) {
   await page.keyboard.down("KeyD"); await page.waitForTimeout(400); await page.keyboard.up("KeyD");
   await page.keyboard.down("Space"); await page.waitForTimeout(300); await page.keyboard.up("Space");
   await page.keyboard.press("Escape"); await page.waitForTimeout(200); await c("#btnResume");
-  await page.evaluate(() => { const st = window.__kd.st; st.s = [5, 0]; st.t = 0.5;   /* 5:0: ein Gegentor in der letzten halben Sekunde kann nicht mehr zum Golden Goal führen */ });
+  await page.evaluate(() => { const st = window.__kd.st; st.s = [5, 0]; st.rules.win = 0; st.t = 0.5;   /* 5:0: ein Gegentor in der letzten halben Sekunde kann nicht mehr zum Golden Goal führen */ });
   // bis zu 10 s (langsame CI-Rechner): fällt gerade ein Tor, läuft erst die Tor-Pause
   await page.waitForFunction(() => window.__kd.screen === "end", null, { timeout: 10000 }).catch(() => {});
   assert.equal(await page.evaluate(() => window.__kd.screen), "end", "Endbildschirm nach Abpfiff");

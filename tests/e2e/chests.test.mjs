@@ -15,7 +15,7 @@ for (const [name, view] of [["Desktop", VIEW.desktop], ["Handy quer", VIEW.phone
   const { page, errors } = await openPage(env, view, { save: { xp: 110 } });
   await click(page, "#modeCard"); await click(page, "#modeGrid [data-mode=quick]"); await click(page, "#btnPlay", 300);
   if (await page.locator("#btnKickoff").isVisible()) await click(page, "#btnKickoff", 3400);
-  await page.evaluate(() => { const K = window.__kd; K.st.s = [2, 0]; K.st.stats[0].goals = 2; K.st.t = 0.2; });
+  await page.evaluate(() => { const K = window.__kd; K.st.s = [2, 0]; K.st.stats[0].goals = 2; K.st.rules.win = 0; K.st.t = 0.2; });
   await page.waitForTimeout(5200);
   assert.match(await page.textContent("#endRewards .xpwrap"), /Level 2/);
   assert.equal(await page.locator('#endRewards .rw-chest[title="Bronze-Kiste"]').count(), 1);

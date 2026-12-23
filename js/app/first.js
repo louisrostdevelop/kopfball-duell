@@ -1,7 +1,7 @@
 // Geführtes erstes Spiel und die Hinweise zur Steuerung (Regeln: core/first.js, Anzeige: ui/coach.js). Die Hinweise laufen
 // in jedem Spiel, solange S.tutorial fehlt; Aufstellung, Hilfen und milder Gegner nur mit cfg.first. In den Spielen danach
 // werden Uhr und Power-ups je einmal erklärt (S.news)
-import { coachEvent, coachTick, FIRST_RULES, helpTick, learned, newCoach, newHelp, NEWS, openFirst, taught } from "../core/first.js";
+import { coachEvent, coachTick, FIRST_RULES, helpTick, learned, newCoach, newHelp, NEWS, openFirst, STEPS, taught } from "../core/first.js";
 import { matchLen } from "../core/physics.js";
 import { t } from "../content/i18n.js";
 import { goalMark, hideCoach, showCoach } from "../ui/coach.js";
@@ -12,7 +12,7 @@ import { S, save, stored } from "./profile.js";
 import { auth } from "./services.js";
 import { App, inGame, myIdx } from "./state.js";
 
-let coach = null, help = null, hints = false;
+let coach = null, help = null, hints = false;   // hints: Steuerung zum ersten Mal
 
 const played = p => p.tutorial || p.level > 1 || (p.stats && p.stats.games) || (p.srvStats && p.srvStats.games);
 const TAB_MS = 10 * 60 * 1000;   // so lange gilt „läuft in einem anderen Tab“, falls der abgestürzt ist
@@ -28,7 +28,7 @@ function mark(at) { mine = S.firstAt = at; save(); }
 
 export function startFirst() {
   const opp = S.char === "yuki" ? "kalle" : "yuki";
-  mark(Date.now());
+  S.guided = true; mark(Date.now());
   beginMatch({ mode: "cpu", first: true, chars: [S.char, opp], arena: "stadion", dur: matchLen(FIRST_RULES).dur, rules: { ...FIRST_RULES }, golden: false, diff: 0, names: cpuNames(opp), labels: [t("hud.you"), null], ball: S.ball });
 }
 /** Seite geht zu: nach dem Neuladen beginnt das erste Spiel von vorn */
@@ -46,7 +46,9 @@ export function startCoach() {
   const first = !!App.cfg.first, fresh = news();
   hints = !S.tutorial && App.mode !== "local" && (!App.mm || App.mode === "warm");
   hideCoach();
-  coach = first || hints || fresh.length ? newCoach(hints, fresh) : null;
+  // was im kurzen ersten Spiel nicht mehr drankam, folgt im nächsten
+  const steps = hints ? STEPS : App.mode === "cpu" && S.level <= NEW_LEVEL && Array.isArray(S.todo) ? S.todo : [];
+  coach = first || steps.length || fresh.length ? newCoach(steps, fresh) : null;
   help = first ? newHelp() : null;
   if (first) openFirst(App.st);
 }
@@ -66,8 +68,10 @@ export function coachFrame(dt, run) {
   // erstes Spiel, bis zum ersten Tor: wohin der Ball muss
   goalMark(!!help && hints && seen && !(App.st.s[0] + App.st.s[1]) && App.st.ph !== "goal");
 }
-function stopCoach() { coach = help = null; hideCoach(); goalMark(false); }
+function stopCoach() { if (coach) keepTodo(); coach = help = null; hideCoach(); goalMark(false); }
 function known() { if (!S.tutorial) { S.tutorial = true; S.firstAt = 0; save(); } }
+/** Noch nicht Geschafftes merken */
+function keepTodo() { const l = STEPS.filter(k => !coach.done[k]); if (S.tutorial && l.join() !== (S.todo || []).join()) { S.todo = l; save(); } }
 /** Gezeigtes Neues merken: kommt nicht noch einmal */
 function told() { for (const k of NEWS) if (coach.seen[k] > 2 && !(S.news && S.news[k])) { S.news = { ...S.news, [k]: true }; save(); } }
 

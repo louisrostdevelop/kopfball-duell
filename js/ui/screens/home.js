@@ -245,7 +245,7 @@ export function initHome() {
   registerScreen("home", { show: () => {
     homeScreen();
     checkAdmin();
-    laterAtHome(); nextModals();
+    laterAtHome(); nextModals(true);
     // Meldungen, die nach dem letzten Spiel nicht mehr auf den Endbildschirm passten (Revanche sofort gestartet)
     if (App.afterMatch && App.afterMatch.length && App.mode === "demo") { const l = App.afterMatch; App.afterMatch = null; l.forEach((f, n) => setTimeout(f, 400 + n * 900)); }
   } });

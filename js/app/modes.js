@@ -35,7 +35,8 @@ export function cpuNames(opp) { return [S.name || t("ui.you"), charById(opp).nam
 export function startMode(id) {
   A.sfx("click");
   switch (id) {
-    case "quick": if (firstDue()) startFirst(); else setupScreen({ mode: "cpu" }); break;
+    // nach dem geführten Spiel geht es bis Level 2 ohne Einstellungen weiter
+    case "quick": if (firstDue()) startFirst(); else if (S.guided && S.level === 1) quickMatch(); else setupScreen({ mode: "cpu" }); break;
     case "local": App.local2 = [S.char]; selectScreen({ title: t("local.p2pick"), cur: CHARS.find(c => c.id !== S.char && owns("chars", c.id)).id, p2: true, okText: t("ui.next"), onDone: id2 => { App.local2[1] = id2; setupScreen({ mode: "local" }); } }); break;
     case "online": openFriends(); break;
     case "casual": case "ranked": startSearch(id); break;

@@ -87,12 +87,12 @@ export function lockBehind() {
 // dismiss: ein Tipp daneben schließt ihn. onCancel: zweiter Knopf (nicht beim Schließen per Taste oder Tipp daneben).
 // Nacharbeit am Inhalt (Bilder einsetzen, Fokus) gehört in onShow: läuft erst, wenn der Dialog wirklich zu sehen ist.
 const MAX_ROW = 2;
-let held = false, shownOpts = null, row = 0; const waiting = [];
+let held = false, shownOpts = null, row = 0; const waiting = [], home = [];   // home: erst wieder im Menü
 export function modal(o) {
   const { title, icon, body, btn = t("ui.next"), onOk, onShow, cancel, onCancel, danger = false, ribbon = "gold", cls = "", sticky = false, dismiss = false } = o;
   const m = $("modal"), c = $("modalCard");
   if (!$("chestOpen").hidden || (!m.hidden && (held || !sticky))) { waiting.push(o); return; }
-  if (!m.hidden && shownOpts) waiting.unshift(shownOpts);
+  if (!m.hidden && shownOpts) { waiting.unshift(shownOpts); row--; }
   held = sticky; shownOpts = o; row++;
   c.className = "modalcard" + (cls ? " " + cls : "");
   c.innerHTML = `<div class="ribbon ${ribbon}${longTitle(title)}">${esc(title)}</div>` + (icon ? `<svg class="bigic"><use href="#${icon}"/></svg>` : "") + body + `<button class="btn yellow big" id="modalOk">${btn}</button>` + (cancel ? `<button class="btn ghost small${danger ? " danger" : ""}" id="modalCancel">${cancel}</button>` : "");
@@ -106,12 +106,13 @@ export function modal(o) {
 /** Dialog schließen (auch per Taste/Controller); ein wartender Dialog kommt danach */
 export function closeModal() {
   $("modal").hidden = true; held = false; shownOpts = null; lockBehind();
-  if (!waiting.length || row >= MAX_ROW) { row = 0; return; }
+  if (row >= MAX_ROW) home.push(...waiting.splice(0));   // nicht mitten im nächsten Spiel nachholen
+  if (!waiting.length) { row = 0; return; }
   pump();
 }
 const pump = () => setTimeout(() => { if (waiting.length && $("modal").hidden && $("chestOpen").hidden) modal(waiting.shift()); else if (!waiting.length) row = 0; }, 0);
-/** Wartende Dialoge zeigen: auf dem Weg ins Menü und nach dem Kisten-Öffnen */
-export function nextModals() { if (waiting.length) pump(); }
+/** Wartende Dialoge zeigen: auf dem Weg ins Menü (menu) und nach dem Kisten-Öffnen */
+export function nextModals(menu = false) { if (menu) waiting.push(...home.splice(0)); if (waiting.length) pump(); }
 
 /** Nur diesen Dialog (cls) schließen, falls er offen ist: seine Frage hat sich erledigt */
 export function dropModal(cls) { if (!$("modal").hidden && $("modalCard").classList.contains(cls)) closeModal(); }

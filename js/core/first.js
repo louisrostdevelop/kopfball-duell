@@ -28,21 +28,21 @@ export function easeIn(level, diff, rules) {
 }
 
 // ---------- Hinweise: höchstens einer, weg, sobald es getan ist ----------
-export const STEPS = ["run", "kick", "super", "jump"];
+export const STEPS = ["run", "kick", "jump", "super"];
 /** Neues in den Spielen danach: die Uhr und die erste Kugel (Power-up), jedes einmal erklärt */
 export const NEWS = ["clock", "orb"];
 const MOVED = 0.2;                                           // so lange (s) laufen gilt als verstanden
-const PAUSE = { run: 0, kick: 0.35, jump: 0.3, super: 0.5, clock: 0, orb: 0 };   // wer es von selbst tut, sieht den Hinweis nicht
-const PRAISE = 0.7, JUMP_CALM = 1, JUMP_LATER = 2;
+const PAUSE = { run: 0, kick: 0.35, jump: 0.3, super: 0.3, fire: 0, clock: 0, orb: 0 };   // wer es von selbst tut, sieht den Hinweis nicht
+const PRAISE = 0.7, JUMP_CALM = 0.2, JUMP_LATER = 1.5;
 const JUMPS = 2;                                             // ein Sprung kann ein Versehen sein, zwei sind gekonnt
-const SUPER_MAX = 5;                                         // länger hält der Super den Sprung nicht auf
+const TURN = 6;                                              // so lange (s) hält ein Hinweis die nächsten auf, danach kommt er zuletzt
 const NEWS_MAX = { clock: 6, orb: 9 };                       // so lange (s) steht Neues höchstens
-/** cur: gezeigter Schritt, ok: Restzeit des Hakens, still: Spielzeit seit dem letzten geschafften Schritt, seen: gezeigt (s) */
-export const newCoach = (steps = true, news = []) => ({ done: Object.fromEntries([...STEPS.map(k => [k, !steps]), ...NEWS.map(k => [k, !news.includes(k)])]), cur: "", ok: 0, wait: 0, moved: 0, still: 0, jumps: 0, seen: {} });
+/** cur: gezeigter Schritt, ok: Restzeit des Hakens, still: Spielzeit seit dem letzten geschafften Schritt, seen: gezeigt (s). steps: was noch zu lernen ist */
+export const newCoach = (steps = STEPS, news = []) => ({ done: Object.fromEntries([...STEPS.map(k => [k, !steps.includes(k)]), ...NEWS.map(k => [k, !news.includes(k)])]), cur: "", ok: 0, wait: 0, moved: 0, still: 0, jumps: 0, seen: {} });
 export const taught = c => STEPS.every(k => c.done[k]);
 export const learned = c => taught(c) && NEWS.every(k => c.done[k]);
 
-const TOLD = { kick: "kick", jump: "jump", arm: "super", super: "super", pu: "orb" };
+const TOLD = { kick: "kick", jump: "jump", super: "super", pu: "orb" };   // scharf stellen (arm) genügt nicht: erst der Ball löst den Super aus
 /** Spielereignis: hat Spieler me es getan? */
 export function coachEvent(c, e, me) {
   if (e.i !== me || !TOLD[e.t]) return;
@@ -54,15 +54,19 @@ function did(c, k) {
   if (c.done[k]) return;
   c.done[k] = true;
   if (STEPS.includes(k)) c.still = 0;
-  if (c.cur === k) c.ok = PRAISE;
+  if (c.cur === k || (c.cur === "fire" && k === "super")) c.ok = PRAISE;
 }
 function wanted(c, st, p) {
   if (st.ph !== "play") return st.ph === "goal" || st.ph === "end" ? "" : !c.done.run ? "run" : c.done.clock ? "" : "clock";
-  if (p.full && !c.done.super && c.done.run && (c.done.jump || (c.seen.super || 0) < SUPER_MAX)) return "super";
+  if (p.armed > 0 && !c.done.super) return "fire";
   if (!c.done.run) return "run";
+  const open = k => !c.done[k] && (c.seen[k] || 0) < TURN, late = st.s[0] + st.s[1] > 0 ? JUMP_CALM : JUMP_LATER;
+  if (open("kick")) return "kick";
+  if (open("jump") && c.done.kick && c.still <= late) return "";   // ohne Tor etwas später
+  if (open("jump")) return "jump";
+  if (p.full && !c.done.super) return "super";
   if (!c.done.kick) return "kick";
-  // nicht in den Super hinein, ohne Tor etwas später
-  if (!c.done.jump) return !(p.armed > 0) && c.still > (st.s[0] + st.s[1] > 0 ? JUMP_CALM : JUMP_LATER) ? "jump" : "";
+  if (!c.done.jump) return "jump";
   if (!c.done.clock) return "clock";
   return !c.done.orb && st.pu.some(u => u.t >= 0) ? "orb" : "";
 }

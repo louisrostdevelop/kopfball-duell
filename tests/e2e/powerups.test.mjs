@@ -172,7 +172,7 @@ test("Power-ups: Pause hält die Abläufe an, am Spielende blenden Feldwirkungen
   await page.evaluate(async () => (await import("/js/app/game.js")).pause(false));
   await page.waitForTimeout(200);
   assert.equal((await fx()).end, 1);
-  await page.evaluate(() => { const st = window.__kd.st; st.s[0] = 1; st.t = 0.2; });   // kein Unentschieden (Golden Goal)
+  await page.evaluate(() => { const st = window.__kd.st; st.s[0] = 1; st.rules.win = 0; st.t = 0.2; });   // kein Unentschieden (Golden Goal)
   await page.waitForFunction(() => window.__kd.st.ph === "end", null, { timeout: 4000 });
   await page.waitForTimeout(700);
   assert.equal((await fx()).end, 0, "am Spielende ausgeblendet");

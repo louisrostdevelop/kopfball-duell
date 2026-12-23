@@ -24,7 +24,7 @@ const finish = async (page, win) => {
   await page.waitForFunction(() => window.__kd.screen === "end");
 };
 
-test("Neuer Spieler: ein Klick, dann laufen, schießen, Super, springen; Sieg; nächstes Spiel; Tagesbonus erst danach", async () => {
+test("Neuer Spieler: ein Klick, dann laufen, schießen, springen, Super; Sieg; nächstes Spiel; Tagesbonus erst danach", async () => {
   const { page, errors } = await fresh();
   await page.waitForTimeout(900); assert.equal(await page.isVisible("#modal"), false, "kein Fenster vor dem Spiel");
   await page.click("#btnPlay");
@@ -37,13 +37,14 @@ test("Neuer Spieler: ein Klick, dann laufen, schießen, Super, springen; Sieg; n
   await page.keyboard.press("Space", { delay: 80 }); await hint(page, "ok");
   if ((await app(page)).ph === "play") await goal(page, 0);
   await kickoff(page);
+  await hint(page, "jump"); assert.match(await page.innerText("#coach"), /W\s*Spring/);
+  await page.keyboard.press("KeyW", { delay: 80 }); await page.evaluate(() => { const s = window.__kd.st; Object.assign(s.b, { x: 1500, y: 200, vx: 0, vy: 0 }); });
   await hint(page, "super"); assert.match(await page.innerText("#coach"), /E\s*Zünde den Super/);
-  await page.evaluate(() => { const s = window.__kd.st; Object.assign(s.b, { x: s.p[0].x + 90, y: s.p[0].y, vx: 0, vy: 0 }); });
-  await page.keyboard.press("KeyE", { delay: 80 }); await page.waitForFunction(() => document.body.dataset.coach !== "super");
+  await page.evaluate(() => { const s = window.__kd.st; Object.assign(s.b, { x: s.p[0].x + 700, y: 200, vx: 0, vy: 0 }); });
+  await page.keyboard.press("KeyE", { delay: 80 }); await hint(page, "fire"); assert.match(await page.innerText("#coach"), /Jetzt den Ball treffen/);
+  await page.evaluate(() => { const s = window.__kd.st; Object.assign(s.b, { x: s.p[0].x + 60, y: s.p[0].y, vx: -200, vy: 0 }); }); await page.waitForFunction(() => document.body.dataset.coach !== "fire");
   await page.waitForTimeout(400); if ((await app(page)).ph !== "goal") await goal(page, 0);
   await kickoff(page);
-  await hint(page, "jump"); assert.match(await page.innerText("#coach"), /W\s*Spring/);
-  await page.keyboard.press("KeyW", { delay: 80 }); await hint(page, "");
   assert.equal(await S(page, "tutorial"), false, "gilt erst mit dem Ende als gehabt");
   await finish(page, true);
   assert.equal(await S(page, "tutorial"), true);
@@ -52,7 +53,7 @@ test("Neuer Spieler: ein Klick, dann laufen, schießen, Super, springen; Sieg; n
   const next = await app(page); assert.deepEqual([next.mode, next.screen, next.first, next.lvl, next.len], ["cpu", null, false, -1, "w3"], "ohne Umweg, noch mild und bis 3 Tore");
   await page.waitForTimeout(600); assert.equal(await page.isVisible("#coach"), false);
   // Power-ups sind neu: ein Hinweis zur ersten Kugel. Danach Level 2: mit Uhr, etwas stärker, wieder ein Hinweis
-  await page.waitForFunction(() => window.__kd.st.ph === "play"); await page.evaluate(() => { window.__kd.st.puT = 0.01; }); await hint(page, "orb"); assert.match(await page.innerText("#coach"), /Neu: Ball auf die Kugel/);
+  await page.waitForFunction(() => window.__kd.st.ph === "play"); await page.evaluate(() => { window.__kd.st.puT = 0.01; }); await hint(page, "orb"); assert.match(await page.innerText("#coach"), /Neu: Triff die Kugel/);
   await finish(page, true); assert.equal(await S(page, "level"), 2); assert.match(await page.innerText("#btnEndAgain"), /Nächstes Spiel/i);
   await page.click("#btnEndAgain"); const third = await app(page); assert.deepEqual([third.lvl, third.len], [-2, 90]);
   await hint(page, "clock"); assert.match(await page.innerText("#coach"), /Neu: Jetzt läuft die Uhr/); await page.waitForTimeout(2200);
@@ -72,7 +73,7 @@ test("Wer es kann, sieht nach dem Laufen nichts mehr", async () => {
   assert.deepEqual(await page.evaluate(() => [...window.__h]), ["run"]); assert.deepEqual(errors, []);
 });
 
-test("Verloren: Revanche gegen denselben milden Gegner ohne Hinweise; zurück im Menü ist es vorbei", async () => {
+test("Verloren: Revanche gegen denselben milden Gegner, Hinweise gehen weiter; zurück im Menü ist es vorbei", async () => {
   const { page, errors } = await fresh();
   await page.click("#btnPlay"); await page.waitForFunction(() => window.__kd.st.ph === "play");
   await goal(page, 1); await kickoff(page);
@@ -81,9 +82,9 @@ test("Verloren: Revanche gegen denselben milden Gegner ohne Hinweise; zurück im
   assert.match(await page.innerText("#endNote"), /^Noch 2 Siege|^Noch 1 Sieg/); assert.match(await page.innerText("#btnEndAgain"), /Revanche/i);
   await page.click("#btnEndAgain");
   const a = await app(page); assert.deepEqual([a.first, a.lvl, a.s], [true, -1, [0, 0]]);
-  await page.waitForTimeout(1500); assert.equal(await page.isVisible("#coach"), false);
+  await hint(page, "run");   // was er noch nicht konnte, steht wieder da
   await page.keyboard.press("Escape"); await page.click("#btnQuit"); await click(page, "#btnPlay");
-  assert.equal((await app(page)).screen, "setup"); assert.deepEqual(errors, []);
+  const n = await app(page); assert.deepEqual([n.screen, n.first, n.lvl, n.len], [null, false, -1, "w3"], "bis Level 2 ohne Einstellungen weiter"); assert.deepEqual(errors, []);
 });
 
 test("Pause und Tab-Wechsel halten an, Neuladen beginnt von vorn, Aufgeben überspringt", async () => {
@@ -98,7 +99,7 @@ test("Pause und Tab-Wechsel halten an, Neuladen beginnt von vorn, Aufgeben über
   await page.click("#btnPlay"); let a = await app(page); assert.deepEqual([a.first, a.s], [true, [0, 0]], "neu geladen: noch nicht gehabt");
   await page.keyboard.press("Escape"); await page.click("#btnRestart"); a = await app(page); assert.equal(a.first, true, "Neustart bleibt das erste Spiel");
   await page.keyboard.press("Escape"); await page.click("#btnQuit"); await click(page, "#btnPlay");
-  assert.equal((await app(page)).screen, "setup", "aufgegeben: übersprungen"); assert.deepEqual(errors, []);
+  a = await app(page); assert.deepEqual([a.screen, a.first], [null, false], "aufgegeben: übersprungen"); assert.deepEqual(errors, []);
 });
 
 test("Bestandsspieler sehen es nie: Anleitung gesehen, schon gespielt, Level 2 oder Stand vom Server", async () => {

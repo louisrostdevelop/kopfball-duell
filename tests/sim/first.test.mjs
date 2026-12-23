@@ -66,18 +66,18 @@ const lesson = () => {
   return { st, c, log, go, did: (t, i = 0) => F.coachEvent(c, { t, i }, 0) };
 };
 
-test("Hinweise: laufen, schießen, Super, springen; jeder bleibt, bis es getan ist", () => {
+test("Hinweise: laufen, schießen, springen, Super; jeder bleibt, bis es getan ist", () => {
   const { c, log, go, did } = lesson();
   go(1); assert.equal(c.cur, "run"); go(20, { ph: "play" }); assert.equal(c.cur, "run", "bleibt stehen");
   go(0.3, {}, { vx: 400 }); assert.ok(c.done.run && c.ok > 0, "Haken"); go(1.5, {}, { vx: 0 }); assert.equal(c.cur, "kick");
   did("kick", 1); assert.equal(c.done.kick, false, "Schuss des Gegners zählt nicht");
   did("kick"); go(0.9); assert.equal(c.cur, "", "weg");
   go(2, { ph: "goal", s: [1, 0] }); assert.equal(c.cur, "", "im Torjubel nichts");
-  go(1, { ph: "ko" }, { full: true }); assert.equal(c.cur, ""); go(1, { ph: "play" }); assert.equal(c.cur, "super");
-  did("arm"); go(4, {}, { full: false, armed: 1 }); assert.equal(c.cur, "", "wartet, bis der Super geflogen ist");
-  did("super"); go(0.9, {}, { armed: 0 }); assert.equal(c.cur, ""); go(1); assert.equal(c.cur, "jump");
-  did("jump"); go(1); assert.equal(c.cur, ""); assert.ok(F.learned(c));
-  assert.deepEqual(log.filter(Boolean), ["run", "kick", "super", "jump"]);
+  go(1, { ph: "ko" }, { full: true }); assert.equal(c.cur, ""); go(0.5, { ph: "play" }); assert.equal(c.cur, "jump", "vor dem Super");
+  did("jump"); go(1.5); assert.equal(c.cur, "super");
+  did("arm"); go(0.5, {}, { full: false, armed: 3 }); assert.equal(c.cur, "fire", "scharf: jetzt der Ball"); assert.ok(!F.learned(c));
+  did("super"); go(0.1, {}, { armed: 0 }); assert.ok(c.ok > 0, "Haken"); go(1); assert.equal(c.cur, ""); assert.ok(F.learned(c));
+  assert.deepEqual(log.filter(Boolean), ["run", "kick", "jump", "super", "fire"]);
 });
 
 test("Hinweise: wer alles von selbst kann, sieht nur kurz den ersten", () => {
@@ -86,18 +86,20 @@ test("Hinweise: wer alles von selbst kann, sieht nur kurz den ersten", () => {
   assert.ok(F.learned(c)); assert.deepEqual(log.filter(Boolean), ["run"]);
 });
 
-test("Der Sprung-Hinweis erreicht jeden: ein Sprung aus Versehen zählt nicht, ein liegen gelassener Super hält ihn nicht auf", () => {
+test("Der Sprung-Hinweis erreicht jeden: ein Sprung aus Versehen zählt nicht; Rest aus dem ersten Spiel folgt im nächsten", () => {
   const { c, go, did } = lesson();
-  go(0.6); go(0.3, { ph: "play" }, { vx: 400 }); did("jump"); go(1, {}, { vx: 0 }); did("kick"); go(3.5); assert.equal(c.cur, "jump", "ohne Tor nach gut zwei Sekunden");
-  const q = lesson(); q.go(0.6); q.go(0.3, { ph: "play" }, { vx: 400 }); q.did("kick"); q.go(3, { s: [1, 0] }, { vx: 0, full: true }); assert.equal(q.c.cur, "super");
-  q.go(4); assert.equal(q.c.cur, "jump", "Super nicht benutzt"); q.did("jump"); q.go(1.5); assert.equal(q.c.cur, "super", "danach steht der Super wieder da");
+  go(0.6); go(0.3, { ph: "play" }, { vx: 400 }); did("jump"); go(1, {}, { vx: 0 }); did("kick"); go(2.7); assert.equal(c.cur, "jump", "ohne Tor nach knapp zwei Sekunden");
+  const d = F.newCoach(["super"]); assert.ok(d.done.run && d.done.jump && !d.done.super && !F.taught(d));
+  const q = lesson(); q.go(0.6); q.go(0.3, { ph: "play" }, { vx: 400 }); q.go(3, {}, { vx: 0 }); assert.equal(q.c.cur, "kick");
+  q.go(5); assert.equal(q.c.cur, "jump", "wer nicht schießt, sieht den Sprung trotzdem"); q.go(7, {}, { full: true }); assert.equal(q.c.cur, "super"); q.did("super"); q.go(1.5, {}, { full: false }); assert.equal(q.c.cur, "kick", "zuletzt wieder der Schuss");
+  F.coachEvent(d, { t: "arm", i: 0 }, 0); assert.equal(d.done.super, false, "scharf gestellt, aber nie geschossen");
 });
 
 test("Neues in den Spielen danach: erst die Uhr, dann die erste Kugel, je einmal und nie zu lang", () => {
-  const st = { ph: "cd", s: [0, 0], pu: [], p: [{ vx: 0, full: false }, { vx: 0 }] }, c = F.newCoach(false, ["clock", "orb"]), go = s => { for (let n = 0; n < s / 0.05; n++) F.coachTick(c, st, 0, 0.05); };
+  const st = { ph: "cd", s: [0, 0], pu: [], p: [{ vx: 0, full: false }, { vx: 0 }] }, c = F.newCoach([], ["clock", "orb"]), go = s => { for (let n = 0; n < s / 0.05; n++) F.coachTick(c, st, 0, 0.05); };
   go(1); assert.equal(c.cur, "clock"); st.ph = "play"; st.pu = [{ t: 1 }]; go(1); assert.equal(c.cur, "clock", "nur eins zur Zeit");
   go(5); assert.equal(c.cur, "orb"); F.coachEvent(c, { t: "pu", i: 1 }, 0); assert.equal(c.cur, "orb", "der Gegner war es"); F.coachEvent(c, { t: "pu", i: 0 }, 0); go(1); assert.ok(F.learned(c) && !c.cur);
-  const d = F.newCoach(false, ["orb"]); st.pu = []; for (let n = 0; n < 200; n++) F.coachTick(d, st, 0, 0.05); assert.equal(d.cur, "", "ohne Kugel nichts");
+  const d = F.newCoach([], ["orb"]); st.pu = []; for (let n = 0; n < 200; n++) F.coachTick(d, st, 0, 0.05); assert.equal(d.cur, "", "ohne Kugel nichts");
   st.pu = [{ t: 0 }]; for (let n = 0; n < 240; n++) F.coachTick(d, st, 0, 0.05); assert.ok(F.learned(d), "läuft ab");
 });
 

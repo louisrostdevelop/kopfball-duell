@@ -59,10 +59,10 @@ async function login(page) {
 const playing = page => page.waitForFunction(() => window.__kd.st && window.__kd.st.ph === "play" && window.__kd.screen === null, null, { timeout: 8000 });
 async function kickoff(page) { await click(page, "#btnPlay", 200); await click(page, "#btnKickoff", 100); await playing(page); }
 // fast abgelaufen, eigene Führung (kein Golden Goal; das Tor auch in der Statistik, sonst hält der Server den Sieg für unplausibel)
-const nearEnd = page => page.evaluate(() => { const A = window.__kd; A.t0 = Date.now() - 60000; A.st.s = [1, 0]; A.st.stats[0].goals = 1; A.st.t = 0.3; });
+const nearEnd = page => page.evaluate(() => { const A = window.__kd; A.t0 = Date.now() - 60000; A.st.s = [1, 0]; A.st.stats[0].goals = 1; A.st.rules.win = 0; A.st.t = 0.3; });
 /** Abpfiff abwarten und im selben Frame Pause und dann btn drücken (noch vor der Wertung nach 900 ms) */
 const atWhistle = (page, btn) => page.evaluate(b => new Promise(res => {
-  const A = window.__kd; A.t0 = Date.now() - 60000; A.st.s = [1, 0]; A.st.stats[0].goals = 1; A.st.t = 0.2;
+  const A = window.__kd; A.t0 = Date.now() - 60000; A.st.s = [1, 0]; A.st.stats[0].goals = 1; A.st.rules.win = 0; A.st.t = 0.2;
   const tick = () => { if (A.st.ph !== "end") { requestAnimationFrame(tick); return; } document.getElementById("btnPause").click(); document.getElementById(b).click(); res(); };
   tick();
 }), btn);

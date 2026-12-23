@@ -63,7 +63,7 @@ test("Start und Spiel mit Werbeblocker: kein Fenster, keine Meldung; nach der Fr
   await click(page, "#btnPlay", 200); await click(page, "#btnKickoff", 3400);
   assert.equal(await page.evaluate(() => window.__kd.mode), "cpu");
   assert.deepEqual(await page.evaluate(() => window.__said), [], "bis hierher nichts gemeldet");
-  await page.evaluate(() => { const A = window.__kd; A.t0 = Date.now() - 60000; A.st.s = [3, 0]; A.st.stats[0].goals = 3; A.st.t = 0.5; });
+  await page.evaluate(() => { const A = window.__kd; A.t0 = Date.now() - 60000; A.st.s = [3, 0]; A.st.stats[0].goals = 3; A.st.rules.win = 0; A.st.t = 0.5; });
   assert.ok(await until(async () => await screen(page) === "end"));
   const pending = () => page.evaluate(() => JSON.parse(localStorage.getItem("kopfball-duell-pending") || "[]").length);
   assert.equal(await pending(), 1, "Spiel wartet auf dem Gerät");

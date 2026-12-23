@@ -489,9 +489,10 @@ function lurk(st, B, p, dt) {
     if (Math.abs(gap) > 14) c[gap > 0 ? "r" : "l"] = true;
     if (n % LURK.hop === LURK.hop - 1 && B.openN - n * LURK.hold < LURK.hopT) c.j = true;
   } else {
-    // dem Ball entgegen, aber nicht zu weit; kommt er nah, weicht er zurück und springt daneben
+    // dem Ball entgegen, aber nicht zu weit; kommt er nah, weicht er zurück und springt darüber
     const gap = (st.b.x - p.x) * d;
-    if (gap > 420 && (p.x - home) * d < 150) c[d > 0 ? "r" : "l"] = true;
+    if (!B.leap) { if (!p.onG) c[d > 0 ? "r" : "l"] = true; }   // im Sprung über den Ball hinweg
+    else if (gap > 420 && (p.x - home) * d < 150) c[d > 0 ? "r" : "l"] = true;
     else if (gap < 300 && (p.x - home) * d > -230) c[d > 0 ? "l" : "r"] = true;
   }
   return c;

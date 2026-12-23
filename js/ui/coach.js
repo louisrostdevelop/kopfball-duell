@@ -17,7 +17,7 @@ const ARROWS = { run: "M9 5 2 12l7 7ZM15 5l7 7-7 7Z", jump: "M12 3 4 13h5v8h6v-8
 const touch = step => (ARROWS[step] ? `<svg viewBox="0 0 24 24"><path d="${ARROWS[step]}"/></svg>` : svg(step === "kick" ? "i-ball" : "i-bolt"));
 const keys = step => (KEYS[step] || [t("coach.space")]).map(k => `<kbd>${k}</kbd>`).join("");
 
-const NEWS = { clock: "i-clock", orb: "i-bolt" };
+const NEWS = { fire: "i-ball", clock: "i-clock", orb: "i-bolt" };   // ohne Taste
 /** Für Screenreader: mit der Taste bzw. dem Knopf in Worten, je Schritt einmal */
 const words = (step, kind) => [NEWS[step] || kind === "touch" ? "" : kind === "pad" ? t("coach.pad." + step) : KEYS[step] ? t("coach.key", { k: KEYS[step].join(" / ") }) : t("coach.space"), text(step, kind)].filter(Boolean).join(": ");
 const text = (step, kind) => t("coach." + step + (kind === "touch" && !NEWS[step] ? "Touch" : ""));   // i18n-ok: Schlüssel
@@ -30,7 +30,7 @@ export function showCoach(step, ok) {
   key = k;
   el.innerHTML = `<span class="cic">${ok ? svg("i-check") : NEWS[step] ? svg(NEWS[step]) : { keys, pad, touch }[kind](step)}</span><span></span>`;
   el.lastChild.textContent = text(step, kind);
-  el.classList.toggle("ok", ok); el.classList.toggle("news", !!NEWS[step]); el.hidden = false;
+  el.classList.toggle("ok", ok); el.hidden = false;
   if (fresh) { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; if (!ok) announce(words(step, kind)); }
   // Höhe des Rasenstreifens: danach richtet sich die Schriftgröße
   el.style.setProperty("--ch", (H - G) * v.s + "px");
