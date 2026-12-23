@@ -103,13 +103,16 @@ Rekord, keine Münzen), `boss` (übernimmt das Karriere-Spiel `stufe: "regional.
 prüft), `serie` (Bühne für „Bis 5 Siege“). `regeln`: Abweichungen von `DEFAULT_RULES` (js/core/sim/rules.js), `len` = Sekunden oder "w5".
 
 **Weitere Felder in `daten.js`** (freiwillig): `golden: false`; `decke` (Oberkante für den Ball, sonst -260); `ohneTore`, `ohneBall`;
-`jubel` (Mindestdauer des Torjubels in Sekunden, bevor man ihn überspringen kann); `auftritt` (Sekunden vor dem Anpfiff, Boss).
+`jubel` (Mindestdauer des Torjubels in Sekunden, bevor man ihn überspringen kann); `auftritt` (Sekunden vor dem Anpfiff, Boss);
+`ohnePu: ["wall", …]` (diese Power-ups kommen nie).
 **Weitere Haken in `mechanik.js`:** `vorher(st, z, dt)` ganz am Anfang jedes Schritts, in jeder Phase; `beruehrt(st, z, p, b, neu)` nach
 jeder Ballberührung (`b.ltk`: head, kick, …; `neu`: kein Nachschritt derselben Berührung); `groesse(st, z)` Faktor für den Ball;
-`schluss(st, z)` → `true` = nach diesem Torjubel ist Schluss. Dazu `abpfiff(st)`, `parke(p)` (zweite Figur aus dem Weg, in `spieler`),
+`schluss(st, z)` → `true` = nach diesem Torjubel ist Schluss. Dazu `endFx(st)` (Super beenden, z. B. am eigenen
+Hindernis; vorher `fxHaelt(b, "torwand")` fragen), `abpfiff(st)`, `parke(p)` (zweite Figur aus dem Weg, in `spieler`),
 `fireSuper(st, p, charById(p.ch).super)`. Ereignis `ev(st, { t: "modus", k: "<id>-knall", v, x, y })` spielt den Klang `k` und ruft `ereignis`.
 Minispiel: `z.punkte` ist das Ergebnis, `st.rules.rekord` der bisherige Rekord, die Uhr läuft in `z`.
-**Weitere Teile in `bild.js`:** `amSpieler(c, p, s)`, `amBall(c, b, s)`, `vorn(c, s)` vor Spielern und Ball; `ball(c, b, s)` und `anzeige(c, s)`
+**Weitere Teile in `bild.js`:** `hinten(c, s)` nach der Rückseite der Tore, vor Spielern und Ball; `uhr(s)` → Text der Zeile unter dem
+Spielstand (z. B. eigene Uhr); `amSpieler(c, p, s)`, `amBall(c, b, s)`, `vorn(c, s)` vor Spielern und Ball; `ball(c, b, s)` und `anzeige(c, s)`
 ersetzen Ball bzw. Anzeigeleiste, wenn sie `true` liefern (`s.oben` = Unterkante der Leiste); `auftritt(c, s)` mit `s.k` Sekunden;
 `spiegel(s)` → `true` zeichnet Tore, Spieler und Ball auf dem Kopf (y → 800 - y); `ereignis(e, fx, s)`; `karte(c, w, h, o)` (nur Serie).
 `s.z` ist der Zustand aus `mechanik.js`, auch in der Wiederholung, und fehlt im Vorschaubild. `s.fein` = hohe Grafik.

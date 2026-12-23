@@ -133,16 +133,16 @@ function pokal(b) {
 }
 /** Kammer hinter der Rundtür: warmes Licht, Barren, Pokal (Strahlen drehen sich dahinter, siehe tresor) */
 const strahlen = () => layer("tresorknacker-strahlen", -RI - 6, -RI - 6, RI + 6, RI + 6, b => {
-  b.fillStyle = "#f7a928"; b.beginPath(); b.arc(0, 0, RI + 4, 0, TAU); b.fill();
-  b.fillStyle = "#ffcb55"; for (let k = 0; k < 14; k++) { const a = k / 14 * TAU; b.beginPath(); b.moveTo(0, 0); b.arc(0, 0, RI + 4, a, a + TAU / 28); b.fill(); }
+  b.fillStyle = "#f7a928"; b.beginPath(); b.arc(0, 0, RI, 0, TAU); b.fill();
+  b.fillStyle = "#ffcb55"; for (let k = 0; k < 14; k++) { const a = k / 14 * TAU; b.beginPath(); b.moveTo(0, 0); b.arc(0, 0, RI, a, a + TAU / 28); b.fill(); }
   glow(b, 0, 0, RI, "255,246,200", 0.95);
 });
-const schatz = () => layer("tresorknacker-schatz", -RI - 4, -RI - 4, RI + 4, RI + 4, b => inside(b, ell(0, 0, RI), () => {
+const schatz = b => inside(b, ell(0, 0, RI), () => {
   b.save(); b.translate(0, -22); pokal(b); b.restore();
   for (const [y, n, o] of [[96, 3, 0], [128, 4, 0], [160, 5, 0]]) for (let i = 0; i < n; i++) barren(b, (i - (n - 1) / 2) * 82 + o, y, 80, 34);
   for (const [x, y] of [[-92, 62], [-74, 68], [88, 64], [104, 56], [70, 70]]) muenze(b, x, y, 12);
   b.strokeStyle = "rgba(70,24,0,.35)"; b.lineWidth = 26; b.beginPath(); b.arc(0, 0, RI + 2, 0, TAU); b.stroke();
-}));
+});
 /** Türblatt von vorn, ohne Rad und Zahl */
 const blattVorn = () => layer("tresorknacker-blatt", -RT - 6, -RT - 6, RT + 6, RT + 6, b => {
   shape(b, ell(0, 0, RT), lin(b, -RT, RT, [[0, "#d7e5ea"], [0.5, "#93aeba"], [1, "#54727f"]]), LINIE, 6);
@@ -151,11 +151,11 @@ const blattVorn = () => layer("tresorknacker-blatt", -RT - 6, -RT - 6, RT + 6, R
   b.strokeStyle = "rgba(255,255,255,.6)"; b.lineWidth = 5; b.beginPath(); b.arc(0, 0, RT - 8, 3.7, 5.3); b.stroke();
 });
 /** Innenseite des aufgeschwungenen Blatts: Zahnräder und Bolzen */
-const blattInnen = () => layer("tresorknacker-innen", -RT - 6, -RT - 6, RT + 6, RT + 6, b => {
+const blattInnen = b => {
   shape(b, ell(0, 0, RT), lin(b, -RT, RT, [[0, "#5e7f8c"], [1, "#2c4854"]]), LINIE, 6); shape(b, ell(0, 0, RT - 20), "#1b3a46", LINIE, 5);
   for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; b.lineCap = "round"; for (const [w, col] of [[26, LINIE], [16, "#ffc933"], [5, "#fff1b0"]]) { b.strokeStyle = col; b.lineWidth = w; b.beginPath(); b.moveTo(Math.cos(a) * 58, Math.sin(a) * 58); b.lineTo(Math.cos(a) * 112, Math.sin(a) * 112); b.stroke(); } }
   shape(b, star(0, 0, 62, 50, 12), "#b9cdd6", LINIE, 5); shape(b, ell(0, 0, 30), "#f29a1f", LINIE, 5); shape(b, ell(0, 0, 11), "#fff1b0", LINIE, 4);
-});
+};
 /** Blatt an der Angel rechts, um w (rad) zum Betrachter hin geöffnet */
 function blatt(c, w, malen) {
   const D = 46, hx = M + RT - 2, co = Math.cos(w), si = Math.sin(w), vx = hx - RT * co, ix = vx - D * si, rx = RT * Math.max(0.02, Math.abs(co)), innen = co < 0, fern = innen ? vx : ix, nah = innen ? ix : vx;
@@ -164,29 +164,38 @@ function blatt(c, w, malen) {
     shape(c, q => q.rect(Math.min(fern, nah), VY - RT, Math.abs(nah - fern), 2 * RT), lin(c, VY - RT, VY + RT, [[0, "#cfdfe5"], [0.25, "#8fabb7"], [1, "#3d5a67"]]), LINIE, 5);
     for (const u of [-0.62, -0.22, 0.2, 0.6]) { const y = VY + u * RT, e = Math.min(fern, nah) - rx * Math.sqrt(1 - u * u) * 0.2; shape(c, box(e - 20 * si, y - 11, 24, 22, 6), "#ffc933", LINIE, 4.5); }
   }
-  c.save(); c.translate(nah, VY); c.scale(innen ? -Math.abs(co) : Math.max(0.02, co), 1); if (innen) blit(c, blattInnen()); else { blit(c, blattVorn()); malen(); } c.restore();
+  c.save(); c.translate(nah, VY); c.scale(innen ? -Math.abs(co) : Math.max(0.02, co), 1); if (innen) blattInnen(c); else { blit(c, blattVorn()); malen(); } c.restore();
   for (const y of [-78, 47]) shape(c, box(hx - 13, VY + y - 16, 34, 32, 7), "#7f9ba8", LINIE, 5);   // Angeln
+}
+const WEIT = 2.02;   // so weit (rad) schwingt das Blatt auf
+/** Fünfzehn Lampen im Rahmen, an: so viele leuchten schon (für jede Sekunde eine); fest: gleich in ein Zwischenbild */
+function lampen(c, an, fest) {
+  const ort = n => { const a = n / ZU * TAU - Math.PI / 2; return [M + Math.cos(a) * 158, VY + Math.sin(a) * 158]; };
+  const aus = b => { for (let n = 0; n < ZU; n++) shape(b, ell(...ort(n), 10), "#173a46", LINIE, 4.5); };
+  if (fest) aus(c); else blit(c, layer("tresorknacker-lampen", M - 172, VY - 172, M + 172, VY + 172, aus));
+  c.fillStyle = "#ffd23f"; c.beginPath(); for (let n = 0; n < an; n++) { const [x, y] = ort(n); c.moveTo(x + 8, y); c.arc(x, y, 8, 0, TAU); } c.fill();
+}
+/** Offene Kammer mit Lampen und Blatt; w: Stellung des Blatts */
+function kammer(c, w, malen) {
+  c.save(); c.translate(M, VY); schatz(c); c.restore();
+  c.lineWidth = 6; c.strokeStyle = LINIE; c.beginPath(); c.arc(M, VY, RI, 0, TAU); c.stroke();
+  lampen(c, ZU, true); blatt(c, w, malen);
 }
 /** Rundtür hinten: zählt die letzten Sekunden, dann schwingt sie auf */
 function tresor(c, s, z) {
   const auf = aufSeit(z), k = s.calm || s.still ? (auf >= 0 ? 1 : 0) : clamp((auf - 0.25) / 1.05, 0, 1), rest = Math.ceil(ZU - z.t), zeit = s.calm ? 0 : s.t;
-  // fünfzehn Lampen im Rahmen: für jede Sekunde geht eine an
-  if (k > 0) {
-    inside(c, ell(M, VY, RI), () => { c.save(); c.translate(M, VY); c.rotate(zeit * 0.12); blit(c, strahlen()); c.restore(); blit(c, schatz(), M, VY); });
-    if (!s.still && !s.calm && s.fein) for (let n = 0; n < 4; n++) { const ph = (zeit * 0.45 + n * 0.27) % 1, [dx, dy] = [[-34, -84], [48, 74], [-70, 100], [26, -52]][n], r = 13 * Math.sin(ph * Math.PI); if (r > 1) { c.fillStyle = "#fffbe6"; c.beginPath(); star(M + dx, VY + dy, r, r * 0.22, 4)(c); c.fill(); } }
-    c.lineWidth = 6; c.strokeStyle = LINIE; c.beginPath(); c.arc(M, VY, RI, 0, TAU); c.stroke();
-  }
-  blit(c, layer("tresorknacker-lampen", M - RA, VY - RA, M + RA, VY + RA, b => { for (let n = 0; n < ZU; n++) { const a = n / ZU * TAU - Math.PI / 2; shape(b, ell(M + Math.cos(a) * 158, VY + Math.sin(a) * 158, 10), "#173a46", LINIE, 4.5); } }));
-  const an = Math.min(ZU, Math.floor(z.t)); c.fillStyle = "#ffd23f"; c.beginPath(); for (let n = 0; n < an; n++) { const a = n / ZU * TAU - Math.PI / 2, x = M + Math.cos(a) * 158, y = VY + Math.sin(a) * 158; c.moveTo(x + 8, y); c.arc(x, y, 8, 0, TAU); } c.fill();
-  const w = (s.calm ? k : back(k)) * 2.02;
-  blatt(c, w, () => {
-    const takt = z.t % 1, ruck = Math.floor(z.t) + (s.calm ? 0 : back(clamp(takt / 0.22, 0, 1))), dreh = auf > 0 ? ZU + auf * 14 : ruck;
+  const rad = () => {
+    const takt = z.t % 1, dreh = auf > 0 ? ZU + auf * 14 : Math.floor(z.t) + (s.calm ? 0 : back(clamp(takt / 0.22, 0, 1)));
     c.save(); c.rotate(dreh * TAU / 15); blit(c, layer("tresorknacker-rad", -124, -124, 124, 124, b => handrad(b, 104, 6, 0.6))); c.restore();
     blit(c, layer("tresorknacker-nabe", -68, -68, 68, 68, b => { shape(b, ell(0, 0, 62), "#0b2a36", LINIE, 6); b.strokeStyle = "#ffc933"; b.lineWidth = 5; b.beginPath(); b.arc(0, 0, 55, 0, TAU); b.stroke(); }));
-    if (auf < 0) { const eng = rest <= 3 && !s.calm ? 1 + 0.16 * (1 - smooth(takt / 0.4)) : 1; ziffer(c, rest, eng); }
-  });
+    if (auf < 0 && !(s.st?.ph === "cd" && s.st.pt < 3)) bigText(c, String(rest), 0, 5, 84, "#ffe14d", 0, rest <= 3 && !s.calm ? 1 + 0.16 * (1 - smooth(takt / 0.4)) : 1);
+  };
+  if (!k) { lampen(c, Math.min(ZU, Math.floor(z.t))); blatt(c, 0, rad); return; }
+  c.save(); c.translate(M, VY); c.rotate(zeit * 0.12); blit(c, strahlen()); c.restore();
+  if (k < 1) kammer(c, back(k) * WEIT, rad);
+  else blit(c, layer("tresorknacker-offen", M - 172, VY - 172, M + 290, VY + 172, b => kammer(b, WEIT)));
+  if (!s.still && !s.calm && s.fein) for (let n = 0; n < 4; n++) { const ph = (zeit * 0.45 + n * 0.27) % 1, [dx, dy] = [[-34, -84], [48, 74], [-70, 100], [26, -52]][n], r = 13 * Math.sin(ph * Math.PI); if (r > 1) { c.fillStyle = "#fffbe6"; c.beginPath(); star(M + dx, VY + dy, r, r * 0.22, 4)(c); c.fill(); } }
 }
-const ziffer = (c, n, k) => bigText(c, String(n), 0, 5, 84, "#ffe14d", 0, k);
 
 // ---------- Sparschweine ----------
 const SCHWEINE = [   // Lage zur Mitte, Höhe über der Schwelle, Farbe, Schal (Seite, für die es jubelt), Größe
@@ -223,9 +232,9 @@ function schweine(c, s, z) {
   });
 }
 /** Goldlicht der offenen Kammer auf Wand und Boden */
-const goldlicht = () => layer("tresorknacker-licht", -640, -300, 640, 330, b => {
-  glow(b, 0, 0, 440, "255,180,60", 0.5);
-  b.save(); b.beginPath(); b.rect(-640, FT - VY, 1280, 400); b.clip(); glow(b, 0, FT - VY + 10, 560, "255,196,90", 0.55, 0.28); b.restore();
+const goldlicht = () => layer("tresorknacker-licht", -470, -250, 470, 300, b => {
+  glow(b, 0, 0, 380, "255,180,60", 0.55, 0.64);
+  b.save(); b.beginPath(); b.rect(-470, FT - VY, 940, 400); b.clip(); glow(b, 0, FT - VY + 10, 465, "255,196,90", 0.55, 0.28); b.restore();
 }, 0.25);
 
 // ---------- Türen vor den Toren ----------
@@ -252,20 +261,26 @@ const riegelBild = () => layer("tresorknacker-riegel", -66, -20, 66, 20, b => {
 function amTor(c, seite, f) { c.save(); if (seite) { c.translate(W, 0); c.scale(-1, 1); } f(); c.restore(); }
 const tiefX = x => bodenX(x, G - 46);   // hinterer Rahmen des Tors (46 px höher)
 
-/** Licht aus dem Spalt: Tor innen, Strahl ins Feld, Fleck auf dem Rasen; dazu Deckel und Feldseite der Tür. Alles hinter Spielern und Ball */
+/** Licht aus dem Spalt samt Deckel und Feldseite der Tür, hinter Spielern und Ball. Ruht die Tür, kommt es aus dem Zwischenbild */
 function spaltlicht(c, s, z, i, o) {
-  const sp = z.spalt[i], offen = sp >= GANZ, kante = offen ? G : o + 6 + sp, k = smooth(sp / 64), sinkt = !offen && sp > 0 && sp < SPALT[z.stufe[i]], hell = k * (sinkt && !s.calm ? 1 : 0.84 + (s.calm ? 0 : 0.04 * Math.sin(s.t * 2.2 + i)));
+  const sp = z.spalt[i], n = z.stufe[i], riese = o === latte(1) - RIESE, ruht = (riese || o === latte(1)) && sp === SPALT[n];
+  if (!ruht) { amTor(c, i, () => lichtBild(c, sp, o)); return; }
+  blit(c, layer(`tresorknacker-spalt${i}${n}${riese}`, i ? W - 640 : -6, o - 150, i ? W + 6 : 640, G + 60, b => amTor(b, i, () => lichtBild(b, sp, o))));
+}
+/** Tor innen, Strahl ins Feld, Fleck auf dem Rasen, Deckel und Feldseite der Tür */
+function lichtBild(c, sp, o) {
+  const offen = sp >= GANZ, kante = offen ? G : o + 6 + sp, k = smooth(sp / 64);
   if (k > 0) {
     // Leuchtendes Innere über der Türkante
-    c.fillStyle = lin(c, o - 44, kante, offen ? [[0, "rgba(255,186,60,.9)"], [1, "rgba(255,150,46,.62)"]] : [[0, "#f7931e"], [0.4, "#ffc93f"], [0.8, "#fff0ae"], [1, "#fffdf0"]]);
+    c.fillStyle = lin(c, o - 44, kante, offen ? [[0, "rgba(255,186,60,.9)"], [1, "rgba(255,150,46,.62)"]] : [[0, "#ff9f1c"], [0.3, "#ffd04a"], [0.65, "#fff0a8"], [1, "#fffdf0"]]);
     c.beginPath(); c.moveTo(6, o); c.lineTo(tiefX(8), o - 44); c.lineTo(tiefX(GOAL_W), o - 44); c.lineTo(tiefX(GOAL_W), kante - 46); c.lineTo(GOAL_W, kante); c.lineTo(6, kante); c.fill();
-    // Strahl: drei Lagen, damit der Rand weich ausläuft; erst deckend gemischt, sonst wird Gold auf Rasen grün, dann ein heller Kern
-    const x0 = GOAL_W - 2, x1 = GOAL_W + 330 + Math.min(sp, 160) * 1.4, stark = offen ? 0.4 : 1, strahl = (q, stufen) => {
+    // Strahl: drei Lagen, damit der Rand weich ausläuft; deckend gemischt, additiv würde Gold auf dem Rasen grün
+    const x0 = GOAL_W - 2, x1 = GOAL_W + (offen ? 230 : 290 + sp * 1.4), stark = offen ? 0.4 : 1, strahl = (q, stufen) => {
       c.fillStyle = linX(c, x0, x1, stufen); c.beginPath(); c.moveTo(x0, o); c.lineTo(tiefX(GOAL_W), o - 44); c.lineTo(x1, o - 44 - (40 + sp * 0.4) * q * stark); c.lineTo(x1, Math.min(G + 30, kante + (60 + sp * 0.9) * q)); c.lineTo(x0, Math.min(G, kante)); c.fill();
     };
-    for (const [q, a] of [[1, 0.3], [0.62, 0.34], [0.3, 0.36]]) strahl(q, [[0, `rgba(255,222,132,${a * hell * stark})`], [0.3, `rgba(255,190,84,${a * hell * stark * 0.6})`], [1, "rgba(255,160,60,0)"]]);
-    c.globalCompositeOperation = "lighter"; strahl(0.1, [[0, `rgba(255,170,60,${0.42 * hell * stark})`], [0.5, `rgba(255,150,50,${0.12 * hell * stark})`], [1, "rgba(255,140,40,0)"]]); c.globalCompositeOperation = "source-over";
-    glow(c, GOAL_W + 110 + sp * 0.5, G + 2, 170 + sp, "255,190,84", 0.6 * hell, 0.17);
+    for (const [q, a] of [[1, 0.4], [0.5, 0.48]]) strahl(q, [[0, `rgba(255,224,136,${a * k * stark})`], [0.3, `rgba(255,190,84,${a * k * stark * 0.55})`], [1, "rgba(255,160,60,0)"]]);
+    strahl(0.12, [[0, `rgba(255,240,180,${0.62 * k * stark})`], [0.45, `rgba(255,200,90,${0.1 * k * stark})`], [1, "rgba(255,170,60,0)"]]);
+    glow(c, GOAL_W + 110 + sp * 0.5, G + 2, 170 + sp, "255,190,84", 0.5 * k, 0.17);
   }
   if (offen) return;
   // Deckel und Feldseite geben der Tür Dicke
@@ -295,10 +310,11 @@ function tuer(c, s, z, i, o) {
 }
 /** Siegtor: Barren und Münzen rutschen aus dem geknackten Tor */
 const BEUTE = [[0, 300, 0], [1, 208, 0], [2, 392, 0], [3, 120, 0], [4, 254, 1], [5, 346, 1], [6, 164, 1], [7, 300, 2], [8, 210, 2]];
+const MUENZEN = [[462, 6], [488, -2], [500, 12], [566, 3], [592, 14], [684, 7], [430, 16], [118, 15], [236, 17]];
 function beute(c, s) {
   const e = s.goalT - 0.12; if (e <= 0) return;
   for (const [n, x, j] of BEUTE) { const k = s.calm ? 1 : smooth((e - n * 0.045) / 0.55); if (k <= 0) continue; blit(c, layer("tresorknacker-barren", -48, -38, 48, 6, b => barren(b, 0, 0, 90, 34)), 40 + (x - 40) * k, G + 6 - j * 33 - Math.sin(k * Math.PI) * (40 + n * 9)); }
-  for (let n = 0; n < 9; n++) { const k = s.calm ? 1 : clamp((e - n * 0.05) / 0.9, 0, 1); if (k > 0) muenze(c, 60 + (150 + n * 52) * k, G - 6 - Math.abs(Math.sin(k * 7)) * 90 * (1 - k), 12, k < 1 ? Math.cos(k * 16 + n) : 0.8); }
+  MUENZEN.forEach(([x, y], n) => { const k = s.calm ? 1 : clamp((e - n * 0.05) / 0.9, 0, 1); if (k > 0) muenze(c, 60 + (x - 60) * k, G + y * k - Math.abs(Math.sin(k * 7)) * 90 * (1 - k), 12, k < 1 ? Math.cos(k * 16 + n) : 0.6 + (n % 3) * 0.2); });
 }
 
 export default ({ pitch, fieldLines, front }) => ({
@@ -311,14 +327,17 @@ export default ({ pitch, fieldLines, front }) => ({
     const ruht = s.still && !s.st, z = s.z || (ruht ? { ...VORSCHAU, t: 0 } : VORSCHAU), auf = aufSeit(z), hell = s.calm || s.still ? (auf >= 0 ? 1 : 0) : smooth((auf - 0.3) / 0.9);
     if (hell > 0) { c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = hell * (s.calm || s.still ? 0.9 : 0.86 + 0.06 * Math.sin(s.t * 1.7)); blit(c, goldlicht(), M, VY); c.restore(); }
     tresor(c, s, z); if (!ruht) schweine(c, s, z);   // im ruhenden Hintergrund fehlen sie: lite zeichnet sie je Bild
-    if (s.still && s.st) for (const i of [0, 1]) amTor(c, i, () => { spaltlicht(c, s, z, i, latte(1)); tuer(c, s, z, i, latte(1)); });   // Vorschaubild
+    if (s.still && s.st) for (const i of [0, 1]) { spaltlicht(c, s, z, i, latte(1)); amTor(c, i, () => tuer(c, s, z, i, latte(1))); }   // Vorschaubild
   },
   lite(c, s) { frisch(); tresor(c, s, s.z); schweine(c, s, s.z); },
   hinten(c, s) {
     const { z, view } = s; if (!z) return;
-    for (const i of [0, 1]) amTor(c, i, () => { spaltlicht(c, s, z, i, latte(1) - RIESE * smooth((6 - (view.bigGoal[i] || 6)) / 0.35)); if (!s.wdh && s.goalT < 9 && s.goalI === 1 - i) beute(c, s); });
+    for (const i of [0, 1]) {
+      spaltlicht(c, s, z, i, latte(1) - RIESE * smooth((6 - (view.bigGoal[i] || 6)) / 0.35));
+      if (!s.wdh && s.goalT < 9 && s.goalI === 1 - i) amTor(c, i, () => beute(c, s));
+    }
     // Goldschein um den Ball, sobald es zählt
-    if (z.t > ZU && !view.b.fx) { c.globalCompositeOperation = "lighter"; glow(c, view.b.x, view.b.y, view.b.r * 2.6, "255,196,70", 0.75 * smooth((z.t - ZU) / 0.6)); c.globalCompositeOperation = "source-over"; }
+    if (z.t > ZU && !view.b.fx) { c.globalCompositeOperation = "lighter"; glow(c, view.b.x, view.b.y, view.b.r * 2.5, "255,150,50", 0.8 * smooth((z.t - ZU) / 0.6)); c.globalCompositeOperation = "source-over"; }
   },
   amBall(c, b, s) {
     if (!s.z || s.z.t < ZU || b.fx) return;
