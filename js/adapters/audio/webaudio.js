@@ -21,7 +21,7 @@ const HEADROOM = 0.28, BOWL = 0.22 * HEADROOM;
 const levels = { all: 1, music: 1, game: 1, crowd: 1, menu: 1 };
 const audible = area => levels.all > 0 && levels[area] > 0;
 /** Bereich eines Sounds; alles, was nicht Menü oder Publikum ist, gehört zum Spiel */
-export const areaOf = kind => (/^(click|focus|coin|levelup|shards|chest-)/.test(kind) ? "menu" : /^(ohh|roar|crowd)/.test(kind) ? "crowd" : "game");
+export const areaOf = kind => (/^(click|focus|coin|levelup|shards|chest-)/.test(kind) ? "menu" : /^(ohh|roar|crowd|amb-)/.test(kind) ? "crowd" : "game");
 /** Regler-Knoten eines Bereichs vor dst (je Weg einer: direkt, Hall) */
 function fader(area, dst) { const g = ac.createGain(); g.gain.value = levels[area]; g.connect(dst); (faders[area] ||= []).push(g); return g; }
 // Diese Sounds ducken die Musik kurz

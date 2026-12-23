@@ -3,7 +3,7 @@ import { clamp, MODS } from "../content/config.js";
 import { advance, REPLAY_END, REPLAY_START } from "../core/physics.js";
 import { S, save } from "./profile.js";
 import { render, setQuality, viewStamp } from "../ui/render/render.js";
-import { onEvent } from "./effects.js";
+import { ambient, onEvent } from "./effects.js";
 import { menuHud, netWaitTick, pingHud, pingTick, sessionTick, watchNet } from "./online.js";
 import { rbFrame, rbView } from "./rbnet.js";
 import { recordStep } from "./recorder.js";
@@ -57,6 +57,7 @@ function frame(now) {
   pingHud(dt); menuHud();
   sessionTick(dt);
   takeEvents(st);
+  if (inGame() && !App.paused && !rotated && !netWait) ambient(st);
   coachFrame(dt, !App.paused && !rotated && !netWait);
   let replay = null, frac = 0;
   if (st.ph === "goal" && App.replay && st.pt < REPLAY_START && st.pt > REPLAY_END) { replay = App.replay; frac = (REPLAY_START - st.pt) / (REPLAY_START - REPLAY_END); }

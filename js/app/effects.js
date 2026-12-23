@@ -19,6 +19,15 @@ const PU_SND = { boot: "puBoing", head: "puBoing", goal: "puBoing", mini: "puPuf
 /** Ball oder Kopf trifft die Mechanik der Arena: Hindernis, das aufleuchtet, Klang, Lautstärke, Partikel */
 const HIT = { jelly: ["jelly", "bumper", 0.5, "head"], stone: ["pend", "wallhit", undefined, "post"], tramp: ["tramp", "bumper", 0.45, "head"], wheel: ["wheel", "pop", 0.6, "head"], toss: ["wheel", "swing", undefined, "head"] };
 
+/** Arenen mit eigener Umgebung: so viele Sekunden zwischen zwei Klängen „amb-<arena>“ (synth.js) */
+const AMBIENT = { dach: 6, jahrmarkt: 8 };
+let ambientAt = 0;
+/** Leise Umgebung der Arena, solange der Ball rollt (loop.js, je Bild) */
+export function ambient(st) {
+  if (!AMBIENT[st.arena] || st.ph !== "play" || simT < ambientAt) return;
+  ambientAt = simT + AMBIENT[st.arena]; A.sfx("amb-" + st.arena);
+}
+
 export const PHRASES = [0, 1, 2, 3, 4, 5, 6, 7].map(i => "fx.phrase." + i);   // Schlüssel, übersetzt beim Anzeigen
 
 export const CELEB = { kalle: "🔥", yuki: "❄️", bolt: "⚡", rocco: "🚀", nala: "🍌", flummi: "🎈", phantom: "👻", tank: "💪", tina: "🌪️", magnus: "🧲", max: "☄️", kaiser: "👑",
