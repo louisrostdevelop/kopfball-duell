@@ -3,8 +3,8 @@ import { TAU, bei, gesichtAuge, gesichtFlaeche, gesichtInnen, gesichtLinie, gesi
 
 const TUETE = gesichtPfad("M-.32 .02L-.05 -.4Q0 -.46 .05 -.4L.32 .02Q0 .12 -.32 .02Z");
 const WAFFEL = gesichtPfad("M-.4 -.18L0 .2M-.26 -.42L.3 .14M.4 -.18L0 .2M.26 -.42L-.3 .14");
-const STREUSEL = gesichtPfad("M-.055 0H.055"), ZAEHNE = gesichtPfad("M-.09 -.2V.3M.08 -.2V.3");
-const MUND = gesichtPfad("M-.27 -.04Q0 .08 .26 -.05Q.22 .2 0 .2T-.27 -.04Z");
+const STREUSEL = gesichtPfad("M-.055 0H.055");
+const MUND = gesichtPfad("M-.25 .07Q-.17 -.01 -.09 .06T.08 .05Q.18 .01 .24 -.1M.17 -.14Q.27 -.13 .31 -.04");
 const EISFARBEN = ["#d2fff8", "#5fe6da", "#2cc4c4"], ROSA = "#ff5fa2", GELB = "#ffd62e";
 
 /** Umriss: runde Kugel, die unten offen in ihre Pfütze läuft. m = 0 fest … 1 geschmolzen, oben = Scheitel, wabern = Pfützenrand */
@@ -30,14 +30,13 @@ function eis(c, pfad, m, oben, u) {
   });
   gesichtLinie(c, gesichtPfad(`M-.43 ${oben + 0.5 - 0.16 * m}Q-.45 ${oben + 0.31 - 0.1 * m} -.33 ${oben + 0.17 - 0.04 * m}`), 0.085, "#fff");
 }
-/** Fest lächelt es tapfer; je flacher, desto größer die Augen, kleiner die Pupillen und schiefer das Lächeln */
+/** Verlegenes Schiefmaul; je flacher das Eis, desto größer die Augen und kleiner die Pupillen, der Blick weicht zur Seite aus */
 function gesicht(c, m, oben, zittern) {
   const y = oben + 0.5 - 0.14 * m, pupille = 0.54 - 0.2 * m, s = 0.2 + 0.07 * m;
-  gesichtAuge(c, -0.22 - 0.24 * m, y + 0.04 * m, s, 0.1 - 0.1 * m, -0.1 - 0.12 * m, pupille, true);
-  gesichtAuge(c, 0.2 - 0.09 * m, y - 0.02 * m, s, -0.04, -0.1 - 0.12 * m, pupille, true);
-  bei(c, zittern - 0.1 * m, y + 0.3 + 0.07 * m, -0.16 * m, 1 + 0.25 * m, () => {
-    gesichtFlaeche(c, MUND, "#fff"); gesichtInnen(c, MUND, () => gesichtLinie(c, ZAEHNE, 0.035)); gesichtLinie(c, MUND, 0.075);
-  });
+  gesichtAuge(c, -0.22 - 0.24 * m, y + 0.04 * m, s, -0.16 - 0.1 * m, -0.1 - 0.12 * m, pupille, true);
+  gesichtAuge(c, 0.2 - 0.09 * m, y - 0.02 * m, s, -0.24 - 0.08 * m, -0.1 - 0.12 * m, pupille, true);
+  for (const x of [-0.42 - 0.2 * m, 0.36 - 0.02 * m]) gesichtFlaeche(c, k => k.ellipse(x, y + 0.24 + 0.04 * m, 0.1, 0.06, 0, 0, TAU), "#ff7fae", 0.85);
+  bei(c, zittern - 0.02 - 0.13 * m, y + 0.34 + 0.02 * m, 0.12 * m, 0.95 + 0.05 * m, () => gesichtLinie(c, MUND, 0.09));
 }
 
 export default (c, r, t = 0.5) => {
