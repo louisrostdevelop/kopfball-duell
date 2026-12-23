@@ -56,7 +56,7 @@ export default {
   "arena.strand.name": "Beach",
   "arena.strand.desc": "Sunset. Sand slows the ball down.",
   "arena.neon.name": "Neon City",
-  "arena.neon.desc": "Rooftop above the city. Everything is faster.",
+  "arena.neon.desc": "Bright lights, slick floor. Everything is faster.",
   "arena.eis.name": "Ice Rink",
   "arena.eis.desc": "Slippery as glass. Braking is a matter of luck.",
   "arena.mond.name": "Moon",

@@ -57,7 +57,7 @@ export default {
   "arena.strand.name": "Strand",
   "arena.strand.desc": "Sonnenuntergang. Sand bremst den Ball.",
   "arena.neon.name": "Neon City",
-  "arena.neon.desc": "Dachterrasse über der Stadt. Alles schneller.",
+  "arena.neon.desc": "Grelle Lichter, glatter Boden. Alles schneller.",
   "arena.eis.name": "Eishalle",
   "arena.eis.desc": "Spiegelglatt. Bremsen ist Glückssache.",
   "arena.mond.name": "Mond",
