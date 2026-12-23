@@ -11,8 +11,9 @@ export { back, blit, box, clamp, ell, eo, glow, inside, layer, lin, linX, poly, 
 export { drawBall, drawHead } from "../ui/render/figuren.js";
 // Torexplosionen, Schrift und Zeichen: Schriftzug mit Kontur und sein Platz unter dem Band, Emoji, Stern-Pfad, Ausblenden, Maße für screen, Zufall aus einer Zahl
 export { bigText, drawEmoji, emoji, fade, schriftOrt, screenSize, starPath, zufallAus } from "../ui/render/tor-werkzeug.js";
-// Torexplosionen, gezeichnete Szenen: Feld-Koordinaten (feld, welt, frei, bei), Ablauf (ENDE, aus, einmal, mix), Staub, Linien mit Kontur, Auge, Feuer
-export { ENDE, aus, auge, bei, einmal, feld, frei, glut, mix, rohr, staub, strich, welt, zungen } from "../ui/render/tor-werkzeug.js";
+// Torexplosionen, gezeichnete Szenen: Feld-Koordinaten (feld, welt, abstand, torlinie, frei, bei), Ablauf (ENDE, aus, einmal, mix, bogen, feder), Staub,
+// Schatten, Linien mit Kontur, Pfade aus Punkten (linie, form), gefüllte Form mit Innenzeichnung, Auge, Feuer
+export { ENDE, abstand, aus, auge, bei, bogen, einmal, feder, feld, form, frei, gefuellt, glut, linie, mix, rohr, schatten, staub, strich, torlinie, welt, zungen } from "../ui/render/tor-werkzeug.js";
 // Köpfe: Formen mit weißem Sticker-Rand, Haut, Kinn, Münder, Haare, Bänder, Kette, Lockenwickler; lokal/pfad: gespiegeltes System in Kopfradien
 export { blob, blobOut, capPath, chain, glint, hair, headClip, headband, jawBack, jawCover, kopfStern, lokal, mouthStd, pfad, roller, shine, skinGrad, smirk, whiteOutside } from "../ui/render/kopf-werkzeug.js";
 // Spezialschüsse: Spur aus der Bahn (zunge, flamme, spurBand, stuecke, drillinge), heller Kern, Rauch, Herz, fester Zufall (hash), Warnung am Ziel, Doppelgänger, Scheibe statt Ball, Regenwolke
