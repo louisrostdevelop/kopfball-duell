@@ -2491,6 +2491,12 @@ body.replay .touch * { pointer-events: none; }
 /* sehr flach: Knöpfe der Pause enger */
 @media (max-height: 359px) and (orientation: landscape) {
   #pauseMain .btn { padding: 5px 10px 7px; }
+
+  /* Aufwärmen: eine Zeile mehr (die Suche) */
+  #scr-pause:has(#pauseWarm:not([hidden])) { padding-top: calc(28px + var(--st)); }
+  #pauseMain:has(#pauseWarm:not([hidden])) { gap: 4px 8px; }
+  #pauseMain:has(#pauseWarm:not([hidden])) .setrow { padding: 0; }
+  #pauseMain #pauseWarm { font-size: 13px; line-height: 1.2; }
 }
 
 /* Ausrüstung: beide Preise */

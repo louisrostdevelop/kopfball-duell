@@ -47,7 +47,7 @@ function news() {
 export function startCoach() {
   const first = !!App.cfg.first, fresh = news();
   hints = !S.tutorial && App.mode !== "local" && (!App.mm || App.mode === "warm");
-  hideCoach();
+  hideCoach(); pointAt("");   // auch der Pfeil des vorigen Spiels, falls es mittendrin neu beginnt
   // was im kurzen ersten Spiel nicht mehr drankam, folgt im nächsten
   const steps = hints ? STEPS : !App.mm && LESSONS.includes(App.mode) && S.level <= NEW_LEVEL && Array.isArray(S.todo) ? S.todo : [];
   coach = first || steps.length || fresh.length ? newCoach(steps, fresh) : null;

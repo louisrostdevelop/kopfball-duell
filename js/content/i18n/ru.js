@@ -1267,7 +1267,7 @@ export default {
   "coach.goal": "Сюда!",
   "coach.here": "Попади сюда мячом!",
   "coach.clock": "Новое: теперь идёт время!",
-  "coach.orb": "Новое: попади в шар, он поможет!",
+  "coach.orb": "Попади в шар, он поможет!",
   "coach.fire": "Теперь бей по мячу!",
   "coach.pad.run": "Левый стик",
   "coach.pad.kick": "Левая кнопка",

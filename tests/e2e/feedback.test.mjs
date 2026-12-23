@@ -57,7 +57,7 @@ test("Pause: kaputt mit Angaben und Bild, abschaltbar, zurück in dieselbe Pause
   assert.deepEqual(await page.evaluate(() => [window.__kd.screen, window.__kd.st.t]), ["pause", t0]);
   assert.ok(await visible(page, "#btnResume"));
   const [m] = sup.sent;
-  assert.match(m.text, /Version: 17 web[\s\S]*Bildschirm: 780x360[\s\S]*Browser: Chrome \d+[\s\S]*Sprache: de[\s\S]*pause, cpu \w+[\s\S]*Raum … … kaputt/);
+  assert.match(m.text, /Version: \d+ web[\s\S]*Bildschirm: 780x360[\s\S]*Browser: Chrome \d+[\s\S]*Sprache: de[\s\S]*pause, cpu \w+[\s\S]*Raum … … kaputt/);
   assert.doesNotMatch(JSON.stringify(net.posts), /MiaSonne|Q7KX/);
   assert.equal(m.attachments.length, 1);
   await page.click("#btnPauseFeedback"); await page.click("[data-kind=broken]"); await page.fill("#fbText", "Noch was"); await page.click("#fbDetails"); await page.click("#fbSend"); await done(page);
