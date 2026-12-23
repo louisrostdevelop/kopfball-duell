@@ -131,18 +131,22 @@ const kAt = y => 1 - 0.18 * (G - y) / (G - FT);
 const at = (x, y) => M + (x - M) * kAt(y);
 const mix = (a, b, k) => a + (b - a) * k;
 const TEAM = ["255,107,26", "34,211,238"];
-const GOLD = "255,206,92", MAG = "255,84,190", ALARM = "255,138,36";
+const GOLD = "255,206,92", MAG = "255,84,190", ALARM = "255,138,36", GLUT = "255,98,36"; // GLUT: färbt Petrol ohne Oliv um
 const HO = 700, TOP = -196;                          // Hangaröffnung: halbe Breite, Oberkante
 const WLINIE = "#07293a";
 /** Oberster sichtbarer Punkt (render.js gibt y0 mit 60 Rand). Am Handy mit Tastenleiste beginnt das Bild erst bei y 42 und die
  *  Anzeige reicht bis y 110: Dann schwebt der Roboter flacher, Lampen und Raumfahrerin hängen tiefer */
 const sicht = s => clamp((s.y0 ?? -160) + 60, -220, 60);
+/** 0 = volles Bild, 1 = niedriges Band: dort verdeckt die Anzeige M ± 300 bis y 137, alles Schwebende bleibt darunter */
+const flach = s => smooth((sicht(s) + 105) / 130);
 
 /** Zustand der Regel fürs Bild; sek = Sekunden seit Beginn der Vorwarnung, rest = Sekunden bis zur Landung */
 const RUHE = { on: false, u: 99, k: 0, vor: 0, warn: 0, zug: 0, greif: 0, left: 0, land: 99, voll: 0.42, sek: 0, rest: 9 };
 function lage(s) { const o = s.st && s.st.obs && s.st.obs.find(x => x.t === "null"); if (!o) return RUHE; const z = nullAt(o, s.el); z.sek = z.warn * o.warn; z.rest = z.left * o.on; return z; }
 /** Pulsen der Vorwarnung: 1,25-mal je Sekunde, weich; bei weniger Bewegung einmal hell und bleibt so */
 const blink = (z, calm) => (z.warn > 0 ? (calm ? smooth(z.sek / 0.4) : 0.5 - 0.5 * Math.cos(z.sek * TAU * 1.25)) : 0);
+/** Orange Grundfärbung 0..1: geht zu Beginn der Vorwarnung weich an, klingt im Schweben aus */
+const glut = z => (z.warn > 0 ? smooth(z.sek / 0.3) : z.on ? 1 - smooth(z.u / 0.35) : 0);
 /** Lichtfleck aus dem Speicher statt eines Verlaufs je Bild */
 function schein(c, x, y, r, rgb, a) { if (a < 0.02) return; const l = layer("st-schein" + rgb, -64, -64, 64, 64, b => glow(b, 0, 0, 64, rgb, 1)), al = c.globalAlpha; c.globalAlpha = al * Math.min(1, a); if (l.draw) glow(c, x, y, r, rgb, 1); else c.drawImage(l.cv, x - r, y - r, r * 2, r * 2); c.globalAlpha = al; }
 const schatten = (c, x, w, k) => { c.fillStyle = `rgba(2,16,32,${0.5 - 0.14 * k})`; c.beginPath(); c.ellipse(x, RY + 5, w * (1 - 0.22 * k), 9, 0, 0, TAU); c.fill(); };
@@ -158,7 +162,7 @@ export const arena = ({ pitch, fieldLines, front }) => ({
     kraftfeld(c, z, t, s);
     leiste(c, s, z, t); licht(c, s, z);
     waende(c, z, t, s);
-    faehre(c, z, t, s); eimer(c, z, t, s.goalT);
+    faehre(c, z, t, s); eimer(c, z, t, s);
     maschine(c, s, z, t); sauger(c, z, t);
     if (s.goalT < JUBEL && !s.calm && hi) fontaene(c, s);
     roboter(c, s, z, t);
@@ -243,8 +247,8 @@ function boden(b, R, L) {
   for (let i = 0; i < YS.length - 1; i++) for (let k = -5; k < 21; k++) { const u = k * W / 16, v = u + W / 16, a = YS[i], e = YS[i + 1], q = r(); if (q > 0.2) continue; b.fillStyle = q < 0.1 ? "rgba(170,255,246,.1)" : "rgba(0,24,50,.1)"; b.beginPath(); b.moveTo(at(u, a), a); b.lineTo(at(v, a), a); b.lineTo(at(v, e), e); b.lineTo(at(u, e), e); b.fill(); }
   // Spiegelung: das Hangartor als helle Fläche mit klaren Kanten, auf beiden Seiten gleich; Magenta am Rand, Gold nur ganz hinten
   const feld = (a0, a1, b0, b1, col, a) => { b.fillStyle = lin(b, FT, G + 40, [[0, `rgba(${col},${a})`], [0.7, `rgba(${col},${a * 0.45})`], [1, `rgba(${col},0)`]]); for (const d of [-1, 1]) { b.beginPath(); b.moveTo(M + d * a0, FT); b.lineTo(M + d * a1, FT); b.lineTo(M + d * b1, G + 40); b.lineTo(M + d * b0, G + 40); b.fill(); } };
-  feld(0, 500, 0, 640, "150,248,240", 0.2); feld(70, 210, 190, 370, "206,255,250", 0.12); feld(520, 600, 670, 780, "255,110,200", 0.16); feld(620, 640, 804, 832, "255,110,200", 0.16);
-  const s = at(SX(), FT); for (const [y, w, a] of [[340, 210, 0.55], [350, 150, 0.45], [361, 176, 0.36], [373, 104, 0.3], [386, 130, 0.22], [400, 70, 0.16]]) { b.fillStyle = `rgba(255,214,120,${a})`; b.beginPath(); box(s - w + (y * 7) % 30, y - 2.5, w * 2, 5, 2.5)(b); b.fill(); }
+  feld(0, 500, 0, 640, "150,248,240", 0.17); feld(70, 210, 190, 370, "255,240,214", 0.09); feld(520, 600, 670, 780, "255,110,200", 0.16); feld(620, 640, 804, 832, "255,110,200", 0.16);
+  glow(b, at(SX(), FT), FT, 430, "255,190,104", 0.5, 0.24); glow(b, M - 330, FT, 520, "255,150,150", 0.2, 0.26);   // Sonne und Abendrot weich auf dem Boden
   b.strokeStyle = "rgba(6,48,66,.42)"; b.lineWidth = 3; b.beginPath(); raster(b, R.x0, R.x1, R.y1); b.stroke();
   b.restore();
   b.fillStyle = lin(b, FT, FT + 40, [[0, "rgba(3,30,50,.45)"], [1, "rgba(3,30,50,0)"]]); b.fillRect(R.x0, FT, R.x1 - R.x0, 40);
@@ -256,14 +260,16 @@ function boden(b, R, L) {
 // ---------- Stimmung und Leben draußen ----------
 /** Wände und Decke im Licht der Regel: Alarm warmorange, Schweben violett */
 function stimmung(c, s, z) {
-  const w = blink(z, s.calm), a = z.warn > 0 ? 0.16 + 0.34 * w : 0.42 * z.k; if (a <= 0.01) return;
-  c.fillStyle = z.warn > 0 ? `rgba(${ALARM},${a})` : `rgba(150,34,180,${a})`; c.beginPath(); c.rect(s.x0, s.y0, s.x1 - s.x0, FT - 40 - s.y0); oeffnung(-6)(c); c.fill("evenodd");
+  const g = glut(z), a = g > 0 ? (0.5 + 0.14 * blink(z, s.calm)) * g : 0; if (a <= 0.01 && z.k <= 0.01) return;
+  c.beginPath(); c.rect(s.x0, s.y0, s.x1 - s.x0, FT - 40 - s.y0); oeffnung(-6)(c);
+  if (z.k > 0.01) { c.fillStyle = `rgba(150,34,180,${0.42 * z.k})`; c.fill("evenodd"); } if (a > 0.01) { c.fillStyle = `rgba(${GLUT},${a})`; c.fill("evenodd"); }
 }
 /** Raumfahrerin an der Leine: winkt, bei einem Tor schlägt sie Purzelbäume */
 function draussen(c, t, s) {
-  const g = s.goalT, jub = g < JUBEL && !s.calm, tief = smooth((sicht(s) + 105) / 130), x = M + mix(560, 516, tief) + Math.sin(t * 0.5) * 9, y = mix(-58, 92, tief) + Math.sin(t * 0.8) * 8;
+  const g = s.goalT, jub = g < JUBEL && !s.calm, x = M + 530 + Math.sin(t * 0.5) * 9, y = -62 + Math.sin(t * 0.8) * 8;
   c.save(); c.beginPath(); oeffnung(6)(c); c.clip();
   const p = (t % 9) / 0.9; if (p < 1 && !s.calm) { const u = M - 180 - p * 330, v = -168 + p * 130; c.strokeStyle = `rgba(255,250,220,${1 - p})`; c.lineWidth = 5; c.lineCap = "round"; c.beginPath(); c.moveTo(u, v); c.lineTo(u + 90, v - 36); c.stroke(); }
+  if (sicht(s) > -96) { c.restore(); return; }            // niedrige Formate: Zwischen Anzeige und Fähre ist kein Platz für sie
   schlauch(c, q => { q.moveTo(M + 690, -150); q.bezierCurveTo(M + 610, -190, x + 70 + Math.sin(t * 0.7) * 12, y + 50, x + 8, y + 24); }, "#ffc95c", 4);
   c.translate(x, y); c.rotate(-0.16 + Math.sin(t * 0.6) * 0.1 + (jub ? smooth(g / 1.6) * TAU : 0));
   const arm = (d, a) => { c.save(); c.translate(d * 19, 4); c.rotate(a); shape(c, box(-8, -34, 16, 36, 8), "#fff8ec", INK, 4); shape(c, ell(0, -34, 9), "#ee4f9f", INK, 4); c.restore(); };
@@ -293,10 +299,11 @@ function kraftfeld(c, z, t, s) {
 // ---------- Die Regel im Bild: Pfeile, Boden, Maschine, Stecker, Roboter ----------
 /** Tor: Aus Saugrohr und Putzeimer sprudeln Sterne und Seifenblasen in der Farbe des Schützen */
 function fontaene(c, s) {
-  const g = s.goalT, col = `rgb(${TEAM[s.goalI]})`, l = blase();
-  for (let i = 0; i < 26; i++) {
-    const rechts = i % 2, a = g - (i >> 1) * 0.07; if (a <= 0 || a > 1.6) continue; const [u] = streu(i + 5), x0 = rechts ? M + 222 : RX() - 184, y0 = rechts ? 226 : 30, x = x0 + (u - 0.5) * 400 * a, y = y0 - (rechts ? 400 : 260) * a + 330 * a * a, k = clamp((1.6 - a) / 0.4, 0, 1) * 1.15;
-    if (y > FT - 40) continue; c.save(); c.translate(x, y); c.rotate(a * 4 + i); c.scale(k, k); if (i % 5 === 3) c.drawImage(l.cv, -15, -15, 30, 30); else shape(c, star(0, 0, 16, 7.5), i % 3 ? col : i % 2 ? "#ffd93b" : "#ff83bd", INK, 3.5); c.restore();
+  const g = s.goalT, col = `rgb(${TEAM[s.goalI]})`, l = blase(), f = flach(s);
+  for (let i = 0; i < 34; i++) {
+    const rechts = i % 2, a = g - (i >> 1) * 0.06; if (a <= 0 || a > 1.7) continue; const [u, v] = streu(i + 5), hub = h => Math.sqrt(1320 * Math.max(20, h - sicht(s))), auf = rechts ? Math.min(hub(150), mix(520 + v * 150, 170 + v * 160, f)) : Math.min(hub(mix(0, 90, f)), mix(300 + v * 150, 70 + v * 150, f));
+    const x = rechts ? M + 214 + mix((u - 0.42) * 620, 150 + u * 560, f) * a : RX() - 150 + mix(u * 640 - 60, u * 620 - 340, f) * a, y = (rechts ? 226 : mix(20, 120, f)) - auf * a + 330 * a * a, k = clamp((1.7 - a) / 0.4, 0, 1) * smooth(a * 5) * (i % 4 === 1 || i % 7 === 2 ? 1.95 : 1.2);
+    if (y > FT - 40) continue; c.save(); c.translate(x, y); c.rotate(a * 3 + i); c.scale(k, k); if (i % 6 === 3) c.drawImage(l.cv, -15, -15, 30, 30); else shape(c, star(0, 0, 16, 7.5), i % 3 ? col : i % 2 ? "#ffd93b" : "#ff83bd", INK, 3.2); c.restore();
   }
 }
 /** Pfeil nach unten (d = 1) oder oben (-1), Mitte bei 0,0, Größe r */
@@ -305,22 +312,24 @@ const pfeil = (r, d) => poly([[-r * 0.34, -r * d], [r * 0.34, -r * d], [r * 0.34
 function leiste(c, s, z, t) {
   const auf = z.on, w = blink(z, s.calm), y0 = FT - 14, lauf = s.calm ? 0 : auf ? -((t * 26) % 26) : z.warn > 0 ? 0 : (t * 7) % 26;
   c.save(); c.beginPath(); c.rect(s.x0, FT - 31, s.x1 - s.x0, 34); c.clip();
-  c.fillStyle = auf ? "rgba(214,60,190,.4)" : z.warn > 0 ? `rgba(${ALARM},${0.25 + 0.55 * w})` : "rgba(255,190,70,.08)"; c.fillRect(s.x0, FT - 31, s.x1 - s.x0, 34);
-  c.strokeStyle = auf ? "#ffb2e4" : z.warn > 0 ? `rgb(255,${190 + 55 * w | 0},${90 + 100 * w | 0})` : "#ffc95c"; c.lineWidth = 6; c.lineCap = c.lineJoin = "round"; c.beginPath(); const n = 56, d = auf ? -1 : 1;
+  c.fillStyle = auf ? "rgba(120,30,140,.5)" : z.warn > 0 ? `rgba(${ALARM},${0.6 + 0.3 * w})` : "rgba(255,190,70,.08)"; c.fillRect(s.x0, FT - 31, s.x1 - s.x0, 34);
+  c.strokeStyle = auf ? "#b85cb8" : z.warn > 0 ? `rgb(255,${190 + 55 * w | 0},${90 + 100 * w | 0})` : "#ffc95c"; c.lineWidth = 6; c.lineCap = c.lineJoin = "round"; c.beginPath(); const n = 56, d = auf ? -1 : 1;
   for (let i = Math.ceil((s.x0 - M) / n); i * n + M < s.x1; i++) for (const o of [-26, 0, 26]) { const x = M + i * n, y = y0 + lauf + o; if (y < FT - 44 || y > FT + 14) continue; c.moveTo(x - 12, y - 5 * d); c.lineTo(x, y + 5 * d); c.lineTo(x + 12, y - 5 * d); }
   c.stroke(); c.restore();
 }
 /** Boden: Fugen leuchten orange (Alarm) und türkis (Schweben); vier kleine Pfeilplatten ganz hinten */
 function licht(c, s, z) {
   const w = blink(z, s.calm), x0 = s.x0, b = s.x1 - s.x0;
-  if (z.k > 0) { c.fillStyle = `rgba(178,40,196,${0.46 * z.k})`; c.fillRect(x0, FT + 6, b, 900); }
-  if (z.warn > 0) { c.fillStyle = lin(c, FT, FT + 190, [[0, `rgba(${ALARM},${0.2 + 0.5 * w})`], [1, `rgba(${ALARM},0)`]]); c.fillRect(x0, FT + 6, b, 190); }
-  if (z.k > 0 || z.warn > 0) { c.save(); c.beginPath(); c.rect(x0, FT + 7, b, 900); c.clip(); c.strokeStyle = z.warn > 0 ? `rgba(255,196,92,${0.15 + 0.6 * w})` : `rgba(110,250,236,${0.5 * z.k})`; c.lineWidth = 3.5; c.beginPath(); raster(c, x0, s.x1, 1240); c.stroke(); c.restore(); }
+  if (z.k > 0) { c.fillStyle = `rgba(178,40,196,${0.4 * z.k})`; c.fillRect(x0, FT + 6, b, 900); }
+  const gl = glut(z); if (gl > 0.01) { c.fillStyle = lin(c, FT, FT + 190, [[0, `rgba(${GLUT},${(0.5 + 0.2 * w) * gl})`], [1, `rgba(${GLUT},0)`]]); c.fillRect(x0, FT + 6, b, 190); }
+  if (!s.lite && (z.k > 0 || z.warn > 0)) { c.save(); c.beginPath(); c.rect(x0, FT + 7, b, 900); c.clip(); c.strokeStyle = z.warn > 0 ? `rgba(255,196,92,${0.08 + 0.3 * w})` : `rgba(110,250,236,${0.24 * z.k})`; c.lineWidth = 3; c.beginPath(); raster(c, x0, s.x1, 1240); c.stroke(); c.restore(); }
   const y0 = 348, y1 = 380, a = 30; c.lineWidth = 3; c.lineJoin = "round";
   for (const u of [-600, -250, 250, 600]) {
-    c.fillStyle = z.on ? "rgba(120,30,150,.55)" : z.warn > 0 ? `rgba(${ALARM},${0.2 + 0.5 * w})` : "rgba(6,60,78,.35)"; c.beginPath(); poly([[at(M + u - a, y0), y0], [at(M + u + a, y0), y0], [at(M + u + a, y1), y1], [at(M + u - a, y1), y1]])(c); c.fill(); c.strokeStyle = z.on ? "rgba(255,178,228,.75)" : z.warn > 0 ? "#ffd977" : "rgba(255,214,120,.4)"; c.stroke();
-    c.save(); c.translate(at(M + u, 364), 364); c.scale(1, 0.62); c.fillStyle = z.on ? "rgba(255,206,238,.9)" : z.warn > 0 ? "#fff0b8" : "rgba(255,214,120,.55)"; c.beginPath(); pfeil(17, z.on ? -1 : 1)(c); c.fill(); c.restore();
+    c.fillStyle = z.on ? "rgba(120,30,150,.55)" : z.warn > 0 ? `rgba(${ALARM},${0.2 + 0.5 * w})` : "rgba(6,60,78,.35)"; c.beginPath(); poly([[at(M + u - a, y0), y0], [at(M + u + a, y0), y0], [at(M + u + a, y1), y1], [at(M + u - a, y1), y1]])(c); c.fill(); c.strokeStyle = z.on ? "rgba(214,120,206,.6)" : z.warn > 0 ? "#ffd977" : "rgba(255,214,120,.4)"; c.stroke();
+    c.save(); c.translate(at(M + u, 364), 364); c.scale(1, 0.62); c.fillStyle = z.on ? "rgba(232,150,222,.75)" : z.warn > 0 ? "#fff0b8" : "rgba(255,214,120,.55)"; c.beginPath(); pfeil(17, z.on ? -1 : 1)(c); c.fill(); c.restore();
   }
+  // Landepunkt unter jedem schwebenden Kopf: heller Rand, satte Teamfarbe
+  if (z.k > 0 && s.st && s.st.p) s.st.p.forEach((p, i) => { const h = clamp((G - 70 - p.y) / 60, 0, 1) * z.k; if (h <= 0) return; const e = w2 => { c.lineWidth = w2; c.beginPath(); c.ellipse(p.x, G + 3, HR * p.sc * 1.08, 13, 0, 0, TAU); }; c.globalAlpha = h; e(11); c.strokeStyle = "#fff4ff"; c.stroke(); e(6.5); c.fillStyle = `rgba(${TEAM[i]},.35)`; c.fill(); c.strokeStyle = `rgb(${TEAM[i]})`; c.stroke(); c.globalAlpha = 1; });
 }
 const DY = 204, LAMPEN = 12;                               // Maschine: Höhe der Anzeige, Lampen der Uhr
 const DOSE = () => [M - 104, 212];                         // Steckdose an der linken Seite
@@ -347,31 +356,34 @@ function maschine(c, s, z, t) {
 /** Kabel als dicke Linie mit Kontur */
 function schlauch(c, p, col, w, hell) { c.lineCap = "round"; c.lineJoin = "round"; c.lineWidth = w + 8; c.strokeStyle = INK; c.beginPath(); p(c); c.stroke(); c.lineWidth = w; c.strokeStyle = col; c.stroke(); if (hell) { c.lineWidth = w * 0.28; c.strokeStyle = hell; c.stroke(); } }
 const SK = 1.4;                                            // Größe des Steckers
-const stecker = () => layer("st-stecker", -104, -62, 74, 62, b => { b.scale(SK, SK); // Stifte zeigen nach rechts
+const steckerForm = q => { q.moveTo(-44, -18); q.quadraticCurveTo(-20, -36, 12, -34); q.quadraticCurveTo(20, -34, 20, -26); q.lineTo(20, 26); q.quadraticCurveTo(20, 34, 12, 34); q.quadraticCurveTo(-20, 36, -44, 18); q.closePath(); };
+/** wach = signalpink; sonst ruhiger, damit die Vorwarnung auffällt */
+const stecker = wach => layer(wach ? "st-stecker" : "st-stecker0", -104, -62, 74, 62, b => { b.scale(SK, SK); // Stifte zeigen nach rechts
   for (const y of [-20, 9]) shape(b, box(12, y, 36, 11, 3), "#f4fffb", INK, 4);
-  shape(b, box(-66, -12, 26, 24, 7), "#c8317f", INK, 4); shape(b, q => { q.moveTo(-44, -18); q.quadraticCurveTo(-20, -36, 12, -34); q.quadraticCurveTo(20, -34, 20, -26); q.lineTo(20, 26); q.quadraticCurveTo(20, 34, 12, 34); q.quadraticCurveTo(-20, 36, -44, 18); q.closePath(); }, "#ff5fb4", INK, 4.5);
-  b.fillStyle = "rgba(255,255,255,.55)"; b.beginPath(); b.ellipse(-12, -23, 20, 4.5, -0.12, 0, TAU); b.fill(); b.translate(-6, 2); b.fillStyle = "#ffe08a"; b.beginPath(); pfeil(15, 1)(b); b.fill();
+  shape(b, box(-66, -12, 26, 24, 7), wach ? "#c8317f" : "#97386f", INK, 4); shape(b, steckerForm, wach ? "#ff5fb4" : "#d9659c", INK, 4.5);
+  b.fillStyle = wach ? "rgba(255,255,255,.55)" : "rgba(255,255,255,.28)"; b.beginPath(); b.ellipse(-12, -23, 20, 4.5, -0.12, 0, TAU); b.fill(); b.translate(-6, 2); b.fillStyle = wach ? "#ffe08a" : "#e3b77e"; b.beginPath(); pfeil(15, 1)(b); b.fill();
 });
+const steckerLicht = () => layer("st-stecker1", -112, -66, 50, 66, b => { b.scale(SK, SK); shape(b, steckerForm, "#fff3b0", "#ffd23e", 17); shape(b, box(-66, -12, 26, 24, 7), null, "#ffd23e", 15); });
 
 // ---------- Roboter „Wischmopp“ ----------
-const RX = () => M - 446, RY = 306, RK = 0.8;   // RK: Größe; auf dem Handy bleibt der Kopf links neben der Anzeige
+const RX = () => M - 446, RY = 306;   // auf dem Handy bleibt der Kopf links neben der Anzeige
 /** Ablauf der rechten Hand: ruht → wischt Staub vom Stecker → holt aus → greift, ruckelt → zieht → steckt zurück */
 function roboter(c, s, z, t) {
-  const calm = s.calm, bx = RX(), g = s.goalT, jubel = g < JUBEL, w = blink(z, calm), k = z.k, frei = !z.vor && !z.warn && !z.on && z.land > 0.35;
+  const RK = mix(0.8, 0.71, smooth(sicht(s) / 42)), calm = s.calm, bx = RX(), g = s.goalT, jubel = g < JUBEL, w = blink(z, calm), k = z.k, frei = !z.vor && !z.warn && !z.on && z.land > 0.35;
   const land = z.land < 0.9 ? Math.sin(z.land * 16) * Math.exp(-z.land * 5) : 0, hop = jubel && !z.on && !calm ? Math.abs(Math.sin(g * 6)) * 30 * (1 - g / JUBEL) : 0;
   const zieh = z.warn > 0.52 && !calm ? Math.abs(Math.sin((z.warn - 0.52) * 21)) : 0, wisch = smooth(z.vor * 5), hol = smooth(z.warn / 0.16);
   const dy = -(clamp(26 - sicht(s), 24, 74) + Math.sin(t * 1.7) * 8) * k - hop * (sicht(s) > 0 ? 0.5 : 1), rot = (-0.13 + Math.sin(t * 1.1) * 0.08) * k + (1 - k) * (0.045 * wisch * (1 - hol) - 0.09 * hol * (1 - z.greif) + 0.06 * z.greif * (z.warn > 0) - 0.1 * zieh), sq = 1 + land * 0.07 + (k ? 0 : Math.sin(t * 2.2) * 0.006);
-  const [sx, sy] = DOSE(), P0 = [sx - 53, sy], pk = z.on && z.u < 0.5 ? back(z.u / 0.4) : z.zug, tief = smooth((sicht(s) + 105) / 130), hoch = [M - 218, mix(98, 176, tief) + Math.sin(t * 2.1) * 7];
-  const S = [mix(P0[0], hoch[0], pk) - 7 * zieh, mix(P0[1], hoch[1], pk)], sr = -mix(0.92, 0.45, tief) * pk + Math.sin(t * 1.6) * 0.08 * pk;
-  const ruh = jubel && frei ? [bx + 164, 78 + Math.sin(g * 14) * 14] : [bx + 132, 256 + Math.sin(t * 1.4) * 4], wx = [P0[0] - 14 + (calm ? 0 : Math.sin(t * 9) * 30), sy - 58], ho = [bx + 172, 96];
+  const [sx, sy] = DOSE(), P0 = [sx - 45, sy], pk = z.on && z.u < 0.5 ? back(z.u / 0.4) : z.zug, tief = flach(s), hoch = [M - 218, mix(98, 208, tief) + Math.sin(t * 2.1) * 7];
+  const S = [mix(P0[0], hoch[0], pk) - 7 * zieh, mix(P0[1], hoch[1], pk)], wackel = z.warn > 0 && z.warn < 0.55 && !calm ? Math.sin(t * 15) * 0.045 * smooth(z.warn * 9) : 0, sr = -mix(0.92, 0.3, tief) * pk + Math.sin(t * 1.6) * mix(0.08, 0.04, tief) * pk + wackel;
+  const ruh = jubel && frei ? [bx + mix(164, 142, tief), mix(78, 186, tief) + Math.sin(g * 14) * mix(14, 9, tief)] : [bx + 80, 232 + Math.sin(t * 1.4) * 3], wx = [P0[0] - 14 + (calm ? 0 : Math.sin(t * 9) * 30), sy - mix(58, 46, tief)], ho = [bx + 172, mix(96, 182, tief)];
   const zu = (a, b, q) => [mix(a[0], b[0], q), mix(a[1], b[1], q)], griff = [S[0] - 26 * Math.cos(sr), S[1] - 26 * Math.sin(sr)];
   const H = zu(zu(zu(ruh, wx, wisch), ho, hol), griff, z.greif);
   schatten(c, bx, 104, k);
   // Kabel vom Stecker zur Schwelle: führt Strom, solange er steckt; gezogen schlaff und wellig
-  const cx = S[0] - 90 * Math.cos(sr), cy = S[1] - 90 * Math.sin(sr), ex = M - 206, ey = FT - 26, wl = Math.sin(t * 2.4) * 12 * k;
+  const cx = S[0] - 90 * Math.cos(sr), cy = S[1] - 90 * Math.sin(sr), ex = M - 296, ey = FT - 26, wl = Math.sin(t * 2.4) * 12 * k;
   schlauch(c, q => { q.moveTo(cx, cy); if (pk < 0.02) q.bezierCurveTo(cx - 54, cy + 6, ex - 66, ey - 40, ex, ey); else { const m = [mix(cx - 20, ex + 30, 0.4) + wl, mix(cy, ey, 0.52)]; q.bezierCurveTo(cx - 60 * pk, cy + 50, m[0] - 50 * pk, m[1] - 34, m[0], m[1]); q.bezierCurveTo(m[0] + 50 * pk, m[1] + 34, ex + 34 * pk - 30 * (1 - pk), ey - 54, ex, ey); } }, pk > 0.05 ? "#a0468c" : "#ffc95c", 14, pk > 0.05 ? null : "rgba(255,255,255,.75)");
   shape(c, box(ex - 21, ey - 7, 42, 16, 5), "#49c0ba", INK, 4.5);
-  const arm = (x0, y0, x1, y1, bogen) => { const mx = (x0 + x1) / 2 + bogen[0], my = (y0 + y1) / 2 + bogen[1]; schlauch(c, q => { q.moveTo(x0, y0); q.quadraticCurveTo(mx, my, x1, y1); }, "#36aaa8", 20); c.strokeStyle = "rgba(6,38,54,.55)"; c.lineWidth = 3.5; c.beginPath(); for (let i = 1; i < 8; i++) { const u = i / 8, a = 1 - u, x = a * a * x0 + 2 * a * u * mx + u * u * x1, y = a * a * y0 + 2 * a * u * my + u * u * y1, vx = a * (mx - x0) + u * (x1 - mx), vy = a * (my - y0) + u * (y1 - my), l = Math.hypot(vx, vy) || 1; c.moveTo(x - vy / l * 9, y + vx / l * 9); c.lineTo(x + vy / l * 9, y - vx / l * 9); } c.stroke(); };
+  const arm = (x0, y0, x1, y1, bogen) => { const mx = (x0 + x1) / 2 + bogen[0], my = (y0 + y1) / 2 + bogen[1]; schlauch(c, q => { q.moveTo(x0, y0); q.quadraticCurveTo(mx, my, x1, y1); }, "#36aaa8", 20); if (s.lite) return; c.strokeStyle = "rgba(6,38,54,.55)"; c.lineWidth = 3.5; c.beginPath(); for (let i = 1; i < 8; i++) { const u = i / 8, a = 1 - u, x = a * a * x0 + 2 * a * u * mx + u * u * x1, y = a * a * y0 + 2 * a * u * my + u * u * y1, vx = a * (mx - x0) + u * (x1 - mx), vy = a * (my - y0) + u * (y1 - my), l = Math.hypot(vx, vy) || 1; c.moveTo(x - vy / l * 9, y + vx / l * 9); c.lineTo(x + vy / l * 9, y - vx / l * 9); } c.stroke(); };
   const pt = (x, y) => { const ca = Math.cos(rot), sa = Math.sin(rot); x *= RK; y *= RK; return [bx + x * ca - y * sa, RY + dy + (x * sa + y * ca) * sq]; };
   // Linker Arm schiebt das Saugrohr hin und her; beim Jubel und beim Schweben fliegt er hoch
   const [lx, ly] = pt(-84, -150), putz = frei && !jubel && !calm ? Math.sin(t * 2.2) * 13 : 0, lh = jubel && !z.on ? [bx - 160, 84 + Math.sin(g * 14 + 1) * 14] : [mix(bx - 132 + putz, bx - 158, k), mix(218, 198, k) + Math.sin(t * 1.9) * 9 * k];
@@ -381,26 +393,32 @@ function roboter(c, s, z, t) {
   gesicht(c, s, z, t);
   const aw = calm ? 0 : Math.sin(t * 2.3) * 5 + land * 20; schlauch(c, q => { q.moveTo(48, -342); q.quadraticCurveTo(50, -360, 58 + aw, -372); }, "#a9d3cf", 5); if (z.warn > 0 && !s.lite) schein(c, 58 + aw, -380, 80, ALARM, w); shape(c, ell(58 + aw, -380, 13), z.on ? "#ff6fc8" : z.warn > 0 ? `rgb(255,${140 + 90 * w | 0},${40 + 90 * w | 0})` : "#5fe0d2", INK, 4);
   c.restore();
-  staubmaus(c, z, t, P0, calm);
-  const [rx, ry] = pt(84, -150); arm(rx, ry, H[0], H[1], [10 + 30 * pk, 40 - 10 * pk - 50 * hol * (1 - z.greif)]);
-  c.save(); c.translate(S[0], S[1]); c.rotate(sr); blit(c, stecker()); c.restore();
+  staubmaus(c, z, t, P0, calm, tief);
+  const [rx, ry] = pt(84, -150); arm(rx, ry, H[0], H[1], [10 + 30 * pk + 46 * (1 - wisch) * (1 - z.greif) * !jubel, 40 - 10 * pk - 50 * hol * (1 - z.greif) - 30 * (1 - wisch) * (1 - z.greif) * !jubel]);
+  c.save(); if (pk < 0.25) { c.beginPath(); c.rect(sx - 400, sy - 300, 398, 600); c.clip(); } // steckt: die Stifte verschwinden in der Dose
+  c.translate(S[0], S[1]); c.rotate(sr); const wach = Math.max(smooth(z.warn / 0.12), z.zug, z.on ? 1 : 1 - smooth(z.land / 0.8));
+  if (z.warn > 0) { c.globalAlpha = (0.25 + 0.75 * w) * smooth(z.sek / 0.3); blit(c, steckerLicht()); c.globalAlpha = 1; }
+  if (wach < 1) blit(c, stecker(false)); if (wach > 0) { c.globalAlpha = wach; blit(c, stecker(true)); c.globalAlpha = 1; } c.restore();
   if (z.vor > 0.05 && z.warn < 0.12) { c.save(); c.translate(H[0] + 6, H[1] + 22); c.rotate(calm ? 0 : Math.cos(t * 9) * 0.16); shape(c, q => { q.moveTo(-34, -10); q.quadraticCurveTo(0, -20, 34, -10); q.lineTo(38, 14); q.quadraticCurveTo(22, 8, 12, 17); q.quadraticCurveTo(-2, 8, -14, 17); q.quadraticCurveTo(-26, 8, -38, 14); q.closePath(); }, "#ffe45c", INK, 4.5); c.restore(); }
   hand(c, lh[0], lh[1], -1, 0.4 * k); hand(c, H[0], H[1], 1, mix(0, sr, z.greif) - 0.7 * hol * (1 - z.greif));
   rohr(c, lh, z, t, jubel && !z.on ? 1 : 0); hand(c, lh[0], lh[1], -1, 0, true);
 }
 /** Staubmaus: landet auf dem Stecker, deshalb wischt er dort; sie rettet sich auf die Maschine und schwebt später mit */
-function staubmaus(c, z, t, P0, calm) {
+function staubmaus(c, z, t, P0, calm, tief) {
   if (!z.vor && !z.on && z.land > 0.5) return;
-  const a = [P0[0] - 4, P0[1] - 66], b = [M - 66, 92], h = smooth(z.warn / 0.2); let x = mix(a[0], b[0], h), y = mix(a[1], b[1], h) - Math.sin(h * Math.PI) * 40, r = 1;
+  const a = [P0[0] - 4, P0[1] - mix(66, 50, tief)], b = [M - 66, 92], h = smooth(z.warn / 0.2); let x = mix(a[0], b[0], h), y = mix(a[1], b[1], h) - Math.sin(h * Math.PI) * 40, r = 1;
   if (z.vor && !z.warn) { y -= 150 * (1 - eo(z.vor * 5)); r = smooth(z.vor * 8); if (!calm) x += Math.sin(t * 9 + 1) * 16 * smooth(z.vor * 5); }
   if (z.on || z.land < 9) { x = b[0] - 14 + Math.sin(t) * 10; y = mix(b[1], b[1] - 40, z.k) + Math.sin(t * 1.7) * 8; r = z.on ? 1 : 1 - smooth(z.land / 0.4); }
+  if (tief > 0.4) r *= 1 - h * !z.on - (z.on || z.land < 9 ? 1 : 0); if (r <= 0.01) return;   // im Band liegt ihr Platz unter der Anzeige: sie macht sich davon
   c.save(); c.translate(x, y); c.rotate(z.k * Math.sin(t * 0.9) * 1.2); c.scale(r, r);
   blit(c, layer("st-staub", -36, -36, 36, 36, q => { shape(q, star(0, 0, 30, 21, 11), "#cbb8ea", INK, 4); for (const d of [-9, 9]) { shape(q, ell(d, -4, 8, 9), "#fff", INK, 3); q.fillStyle = INK; q.beginPath(); q.arc(d + 1, -2, 3.6, 0, TAU); q.fill(); } q.strokeStyle = INK; q.lineWidth = 3; q.beginPath(); q.arc(0, 9, 4, 0, Math.PI); q.stroke(); })); c.restore();
 }
 function hand(c, x, y, d, a, finger) {
   c.save(); c.translate(x, y); c.rotate(a); c.scale(d, 1);
-  if (!finger) { shape(c, box(-26, -17, 15, 34, 5), "#ffc95c", INK, 4.5); shape(c, box(-14, -23, 42, 46, 17), "#fff1d6", INK, 5); }
-  for (const v of [-13, 1, 15]) shape(c, box(4, v - 8, 30, 14, 7), "#fff1d6", INK, 4); c.restore();
+  blit(c, layer(finger ? "st-finger" : "st-hand", -30, -27, 38, 28, b => {
+    if (!finger) { shape(b, box(-26, -17, 15, 34, 5), "#ffc95c", INK, 4.5); shape(b, box(-14, -23, 42, 46, 17), "#fff1d6", INK, 5); }
+    for (const v of [-13, 1, 15]) shape(b, box(4, v - 8, 30, 14, 7), "#fff1d6", INK, 4);
+  })); c.restore();
 }
 function roboKoerper(b) {
   // Räder
@@ -465,7 +483,7 @@ function rohr(c, h, z, t, hoch) {
 
 // ---------- Raumfähre, Putzeimer ----------
 function faehre(c, z, t, s) {
-  const x = M + 512, k = z.k, y = 300 - k * (78 + Math.sin(t * 1.2) * 10), r = (0.13 + Math.sin(t * 0.9) * 0.04) * k;
+  const k = z.k, x = M + 512 - 26 * k, y = 300 - k * (78 + Math.sin(t * 1.2) * 10), r = (0.13 + Math.sin(t * 0.9) * 0.04) * k;
   schatten(c, x, 178, k);
   if (k > 0) schlauch(c, q => { q.moveTo(x + 40, FT - 30); q.bezierCurveTo(x + 120, 280, x - 10 + Math.sin(t * 2) * 14, 276, x + 60, y - 34); }, "#ffc95c", 6);
   c.save(); c.translate(x, y); c.rotate(r);
@@ -484,12 +502,15 @@ function faehre(c, z, t, s) {
   c.restore();
 }
 const ente = () => layer("st-ente", -30, -34, 34, 24, b => { shape(b, q => { q.moveTo(-26, -4); q.quadraticCurveTo(-18, -2, -10, -6); q.lineTo(16, -4); q.quadraticCurveTo(26, 18, 0, 19); q.quadraticCurveTo(-26, 18, -26, -4); q.closePath(); }, "#ffd93b", INK, 4); shape(b, ell(8, -15, 14), "#ffe45c", INK, 4); shape(b, poly([[20, -17], [32, -11], [19, -8]]), "#ff8a2e", INK, 3); b.fillStyle = INK; b.beginPath(); b.arc(11, -18, 3, 0, TAU); b.fill(); });
-/** Schwebender Tropfen: wabert, mit Glanzlicht */
-function kugel(c, x, y, R, t, col) { shape(c, q => { for (let i = 0; i <= 24; i++) { const a = i / 24 * TAU, d = R * (1 + 0.07 * Math.sin(a * 2 + t * 3) + 0.05 * Math.sin(a * 3 - t * 4)); if (i) q.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); else q.moveTo(x + d, y); } q.closePath(); }, col, INK, 4); }
+/** Schwebender Tropfen: Ebene in Größe R, wabert durch Dehnen und Drehen; k = Einblenden */
+function kugel(c, x, y, R, k, t, col) {
+  const l = layer("st-tropfen" + col + R, -R - 4, -R - 4, R + 4, R + 4, b => shape(b, q => { for (let i = 0; i <= 36; i++) { const a = i / 36 * TAU, d = R * (1 + 0.05 * Math.sin(a * 3)); q[i ? "lineTo" : "moveTo"](Math.cos(a) * d, Math.sin(a) * d); } q.closePath(); }, col, INK, 4)), w = Math.sin(t * 3) * 0.07;
+  c.save(); c.translate(x, y); c.rotate(t * 0.5); c.scale(k * (1 + w), k * (1 - w)); blit(c, l); c.restore();
+}
 const glanz = (c, x, y, R) => { c.strokeStyle = "rgba(255,255,255,.95)"; c.lineWidth = Math.max(3, R * 0.13); c.lineCap = "round"; c.beginPath(); c.arc(x, y, R * 0.7, -2.7, -1.9); c.stroke(); };
 /** Putzeimer: das Wasser schwebt als wabernde Kugel heraus, die Ente reist darin mit */
-function eimer(c, z, t, g = 9) {
-  const hops = g < 2.4 ? Math.abs(Math.sin(g * 5.2)) * 74 * (1 - g / 2.4) : 0, x = M + 206, k = z.k, y = 306 - 36 * k + Math.sin(t * 1.6) * 6 * k, r = (0.75 + Math.sin(t * 1.3) * 0.14) * k;
+function eimer(c, z, t, s) {
+  const f = flach(s), g = s.goalT, hops = g < 2.4 ? Math.abs(Math.sin(g * 5.2)) * mix(74, 34, f) * (1 - g / 2.4) : 0, k = z.k, x0 = M + 206, x = x0 + 88 * k, y = 306 - mix(30, 10, f) * k + Math.sin(t * 1.6) * 6 * k, r = (0.75 + Math.sin(t * 1.3) * 0.14) * k;
   schatten(c, x, 48, k);
   if (k < 0.15) { c.save(); c.translate(x + 2, 236 + Math.sin(t * 2) * 2 - hops); c.rotate(Math.sin(t * 1.7) * 0.08 - hops * 0.006); blit(c, ente()); c.restore(); }
   c.save(); c.translate(x, y); c.rotate(r); blit(c, layer("st-eimer", -56, -92, 56, 10, b => {
@@ -497,17 +518,22 @@ function eimer(c, z, t, g = 9) {
     shape(b, poly([[-44, -58], [44, -58], [33, 0], [-33, 0]]), linX(b, -44, 44, [[0, "#ffd58a"], [0.3, "#49c0ba"], [1, "#1f8a90"]]), INK, 5); shape(b, box(-50, -66, 100, 13, 6), "#7bd8d0", INK, 4.5); b.fillStyle = "rgba(255,255,255,.4)"; b.fillRect(-26, -48, 8, 38);
   })); if (k < 0.15) for (const [dx, q] of [[-34, 11], [-18, 14], [22, 12], [38, 9]]) shape(c, ell(dx, -68, q), "#f2fffd", INK, 3.5); c.restore();
   if (k < 0.15) return;
-  const bx = x + 30 * k, by = 236 - 92 * k + Math.sin(t * 1.4) * 9, R = 48 * smooth(k * 1.1);
-  kugel(c, bx, by, R, t, "rgba(92,214,232,.7)"); c.save(); c.translate(bx + 2, by + 6); c.rotate(t * 0.7); blit(c, ente()); c.restore(); glanz(c, bx, by, R);
-  for (const [i, q] of [[0, 9], [2, 12]]) { const a = t * 0.8 + i * 2.1; shape(c, ell(bx + Math.cos(a) * (R + 22), by + Math.sin(a) * (R + 14), q), "rgba(150,236,244,.85)", INK, 3.5); }
+  const bx = x0 + 8 * k, by = 236 - mix(92, 44, f) * k + Math.sin(t * 1.4) * mix(9, 4, f), gr = mix(1, 0.84, f), R = 48 * gr * smooth(k * 1.1);
+  kugel(c, bx, by, 48, R / 48, t, "rgba(92,214,232,.7)"); c.save(); c.translate(bx + 2, by + 6); c.rotate(t * 0.7); c.scale(gr, gr); blit(c, ente()); c.restore(); glanz(c, bx, by, R);
+  for (const [i, q] of [[0, 9], [2, 12]]) { const a = t * 0.8 + i * 2.1; shape(c, ell(bx + Math.cos(a) * (R + 22), by + 8 * f + Math.sin(a) * (R + 14) * mix(1, 0.6, f), q), "rgba(150,236,244,.85)", INK, 3.5); }
 }
 
 // ---------- Hangarwände: je Seite Lampe und zwei Dinge, die auf ihre eigene Art schweben ----------
 const WX = 812;                                          // Mitte der sichtbaren Wand neben dem Torrahmen
 function waende(c, z, t, s) {
+  // Schnelle Grafik: In der Ruhe steht alles still, eine Ebene je Seite genügt
+  if (s.lite && !z.k && !z.warn) { for (const d of [-1, 1]) blit(c, layer("st-wand" + d, M + d * WX - 100, TOP - 40, M + d * WX + 100, 214, b => wandDinge(b, RUHE, 1, { calm: true, lite: true, y0: TOP - 40 }))); return; }
+  wandDinge(c, z, t, s);
+}
+function wandDinge(c, z, t, s) {
   const k = z.k, w = blink(z, s.calm), oben = Math.max(s.y0, TOP - 40);
   for (const d of [-1, 1]) { // Hängelampe: Kabel straff, ohne Schwerkraft schlaff und wellig
-    const x = M + d * WX, u = x + d * -10 * k + Math.sin(t * 1.1 + d) * (3 + 7 * k), y = -14 - 26 * k + Math.sin(t * 1.3 + d) * 8 * k, r = Math.sin(t * 1.1 + d) * 0.03 + d * (0.75 + Math.sin(t * 0.8) * 0.2) * k, ax = u + Math.sin(r) * 30, ay = y - Math.cos(r) * 30;
+    const x = M + d * WX, u = x + d * -10 * k + Math.sin(t * 1.1 + d) * (3 + 7 * k), y = mix(-14, clamp(sicht(s) + 36, -88, -14), k) + Math.sin(t * 1.3 + d) * 8 * k, r = Math.sin(t * 1.1 + d) * 0.03 + d * (0.75 + Math.sin(t * 0.8) * 0.2) * k, ax = u + Math.sin(r) * 30, ay = y - Math.cos(r) * 30;
     schlauch(c, q => { q.moveTo(x, oben); const m = (oben + ay) / 2; q.bezierCurveTo(x + 62 * k, oben + 30 * k, x - 66 * k, m, (x + ax) / 2, m + 12 * k); q.bezierCurveTo(x + 56 * k, m + 30 * k, ax + d * 30 * k, ay - 26 * k, ax, ay); }, "#7bd8d0", 5);
     if (!s.lite) schein(c, u, y + 24, 120, z.warn > 0 ? ALARM : GOLD, z.warn > 0 ? 0.3 + 0.6 * w : 0.45);
     c.save(); c.translate(u, y); c.rotate(r); shape(c, ell(0, 22, 19), z.warn > 0 ? "#ffb14a" : "#fff3b8", INK, 4); blit(c, layer("st-lampe", -58, -38, 58, 32, b => { shape(b, box(-10, -34, 20, 16, 5), "#ffc95c", INK, 4); shape(b, q => { q.moveTo(-18, -20); q.lineTo(18, -20); q.quadraticCurveTo(46, -10, 52, 24); q.lineTo(-52, 24); q.quadraticCurveTo(-46, -10, -18, -20); q.closePath(); }, linX(b, -52, 52, [[0, "#ff83bd"], [0.5, "#ee4f9f"], [1, "#b52a78"]]), INK, 5); b.fillStyle = "rgba(255,255,255,.5)"; b.beginPath(); b.ellipse(-24, 0, 5, 14, 0.5, 0, TAU); b.fill(); })); c.restore();
@@ -517,7 +543,7 @@ function waende(c, z, t, s) {
 /** Zahnpasta: steht auf dem Brett; ohne Schwerkraft kriecht eine Pastaschlange heraus */
 function zahnpasta(c, x, z, t) {
   const k = z.k, y = 118 + 40 * k + Math.sin(t * 1.2) * 7 * k, r = (-0.3 + Math.sin(t * 0.9) * 0.1) * k, nx = x + 2 + Math.sin(r) * 62, ny = y - Math.cos(r) * 62;
-  if (k > 0.05) { const P = []; for (let i = 0; i <= 16; i++) { const q = i / 16 * smooth(k * 1.1); P.push([nx - 6 + Math.sin(q * 9 - t * 2.2) * 26 * Math.min(1, q * 3) - q * 8, ny - q * 96]); } const bahn = q => P.forEach(([u, v], i) => (i ? q.lineTo(u, v) : q.moveTo(u, v))); schlauch(c, bahn, "#fffaf4", 21); c.lineWidth = 6; c.strokeStyle = "#ff5fb4"; c.stroke(); const [hx, hy] = P[16]; shape(c, ell(hx, hy, 17, 15), "#fffaf4", INK, 4); c.fillStyle = INK; for (const d of [-6, 6]) { c.beginPath(); c.arc(hx + d, hy - 3, 3.2, 0, TAU); c.fill(); } c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.arc(hx, hy + 2, 4.5, 0.2, 2.9); c.stroke(); }
+  if (k > 0.05) { const P = []; for (let i = 0; i <= 12; i++) { const q = i / 12 * smooth(k * 1.1); P.push([nx - 6 + Math.sin(q * 9 - t * 2.2) * 26 * Math.min(1, q * 3) - q * 8, ny - q * 96]); } const bahn = q => P.forEach(([u, v], i) => (i ? q.lineTo(u, v) : q.moveTo(u, v))); schlauch(c, bahn, "#fffaf4", 21); c.lineWidth = 6; c.strokeStyle = "#ff5fb4"; c.stroke(); const [hx, hy] = P[12]; shape(c, ell(hx, hy, 17, 15), "#fffaf4", INK, 4); c.fillStyle = INK; for (const d of [-6, 6]) { c.beginPath(); c.arc(hx + d, hy - 3, 3.2, 0, TAU); c.fill(); } c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.arc(hx, hy + 2, 4.5, 0.2, 2.9); c.stroke(); }
   c.save(); c.translate(x, y); c.rotate(r); blit(c, layer("st-pasta", -48, -70, 48, 64, b => {
     shape(b, box(-13, -62, 26, 22, 5), "#fff1d6", INK, 4.5); shape(b, q => { q.moveTo(-17, -42); q.lineTo(17, -42); q.quadraticCurveTo(38, -34, 40, 46); q.lineTo(-40, 46); q.quadraticCurveTo(-38, -34, -17, -42); q.closePath(); }, linX(b, -40, 40, [[0, "#8ff2e8"], [0.4, "#4fd0c8"], [1, "#2590a0"]]), INK, 5); shape(b, box(-43, 42, 86, 14, 4), "#fff1d6", INK, 4.5);
     shape(b, q => { q.moveTo(-15, -14); q.quadraticCurveTo(0, -24, 15, -14); q.quadraticCurveTo(22, 4, 10, 26); q.quadraticCurveTo(5, 26, 2, 12); q.lineTo(-2, 12); q.quadraticCurveTo(-5, 26, -10, 26); q.quadraticCurveTo(-22, 4, -15, -14); q.closePath(); }, "#fff", INK, 4); b.fillStyle = INK; for (const d of [-6, 6]) { b.beginPath(); b.arc(d, -4, 2.8, 0, TAU); b.fill(); }
@@ -528,13 +554,13 @@ function tee(c, x, z, t) {
   const k = z.k, y = 178 - 26 * k + Math.sin(t * 1.5) * 7 * k, r = (-0.55 + Math.sin(t * 0.8) * 0.15) * k;
   if (k < 0.1 && !z.warn) { c.strokeStyle = "rgba(255,255,255,.5)"; c.lineWidth = 5; c.lineCap = "round"; c.beginPath(); for (const d of [-10, 10]) { c.moveTo(x + d, 138); c.quadraticCurveTo(x + d + 9 * Math.sin(t * 1.6 + d), 126, x + d, 112); } c.stroke(); }
   c.save(); c.translate(x, y); c.rotate(r); blit(c, layer("st-tasse", -40, -40, 62, 40, b => { shape(b, ell(32, 0, 17), null, INK, 15); shape(b, ell(32, 0, 17), null, "#ffc95c", 7); shape(b, box(-32, -30, 64, 60, 12), "#ffd46e", INK, 5); shape(b, ell(0, -27, 29, 7), "#a4511f", INK, 4); b.fillStyle = "#ee4f9f"; b.beginPath(); star(0, 6, 16, 7.5)(b); b.fill(); })); c.restore();
-  if (k > 0.1) for (const [dx, h, q, v] of [[-34, 62, 19, 1.3], [14, 84, 13, 1.7], [36, 50, 9, 2.1]]) { const u = x + dx * k + Math.sin(t * v) * 5, o = y - h * k + Math.cos(t * v) * 7; kugel(c, u, o, q * k, t * 1.2 + dx, "#d97b2c"); glanz(c, u, o, q * k); }
+  if (k > 0.1) for (const [dx, h, q, v] of [[-54, 6, 15, 1.3], [-50, 44, 9, 1.7]]) { const u = x + dx * k + Math.sin(t * v) * 5, o = y - h * k + Math.cos(t * v) * 7; kugel(c, u, o, q, k, t * 1.2 + dx, "#d97b2c"); glanz(c, u, o, q * k); }
 }
 /** Sockenleine: hängt durch; ohne Schwerkraft wölbt sie sich nach oben und die Socken stehen Kopf */
 function leine(c, z, t) {
-  const k = z.k, x0 = M + WX - 60, x1 = M + WX + 62, y0 = 66, d = mix(16, -24, k) + Math.sin(t * 1.4) * 5 * k, py = q => y0 + 4 * q * (1 - q) * d;
+  const k = z.k, x0 = M + WX - 60, x1 = M + WX + 62, y0 = 66, d = mix(16, -12, k) + Math.sin(t * 1.4) * 5 * k, py = q => y0 + 4 * q * (1 - q) * d;
   schlauch(c, q => { q.moveTo(x0, y0); q.quadraticCurveTo((x0 + x1) / 2, y0 + 2 * d, x1, y0); }, "#fff1d6", 3); for (const x of [x0, x1]) shape(c, ell(x, y0, 8), "#ffc95c", INK, 4);
-  [["#ff6fb4", "#fff1d6"], ["#ffd046", "#ee4f9f"], ["#fff1d6", "#49c0ba"]].forEach(([a, b2], i) => { const q = 0.16 + i * 0.32, l = layer("st-socke" + i, -18, -8, 36, 66, b => { shape(b, q2 => { q2.moveTo(-13, 0); q2.lineTo(13, 0); q2.lineTo(13, 32); q2.quadraticCurveTo(32, 38, 31, 50); q2.quadraticCurveTo(28, 60, 14, 59); q2.lineTo(-2, 56); q2.quadraticCurveTo(-15, 50, -13, 34); q2.closePath(); }, a, INK, 4.5); b.fillStyle = b2; b.fillRect(-10.5, 8, 21, 7); b.fillRect(-10.5, 21, 21, 7); b.beginPath(); b.ellipse(23, 48, 6, 8, 0, 0, TAU); b.fill(); }); c.save(); c.translate(mix(x0, x1, q), py(q)); c.rotate(Math.sin(t * 1.3 + i) * 0.05 + (Math.PI * (i === 1 ? -0.94 : 0.9 + 0.1 * i) + Math.sin(t * 1.6 + i * 2) * 0.28) * k); blit(c, l); c.restore(); });
+  [["#ff6fb4", "#fff1d6"], ["#ffd046", "#ee4f9f"], ["#fff1d6", "#49c0ba"]].forEach(([a, b2], i) => { const q = 0.16 + i * 0.32, l = layer("st-socke" + i, -18, -8, 36, 66, b => { shape(b, q2 => { q2.moveTo(-13, 0); q2.lineTo(13, 0); q2.lineTo(13, 32); q2.quadraticCurveTo(32, 38, 31, 50); q2.quadraticCurveTo(28, 60, 14, 59); q2.lineTo(-2, 56); q2.quadraticCurveTo(-15, 50, -13, 34); q2.closePath(); }, a, INK, 4.5); b.fillStyle = b2; b.fillRect(-10.5, 8, 21, 7); b.fillRect(-10.5, 21, 21, 7); b.beginPath(); b.ellipse(23, 48, 6, 8, 0, 0, TAU); b.fill(); }); c.save(); c.translate(mix(x0, x1, q), py(q)); c.rotate(Math.sin(t * 1.3 + i) * 0.05 + ((i - 1) * -0.75 + (i === 1 ? 0.35 : 0) + Math.sin(t * 1.6 + i * 2) * 0.22) * k); blit(c, l); c.restore(); });
 }
 
 // ---------- Hindernisse ----------
@@ -555,8 +581,9 @@ let KN = null;                                             // Skizze: render.js 
 function putzdrohne(c, o, q, t, s) {
   const hit = clamp(1 - (t - (o.hitT ?? -9)) / 0.35, 0, 1), k = o.r / 38 * (1 + hit * 0.16), calm = s && s.calm; c.save(); c.translate(q.x, q.y); c.scale(k, k);
   c.save(); c.rotate(calm ? 0 : t * 1.4); blit(c, layer("st-buerste", -52, -52, 52, 52, b => { b.fillStyle = "#fff"; b.beginPath(); b.arc(0, 0, 49, 0, TAU); b.fill(); for (let i = 0; i < 12; i++) { b.save(); b.rotate(i / 12 * TAU); shape(b, box(26, -8, 18, 16, 5), i % 2 ? "#ff5fb4" : "#ffd046", INK, 4); b.restore(); } })); c.restore();
-  blit(c, layer("st-drohne", -38, -38, 38, 38, b => { shape(b, ell(0, 0, 32), lin(b, -32, 32, [[0, "#d8fff8"], [1, "#4fd0c8"]]), INK, 5); shape(b, ell(0, 1, 21), "#0f2445", INK, 4); b.fillStyle = "#fff"; b.beginPath(); b.ellipse(-16, -20, 8, 4, -0.7, 0, TAU); b.fill(); }));
-  if (hit > 0) { c.lineWidth = 6; c.lineCap = "round"; c.strokeStyle = "#ffe45c"; c.beginPath(); c.moveTo(-11, 5); c.lineTo(0, -7); c.lineTo(11, 5); c.stroke(); } else { const b = clamp((M - q.x) / 60, -1, 1) * 6; c.fillStyle = "#ffe45c"; c.beginPath(); c.arc(b, 2, 11, 0, TAU); c.fill(); c.fillStyle = "#0f2445"; c.beginPath(); c.arc(b * 1.4, 3, 5, 0, TAU); c.fill(); } c.restore();
+  blit(c, layer("st-drohne", -38, -38, 38, 38, b => { shape(b, ell(0, 0, 32), lin(b, -32, 32, [[0, "#d8fff8"], [1, "#4fd0c8"]]), INK, 5); shape(b, ell(0, 1, 21), "#1d5f86", INK, 4); b.fillStyle = "#fff"; b.beginPath(); b.ellipse(-16, -20, 8, 4, -0.7, 0, TAU); b.fill(); }));
+  if (hit > 0) { c.lineWidth = 5; c.lineCap = "round"; c.strokeStyle = "#ffe45c"; c.beginPath(); for (const d of [-8, 8]) { c.moveTo(d - 5, -2); c.lineTo(d, -8); c.lineTo(d + 5, -2); } c.moveTo(-9, 6); c.quadraticCurveTo(0, 15, 9, 6); c.stroke(); }
+  else { c.rotate(calm ? 0 : t * -0.7); c.fillStyle = "#ffd046"; c.beginPath(); star(0, 1, 17, 8)(c); c.fill(); } c.restore();
 }
 
 // ---------- Szenen fürs Skizzenlabor ----------
@@ -576,6 +603,7 @@ export const szenen = {
   layout3: { t: 2.0, layout: 2 },
   "layout3-aktion": { t: 5.9, layout: 2, ...schwebe },
   schnell: { t: 9.8, grafik: "low", ...schwebe },
+  "schnell-ruhe": { t: 2.6, grafik: "low" },
   "klein-ruhe": { t: 2.6 },
   "klein-staub": { t: 4.9 },
   "klein-ansage": { t: 7.1 },

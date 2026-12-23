@@ -20,13 +20,14 @@ import { back, blit, box, ell, glow, inside, layer, lin, linX, poly, rng, shape,
 //   fass: Rollfass, rollt bei jeder Neigung mit zur tiefen Seite (amp = Weg je Seite). Gleiche Uhr wie das Deck.
 export const LAYOUTS_SCHIFF = [
   { items: [{ t: "deck", dx: 0, acc: 180, ruhe: 2.5, kipp: 3.5 }, { t: "nuss", dx: 114, r: 26, per: 12, ph: 5.5 }] },
-  { items: [{ t: "deck", dx: 0, acc: 110, ruhe: 2.5, kipp: 3.5 }, { t: "nuss", dx: 114, r: 26, per: 12, ph: 5.5 }, { t: "nuss", dx: 220, r: 26, per: 12, ph: 11.5 }, { t: "plat", dx: 380, y: 305, w: 150, h: 30 }] },
+  { items: [{ t: "deck", dx: 0, acc: 110, ruhe: 2.5, kipp: 3.5 }, { t: "nuss", dx: 114, r: 26, per: 12, ph: 5.5 }, { t: "nuss", dx: 220, r: 26, per: 12, ph: 11.5 }, { t: "plat", dx: 385, y: 285, w: 120, h: 28 }] },
   { items: [{ t: "deck", dx: 0, acc: 200, ruhe: 2, kipp: 3 }, { t: "fass", dx: 0, r: 48, amp: 150, ruhe: 2, kipp: 3 }] },
 ];
 export const DECK = { rampe: 0.8, arm: 1.2, zurueck: 0.8, boden: 12, vmax: 320, fade0: 360, fade1: 440, matte: 390, brems: 260, frei: 0.9 };
 export const NUSS = { lunte: 1.5, flug: 1.5, g: 1000, muendX: 545, muendY: 168, ab: 230, prall: 0.9, ballMax: 900, schub: 160, knock: 0.2, stauch: 0.25 };
-export const FASS = { prall: 0.62, rutsch: 90, klemm: 0.2, raus: 520 };
+export const FASS = { prall: 0.62, rutsch: 90, klemm: 0.2, raus: 520, steig: 420 };
 const soft = k => { const x = clamp(k, 0, 1); return x * x * (3 - 2 * x); };
+const quad = x => x * x;
 /** Abstände wachsen mit der Feldbreite (wie buildObstacles) */
 const feldK = () => (W - 2 * GOAL_W - 240) / (FIELD_REF - 2 * GOAL_W - 240);
 
@@ -90,10 +91,11 @@ export function deckBall(o, b, el, dt) {
   if (ad > DECK.matte && b.vx * d > 0 && Math.abs(b.vx) <= DECK.vmax && (b.tch || 0) >= DECK.frei) b.vx -= (b.vx > 0 ? 1 : -1) * Math.min(Math.abs(b.vx), DECK.brems * dt);
 }
 const nussAktiv = (o, el) => { const v = nussAt(o, el); if (!v || v.z < 0 || v.z >= NUSS.flug || o.bn === v.n) return null; const p = nussPos(o, v.z); return p.vy > 0 && p.y > NUSS.ab ? { ...p, n: v.n } : null; };
-const platzt = (st, o, p) => { o.bn = p.n; o.bt = st.el; o.bx = p.x; o.by = p.y; };
+// Die Vorausschau der Bots (world.js) rechnet ohne Spieler (st.p): Sie darf an den Teilen nichts ändern
+const platzt = (st, o, p) => { if (!st.p) return; o.bn = p.n; o.bt = st.el; o.bx = p.x; o.by = p.y; };
 /** Kokosnuss trifft den Ball: prallt ab wie von einem Bumper; die Nuss zerspringt */
 export function nussBall(st, b, o) {
-  const p = b.fx ? null : nussAktiv(o, st.el); if (!p) return;
+  const p = b.fx || b.stick ? null : nussAktiv(o, st.el); if (!p) return;
   const hit = collideCircle(b, p.x, p.y, o.r + b.r, p.vx, p.vy, NUSS.prall); if (!hit) return;
   const sp = dhypot(b.vx, b.vy); if (sp > NUSS.ballMax) { b.vx *= NUSS.ballMax / sp; b.vy *= NUSS.ballMax / sp; }
   if (b.y + b.r > G) b.y = G - b.r;
@@ -107,7 +109,7 @@ export function nussKopf(st, q, o) {
 }
 /** Rollfass gegen Ball: rund, der Ball fällt immer herunter; zwischen Fass und Kopf springt er nach oben heraus */
 export function fassBall(st, b, o, dt) {
-  if (b.fx) return;
+  if (b.fx || b.stick) return;
   const f = fassAt(o, st.el), y = G - o.r, m = o.r + b.r, hit = collideCircle(b, f.x, y, m, f.vx, 0, FASS.prall), s = b.x > f.x ? 1 : b.x < f.x ? -1 : o.dir;
   if (hit) {
     b.spin = 0;
@@ -115,14 +117,15 @@ export function fassBall(st, b, o, dt) {
     if (hit.ny < -0.7 && Math.abs(b.vx - f.vx) < 260) b.vx += s * 900 * dt;
     if (hit.imp > 260) ev(st, { t: "obs", x: b.x - hit.nx * b.r, y: b.y - hit.ny * b.r, v: hit.imp, k: "fass" });
   }
+  if (!st.p) return;
   const klemmt = dhypot(b.x - f.x, b.y - y) < m + 4 && st.p.some(p => (p.x - b.x) * s > 0 && dhypot(p.x - b.x, p.y - b.y) < pr(p) + b.r + 10);
   o.jam = klemmt ? o.jam + dt : 0;
   if (o.jam > FASS.klemm) { o.jam = 0; b.vy = -FASS.raus; b.vx = f.vx - s * 60; b.y -= 4; b.ghost = 0.25; ev(st, { t: "pop", x: b.x, y: b.y }); }
 }
-/** Rollfass gegen Kopf: schiebt sanft; oben kann man mitfahren und rutscht langsam ab */
+/** Rollfass gegen Kopf: schiebt den Stehenden sanft; wer dagegen läuft, steigt hinüber (niemand bleibt hängen); oben fährt man mit und rutscht langsam ab */
 export function fassKopf(st, p, o, dt) {
   const f = fassAt(o, st.el), y = G - o.r, r = pr(p), foot = footH(p), dx = p.x - f.x, s = dx > 0 ? 1 : dx < 0 ? -1 : o.dir, ax = Math.abs(dx);
-  const m = o.r + r * 0.92, halb = o.r * 0.92, oben = y - Math.sqrt(Math.max(0, o.r * o.r - Math.min(ax, halb) ** 2));   // Oberkante des Fasses unter den Füßen
+  const m = o.r + r * 0.92, halb = o.r * 0.92, oben = y - Math.sqrt(Math.max(0, o.r * o.r - quad(Math.min(ax, halb))));   // Oberkante des Fasses unter den Füßen
   if (ax < halb && p.vy >= 0 && p.y + foot >= oben - 1 && p.y + foot - p.vy * dt <= oben + 14) {
     if (!p.onG && p.bomb) bombLand(st, p);
     p.y = oben - foot; p.vy = 0; p.onG = true; p.djUsed = false; p.jHeld = false; p.bombLock = false; p.onRamp = 2;
@@ -130,18 +133,14 @@ export function fassKopf(st, p, o, dt) {
   }
   const dy = p.y - y; if (dy < -m || dhypot(dx, dy) >= m) return;
   p.x += s * Math.min(10, Math.sqrt(m * m - dy * dy) - ax);
-  if ((p.vx - f.vx) * s < 0) p.vx = f.vx;
+  if (p.vx * s < -40) { if (!p.bomb) { p.vy = Math.min(p.vy, -FASS.steig); p.onG = false; } } else if ((p.vx - f.vx) * s < 0) p.vx = f.vx;
 }
+/** Alles mit dem Ball (gehört in hitObs, damit auch die Bots es voraussehen) */
+export function schiffBall(st, b, dt) { for (const o of st.obs) if (o.t === "deck") deckBall(o, b, st.el, dt); else if (o.t === "nuss") nussBall(st, b, o); else if (o.t === "fass") fassBall(st, b, o, dt); }
+/** Alles mit einem Kopf (gehört in obsPlayer) */
+export function schiffKopf(st, p, dt) { for (const o of st.obs) if (o.t === "nuss") nussKopf(st, p, o); else if (o.t === "fass") fassKopf(st, p, o, dt); p.x = clamp(p.x, pr(p), W - pr(p)); }
 /** Ein Physikschritt der Arena (ohne die vorhandenen Plattformen) */
-export function schiffSchritt(st, dt) {
-  schiffTick(st); if (st.ph !== "play") return;
-  for (const o of st.obs) {
-    if (o.t === "deck") deckBall(o, st.b, st.el, dt);
-    else if (o.t === "nuss") { nussBall(st, st.b, o); for (const p of st.p) nussKopf(st, p, o); }
-    else if (o.t === "fass") { fassBall(st, st.b, o, dt); for (const p of st.p) fassKopf(st, p, o, dt); }
-  }
-  for (const p of st.p) p.x = clamp(p.x, pr(p), W - pr(p));
-}
+export function schiffSchritt(st, dt) { schiffTick(st); if (st.ph !== "play") return; schiffBall(st, st.b, dt); for (const p of st.p) schiffKopf(st, p, dt); }
 /** Für das Skizzenlabor: dort rechnet das Spiel ohne Hindernisse, also die Bande aus dem echten Code dazu */
 export function schritt(st, dt) {
   schiffSchritt(st, dt); if (!st.obs.some(o => o.t === "plat")) return;
@@ -277,7 +276,7 @@ function planken(b, R, { fieldLines, front }) {
     b.beginPath(); b.moveTo(...P(496, 428)); b.quadraticCurveTo(...P(690, 480), ...P(892, 428)); b.lineTo(...P(1000, 760)); b.lineTo(...P(500, 760)); b.quadraticCurveTo(...P(452, 590), ...P(496, 428)); b.fill();
   }
   // Schatten des Kraken auf dem hinteren Deck, läuft nach vorn aus
-  b.fillStyle = lin(b, FT, FT + 118, [[0, "rgba(66,34,110,.34)"], [1, "rgba(66,34,110,0)"]]);
+  b.fillStyle = lin(b, FT, FT + 118, [[0, "rgba(66,34,110,.3)"], [0.55, "rgba(66,34,110,.14)"], [1, "rgba(66,34,110,0)"]]);
   b.beginPath(); b.moveTo(M - 128, FT); b.bezierCurveTo(M - 200, FT + 70, M - 150, FT + 118, M, FT + 118); b.bezierCurveTo(M + 150, FT + 118, M + 200, FT + 70, M + 128, FT); b.fill();
   b.restore();
   b.save(); b.translate(0, 2.5); fieldLines(b, "rgba(82,36,62,.38)", R); b.restore(); fieldLines(b, "#fffaea", R);
@@ -334,7 +333,7 @@ function arm(c, d, u, t, wink, k, hoch, platt) {
   const e = mi[n - 1]; c.beginPath(); c.moveTo(...li[0]); for (let i = 1; i < n; i++) c.lineTo(...li[i]); c.lineTo(e[0], e[1]); for (let i = n - 1; i >= 0; i--) c.lineTo(...re[i]); c.closePath();
   c.lineWidth = 13; c.strokeStyle = KL; c.stroke(); c.fillStyle = K1; c.fill();
   c.fillStyle = K3; c.beginPath(); c.moveTo(...li[0]); for (let i = 1; i < n; i++) c.lineTo(...li[i]); for (let i = n - 1; i >= 0; i--) { const [x, y, nx, ny, w] = mi[i]; c.lineTo(x + nx * w * 0.36, y + ny * w * 0.36); } c.fill();
-  c.fillStyle = "#b82a58"; for (let i = 6; i < n - 2; i += 2) { const [x, y, nx, ny, w] = mi[i]; c.beginPath(); c.arc(x + nx * w * 0.62, y + ny * w * 0.62, w * 0.24, 0, TAU); c.fill(); }
+  c.fillStyle = "#b82a58"; c.beginPath(); for (let i = 6; i < n - 2; i += 2) { const [x, y, nx, ny, w] = mi[i], sx = x + nx * w * 0.62, sy = y + ny * w * 0.62; c.moveTo(sx + w * 0.24, sy); c.arc(sx, sy, w * 0.24, 0, TAU); } c.fill();
   c.strokeStyle = "rgba(255,232,150,.9)"; c.lineWidth = 5; c.beginPath(); for (let i = 5; i < n - 7; i++) { const [x, y, nx, ny, w] = mi[i]; c[i === 5 ? "moveTo" : "lineTo"](x - nx * w * 0.72, y - ny * w * 0.72); } c.stroke();
 }
 /** Haltung: Ausholen (in den letzten 0,3 s vor der Neigung), Drücken, Jubel */
@@ -347,15 +346,16 @@ function krake(c, s, n) {
   const t = s.calm ? 2 : s.t, k = groesse(s), { froh, lehn, schub, stauch, hol } = haltung(s, n), g = s.goalT, hub = s.calm ? 0 : froh ? -Math.abs(Math.sin(g * 6)) * 12 : Math.sin(t * 1.3) * 2.5;
   c.save(); c.beginPath(); c.rect(M - 420, -500, 840, 500 + SITZ); c.clip(); c.translate(M + schub * k, SITZ + 26 * k + hub); c.rotate(lehn); c.scale(breit(k) * (1 + stauch * 0.7), k * (1 - stauch + hol * 0.04)); c.translate(0, -26);
   blit(c, layer("schiff-krake", -186, -224, 186, 76, krakenKoerper)); gesicht(c, s, n, froh, hol);
-  // Beim Tor reitet der Hut auf der Fontäne
-  const auf = froh && !s.calm ? smooth(g / 0.3) * smooth((JUBEL - g) / 0.6) * (62 + Math.sin(g * 5) * 10) : froh ? 24 : 0;
+  // Beim Tor reitet der Hut auf der Fontäne, höchstens bis unter die Anzeige
+  const frei = Math.max(0, (SITZ - 262 * k - 14 - (s.top ?? -400)) / k);
+  const auf = froh && !s.calm && !s.lite ? smooth(g / 0.3) * smooth((JUBEL - g) / 0.6) * Math.min(62 + Math.sin(g * 5) * 10, frei) : froh ? Math.min(24, frei) : 0;
   c.save(); c.translate(0, -196 - auf); c.rotate(-0.07 - lehn * 0.9 + (auf ? Math.sin(g * 4) * 0.12 : 0)); blit(c, layer("schiff-hut", -102, -82, 120, 22, hut)); c.restore(); c.restore();
 }
 function gesicht(c, s, n, froh, hol) {
-  const t = s.calm ? 2 : s.t, b = s.view && s.view.b, seite = n.warn > 0.2 || Math.abs(n.a) > 0.15;   // vor und beim Schaukeln schaut er zur neuen Seite, sonst dem Ball nach
-  const z = Math.abs(n.a) > 0.15 && n.q > 0 ? Math.sign(n.a) : n.side, kn = teil(s, "nuss"), v = kn && s.el !== undefined && nussAt(kn, s.el), zuh = v && v.z > -0.45 && v.z < 0.2 && !seite && !froh;
+  const t = s.calm ? 2 : s.t, b = s.view && s.view.b, seite = n.warn > 0.2 || Math.abs(n.a) > 0.15 || n.q >= 0 && n.q < 0.8;   // vor und beim Schaukeln schaut er zur neuen Seite, sonst dem Ball nach
+  const z = n.side, kn = teil(s, "nuss"), v = kn && s.el !== undefined && nussAt(kn, s.el), zuh = v && v.z > -0.45 && v.z < 0.2 && !seite && !froh;
   const bx = seite ? z : b ? clamp((b.x - M) / 500, -1, 1) : 0, by = seite ? 0.35 : b ? clamp((b.y - 110) / 420, -0.7, 1) : 0.4;
-  const zu = s.calm ? 0 : clamp(1 - Math.abs((t % 4.3) - 0.1) / 0.09, 0, 1), muh = n.hold ? 0 : Math.max(hol * 0.5, n.q > 0 ? Math.abs(n.a) : 0);
+  const zu = s.calm ? 0 : clamp(1 - Math.abs((t % 4.3) - 0.1) / 0.09, 0, 1), muh = n.hold ? 0 : Math.max(hol * 0.5, n.q >= 0 ? Math.max(Math.abs(n.a), n.q < 0.8 ? 0.5 + 0.5 * smooth(n.q / 0.16) : 0) : 0);
   for (const u of [-1, 1]) {
     const x = u * 56, y = -98, ry = 41 * (froh ? 1 : 1 - zu * 0.92);
     c.strokeStyle = KL; c.lineCap = c.lineJoin = "round";
@@ -387,9 +387,10 @@ function armStand(n, d, s, hol) {
   return { u: n.q < 1.5 ? -1.12 + 2.12 * smooth(n.q / 0.17) ** 1.5 : a, w: 0.3 };
 }
 function arme(c, s, n) {
-  const t = s.calm ? 2 : s.t, dx = W / W0, k = groesse(s), { hol, schlag, schub } = haltung(s, n), hoch = Math.max(-34, (s.top ?? -200) - 30), jub = s.goalT < JUBEL;
+  const t = s.calm ? 2 : s.t, dx = W / W0, k = groesse(s), { hol, schlag } = haltung(s, n), hoch = Math.max(-34, (s.top ?? -200) - 30), jub = s.goalT < JUBEL;
   c.save(); c.beginPath(); c.rect(M - 800, -500, 1600, 500 + SITZ); c.rect(M - 800, RT - 11, 800 - 225 * dx, 110); c.rect(M + 225 * dx, RT - 11, 800, 110); c.clip();
-  for (const d of [-1, 1]) { const { u, w } = armStand(n, d, s, hol); arm(c, d, u, jub && !s.calm ? s.t * 4 : t, w, k, hoch, u > 0.6 ? 0.55 + schlag * 1.3 : 0); }
+  for (const d of [-1, 1]) { const { u, w } = armStand(n, d, s, hol); if (s.lite && Math.abs(u) < 0.01) blit(c, layer(`schiff-arm${d}/${k.toFixed(2)}`, X(d < 0 ? -400 : 60), 60, X(d < 0 ? -60 : 400), 320, b => arm(b, d, 0, 2, w, k, hoch, 0)));   // „Schnell“: ruhende Arme sind eine Ebene
+    else arm(c, d, u, jub && !s.calm ? s.t * 4 : t, w, k, hoch, u > 0.6 ? 0.55 + schlag * 1.3 : 0); }
   c.restore();
   // Klatscher auf den Handlauf: Strahlenkranz und zwei Druckbögen
   const q = n.q - 0.15; if (q > 0 && q < 0.5 && !s.calm && !jub) { const e = q / 0.5, x = X(n.side * (TIP + 36)), y = RT - 8; c.lineCap = "round"; for (const [col, lw] of [[L2, 15], ["#fffbe6", 8]]) { c.strokeStyle = col; c.lineWidth = lw * (1 - e) + 1; c.globalAlpha = 1 - e * e; c.beginPath(); for (let i = 0; i < 7; i++) { const a = -Math.PI * (0.04 + i * 0.153), r = 58 + e * 46; c.moveTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r); c.lineTo(x + Math.cos(a) * (r + 30) * 1.3, y + Math.sin(a) * (r + 30)); } c.stroke(); } c.globalAlpha = 1; }
@@ -444,7 +445,7 @@ function krebs(c, s, n) {
 /** Dünner Wasserfilm läuft zur tiefen Seite über das Deck und trägt Seesterne mit */
 function treibgut(c, s, n) {
   const a = Math.abs(n.a); if (a < 0.04 || s.calm || n.hold) return; const z = Math.sign(n.a), q = n.q, l = layer("schiff-stern", -20, -20, 20, 20, seestern);
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < (s.lite ? 4 : 7); i++) {
     const y = FT + 46 + [0.02, 0.62, 0.3, 0.9, 0.14, 0.76, 0.46][i] * 244, k = (y - VY) / (G - VY), u = (i * 0.377 + 0.08 + q * (0.16 + (i % 3) * 0.045)) % 1, x = M + z * (u - 0.5) * 1500 * k, f = Math.min(1, Math.sin(u * Math.PI) * 2.4) * a, L = 130 * k;
     c.globalAlpha = f; c.lineCap = "round"; c.strokeStyle = "rgba(226,255,250,.8)"; for (const [dy, m, w] of [[-7, 0.75, 4], [6, 1, 4]]) { c.lineWidth = w * k; c.beginPath(); c.moveTo(x - z * 24 * k, y + dy * k); c.lineTo(x - z * (24 * k + L * m), y + dy * k); c.stroke(); }
     c.save(); c.translate(x, y); c.scale(k * 1.05, k * 0.8); c.rotate(z * q * 3 + i); blit(c, l); c.restore();
@@ -473,19 +474,20 @@ function lafette(b) {
   shape(b, poly([[-66, -6], [-30, -40], [26, -40], [40, -24], [62, -20], [62, 12], [-66, 12]]), lin(b, -40, 12, [[0, "#e8a24f"], [1, "#9a5a30"]]), INK, 5);
   for (const x of [-38, 38]) { shape(b, ell(x, 16, 19), "#d43c3b", INK, 5); shape(b, ell(x, 16, 7), "#ffc940", INK, 3.5); }
 }
+const lafettenSchatten = (c, d) => { c.fillStyle = "rgba(58,26,52,.35)"; c.beginPath(); c.ellipse(X(d * 624), FT + 38, 84, 10, 0, 0, TAU); c.fill(); };
 function kanonen(c, s, n) {
   const os = s.st && s.st.obs ? s.st.obs.filter(o => o.t === "nuss") : [], t = s.t, tor = s.goalT < JUBEL ? s.goalT : 9;
   let z = 9; if (s.el !== undefined) for (const o of os) { const v = nussAt(o, s.el); if (v && (v.z < 1 && z > 1 || Math.abs(v.z) < Math.abs(z))) z = v.z; }
   for (const d of [-1, 1]) {
     const x = X(d * 624), y = FT + 2 - (d === n.side ? huepf(n.q, 0.35) : 0), lunte = z < 0 ? 1 + z / NUSS.lunte : 0, q = Math.min(z >= 0 ? z : 9, tor), rueck = q < 0.7 ? Math.exp(-q * 5) * Math.min(1, q * 22) : 0;
-    c.fillStyle = "rgba(58,26,52,.35)"; c.beginPath(); c.ellipse(x, FT + 38, 84, 10, 0, 0, TAU); c.fill();
+    if (!s.lite) lafettenSchatten(c, d);
     c.save(); c.translate(x + d * rueck * 34, y); c.scale(-d, 1); c.rotate(-rueck * 0.09);
     const bl = lunte > 0.55 ? (lunte - 0.55) / 0.45 : tor < 0.08 ? 1 : 0; c.save(); c.translate(0, -46); c.rotate(-0.86 - rueck * 0.18); c.scale(1 - bl * 0.1 + rueck * 0.16, 1 + bl * 0.2 - rueck * 0.12); blit(c, layer("schiff-rohr", -82, -36, 96, 36, kanoneBild)); c.restore();
     blit(c, layer("schiff-lafette", -76, -48, 72, 42, lafette));
     if (lunte) { const fx = -70 - 34 * (1 - lunte), fy = -10 - 24 * Math.sin((1 - lunte) * 2.4); c.strokeStyle = INK; c.lineWidth = 7; c.beginPath(); c.moveTo(-50, 0); c.quadraticCurveTo(-68, 10, fx, fy); c.stroke(); c.strokeStyle = "#ffe9b0"; c.lineWidth = 3; c.stroke(); glow(c, fx, fy, 44, "255,210,90", 0.9); shape(c, star(fx, fy, 7, 17 + (s.calm ? 0 : Math.sin(t * 9) * 2), 6, s.calm ? 0 : t * 3), "#fffbd0", "#ff8a1f", 3); }
     c.restore();
     // Rauch: beim Tor doppelt so dick
-    const f = tor < 1.3 ? 1.5 : 1, dau = tor < 1.3 ? 1.3 : 0.9; if (q < dau) { const k = q / dau, mx = X(d * MUEND[0]), my = MUEND[1] + 14, mit = tor < 1.3; for (const [col, e] of [["#fff6e2", 0]]) { c.fillStyle = col; c.globalAlpha = Math.min(1, (1 - k) * 1.5); c.beginPath(); for (let i = 0; i < 8; i++) { const a = -1.9 + i * 0.36, w = (18 + eo3(k) * 86) * f, r = Math.max(1, (15 + 20 * k - i % 2 * 5) * f * (1 - k * 0.45) + e), px = mx - d * Math.cos(a + 0.9) * w * 0.7, py = my + Math.sin(a + 0.9) * w * 0.42 - k * 34 - 12; c.moveTo(px + r, py); c.arc(px, py, r, 0, TAU); } c.fill(); } c.globalAlpha = 1; }
+    const f = tor < 1.3 ? 1.5 : 1, dau = tor < 1.3 ? 1.3 : 0.9; if (q < dau) { const k = q / dau, mx = X(d * MUEND[0]), my = MUEND[1] + 14; for (const [col, e] of [["#fff6e2", 0]]) { c.fillStyle = col; c.globalAlpha = Math.min(1, (1 - k) * 1.5); c.beginPath(); for (let i = 0; i < 8; i++) { const a = -1.9 + i * 0.36, w = (18 + eo3(k) * 86) * f, r = Math.max(1, (15 + 20 * k - i % 2 * 5) * f * (1 - k * 0.45) + e), px = mx - d * Math.cos(a + 0.9) * w * 0.7, py = my + Math.sin(a + 0.9) * w * 0.42 - k * 34 - 12; c.moveTo(px + r, py); c.arc(px, py, r, 0, TAU); } c.fill(); } c.globalAlpha = 1; }
     papagei(c, d, s, z, n);
   }
 }
@@ -493,18 +495,20 @@ function kanonen(c, s, n) {
 function papagei(c, d, s, z, n) {
   const t = s.calm ? 2 : s.t, i = d < 0 ? 0 : 1, col = i ? "#18b4dc" : "#ff5a2a", hell = i ? "#ffd23f" : "#ffc531", g = s.goalT, tor = g < JUBEL, zu = !tor && z > -0.9 && z < 0.35 ? 1 : 0, f = tor && !s.calm ? Math.sin(g * 11) : 0;
   const auf = tor ? (s.calm ? 0.25 : smooth(g / 0.5) * smooth((JUBEL - g) / 0.6)) : 0, hop = zu ? -3 : (d === n.side ? huepf(n.q, 1.5) : 0) + (s.calm ? 0 : Math.max(0, Math.sin(t * 2.1 + i * 2)) * 3);
-  c.save(); c.translate(X(d * (802 - auf * 120)) + d * Math.sin(g * 3) * 26 * auf, FT + 20 - 84 - hop - auf * (112 + Math.sin(g * 2.4) * 16)); c.scale(-d, 1); c.rotate(-n.a * d * 0.16 + (zu ? 0.08 : 0) - auf * 0.2);
-  shape(c, poly([[-20, -14], [-34, 40], [-20, 34], [-12, 42], [-4, -8]]), hell, INK, 4);
-  if (!tor) { c.strokeStyle = "#ffb03a"; c.lineWidth = 6; c.beginPath(); c.moveTo(-6, -4); c.lineTo(-6, 4); c.moveTo(8, -4); c.lineTo(8, 4); c.stroke(); }
-  const fl = (u, w) => { c.save(); c.translate(-4, -46); c.rotate(w); shape(c, ell(34, 0, 38, 14), shade(col, u > 0 ? 0.1 : -0.2), INK, 4.5); c.restore(); };
-  if (tor) fl(-1, 3.75 + f * 0.6);
-  shape(c, ell(0, -34, 25, 32, 0.12), col, INK, 4.5); inside(c, ell(0, -34, 23, 30, 0.12), () => { c.fillStyle = "#fff0cf"; c.beginPath(); c.ellipse(16, -26, 15, 24, 0.15, 0, TAU); c.fill(); });
-  for (const [a, l] of [[-2.3, 26], [-1.95, 30], [-1.6, 24]]) { c.save(); c.translate(0, -90); c.rotate(a + f * 0.1); shape(c, ell(l * 0.6, 0, l * 0.62, 6), hell, INK, 3.5); c.restore(); }
-  shape(c, ell(5, -74, 25, 24), col, INK, 4.5); shape(c, ell(13, -76, 14, 14), "#fffdf4", INK, 3);
-  const b = s.view && s.view.b, ex = b ? clamp(-d * (b.x - X(d * 802)) / 260, -1, 1) * 3.5 : 3, ey = b ? clamp((b.y - 230) / 180, -1, 1) * 3.5 : 0;
-  if (zu) { c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.moveTo(6, -80); c.lineTo(16, -75); c.lineTo(6, -70); c.stroke(); } else { c.fillStyle = INK; c.beginPath(); c.arc(14 + ex, -76 + ey, 6, 0, TAU); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(12 + ex, -78 + ey, 2, 0, TAU); c.fill(); }
-  shape(c, b2 => { b2.moveTo(26, -86); b2.quadraticCurveTo(52, -84, 42, -56); b2.quadraticCurveTo(36, -66, 26, -66); b2.closePath(); }, "#ffcf5a", INK, 4); if (tor) shape(c, poly([[26, -64], [38, -56], [27, -54]]), "#d98a2b", INK, 3);
-  if (zu) for (const u of [-1, 1]) shape(c, ell(-1 + u * 11, -66, 10, 27, 0.2 + u * 0.12), shade(col, -0.22), INK, 4.5); else if (tor) fl(1, -0.95 - f * 0.6); else shape(c, ell(-13, -34, 12, 27, 0.24), shade(col, -0.22), INK, 4.5);
+  c.save(); c.translate(X(d * (802 - auf * 120)) + d * Math.sin(g * 3) * 26 * auf, FT + 20 - 84 - hop - auf * (clamp(FT - 200 - s.y0 - 60, 24, 112) + Math.sin(g * 2.4) * 16)); c.scale(-d, 1); c.rotate(-n.a * d * 0.16 + (zu ? 0.08 : 0) - auf * 0.2);
+  const bild = b => { b.lineJoin = b.lineCap = "round";
+    const fl = (u, w) => { b.save(); b.translate(-4, -46); b.rotate(w); shape(b, ell(34, 0, 38, 14), shade(col, u > 0 ? 0.1 : -0.2), INK, 4.5); b.restore(); };
+    shape(b, poly([[-20, -14], [-34, 40], [-20, 34], [-12, 42], [-4, -8]]), hell, INK, 4);
+    if (tor) fl(-1, 3.75 + f * 0.6); else { b.strokeStyle = "#ffb03a"; b.lineWidth = 6; b.beginPath(); b.moveTo(-6, -4); b.lineTo(-6, 4); b.moveTo(8, -4); b.lineTo(8, 4); b.stroke(); }
+    shape(b, ell(0, -34, 25, 32, 0.12), col, INK, 4.5); inside(b, ell(0, -34, 23, 30, 0.12), () => { b.fillStyle = "#fff0cf"; b.beginPath(); b.ellipse(16, -26, 15, 24, 0.15, 0, TAU); b.fill(); });
+    for (const [a, l] of [[-2.3, 26], [-1.95, 30], [-1.6, 24]]) { b.save(); b.translate(0, -90); b.rotate(a + f * 0.1); shape(b, ell(l * 0.6, 0, l * 0.62, 6), hell, INK, 3.5); b.restore(); }
+    shape(b, ell(5, -74, 25, 24), col, INK, 4.5); shape(b, ell(13, -76, 14, 14), "#fffdf4", INK, 3);
+    if (zu) { b.strokeStyle = INK; b.lineWidth = 4; b.beginPath(); b.moveTo(6, -80); b.lineTo(16, -75); b.lineTo(6, -70); b.stroke(); }
+    shape(b, q => { q.moveTo(26, -86); q.quadraticCurveTo(52, -84, 42, -56); q.quadraticCurveTo(36, -66, 26, -66); q.closePath(); }, "#ffcf5a", INK, 4); if (tor) shape(b, poly([[26, -64], [38, -56], [27, -54]]), "#d98a2b", INK, 3);
+    if (zu) for (const u of [-1, 1]) shape(b, ell(-1 + u * 11, -66, 10, 27, 0.2 + u * 0.12), shade(col, -0.22), INK, 4.5); else if (tor) fl(1, -0.95 - f * 0.6); else shape(b, ell(-13, -34, 12, 27, 0.24), shade(col, -0.22), INK, 4.5);
+  };
+  if (tor) bild(c); else blit(c, layer(`schiff-papagei${i}${zu}`, -42, -130, 56, 50, bild));
+  if (!zu) { const b = s.view && s.view.b, ex = b ? clamp(-d * (b.x - X(d * 802)) / 260, -1, 1) * 3.5 : 3, ey = b ? clamp((b.y - 230) / 180, -1, 1) * 3.5 : 0; c.fillStyle = INK; c.beginPath(); c.arc(13 + ex, -76 + ey, 6, 0, TAU); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(11 + ex, -78 + ey, 2, 0, TAU); c.fill(); }
   c.restore();
 }
 function moewen(c, t, x0, x1) { for (let i = 0; i < 3; i++) { const x = x0 + ((t * (26 + i * 7) + i * 610 + 500) % (x1 - x0)), y = -40 + i * 46 + Math.sin(t * 0.9 + i) * 10, f = Math.sin(t * 3 + i * 2) * 8; for (const [col, lw] of [[L2, 9], ["#ffffff", 4.5]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x - 26, y - f); c.quadraticCurveTo(x - 12, y - 12, x, y); c.quadraticCurveTo(x + 12, y - 12, x + 26, y - f); c.stroke(); } } }
@@ -512,12 +516,12 @@ function konfetti(c, g, i, menge) { // Doppelsalve in Mannschaftsfarbe aus beide
   if (g > 3.2) return; const cols = [TEAM[i], "#ffd94f", "#fffaf0", shade(TEAM[i], 0.3)], h = (k, m) => (k * m) % 1, br = 1 - Math.exp(-g * 2.6);
   c.globalAlpha = Math.min(1, (3.2 - g) * 2);
   for (let f = 0; f < 4; f++) { c.fillStyle = cols[f]; c.beginPath(); for (const d of [-1, 1]) for (let k = f; k < menge; k += 4) {
-    const u = h(k + 1, 0.618034), v = h(k + 1, 0.754878), x = X(d * MUEND[0]) - d * (-150 + u * 660) * br + Math.sin(g * 3 + k) * 12, y = MUEND[1] - (110 + v * 340) * br + (44 + u * 34) * g * g, w = g * (2 + u * 3) + k, q = 0.35 + 0.65 * Math.abs(Math.cos(g * 4 + k)), a = Math.cos(w) * 12.5, b = Math.sin(w) * 12.5, e = -Math.sin(w) * 8 * q, m = Math.cos(w) * 8 * q;
+    const u = h(k + 1, 0.618034), v = h(k * k + 3 * k + 1, 0.754878), x = X(d * MUEND[0]) - d * (-150 + u * 660) * br + Math.sin(g * 3 + k) * 12, y = MUEND[1] - (110 + v * 340) * br + (44 + u * 34) * g * g, w = g * (2 + u * 3) + k, q = 0.35 + 0.65 * Math.abs(Math.cos(g * 4 + k)), a = Math.cos(w) * 12.5, b = Math.sin(w) * 12.5, e = -Math.sin(w) * 8 * q, m = Math.cos(w) * 8 * q;
     c.moveTo(x - a - e, y - b - m); c.lineTo(x + a - e, y + b - m); c.lineTo(x + a + e, y + b + m); c.lineTo(x - a + e, y - b + m); c.closePath(); } c.fill(); }
   c.globalAlpha = 1;
 }
 function leben(c, s, n, hoch) {
-  krone(c, s, n); if (!hoch && s.goalT < JUBEL) fontaene(c, s); krake(c, s, n); arme(c, s, n); faesser(c, n); kanonen(c, s, n); laternen(c, s, n); krebs(c, s, n); treibgut(c, s, n);
+  krone(c, s, n); krake(c, s, n); arme(c, s, n); if (hoch) faesser(c, n); kanonen(c, s, n); laternen(c, s, n); krebs(c, s, n); treibgut(c, s, n);
   if (!s.calm && s.goalT < JUBEL) konfetti(c, s.goalT, s.goalI, hoch ? 112 : 48);
 }
 
@@ -531,13 +535,13 @@ export function arena(kit) {
     },
     mid(c, s) {
       M = W / 2; c.lineJoin = c.lineCap = "round"; const n = lage(s), t = s.calm ? 2 : s.t;
-      if (s.still && !s.st) return;   // Grafik „Schnell“: der Krake lebt in lite, nichts doppelt
+      if (s.still && !s.st) { faesser(c, EBEN); for (const d of [-1, 1]) lafettenSchatten(c, d); return; }   // Grafik „Schnell“: Fässer stehen fest im Hintergrund, alles andere lebt in lite
       if (!s.still) for (let i = 0; i < 14; i++) { const u = (i * 0.618) % 1, y = HZ + 10 + ((i * 0.377) % 1) * 78, a = 0.5 + 0.5 * Math.sin(t * 1.3 + i * 1.9); c.fillStyle = `rgba(255,248,200,${a * 0.85})`; c.beginPath(); c.ellipse(X(-820 + u * 1640), y, 13 + a * 12, 2.4, 0, 0, TAU); c.fill(); }
       c.save(); c.beginPath(); c.rect(X(-448), -500, X(448) - X(-448), 700); c.clip(); moewen(c, t, s.x0, s.x1); c.restore();   // hinter den Segeln vorbei
       if (s.goalT < JUBEL) fontaene(c, s);
       leben(c, s, n, true);
     },
-    lite(c, s) { M = W / 2; c.lineJoin = c.lineCap = "round"; leben(c, s, lage(s), false); },
+    lite(c, s) { M = W / 2; c.lineJoin = c.lineCap = "round"; leben(c, { ...s, lite: true }, lage(s), false); },
     obs(c, o, q, t, el, x) {
       const calm = !!(x && x.calm);
       if (o.t === "deck") return true;
@@ -581,12 +585,12 @@ function kokos(c, o, el, calm) {
   for (const u of [-1, 1]) { const x = x0 + u * (20 + 92 * eo3(Math.min(1, q / 0.8))), fall = y0 - 260 * q + 900 * q * q, l2 = q > 0.29 && !weg ? 1 : 0, y = weg ? Math.min(G - 16, y0 - 180 * q + 900 * q * q) : l2 ? G - 16 - Math.abs(Math.sin(clamp((q - 0.29) / 0.3, 0, 1) * Math.PI)) * 22 : Math.min(G - 16, fall); c.save(); c.translate(x, y); c.rotate(u * (0.24 + Math.max(0, 0.7 - q) * 5)); c.scale(1.25, 1.25); blit(c, layer("schiff-haelfte", -30, -20, 30, 28, b => { shape(b, h => { h.arc(0, -4, 23, 0, Math.PI); h.closePath(); }, "#8a4f2b", INK, 4.5); shape(b, ell(0, -4, 23, 9), "#fffdf4", INK, 4); b.fillStyle = "#d4f3ee"; b.beginPath(); b.ellipse(0, -3, 13, 4.5, 0, 0, TAU); b.fill(); })); c.restore(); }
   c.globalAlpha = 1;
 }
-/** Kokosnuss: haarig, mit Blattschopf und heller Kontur, klar kein Ball */
+/** Kokosnuss: haarig, mit Faserschopf und heller Kontur, klar kein Ball */
 function nuss(c, x, y, a) {
   c.save(); c.translate(x, y); c.rotate(a); blit(c, layer("schiff-nuss", -44, -62, 44, 44, b => {
-    const p = c2 => { c2.moveTo(0, -31); c2.bezierCurveTo(24, -31, 34, -8, 31, 8); c2.bezierCurveTo(28, 26, 14, 33, 0, 33); c2.bezierCurveTo(-14, 33, -28, 26, -31, 8); c2.bezierCurveTo(-34, -8, -24, -31, 0, -31); }, bl = () => { for (const w of [-2.5, -1.57, -0.64]) { b.save(); b.translate(0, -28); b.rotate(w); b.beginPath(); b.moveTo(0, 0); b.quadraticCurveTo(12, -12, 28, 0); b.quadraticCurveTo(12, 8, 0, 0); b.restore(); b.stroke(); if (b.fillStyle !== "#000000") b.fill(); } };
+    const p = c2 => { c2.moveTo(0, -31); c2.bezierCurveTo(24, -31, 34, -8, 31, 8); c2.bezierCurveTo(28, 26, 14, 33, 0, 33); c2.bezierCurveTo(-14, 33, -28, 26, -31, 8); c2.bezierCurveTo(-34, -8, -24, -31, 0, -31); }, bl = () => { for (const w of [-2.3, -1.75, -1.25, -0.7]) { b.save(); b.translate(0, -28); b.rotate(w); b.beginPath(); b.moveTo(0, 0); b.lineTo(1, -6); b.lineTo(19, 0); b.lineTo(1, 6); b.closePath(); b.restore(); b.stroke(); if (b.fillStyle !== "#000000") b.fill(); } };
     b.strokeStyle = "#fffaf0"; b.lineWidth = 15; b.fillStyle = "#000000"; bl(); b.beginPath(); p(b); b.stroke();
-    b.strokeStyle = INK; b.lineWidth = 6; b.fillStyle = "#4cc46a"; bl();
+    b.strokeStyle = INK; b.lineWidth = 6; b.fillStyle = "#eab56c"; bl();
     shape(b, p, lin(b, -30, 32, [[0, "#c98149"], [1, "#7d4328"]]), INK, 5);
     b.strokeStyle = "rgba(255,226,170,.7)"; b.lineWidth = 3; for (const [u, v] of [[-20, -8], [-16, 14], [17, 14], [0, 23], [18, -12]]) { b.beginPath(); b.moveTo(u, v); b.lineTo(u + 7, v - 6); b.stroke(); }
     b.fillStyle = INK; for (const [u, v] of [[-9, -5], [9, -5]]) { b.beginPath(); b.arc(u, v, 5, 0, TAU); b.fill(); } b.beginPath(); b.ellipse(0, 9, 6, 7, 0, 0, TAU); b.fill();

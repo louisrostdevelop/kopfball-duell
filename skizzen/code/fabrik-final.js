@@ -89,7 +89,11 @@ export function gumBall(st) {
   const b = st.b;
   for (const o of st.obs) {
     if (o.t !== "gum" && !o.kleb) continue;
-    if (st.ph !== "play") { o.fang = null; continue; }
+    if (st.ph !== "play") {   // beim Tor platzen die Blasen mit, eine neue wächst bis zum Anstoß nicht
+      const z = st.ph === "goal" && o.t === "gum" ? gumAt(o, st.el) : null;
+      if (z && z.k > 0.15) { los(st, o, z.n); o.px = o.x; o.py = o.y; ev(st, { t: "obs", x: o.x, y: o.y, v: 400, k: "gum-platzt" }); } else if (z && z.k > 0) o.popN = z.n;
+      o.fang = null; continue;
+    }
     const g = o.kleb ? { n: 0, scharf: blockAt(o, st.el).voll } : gumAt(o, st.el);
     if (!o.fang) {
       if (!g.scharf || b.stick) continue;   // (Magnetschuh hält ihn fest)
@@ -141,14 +145,14 @@ const FT = 330, L = "#3a1746", F = "#b98a6c", JUBEL = 3.4;   // hintere Feldkant
 const TK = "#22b8b5", TKH = "#74e8dc", TKD = "#0f7d8c", PFL = "#5b2f7c", PFLH = "#8d5bb4", PFLD = "#3e1f5a", CREME = "#fff1d8", GOLD = "#ffc63f", GOLDD = "#e58a2c";
 const GUM = "#ff4fa3", GUMH = "#ff9ccd", GUMD = "#e0217f";                                    // Pink: nur, was klebt
 const KUGEL = ["#f2564b", "#ffc63f", "#fff1d8", "#74c95c", "#9a78e0"], TEAM = [["#ff7a1a", "#ffb066"], ["#1fc4ec", "#93ecff"]];
-let M = W / 2, B0 = { k: 1, D: 120, oben: -60 }, ballJetzt = null;   // Feldmitte, Maß der Maschine (je Bildhöhe), Ball im gezeigten Stand
+let M = W / 2, B0 = { k: 1, D: 120, oben: -60 }, ballJetzt = null, NEIG = 0;   // Feldmitte, Maß der Maschine (je Bildhöhe), Ball im gezeigten Stand, Neigung der Maschine -1..1
 const frisch = () => { M = W / 2; };
 const VY = G - (G - FT) / 0.18, kAt = y => 1 - 0.18 * (G - y) / (G - FT), at = (x, y) => M + (x - M) * kAt(y);
 const SX = () => (W - 2 * GOAL_W - 240) / (FIELD_REF - 2 * GOAL_W - 240), HORN = () => 285 * SX();
 /** Die Maschine passt sich der Höhe unter der Anzeige an: am Handy flachere Kuppel und etwas kleiner. top = Unterkante der Anzeige */
-const mass = (top = -60) => { const a = SOCKEL - top - 14, k = clamp(a / 334, 0.72, 1.06), D = Math.round(clamp(a / k - 240, 62, 150) / 4) * 4; return { k, D, oben: SOCKEL - (240 + D) * k }; };
+const mass = (top = -60) => { const a = SOCKEL - top - 40, k = clamp(a / 334, 0.72, 1.06), D = Math.round(clamp(a / k - 240, 62, 150) / 4) * 4; return { k, D, oben: SOCKEL - (240 + D) * k }; };
 const SOCKEL = 344, MUND = -84, HF = 232;                              // Fuß der Maschine; Mund und Kragen in ihren eigenen Maßen (0 = Fuß)
-const mundY = () => SOCKEL + MUND * B0.k;
+const mundY = () => SOCKEL + MUND * B0.k, mundX = () => M - NEIG * 0.17 * MUND * B0.k;   // der Mund lehnt sich mit der Maschine
 const punkt = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
 const oval = (c, x, y, rx, ry, col, rot = 0) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU); c.fill(); };
 const strich = (c, pfad, cols) => { c.lineCap = c.lineJoin = "round"; for (const [w, col] of cols) { c.beginPath(); pfad(c); c.lineWidth = w; c.strokeStyle = col; c.stroke(); } };
@@ -192,7 +196,7 @@ function kulisse(c, s, sparsam) {
     laufband(c, s, s.calm ? 0 : weg * 0.6);
   }
   if (grund) return;
-  baeren(c, s, t, sparsam || s.calm ? 0 : weg * 0.6, g, !!obs.find(o => o.t === "plat" && o.v));
+  reihen(c, s, t, sparsam || s.calm ? 0 : weg * 0.6, g, obs.filter(o => o.t === "plat" && o.v && o.x > M));
   maschine(c, s, t, el, g, teile, sparsam);
 }
 
@@ -230,11 +234,11 @@ function rad(c, x, y, r, n, a) { // Zahnrad in hellen Tönen: gehört zur hinter
   const l = layer("fab-rad", -r - 6, -r - 6, r + 6, r + 6, b => { shape(b, zahn(r, n), lin(b, -r, r, [[0, "#c9ece0"], [1, "#94d2c8"]]), F, 5); shape(b, ell(0, 0, r * 0.6), "#fbe6c0", F, 4); for (let k = 0; k < 5; k++) { b.save(); b.rotate(k / 5 * TAU); shape(b, box(-r * 0.09, -r * 0.62, r * 0.18, r * 0.62, 4), "#b4e2d6", F, 3.5); b.restore(); } shape(b, ell(0, 0, r * 0.6), null, F, 4); shape(b, ell(0, 0, r * 0.22), "#f6c35c", F, 4); });
   c.save(); c.translate(x, y); c.rotate(a); blit(c, l); c.restore();
 }
-// Glasrohr in die Kuppel: läuft knapp unter der Kuppelkante, Weg u 0..1 (außen → Kuppel)
-const rohrPunkt = (d, u) => { const y = B0.oben + 26, X = [990, 560, 360, 120], Y = [y + 2, y - 8, y - 46, y + 14], v = 1 - u, z = a => v * v * v * a[0] + 3 * v * v * u * a[1] + 3 * v * u * u * a[2] + u * u * u * a[3]; return [M + d * z(X), z(Y)]; };
+// Glasrohr: endet weit hinter der Kuppel, auch wenn sie sich zur Seite lehnt. Weg u 0..1 (außen → Ende), bei REIN ist der Kuppelrand
+const REIN = 0.9, rohrPunkt = (d, u) => { const y = B0.oben + 26, X = [990, 560, 360, 30], Y = [y + 2, y - 8, y - 46, y + 36], v = 1 - u, z = a => v * v * v * a[0] + 3 * v * v * u * a[1] + 3 * v * u * u * a[2] + u * u * u * a[3]; return [M + d * z(X), z(Y)]; };
 function rohr(c, d, t) {
-  const y = B0.oben + 26, pf = q => { q.moveTo(M + d * 990, y + 2); q.bezierCurveTo(M + d * 560, y - 8, M + d * 360, y - 46, M + d * 120, y + 14); }, xs = [M + d * 100, M + d * 1010];
-  blit(c, layer("fab-rohr" + d + Math.round(y), Math.min(...xs), y - 52, Math.max(...xs), y + 48, b => { strich(b, pf, [[46, F], [38, "#cfeee6"], [25, "#eefbf2"]]); b.save(); b.translate(0, -10); strich(b, pf, [[5, "rgba(255,255,255,.9)"]]); b.restore(); }));
+  const y = B0.oben + 26, pf = q => { q.moveTo(M + d * 990, y + 2); q.bezierCurveTo(M + d * 560, y - 8, M + d * 360, y - 46, M + d * 30, y + 36); }, xs = [M + d * 4, M + d * 1010];
+  blit(c, layer("fab-rohr" + d + Math.round(y), Math.min(...xs), y - 52, Math.max(...xs), y + 64, b => { strich(b, pf, [[46, F], [38, "#cfeee6"], [25, "#eefbf2"]]); b.save(); b.translate(0, -10); strich(b, pf, [[5, "rgba(255,255,255,.9)"]]); b.restore(); }));
   for (let k = 0; k < 5; k++) { const [x, yy] = rohrPunkt(d, (t * 0.05 + k / 5) % 1); blit(c, layer("fab-blass" + k, -14, -14, 14, 14, b => shape(b, ell(0, 0, 11), shade(KUGEL[k], 0.35), F, 3)), x, yy + 2); }
 }
 function watte(c, d, t, g, calm) { // Zuckerwatte aus den Schornsteinen
@@ -247,14 +251,15 @@ const LY = 288;
 function laufband(c, s, off) {
   tile(c, layer("fab-lauf", 0, LY - 4, 240, FT + 6, b => { b.fillStyle = "#c98f6e"; b.fillRect(0, LY + 24, 240, 40); shape(b, box(-20, LY, 280, 28, 0), lin(b, LY, LY + 28, [[0, "#fff6e0"], [1, "#f3cf9c"]]), F, 4.5); for (let x = 30; x < 240; x += 60) { shape(b, ell(x, LY + 15, 8), "#b4e2d6", F, 3.5); } for (const x of [60, 180]) shape(b, box(x - 8, LY + 28, 16, 18, 2), "#e8b98a", F, 3.5); }), 0, s.x0, s.x1);
   c.fillStyle = F; for (const d of [-1, 1]) { const o2 = (((d * -off) % 30) + 30) % 30; for (let x = 200 + o2; x < s.x1 - M; x += 30) c.fillRect(M + d * x - 2, LY - 1, 4, 7); }
-  for (const d of [-1, 1]) reihe(d, -d * off, 430, (x, k, z) => { if (k % 2) { c.save(); c.translate(M + d * x, LY - 1); c.scale(z, z); blit(c, ware(k % 4 === 1 ? 0 : 1)); c.restore(); } });
 }
 /** Sechs Plätze je Seite, die mit dem Band fahren; an den Enden wachsen sie herein und hinaus */
 function reihe(d, off, von, f) { const n = 6, l = 1050 - von; for (let k = 0; k < n; k++) { const x = (((off + (k + 0.5) * l / n) % l) + l) % l, z = Math.min(1, x / 40, (l - x) / 40); if (z > 0.35) f(von + x, k, smooth(z)); } }
-function baeren(c, s, t, off, g, hoch) {
-  const st = s.st; if (!st) return;
+/** Süßigkeiten und Bären auf dem hinteren Band. Hinter einem Hochband ist es leer: dort muss der Ball frei stehen */
+function reihen(c, s, t, off, g, hoch) {
   for (const d of [-1, 1]) reihe(d, -d * off, 430, (x, k, z) => {
-    if (k % 2 || (hoch && x < 640) || M + d * x < s.x0 - 40 || M + d * x > s.x1 + 40) return;
+    for (const o of hoch) z *= smooth((Math.abs(x - (o.x - M)) - o.w / 2 - 34) / 36);
+    if (z < 0.05 || M + d * x < s.x0 - 40 || M + d * x > s.x1 + 40) return;
+    if (k % 2) { c.save(); c.translate(M + d * x, LY - 1); c.scale(z, z); blit(c, ware(k % 4 === 1 ? 0 : 1)); c.restore(); return; }
     const seite = d < 0 ? 0 : 1, tor = g < JUBEL, froh = tor && s.goalI === seite, duck = tor && !froh, a = tor ? Math.min(1, g * 6, (JUBEL - g) * 3) : 0;
     const sp = s.calm ? 0 : froh ? Math.abs(Math.sin(g * 6.5 + k)) * 58 * a : tor ? 0 : Math.abs(Math.sin(t * 2.6 + k)) * 3;
     c.save(); c.translate(M + d * x, LY - 1 - sp); c.scale(z * (1 + 0.1 * (duck ? a : 0)), z * (1 - 0.4 * (duck ? a : 0))); blit(c, baer(seite, froh ? "froh" : duck ? "duck" : "")); c.restore();
@@ -289,8 +294,10 @@ function maschine(c, s, t, el, g, teile, sparsam) {
   if (z.warn) { blas = Math.sin(Math.min(1, z.k * 1.7) * 1.57); if (vorn) blick = [0, 0.8]; } else if (vorn && z.k && !z.ein) blas = gm.fang ? 0.12 : 0.3;
   if (bl && !bl.voll) { const e = bl.seit - (block.leer - 1.9); blas = e > 0 && e < 1.1 ? Math.sin(Math.min(1, e / 0.7) * 1.57) : 0; spuck = e >= 1.1 && e < 1.5 ? 1 - (e - 1.1) / 0.4 : 0; if (e > 0) blick = [0, 1]; }
   if (vorn && gm.popT > gm.t0) pop = el - gm.popT;
+  if (tor) { blas = spuck = 0; blick = null; }   // beim Jubel lacht sie, auch wenn gerade eine Blase wächst
   const fg = teile.find(o => o.fang), bx = ballJetzt ? ballJetzt.x - M : 0, neig = fg && ballJetzt && !still ? clamp((ballJetzt.x - fg.x) / 260, -1, 1) : 0;
   const beb = still || sparsam ? 0 : blas > 0.6 ? Math.sin(t * 34) * 0.004 : 0, hup = tor && !still ? Math.sin(g * 11) * 0.05 * Math.exp(-g * 0.9) : 0, atem = still || sparsam ? 0 : Math.sin(t * 2) * 0.006, { k, D } = B0;
+  NEIG = neig;
   // Spiegelung im blanken Boden: wächst, schrumpft und lehnt sich mit
   c.save(); c.translate(M, FT); c.transform(k, 0, neig * 0.17, 1, 0, 0); blit(c, layer("fab-spiegel", -250, 0, 250, 180, spiegel, 0.5)); c.restore();
   // Trompeten hinter dem Leib: stehen fest, unter ihnen kommen die kleinen Blasen heraus. In der Hochbahn ist dort kein Platz
@@ -302,7 +309,7 @@ function maschine(c, s, t, el, g, teile, sparsam) {
   kuppel(c, s, g, tor, still, blas, t);
   blit(c, layer("fab-leib", -262, -262, 262, 6, leib));
   for (let i = 0; i < 9; i++) punkt(c, -128 + i * 32, -218, 6, tor || (i + Math.floor(t * 1.5)) % 3 === 0 ? "#fff6b8" : "#c98a2c");   // ruhiges Lauflicht, unter 2 Wechsel je Sekunde
-  gesicht(c, { t, g, tor, blas, spuck, blick, pop, still, by: ballJetzt ? (ballJetzt.y - SOCKEL) / k : 60, bx: bx / k });
+  gesicht(c, { klebt: !!(vorn && gm.fang), t, g, tor, blas, spuck, blick, pop, still, by: ballJetzt ? (ballJetzt.y - SOCKEL) / k : 60, bx: bx / k });
   c.restore();
   blit(c, layer("fab-fuss", -282, -34, 282, 6, b => { shape(b, box(-276, -30, 552, 34, 11), lin(b, -30, 4, [[0, PFL], [1, PFLD]]), L, 7); b.fillStyle = "rgba(255,255,255,.16)"; b.fillRect(-262, -24, 524, 5); }));
   c.restore();
@@ -322,8 +329,9 @@ function trompete(c, d, z) { // vor den kleinen Blasen läuft eine Beule durchs 
 const rohrStueck = (b, d) => { strich(b, hornPfad(d), [[46, L], [34, TKD], [24, TK]]); b.save(); b.translate(-4, -8); strich(b, hornPfad(d), [[5, "rgba(255,255,255,.45)"]]); b.restore(); };
 function spiegel(b) {
   const sp = (h, col, a) => lin(b, 14, 14 + h, [[0, `rgba(${col},${a})`], [1, `rgba(${col},0)`]]);
-  b.fillStyle = sp(150, "64,206,200", 0.36); b.beginPath(); b.moveTo(-236, 14); b.lineTo(236, 14); b.quadraticCurveTo(224, 100, 150, 172); b.lineTo(-150, 172); b.quadraticCurveTo(-224, 100, -236, 14); b.fill();
-  b.fillStyle = sp(120, "255,240,212", 0.4); b.beginPath(); b.roundRect(-172, 16, 344, 122, 60); b.fill(); for (const d of [-1, 1]) oval(b, d * 72, 92, 32, 18, "rgba(255,226,150,.2)");
+  b.fillStyle = sp(150, "64,206,200", 0.25); b.beginPath(); b.moveTo(-236, 14); b.lineTo(236, 14); b.quadraticCurveTo(224, 100, 150, 172); b.lineTo(-150, 172); b.quadraticCurveTo(-224, 100, -236, 14); b.fill();
+  b.fillStyle = sp(116, "255,240,212", 0.25); b.beginPath(); b.roundRect(-172, 22, 344, 104, 52); b.fill();   // gestaucht auf 60 %: Mund, Wangen, Augen
+  oval(b, 0, 48, 42, 13, "rgba(60,16,80,.22)"); for (const d of [-1, 1]) { oval(b, d * 126, 58, 20, 9, "rgba(255,150,120,.16)"); oval(b, d * 72, 90, 40, 24, "rgba(255,198,63,.2)"); oval(b, d * 72, 90, 31, 18, "rgba(255,253,244,.22)"); oval(b, d * 72, 88, 16, 10, "rgba(43,20,64,.3)"); }
 }
 function kamine(b) { // Zuckerstangen in Türkis und Creme
   for (const d of [-1, 1]) { const x = d * 208; shape(b, box(x - 24, -272, 48, 230, 6), CREME, L, 6); inside(b, box(x - 21, -269, 42, 224, 4), () => { b.fillStyle = TK; for (let y = -330; y < -40; y += 56) { b.beginPath(); b.moveTo(x - 26, y + 32); b.lineTo(x + 26, y); b.lineTo(x + 26, y + 27); b.lineTo(x - 26, y + 59); b.fill(); } b.fillStyle = "rgba(60,20,80,.16)"; b.fillRect(x + 6, -280, 20, 240); }); shape(b, box(x - 33, -290, 66, 27, 9), GOLD, L, 6); }
@@ -347,7 +355,7 @@ function kuppel(c, s, g, tor, still, blas, t) {
 }
 const kugelTeam = i => layer("fab-team" + i, -22, -22, 22, 22, b => { shape(b, ell(0, 0, 17), TEAM[i][0], L, 4.5); oval(b, 0, 4, 9, 7, TEAM[i][1]); shape(b, star(0, 1, 3.6, 8, 5), "#fff", null); oval(b, -6, -9, 5, 3, "rgba(255,255,255,.9)", -0.6); });
 function torkugel(c, s, g, still) { // die Kugel zum Tor rollt durchs Rohr in die Kuppel
-  if (still || g > 1.15) return; const u = 0.12 + 0.88 * (g / 1.15), [x, y] = rohrPunkt(s.goalI ? 1 : -1, u); c.save(); c.translate(x, y + 1); c.rotate((s.goalI ? -1 : 1) * g * 9); c.scale(1.05, 1.05); blit(c, kugelTeam(s.goalI)); c.restore();
+  if (still || g > 1.15) return; const u = 0.12 + (REIN - 0.12) * (g / 1.15), [x, y] = rohrPunkt(s.goalI ? 1 : -1, u); c.save(); c.translate(x, y + 1); c.rotate((s.goalI ? -1 : 1) * g * 9); c.scale(1.05, 1.05); blit(c, kugelTeam(s.goalI)); c.restore();
 }
 function leib(b) {
   const p = c => { c.moveTo(-158, -226); c.bezierCurveTo(-212, -190, -240, -80, -238, -16); c.lineTo(238, -16); c.bezierCurveTo(240, -80, 212, -190, 158, -226); c.closePath(); };
@@ -357,6 +365,7 @@ function leib(b) {
   for (const d of [-1, 1]) for (const [x, y] of [[196, -168], [218, -84], [222, -46]]) shape(b, ell(d * x, y, 5.5), GOLD, L, 3);
   shape(b, box(-164, -236, 328, 34, 15), lin(b, -236, -202, [[0, PFLH], [0.45, PFL], [1, PFLD]]), L, 7);
 }
+const LIPPE = 31;   // Größe des offenen Mundes, solange der Ball klebt
 function gesicht(c, m) {
   const { t, g, tor, blas, spuck, pop } = m, verdutzt = pop < 1.5, zu = !m.still && !tor && !blas && Math.sin(t * 0.9) > 0.99;
   for (const d of [-1, 1]) { // Augen folgen dem Ball, beim Pusten schielen sie auf die Blase
@@ -371,7 +380,7 @@ function gesicht(c, m) {
   for (const d of [-1, 1]) { const r = 21 + blas * 31, x = d * (126 + blas * 34), y = -98 - blas * 2; if (blas > 0.15) { shape(c, ell(x, y, r * 1.1, r), "#ffb694", L, 6); oval(c, x - r * 0.35, y - r * 0.42, r * 0.24, r * 0.15, "rgba(255,255,255,.75)", -0.5); } else oval(c, x, y, r, r * 0.72, "#ffbd9c"); }
   const y = MUND;
   if (tor) { const o = m.still ? 0.9 : 0.75 + 0.25 * Math.abs(Math.sin(g * 7)); shape(c, ell(0, y, 66, 46 * o), "#f0705a", L, 6); shape(c, ell(0, y, 51, 34 * o), "#4e1b52", L, 4); inside(c, ell(0, y, 49, 32 * o), () => oval(c, 0, y + 28 * o, 34, 18, "#f58a72")); }
-  else if (blas > 0.1 || spuck) { const r = spuck ? 26 + spuck * 12 : 25; shape(c, ell(0, y, r * 1.2, r), "#f0705a", L, 6); shape(c, ell(0, y + 1, r * 0.6, r * 0.5), "#4e1b52", L, 4); }
+  else if (blas > 0.1 || spuck) { const r = spuck ? 26 + spuck * 12 : m.klebt ? LIPPE : 25; shape(c, ell(0, y, r * 1.2, r), "#f0705a", L, 6); shape(c, ell(0, y + 1, r * 0.6, r * 0.5), "#4e1b52", L, 4); }
   else if (verdutzt) { // Kaugummi klebt im Gesicht, dann holt ihn der Mund zurück
     const k = clamp(pop / 0.16, 0, 1), z = (0.5 + 0.5 * k) * (0.3 + 0.7 * (1 - smooth((pop - 1.05) / 0.45)));
     shape(c, ell(0, y, 30, 22), "#4e1b52", L, 5); c.save(); c.translate(0, y - 12); c.scale(z, z); blit(c, layer("fab-klecks", -120, -90, 120, 90, b => klecks(b, 98))); c.restore();
@@ -387,10 +396,11 @@ function klecks(b, r) {
 }
 function fontaene(c, g, seite, hoerner) { // Tor: Kugeln in der Farbe des Schützen aus Mund und Trompeten. Liegt hinter Ball und Köpfen
   const y0 = mundY();
-  for (let i = 0; i < 54; i++) {
-    const quelle = hoerner ? i % 3 : 0, e = g - 0.1 - ((i / 3) | 0) * 0.075; if (e <= 0 || e > 1.5) continue;
-    const u = (i * 0.618) % 1, w = (i * 0.377) % 1, d = quelle === 1 ? -1 : 1, x0 = M + (quelle ? d * HORN() : 0), vx = quelle ? d * (60 + u * 420) : (u - 0.5) * 1500, vy = quelle ? -330 - w * 380 : -560 - w * 420, x = x0 + vx * e, y = (quelle ? 236 : y0) + vy * e + 620 * e * e; if (y > 480) continue;
-    const z = (0.55 + Math.min(1, e * 1.5) * 0.75) * Math.min(1, (480 - y) / 70, (1.5 - e) * 5), art = i % 6 === 5 ? "gold" : i % 4 === 3 ? "hell" : "";
+  for (let i = 0; i < 36; i++) {
+    const quelle = hoerner ? i % 3 : 0, e = g - 0.1 - ((i / 3) | 0) * 0.11; if (e <= 0 || e > 1.4) continue;
+    const u = (i * 0.618) % 1, w = (i * 0.377) % 1, d = quelle === 1 ? -1 : 1, x0 = M + (quelle ? d * HORN() : 0), vx = quelle ? d * (90 + u * 430) : (i % 2 ? 1 : -1) * (330 + u * 640), vy = quelle ? -640 - w * 240 : -700 - w * 260, x = x0 + vx * e, y = (quelle ? 236 : y0) + vy * e + 620 * e * e;
+    // hoher Bogen über die Bären hinweg: im Fallen löst sich die Kugel über ihren Köpfen auf
+    const faellt = vy + 1240 * e > 0 ? clamp((130 - y) / 60, 0, 1) : 1, z = (0.4 + ((i * 0.73) % 1) ** 2 * 0.95) * Math.min(1, 0.45 + e * 2.2) * Math.min(faellt, (1.4 - e) * 5), art = i % 6 === 5 ? "gold" : i % 4 === 3 ? "hell" : ""; if (z < 0.05) continue;
     c.save(); c.translate(x, y); c.scale(z, z); blit(c, layer("fab-font" + seite + art, -24, -24, 24, 24, b => { shape(b, ell(0, 0, 19), art === "gold" ? GOLD : TEAM[seite][art ? 1 : 0], L, 4.5); oval(b, -6, -8, 6, 4, "rgba(255,255,255,.85)", -0.6); })); c.restore();
   }
 }
@@ -440,7 +450,11 @@ function bodenband(c, o, el) {
     shape(b, box(at(a, y1) - 6, y1 - 4, at(e, y1) - at(a, y1) + 12, y2 - y1 + 4, 11), CREME, INK, 5); shape(b, form, lin(b, y0, y1, [[0, "#0b5a6b"], [1, "#14899a"]]), INK, 5);
   }));
   const rolle = layer("fab-rolle", -10, -10, 10, 10, b => { shape(b, ell(0, 0, 7.5), GOLD, INK, 3); b.fillStyle = INK; b.fillRect(-1.5, -6, 3, 6); });
-  for (let x = a + 22; x < e - 10; x += 38) { c.save(); c.translate(at(x, y1), y1 + 9); c.rotate(weg / 9); blit(c, rolle); c.restore(); }
+  // Ansage auch an der Vorderkante: sie füllt sich gelb in der neuen Richtung, die Rollen darin werden hell (Köpfe verdecken die Pfeile)
+  const kl = at(a, y1) - 3, kw = at(e, y1) - at(a, y1) + 6, voll = kw * clamp(warn * 1.12, 0, 1), k0 = neu > 0 ? kl : kl + kw - voll;
+  if (warn) { c.fillStyle = "#ffd21f"; c.beginPath(); c.roundRect(k0, y1 + 2, voll, y2 - y1 - 5, 8); c.fill(); }
+  const hell = warn ? layer("fab-rolle-an", -13, -13, 13, 13, b => { shape(b, ell(0, 0, 9), "#fffdf0", INK, 3); b.fillStyle = INK; b.fillRect(-1.5, -7, 3, 7); }) : rolle;
+  for (let x = a + 22; x < e - 10; x += 38) { const X = at(x, y1), an = warn && X > k0 && X < k0 + voll; c.save(); c.translate(X, y1 + 9); c.rotate(weg / 9); blit(c, an ? hell : rolle); c.restore(); }
   inside(c, form, () => {
     const S = 50, off = ((weg % S) + S) % S; c.lineWidth = 3; c.strokeStyle = "rgba(4,50,64,.55)"; c.beginPath(); for (let x = a - S + off; x < e + S; x += S / 2) { c.moveTo(at(x, y0), y0); c.lineTo(at(x, y1), y1); } c.stroke();   // Rippen zeigen immer, wie es gerade läuft
     c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(a - 30, y0, o.w + 60, 4);
@@ -450,25 +464,31 @@ function bodenband(c, o, el) {
 }
 function hochband(c, o, q, el) { // Gold mit weißem Rand: hebt sich vom blassen Laufband dahinter ab
   const { weg } = bandAt(o, el), a = q.x - o.w / 2, y = q.y, h = o.h, w = o.w, d = Math.sign(o.v);
-  blit(c, layer("fab-hoch", -w / 2 - 20, -420, w / 2 + 20, h + 22, b => {
-    for (const k of [-1, 1]) strich(b, r => { r.moveTo(k * (w / 2 - 34), 0); r.lineTo(k * (w / 2 - 60), -420); }, [[10, L], [4, GOLD]]);
+  for (const k of [-1, 1]) { const x = q.x + k * (w / 2 - 46); c.fillStyle = L; c.fillRect(x - 5, y - 1500, 10, 1500); c.fillStyle = GOLD; c.fillRect(x - 2, y - 1500, 4, 1500); }   // Stangen bis über jeden Bildrand
+  blit(c, layer("fab-hoch", -w / 2 - 20, -10, w / 2 + 20, h + 22, b => {
     b.fillStyle = "rgba(40,8,52,.25)"; b.beginPath(); b.roundRect(-w / 2 - 6, 10, w + 12, h + 10, 18); b.fill();
     shape(b, box(-w / 2 - 4, -1, w + 8, h + 6, 16), null, "#fffaf0", 14); shape(b, box(-w / 2 - 4, -1, w + 8, h + 6, 16), GOLD, INK, 6); shape(b, box(-w / 2 + 4, 5, w - 8, h - 6, 10), "#2b1240", null);
   }), q.x, y);
   inside(c, box(a + 5, y + 5, w - 10, h - 6, 10), () => { const S = 38, off = ((weg % S) + S) % S; c.fillStyle = "#ffe27a"; for (let x = a - S + off; x < a + w + S; x += S) { c.beginPath(); pfeil(c, x, y + 15, d, 0.6); c.fill(); } });
   for (const k of [15, w - 15]) { c.save(); c.translate(a + k, y + 15); c.rotate(weg / 13); blit(c, layer("fab-walze", -15, -15, 15, 15, b => { shape(b, ell(0, 0, 11), CREME, INK, 4); b.fillStyle = PFL; b.fillRect(-8, -1.8, 16, 3.6); b.fillRect(-1.8, -8, 3.6, 16); })); c.restore(); }
 }
+const LAMPE = 48;
+/** Umriss des Kaugummis auf dem Block: w = halbe Breite, auf 0..1 = wie weit ausgebreitet, sink 0..1 = Delle unter dem Ball */
+const guss = (x, y, w, auf, top, sink) => q => { const z = w / 85; q.moveTo(x - w, y + 22 * auf); q.quadraticCurveTo(x - w - 12, top + 2, x - w + 24 * z, top); if (sink) { q.bezierCurveTo(x - 50, top - 18 * sink, x - 36, top - 16 * sink, x - 26, top + 10 * sink); q.quadraticCurveTo(x, top + 36 * sink, x + 26, top + 10 * sink); q.bezierCurveTo(x + 36, top - 16 * sink, x + 50, top - 18 * sink, x + w - 24 * z, top); } else q.quadraticCurveTo(x, top - 6 * auf, x + w - 24 * z, top); q.quadraticCurveTo(x + w + 12, top + 2, x + w, y + 22 * auf); q.quadraticCurveTo(x + w * 0.76, y + 42 * auf, x + w * 0.52, y + 25 * auf); q.quadraticCurveTo(x + w * 0.22, y + 16 * auf, x, y + 32 * auf); q.quadraticCurveTo(x - w * 0.3, y + 48 * auf, x - w * 0.48, y + 26 * auf); q.quadraticCurveTo(x - w * 0.76, y + 18 * auf, x - w, y + 22 * auf); q.closePath(); };
 function klebblock(c, o, el, calm) { // Block, auf den die Maschine Kaugummi spuckt: Ball sinkt ein, klebt, fliegt hoch
   const f = o.fang, { seit, voll } = blockAt(o, el), x = o.x, y = o.y, hw = o.w / 2, sink = f ? Math.min(1, (el - f.t0) * 6) : 0;
   blit(c, layer("fab-block", -hw - 10, -8, hw + 10, G - y + 14, b => {
     shape(b, box(-hw, 0, o.w, G - y - 4, 10), linX(b, -hw, hw, [[0, "#1597a0"], [0.35, "#45d3cb"], [1, "#0e7486"]]), INK, 5); b.fillStyle = "rgba(255,255,255,.35)"; b.fillRect(-hw + 10, 7, o.w - 20, 5);
-    shape(b, box(-hw - 4, G - y - 14, o.w + 8, 20, 7), PFL, INK, 5); for (const d of [-1, 0, 1]) shape(b, ell(d * 42, 33, 8), CREME, INK, 3.5);
+    shape(b, box(-hw - 4, G - y - 14, o.w + 8, 20, 7), PFL, INK, 5); for (const d of [-1, 0, 1]) shape(b, ell(d * 42, LAMPE, 8.5), "#0a3b4a", INK, 3.5);
   }), x, y);
+  // Drei Lampen zählen herunter, bis es wieder klebt; dazu der blasse Umriss des Kaugummis, der gleich kommt
+  const uhr = voll ? 3 : seit / o.leer * 3; for (const i of [0, 1, 2]) { const an = clamp((uhr - i) * 4 - 2.6, 0, 1); if (an > 0) { c.globalAlpha = an; punkt(c, x + (i - 1) * 42, y + LAMPE, 6.7, GUM); punkt(c, x + (i - 1) * 42 - 2, y + LAMPE - 2.5, 2.2, "#fff"); c.globalAlpha = 1; } }
+  if (!voll) { const an = 0.35 + 0.65 * seit / o.leer; c.save(); c.globalAlpha = an; c.setLineDash([9, 8]); shape(c, guss(x, y, hw, 1, y - 12, 0), "rgba(255,79,163,.24)", "#ff8cc6", 4); c.restore(); }
   const flug = seit - (o.leer - 0.8);   // Spucke: 0,55 s im Bogen vom Mund auf den Block, dann breitet sie sich aus
   if (!voll && flug > 0 && flug < 0.55) { const u = flug / 0.55, my = mundY(), r = 16 + 14 * u, yy = my + (y - my) * u * u - 60 * u * (1 - u) * 2; oval(c, x, y - 2, 40 * u, 5, "rgba(20,4,40,.3)"); c.save(); c.translate(x, yy); c.scale(1 - 0.12 * u, 1 + 0.2 * u); shape(c, ell(0, 0, r), lin(c, -r, r, [[0, GUMH], [1, GUM]]), INK, 5); oval(c, -r * 0.35, -r * 0.4, r * 0.28, r * 0.17, "rgba(255,255,255,.9)", -0.6); c.restore(); }
   const auf = voll ? 1 : smooth((flug - 0.5) / 0.3); if (auf > 0) {
-    const w = hw * (0.35 + 0.65 * auf), wab = calm ? 0 : !voll ? Math.sin(auf * 9) * 5 * (1 - auf) : 0, top = y - 12 * auf - wab, z = w / 85;
-    shape(c, q => { q.moveTo(x - w, y + 22 * auf); q.quadraticCurveTo(x - w - 12, top + 2, x - w + 24 * z, top); if (sink) { q.bezierCurveTo(x - 50, top - 18 * sink, x - 36, top - 16 * sink, x - 26, top + 10 * sink); q.quadraticCurveTo(x, top + 36 * sink, x + 26, top + 10 * sink); q.bezierCurveTo(x + 36, top - 16 * sink, x + 50, top - 18 * sink, x + w - 24 * z, top); } else q.quadraticCurveTo(x, top - 6 * auf, x + w - 24 * z, top); q.quadraticCurveTo(x + w + 12, top + 2, x + w, y + 22 * auf); q.quadraticCurveTo(x + w * 0.76, y + 42 * auf, x + w * 0.52, y + 25 * auf); q.quadraticCurveTo(x + w * 0.22, y + 16 * auf, x, y + 32 * auf); q.quadraticCurveTo(x - w * 0.3, y + 48 * auf, x - w * 0.48, y + 26 * auf); q.quadraticCurveTo(x - w * 0.76, y + 18 * auf, x - w, y + 22 * auf); q.closePath(); }, lin(c, top, y + 40, [[0, GUMH], [0.35, GUM], [1, GUMD]]), INK, 5);
+    const w = hw * (0.35 + 0.65 * auf), wab = calm ? 0 : !voll ? Math.sin(auf * 9) * 5 * (1 - auf) : 0, top = y - 12 * auf - wab;
+    shape(c, guss(x, y, w, auf, top, sink), lin(c, top, y + 40, [[0, GUMH], [0.35, GUM], [1, GUMD]]), INK, 5);
     if (voll) strich(c, q => { q.moveTo(x - w + 14, top + 9); q.lineTo(x - w + 46, top + 6); }, [[7, "rgba(255,255,255,.9)"]]);
   }
   if (f) { hof(c, ballJetzt || { x, y: y - 14 }, 1 - (el - f.t0) / HALT_BLOCK); perlen(c, o, el, HALT_BLOCK, 0.2); }
@@ -483,18 +503,29 @@ function perlen(c, o, el, halt, e0) {
   let x0 = p.x, y0 = p.y, i = 0;   // gleicher Abstand auf der Bahn, bis kurz hinter den höchsten Punkt
   for (let s = 0.02; s < T && i < n && i < da; s += 0.02) { const x = p.x + v.vx * s, y = p.y + v.vy * s + FALL * s * s / 2; if (dhypot(x - x0, y - y0) < 36) continue; x0 = x; y0 = y; const r = 10 - i * 0.7; punkt(c, x, y, r + 3, INK); punkt(c, x, y, r, i++ % 2 ? "#fffdf2" : "#ffe27a"); }
 }
+// Fetzen: ungleich in Richtung, Größe und Tempo; dunkle Kontur nur außen, zur Mitte läuft der Schweif ohne Linie aus
+const FETZEN = [[0.1, 1.25, 1, 1], [0.62, 0.6, 0.62, 0], [0.98, 0.95, 1.18, 1], [1.72, 1.4, 0.8, 1], [2.05, 0.5, 1.1, 0], [2.78, 1.05, 0.92, 1], [3.3, 0.7, 1.24, 0], [3.62, 1.3, 0.74, 1], [4.4, 0.8, 1.14, 1], [4.72, 0.45, 0.66, 0], [5.25, 1.1, 1, 1], [5.86, 0.62, 1.28, 0]];
 function plopp(c, x, y, e, z = 1) {
-  const u = e / 0.45, r = (50 + 90 * (1 - (1 - u) ** 2)) * z; c.save(); c.globalAlpha = 1 - u * u;
-  const l = layer("fab-fetzen", -46, -22, 24, 22, b => shape(b, w => { w.arc(0, 0, 17, -Math.PI / 2, Math.PI / 2); w.quadraticCurveTo(-15, 8, -39, 0); w.quadraticCurveTo(-15, -8, 0, -17); w.closePath(); }, GUM, INK, 4));
-  for (let k = 0; k < 13; k++) { const a = k / 13 * TAU + 0.2 + Math.sin(k * 5.1) * 0.16, q = (0.6 + ((k * 0.618) % 1) * 0.75) * (1.2 - u * 0.8), rr = r * (0.72 + ((k * 0.377) % 1) * 0.55); c.save(); c.translate(x + Math.cos(a) * rr, y + Math.sin(a) * rr + u * u * 50); c.rotate(a); c.scale(q, q); blit(c, l); c.restore(); }
-  c.globalAlpha = 1 - u; c.strokeStyle = "#fffaf0"; c.lineWidth = 9 * (1 - u) + 1; c.beginPath(); c.arc(x, y, r * 0.78, 0, TAU); c.stroke(); c.restore();
+  const u = e / 0.45, r = (34 + 92 * (1 - (1 - u) ** 2)) * z; c.save(); c.globalAlpha = 1 - u * u * u;
+  const lang = layer("fab-fetzen", -52, -22, 24, 22, b => { shape(b, w => { w.arc(0, 0, 16, -1.75, 1.75); w.quadraticCurveTo(-14, 9, -46, 1); w.quadraticCurveTo(-14, -9, -3, -16); w.closePath(); }, lin(b, -16, 16, [[0, GUMH], [0.5, GUM], [1, GUMD]]), null); strich(b, w => w.arc(0, 0, 16, -1.75, 1.75), [[4, INK]]); oval(b, 3, -7, 5, 3, "#fff", 0.3); });
+  const rund = layer("fab-tropfen", -22, -22, 22, 22, b => { shape(b, ell(0, 0, 16, 14), GUM, INK, 4); oval(b, -4, -5, 5, 3, "#fff", -0.5); });
+  for (const [a, q, weit, schweif] of FETZEN) { const g = q * (1.05 - u * 0.6), rr = r * weit; c.save(); c.translate(x + Math.cos(a) * rr, y + Math.sin(a) * rr + u * u * 70); if (schweif) c.rotate(a); c.scale(g, g); blit(c, schweif ? lang : rund); c.restore(); }
+  c.globalAlpha = 1 - u; c.lineCap = "round"; c.strokeStyle = "#fffaf0"; c.lineWidth = 4 * (1 - u) + 1; for (const [a, l] of [[0.3, 0.9], [1.6, 0.5], [2.4, 1.1], [4, 0.6], [5, 0.8]]) { c.beginPath(); c.arc(x, y, r * 0.8, a, a + l); c.stroke(); } c.restore();
 }
-/** Zwei Kreise, mit einem Gummihals verbunden; eng = halbe Dicke in der Mitte, wx/wy = Zittern der Mitte */
+/** Gummihals vom Ansatz (Kreis 1) in den Kreis 2, ohne Knick: Er läuft in Richtung der Kreislinie ein. eng = halbe Dicke, wx/wy = Zittern */
 function hals(c, x1, y1, r1, x2, y2, r2, eng, wx = 0, wy = 0) {
-  const a = Math.atan2(y2 - y1, x2 - x1), w = 1.2, p = (x, y, r, s) => [x + Math.cos(s) * r, y + Math.sin(s) * r], A = p(x1, y1, r1, a + w), B = p(x2, y2, r2, a + Math.PI - w), D = p(x1, y1, r1, a - w), mx = (x1 + x2) / 2 + wx, my = (y1 + y2) / 2 + wy;
-  // Der Rand läuft durch die Mitte im Abstand eng (Steuerpunkt daraus zurückgerechnet)
-  const st = (P, Q, s) => { const tx = mx - Math.sin(a) * eng * s, ty = my + Math.cos(a) * eng * s; return [2 * tx - (P[0] + Q[0]) / 2, 2 * ty - (P[1] + Q[1]) / 2]; }, C = p(x2, y2, r2, a - Math.PI + w);
-  c.moveTo(...A); c.quadraticCurveTo(...st(A, B, 1), ...B); c.arc(x2, y2, r2, a + Math.PI - w, a - Math.PI + w, true); c.quadraticCurveTo(...st(C, D, -1), ...D); c.arc(x1, y1, r1, a - w, a + w, true); c.closePath();
+  const l = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / l, uy = (y2 - y1) / l, a = Math.atan2(uy, ux), w = 0.62, h = Math.max(0, r2 * Math.sin(w) - eng) / Math.cos(w);
+  const P = (u, v, z = 0) => [x1 + ux * u - uy * v + wx * z, y1 + uy * u + ux * v + wy * z], bx = l - r2 * Math.cos(w), by = r2 * Math.sin(w), c2 = Math.max(bx - h * Math.sin(w), r1), c1 = Math.max(r1, l * 0.3);
+  c.moveTo(...P(0, r1)); c.bezierCurveTo(...P(c1, eng, 1.33), ...P(c2, eng, 1.33), ...P(bx, by)); c.arc(x2, y2, r2, a + Math.PI - w, a - Math.PI + w, true); c.bezierCurveTo(...P(c2, -eng, 1.33), ...P(c1, -eng, 1.33), ...P(0, -r1)); c.arc(x1, y1, r1, a - Math.PI / 2, a + Math.PI / 2, true); c.closePath();
+}
+/** Haut um zwei Kreise: die Blase wird vom Ball ausgebeult, ihre Kontur läuft glatt um ihn herum */
+function haut(c, x1, y1, r1, x2, y2, r2) {
+  const l = Math.hypot(x2 - x1, y2 - y1); if (l <= Math.abs(r1 - r2) + 0.5) { if (r1 > r2) c.arc(x1, y1, r1, 0, TAU); else c.arc(x2, y2, r2, 0, TAU); return; }
+  const a = Math.atan2(y2 - y1, x2 - x1), w = Math.acos((r1 - r2) / l); c.arc(x1, y1, r1, a + w, a - w + TAU); c.arc(x2, y2, r2, a - w, a + w); c.closePath();
+}
+/** Rand der Öffnung noch einmal über den Ansatz des Gummis, nur dort nicht, wo es herauskommt (Richtung a) */
+function rand(c, x, y, rx, ry, ix, iy, a, zeichne) {
+  c.save(); c.beginPath(); c.moveTo(x, y); c.arc(x, y, rx * 2, a + 0.62, a - 0.62 + TAU); c.closePath(); c.clip(); c.beginPath(); c.ellipse(x, y, rx * 1.4, ry * 1.4, 0, 0, TAU); c.ellipse(x, y, ix, iy, 0, 0, TAU, true); c.clip("evenodd"); zeichne(); c.restore();
 }
 function gummi(c, o, el, t, calm) {
   const z = gumAt(o, el), mund = o.aus === "mund", qx = o.x, qy = mund ? mundY() : 240, seit = el - o.popT, f = o.fang;
@@ -504,26 +535,30 @@ function gummi(c, o, el, t, calm) {
   // Schatten auf dem Boden: wächst mit der Blase, folgt dem gezogenen Ball
   oval(c, b ? b.x : x, G + 1, (b ? 44 : o.r * z.k * 0.85), 9, `rgba(24,4,40,${0.4 * z.k})`);
   if (f) {
-    const e = el - f.t0, r = b.r || 24, s = smooth(e / 0.2), ax = qx, ay = qy + 10, weit = Math.hypot(b.x - ax, b.y - ay), zit = !calm && e > 0.38 && e < 0.72 ? Math.sin(el * 64) * (3 + 14 * (e - 0.38)) : 0, nx = -(b.y - ay) / (weit || 1), ny = (b.x - ax) / (weit || 1);
-    // Die Blase stülpt sich um den Ball: aus der großen Kugel wird die Tasche am Ende der Zunge
-    const cx = o.x + (b.x - o.x) * s, cy = o.y + (b.y - o.y) * s, cr = o.r * (1 - s) + (r + 15) * s, eng = Math.max(6, 20 - weit * 0.034) * (0.6 + 0.4 * z.k), r1 = mund ? 21 : 30;
-    const pfade = [q => hals(q, ax, ay, r1, cx, cy, cr, eng, nx * zit, ny * zit), q => { q.arc(b.x, b.y, r + 13, 0, TAU); }];
+    const e = el - f.t0, r = b.r || 24, s = smooth(e / 0.24), k = B0.k, ax = mund ? mundX() : qx, ay = mund ? qy + 2 : 243, weit = Math.hypot(b.x - ax, b.y - ay), zit = !calm && e > 0.38 && e < 0.72 ? Math.sin(el * 64) * (3 + 14 * (e - 0.38)) : 0, nx = -(b.y - ay) / (weit || 1), ny = (b.x - ax) / (weit || 1);
+    // Der Ball beult die Blase aus, sie stülpt sich um ihn: aus der großen Kugel wird die Tasche am Ende der Zunge
+    const cx = o.x + (b.x - o.x) * s, cy = o.y + (b.y - o.y) * s, cr = o.r * (1 - s) + (r + 15) * s, eng = Math.max(6, 20 - weit * 0.034) * (0.6 + 0.4 * z.k), r1 = 14 * (mund ? k : 1);
+    const pfade = [q => hals(q, ax, ay, r1, cx, cy, cr, eng, nx * zit, ny * zit), q => haut(q, cx, cy, cr, b.x, b.y, r + 9 + 6 * s)];
     c.lineJoin = "round"; c.strokeStyle = INK; c.lineWidth = 10; for (const p of pfade) { c.beginPath(); p(c); c.stroke(); }
     c.fillStyle = lin(c, Math.min(ay, b.y) - 20, Math.max(ay, b.y) + 40, [[0, GUM], [0.55, "#ff7cba"], [1, GUM]]); for (const p of pfade) { c.beginPath(); p(c); c.fill(); }
+    const raus = Math.atan2(cy - ay, cx - ax);   // Lippe oder Trichterrand liegt über dem Ansatz: das Gummi kommt aus der Öffnung
+    if (mund) { const L1 = LIPPE * k, y0 = qy; rand(c, ax, y0, L1 * 1.2 + 3, L1 + 3, L1 * 0.6, L1 * 0.5, raus, () => { shape(c, ell(ax, y0, L1 * 1.2, L1), "#f0705a", L, 6 * k); shape(c, ell(ax, y0 + k, L1 * 0.6, L1 * 0.5), null, L, 4 * k); }); }
+    else rand(c, qx, 242, 57, 26, 38, 13, raus, () => { shape(c, ell(qx, 241, 54, 23), "#ffe08a", L, 6); shape(c, ell(qx, 242, 40, 15), null, L, 5); });
     const gx = (u, off) => [ax + (b.x - ax) * u + nx * (zit * 4 * u * (1 - u) + off), ay + (b.y - ay) * u + ny * (zit * 4 * u * (1 - u) + off)], h = ny > 0 ? -1 : 1;
     if (weit > 90 && e > 0.22) strich(c, q => { q.moveTo(...gx(0.2, h * eng * 0.4)); q.quadraticCurveTo(...gx(0.42, h * eng * 0.25), ...gx(0.62, h * eng * 0.4)); }, [[4.5, "rgba(255,255,255,.8)"]]);
-    punkt(c, b.x, b.y, r + 7, "#ffe6f2");   // heller Rand: der Ball bleibt gut zu sehen
-    hof(c, b, 1 - e / HALT); perlen(c, o, el, HALT, 0.42);
+    punkt(c, b.x, b.y + 2, r + 10 - 3 * s, GUMD); punkt(c, b.x, b.y, r + 7, "#ffe6f2");   // heller Rand: der Ball bleibt gut zu sehen
+    c.globalAlpha = s; hof(c, b, 1 - e / HALT); c.globalAlpha = 1; perlen(c, o, el, HALT, 0.42);
     return;
   }
   // Wächst (matt, durchscheinend, dünner Rand) oder scharf (prall, weißer Rand, fester Glanz)
   const k = z.warn ? 0.14 + 0.86 * smooth(z.k) : z.k, jetzt = z.scharf ? clamp(z.alt / 0.22, 0, 1) : 0, r = o.r * k * (z.scharf && !calm ? 1 + 0.09 * Math.sin(jetzt * Math.PI) : 1), y = qy + (o.y - qy) * smooth(k), hart = z.scharf, wab = calm ? 0 : Math.sin(t * (hart ? 5 : 9)) * (hart ? 0.02 : 0.035);
   const hy = y - r * 0.9, h0 = mund ? 12 : 19, h1 = r * 0.36;
-  c.globalAlpha = hart ? 1 : 0.8;
-  if (hy > qy) shape(c, q => { q.moveTo(qx - h0, qy); q.quadraticCurveTo(x - h0 * 0.8, (qy + hy) / 2, x - h1, hy + r * 0.2); q.lineTo(x + h1, hy + r * 0.2); q.quadraticCurveTo(x + h0 * 0.8, (qy + hy) / 2, qx + h0, qy); q.quadraticCurveTo(qx, qy - 9, qx - h0, qy); }, hart ? GUM : "#ff9ccd", INK, hart ? 5 : 3);
-  c.globalAlpha = 1; c.save(); c.translate(x, y); c.scale(1 + wab, 1 - wab);
+  // Vorwarnung: gestrichelter Ring in Endgröße zeigt schon, wo es gleich klebt
+  if (z.warn) { const an = Math.min(1, z.k * 6, (1 - z.k) * 5); c.save(); c.globalAlpha = an; c.translate(o.x, o.y); c.rotate(calm ? 0 : t * 0.5); c.lineCap = "butt"; const S = TAU * o.r / 16; c.setLineDash([S * 0.55, S * 0.45]); for (const [w, col] of [[10, "rgba(58,10,60,.85)"], [5, "#ffd3e8"]]) { c.beginPath(); c.arc(0, 0, o.r, 0, TAU); c.lineWidth = w; c.strokeStyle = col; c.stroke(); } c.restore(); }
+  if (hy > qy) shape(c, q => { q.moveTo(qx - h0, qy); q.quadraticCurveTo(x - h0 * 0.8, (qy + hy) / 2, x - h1, hy + r * 0.2); q.lineTo(x + h1, hy + r * 0.2); q.quadraticCurveTo(x + h0 * 0.8, (qy + hy) / 2, qx + h0, qy); q.quadraticCurveTo(qx, qy - 9, qx - h0, qy); }, hart ? GUM : "#ff7cba", INK, hart ? 5 : 4);
+  c.save(); c.translate(x, y); c.scale(1 + wab, 1 - wab);
   if (!hart) {
-    shape(c, ell(0, 0, r), "rgba(255,186,220,.6)", "rgba(96,20,78,.9)", 4); c.strokeStyle = "rgba(255,255,255,.28)"; c.lineWidth = r * 0.12; c.beginPath(); c.arc(0, 0, r * 0.78, 3.4, 4.6); c.stroke();
+    shape(c, ell(0, 0, r + 1.5), null, "rgba(255,232,244,.95)", 9); shape(c, ell(0, 0, r), "rgba(255,98,172,.74)", "rgba(96,14,78,.95)", 4); c.strokeStyle = "rgba(255,255,255,.5)"; c.lineWidth = r * 0.12; c.beginPath(); c.arc(0, 0, r * 0.78, 3.4, 4.6); c.stroke();
   } else {
     blit(c, layer("fab-blase" + o.r, -o.r - 14, -o.r - 14, o.r + 14, o.r + 14, b => {
       const R = o.r, gr = b.createRadialGradient(-R * 0.3, -R * 0.38, R * 0.08, 0, 0, R); gr.addColorStop(0, "#ffd0e6"); gr.addColorStop(0.45, "#ff7cba"); gr.addColorStop(1, "#f0308f");
@@ -551,6 +586,7 @@ export const szenen = {
   aktion: { t: 5, a: { x: 560 }, b: { x: 1300 }, ball: wurf, lauf: true, vor: 9, folge: [9, 8] },
   bandwechsel: { t: 6.4, ball: { x: 1500, y: 616, vx: 0, vy: 0 }, lauf: true, vor: 8, folge: [5, 20] },
   tor: { t: 10, tor: 0, vor: 20, st: { s: [3, 1] }, ball: { x: 1720, y: 560 }, folge: [5, 22] },
+  "tor-blase": { t: 5, tor: 1, vor: 2, lauf: true, st: { s: [1, 2], ph: "goal", pt: 3 }, ball: { x: 40, y: 560 }, folge: [3, 12] },
   layout2: { layout: 1, t: 2.55, ball: { x: 900, y: 420 }, vor: 2, folge: [3, 30] },
   "layout2-aktion": { layout: 1, t: 4.4, ball: { x: 1060, y: 420, vx: 620, vy: -420 }, lauf: true, vor: 10, folge: [4, 14] },
   layout3: { layout: 2, t: 0.95, ball: { x: 1290, y: 270, vx: 0, vy: 0 }, vor: 10, folge: [6, 24] },

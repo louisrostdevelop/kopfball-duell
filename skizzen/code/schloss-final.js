@@ -119,6 +119,12 @@ const BILD = [
   { wer: "mops", d: -802, y: 62, w: 104, h: 104, k: 0.64, dy: 10, rund: 1, laut: 0 },
   { wer: "eule", d: 802, y: 62, w: 104, h: 104, k: 0.64, dy: 10, rund: 1, laut: 0 },
 ];
+/** Graf im Handy-Zuschnitt mit Knopfleiste: dort fehlt oben ein Stück Wand, er und sein Thron sitzen tiefer unter der Anzeige */
+const GRAF_TIEF = { ...BILD[0], k: 1.1, dy: 152, thron: [1.12, 0.9, 143], v: "-tief" }, THRON = [1.24, 1, 58];
+let tiefer = false;                                   // gilt für das ganze Bild, gesetzt aus der Unterkante der Anzeige
+const bildNr = i => (i || !tiefer ? BILD[i] : GRAF_TIEF);
+/** Dunkler Schleier über dem Bild (Rangfolge) */
+const schleier = b => (1 - b.laut) * 0.17;
 const loch = b => (b.rund ? ell(0, 0, b.w / 2, b.h / 2) : box(-b.w / 2, -b.h / 2, b.w, b.h, 8));
 /** Lichtfleck aus einer kleinen Ebene (je Bild billiger als ein neuer Verlauf) */
 function schein(c, x, y, r, rgb, a, sy = 1) {
@@ -155,12 +161,12 @@ const spuk = ({ pitch, fieldLines, front }) => ({
     for (const d of [-1, 1]) { vorhang(b, d, R); vorn(b, d, R); }
   },
   mid(c, s) {
-    frisch(); if (s.still && !s.st) return;            // alles hier antwortet auf das Spiel: nicht in den ruhenden Hintergrund
+    frisch(); tiefer = s.top > 60; if (s.still && !s.st) return;            // alles hier antwortet auf das Spiel: nicht in den ruhenden Hintergrund
     const t = s.calm ? 2 : s.t;
     if (!s.calm) for (const i of [0, 1]) { const u = (t * 0.05 + i * 0.5) % 1, X = mx(FENSTER); c.save(); c.beginPath(); c.rect(X - 74, -190, 148, 330); c.clip(); fledermaus(c, X - 96 + u * 192, -30 + i * 62 + Math.sin(t * 1.3 + i) * 12, 0.72, t + i); c.restore(); }
     this.lebt(c, s, t, true);
   },
-  lite(c, s) { frisch(); this.lebt(c, s, s.calm ? 2 : s.t, false); },
+  lite(c, s) { frisch(); tiefer = s.top > 60; this.lebt(c, s, s.calm ? 2 : s.t, false); },
   /** Alles, was schaut und antwortet: Kerzen, Rüstungen, Bilder */
   lebt(c, s, t, hoch) {
     const st = s.view || s.st, ball = st && st.b, obs = (s.st && s.st.obs) || [], g = s.goalT, jubel = g < JUBEL; BALL = ball;
@@ -169,46 +175,60 @@ const spuk = ({ pitch, fieldLines, front }) => ({
     // Schein des großen Rahmens auf dem Teppich: aus, wenn der Graf draußen ist
     if (hoch) schein(c, M, 372, 430, "255,170,90", weg ? 0.1 : jubel ? 0.55 : 0.42, 0.2);
     for (const d of [-1, 1]) kerzen(c, mx(d * SAEULE), 104, t + d, jubel ? s.goalI : -1, g, jubel ? 3 : an, d, s.calm);
-    // die Zwillinge tragen vor dem Grafen vorbei: er geht so lange in seinem Bild nach hinten
-    const pi = obs.findIndex(o => o.art === "post"), lp = pi >= 0 ? lage(obs[pi], pi, ball, s.el) : null, duck = !lp ? 0 : lp.was === "trag" ? smooth(lp.k * 5) : lp.was === "weg" && lp.von.was === "trag" ? 1 - smooth(lp.k * 1.6) : 0;
+    // die Zwillinge tragen vor dem Grafen vorbei: er versteckt sich so lange hinter seinem Thron und lugt darüber
+    const pi = obs.findIndex(o => o.art === "post"), lp = pi >= 0 ? lage(obs[pi], pi, ball, s.el) : null, duck = !lp ? 0 : lp.was === "trag" ? clamp(lp.k * 3.2, 0, 1) : lp.was === "weg" && lp.von.was === "trag" ? 1 - clamp(lp.k * 1.3, 0, 1) : 0;
     const X = { t, el: s.el, ball, g, gi: s.goalI, calm: s.calm, hoch };
-    BILD.forEach((b, i) => { if (i) bild(c, b, i, obs, X, 0); }); bild(c, BILD[0], 0, obs, X, duck);
+    if (jubel && !s.calm && hoch) konfetti(c, g, s.goalI);   // hinter Bildern und Rittern
+    BILD.forEach((b, i) => { if (i) bild(c, b, i, obs, X, 0); }); bild(c, bildNr(0), 0, obs, X, duck);
     for (const d of [-1, 1]) ruestung(c, mx(d * FENSTER), d, X);
-    if (jubel && !s.calm && hoch) konfetti(c, g, s.goalI);
   },
   obs(c, o, q, t, el, s) {
     if (o.t === "plat" && o.block) { truhe(c, q.x, o.w, G - q.y); return true; }
     if (o.t !== "geist") return false;
-    frisch(); const b = BALL, i = nummer(o); if (s.calm) t = 2;
-    const l = lage(o, i, b, el), B = BILD[zuhause(o)], wer = B.wer;
-    if (l.was === "heim") return true;
-    if (l.was !== "weg") band(c, o, l, t, b, wer);
-    if (l.was === "warn") return true;
-    const p = ort(o, l, b), frech = l.was === "weg" && l.wie, wipp = Math.sin(t * 3 + o.cx) * (l.was === "da" ? 5 : 3), kind = o.art === "lift";
-    if (l.was === "raus" || l.was === "weg") schweif(c, B, p, l, LICHT[wer]);
-    if (p.haelt && !s.calm) striche(c, p, o, b, l);
-    // Schatten; die Kleinen stecken im Teppich und haben dafür einen Ring aus Licht
-    if (!kind) { c.fillStyle = "rgba(40,4,30,.30)"; c.beginPath(); c.ellipse(p.x, G + 3, 54, 8, 0, 0, TAU); c.fill(); }
-    c.save();
-    if (p.tief > 0) { c.fillStyle = "rgba(50,6,40,.55)"; c.beginPath(); c.ellipse(p.x, G - 4, 50 * p.tief, 9, 0, 0, TAU); c.fill(); c.beginPath(); c.rect(p.x - 200, -400, 400, G - 4 + 400); c.clip(); }
-    c.translate(p.x, p.y + wipp); c.rotate(p.neig); const sack = p.haelt && !kind ? 1 - smooth(l.k * 3.4) : 0; c.scale(p.k * (1 + sack * 0.1), p.k * (1 - sack * 0.12));
-    schein(c, 0, -8, 150, LICHT[wer], kind ? 0.4 : 0.75);
-    if (l.was === "da" && b) { p.sx = clamp((b.x - p.x) / 260, -1, 1); p.sy = clamp((b.y - p.y) / 200, -1, 1); }
-    const jub = s.goalT < JUBEL;
-    geist(c, wer, { t, sx: p.sx, sy: p.sy, mood: jub ? "jubel" : p.haelt ? (sack > 0.4 ? "muehe" : "trag") : frech ? "frech" : l.was === "weg" ? "kicher" : "lauer", arme: jub ? "hoch" : p.haelt ? (kind ? "hebt" : "haelt") : frech ? "nase" : l.was === "weg" ? "winkt" : kind ? "" : "greift", weh: -p.neig * 90, lebt: true, rand: !kind, zart: kind, wo: b && p.haelt ? { x: (b.x - p.x) / p.k, y: (b.y - p.y - wipp) / p.k } : null });
-    c.restore();
-    if (frech && l.t < 0.45) puff(c, b, l, o, LICHT[wer]);
-    if (l.was === "da") fangkreis(c, o, t, false, wer);
-    return true;
+    frisch(); if (s.calm) t = 2;
+    const auf = p => { const l = lage(p, nummer(p), BALL, el); return { o: p, l, p: l.was === "heim" || l.was === "warn" ? null : ort(p, l, BALL) }; };
+    if (o.art !== "post") { auftreten(c, [auf(o)], t, s); return true; }
+    // Zwillinge zusammen (rechts wird zuerst gebaut): erst die Bänder, dann beide, wer den Ball hat zuletzt
+    if (nummer(o) === 0) { ERSTER = o; return true; }
+    const zwei = [auf(o), auf(ERSTER)]; if (zwei[0].p && zwei[0].l.was !== "da" && vorn2(zwei[0]) > vorn2(zwei[1])) zwei.reverse();
+    auftreten(c, zwei, t, s); return true;
   },
   air(c, s) {
-    frisch(); if (s.calm) return; const t = s.t;       // Staub in den Mondstrahlen
+    frisch(); const b = BALL;
+    if (b && b.gs >= 0 && (b.x < GOAL_W + 60 || b.x > W - GOAL_W - 60)) { schein(c, b.x, b.y, b.r * 2.6, "255,250,225", 0.9); c.fillStyle = "#fff"; c.beginPath(); c.arc(b.x, b.y, b.r + 5, 0, TAU); c.fill(); }   // Ball im Tor: heller Hof, damit er hinter Netz und Pfosten auffällt
+    if (s.calm) return; const t = s.t;                 // Staub in den Mondstrahlen
     c.fillStyle = "rgba(205,255,236,.8)"; for (let i = 0; i < 20; i++) { const u = (i * 0.618) % 1, v = (i * 0.377 + t * 0.02) % 1, y = -40 + v * 470, x = mx(i % 2 ? -FENSTER : FENSTER) + (y + 60) * (i % 2 ? 0.3 : -0.3) + (u - 0.5) * 140 + Math.sin(t * 0.6 + i) * 14; c.globalAlpha = Math.sin(v * Math.PI) * 0.7; c.beginPath(); c.arc(x, y, 1.7 + (i % 3) * 0.8, 0, TAU); c.fill(); } c.globalAlpha = 1;
   },
 });
 export const arena = spuk;
 
 // ---------- Geist im Saal ----------
+let ERSTER = null;                                    // rechter Zwilling, wartet auf den linken
+/** Wer ist vorn? Der Träger; ab der Übergabe der, der übernimmt */
+const vorn2 = a => (a.l.was === "trag" || a.l.von?.was === "trag" ? ((a.l.von || a.l).k < 0.5) === !(a.l.von || a.l).gast ? 1 : 0 : 0);
+function auftreten(c, alle, t, s) {
+  for (const { o, l } of alle) if (l.was !== "heim" && l.was !== "weg") band(c, o, l, t, BALL, BILD[zuhause(o)].wer);
+  for (const a of alle) if (a.p) auftritt1(c, a, t, s);
+}
+/** Ein Geist im Saal mit Schweif, Schatten und Tempostrichen */
+function auftritt1(c, { o, l, p }, t, s) {
+  const b = BALL, B = bildNr(zuhause(o)), wer = B.wer, frech = l.was === "weg" && l.wie, wipp = Math.sin(t * 3 + o.cx) * (l.was === "da" ? 5 : 3), kind = o.art === "lift";
+  if (l.was === "raus" || l.was === "weg") schweif(c, B, p, l, LICHT[wer]);
+  if (p.haelt && !s.calm && !p.tief && !(l.gast && l.k < 0.68)) striche(c, p, o, b, l);
+  // Schatten; die Kleinen stecken im Teppich und haben dafür einen Ring aus Licht
+  if (!kind) { c.fillStyle = "rgba(40,4,30,.30)"; c.beginPath(); c.ellipse(p.x, G + 3, 54, 8, 0, 0, TAU); c.fill(); }
+  c.save();
+  if (p.tief > 0) { if (l.was !== "weg") { c.fillStyle = "rgba(50,6,40,.55)"; c.beginPath(); c.ellipse(p.x, G - 4, 50 * p.tief, 9, 0, 0, TAU); c.fill(); } c.beginPath(); c.rect(p.x - 200, -400, 400, G - 4 + 400); c.clip(); }
+  c.translate(p.x, p.y + wipp); c.rotate(p.neig); const sack = p.haelt && !kind ? 1 - smooth(l.k * 3.4) : 0; c.scale(p.k * (1 + sack * 0.1), p.k * (1 - sack * 0.12));
+  schein(c, 0, -8, 150, LICHT[wer], kind ? 0.4 : 0.75);
+  if (l.was === "da" && b) { p.sx = clamp((b.x - p.x) / 260, -1, 1); p.sy = clamp((b.y - p.y) / 200, -1, 1); }
+  const jub = s.goalT < JUBEL, dx = b ? b.x - p.x : 0, dy = b ? b.y - p.y - wipp : 0, co = Math.cos(p.neig), si = Math.sin(p.neig);   // Ball im gekippten Geist
+  const wo = b ? { x: (dx * co + dy * si) / p.k, y: (dy * co - dx * si) / p.k } : null;
+  geist(c, wer, { t, sx: p.sx, sy: p.sy, mood: jub ? "jubel" : p.haelt ? (sack > 0.4 ? "muehe" : "trag") : frech ? "frech" : l.was === "weg" ? "kicher" : "lauer", arme: jub ? "hoch" : p.haelt ? (kind ? "hebt" : "haelt") : frech ? "nase" : l.was === "weg" ? "winkt" : kind ? "" : "greift", weh: -p.neig * 90, lebt: true, rand: !kind, zart: kind, wo });
+  c.restore();
+  if (frech && l.t < 0.45) puff(c, b, l, o, LICHT[wer]);
+  if (l.was === "da") fangkreis(c, o, t, false, wer);
+}
 /** Wohnung des Geists (Nummer in BILD) und seine Nummer unter den Hindernissen (rechts wird zuerst gebaut) */
 const zuhause = o => (o.art === "bogen" ? 0 : (o.art === "post" ? 1 : 3) + (o.sign > 0 ? 1 : 0));
 const nummer = o => (o.sign > 0 ? 0 : 1);
@@ -216,7 +236,7 @@ const HALT = 46, GROESSE = { bogen: 1.14, post: 0.9, lift: 0.64 };   // Ball sit
 const TIEF = 612, KOPF = 62;                          // Kinder: Mitte beim Warten im Teppich; beim Heben so weit unter dem Ball
 /** Ort, Größe, Neigung und Blick des Geists; tief: steckt so weit im Teppich */
 function ort(o, l, b) {
-  const B = BILD[zuhause(o)], hx = mx(B.d), hy = B.y + B.dy, gr = GROESSE[o.art], kind = o.art === "lift", z = { x: o.cx, y: kind ? TIEF : o.cy - HALT };
+  const B = bildNr(zuhause(o)), hx = mx(B.d), hy = B.y + B.dy, gr = GROESSE[o.art], kind = o.art === "lift", z = { x: o.cx, y: kind ? TIEF : o.cy - HALT };
   const neigung = (dx, e) => clamp(dx / 900, -0.35, 0.35) * Math.sin(e * Math.PI);
   if (l.was === "raus") { const e = smooth(l.k), v = kind ? smooth(l.k * 1.25) : e; return { x: mische(hx, z.x, e), y: mische(hy, z.y, kind ? e * e : e) - Math.sin(e * Math.PI) * (kind ? 0 : 40), k: mische(B.k, gr, v), neig: neigung(z.x - hx, e), sx: Math.sign(z.x - hx), sy: 0.6, tief: kind ? smooth(l.k * 3 - 2) : 0 }; }
   if (l.was === "da") return { ...z, k: gr, neig: 0, sx: 0, sy: -0.3, tief: kind ? 1 : 0 };
@@ -225,28 +245,32 @@ function ort(o, l, b) {
   if (kind) return { x: p.x, y: Math.min(TIEF, p.y + KOPF + 8), k: gr, neig: 0, sx: 0, sy: -1, haelt: true, tief: 1 - smooth(l.k * 2.5) };
   if (o.art === "post") {   // Übergabe in der Mitte: wer fängt, bringt den Ball; der Zwilling kommt entgegen und nimmt ihn mit
     const e = smooth(l.k), geber = b.gi === nummer(o), F = geber ? o : { ...o, cx: W - o.cx, sign: -o.sign }, q = bahn(F, l.k, b.gd, b.gx, b.gy), s = Math.sign(o.cx - M), y = q.y - HALT, neig = -s * 0.15 * Math.sin(e * Math.PI) * (geber ? 1 : -1);
-    if (geber) { const a = smooth((e - 0.48) / 0.3), f = bahn(F, 0.49, b.gd, b.gx, b.gy); return e < 0.48 ? { x: q.x, y, k: gr, neig, sx: -s * 0.8, sy: 0.5, haelt: true } : { x: f.x + s * 170 * a, y: f.y - HALT + 14 * a, k: gr, neig: 0, sx: -s, sy: 0.1, haelt: false }; }
-    const wart = mische(o.cx, M + s * 138, smooth(e / 0.38)), a = smooth((e - 0.47) / 0.11); return { x: mische(wart, q.x, a), y: mische(o.cy - HALT - 40 * smooth(e / 0.38), y, a), k: gr, neig: a > 0.9 ? neig : 0, sx: e < 0.5 ? -s : s * 0.8, sy: 0.3, haelt: e >= 0.53 };
+    if (geber) { const a = smooth((e - 0.48) / 0.2), f = bahn(F, 0.49, b.gd, b.gx, b.gy); return e < 0.48 ? { x: q.x, y, k: gr, neig, sx: -s * 0.8, sy: 0.5, haelt: true } : { x: f.x + s * 185 * a, y: f.y - HALT + 14 * a, k: gr, neig: 0, sx: -s, sy: 0.1, haelt: false }; }
+    const wart = mische(o.cx, M + s * 150, smooth(e / 0.38)), a = smooth((e - 0.47) / 0.11); return { x: mische(wart, q.x, a), y: mische(o.cy - HALT - 40 * smooth(e / 0.38), y, a), k: gr, neig: a > 0.9 ? neig : 0, sx: e < 0.5 ? -s : s * 0.8, sy: 0.3, haelt: e >= 0.53 };
   }
   return { x: p.x, y: p.y - HALT, k: gr, neig: b.gd * 0.22 * Math.sin(l.k * Math.PI), sx: b.gd * 0.8, sy: 0.5, haelt: true };
 }
 /** Schleifenband der Tragebahn mit Fangkreis und Zielring; steht ab der Vorwarnung da */
 function band(c, o, l, t, b, wer) {
-  const trag = l.was === "trag"; if (l.gast || (o.art === "post" && !trag && o.sign < 0)) { if (!trag) fangkreis(c, o, t, l.was !== "da", wer, l); return; }
+  const trag = l.was === "trag"; if (l.gast || (o.art === "post" && !trag && o.sign < 0)) { if (!trag && l.was !== "da") fangkreis(c, o, t, true, wer); return; }
   const a = l.was === "warn" ? smooth(l.k * 2) : 1, col = LICHT[wer];
   c.save(); c.globalAlpha = a; c.lineCap = "round"; c.lineJoin = "round";
   for (const d of o.art === "bogen" ? (trag ? [b.gd] : [-1, 1]) : [o.art === "post" ? -o.sign : 0]) {
-    const k0 = trag ? l.k : 0, n = 14, pfad = () => { c.beginPath(); for (let i = 0; i <= n; i++) { const p = bahn(o, mische(k0, 1, i / n), d); i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y); } };
+    const frei = o.r + 34, rand = k => { const p = bahn(o, k, d); return dhypot(p.x - o.cx, p.y - o.cy) < frei; };
+    let k0 = trag ? l.k : 0, k1 = 1; if (!trag) { while (k0 < 0.6 && rand(k0)) k0 += 0.02; if (o.art === "post") k1 = 1 - k0; }   // das Band beginnt erst außerhalb des Fangkreises
+    const n = 14, pfad = () => { c.beginPath(); for (let i = 0; i <= n; i++) { const p = bahn(o, mische(k0, k1, i / n), d); i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y); } };
     if (k0 < 0.96) { pfad(); c.lineWidth = 17; c.strokeStyle = "rgba(30,8,46,.6)"; c.stroke(); c.lineWidth = 10; c.strokeStyle = `rgba(${col},.55)`; c.stroke(); c.lineWidth = 6; c.strokeStyle = "#fff"; c.setLineDash([2, 26]); c.lineDashOffset = o.art === "post" && !trag ? 0 : -t * 60; c.stroke(); c.setLineDash([]); }
-    const e = bahn(o, 1, d); zielring(c, e.x, e.y, t, o.art === "lift"); if (o.art === "post" && !trag) zielring(c, o.cx, o.cy, t, false, true);
+    if (trag || o.art !== "post") { const e = bahn(o, 1, d); zielring(c, e.x, e.y, t, o.art === "lift"); }   // Zwillingspost: Ziel erst nach dem Fang, vorher ist es der andere Fangkreis
   }
-  if (!trag) fangkreis(c, o, t, l.was !== "da", wer, l);
+  if (!trag && l.was !== "da") fangkreis(c, o, t, true, wer);
   c.restore();
 }
 /** Hier greift der Geist zu: in der Vorwarnung ein dicker Kranz, der sich schließt, dann eine goldene Schale */
 function fangkreis(c, o, t, warn, wer) {
   const f = warn ? 1.04 + 0.07 * Math.sin(t * 8) : 0.95 + 0.04 * Math.sin(t * 5), r = (o.r + 14) * f; if (warn) schein(c, o.cx, o.cy, r * 1.5, LICHT[wer], 0.5);
-  c.save(); c.lineCap = "round"; for (const [w, col] of [[17, "rgba(30,8,46,.78)"], [9, warn ? `rgb(${LICHT[wer]})` : "#ffe07a"]]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath();
+  c.save(); c.lineCap = "round";
+  if (o.art === "lift") { schein(c, o.cx, G - 2, 150 * f, warn ? LICHT[wer] : "255,224,122", 0.55, 0.2); for (const [w, col] of [[13, "rgba(30,8,46,.6)"], [6, warn ? `rgb(${LICHT[wer]})` : "#ffe07a"]]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.ellipse(o.cx, G - 2, 122 * f, 19 * f, 0, 0, TAU); c.stroke(); } }   // Lichtring am Boden: ragt neben jeder Figur heraus
+  for (const [w, col] of [[17, "rgba(30,8,46,.78)"], [9, warn ? `rgb(${LICHT[wer]})` : "#ffe07a"]]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath();
     if (warn) for (let i = 0; i < 6; i++) { const q = i / 6 * TAU + t * 0.7; if (o.art === "bogen" && Math.sin(q + 0.31) < -0.35) continue; c.moveTo(o.cx + Math.cos(q) * r, o.cy + Math.sin(q) * r); c.arc(o.cx, o.cy, r, q, q + 0.62); }
     else for (const m of [0, Math.PI]) { const h = o.art === "lift" ? 0.95 : 0.8; c.moveTo(o.cx + Math.cos(m - h) * r, o.cy + Math.sin(m - h) * r); c.arc(o.cx, o.cy, r, m - h, m + h); }
     c.stroke(); }
@@ -308,13 +332,21 @@ function geist(c, wer, o) {
   if (o.lebt) leib(c, wer, t, o.weh || 0, o.rand); else blit(c, layer("spuk-laken-" + wer, -84, -100, 84, 100, b => leib(b, wer, 0.4, 0, false), wer === "graf" ? 1.45 : wer === "lotta" || wer === "otto" ? 0.9 : 0.6));
   c.restore();
   if (o.wo && A === "haelt") { c.fillStyle = "rgba(24,30,70,.62)"; c.beginPath(); c.arc(o.wo.x, o.wo.y, 35, 0, TAU); c.fill(); }   // dunkler Griff: der weiße Ball steht frei davor
+  const los = o.wo && A !== "haelt" && Math.abs(o.wo.x) < 130 && o.wo.y > -140 && o.wo.y < 130;
   gesicht(c, 0, -30, o);
   schmuck(c, wer, o);
+  // ohne Griff bleibt die dunkle Stelle als Schatten auf dem Laken, bis der Ball die Fläche verlassen hat
+  if (los) inside(c, laken(t, o.weh || 0), () => { const r = 36 / (o.zart ? 0.8 : 1); schein(c, o.wo.x, o.wo.y, r * 2, "24,30,70", 0.7); c.fillStyle = "rgba(24,30,70,.55)"; c.beginPath(); c.arc(o.wo.x, o.wo.y, r, 0, TAU); c.fill(); });
   if (o.wo && A === "haelt") for (const d of [-1, 1]) shape(c, ell(o.wo.x + d * 35, o.wo.y + 7, 13, 18, d * 0.35), LAKEN[wer][0], INK, 5);
 }
+const pupille = (c, x, y) => { shape(c, ell(x, y, 10, 12), INK, null); shape(c, ell(x - 3, y - 5, 3.6), "#fff", null); };
+/** Augen je Zuschauer: Höhe und Größe des Gesichts (wie in geist und TIER) */
+const AUGEN = { mops: [-20, 0.95], eule: [-18, 1.1] };
+/** Blinzelt ein ruhendes Bild gerade? */
+const blinzelt = (t, ph) => Math.sin(t * 0.9 + ph) > 0.985;
 /** Große Cartoon-Augen, Wangen, Mund. Stimmungen: ruhe, lauer, trag, muehe, jubel, kicher, staunt, schmoll, frech */
 function gesicht(c, x, y, o) {
-  const m = o.mood, k = o.k || 1, blink = m === "ruhe" && Math.sin(o.t * 0.9 + (o.ph || 0)) > 0.985, bogen = m === "kicher" || m === "jubel" || blink;
+  const m = o.mood, k = o.k || 1, blink = m === "ruhe" && !o.starr && blinzelt(o.t, o.ph || 0), bogen = m === "kicher" || m === "jubel" || blink;
   c.save(); c.translate(x, y); c.scale(k, k); c.lineCap = "round"; c.strokeStyle = INK;
   c.fillStyle = m === "schmoll" ? "rgba(255,90,130,.7)" : "rgba(255,110,150,.55)"; for (const d of [-1, 1]) { c.beginPath(); c.ellipse(d * 45, 22, m === "schmoll" ? 14 : 11, m === "schmoll" ? 10 : 7, 0, 0, TAU); c.fill(); }
   const sx = clamp(o.sx || 0, -1, 1) * 9, sy = clamp(o.sy || 0, -1, 1) * 10;
@@ -323,7 +355,7 @@ function gesicht(c, x, y, o) {
       c.lineWidth = 6; c.beginPath(); if (blink) { c.moveTo(d * 22 - 14, 0); c.lineTo(d * 22 + 14, 0); } else if (m === "muehe") { c.moveTo(d * 34, -11); c.lineTo(d * 12, 0); c.lineTo(d * 34, 11); } else c.arc(d * 23, 6, 14, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); continue;
     }
     const gr = m === "staunt" ? 1.12 : 1; shape(c, ell(d * 22, 0, 20 * gr, 23 * gr), "#ffffff", INK, 5);
-    shape(c, ell(d * 22 + sx, sy, 10, 12), INK, null); shape(c, ell(d * 22 + sx - 3, sy - 5, 3.6), "#fff", null);
+    if (!o.starr) pupille(c, d * 22 + sx, sy);
     if (m === "schmoll") { c.fillStyle = o.lid || "#b9d8e0"; c.beginPath(); c.ellipse(d * 22, 0, 19, 22, 0, Math.PI * 1.0, TAU); c.fill(); c.lineWidth = 6; c.beginPath(); c.moveTo(d * 44, -8); c.lineTo(d * 3, 2); c.stroke(); }
   }
   c.lineWidth = 5;
@@ -364,8 +396,14 @@ function bild(c, b, i, obs, X, duck) {
   const froh = jub && (graf || (b.d < 0 ? 0 : 1) === gi), mault = jub && !froh, tk = smooth((g - 0.45) / 0.35) * smooth((JUBEL - g) / 0.35);
   const wackel = calm ? 0 : warn ? Math.sin(t * 15) * 0.045 * smooth(l.k * 3) : !daheim ? Math.sin(t * 2.4) * 0.03 : froh ? Math.sin(g * 8 + i) * (graf ? 0.05 : 0.085) * Math.exp(-g * 0.7) : 0;
   const bx = ball ? ball.x : M, by = ball ? ball.y : 400, sx = clamp((bx - x) / 420, -1, 1), sy = clamp((by - b.y - b.dy) / 300, -1, 1);
+  // Ruhendes Bild: Leinwand, Bewohner und Rahmen als eine Ebene, nur die Pupillen leben (der Graf auf Stufe „Hoch“ ganz)
+  if (l.was === "heim" && !jub && !duck && !(graf && hoch) && !blinzelt(t + i, i * 2)) {
+    blit(c, layer("spuk-still" + i + (b.v || ""), -b.w / 2 - 48, -b.h / 2 - 74, b.w / 2 + 48, b.h / 2 + 52, q => stillleben(q, b)), x, b.y);
+    const [ay, ak] = AUGEN[b.wer] || [-30, 1]; c.save(); c.translate(x, b.y + b.dy); c.scale(b.k, b.k); c.translate(0, ay); c.scale(ak, ak); for (const d of [-1, 1]) pupille(c, d * 22 + sx * 9, Math.min(sy, graf ? 0.3 : 1) * 10); c.restore();
+    return;
+  }
   c.save(); c.translate(x, b.y - b.h / 2); c.rotate(wackel); c.translate(0, b.h / 2 - (froh && !calm && !graf ? Math.abs(Math.sin(g * 6)) * 12 * tk : 0) + mault * 5 * tk);
-  blit(c, layer("spuk-tuch" + i, -b.w / 2 - 4, -b.h / 2 - 4, b.w / 2 + 4, b.h / 2 + 4, q => leinwand(q, b)));
+  blit(c, layer("spuk-tuch" + i + (b.v || ""), -b.w / 2 - 4, -b.h / 2 - 4, b.w / 2 + 4, b.h / 2 + 4, q => leinwand(q, b)));
   const mood = jub ? (g < 0.45 ? "staunt" : froh ? "jubel" : "schmoll") : warn ? "lauer" : "ruhe", atm = Math.sin(t * 1.7 + i) * 1.6;
   const hut = !jub ? 0 : mault ? -0.13 * tk : calm ? 0 : Math.abs(Math.sin(g * 5)) * 0.3 * Math.exp(-g * 0.45);
   const lehn = warn ? back(l.k * 1.6) : froh && i < 5 ? tk : 0;    // Kopf und Hände kommen aus dem Rahmen
@@ -373,34 +411,53 @@ function bild(c, b, i, obs, X, duck) {
   const male = () => { if (i < 5) geist(c, b.wer, oo); else TIER[b.wer](c, oo); };
   if (daheim) {
     c.save(); c.beginPath(); loch(b)(c); c.clip(); if (warn || froh) schein(c, 0, 0, b.w * 0.9, warn && !graf ? LICHT[b.wer] : graf ? "255,190,110" : TEAMRGB[gi], 0.8 * lehn);
-    if (lehn < 0.02) { c.save(); const kk = b.k * (1 - duck * 0.44); c.translate(mault ? Math.sin(g * 2) * 3 : 0, b.dy + atm - duck * 108); c.scale(kk, kk); male(); c.restore(); }
-    const dunkel = (1 - b.laut) * 0.3 * (1 - Math.max(lehn, froh ? tk : 0)) + (mault ? 0.12 * tk : 0); if (dunkel > 0.02) { c.fillStyle = `rgba(28,14,74,${dunkel})`; c.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); }
+    if (lehn < 0.02) { c.save(); 
+      if (duck > 0.5) { lugt(c, b, oo, smooth(duck * 2 - 1), atm); c.restore(); }
+      else { c.translate(mault ? Math.sin(g * 2) * 3 : 0, b.dy + atm + smooth(duck * 2) * 250); c.scale(b.k, b.k); male(); c.restore(); }
+    }
+    const dunkel = schleier(b) * (1 - Math.max(lehn, froh ? tk : 0)) + (mault ? 0.12 * tk : 0); if (dunkel > 0.02) { c.fillStyle = `rgba(28,14,74,${dunkel})`; c.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); }
     c.restore();
   } else {
     if (graf) { c.save(); c.globalAlpha = 0.34; c.fillStyle = "#150a35"; c.beginPath(); loch(b)(c); c.fill(); c.restore(); }   // Licht aus: er ist draußen
-    blit(c, layer("spuk-umriss" + i, -b.w / 2, -b.h / 2, b.w / 2, b.h / 2, q => umriss(q, b)));
+    blit(c, layer("spuk-umriss" + i + (b.v || ""), -b.w / 2, -b.h / 2, b.w / 2, b.h / 2, q => umriss(q, b)));
   }
   if (graf && daheim && hoch) schein(c, 0, -20, 330, "255,190,110", 0.16 + 0.03 * Math.sin(t * 1.4));
   blit(c, layer("spuk-rahmen" + i, -b.w / 2 - 48, -b.h / 2 - 74, b.w / 2 + 48, b.h / 2 + 52, q => rahmen(q, b)));
   if (daheim && lehn >= 0.02) {
     const y = b.h / 2 + 4, k = b.k * 0.9, sw = froh && !calm ? Math.sin(g * 5) * 0.09 * tk : 0, vor = 1 + (froh ? 0.13 : 0.1) * lehn;
-    c.save(); c.beginPath(); c.rect(-b.w * 1.2, -b.h * 1.4, b.w * 2.4, b.h * 1.4 + b.h / 2 - 3); c.clip(); c.translate(sx * 6 + sw * 140, b.dy + lehn * (froh ? 14 : -4)); c.rotate(sw); c.scale(b.k * vor, b.k * vor); male(); c.restore();
+    c.save(); c.beginPath(); c.rect(-b.w * 1.2, -b.h * 1.4, b.w * 2.4, b.h * 1.4 + b.h / 2 - 3); c.clip(); c.translate(sx * 6 + sw * 140, b.dy + lehn * (froh && !b.v ? 14 : froh ? -10 : -4)); c.rotate(sw); c.scale(b.k * vor, b.k * vor); male(); c.restore();
     if (warn) {
       for (const d of [-1, 1]) shape(c, box(d * b.w * 0.31 - 19 * k, y - 16 * k - lehn * 5, 38 * k, 40 * k, 17 * k), LAKEN[b.wer][0], INK, 5);
       c.lineCap = "round"; for (const [w, col] of [[14, L], [7, "#ffe07a"]]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); for (const d of [-1, 1]) for (const j of [0, 1]) { const r = 40 + j * 19, m = d > 0 ? 0 : Math.PI, X0 = d * (b.w / 2 + (graf ? 14 : -2)); c.moveTo(X0 + Math.cos(m - 0.45) * r, Math.sin(m - 0.45) * r - 40); c.arc(X0, -40, r, m - 0.45, m + 0.45); } c.stroke(); }
     }
-    if (froh) fahne(c, b.w / 2 - 4, b.h * 0.3, 0.5 + b.k * 0.42, back(tk), calm ? 1 : t, TEAM[gi]);
+    if (froh && b.laut !== 0.5) fahne(c, b.w / 2 - 4, b.h * (b.v ? 0.42 : 0.3), 0.5 + b.k * 0.42, back(tk), calm ? 1 : t, TEAM[gi]);
   }
   c.restore();
 }
+/** Thronlehne: Umriss oben, um die Bildmitte */
+const lehne = q => { q.moveTo(-100, 190); q.lineTo(-100, -34); q.quadraticCurveTo(-100, -84, -54, -86); q.quadraticCurveTo(0, -128, 54, -86); q.quadraticCurveTo(100, -84, 100, -34); q.lineTo(100, 190); q.closePath(); };
+/** Der Graf hinter seinem Thron: Augen und Hände über der Lehne, der Rest ist verdeckt. e 0..1 taucht auf */
+function lugt(c, b, o, e, atm) {
+  const [sx, sy, y] = b.thron || THRON, k = b.k * 0.55 + (b.v ? 0.05 : 0), oben = y - 107 * sy;
+  c.save(); c.beginPath(); c.rect(-b.w, -b.h, b.w * 2, b.h * 2); c.save(); c.translate(0, y); c.scale(sx, sy); lehne(c); c.restore(); c.clip("evenodd");
+  c.translate(0, oben + 15 * k + atm + (1 - e) * 130); c.scale(k, k); geist(c, b.wer, { ...o, sy: 1, hut: -0.05 }); c.restore();
+  if (e > 0.6) for (const d of [-1, 1]) shape(c, box(d * 74 * k * 1.2 - 12, oben + 12 + (1 - e) * 30, 24, 25, 11), LAKEN[b.wer][0], INK, 5);
+}
+/** Ein ruhendes Bild ohne Pupillen */
+function stillleben(q, b) {
+  const o = { t: 0.4, mood: "ruhe", starr: true, lebt: true, schnuller: b.wer === "mimi" || b.wer === "momo" };
+  leinwand(q, b);
+  inside(q, loch(b), () => { q.save(); q.translate(0, b.dy); q.scale(b.k, b.k); (TIER[b.wer] || ((c, e) => geist(c, b.wer, e)))(q, o); q.restore(); q.fillStyle = `rgba(28,14,74,${schleier(b)})`; q.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); });
+  rahmen(q, b);
+}
 function fahne(c, x, y, k, e, t, col) { if (e <= 0) return; c.save(); c.translate(x, y); c.scale(k * e, k * e); c.rotate(0.25 + Math.sin(t * 7) * 0.14); shape(c, box(-4, -118, 8, 124, 4), "#ffe3a0", INK, 4); const f = Math.sin(t * 8) * 5; shape(c, q => { q.moveTo(4, -114); q.quadraticCurveTo(34, -124 + f, 72, -108); q.lineTo(60, -88 + f); q.lineTo(72, -64); q.quadraticCurveTo(34, -76 - f, 4, -64); q.closePath(); }, col, INK, 4.5); shape(c, star(32, -91, 14, 6), "#fff", null); c.restore(); }
 function leinwand(b, B) {
-  const [w, h] = [B.w, B.h], col = { graf: ["#2f9a80", "#0d3f46"], lotta: ["#9a4f9c", "#4d2468"], otto: ["#4a63b8", "#232f74"], mimi: ["#8a5a72", "#4a2c58"], momo: ["#5a4fa0", "#33296c"], mops: ["#4a7a80", "#28455c"], eule: ["#8a5d6c", "#4b2f56"] }[B.wer];
+  const [w, h] = [B.w, B.h], col = { graf: ["#2f9a80", "#0d3f46"], lotta: ["#9a4f9c", "#4d2468"], otto: ["#4a63b8", "#232f74"], mimi: ["#9a667f", "#573466"], momo: ["#6a5eb4", "#3d327e"], mops: ["#5c949a", "#33566e"], eule: ["#a56f80", "#5d3b69"] }[B.wer];
   inside(b, loch(B), () => {
     const g = b.createRadialGradient(-w * 0.1, -h * 0.1, 10, 0, 0, h * 0.75); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); b.fillStyle = g; b.fillRect(-w, -h, w * 2, h * 2);
     if (B.wer === "graf") { // Thron: bleibt allein zurück
-      const T = "#34102e"; b.save(); b.translate(0, 34); b.scale(1.18, 1.18);
-      shape(b, q => { q.moveTo(-100, 190); q.lineTo(-100, -40); q.quadraticCurveTo(-100, -96, -54, -98); q.quadraticCurveTo(0, -146, 54, -98); q.quadraticCurveTo(100, -96, 100, -40); q.lineTo(100, 190); q.closePath(); }, lin(b, -140, 160, [[0, "#c23a66"], [1, "#7e234f"]]), T, 6);
+      const T = "#34102e"; const [tx, ty, off] = B.thron || THRON; b.save(); b.translate(0, off); b.scale(tx, ty);
+      shape(b, lehne, lin(b, -140, 160, [[0, "#c23a66"], [1, "#7e234f"]]), T, 6);
       b.fillStyle = "rgba(255,180,195,.28)"; for (const [x, y] of [[-50, -50], [0, -50], [50, -50], [-25, -8], [25, -8], [-60, 30], [0, 34], [60, 30], [-30, 76], [30, 76]]) { b.beginPath(); b.arc(x, y, 6, 0, TAU); b.fill(); }
       for (const d of [-1, 1]) { shape(b, ell(d * 100, -44, 14), GOLD, T, 5); shape(b, box(d * 106 - 17, 62, 34, 130, 12), "#c9862c", T, 5); } b.restore();
     }
@@ -420,14 +477,14 @@ function rahmen(b, B) {
   const y = -h / 2 - d; if (gross) { shape(b, q => { q.moveTo(-74, y + 6); q.quadraticCurveTo(-56, y - 22, -26, y - 14); q.quadraticCurveTo(0, y - 42, 26, y - 14); q.quadraticCurveTo(56, y - 22, 74, y + 6); q.closePath(); }, gold, L, 5); shape(b, ell(0, y - 8, 12), "#7de3b9", L, 4.5); } else if (!B.rund) shape(b, q => { q.moveTo(-30, y + 5); q.quadraticCurveTo(0, y - 26, 30, y + 5); q.closePath(); }, gold, L, 4.5);
   hohl(d, 12, gold); b.lineWidth = gross ? 6.5 : 5; b.strokeStyle = L; b.beginPath(); ring(d, 12)(b); b.stroke(); b.beginPath(); loch(B)(b); b.stroke();
   b.lineWidth = 4; b.strokeStyle = `rgba(255,248,200,${gross ? 0.8 : 0.35})`; b.beginPath(); ring(d - 7, 9)(b); b.stroke(); b.lineWidth = 3; b.strokeStyle = "rgba(110,46,20,.6)"; b.beginPath(); ring(gross ? 10 : 6, 8)(b); b.stroke();
-  if (!B.rund) for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const x = sx * (w / 2 + d * 0.5), yy = sy * (h / 2 + d * 0.5), r = gross ? 25 : 13; shape(b, ell(x, yy, r), gold, L, gross ? 5.5 : 4.5); shape(b, star(x, yy, r * 0.62, r * 0.28, 4), gross ? "#fff3b8" : "#f0d090", null); }
+  if (!B.rund) for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const x = sx * (w / 2 + d * 0.5), yy = sy * (h / 2 + d * 0.5), unten = gross && sy > 0, r = unten ? 19 : gross ? 25 : 13; shape(b, ell(x, yy, r), unten ? "#99501c" : gold, L, gross ? 5.5 : 4.5); shape(b, star(x, yy, r * 0.62, r * 0.28, 4), unten ? "#e8a03c" : gross ? "#fff3b8" : "#f0d090", null); }
   else for (const a of [0, 1, 2, 3]) shape(b, ell(Math.cos(a * TAU / 4) * (w / 2 + d * 0.5), Math.sin(a * TAU / 4) * (h / 2 + d * 0.5), 8), gold, L, 4);
 }
 // Nur Zuschauer: Mops und Eule im Sonntagsstaat mit Fliege; Körper als Ebene, Gesicht lebt
 const fliege = (c, y, col) => { for (const d of [-1, 1]) shape(c, poly([[0, y], [d * 26, y - 13], [d * 26, y + 13]]), col, INK, 5); shape(c, ell(0, y, 7), col, INK, 4); };
 const TIER = {
-  mops(c, o) { blit(c, layer("spuk-mops", -84, -80, 84, 110, b => { shape(b, ell(0, 86, 74, 50), "#4b3f8f", INK, 5); for (const d of [-1, 1]) shape(b, poly([[d * 30, -58], [d * 66, -46], [d * 58, -4]]), "#5b3a35", INK, 5); shape(b, ell(0, -12, 60, 52), "#e8bd86", INK, 5.5); shape(b, ell(0, 14, 32, 25), "#6b463e", null); fliege(b, 56, "#ff7a9c"); }, 0.65)); gesicht(c, 0, -20, { ...o, k: 0.95, lid: "#d9a873" }); shape(c, ell(0, 0, 10, 7), INK, null); },
-  eule(c, o) { blit(c, layer("spuk-eule", -84, -80, 84, 110, b => { shape(b, ell(0, 86, 66, 50), "#7a4a8c", INK, 5); shape(b, q => { q.moveTo(-56, -66); q.quadraticCurveTo(-28, -48, 0, -54); q.quadraticCurveTo(28, -48, 56, -66); q.quadraticCurveTo(70, 34, 0, 36); q.quadraticCurveTo(-70, 34, -56, -66); q.closePath(); }, "#8b6bc9", INK, 5.5); for (const d of [-1, 1]) shape(b, ell(d * 24, -16, 29), "#cdb8f2", null); fliege(b, 54, "#ffc84a"); }, 0.65)); gesicht(c, 0, -18, { ...o, schnuller: true, k: 1.1, lid: "#a78bd8" }); shape(c, poly([[-9, 0], [9, 0], [0, o.mood === "jubel" ? 24 : 16]]), GOLD, INK, 4); },
+  mops(c, o) { blit(c, layer("spuk-mops", -84, -80, 84, 110, b => { shape(b, ell(0, 86, 74, 50), "#4b3f8f", INK, 5); for (const d of [-1, 1]) shape(b, poly([[d * 30, -58], [d * 66, -46], [d * 58, -4]]), "#7a5046", INK, 5); shape(b, ell(0, -12, 60, 52), "#f6cf9a", INK, 5.5); shape(b, ell(0, 14, 32, 25), "#8d6050", null); fliege(b, 56, "#ff7a9c"); }, 0.65)); gesicht(c, 0, -20, { ...o, k: 0.95, lid: "#d9a873" }); shape(c, ell(0, 0, 10, 7), INK, null); },
+  eule(c, o) { blit(c, layer("spuk-eule", -84, -80, 84, 110, b => { shape(b, ell(0, 86, 66, 50), "#7a4a8c", INK, 5); shape(b, q => { q.moveTo(-56, -66); q.quadraticCurveTo(-28, -48, 0, -54); q.quadraticCurveTo(28, -48, 56, -66); q.quadraticCurveTo(70, 34, 0, 36); q.quadraticCurveTo(-70, 34, -56, -66); q.closePath(); }, "#a486e2", INK, 5.5); for (const d of [-1, 1]) shape(b, ell(d * 24, -16, 29), "#e2d3ff", null); fliege(b, 54, "#ffc84a"); }, 0.65)); gesicht(c, 0, -18, { ...o, schnuller: true, k: 1.1, lid: "#a78bd8" }); shape(c, poly([[-9, 0], [9, 0], [0, o.mood === "jubel" ? 24 : 16]]), GOLD, INK, 4); },
 };
 
 // ---------- Saal ----------
@@ -494,16 +551,16 @@ function teppich(b, R, K) {
   for (let i = 0; i < ys.length - 1; i++) for (let k = -5; k < 25; k++) { const u = (k + (i % 2) * 0.5) * W / 20, y0 = ys[i] - 2, y1 = ys[i + 1] + 2, y = (y0 + y1) / 2, q = W / 20 * 0.38; b.beginPath(); b.moveTo(at(u, y0), y0); b.lineTo(at(u + q, y), y); b.lineTo(at(u, y1), y1); b.lineTo(at(u - q, y), y); b.closePath(); b.fillStyle = "rgba(110,10,60,.13)"; b.fill(); b.fillStyle = "rgba(255,190,190,.12)"; const r = 5 + i * 1.4; b.beginPath(); b.ellipse(at(u, y), y, r, r * 0.55, 0, 0, TAU); b.fill(); }
   // eingewebte Krone im Mittelkreis, Ton in Ton
   b.save(); b.translate(M, 600); b.scale(1, 0.52); b.fillStyle = "rgba(255,206,170,.17)"; b.beginPath(); b.moveTo(-62, 50); b.lineTo(-84, -56); b.lineTo(-34, -6); b.lineTo(0, -84); b.lineTo(34, -6); b.lineTo(84, -56); b.lineTo(62, 50); b.closePath(); b.rect(-62, 62, 124, 20); b.fill(); for (const [x, y] of [[-84, -72], [0, -100], [84, -72]]) { b.beginPath(); b.arc(x, y, 11, 0, TAU); b.fill(); } b.restore();
+  b.globalCompositeOperation = "lighter";
   // Mondlicht: das Spitzbogenfenster liegt weich auf dem Teppich (viele dünne Lagen statt einer harten Kante)
   for (const d of [-1, 1]) {
     const x0 = mx(d * 296), P = (u, v) => [x0 + u * (0.86 + v * 0.26) - d * v * 84, 380 + v * 180];   // u quer, v 0..1 nach vorn; zwischen Strafraum und Mittelkreis
     for (let k = 0; k < 9; k++) for (const m of [-1, 1]) for (const [v0, v1] of [[0, 0.42], [0.5, 1]]) {
-      const q = 9 - k * 2.2, g = q / 190, a = m < 0 ? -78 - q : 7 - q, e = m < 0 ? -7 + q : 78 + q, spitz = v1 === 1; b.fillStyle = "rgba(196,255,214,.032)"; b.beginPath(); b.moveTo(...P(a, v0 - g)); b.lineTo(...P(e, v0 - g));
+      const q = 9 - k * 2.2, g = q / 190, a = m < 0 ? -78 - q : 7 - q, e = m < 0 ? -7 + q : 78 + q, spitz = v1 === 1; b.fillStyle = "rgba(150,200,145,.034)"; b.beginPath(); b.moveTo(...P(a, v0 - g)); b.lineTo(...P(e, v0 - g));
       if (!spitz) { b.lineTo(...P(e, v1 + g)); b.lineTo(...P(a, v1 + g)); } else if (m < 0) { b.lineTo(...P(e, 1.02 + g)); b.quadraticCurveTo(...P(a * 0.75, 0.92 + g), ...P(a, v0 + 0.06)); } else { b.quadraticCurveTo(...P(e * 0.75, 0.92 + g), ...P(a, 1.02 + g)); }
       b.closePath(); b.fill();
     }
   }
-  b.globalCompositeOperation = "lighter";
   glow(b, M, 590, 820, "255,90,90", 0.17, 0.3); glow(b, M, 350, 420, "255,160,80", 0.26, 0.24); b.restore();
   b.fillStyle = lin(b, FT, FT + 80, [[0, "rgba(40,4,50,.55)"], [1, "rgba(40,4,50,0)"]]); b.fillRect(R.x0, FT, w, 80);
   K.fieldLines(b, "rgba(255,226,150,.92)", R);
@@ -545,7 +602,17 @@ function truhe(c, x, w, h) {
   }), x, G);
 }
 function fledermaus(c, x, y, k, t) { const f = Math.sin(t * 7) * 9; c.save(); c.translate(x, y); c.scale(k, k); shape(c, q => { q.moveTo(0, -4); q.quadraticCurveTo(-16, -20 - f, -36, -8 - f); q.quadraticCurveTo(-28, 0, -26, 8); q.quadraticCurveTo(-12, 0, 0, 10); q.quadraticCurveTo(12, 0, 26, 8); q.quadraticCurveTo(28, 0, 36, -8 - f); q.quadraticCurveTo(16, -20 - f, 0, -4); q.closePath(); }, "#2a1c5c", null); shape(c, ell(0, 0, 12), "#3b2a7a", null); c.fillStyle = "#fff"; for (const d of [-1, 1]) { c.beginPath(); c.arc(d * 4.5, -2, 3, 0, TAU); c.fill(); } c.restore(); }
-function konfetti(c, g, i) { const r = rng(17), B0 = [0, i ? 2 : 1, i ? 4 : 3], cols = [TEAM[i], "#fff3b0", TEAM[i], "#ffffff"]; for (let n = 0; n < 48; n++) { const B = BILD[B0[n % 3]], vx = r(-170, 170), vy = r(-250, -60), e = g - 0.6 - r(0, 0.3), a = clamp((3.3 - g) * 2, 0, 1); if (e < 0) { r(); continue; } const x = mx(B.d) + vx * e * Math.exp(-e * 0.35), y = B.y - B.h * 0.3 + vy * e + 130 * e * e, w = 12 * Math.abs(Math.cos(e * 5 + n)) + 3; r(); if (y > FT + 40 || a <= 0) continue; c.globalAlpha = a; c.fillStyle = cols[n % 4]; c.fillRect(x - w / 2, y - 5, w, 10); } c.globalAlpha = 1; }
+/** Konfetti hinter Bildern und Rittern: große, gedrehte Schnipsel, die neben den Rahmen hochschießen */
+function konfetti(c, g, i) {
+  const r = rng(17), wer = [0, i ? 2 : 1, i ? 4 : 3], cols = [TEAM[i], "#fff3b0", TEAM[i], "#ffffff"], a = clamp((3.3 - g) * 2, 0, 1); if (a <= 0) return;
+  c.save(); c.globalAlpha = a; c.lineWidth = 3; c.strokeStyle = L; c.lineJoin = "round";
+  for (let n = 0; n < 54; n++) {
+    const B = BILD[wer[n % 3]], d = n % 2 ? 1 : -1, vx = d * r(30, 190), vy = r(-360, -170), e = g - 0.5 - r(0, 0.5), dreh = r(0, TAU); if (e < 0) continue;
+    const x = mx(B.d) + d * (B.w / 2 + 6) + vx * e * Math.exp(-e * 0.35), y = B.y - B.h * 0.2 + vy * e + 130 * e * e; if (y > FT - 10) continue;
+    c.save(); c.translate(x, y); c.rotate(dreh + e * 2.6 * d); c.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(e * 4 + n))); c.fillStyle = cols[n % 4]; c.beginPath(); box(-10, -7, 20, 14, 3)(c); c.fill(); c.stroke(); c.restore();
+  }
+  c.restore();
+}
 
 const TRAG = { t: 4.75, lauf: true, ball: { x: 835, y: 330, vx: 240, vy: -40 }, a: { x: 640 }, b: { x: 1290 } }, POST = { layout: 1, t: 4.75, lauf: true, ball: { x: 560, y: 330, vx: 120, vy: -40 } }, KIND = { layout: 2, t: 4.75, lauf: true, ball: { x: 628, y: 570, vx: 0, vy: 0 }, a: { x: 430 }, b: { x: 1330 } };
 export const szenen = {
@@ -571,4 +638,5 @@ export const szenen = {
   "klein-layout3": { ...KIND, vor: 34 },
   "klein-tor": { t: 2, tor: 1, vor: 70, ball: { x: 120, y: 560, vx: 0, vy: 0, gs: 1 } },
   "klein-lite": { t: 3.55, grafik: "low", ball: { x: 1120, y: 420, vx: 0, vy: 0 } },
+  "klein-lite-ruhe": { t: 2.1, grafik: "low", ball: { x: 620, y: 560, vx: 0, vy: 0 } },
 };
