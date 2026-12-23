@@ -148,10 +148,10 @@ function goldbild(q, ch) {
   for (const x of [-75, 67]) shape(q, star(x, -74, 10, 22), "#fff", INK, 4);
   blit(q, layer(`domino-bildnis${ch}`, -120, -300, 120, -120, k => bildnis(k, ch, "happy")));
 }
-/** Klappt fn um die Bodenkante, w = Winkel nach hinten; in Streifen, weil die Oberkante weiter weg ist */
+/** Klappt fn um die Bodenkante, w = Winkel nach hinten; in Streifen, weil die Oberkante weiter weg ist: je flacher, desto mehr */
 function klappe(c, w, hoch, fn) {
   if (Math.abs(w) < 0.02) return fn();
-  const N = 13, h = hoch / N, ort = u => { const k = WEIT / (WEIT + u * Math.sin(w)); return [k, -AUGE_H - (u * Math.cos(w) - AUGE_H) * k]; };
+  const h = hoch / Math.ceil(4 + 20 * Math.abs(Math.sin(w))), ort = u => { const k = WEIT / (WEIT + u * Math.sin(w)); return [k, -AUGE_H - (u * Math.cos(w) - AUGE_H) * k]; };
   for (let u = hoch - h; u > -1; u -= h) {
     const [k0, y0] = ort(u), [k1, y1] = ort(u + h), sy = (y0 - y1) / h; if (sy < 0.01) continue;
     bei(c, 0, y0, 0, (k0 + k1) / 2, () => inside(c, box(-200, -h, 400, h + 1 / sy, 0), () => { c.translate(0, u); fn(); }), sy);
@@ -164,7 +164,7 @@ function goldtafel(c, s) {
   const auge = (seite, x0) => blit(c, layer(`domino-auge${seite}${s.ch}`, x0, ky - r * 0.3, x0 + r * 0.54, ky + r * 0.27, q => bildnis(q, s.ch, "")));
   inside(c, box(-400, -700, 800, 700 + SOCKEL + 8, 0), () => bei(c, 0, SOCKEL + weg * 330, 0, 1, () => klappe(c, winkel, 310, () => {
     blit(c, layer(`domino-gold${s.ch}`, -120, -300, 145, 10, q => goldbild(q, s.ch)));
-    auge("l", mitte - r * 0.54); if (t < LIEGT + 0.02) auge("r", mitte);
+    auge("l", mitte - r * 0.54); if (t < LIEGT + 0.02) auge("r", mitte);   // sonst zugekniffen wie im Bild darunter
     const f = Math.sin(lauf(t, LIEGT, LIEGT + 0.22) * Math.PI); if (f > 0.45) funkeln(c, s.um > 0 ? 104 : -92, -GOLD_H + 4, 46 * f);
   })));
 }
