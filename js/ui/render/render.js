@@ -5,6 +5,7 @@ import { TRAIL, drawBallTrail } from "./balls.js";
 import { cosById } from "../../content/cosmetics.js";
 import { GFX, REACT, REACT_DUR, drawEmoji } from "./goalfx.js";
 import { makeArenaArt } from "./arena-art.js";
+import { BACKROOMS_STYLE, makeArenaBackrooms } from "./arena-backrooms.js";
 import { JUBEL, makeArenaPlus } from "./arena-plus.js";
 import { makeArenaWelten, WELTEN_STYLE } from "./arena-welten.js";
 import { BALL_KLEID, drawSuperTrail } from "./super-trails.js";
@@ -489,9 +490,9 @@ function bgMond(b, R) {
   b.fillStyle = "#ddd"; b.fillRect(W / 2 - 2, FT - 110, 4, 110); b.fillStyle = COL.p1; b.fillRect(W / 2 + 2, FT - 110, 50, 16); b.fillStyle = COL.p2; b.fillRect(W / 2 + 2, FT - 94, 50, 16);
   front(b, R, "#8a8c99", "#1d1e28", "rgba(255,255,255,.25)");
 }
-const ART = makeArenaArt({ srand, FT, front, pitch });   // Vulkan, Skatepark, Tiefsee, Backrooms
-const PLUS = { ...makeArenaPlus({ pitch, fieldLines, front }), ...makeArenaWelten({ pitch, fieldLines, front }) }; // mit eigenem Leben hinter dem Feld
-const ARENA_BG = { stadion: PLUS.stadion.bg, strand: PLUS.strand.bg, neon: bgNeon, eis: bgEis, mond: bgMond, ...ART.bg, zug: PLUS.zug.bg, tisch: PLUS.tisch.bg, tempel: PLUS.tempel.bg };
+const ART = makeArenaArt({ srand, FT, front, pitch });   // Vulkan, Skatepark, Tiefsee
+const PLUS = { ...makeArenaPlus({ pitch, fieldLines, front }), ...makeArenaWelten({ pitch, fieldLines, front }), ...makeArenaBackrooms({ pitch, fieldLines, front }) }; // mit eigenem Leben hinter dem Feld
+const ARENA_BG = { stadion: PLUS.stadion.bg, strand: PLUS.strand.bg, neon: bgNeon, eis: bgEis, mond: bgMond, ...ART.bg, zug: PLUS.zug.bg, tisch: PLUS.tisch.bg, tempel: PLUS.tempel.bg, backrooms: PLUS.backrooms.bg };
 
 function drawCrowd(ar, t, dt) {
   if (!crowdCanvas) return;
@@ -1086,7 +1087,7 @@ const OBS_STYLE = {
   neon:    { plat: "#1b0c3a", edge: "#ff4fd8", block: "#241047", bump: "#22d3ee" },
   eis:     { plat: "#3aa6dc", edge: "#ffffff", block: "#9fdcf5", bump: "#e9f7ff" },
   mond:    { plat: "#6c6e7e", edge: "#b8bac6", block: "#5d5f6e", bump: "#8d8f9e" },
-  ...ART.style, ...WELTEN_STYLE,
+  ...ART.style, ...WELTEN_STYLE, ...BACKROOMS_STYLE,
 };
 function drawObstacles(st, view, t) {
   const obs = st.obs; if (!obs || !obs.length) return;
