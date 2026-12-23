@@ -112,7 +112,7 @@ export const BALLS = [
   ["galaxie", "legend"], ["iceout", "legend"], ["rgb", "legend"], ["orakel", "legend"],
 ].map(([id, rarity]) => ({ id, rarity, price: BALL_PRICE[rarity] }));
 
-// Power-ups: Familie (Farbe, Ton), Wirkdauer in s (0 = sofort), im
+// Power-ups (tag: Wirkung, wenn man es selbst einsammelt; tagOp: wenn der Gegner es hat): Familie (Farbe, Ton), Wirkdauer in s (0 = sofort), im
 // Ranked-Topf, selten (Gold, jedes zehnte Erscheinen), Betroffener ("me" Sammler, "op" Gegner, "field" Feld)
 export const PU_FAM = { atk: "#ff6a2b", def: "#3fb8ff", mov: "#3ddc84", chaos: "#b07cff", gold: "#ffc21a" };
 const pu = (fam, dur, ranked, to, rare = false) => ({ icon: "", col: PU_FAM[fam], fam, dur, ranked, rare, to });
@@ -272,7 +272,7 @@ localize(Object.entries(SUPERS).map(([id, o]) => Object.assign(o, { id })), "sup
 localize(CHARS.filter(c => !c.name), "char", ["name"]);   // Köpfe, deren Name ein Wort ist; die übrigen heißen überall gleich
 localize(ARENAS, "arena", ["name", "desc"]);
 localize(BALLS, "ball", ["name"]);
-localize(Object.entries(POWERUPS).map(([id, o]) => Object.assign(o, { id })), "pu", ["name", "tag"]);
+localize(Object.entries(POWERUPS).map(([id, o]) => Object.assign(o, { id })), "pu", ["name", "tag", "tagOp"]);
 localize(MODS, "mod", ["name"]);
 localize(DIFFS, "diff", ["name"]);
 localize(ACHIEVEMENTS, "ach", ["name", "desc"]);

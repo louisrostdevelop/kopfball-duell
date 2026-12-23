@@ -148,7 +148,7 @@ export function puEvent(e, st, o = {}) {
       ring(e.x, e.y, col, ORB_R * 0.95, 100, 4);
       const to = e.to >= 0 ? e.to : e.i;
       anims.push({ kind: "fly", k: e.k, to, x0: e.x, y0: e.y, t: 0, dur: 0.38 });
-      banner = { k: e.k, t: -0.3 };   // erscheint, wenn das Symbol landet; ein neues ersetzt das alte
+      banner = { k: e.k, t: -0.3, op: !o.tint };   // erscheint, wenn das Symbol landet; ein neues ersetzt das alte
       if (o.tint) tint = { col, t: 0 };
       const me = st && st.p[e.i], tp = st && st.p[to];
       if (e.k === "boot" && me) { const g = shoeGeo(me); puff(g.x, g.y, 8, 0.7); }
@@ -726,7 +726,7 @@ export function drawPuBanner(c, y0) {
   const tt = banner.t, k = banner.k, col = famCol(famOf(k)), info = POWERUPS[k];
   const s = reducedMotion() ? 1 : tt < 0.25 ? lerp(0.7, 1.05, easeOut(tt / 0.25)) : tt < 0.4 ? lerp(1.05, 1, (tt - 0.25) / 0.15) : 1;
   const a = Math.min(1, tt * 6) * (tt > BANNER_DUR - 0.3 ? Math.max(0, (BANNER_DUR - tt) / 0.3) : 1);
-  const name = String(info.name || k).toUpperCase(), tag = String(info.tag || ""), by = y0 + 44 - (reducedMotion() ? 0 : (1 - Math.min(1, tt * 5)) * 30);
+  const name = String(info.name || k).toUpperCase(), tag = String((banner.op ? info.tagOp : info.tag) || ""), by = y0 + 44 - (reducedMotion() ? 0 : (1 - Math.min(1, tt * 5)) * 30);
   c.save(); c.globalAlpha = a; c.translate(W / 2, by); c.rotate(-0.04); c.scale(s, s);
   c.textAlign = "center"; c.textBaseline = "alphabetic"; c.lineJoin = "round"; c.font = `44px ${displayFont()}`;
   const hw = Math.max(c.measureText(name).width, tag ? tag.length * 9 : 0) / 2 + 8;
