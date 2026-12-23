@@ -35,9 +35,9 @@ function price(c) {
 
 /** Fehlenden Gegenstand holen: erst fragen, dann ausgeben */
 function askGet(c) {
-  const shards = SHARDS.craft[c.rarity], coins = S.level >= shopLevel("cos", c.id) ? coinPrice(c) : null;
+  const shards = SHARDS.craft[c.rarity], offer = coinPrice(c), need = shopLevel("cos", c.id), coins = S.level >= need ? offer : null;
   const canBuy = coins && S.coins >= coins, canCraft = (S.shards || 0) >= shards;
-  if (!canBuy && !canCraft) { toast(coins ? t("locker.needBoth", { coins, shards }) : t("locker.needShards", { n: shards }), "i-lock"); return; }
+  if (!canBuy && !canCraft) { toast(coins ? t("locker.needBoth", { coins, shards }) : offer ? t("locker.needLevel", { n: need, shards }) : t("locker.needShards", { n: shards }), "i-lock"); return; }
   const get = async (fn, done, failed) => {
     if (busy) return;   // zweiter Tipp während der Anfrage: sonst „hat nicht geklappt“, obwohl es geklappt hat
     busy = true;

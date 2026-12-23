@@ -23,7 +23,9 @@ for (const [name, view] of [["Desktop", VIEW.desktop], ["Handy quer", VIEW.phone
   assert.ok(s.cos.includes("shoes:2")); assert.equal(s.shards, 10); assert.equal(s.equip.shoes, "shoes:2", "gleich getragen");
   // zu wenig Splitter
   await click(page, '#lockerGrid [data-id="shoes:10"]', 300);
-  assert.match(await page.textContent("#toasts"), /Splitter/);
+  assert.match(await page.textContent("#toasts"), /Mit Münzen erst ab Level 10\..*400 Splitter/, "nennt die Level-Grenze");
+  await page.locator("#lockerTabs").scrollIntoViewIfNeeded(); await page.waitForTimeout(500);
+  assert.ok(await page.evaluate(() => document.querySelector("#toasts .toast").getBoundingClientRect().top > document.querySelector("#lockerTabs").getBoundingClientRect().bottom), "Meldung liegt nicht auf den Reitern");
   // Torexplosion, Emote in Platz 2
   await click(page, '#lockerTabs [data-tab="goalfx"]'); await click(page, '#lockerGrid [data-id="goalfx:7"]');
   await click(page, '#lockerTabs [data-tab="emotes"]'); await click(page, "#lockerSlots .eslot:nth-child(2)"); await click(page, '#lockerGrid [data-id="emoji:3"]');

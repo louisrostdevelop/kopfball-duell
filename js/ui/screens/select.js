@@ -55,6 +55,7 @@ export function selUpdate() {
   const need = shopLevel("chars", c.id);
   if (locked && S.level < need) { ok.className = "btn ghost"; ok.disabled = true; ok.innerHTML = svg("i-lock") + t("shop.fromLevel", { n: need }); }
   else if (locked) { ok.className = "btn yellow"; ok.disabled = S.coins < c.price; ok.innerHTML = S.coins >= c.price ? `<span class="coin"></span>${t("head.unlock", { n: c.price })}` : t("head.coinsMissing", { n: c.price - S.coins }); }
+  else if (!selCtx.p2 && !selCtx.okText && c.id === S.char) { ok.className = "btn ghost"; ok.disabled = false; ok.innerHTML = svg("i-check") + t("shop.selected"); }   // wie im Shop, ein Tipp geht zurück
   else { ok.className = "btn green"; ok.disabled = false; ok.textContent = selCtx.okText || t("ui.select"); }
   $$(".coinNum").forEach(e => e.textContent = S.coins);
 }

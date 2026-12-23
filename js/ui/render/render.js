@@ -106,6 +106,8 @@ export const fx = {
   ballHit(ang, p) { ballSq.t = 0; ballSq.ang = ang; ballSq.p = clamp(p, 0.2, 1); },
   swoosh(x, y, dir, pow) { swoosh.push({ x, y, dir, pow, t: 0 }); },
   clearTrail() { trail.length = 0; },
+  /** Fläche für den Pfeil im Feld (ui/coach.js), siehe parts.js */
+  keepFree(r) { parts.keepFree(r); },
   clear() { parts.clear(); callouts.length = 0; trail.length = 0; swoosh.length = 0; scenes.length = 0; cheer.t = 9; MO.clearMoments(); react[0] = react[1] = null; PX.puClear(); },
   /** Power-up-Ereignis (powerup-fx.js): Einsammeln, Zerplatzen, Risse, Splitter …; o.tint: Rand in Familienfarbe */
   pu(e, st, o) { PX.puEvent(e, st, o); },

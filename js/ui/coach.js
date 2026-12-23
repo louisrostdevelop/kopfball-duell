@@ -4,7 +4,7 @@ import { G, GOAL_H, GOAL_W, H, W } from "../content/config.js";
 import { t } from "../content/i18n.js";
 import { input as I } from "../app/services.js";
 import { $, svg } from "./dom.js";
-import { viewInfo, viewStamp } from "./render/render.js";
+import { fx, viewInfo, viewStamp } from "./render/render.js";
 import { announce } from "./warmhud.js";
 
 const KEYS = { run: ["A", "D"], jump: ["W"], super: ["E"] };   // i18n-ok: Tasten
@@ -46,9 +46,11 @@ let markKey = "";
 export function pointAt(what, at) {
   const el = $("coachGoal"), k = what ? [what, viewStamp(), at && at.id].join(":") : "";
   if (k === markKey) return;
-  markKey = k; el.hidden = !what; if (!what) return;
+  markKey = k; el.hidden = !what; if (!what) { fx.keepFree(null); return; }
   const v = viewInfo(), x = at ? at.x : W - GOAL_W / 2, y = at ? at.y + 56 : G - GOAL_H - 14;
   el.innerHTML = `<b></b><svg viewBox="0 0 24 24"><path d="M12 21 3 11h5V3h8v8h5Z"/></svg>`;   // i18n-ok: Pfeil
   el.firstChild.textContent = t(at ? "coach.here" : "coach.goal"); el.classList.toggle("up", !!at);
   el.style.left = Math.min(v.ox + x * v.s, innerWidth - el.offsetWidth / 2 - 8) + "px"; el.style.top = v.oy + y * v.s + "px";
+  const r = el.getBoundingClientRect(), edge = 12 / v.s;   // 12 px: Kontur der Schrift und Hüpfen des Pfeils
+  fx.keepFree({ x0: (r.left - v.ox) / v.s - edge, y0: (r.top - v.oy) / v.s - edge, x1: (r.right - v.ox) / v.s + edge, y1: (r.bottom - v.oy) / v.s + edge });
 }

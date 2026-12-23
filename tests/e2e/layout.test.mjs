@@ -506,3 +506,25 @@ test("Ergebnis: Meldungen liegen nicht auf den Knöpfen", async () => {
     assert.equal(hit, false, `${w}x${h}`);
   }
 });
+
+test("Modus-Karte auf der Startseite: Angabe ganz zu lesen, Karte frei von Kopfzeile und Spielen-Knopf", async () => {
+  for (const [w, h] of [[568, 320], [667, 375], [844, 390], [360, 640]]) for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) for (const mode of ["quick", "daily"]) {
+    const { page, ctx } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { save: { lang, mode, stats: { games: 4 } } });
+    const bad = await page.evaluate(() => {
+      const e = document.querySelector("#mcSub"), box = q => document.querySelector(q).getBoundingClientRect(), c = box("#modeCard"), out = [];
+      if (e.scrollWidth > e.clientWidth + 1) out.push("abgeschnitten: " + e.textContent);
+      if (c.bottom > box("#btnPlay").top) out.push("auf dem Knopf");
+      for (const q of ["#btnSettings", "#homeCoins", "#btnProfile"]) { const r = box(q); if (r.right > c.left && r.left < c.right && r.bottom > c.top && r.top < c.bottom) out.push("auf " + q); }
+      return out;
+    });
+    assert.deepEqual(bad, [], `${w}x${h} ${lang} ${mode}`); await ctx.close();
+  }
+});
+
+test("Köpfe: beim gewählten Kopf steht „Ausgewählt“ wie im Shop, bei anderen „Auswählen“", async () => {
+  const { page } = await openPage(env, { viewport: { width: 780, height: 360 }, isMobile: true, hasTouch: true });
+  await page.click("#navHeads"); const label = () => page.innerText("#btnSelOk");
+  assert.match(await label(), /Ausgewählt/); await page.click('#charGrid [data-id="yuki"]'); assert.match(await label(), /Auswählen/);
+  await page.click("#btnSelOk"); await page.click("#navHeads"); assert.match(await label(), /Ausgewählt/);
+  await page.click("#btnSelOk"); assert.equal(await page.evaluate(() => window.__kd.screen), "home");
+});

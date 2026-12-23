@@ -12,7 +12,10 @@ export function heartShape(ctx, x, y, s) {
 
 export function makeParts() {
   const list = [];
+  let free = null;
   return {
+    /** Fläche { x0, y0, x1, y1 } für einen Hinweis im Feld: Schriftzüge, die hineinragen, verschwinden (null: keine) */
+    keepFree(r) { free = r; },
     clear() { list.length = 0; },
     /** max: so viele höchstens, dann fällt das älteste weg */
     add(o, max) { if (list.length > max) list.shift(); list.push({ vx: 0, vy: 0, life: 1, max: 1, size: 4, col: "#fff", g: 0, rot: 0, vr: 0, add: false, drag: 0, ...o }); },
@@ -51,7 +54,10 @@ export function makeParts() {
           case "glyph": ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(p.size / 50, p.size / 50); blit(ctx, layer(`gl-${p.text}${p.col}`, -40, -40, 40, 40, c => { c.font = `50px ${displayFont()}`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = 8; c.strokeStyle = INK; c.strokeText(p.text, 0, 0); c.fillStyle = p.col; c.fillText(p.text, 0, 0); })); ctx.restore(); break;
           case "emoji": ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); drawEmoji(ctx, p.text, p.size); ctx.restore(); break;
           case "pix": ctx.fillStyle = p.col; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); break;
-          case "text": ctx.font = `${p.size}px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeText(p.text, p.x, p.y); ctx.fillStyle = p.col; ctx.fillText(p.text, p.x, p.y); break;
+          case "text":
+            ctx.font = `${p.size}px ${displayFont()}`;
+            if (free && p.y > free.y0 && p.y - p.size < free.y1) { const w = ctx.measureText(p.text).width / 2; if (p.x + w > free.x0 && p.x - w < free.x1) { p.life = 0; break; } }
+            ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeText(p.text, p.x, p.y); ctx.fillStyle = p.col; ctx.fillText(p.text, p.x, p.y); break;
         }
       }
       ctx.globalAlpha = 1;
