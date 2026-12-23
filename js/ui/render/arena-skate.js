@@ -24,17 +24,23 @@ const punkt = (c, x, y, rx, ry = rx) => { c.beginPath(); c.ellipse(x, y, rx, ry,
 
 // ---------- Kinder ----------
 const LEUTE = [["#f2695a", "#f7c945", "#e9b98f"], ["#f2c14b", "#ee6f9f", "#8d5a3b"], ["#7ccf7f", "#fbeed8", "#c98b5e"], ["#ee6f9f", "#4b93e0", "#f3d2b3"], ["#f6ead6", "#f2695a", "#a86f4a"], ["#4b93e0", "#7ccf7f", "#e9b98f"]];
-/** Kind mit Helm, Nullpunkt unter den Rollen (steh: unter den Schuhen); auf: Arme oben 0..1, hocke 0..1, brett: Farbe */
-function kind(c, x, y, k, wer, { ball, auf = 0, dir = 1, rot = 0, hocke = 0, brett = null }) {
-  const [col, helm, haut] = LEUTE[wer], fahr = !!brett, H = fahr ? -34 + hocke * 9 : -24, F = fahr ? -14 : -3, S = H - 21, ky = S - 19;
-  c.save(); c.translate(x, y); c.rotate(rot); c.scale(k, k);
-  if (fahr) { for (const d of [-1, 1]) shape(c, ell(d * 17, -4, 5), "#fff", K2, 3); strich(c, [[-32, -15], [-23, -9], [23, -9], [32, -15]], 5, brett, K2, 6); }
-  for (const d of [-1, 1]) { const f = fahr ? 15 : 8; strich(c, [[d * 5, H], [d * (f + hocke * 5), (H + F) / 2 + 1], [d * f, F]], 8.5, "#3b4574", K2, 6); shape(c, ell(d * f + 2 * dir, F, 8, 5), "#fff", K2, 3); }
-  for (const d of [-1, 1]) strich(c, [[d * 9, S + 4], [d * (18 + 2 * auf), S + 6], auf > 0.05 ? [d * (19 + 5 * auf), S + 6 - 30 * auf] : fahr ? [d * 27, S + 3 - d * dir * 5] : [d * 14, H - 4]], 7, haut, K2, 6);
+/** Körper mit Helm, ohne Gesicht. Nullpunkt unter den Rollen (ohne Brett: unter den Schuhen) */
+function koerper(c, wer, { auf, dir, hocke, brett }) {
+  const [col, helm, haut] = LEUTE[wer], H = huefte(brett, hocke), F = brett ? -14 : -3, S = H - 21, ky = S - 19;
+  if (brett) { for (const d of [-1, 1]) shape(c, ell(d * 17, -4, 5), "#fff", K2, 3); strich(c, [[-32, -15], [-23, -9], [23, -9], [32, -15]], 5, brett, K2, 6); }
+  for (const d of [-1, 1]) { const f = brett ? 15 : 8; strich(c, [[d * 5, H], [d * (f + hocke * 5), (H + F) / 2 + 1], [d * f, F]], 8.5, "#3b4574", K2, 6); shape(c, ell(d * f + 2 * dir, F, 8, 5), "#fff", K2, 3); }
+  for (const d of [-1, 1]) strich(c, [[d * 9, S + 4], [d * (18 + 2 * auf), S + 6], auf > 0.05 ? [d * (19 + 5 * auf), S + 6 - 30 * auf] : brett ? [d * 27, S + 3 - d * dir * 5] : [d * 14, H - 4]], 7, haut, K2, 6);
   shape(c, box(-12, S - 4, 24, H - S + 9, 9), col, K2, 3.5); c.fillStyle = "rgba(255,255,255,.3)"; punkt(c, -5, S + 5, 3, 7);
   shape(c, ell(0, ky, 19), haut, K2, 3.8);
   shape(c, q => { q.arc(0, ky - 1, 20.5, Math.PI, TAU); q.quadraticCurveTo(0, ky - 8, -20.5, ky - 1); q.closePath(); }, helm, K2, 3.8);
   c.fillStyle = "rgba(255,255,255,.5)"; punkt(c, -8, ky - 14, 6, 2.6);
+}
+const huefte = (brett, hocke) => (brett ? -34 + hocke * 9 : -24);
+/** Kind, das dem Ball zusieht; auf: Arme oben 0..1, hocke 0..1, brett: Farbe des Skateboards (sonst steht es) */
+function kind(c, x, y, k, wer, { ball, auf = 0, dir = 1, rot = 0, hocke = 0, brett = null }) {
+  const ky = huefte(brett, hocke) - 40, o = { auf, dir, hocke, brett };
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(k, k);
+  if (!brett && (auf === 0 || auf === 1)) blit(c, layer(`skate-kind${wer}|${dir}|${auf}`, -34, -90, 34, 8, b => koerper(b, wer, o), 1.06)); else koerper(c, wer, o);
   const a = ball ? Math.atan2(ball.y - y, ball.x - x) - rot : dir > 0 ? 0 : Math.PI, lx = Math.cos(a), ly = Math.sin(a);
   for (const d of [-1, 1]) { c.fillStyle = "#fff"; punkt(c, d * 7 + lx * 2, ky + 3, 5.2, 6); c.fillStyle = K2; punkt(c, d * 7 + lx * 4.4, ky + 3 + ly * 2.8, 2.8); }
   c.beginPath(); c.arc(lx * 2, ky + 9, auf > 0.4 ? 5 : 4.5, auf > 0.4 ? 0 : 0.4, Math.PI - (auf > 0.4 ? 0 : 0.4));
@@ -92,14 +98,19 @@ const ARME = [
   [-1, [104, 112], [236, 178], [280, 6], [386, -32], -0.42, []], [1, [104, 112], [236, 178], [280, 6], [386, -32], -0.42, []],
   [-1, [84, 150], [232, 226], [296, 92], [408, 128], -0.12, [[14, 34], [16, 20]]], [1, [84, 150], [232, 226], [296, 92], [408, 128], -0.12, [[13, 22], [15, 38]]],
   [-1, [40, 168], [104, 236], [212, 252], [240, 176], -0.35, []], [1, [40, 168], [104, 236], [212, 252], [240, 176], -0.35, []]];
-const N = 20;
-/** Umriss eines Arms: zwei Ränder und Mittellinie */
+const N = 18;
+/** Haltung eines Arms: Mittellinie mit Richtung und halber Breite */
 function armForm([d, a, p1, p2, e], n, t, an) {
   const sw = Math.sin(t * 1.4 + n * 1.3) * (8 + an * 13) * d, P = [[M + d * a[0], a[1] + atem(t, an)], [M + d * p1[0], p1[1]], [M + d * p2[0] + sw, p2[1]], [M + d * e[0] + sw, e[1] + Math.cos(t * 1.2 + n) * 7 - an * 12]];
-  const bz = (k, u) => (1 - u) ** 3 * P[0][k] + 3 * (1 - u) ** 2 * u * P[1][k] + 3 * (1 - u) * u * u * P[2][k] + u ** 3 * P[3][k], L = [], R = [], mitte = [];
-  for (let i = 0; i <= N; i++) { const u = i / N, x = bz(0, u), y = bz(1, u), w = Math.atan2(bz(1, u + 0.01) - bz(1, u - 0.01), bz(0, u + 0.01) - bz(0, u - 0.01)), r = 30 - 17 * u; L.push([x - Math.sin(w) * r * d, y + Math.cos(w) * r * d]); R.unshift([x + Math.sin(w) * r * d, y - Math.cos(w) * r * d]); mitte.push([x, y, w, r]); }
-  return { d, sw, rand: poly([...L, ...R]), L, R, mitte };
+  const bz = (k, u) => (1 - u) ** 3 * P[0][k] + 3 * (1 - u) ** 2 * u * P[1][k] + 3 * (1 - u) * u * u * P[2][k] + u ** 3 * P[3][k], mitte = [];
+  for (let i = 0; i <= N; i++) { const u = i / N; mitte.push([bz(0, u), bz(1, u), Math.atan2(bz(1, u + 0.01) - bz(1, u - 0.01), bz(0, u + 0.01) - bz(0, u - 0.01)), 30 - 17 * u]); }
+  return { d, sw, mitte };
 }
+/** Punkt am Arm: Stelle m, quer zur Mittellinie (1 Bauch, -1 Rücken), dazu e Einheiten nach außen */
+const amArm = ({ d, mitte }, m, quer, e = 0) => { const [x, y, w, r] = mitte[m], l = (quer * r + Math.sign(quer) * e) * d; return [x - Math.sin(w) * l, y + Math.cos(w) * l]; };
+/** Streifen des Arms an den Pfad; gefüllt billiger als eine breite Kontur */
+function streifen(c, a, q0, q1, e = 0) { for (let m = 0; m <= N; m++) c[m ? "lineTo" : "moveTo"](...amArm(a, m, q0, e)); for (let m = N; m >= 0; m--) c.lineTo(...amArm(a, m, q1, e)); c.closePath(); }
+function fuelle(c, farbe, pfad) { c.fillStyle = farbe; c.beginPath(); pfad(); c.fill(); }
 const atem = (t, an) => Math.sin(t * 1.3) * 4 - an * 8;
 const kopfForm = y => b => { b.moveTo(M - 116, 128 + y); b.bezierCurveTo(M - 140, 96 + y, M - 172, 62 + y, M - 156, -2 + y); b.bezierCurveTo(M - 134, -102 + y, M + 134, -102 + y, M + 156, -2 + y); b.bezierCurveTo(M + 172, 62 + y, M + 140, 96 + y, M + 116, 128 + y); b.bezierCurveTo(M + 86, 218 + y, M - 86, 218 + y, M - 116, 128 + y); b.closePath(); };
 /** Dose mit Armspitze, nach rechts sprühend, Nullpunkt in der Armspitze */
@@ -154,13 +165,12 @@ function haltung(s, an, bewegt) {
 function krake(c, { an, arme, dreh, ball, y0, miene: M0, lid }, i) {
   const kopf = kopfForm(y0);
   const nasen = (k, farbe, line, lw) => { for (const [m, l] of ARME[k][6]) { const [x, y, , r] = arme[k].mitte[m]; strich(c, [[x, y], [x, y + r + l]], 11, farbe, line, lw); } };
-  c.lineJoin = "round"; arme.forEach((a, n) => { nasen(n, CREME, null, 0); shape(c, a.rand, null, CREME, 26); }); ARME.forEach((_, n) => nasen(n, CREME, CREME, 20)); shape(c, kopf, null, CREME, 28);
+  fuelle(c, CREME, () => arme.forEach(a => streifen(c, a, 1, -1, 13))); ARME.forEach((_, n) => nasen(n, CREME, CREME, 20)); shape(c, kopf, null, CREME, 28);
   arme.forEach((a, n) => {
-    nasen(n, PETROL, KR, 9); shape(c, a.rand, PETROL, KR, 7);
+    nasen(n, PETROL, KR, 9); fuelle(c, KR, () => streifen(c, a, 1, -1, 3.5)); fuelle(c, PETROL, () => streifen(c, a, 1, -1, -3.5));
     // Bauchseite mit Saugnäpfen, Glanz auf dem Rücken
-    c.fillStyle = "#23838a"; c.beginPath(); a.L.forEach(([x, y], m) => { const [mx, my] = a.mitte[m]; c[m ? "lineTo" : "moveTo"](mx + (x - mx) * 0.9, my + (y - my) * 0.9); }); for (let m = N; m >= 0; m--) { const [mx, my] = a.mitte[m], [x, y] = a.L[m]; c.lineTo(mx + (x - mx) * 0.2, my + (y - my) * 0.2); } c.fill();
-    for (let m = 4; m < N; m += 2) { const [mx, my, , r] = a.mitte[m], [x, y] = a.L[m]; c.fillStyle = PFIRSICH; punkt(c, mx + (x - mx) * 0.5, my + (y - my) * 0.5, r * 0.32); c.fillStyle = "#e58a6a"; punkt(c, mx + (x - mx) * 0.5, my + (y - my) * 0.5, r * 0.13); }
-    c.lineWidth = 5; c.strokeStyle = "#7fdccb"; c.beginPath(); for (let m = 6; m < N - 3; m++) { const [mx, my] = a.mitte[m], [x, y] = a.R[N - m]; c[m > 6 ? "lineTo" : "moveTo"](mx + (x - mx) * 0.55, my + (y - my) * 0.55); } c.stroke();
+    fuelle(c, "#23838a", () => streifen(c, a, 0.86, 0.2)); fuelle(c, "#7fdccb", () => { for (let m = 6; m < N - 3; m++) c[m > 6 ? "lineTo" : "moveTo"](...amArm(a, m, -0.65)); for (let m = N - 4; m > 5; m--) c.lineTo(...amArm(a, m, -0.42)); });
+    for (const [farbe, k] of [[PFIRSICH, 0.32], ["#e58a6a", 0.13]]) fuelle(c, farbe, () => { for (let m = 4; m < N; m += 2) { const [x, y] = amArm(a, m, 0.5), r = a.mitte[m][3] * k; c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); } });
     const [x, y] = a.mitte[N]; if (an < 1) setze(c, dose(DOSEN[n]), x, y, a.d, 1, 1, dreh[n]); setze(c, dose(TEAM[i]), x, y, a.d, 1, an, dreh[n]);
   });
   blit(c, schaedel(), 0, y0);
