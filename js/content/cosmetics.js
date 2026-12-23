@@ -1,6 +1,6 @@
 // Kosmetik und Kisten.
 // Schuhe sind echte Skins (SHOES, gezeichnet in js/inhalte/schuhe/<id>/bild.js), Emotes und Torexplosionen nach Meme-Trends
-// (EMOTE_DEFS, GOALFX_DEFS). Rahmen und Meisterschafts-Inhalte sind schlicht gezeichnet; andere Inhalte ersetzen nur
+// (js/inhalte). Rahmen und Meisterschafts-Inhalte sind schlicht gezeichnet; andere Inhalte ersetzen nur
 // die Listen (gleiche Felder). Kisten-Tabellen gelten auch auf dem Server (supabase/catalog.sql).
 import { imSpiel, jeder, TESTFASSUNG } from "./bestand.js";
 import { t } from "./i18n.js";
@@ -14,8 +14,8 @@ export const OWN_KINDS = [...COS_KINDS, "title", "frame"];
 // "art:<nr>" bei den ersten Gegenständen (nr ändert sich nie), "art:<id>" bei allen späteren
 const ART = { shoes: "schuhe", goalfx: "tore", emote: "emotes", emoji: "emojis" };
 const TEXT = { shoes: "shoe", goalfx: "goalfx", emote: "emote", emoji: "emojis" };
-/** Figur-Emotes: fx = Animation, label = Text in der Sprechblase, ic = Symbol in der Sammlung */
-export const EMOTE_DEFS = imSpiel("emotes").map(d => ({ fx: d.id, label: d.label, ic: d.ic }));
+/** Animationen der Meister-Emotes: fest die ersten, sonst änderten sich verdiente mit jedem neuen Emote */
+const MEISTER_EMOTES = jeder("emotes").filter(d => d.nr).map(d => ({ fx: d.id, label: d.label, ic: d.ic }));
 /** Torexplosionen (Szene: bild.js in js/inhalte/tore/<id>) */
 export const GOALFX_DEFS = imSpiel("tore").map(d => ({ fx: d.id, ic: d.ic, rarity: d.rarity }));
 /** Statt einer id wählbar: jedes Tor eine andere (aus allen eigenen), oder keine (nur je Kopf: trotz gemeinsamer Wahl) */
@@ -30,7 +30,7 @@ function make(kind) {
     const n = d.nr ?? d.platz ?? i + 1, o = { id: `${kind}:${d.nr ?? d.id}`, kind, n, rarity: d.rarity, col: d.col, v: i };
     if (kind === "emoji") Object.assign(o, { glyph: d.glyph }, d.gezeichnet ? { bild: d.id } : {});
     if (kind === "shoes") o.skin = d.id;
-    if (kind === "emote") Object.assign(o, { fx: d.id, label: d.label, ic: d.ic });
+    if (kind === "emote") Object.assign(o, { fx: d.id, label: d.label, ic: d.ic, still: d.still });
     if (kind === "goalfx") Object.assign(o, { fx: d.id, ic: d.ic });
     if (d.status === "vorrat") o.vorrat = true;
     Object.defineProperty(o, "name", { get: () => (kind === "emoji" && !d.gezeichnet ? t("cos.kind.emoji") + " " + o.glyph : t(`${TEXT[kind]}.${d.id}`)), enumerable: true });
@@ -56,7 +56,7 @@ const masteryId = (kind, head) => (kind === "title:fan" ? `title:fan-${head}` : 
 export const MASTERY_ITEMS = CHARS.flatMap((c, hi) => MASTERY.map((m, si) => {
   const id = masteryId(m.item, c.id), kind = id.split(":")[0];
   const o = { id, kind, head: c.id, stage: si + 1, rarity: "legend", col: c.acc, v: hi, n: "M", mastery: true };
-  if (kind === "emote") { Object.assign(o, EMOTE_DEFS[hi % EMOTE_DEFS.length], { ic: "★" }); Object.defineProperty(o, "label", { get: () => c.name.toUpperCase(), enumerable: true }); }
+  if (kind === "emote") { Object.assign(o, MEISTER_EMOTES[hi % MEISTER_EMOTES.length], { ic: "★" }); Object.defineProperty(o, "label", { get: () => c.name.toUpperCase(), enumerable: true }); }
   if (kind === "goalfx") Object.assign(o, { fx: "mastery", ic: "★" }); // Szene pro Kopf: goalfx.js HEAD_FX
   // Meister-Rahmen: Ring in der Kopffarbe, Edelstein in der Farbe seines Supers (js/ui/render/frames.js)
   if (kind === "frame") Object.assign(o, { style: "mastery", badge: SUPERS[c.super].col });

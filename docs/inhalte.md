@@ -31,7 +31,7 @@ laufen lassen (vorher ist der Lint rot), die Dateien in `_erzeugt/` nie von Hand
 | `tore` | daten, texte, bild, (ton) | `rarity col ic` |
 | `schuhe` / `baelle` | daten, texte, bild | `rarity col` / `rarity` |
 | `rahmen` | daten, texte, (bild) | `rarity src col`; ohne `bild.js`: `style: "<id>"` nimmt die Zeichnung eines anderen. `src`: `pass` (dazu in eine Saison-Stufe), `league`, `ach` |
-| `emotes` / `emojis` | daten, texte, bild, (ton) / daten, (texte, bild) | `rarity col ic`, freiwillig `label` / `rarity col glyph`; gezeichnet: dazu `gezeichnet: true`, bild, texte |
+| `emotes` / `emojis` | daten, texte, bild, (ton) / daten, (texte, bild) | `rarity col ic`, freiwillig `label still` / `rarity col glyph`; gezeichnet (wie die Vorlage): dazu `gezeichnet: true`, bild, texte |
 | `toene` | daten, ton | keine; eine Arena wählt sie mit `ton: "<id>"` |
 
 `rarity`: basis, selten, episch, legend. Kopfwerte `spd + jmp + pow` zusammen 3,0 bis 3,25. Zeigt ein Inhalt etwas erst nach
@@ -103,10 +103,12 @@ Nichts blitzt öfter als 3-mal je Sekunde; bei `s.calm` („Weniger Bewegung“)
   Durchsichtiges als `c.globalAlpha = ballDeckkraft * wert`, danach zurück auf `ballDeckkraft`.
 - **Rahmen** `(c, f, x, y, r, t, lw, ebene) => …`: `ebene` "back" hinter, "front" vor dem Kopf, `r` Radius des Avatars.
 - **Emoji** `(c, r, t) => …`: Gesicht um (0, 0), alles innerhalb von `r`; `t` Sekunden seit dem Senden, fehlt im Standbild.
+  Ohne Zeichnung (nur das Schriftzeichen `glyph`): `gezeichnet`, `bild.js` und `texte.js` weglassen.
 - **Emote** `(c, p, r, k, e, t, schuh) => ({ dx, dy, rot, sc, sx, sy, dir, mood, blink, weg, feet, back(c), face(c), front(c) })`: `k` Sekunden seit Beginn (bis 2,2),
   `e` ein- und ausgeblendet 0 bis 1, alle Felder freiwillig. `mood`: `happy sad angry`, `feet`: der Schuh geht mit `dy` mit, `weg`: das Emote zeichnet Kopf (`drawHead` mit `p.ch`)
   und Schuh (`schuh(c, x, y, r, dir, rot)`) selbst; bei Schuss, Sprung und Grätsche zeigt das Spiel wieder die echte Figur. Kopfmitte `p.x`, `p.y`;
   vorn über dem Kopf sitzt die Blase mit `label` (wird nicht übersetzt: kurz und überall verständlich), ohne `label` keine Blase.
+  `still` in `daten.js`: Sekunde, bei der das Bild unter „Weniger Bewegung“ steht; nötig, sobald etwas springt, fliegt oder sich dreht.
 
 ## Ton (`ton.js`)
 

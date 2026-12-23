@@ -517,16 +517,16 @@ const reactAnim = (p, r) => drawReact(react[p.i], p, r);
 function mergeFx(a, b) {
   if (!a || !b) return a || b;
   const both = k => (a[k] && b[k] ? c => { a[k](c); b[k](c); } : a[k] || b[k]);
-  return { dx: (a.dx || 0) + (b.dx || 0), dy: (a.dy || 0) + (b.dy || 0), rot: (a.rot || 0) + (b.rot || 0), sc: (a.sc || 1) * (b.sc || 1), sx: (a.sx || 1) * (b.sx || 1), sy: (a.sy || 1) * (b.sy || 1), blink: a.blink || b.blink, weg: a.weg || b.weg, dir: a.dir || b.dir, mood: a.mood || b.mood, feet: a.feet || b.feet, back: both("back"), face: both("face"), front: both("front") };
+  return { dx: (a.dx || 0) + (b.dx || 0), dy: (a.dy || 0) + (b.dy || 0), rot: (a.rot || 0) + (b.rot || 0), sc: (a.sc || 1) * (b.sc || 1), sx: (a.sx || 1) * (b.sx || 1), sy: (a.sy || 1) * (b.sy || 1), blink: a.blink || b.blink, weg: a.weg, dir: a.dir || b.dir, mood: a.mood || b.mood, feet: a.feet || b.feet, back: both("back"), face: both("face"), front: both("front") };
 }
 // Figur-Emotes (nach Meme-Trends, schlichte Grafik): Bewegung des Kopfes (dx, dy, rot, sc, dir) und Zeichnungen
 // dahinter (back), auf dem Gesicht (face, gleiche Koordinaten wie der Kopf) und davor (front): js/inhalte/emotes/<id>/bild.js.
-// k = Sekunden seit Beginn, e = ein/aus geblendet 0..1, t = Spielzeit, schuh(c, x, y, r, dir, rot) malt den getragenen Schuh.
+// k = Sekunden seit Beginn („Weniger Bewegung“: steht bei still aus daten.js), e = ein/aus geblendet 0..1, t = Spielzeit, schuh(c, x, y, r, dir, rot) malt den getragenen Schuh.
 // Zeichnet das Emote Kopf und Schuh selbst (weg), hat das Spiel Vorrang: Schuss, Sprung, Grätsche und Bombe bleiben zu sehen
 function emoteAnim(st, p, r, t) {
   if (!p.emo || !p.emo.startsWith("emote:") || p.emoT <= 0 || muted[p.i]) return null;
   const c = cosById(p.emo), f = c && bild("emotes", c.fx); if (!f) return null;
-  const k = 2.2 - p.emoT, e = Math.min(1, k * 5, p.emoT * 4);
+  const zeit = 2.2 - p.emoT, e = Math.min(1, zeit * 5, p.emoT * 4), k = reducedMotion() ? c.still ?? zeit : zeit;
   const a = f(ctx, p, r, k, e, t, (c2, x, y, sr, dir, rot) => drawWornShoe(c2, matchCos[p.i].shoes, x, y, sr, dir, TEAM[p.i], rot, t));
   return a.weg && st.ph === "play" && (p.lgS || p.slide > 0 || p.bomb || !p.onG || p.stun > 0 || p.frz > 0) ? null : a;
 }
@@ -578,7 +578,7 @@ function drawPlayer(st, p, t, label) {
     ctx.restore();
   }
   // Emote / Reaktion: Hintergrund zuerst (z. B. Berg unter Kopf und Schuh)
-  const ea = mergeFx(emoteAnim(st, p, r, t), reactAnim(p, r));
+  const em = emoteAnim(st, p, r, t), re = reactAnim(p, r), ea = em?.weg && re ? re : mergeFx(em, re);   // die Reaktion sitzt am echten Kopf
   if (ea?.back) { ctx.save(); ea.back(ctx); ctx.restore(); }
   const fy = ea?.feet ? ea.dy || 0 : 0; // Schuh geht mit (Berg)
   const mc = matchCos[p.i] || {};
@@ -634,7 +634,7 @@ function drawBubble(p) {
   if (!p.emo || !(p.emoT > 0) || muted[p.i] || performance.now() < bubbleFrom[p.i]) return;
   const a = Math.min(1, p.emoT * 3), pop = 1 + Math.max(0, p.emoT - 1.9) * 2;
   const ec = cosById(p.emo), txt = ec?.kind === "emote" ? ec.label : null;
-  if (ec?.kind === "emote" && !txt) return;   // spricht nur mit der Figur
+  if (ec ? ec.kind === "emote" && !txt : p.emo.includes(":")) return;   // spricht nur mit der Figur, oder diese Fassung kennt es nicht
   ctx.save(); ctx.globalAlpha = a;
   ctx.font = txt || p.emo.length > 2 ? `22px ${displayFont()}` : "30px system-ui, 'Apple Color Emoji', 'Segoe UI Emoji'";
   const bw = txt ? Math.max(68, ctx.measureText(txt).width + 28) : 68;
@@ -646,7 +646,8 @@ function drawBubble(p) {
   ctx.fillStyle = "#fff"; ctx.fillRect(-p.dir * 6 - 6, 17, 16, 6);
   ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = INK;
   if (txt && /^\p{Extended_Pictographic}/u.test(txt)) ctx.font = "30px system-ui, 'Apple Color Emoji', 'Segoe UI Emoji'";
-  if (drawEmojiBild(ctx, ec, 21, reducedMotion() ? undefined : 2.2 - p.emoT)) { ctx.restore(); return; }
+  ctx.save(); ctx.translate(0, -2); const gemalt = drawEmojiBild(ctx, ec, 21, reducedMotion() ? undefined : 2.2 - p.emoT); ctx.restore();   // Mitte der Blase
+  if (gemalt) { ctx.restore(); return; }
   const glyph = ec ? ec.glyph : p.emo;
   // Einzelnes Emoji als Bild: Farbschrift bei fahrender Kamera jedes Bild in neuer Größe zu rastern ist teuer
   if (!txt && glyph.length <= 4 && !/^[ -~]+$/.test(glyph)) blit(ctx, ebene("emo-" + glyph, -24, -24, 24, 24, c2 => { c2.font = ctx.font; c2.textAlign = "center"; c2.textBaseline = "middle"; c2.fillStyle = INK; c2.fillText(glyph, 0, 0); }, 1.4 * k));

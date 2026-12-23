@@ -16,7 +16,7 @@ const FELDER = {
   arenen: { price: zahl(0, 9999), g: zahl(0.4, 1.5), bounce: zahl(0.3, 0.95), grip: zahl(0.1, 1.5), roll: zahl(0.85, 1), spd: zahl(0.8, 1.2), maxB: zahl(0.8, 1.2), ballDrag: zahl(0, 0.6), farben, layouts: v => Array.isArray(v) && v.length === 3 && v.every(l => Array.isArray(l.items)) },
   koepfe: { name: text, price: zahl(0, 9999), rarity: selten, skin: farbe, hair: farbe, acc: farbe, spd: zahl(0.9, 1.15), jmp: zahl(0.9, 1.15), pow: zahl(0.85, 1.25), superCol: farbe, jubel: text, torfx: v => v && text(v.mode) && text(v.hero) && Array.isArray(v.items) && farbe(v.col) },
   tore: { rarity: selten, col: farbe, ic: text }, schuhe: { rarity: selten, col: farbe }, baelle: { rarity: selten },
-  rahmen: { rarity: selten, src: text, col: farbe }, emotes: { rarity: selten, col: farbe, ic: text, label: v => v === undefined || text(v) }, emojis: { rarity: selten, col: farbe, glyph: text }, toene: {},
+  rahmen: { rarity: selten, src: text, col: farbe }, emotes: { rarity: selten, col: farbe, ic: text, label: v => v === undefined || text(v), still: v => v === undefined || zahl(0, 2.2)(v) }, emojis: { rarity: selten, col: farbe, glyph: text }, toene: {},
 };
 const TEXTE = { arenen: d => ["name", "desc", ...d.layouts.flatMap((_, i) => [`layout.${i}.name`, `layout.${i}.desc`])], koepfe: () => ["super.name", "super.desc"] };
 const platzhalter = v => [...v.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join();

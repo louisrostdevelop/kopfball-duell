@@ -30,7 +30,7 @@ export async function alleSzenen(env) {
       "tor:normal", ...k.COSMETICS.filter(x => x.kind === "goalfx").map(x => `tor:${x.fx}`), ...c.CHARS.map(x => `meister:${x.id}`),
       ...c.CHARS.map(x => `super:${x.super}`), ...c.PU_KEYS.map(x => `power:${x}`),
       ...c.ARENAS.flatMap(a => o.layoutsFor(a.id).map((_, i) => `hindernis:${a.id}/${i}`)),
-      ...k.EMOTE_DEFS.map((_, i) => `emote:${i + 1}`),
+      ...k.COSMETICS.filter(x => x.kind === "emote").map(x => x.id),
     ];
   });
   await ctx.close();
