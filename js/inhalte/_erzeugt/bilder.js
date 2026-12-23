@@ -116,6 +116,7 @@ import baelle_kugelfisch from "../baelle/kugelfisch/bild.js";
 import baelle_melone from "../baelle/melone/bild.js";
 import baelle_saturn from "../baelle/saturn/bild.js";
 import baelle_schneekugel from "../baelle/schneekugel/bild.js";
+import baelle_trank from "../baelle/trank/bild.js";
 import baelle_wolle from "../baelle/wolle/bild.js";
 import rahmen_medal_bronze from "../rahmen/medal-bronze/bild.js";
 import rahmen_pass_flood from "../rahmen/pass-flood/bild.js";
@@ -261,6 +262,7 @@ export const BILDER = {
     "melone": baelle_melone,
     "saturn": baelle_saturn,
     "schneekugel": baelle_schneekugel,
+    "trank": baelle_trank,
     "wolle": baelle_wolle,
   },
   rahmen: {
