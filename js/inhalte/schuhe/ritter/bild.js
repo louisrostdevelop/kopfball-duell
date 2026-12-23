@@ -1,18 +1,17 @@
-// Ritterstiefel: Schaft mit Klappvisier und goldenem Kragen, gepanzerte Schnabelspitze, wehender Federbusch und Sporn. Spur: Funken
+// Ritterstiefel: Schaft mit Klappvisier und goldenem Kragen, Lamellen aus Stahl bis zur Spitze, wehender Federbusch und Sporn. Spur: Funken
 import { INK, TAU, bei, box, ell, gedreht, mix, schuhBallen, schuhBogen, schuhFarben, schuhForm, schuhJeder, schuhStrich, shape, star } from "../../zeichnen.js";
 
 const GOLD = "#ffc933", ROT = "#ee3650";
 const SCHAFT = schuhForm([-0.88, 0.6], [-1, -0.3, -0.76, -0.98], [0.54, -0.98], [0.92, -0.4, 0.9, 0.6]), GESICHT = box(-0.04, -0.52, 0.98, 1.08, 0.3);
 const KRAGEN = ell(-0.11, -0.98, 0.76, 0.24), OEFFNUNG = ell(-0.11, -1, 0.54, 0.11);
 const SOHLE = schuhForm([-0.9, 0.44], [1.9, 0.44], [2.24, 0.42, 2.2, 0.6], [2.12, 0.85, 1.84, 0.85], [-0.9, 0.85], [-1.1, 0.85, -1.1, 0.65], [-1.1, 0.44, -0.9, 0.44]);
-// Drei Platten: die rote Schnabelspitze und zwei Lamellen aus Stahl, die hintere liegt oben: [x, y] der Vorderkante
-const SPITZE = schuhForm([1.4, 0.5], [1.44, -0.14], [1.98, 0.04, 2.18, -0.34], [2.3, -0.54, 2.43, -0.34], [2.62, 0.16, 2.18, 0.5]);
-const LAMELLEN = [[1.86, -0.08], [1.43, -0.32]];
+// Drei Lamellen aus Stahl, die hintere liegt oben: [x, y] der Vorderkante
+const LAMELLEN = [[2.14, 0.08], [1.82, -0.14], [1.43, -0.34]];
 const lamelle = (x, y) => schuhForm([0.5, 0.52], [0.5, y - 0.12], [x - 0.24, y - 0.14, x, y + 0.12], [x + 0.14, 0.3, x + 0.06, 0.52]);
 const NIETEN = schuhBallen(LAMELLEN.map(([x]) => [x - 0.2, 0.28, 0.09]));
 // Weißer Rand um den ganzen Stiefel und um die Feder
 const RAND = schuhForm([-0.9, 1.06], [-1.32, 1.06, -1.3, 0.6], [-1.2, 0.4, -1.1, 0.3], [-1.2, -0.4, -1.09, -0.98], [-1, -1.43, -0.11, -1.43], [0.8, -1.43, 0.88, -0.9],
-  [0.98, -0.66], [1.44, -0.74, 1.62, -0.38], [1.84, -0.34, 2, -0.46], [2.28, -0.86, 2.61, -0.46], [2.8, 0.1, 2.44, 0.62], [2.28, 1.06, 1.84, 1.06]);
+  [0.98, -0.66], [1.44, -0.74, 1.62, -0.38], [2.2, -0.36, 2.38, 0.06], [2.46, 0.3, 2.44, 0.62], [2.28, 1.06, 1.84, 1.06]);
 const FEDER = schuhForm([-0.42, -0.94], [-0.5, -1.5, -1, -1.52, -1.32, -1.2], [-1.68, -0.82, -1.7, -0.36, -1.62, 0.06], [-1.5, -0.2, -1.34, -0.22],
   [-1.28, -0.1, -1.28, 0.06], [-1.14, -0.24, -0.98, -0.28], [-0.7, -0.4, -0.5, -0.6]);
 const FEDERRAND = schuhForm([-0.2, -0.94], [-0.36, -1.74, -1.08, -1.78, -1.48, -1.34], [-1.92, -0.88, -1.94, -0.3, -1.82, 0.14], [-1.64, 0.44, -1.48, 0.1],
@@ -21,12 +20,12 @@ const RAEDCHEN = star(0, 0, 0.23, 0.36, 6), MUND = schuhForm([0.14, 0.04], [0.47
 // Visier zu und offen, Punkt für Punkt: hinten bleibt es am goldenen Scharnier, vorn wandert es hoch und verkürzt sich auf der Stirn
 const SCHARNIER = [-0.14, -0.24];
 const VISIER = [
-  [[-0.26, -0.2], [-0.28, -0.26]], [[-0.12, -0.6, 0.2, -0.58], [-0.24, -0.84, 0.1, -0.96]], [[0.8, -0.56], [0.62, -0.94]],
-  [[1.02, -0.2, 1.14, 0.14], [0.96, -0.86, 1.12, -0.58]], [[1.04, 0.42, 0.82, 0.46], [1.04, -0.5, 0.86, -0.5]],
+  [[-0.26, -0.2], [-0.28, -0.26]], [[-0.14, -0.74, 0.2, -0.72], [-0.24, -0.84, 0.1, -0.96]], [[0.86, -0.7], [0.62, -0.94]],
+  [[1.12, -0.24, 1.2, 0.14], [0.96, -0.86, 1.12, -0.58]], [[1.04, 0.42, 0.82, 0.46], [1.04, -0.5, 0.86, -0.5]],
   [[0.3, 0.44], [0.24, -0.5]], [[-0.18, 0.34, -0.26, -0.2], [-0.04, -0.46, -0.28, -0.26]],
 ];
 const SCHLITZ = [
-  [[0.1, -0.4], [0.12, -0.79]], [[0.86, -0.4], [0.66, -0.82]], [[1, -0.14], [0.84, -0.72]], [[0.98, 0.12], [0.76, -0.67]], [[0.1, 0.12], [0.12, -0.66]],
+  [[0.02, -0.56], [0.12, -0.79]], [[0.9, -0.54], [0.66, -0.82]], [[1.08, -0.16], [0.84, -0.72]], [[1.08, 0.14], [0.76, -0.67]], [[0.02, 0.14], [0.12, -0.66]],
 ];
 const klappForm = (teile, a) => schuhForm(...teile.map(([zu, auf]) => zu.map((v, i) => mix(v, auf[i], a))));
 
@@ -59,9 +58,8 @@ export default {
     });
     // Sporn: goldenes Rädchen, der Bügel steckt hinter der Sohle
     gedreht(c, -1.2, 0.36, T * 1.5 + klapp(t, 0) * 0.6, () => shape(c, RAEDCHEN, GOLD, INK, lw * 0.5));
-    shape(c, SPITZE, ROT, INK, lw); schuhBogen(c, "#ff9aa2", 0.1, 2.02, 0.12, 2.24, 0.04, 2.3, -0.2);
-    LAMELLEN.forEach(([x, y], i) => gedreht(c, 0.6, 0.5, -Math.abs(klapp(t, i + 1)) * 0.16, () => {
-      c.translate(-0.6, -0.5); shape(c, lamelle(x, y), i ? "#d3ddf5" : "#b7c6ea", INK, lw * 0.85);
+    LAMELLEN.forEach(([x, y], i) => gedreht(c, 0.6, 0.5, -Math.abs(klapp(t, i)) * 0.12, () => {
+      c.translate(-0.6, -0.5); shape(c, lamelle(x, y), ["#a3b5e0", "#b9c8ec", "#d3ddf5"][i], INK, lw * 0.85);
     }));
     shape(c, NIETEN, "#e59a10", null);
     shape(c, SCHAFT, schuhFarben(c, -0.9, 0.5, "#ffffff", "#a9b9e2"), INK, lw);
@@ -72,8 +70,8 @@ export default {
     }
     // Visier aus Stahl: dunkler Sehschlitz, Atemlöcher
     shape(c, klappForm(VISIER, a), "#b3c3ee", INK, lw * 0.85); shape(c, klappForm(SCHLITZ, a), a < 0.6 ? INK : "#6379b6", null);
-    if (a < 0.4) shape(c, schuhBallen([0.36, 0.62, 0.88].map(x => [x, mix(0.28, -0.6, a), 0.06 * (1 - a)])), INK, null);
-    if (a < 0.6) augen(c, T, blinzelt, mix(-0.14, -0.74, a), mix(0.2, 0.05, a), "#fff");
+    if (a < 0.4) shape(c, schuhBallen([0.36, 0.62, 0.88].map(x => [x, mix(0.31, -0.6, a), 0.05 * (1 - a)])), INK, null);
+    if (a < 0.6) augen(c, T, blinzelt, mix(-0.2, -0.74, a), mix(0.2, 0.05, a), "#fff");
     shape(c, ell(...SCHARNIER, 0.15), GOLD, INK, lw * 0.65);
     shape(c, SOHLE, GOLD, INK, lw); schuhStrich(c, "#fff0a8", 0.09, [[-0.84, 0.59], [1.8, 0.59]]);
   },
