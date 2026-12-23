@@ -20,9 +20,9 @@ const SOHLE = schuhForm([-1.02, 0.4], [-0.94, 0.8], [-0.92, 0.92, -0.8, 0.92], [
 const RAND = schuhForm([-0.62, -0.92], [-1.42, -0.92, -1.42, -0.5], [-1.42, -0.14, -1.24, -0.04], [-1.26, 0.4], [-1.16, 0.88],
   [-1.12, 1.13, -0.84, 1.13], [-0.6, 1.13], [-0.4, 1.12, -0.3, 0.96], [0.1, 0.96, 0.3, 1.1, 0.8, 1.1], [1.5, 1.08, 1.94, 0.3],
   [1.4, -0.62], [0.16, -0.62], [0.2, -0.92, -0.62, -0.92]);
-const KRAGEN = schuhForm([-1.18, -0.52], [-1.2, -0.3, -1.04, -0.28], [-0.88, 0.16], [-0.7, -0.24, -0.6, -0.24], [-0.36, 0.16],
-  [-0.26, -0.26, -0.06, -0.3], [-0.06, -0.52]);
+const KRAGEN = schuhForm([-1.18, -0.52], [-1.2, -0.26, -1.04, -0.22], [-0.62, -0.1, -0.2, -0.22], [-0.04, -0.28, -0.06, -0.52]);
 const EINSTIEG = ell(-0.62, -0.53, 0.57, 0.16), SCHLUND = ell(-0.62, -0.51, 0.4, 0.075), SCHNECKENRAND = ell(1.72, -0.55, 0.97, 0.94);
+const HUTGROESSE = 1.3;
 // Hut um 0/0 (Mitte der Krempe), Spitze oben
 const HUT = schuhForm([-0.44, 0.02], [-0.26, -0.4, -0.12, -0.84], [0.24, -0.5, 0.44, 0.02]);
 const HUTBAND = schuhForm([-0.4, -0.08], [-0.27, -0.36], [0.27, -0.36], [0.4, -0.08]), HUTSTERN = [-0.12, -0.84];
@@ -53,7 +53,7 @@ export default {
   draw(s, zeit, lw) {
     const c = s.c, t = zeit ?? 1.9, u = t % RUNDE;
     const auf = smooth((u - 0.1) / 0.22) * smooth((1.1 - u) / 0.25);
-    const amHut = fn => bei(c, 0.52, -0.52 - 0.24 * auf, -0.14 - 0.1 * auf + 0.03 * Math.sin(t * 5), 0.95, fn);
+    const amHut = fn => bei(c, 0.52, -0.52 - 0.24 * auf, -0.14 - 0.1 * auf + 0.03 * Math.sin(t * 5), HUTGROESSE, fn);
     c.save(); c.translate(0.05, 0.12); c.scale(KLEINER, KLEINER);
     shape(c, RAND, "#fff", null); shape(c, SCHNECKENRAND, "#fff", null); amHut(() => shape(c, HUTRAND, "#fff", null));
     shape(c, SOHLE, "#ffb52b", INK, lw * 0.85);
