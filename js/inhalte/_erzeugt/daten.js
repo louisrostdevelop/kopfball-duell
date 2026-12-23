@@ -122,6 +122,7 @@ export const DATEN = {
     { id: "orakel", status: "aktiv", platz: 20, rarity: "legend" },
     { id: "melone", status: "vorrat", rarity: "selten" },
     { id: "schneekugel", status: "vorrat", rarity: "episch" },
+    { id: "wolle", status: "vorrat", rarity: "selten" },
   ],
   rahmen: [
     { id: "medal-bronze", status: "aktiv", platz: 1, rarity: "selten", src: "ach", col: "#c47a3f", metal: "bronze" },
