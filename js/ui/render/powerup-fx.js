@@ -243,7 +243,7 @@ export function puTick(dt, st, replay) {
   }
   for (let i = anims.length - 1; i >= 0; i--) {
     const a = anims[i]; a.t += dt;
-    if (a.kind === "fly" && a.t >= a.dur && !a.landed) { a.landed = true; if (a.tx !== undefined) { ring(a.tx, a.ty, famCol(famOf(a.k)), 18, 44, 6, 0.28); sparks(a.tx, a.ty, 8, ["#fff", FAM_HI[famOf(a.k)]], 220, 0.3, 2.8); } }
+    if (a.kind === "fly" && a.t >= a.dur && !a.landed) { a.landed = true; if (a.tx !== undefined) { anims.push({ kind: "knall", fam: famOf(a.k), x: a.tx, y: a.ty, r: 66, kern: "#fff", t: 0, dur: 0.4 }); ring(a.tx, a.ty, famCol(famOf(a.k)), 30, 60, 8, 0.4); sparks(a.tx, a.ty, 8, ["#fff", FAM_HI[famOf(a.k)]], 220, 0.3, 2.8); } }
     if (a.t > a.dur + (a.kind === "fly" ? 0.05 : 0)) anims.splice(i, 1);
   }
   if (banner) { banner.t += dt; if (banner.t > BANNER_DUR) banner = null; else if (st && st.ph !== "play" && banner.t > 0) banner.t = Math.max(banner.t, BANNER_DUR - 0.25); }
@@ -372,22 +372,24 @@ function portale(st, fn) {
   fn(q.ax, q.ay, "#ff8a2b", s, a, d, true); fn(q.bx, q.by, "#3fb8ff", s, a, d, false);
 }
 
-/** Feld hinter den Spielern: Zacken-Knall, Marken, Zeitblase (Tönung), Erdbeben-Risse, Portale, Doppelgänger */
+/** Feld hinter den Spielern: Zacken-Knall, Marken, Zeitblase (Tönung), Erdbeben-Risse, Portale, Rückenwind, Doppelgänger */
 export function drawPuFieldBack(c, st, t) {
   if (endK <= 0) return;
   const ga = c.globalAlpha; c.globalAlpha = ga * endK;
   lensFill(c, st);
   for (const a of anims) {
     if (a.kind === "quake") WK.bodenriss(c, a.x0, lerp(a.x0, a.x1, clamp(a.t / 0.5, 0.05, 1)), a.t > 2.6 ? Math.max(0, 1 - (a.t - 2.6) * 3.3) : 1);
-    else if (a.kind === "knall") drawKnall(c, a.fam, a.x, a.y, 74, reducedMotion() ? 0.8 : 0.35 + 0.65 * easeOut(a.t / 0.16), clamp((a.dur - a.t) / 0.18, 0, 1));
+    else if (a.kind === "knall") drawKnall(c, a.fam, a.x, a.y, a.r || 74, reducedMotion() ? 0.8 : 0.35 + 0.65 * easeOut(a.t / 0.16), clamp((a.dur - a.t) / 0.18, 0, 1), a.kern);
     else if (a.kind === "gold" && st.p[a.i]) { const p = st.p[a.i]; WK.goldkranz(c, p.x, p.y, pr(p), a.t / a.dur, ruhe(t) * 0.8); }
   }
   marken(c, st, t);
+  if (st.portal) { const q = st.portal; WK.portalSpur(c, q.ax, q.ay, q.bx, q.by, ruhe(t), fade(q.t, POWERUPS.portal.dur, 3, 3)); }
   portale(st, (x, y, col, s, a) => WK.portalHinten(c, x, y, col, s, a));
+  if (st.wind && st.wind.t > 0) wind(c, st, ruhe(t));
   if (st.clone) for (let i = 0; i < 2; i++) if (st.clone[i] && st.clone[i].t > 0) clone(c, st, i, t);
   if (st.floatT > 0) {
     const a = fade(st.floatT, POWERUPS.float.dur, 3, 3), rt = ruhe(t);
-    WK.schwebeteile(c, GOAL_W, W - GOAL_W, hi ? 12 : 8, 250, rt, a);
+    WK.schwebeteile(c, GOAL_W, W - GOAL_W, hi ? 12 : 8, 250, rt, a, (x, y) => clamp(Math.min(...st.p.map(p => Math.hypot(x - p.x, y - p.y) - pr(p))) / 30 - 1.6, 0, 1));
     for (const p of st.p) { WK.figurMarke(c, p.x, pr(p), "chaos", false, a, 1); WK.auftrieb(c, p.x, pr(p), rt + p.i * 0.17, a); }
     if (st.b) WK.planetenring(c, st.b, false, a);
   }
@@ -395,8 +397,7 @@ export function drawPuFieldBack(c, st, t) {
 }
 
 /**
- * Feld vor den Spielern: Zeitblase (Bogen), Portalringe (immer sichtbar, auch wenn ein Spieler davor steht), Böen
- * und Blätter, Drall und Ring am Ball, Zug des Magneten
+ * Feld vor den Spielern: Zeitblase (Bogen), Portalringe (immer sichtbar, auch wenn ein Spieler davor steht), Drall, Glut und Ring am Ball, Zug des Magneten
  */
 export function drawPuFieldFront(c, st, t) {
   if (endK <= 0) return;
@@ -405,12 +406,12 @@ export function drawPuFieldFront(c, st, t) {
   portale(st, (x, y, col, s, a, d, rein) => WK.portalVorn(c, x, y, col, s, a, rt, d, rein));
   const b = st.b;
   const lahm = b ? lensA(st, b.x < W / 2 ? 0 : 1) : 0; if (lahm > 0) WK.zeitball(c, b, rt, lahm);
-  if (st.wind && st.wind.t > 0) wind(c, st, rt);
   if (b && st.floatT > 0) {
     WK.planetenring(c, b, true, fade(st.floatT, POWERUPS.float.dur, 3, 3));
     if (Math.hypot(b.vx || 0, b.vy || 0) > 80 && rate(18)) P({ type: "star", x: b.x - 12, y: b.y + rand(-10, 10), vx: -30, vy: 10, life: 0.9, size: rand(5, 8), col: Math.random() < 0.5 ? "#fff6c8" : "#ffc2f4", vr: 3 });
   }
   if (b && b.spin) WK.drall(c, b, rt);
+  if (b && !b.fx && st.p.some(p => p.fireNext)) WK.glutball(c, b, rt);
   if (b) for (const p of st.p) if (p.magT > 0) {
     // Ball am Schuh oder in Reichweite: der Zug wird sichtbar
     const g = shoeGeo(p), x = g.x + g.ux * g.hl, y = g.y + g.uy * g.hl, a = b.stick ? (b.stick.i === p.i ? 1 : 0) : clamp((190 - Math.hypot(b.x - x, b.y - y)) / 60, 0, 1);
@@ -432,9 +433,9 @@ function flugziel(st, k, to) {
   return [p.x, badgeY(p)];
 }
 const flugbahn = (a, u) => [lerp(a.x0, a.tx, u), lerp(a.y0, a.ty, u) - Math.sin(u * Math.PI) * 90];
-/** Spur hinter dem fliegenden Gegenstand: Schweif in Familienfarbe vom Fundort bis zum Ziel */
+/** Spur hinter dem fliegenden Gegenstand: Schweif in Familienfarbe vom Fundort bis zum Ziel (der Ball am Fundort bleibt frei) */
 function spur(c, a, u) {
-  const F = famOf(a.k), p = Array.from({ length: 9 }, (_, i) => flugbahn(a, u * i / 8)), links = [], rechts = [];
+  const F = famOf(a.k), p = Array.from({ length: 9 }, (_, i) => flugbahn(a, u * (0.2 + 0.8 * i / 8))), links = [], rechts = [];
   p.forEach(([x, y], i) => { const [q, w] = p[Math.max(0, i - 1)], [r, s] = p[Math.min(8, i + 1)], n = Math.hypot(r - q, s - w) || 1, b = i * 2.2; links.push([x - (s - w) / n * b, y + (r - q) / n * b]); rechts.unshift([x + (s - w) / n * b, y - (r - q) / n * b]); });
   c.save(); c.lineJoin = "round"; c.beginPath(); for (const [x, y] of [...links, ...rechts]) c.lineTo(x, y); c.closePath();
   c.lineWidth = 11; c.strokeStyle = INK; c.stroke(); c.lineWidth = 6; c.strokeStyle = "#fff"; c.stroke(); c.fillStyle = famCol(F); c.fill(); c.restore();
@@ -505,11 +506,12 @@ function clone(c, st, side, t) {
   if (kaputt) { c.beginPath(); for (const [u, v] of [[-0.2, -0.9], [0.05, -0.35], [-0.15, 0], [0.2, 0.5]]) c.lineTo(x + jx + HR * u, y + HR * v); c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); c.lineWidth = 3; c.strokeStyle = "#fff"; c.stroke(); }
   c.globalAlpha = ga;
 }
+/** Rückenwind: nur bei der Figur, die er schiebt, und am Ball; dazu fliegen Blätter übers Feld */
 function wind(c, st, t) {
   const w = st.wind;
   const a = fade(w.t, POWERUPS.wind.dur, 3, 3), d = w.dir || 1;
-  WK.windboeen(c, 0, W, d, t, 0.85 * a);
-  const p = st.p[d > 0 ? 0 : 1]; WK.rueckenwind(c, p.x, p.y, pr(p), d, t, a);
+  const p = st.p[d > 0 ? 0 : 1]; WK.figurMarke(c, p.x, pr(p), "chaos", false, a, 1); WK.rueckenwind(c, p.x, p.y, pr(p), d, t, a);
+  if (st.b && !st.b.fx) WK.ballwind(c, st.b, d, t, a);
   if (endK < 1) return;
   for (let n = rate(7 * a); n > 0; n--) P({ type: "leaf", x: d > 0 ? -20 : W + 20, y: rand(120, G - 30), vx: d * rand(600, 900), vy: rand(-30, 30), life: 2.2, size: 9, col: Math.random() < 0.5 ? "#3ddc84" : "#ffd36b", rot: rand(0, 6), vr: 6 });
 }
@@ -521,48 +523,31 @@ export function goalLift(st, side) {
   const tau = age(2, "goal" + side, st.bigGoal[side], "goal");
   return PU.goalUp - PU.goalUp * clamp(spring(tau, 14, 4), 0, 1.4);
 }
-/** konvexe Hülle (Umriss des Torkastens aus den Ecken vorn und hinten) */
-function hull(pts) {
-  pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
-  for (const p of pts) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
-  return lo.slice(0, -1).concat(up.slice(0, -1));
-}
-/**
- * Riesentor: oranges Leuchten auf der ganzen Netzfläche (hinter dem Netz und den Spielern, render.js goalBack), pulsiert
- * weich. g: Torgeometrie { gl, xb, by, fGlT, fXbT, fGlB, fXbB }
- */
-export function drawBigGoal(c, st, side, g, t) {
+/** Riesentor hinten: der hintere Rahmen glüht (hinter Netz und Spielern). g: Torgeometrie aus render.js */
+export function drawBigGoal(c, st, side, g) {
   if (!(st.bigGoal[side] > 0) || endK <= 0) return;
-  const a = fade(st.bigGoal[side], POWERUPS.goal.dur, 6, 3) * endK;
-  const pts = hull([[g.gl, g.by], [g.xb, g.by], [g.gl, G], [g.xb, G], g.fGlT, g.fXbT, g.fGlB, g.fXbB]);
-  // deckend getönt statt additiv: auf hellem Rasen würde es sonst zu Grau
-  c.save(); c.globalAlpha *= a * (0.4 + 0.1 * Math.sin(ruhe(t) * 6));
-  c.beginPath(); pts.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath();
-  c.fillStyle = "#ff6a2b"; c.fill();
-  c.restore();
+  WK.torRahmen(c, [[g.fGlB, g.fGlT, g.fXbT]], fade(st.bigGoal[side], POWERUPS.goal.dur, 6, 3) * endK);
 }
-/** Riesentor vorn: Rahmen glüht, dicker Pfeil über der Latte zeigt nach oben */
+/** Riesentor vorn: Pfosten und Latte glühen, dicker Pfeil in der Öffnung zeigt nach oben */
 export function drawBigGoalFront(c, st, side, g, t) {
   if (!(st.bigGoal[side] > 0) || endK <= 0) return;
-  const a = fade(st.bigGoal[side], POWERUPS.goal.dur, 6, 3) * endK, rt = ruhe(t);
-  c.save(); c.globalAlpha *= a * (0.6 + 0.15 * Math.sin(rt * 6)); c.lineJoin = c.lineCap = "round"; c.lineWidth = 5; c.strokeStyle = "#ff8a3c";
-  c.beginPath(); c.moveTo(g.xb, g.by); c.lineTo(g.gl, g.by); c.lineTo(g.gl, G); c.stroke(); c.restore();
-  WK.torPfeil(c, (g.gl + g.xb) / 2, g.by, rt, a);
+  const a = fade(st.bigGoal[side], POWERUPS.goal.dur, 6, 3) * endK;
+  WK.torRahmen(c, [[[g.xb, g.by], [g.gl, g.by], [g.gl, G]], [[g.gl, g.by], g.fGlT]], a);
+  WK.torPfeil(c, (g.gl + g.xb) / 2, g.by, ruhe(t), a);
 }
 const wandX = side => (side ? W - GOAL_W - 10 : GOAL_W + 10);   // Mitte der Wand wie in core/sim/ball.js
 /**
- * Torwand aus Glasbausteinen: hinten (vor den Figuren gezeichnet, also hinter Ball und Spielern) die Seite in der Schräge
- * des Tors, vorn die Stirnseite. Risse nach dem ersten harten Treffer, getroffene Steine leuchten auf.
+ * Torwand: hinten (vor den Figuren gezeichnet, also hinter Ball und Spielern) die Feldseite, die die Toröffnung in der
+ * Flucht des Tors schließt, vorn die Stirnseite. Risse nach dem ersten harten Treffer, getroffene Steine leuchten auf.
  */
 export function drawWall(c, st, side, g, vorn) {
   if (!(st.wall[side] > 0) || endK <= 0) return;
   const a = fade(st.wall[side], POWERUPS.wall.dur, 5, 4) * endK, d = side ? -1 : 1, top = g.by + BAR_T / 2, riss = (st.wallHp ? st.wallHp[side] : PU.wallHp) < PU.wallHp;
   // fährt beim Erscheinen aus dem Boden hoch
   const y = reducedMotion() ? top : G - (G - top) * easeOut((POWERUPS.wall.dur - st.wall[side]) / 0.25 + 0.15);
-  if (vorn) WK.wandVorn(c, wandX(side), y, d, riss, wandLicht[side], a);
-  else WK.wandHinten(c, wandX(side) + d * WK.WAND_W / 2, y, d, [g.fGlB[0] - g.gl, g.fGlB[1] - G], riss, a);
+  const kante = wandX(side) + d * 7;   // Feldseite: hier prallt der Ball ab (core/sim/ball.js)
+  if (vorn) WK.wandVorn(c, kante, y, d, riss, wandLicht[side], a);
+  else WK.wandHinten(c, kante, y, d, [g.fGlB[0] - g.gl, g.fGlB[1] - G], riss, a);
 }
 
 // ---------- Spieler ----------
@@ -579,20 +564,21 @@ export function headWobble(p) {
   return tau < 1.2 ? Math.sin(tau * 18) * Math.exp(-tau * 3) * 0.12 : 0;
 }
 
-/** Wirkungen am Spieler hinter Kopf und Schuh: Flamme und Flügel an der Ferse */
+/** Wirkungen am Spieler hinter Kopf und Schuh: Feuer, Wumms-Stern, Flügel an der Ferse */
 export function drawPuPlayerBack(c, p, t) {
-  if (!(p.fireNext || p.wingT > 0)) return;
+  if (!(p.fireNext || p.bootT > 0 || p.wingT > 0)) return;
   const g = shoeGeo(p), rt = ruhe(t);
-  if (p.fireNext) WK.schuhFlamme(c, g, rt);
+  if (p.fireNext) WK.schuhFeuer(c, g, rt);
+  if (p.bootT > 0) WK.wumms(c, g, 0.5 + 0.5 * Math.sin(rt * 6));
   if (p.wingT > 0) WK.schuhFluegel(c, g, p.onG ? Math.sin(rt * 6) * 0.12 : Math.sin(rt * 17) * 0.35);   // in der Luft schlagen sie
 }
-/** Wirkungen am Spieler nach dem Schuh: Glut, Magnet, restliche Effet-Schüsse, Wumms-Striche, Schutzblase */
+/** Wirkungen am Spieler nach dem Schuh: Flammenzungen und Glut, Magnet, restliche Effet-Schüsse, Schutzblase */
 export function drawPuPlayer(c, p, t, b) {
   const r = pr(p), rt = ruhe(t);
   if (p.fireNext && rate(16)) { const g = shoeGeo(p); P({ type: "spark", x: g.x - g.ux * g.L * 0.5, y: g.y - 12 + rand(-8, 8), vx: -g.dir * rand(20, 70), vy: rand(-110, -50), life: 0.45, size: 4, col: "#ffb52e", add: true }); }
+  if (p.fireNext) WK.schuhZungen(c, shoeGeo(p), rt);
   if (p.magT > 0) WK.magnet(c, shoeGeo(p), b.stick && b.stick.i === p.i ? b : null);
   if (p.spinN > 0) WK.effetBogen(c, shoeGeo(p), p.spinN, rt);
-  if (p.bootT > 0) WK.wumms(c, shoeGeo(p), 0.5 + 0.5 * Math.sin(rt * 6));
   if (p.shieldT > 0 && endK > 0) WK.blase(c, p.x, p.y, (r * 1.55 + Math.sin(rt * 5) * 2) * (0.6 + 0.4 * easeOut(age(p.i, "bubble", p.shieldT) / 0.3)), endK * (p.shieldT < 1 ? endPulse(t) : 1));
 }
 /** Eisblock um die Figur: wackelt beim Freihämmern, je Stufe ein Riss mehr */
@@ -604,7 +590,7 @@ export function drawPuIce(c, p) {
 /** Abzeichen über dem Kopf mit Ablauf-Ring (nebeneinander, letzte Sekunde pulsiert, neue springen bei Ankunft des Gegenstands auf) */
 export function drawPuBadges(c, st, p, t) {
   const list = puBadges(p); if (!list.length || endK <= 0) return;
-  const r = BADGE_R, gap = 2.4 * r, y = badgeY(p), x0 = p.x - (list.length - 1) * gap / 2;
+  const r = BADGE_R, gap = 2.9 * r, y = badgeY(p), x0 = p.x - (list.length - 1) * gap / 2;
   list.forEach(([k, v], n) => {
     const x = x0 + n * gap, e = live && act[p.i].get(k);
     if (e) { e.x = x; e.y = y; }

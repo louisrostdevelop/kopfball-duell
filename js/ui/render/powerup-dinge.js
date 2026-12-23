@@ -30,6 +30,10 @@ function kopf(c, x, y, r, haut = HAUT, haar = HAAR) {
   c.fillStyle = INK; for (const d of [0.02, 0.56]) { c.beginPath(); c.ellipse(x + d * r, y + r * 0.12, r * 0.15, r * 0.22, 0, 0, TAU); c.fill(); }
   c.beginPath(); c.arc(x + r * 0.3, y + r * 0.42, r * 0.26, 0.25, Math.PI - 0.25); c.lineWidth = r * 0.15; c.strokeStyle = INK; c.stroke();
 }
+/** Einfaches Gesicht aus zwei Augen */
+const gesicht = (c, x, y, r, col = HAUT) => {
+  circ(c, x, y, r); fertig(c, col, 0.2); c.fillStyle = INK; for (const d of [-0.36, 0.36]) { c.beginPath(); c.ellipse(x + d * r, y - r * 0.02, r * 0.17, r * 0.27, 0, 0, TAU); c.fill(); }
+};
 function ball(c, x, y, r) {
   circ(c, x, y, r); fertig(c, lauf(c, y - r, y + r, "#fff", "#d5dcf0"));
   c.save(); circ(c, x, y, r * 0.93); c.clip(); c.fillStyle = INK;
@@ -48,11 +52,11 @@ export function flamme(c, w = 0, lw = LW) {
   c.beginPath(); c.moveTo(-0.32, 0.1); c.bezierCurveTo(-0.5, -0.25, -0.28, -0.35, -0.3 + w, -0.55); c.bezierCurveTo(-0.05, -0.4, 0, -0.5, 0.12 + w, -0.75); c.bezierCurveTo(0.2, -0.4, 0.5, -0.3, 0.32, 0.1); c.closePath();
   c.fillStyle = "#fff0a0"; c.fill();
 }
-/** Flügel, Ansatz bei (0, 0), Federn nach links oben */
-export function fluegel(c) {
+/** Flügel, Ansatz bei (0, 0), Federn nach links oben; spitze: Farbe der unteren Federn */
+export function fluegel(c, spitze = "#8fcaff") {
   c.lineJoin = "round";
   c.beginPath(); c.moveTo(0.15, 0.2); c.bezierCurveTo(-0.4, 0.45, -0.95, 0.3, -0.95, 0); c.bezierCurveTo(-1.3, -0.1, -1.3, -0.45, -1.05, -0.5); c.bezierCurveTo(-1.35, -0.85, -1.05, -1.15, -0.72, -1.05);
-  c.bezierCurveTo(-0.2, -0.95, 0.2, -0.5, 0.15, 0.2); c.closePath(); fertig(c, lauf(c, -1, 0.3, "#fff", "#e4f4ff", "#8fcaff"));
+  c.bezierCurveTo(-0.2, -0.95, 0.2, -0.5, 0.15, 0.2); c.closePath(); fertig(c, lauf(c, -1, 0.3, "#fff", "#e4f4ff", spitze));
   c.beginPath(); c.moveTo(-0.92, -0.02); c.quadraticCurveTo(-0.6, 0.02, -0.38, -0.12); c.moveTo(-1, -0.52); c.quadraticCurveTo(-0.62, -0.42, -0.36, -0.42); c.lineWidth = 0.1; c.strokeStyle = INK; c.stroke();
 }
 /** Hufeisenmagnet, Pole nach unten */
@@ -81,11 +85,6 @@ function mauer(c) {
     c.beginPath(); c.moveTo(xs[i - 1] + 0.16, y + 0.17); c.lineTo(xs[i] - 0.17, y + 0.17); glanz(c, 0.11, 0.75);
   }
 }
-/** Portal: schräg stehendes Oval mit Strudel */
-const oval = (c, x, y, col, hell) => {
-  c.save(); c.translate(x, y); c.rotate(0.2); c.beginPath(); c.ellipse(0, 0, 0.46, 0.86, 0, 0, TAU); c.fillStyle = "#1a1440"; c.fill(); band(c, 0.24, col);
-  c.beginPath(); for (let i = 0; i <= 26; i++) { const w = i * 0.38, r = 0.04 + i * 0.024; c.lineTo(Math.cos(w) * r * 0.48, Math.sin(w) * r); } c.lineWidth = 0.13; c.strokeStyle = hell; c.stroke(); c.restore();
-};
 const boe = (c, y, x0, x1, q, w) => { c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.arc(x1, y - q, Math.abs(q), q > 0 ? Math.PI / 2 : -Math.PI / 2, q > 0 ? -Math.PI * 0.75 : Math.PI * 0.75, q > 0); band(c, w, "#fff"); };
 
 const DINGE = {
@@ -103,8 +102,8 @@ const DINGE = {
   },
   wall: mauer,
   bubble(c) {
-    circ(c, 0, 0, 1.16); c.fillStyle = "#8fdcff"; c.fill(); band(c, 0.3, "#fff"); kopf(c, 0, 0.16, 0.56);
-    c.beginPath(); c.arc(0, 0, 0.84, Math.PI * 1.06, Math.PI * 1.42); glanz(c, 0.2, 1); c.beginPath(); c.arc(0, 0, 0.84, Math.PI * 1.54, Math.PI * 1.57); glanz(c, 0.2, 1);
+    circ(c, 0, 0, 0.9); c.fillStyle = "#8fdcff"; c.fill(); band(c, 0.2, "#fff"); kopf(c, 0, 0.12, 0.52);
+    c.beginPath(); c.arc(0, 0, 0.7, Math.PI * 1.06, Math.PI * 1.4); glanz(c, 0.15, 1);
   },
   clone(c) {
     kopf(c, 0.62, -0.34, 0.62, "#5cc6ff", "#1450b8"); c.save(); circ(c, 0.62, -0.34, 0.56); c.clip(); c.fillStyle = "rgba(255,255,255,.55)"; for (let y = -0.8; y < 0.3; y += 0.3) c.fillRect(0, y, 1.3, 0.1); c.restore();
@@ -114,16 +113,14 @@ const DINGE = {
   wings(c) { c.save(); c.translate(-0.28, 0.02); c.rotate(0.3); c.scale(1.08, 1.08); fluegel(c); c.restore(); c.save(); c.translate(0.2, 0.3); c.scale(0.92, 0.92); schuh(c, "#ffe04a", "#ffab1f"); c.restore(); },
   head(c) { pfeil(c, -1, 0, Math.PI, 0.64, "#ffd02b"); pfeil(c, 1, 0, 0, 0.64, "#ffd02b"); kopf(c, 0, 0, 0.74); },
   magnet(c) { c.save(); c.rotate(0.38); hufeisen(c); c.restore(); },
-  mini(c) { pfeil(c, -0.98, 0, 0, 0.56, "#ff6ad5"); pfeil(c, 0.98, 0, Math.PI, 0.56, "#ff6ad5"); kopf(c, 0, 0, 0.5); },
+  mini(c) { pfeil(c, -1.16, 0, 0, 0.58, "#ff6ad5"); pfeil(c, 1.16, 0, Math.PI, 0.58, "#ff6ad5"); gesicht(c, 0, 0, 0.6); },
   ice(c) { c.scale(0.88, 0.88); eiswuerfel(c); },
-  quake(c) {
-    c.scale(0.8, 0.8); // Rasenblock mit breitem, glühendem Riss, eine Hälfte ist hochgesprungen
-    eck(c, [[-0.5, -0.1], [0.5, -0.1], [0.4, 1], [-0.4, 1]]); c.fillStyle = "#ffc32e"; c.fill();
-    for (const [y, erde, pts] of [[0.16, "#b9733d", [[-1.2, 0], [-0.32, 0], [-0.06, 0.34], [-0.4, 0.62], [-0.14, 0.9], [-1.12, 0.9]]], [-0.12, "#a5612f", [[1.2, 0], [0.18, 0], [0.42, 0.34], [0.1, 0.62], [0.34, 1.1], [1.12, 1.1]]]]) {
-      const [x0, x1] = [pts[0][0], pts[1][0]];
-      c.save(); c.translate(0, y); eck(c, pts); fertig(c, erde); eck(c, [[x0 * 1.04, -0.34], [x1, -0.34], [x1 * 0.9, 0.1], [x0 * 1.04, 0.1]]); fertig(c, "#5fdc62"); c.restore();
+  quake(c) {   // zwei große Rasenblöcke, einer hochgesprungen, dazwischen ein breiter glühender Zackenriss
+    c.scale(0.88, 0.88);
+    eck(c, [[-0.5, 0], [0.5, -0.3], [0.5, 0.92], [-0.5, 0.92]]); fertig(c, "#ffe14d");
+    for (const [y, erde, pts, gras] of [[0.1, "#d98f4e", [[-1.14, -0.3], [-0.3, -0.3], [-0.02, 0.12], [-0.42, 0.42], [-0.22, 0.86], [-1.1, 0.86]], -0.3], [-0.3, "#c47a3c", [[1.14, -0.3], [0.1, -0.3], [0.38, 0.12], [0, 0.5], [0.24, 1.26], [1.1, 1.26]], 0.1]]) {
+      c.save(); c.translate(0, y); eck(c, pts); fertig(c, erde); const x0 = pts[0][0]; eck(c, [[x0 * 1.06, -0.66], [gras, -0.66], [gras, -0.2], [x0 * 1.06, -0.2]]); fertig(c, "#7be85a"); c.restore();
     }
-    for (const [x, y, r] of [[-0.46, -0.78, 0.26], [0.28, -0.98, 0.3]]) { eck(c, [[x - r, y + r * 0.5], [x - r * 0.5, y - r * 0.8], [x + r * 0.7, y - r * 0.6], [x + r, y + r * 0.5], [x, y + r]]); fertig(c, "#d99a5c"); }
   },
   float(c) {
     c.save(); c.rotate(-0.32); c.beginPath(); c.ellipse(0, 0, 1.22, 0.4, 0, Math.PI, TAU); band(c, 0.2, "#ffd24a"); c.restore();
@@ -132,14 +129,14 @@ const DINGE = {
   },
   wind(c) { boe(c, 0.02, -1.02, 0.45, 0.42, 0.32); boe(c, 0.56, -0.6, 0.5, -0.3, 0.28); },
   super(c) { eck(c, [[-0.18, -1.2], [0.72, -1.2], [0.32, -0.34], [0.86, -0.34], [-0.44, 1.2], [-0.12, 0.2], [-0.72, 0.2]]); fertig(c, lauf(c, -1.1, 1.1, "#fffbd0", "#ffe03a", "#ffb400"), 0.16); },
-  portal(c) { oval(c, -0.76, 0.3, "#ff8a2b", "#ffd9a8"); oval(c, 0.76, -0.3, "#3fb8ff", "#c9f2ff"); },
+  portal(c) {   // ein Durchgang: außen Orange (hinein), innen Blau (heraus), der Ball kommt heraus
+    c.beginPath(); c.ellipse(0, 0, 0.98, 1.3, 0, 0, TAU); band(c, 0.3, "#ff8a2b"); c.beginPath(); c.ellipse(0, 0, 0.7, 1.02, 0, 0, TAU); fertig(c, "#2a9cf0");
+    c.beginPath(); c.ellipse(0, 0, 0.36, 0.62, 0, 0, TAU); c.fillStyle = "#1a1440"; c.fill(); ball(c, 0.42, 0.5, 0.56);
+  },
 };
 // Zeichen der Abzeichen: dieselbe Sache als weiße Silhouette mit höchstens einer zweiten Farbe, lesbar ab 20 Pixeln.
 // Was hier fehlt, ist als Gegenstand schon einfach genug
 const weiss = (c, path) => { c.beginPath(); path(); fertig(c, "#fff", 0.2); };
-const gesicht = (c, x, y, r, col = HAUT) => {
-  circ(c, x, y, r); fertig(c, col, 0.2); c.fillStyle = INK; for (const d of [-0.36, 0.36]) { c.beginPath(); c.ellipse(x + d * r, y - r * 0.02, r * 0.17, r * 0.27, 0, 0, TAU); c.fill(); }
-};
 const ZEICHEN = {
   fire(c) { c.translate(-0.05, 0.86); c.scale(1.25, 1.2); flamme(c); },
   boot(c) { c.scale(1.02, 1.18); schuh(c, "#fff", "#fff", "#ffd36b"); },

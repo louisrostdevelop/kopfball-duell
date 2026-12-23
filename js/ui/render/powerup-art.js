@@ -108,11 +108,11 @@ export function drawOrb(c, k, x, y, R, t, { alpha = 1, s = 1 } = {}) {
 export const dingBild = (k, r) => layer("puding-" + k + r, -r * 1.7, -r * 1.7, r * 1.7, r * 1.7, q => gestanzt(q, z => { z.scale(r, r); ding(z, k); }, { weiss: r * 0.16, tinte: r * 0.13 }));
 /** Gegenstand, der beim Einsammeln zum Ziel fliegt */
 export function drawDing(c, k, x, y, r) { blit(c, dingBild(k, r), x, y); }
-/** Comic-Knall in Familienfarbe (Einsammeln), Radius r */
-export function drawKnall(c, fam, x, y, r, s, alpha) {
+/** Comic-Knall in Familienfarbe (Einsammeln), Radius r; der Kern ist sonst dunkel, damit ein Ball davor sichtbar bleibt */
+export function drawKnall(c, fam, x, y, r, s, alpha, kern = shade(famCol(fam), -0.55)) {
   c.save(); c.globalAlpha *= alpha; c.translate(x, y); c.scale(s, s);
-  blit(c, layer("puknall-" + fam + r, -r * 1.3, -r * 1.3, r * 1.3, r * 1.3, q => {
-    for (const [f, col] of [[1, famCol(fam)], [0.72, FAM_HI[fam]], [0.42, "#fff"]]) {
+  blit(c, layer("puknall-" + fam + r + kern, -r * 1.3, -r * 1.3, r * 1.3, r * 1.3, q => {
+    for (const [f, col] of [[1, famCol(fam)], [0.72, FAM_HI[fam]], [0.46, kern]]) {
       q.beginPath(); zacken(12, 1, 0.68).forEach(([u, v], i) => { const z = i % 4 ? 0.88 : 1.12; q.lineTo(u * r * f * z, v * r * f * z); }); q.closePath();
       if (f === 1) { q.lineWidth = r * 0.24; q.strokeStyle = INK; q.stroke(); q.lineWidth = r * 0.13; q.strokeStyle = "#fff"; q.stroke(); }
       q.fillStyle = col; q.fill();
@@ -121,15 +121,19 @@ export function drawKnall(c, fam, x, y, r, s, alpha) {
   c.restore();
 }
 
+// Größe und Versatz des Familienumrisses hinter der Scheibe: Zacken, Spitzen und Bögen schauen ringsum heraus
+const BADGE_FORM = { atk: [1.08, 0], def: [1.18, 0.02], mov: [1.16, 0], chaos: [1.16, 0], gold: [1.12, -0.06] };
 /**
- * Abzeichen: Scheibe in Familienfarbe mit einfachem Zeichen, der Ablauf-Ring (left 0..1) läuft außen herum. Unter 20 %
+ * Abzeichen: Umriss der Familie, darauf eine Scheibe mit einfachem Zeichen, der Ablauf-Ring (left 0..1) läuft außen herum. Unter 20 %
  * wechselt er mit 2 Hz nach Gelb (weniger Bewegung: bleibt gelb), in der letzten Sekunde (last) pulsiert das Abzeichen weich.
  */
 export function drawBadge(c, k, x, y, r, left, t, last = false) {
   c.save(); if (last) c.globalAlpha *= endPulse(t);
   c.translate(x, y);
-  blit(c, layer("pubadge-" + k + r, -r * 1.3, -r * 1.3, r * 1.3, r * 1.3, q => {
-    circ(q, 0, 0, r * 1.12); q.fillStyle = INK; q.fill();
+  blit(c, layer("pubadge-" + k + r, -r * 1.7, -r * 1.7, r * 1.7, r * 1.7, q => {
+    const F = famOf(k), g = BADGE_FORM[F]; q.lineJoin = "round";
+    q.save(); q.translate(0, g[1] * r); form(q, F, r * g[0]); q.lineWidth = r * 0.26; q.strokeStyle = INK; q.stroke(); q.fillStyle = shade(famCol(F), 0.12); q.fill(); q.restore();
+    circ(q, 0, 0, r * 1.08); q.fillStyle = INK; q.fill();
     circ(q, 0, 0, r * 0.84); q.fillStyle = shade(famCol(famOf(k)), -0.12); q.fill(); q.scale(r * 0.76, r * 0.76); zeichen(q, k);
   }, 1.3));
   c.beginPath(); c.arc(0, 0, r * 0.96, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(left, 0, 1));

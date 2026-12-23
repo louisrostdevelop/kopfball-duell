@@ -595,13 +595,13 @@ function goalGeom(st, side) {
   const by = barY(st, side) + PX.goalLift(st, side), d = side ? -1 : 1, gl = side ? W - GOAL_W : GOAL_W, xb = side ? W - 8 : 8;
   return { by, d, gl, xb, fGlT: far(gl, by), fGlB: far(gl, G), fXbT: far(xb, by), fXbB: far(xb, G) };
 }
-function goalBack(st, side, t) {
+function goalBack(st, side) {
   const g = goalGeom(st, side);
   // ruhig (kein Netzeinschlag, kein Riesentor): aus dem Zwischenbild
-  if (!goalSprite(0, side, g.by, netHit[side].t > 1.4 && !(st.bigGoal[side] > 0), () => goalBackDraw(st, side, t, g))) goalBackDraw(st, side, t, g);
+  if (!goalSprite(0, side, g.by, netHit[side].t > 1.4 && !(st.bigGoal[side] > 0), () => goalBackDraw(st, side, g))) goalBackDraw(st, side, g);
   PX.drawWall(ctx, st, side, g, false);
 }
-function goalBackDraw(st, side, t, g) {
+function goalBackDraw(st, side, g) {
   const { by, d, gl, xb } = g;
   ctx.save(); ctx.lineJoin = "round";
   // Schatten des Tors auf dem Boden und dunkler Innenraum
@@ -609,7 +609,6 @@ function goalBackDraw(st, side, t, g) {
   ctx.beginPath(); ctx.moveTo(gl, G); ctx.lineTo(xb, G); ctx.lineTo(...g.fXbB); ctx.lineTo(...g.fGlB); ctx.closePath(); ctx.fill();
   const inner = ctx.createLinearGradient(gl, 0, xb, 0); inner.addColorStop(0, "rgba(0,0,20,.10)"); inner.addColorStop(1, "rgba(0,0,20,.32)");
   ctx.fillStyle = inner; ctx.beginPath(); ctx.moveTo(...g.fGlT); ctx.lineTo(...g.fXbT); ctx.lineTo(...g.fXbB); ctx.lineTo(...g.fGlB); ctx.closePath(); ctx.fill();
-  PX.drawBigGoal(ctx, st, side, g, t);   // Riesentor: Leuchten auf der Netzfläche, die Netzlinien liegen darüber
   const bul = (u, y) => -d * netOffset(side, u, y);
   // Rückwand (zwischen hinterer Stütze vorn und hinten), hinteres Seitennetz, Dach
   netQuad([xb, by], g.fXbT, g.fXbB, [xb, G], 3, 0.35);
@@ -618,6 +617,7 @@ function goalBackDraw(st, side, t, g) {
   // hinterer Rahmen, etwas dunkler (weiter weg)
   tube(...g.fGlB, ...g.fGlT, 7, 0.12); tube(...g.fGlT, ...g.fXbT, 6, 0.12); tube(...g.fXbT, ...g.fXbB, 5, 0.14);
   tube(...g.fXbB, ...g.fGlB, 4, 0.16); tube(xb, G, ...g.fXbB, 4, 0.16); tube(xb, by, ...g.fXbT, 4, 0.14);
+  PX.drawBigGoal(ctx, st, side, g);   // Riesentor: der hintere Rahmen glüht
   ctx.restore();
 }
 function goalFront(st, side, t) {
@@ -1202,7 +1202,7 @@ function avatar(chId, size, mood) {
 /** Oberkante des HUD in Basiskoordinaten: mittig auf Höhe von Pause- und Emote-Knopf (46 px, 8 px vom Rand) */
 const hudY = () => (safeTop + Math.max(8, 31 - 56 * base.s / 2) - base.oy) / base.s;
 function pill(x, y, w, h, r, fill) { roundRect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); }
-const BADGE = { r: 23, gap: 52 };
+const BADGE = { r: 23, gap: 64 };
 /** Aktive Power-ups als Abzeichen unter der Leiste (eigene, fremde und Feldwirkungen dieser Seite) */
 function badges(st, p, i, t, by, maxB) {
   const cx = W / 2, Wd = 600, d = i ? 1 : -1;
@@ -1268,7 +1268,7 @@ function hud(st, t, names, opts) {
       ctx.fillText(p.armed > 0 ? trn("hud.ready") : trn("hud.super"), mx + mw / 2, bY + bh / 2 + 1);
     }
     }
-    badges(st, p, i, t, y + Hh + 29, maxB);
+    badges(st, p, i, t, y + Hh + 35, maxB);
   });
   // Spielstand und Zeit
   ctx.textAlign = "center";
@@ -1489,7 +1489,7 @@ export function render(st, t, opts) {
     const m = Math.min(cw / 1280, ch / 600), y = bandMitte(under);
     for (const q of scenes) { q.schrift = { x: (cw * (0.5 - 0.27 * q.dir) - ox) / s, y: (y + 140 * m - oy) / s, k: m / s }; q.gr = sceneSize(q.def, oy, s, under); }
   }
-  goalBack(view, 0, t); goalBack(view, 1, t);
+  goalBack(view, 0); goalBack(view, 1);
   drawObstacles(st, view, t);
   if (opts.still) { goalFront(view, 0, t); goalFront(view, 1, t); setBaked(!!opts.blur && bakeBlur()); return; }
   PX.drawPuOrbs(ctx, view, t);
@@ -1516,7 +1516,7 @@ export function render(st, t, opts) {
   // Overlays in Basiskoordinaten
   ctx.setTransform(dpr * base.s, 0, 0, dpr * base.s, dpr * base.ox, dpr * base.oy);
   if (!opts.noHud && !rep) {
-    if (opts.warm) { ctx.save(); ctx.textBaseline = "middle"; st.p.forEach((p, i) => badges(st, p, i, t, below(opts.warm.bar) + 29, 5)); ctx.restore(); } else hud(st, t, opts.names || ["", ""], opts);
+    if (opts.warm) { ctx.save(); ctx.textBaseline = "middle"; st.p.forEach((p, i) => badges(st, p, i, t, below(opts.warm.bar) + 35, 5)); ctx.restore(); } else hud(st, t, opts.names || ["", ""], opts);
     PX.drawPuBanner(ctx, hudY() + 56 + 44 + under);
   }
   if ((st.ph === "cd" || st.ph === "ko") && !opts.noHud && !opts.warm) {
