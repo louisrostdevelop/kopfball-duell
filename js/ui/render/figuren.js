@@ -6,3 +6,5 @@ export const setFiguren = o => { art = o; };
 export const drawHead = (c, id, x, y, r, o) => art.drawHead(c, id, x, y, r, o);
 /** Ball-Skin id bei (x, y) mit Radius r und Drehung a */
 export const drawBall = (c, id, x, y, r, a, ...rest) => art.drawBall(c, id, x, y, r, a, ...rest);
+/** Standardschuh in Farbe col bei (x, y), Schuhradius r (im Spiel SR * 1,25), dir ±1, rot Drehung */
+export const drawShoe = (c, x, y, r, dir, col, rot = 0) => art.drawShoe(c, x, y, r, dir, col, rot);

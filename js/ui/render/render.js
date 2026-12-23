@@ -456,9 +456,10 @@ const ARENEN = Object.fromEntries(Object.entries({ ...bilder("arenen"), ...bilde
 /** Zeichnung der Arena: { bg, mid, lite, obs, air, publikum }, alles außer bg darf fehlen; unbekannte Arena: Stadion */
 const arenaBild = id => ARENEN[id] || ARENEN.stadion;
 /**
- * Zusätzliche Zeichnung eines Spielmodus (js/inhalte/modi/<id>/bild.js): amSpieler, ball, amBall, vorn, anzeige. szene ist für
- * alle gleich: { st laufendes Spiel, view gezeichneter Stand, z Zustand der Bühne darin, t, el, x0, x1, y0, oben, calm, fein,
- * goalT, goalI, wdh Wiederholung }. true: der Haken ersetzt die übliche Zeichnung
+ * Zusätzliche Zeichnung eines Spielmodus (js/inhalte/modi/<id>/bild.js): figur, amSpieler, ball, amBall, vorn, anzeige. szene ist
+ * für alle gleich: { st laufendes Spiel, view gezeichneter Stand, z Zustand der Bühne darin, t, el, x0, x1, y0, oben, calm, fein,
+ * goalT, goalI, wdh Wiederholung, k Sekunden im Auftritt, namen, abzeichen(i, y, max) }. true: der Haken ersetzt die übliche
+ * Zeichnung
  */
 let szene = null;
 function haken(name, ...was) {
@@ -1257,7 +1258,8 @@ export function render(st, t, opts) {
   camRest = !rep && Math.abs(z - 1) < 1e-5 && !cam.sx && !cam.sy;
   camLive = !rep;   // Wiederholung (lange und nah): Tore scharf und direkt
   if (camA !== dpr * base.s || camE !== dpr * base.ox || camF !== dpr * base.oy || camW !== W) { camA = dpr * base.s; camE = dpr * base.ox; camF = dpr * base.oy; camW = W; camKey = camA + "|" + camE + "|" + camF + "|" + W; }
-  szene = { st, view, z: view.ix?.arena, t, el: view.el ?? st.el, x0: X1a, x1: X1b, y0: Y1a, oben: hudY() + 56, calm: reducedMotion(), fein: quality === "high", goalT: cheer.t, goalI: cheer.i, wdh: !!rep, k: opts.auftritt };
+  szene = { st, view, z: view.ix?.arena, t, el: view.el ?? st.el, x0: X1a, x1: X1b, y0: Y1a, oben: hudY() + 56, calm: reducedMotion(), fein: quality === "high", goalT: cheer.t, goalI: cheer.i, wdh: !!rep,
+    k: opts.auftritt, namen: opts.names || ["", ""], abzeichen: (i, y, max) => badges(st, st.p[i], i, t, y, max) };
   const buehne = arenaById(st.arena);
   scenery(st, view, t, dt, X1a, X1b, Y1a, opts.warm);
   if (!opts.still) PX.drawPuSky(ctx, view, t, { x0: X1a, x1: X1b, y0: Y1a }, FT);
@@ -1280,7 +1282,7 @@ export function render(st, t, opts) {
   PX.drawPuFieldBack(ctx, view, t);
   // Eigenes der Köpfe auf dem Feld (zustand in mechanik.js), hinter den Spielern
   if (view.ix) view.p.forEach((p, i) => { const f = bild("koepfe", p.ch)?.feld, eigen = view.ix["k" + i]; if (f && eigen) { ctx.save(); f(ctx, { z: eigen, p, i, t, el: view.el ?? st.el, calm: reducedMotion(), hi: quality === "high" }); ctx.restore(); } });
-  view.p.forEach(p => drawPlayerBase(p));
+  if (opts.auftritt === undefined) view.p.forEach(p => drawPlayerBase(p));   // im Auftritt stehen Figuren nicht immer auf ihrem Platz
   const ballWeg = buehne.ohneBall || scenes.some(q => q.def.ball);   // die Szene zeichnet ihn selbst
   if (!ballWeg) drawBallShadow(view.b);
   const path = ballPath(view.b, t, rep);

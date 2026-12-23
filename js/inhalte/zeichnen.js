@@ -8,7 +8,7 @@ export { displayFont, t, t as trn } from "../content/i18n.js";
 export { INK, TAU, circ, shade, stroke } from "../ui/render/paint.js";
 // Formen mit Kontur, Verläufe, Lichtflecke, Zwischenbilder (layer, blit, tile), fester Zufall (rng)
 export { back, blit, box, clamp, ell, eo, glow, inside, layer, lin, linX, poly, rng, shape, smooth, star, streu, tile } from "../ui/render/layers.js";
-export { drawBall, drawHead } from "../ui/render/figuren.js";
+export { drawBall, drawHead, drawShoe } from "../ui/render/figuren.js";
 // Torexplosionen, Schrift und Zeichen: Schriftzug mit Kontur und sein Platz unter dem Band, Emoji, Stern-Pfad, Ausblenden, Maße für screen, Zufall aus einer Zahl
 export { bigText, drawEmoji, emoji, fade, schriftOrt, screenSize, starPath, zufallAus } from "../ui/render/tor-werkzeug.js";
 // Torexplosionen, gezeichnete Szenen: Feld-Koordinaten (feld, welt, frei, bei), Ablauf (ENDE, aus, einmal, mix), Staub, Linien mit Kontur, Auge, Feuer

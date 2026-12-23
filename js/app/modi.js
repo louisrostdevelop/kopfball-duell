@@ -9,6 +9,7 @@ import { App } from "./state.js";
 import { audio as A } from "./services.js";
 import { matchStarted } from "./track.js";
 import { t } from "../content/i18n.js";
+import { reducedMotion } from "../ui/render/powerup-fx.js";
 
 /** Regelsatz gegen den Computer; für Belohnung und Meldung ein gewöhnliches schnelles Spiel */
 export function startRegelsatz(id) {
@@ -40,7 +41,7 @@ const KARTE_S = 2.2;
 /** Offline steht das Spiel, bis der Auftritt vorbei ist oder jemand tippt */
 export function beginneAuftritt(cfg) {
   const m = cfg.auftritt && modusById(cfg.arena);
-  App.auftritt = m ? { t: 0, dauer: m.auftritt || KARTE_S } : null;
+  App.auftritt = m ? { t: 0, dauer: reducedMotion() ? KARTE_S : m.auftritt || KARTE_S } : null;
   if (m) A.sfx(`obs-${m.id}-auftritt`);
   return !!m;
 }
