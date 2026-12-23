@@ -121,8 +121,8 @@ function startScene(name, x, y, n, { i = 0, col = "#fff", p, head } = {}) {
   const s = { fx: name, def, head, x, y, dir, i, col, t: 0, dur: def.dur, deck: 1, skin: ballSkin, ch: p?.[i].ch || "kalle", gegner: p?.[1 - i].ch || "nala", ox: p ? p[1 - i].x : x + dir * 600, pos: p ? p.map(q => q.x) : [] };
   s.gr = s.ende = sceneSize(def, base.oy + H / 2 * base.s * -0.08, base.s * 1.08);   // Größe am Ende der Kamerafahrt
   def.start?.(s, sceneApi(n)); scenes.push(s); if (scenes.length > 3) scenes.shift();
-  // Reaktion am Kopf: Name oder [Name, Verzögerung]
-  for (const [wer, r] of [[1 - i, def.react?.opp], [i, def.react?.me]]) if (r) react[wer] = { kind: [r].flat()[0], t: -([r].flat()[1] || 0) };
+  // Reaktion am Kopf: Name aus REACT oder eigene Funktion, auf Wunsch [Reaktion, Verzögerung]
+  for (const [wer, r] of [[1 - i, def.react?.opp], [i, def.react?.me]]) if (r) react[wer] = { kind: [r].flat()[0], t: -([r].flat()[1] || 0), s };
   return true;
 }
 // Torexplosion aus der Kosmetik: Szene aus goalfx.js, ohne Szene schlicht (vier Grundformen in der Farbe des
@@ -609,8 +609,8 @@ export function bubbleAt(p, w = 68) {
 }
 // Kopf-Reaktion nach einer Torexplosion des Gegners (oder eigene, z. B. Sonnenbrille)
 function reactAnim(p, r) {
-  const rc = react[p.i]; if (!rc || rc.t < 0 || !REACT[rc.kind]) return null;
-  return REACT[rc.kind](p, r, rc.t, clamp(Math.min(rc.t * 6, (REACT_DUR - rc.t) * 3), 0, 1));
+  const rc = react[p.i], f = rc && (typeof rc.kind === "function" ? rc.kind : REACT[rc.kind]); if (!f || rc.t < 0) return null;
+  return f(p, r, rc.t, clamp(Math.min(rc.t * 6, (REACT_DUR - rc.t) * 3), 0, 1), rc.s.ruhe || rc.s);
 }
 function mergeFx(a, b) {
   if (!a || !b) return a || b;
