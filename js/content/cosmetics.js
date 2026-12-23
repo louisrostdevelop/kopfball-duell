@@ -42,6 +42,10 @@ export const GOALFX_DEFS = [
   { fx: "achterbahn", ic: "🎢", rarity: "episch" },
   { fx: "welle", ic: "🌊", rarity: "episch" },
   { fx: "drache", ic: "🐉", rarity: "legend" },
+  { fx: "choreo", ic: "📣", rarity: "selten" },
+  { fx: "tresor", ic: "💰", rarity: "episch" },
+  { fx: "denkmal", ic: "🥇", rarity: "episch" },
+  { fx: "ufo", ic: "🛸", rarity: "legend" },
 ];
 /** Schriftzüge der Torexplosionen: Meme-Wörter, in allen Sprachen gleich */
 export const GOALFX_TEXT = { crash: "CRASH OUT", peak: "PEAK", ko: "K.O.", aura: "AURA", dank: ["wow", "such goal", "very dank"], glitch: ["GOAOOL", "GOOAL", "G0AL", "GOAAAOL", "GAOL", "GOAOOL"] };

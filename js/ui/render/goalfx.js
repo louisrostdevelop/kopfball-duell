@@ -463,10 +463,15 @@ function pixelShades(ctx, x, y, r, dir) {
   for (const s of [-1, 1]) ctx.fillRect(fx + s * r * 0.27 - px * 1.5, ey - px, px, px);
 }
 export const REACT = {
-  // verrußt vom Drachen: dunkles Gesicht, Qualm vom Kopf
+  // vom Drachen angesengt: ein Hauch Ruß, ein paar Schmierer an Wange, Kinn und Stirn, Qualm vom Kopf; das Gesicht bleibt gut zu sehen
   russ: (p, r, k, e) => ({
     mood: "sad", rot: -p.dir * 0.12 * e * Math.max(0, 1 - k * 3),
-    face: ctx => { ctx.globalAlpha = 0.78 * e; ctx.fillStyle = "#241f2b"; ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.02, 0, TAU); ctx.fill(); ctx.globalAlpha = e; ctx.fillStyle = "#fff"; ctx.strokeStyle = INK; ctx.lineWidth = 2; for (const f of [-1, 1]) { ctx.beginPath(); ctx.arc(p.x + p.dir * r * 0.14 + f * r * 0.27, p.y, r * 0.2, 0, TAU); ctx.fill(); } ctx.fillStyle = INK; for (const f of [-1, 1]) { ctx.beginPath(); ctx.arc(p.x + p.dir * r * 0.14 + f * r * 0.27, p.y, r * 0.07, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; },
+    face: ctx => {
+      ctx.fillStyle = "#4a4350"; ctx.globalAlpha = 0.16 * e; ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.02, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.5 * e;
+      for (const [x, y, w, h, a] of [[0.62, 0.3, 0.24, 0.1, -0.5], [-0.42, 0.42, 0.26, 0.11, 0.4], [0.2, 0.72, 0.2, 0.08, 0.1], [0.05, -0.56, 0.22, 0.08, -0.2]]) { ctx.beginPath(); ctx.ellipse(p.x + p.dir * x * r, p.y + y * r, w * r, h * r, a * p.dir, 0, TAU); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    },
     front: ctx => { ctx.lineCap = "round"; for (const [w, c] of [[11, INK], [6, "#d5d9e4"]]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.globalAlpha = e; ctx.beginPath(); for (const f of [-1, 0, 1]) { const x = p.x + f * r * 0.42, y = p.y - r * (f ? 1 : 1.12), h = r * 0.62 * Math.min(1, k * 4); ctx.moveTo(x, y); ctx.bezierCurveTo(x - 12, y - h * 0.35, x + 12, y - h * 0.65, x, y - h); } ctx.stroke(); } ctx.globalAlpha = 1; },
   }),
   // pitschnass von der Welle: Tropfen und ein Fisch auf dem Kopf
