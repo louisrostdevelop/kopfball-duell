@@ -1,0 +1,34 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#0d1b3e}canvas{display:block}</style><canvas id=c width=1600 height=1900></canvas>
+<script type=module>
+try{
+const M=await import("/skizzen/piratin/final.js"),S=M.default,H=await import("/js/ui/render/meme-heads.js"),A=await import("/js/ui/render/art.js");
+const bg=new Image();bg.src="/skizzen/ref/feld.png";await bg.decode();
+const c=document.getElementById("c").getContext("2d");
+const box=(x,y,w,h,f,g)=>{c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.fillStyle=f;c.fillRect(x,y,w,h);c.translate(x,y);g();c.restore();};
+const F={W:1763,H:720,G:640,GOAL_W:112,latte:414,dir:1};
+// Reihe 1: Stimmungen groß
+["","happy","sad","angry"].forEach((m,i)=>box(i*400,0,400,340,i%2?"#bfe6ff":"#2f62c9",()=>{S.kopf(c,200,205,110,{mood:m,t:1.3,look:0});
+ if(i==0){c.strokeStyle="rgba(255,255,255,.5)";c.strokeRect(200-165,205-187,330,300);}}));
+// Reihe 2: ohne Schiff x4, Auftauchen, Lugen, Blinzeln
+["","happy","sad","angry"].forEach((m,i)=>box(i*150,345,148,170,"#2f62c9",()=>S.kopf(c,76,95,50,{mood:m,t:1,look:0,schiff:0,dir:i%2?-1:1})));
+[.1,.25,.5,.8].forEach((k,i)=>box(600+i*150,345,148,170,"#1fa84f",()=>S.kopf(c,76,95,50,{mood:"happy",t:1,look:0,schiff:k})));
+box(1200,345,148,170,"#2f62c9",()=>S.kopf(c,76,95,50,{t:4.7,look:0}));box(1350,345,250,170,"#2f62c9",()=>{S.kopf(c,60,95,20,{mood:"happy",t:1});S.kopf(c,125,95,20,{t:1});S.kopf(c,190,95,20,{mood:"angry",t:1,dir:-1});S.kopf(c,40,40,12,{t:1});S.kopf(c,90,40,12,{mood:"happy",t:1});S.kopf(c,140,40,12,{mood:"sad",t:1});S.kopf(c,190,40,12,{mood:"angry",t:1});});
+// Reihe 3: Preis
+const kf=[()=>A.drawHead,0];
+[.05,.3,.55,.8,.93].forEach((k,i)=>box(i*200,520,198,230,"#1fa84f",()=>{const n=Object.keys(H.MEME_STYLES)[i*2];H.drawMemeHead(c,{style:n,skin:"#f0c39a",hair:"#5b3a1e"},100,130,58,{dir:-1,mood:"sad",look:Math.PI});S.preis(c,100,130,58,k*1.2,k);}));
+[.08,.12,.2,.27,.32,.37,.45,.52,.57,.62,.68,.75,.8,.84,.88,.95].forEach((k,i)=>box(1000+(i%8)*75,520+(i>>3)*116,74,114,"#2c55ad",()=>{c.scale(.55,.55);c.translate(67,130);S.torreaktion(c,40,k,1);}));
+// Reihe 4 und 5: Super groß
+[[.03,250],[.085,250],[.3,600],[.55,980],[.72,1230],[.79,1230]].forEach(([k,x],i)=>box((i%3)*534,755+(i/3|0)*330,530,326,"#000",()=>{c.translate(-x,-350);c.drawImage(bg,0,0,1763,720);S.super(c,k,F);}));
+// Reihe 6: Ende, gespiegelt, Abwehr
+box(0,1415,530,326,"#000",()=>{c.translate(-1230,-350);c.drawImage(bg,0,0,1763,720);S.super(c,.92,F);});
+box(534,1415,530,326,"#000",()=>{c.translate(-300,-350);c.drawImage(bg,0,0,1763,720);S.super(c,.62,{...F,dir:-1});});
+[.15,.6].forEach((p,i)=>box(1068+i*267,1415,264,326,"#000",()=>{c.translate(-1090,-350);c.drawImage(bg,0,0,1763,720);const b=M.bahn(1.15,500,600,F);M.nass(c,440,b.x-40,640,1,1);M.zerfall(c,p,b.x,b.y,F);H.drawMemeHead(c,{style:Object.keys(H.MEME_STYLES)[4],skin:"#f0c39a",hair:"#5b3a1e"},b.x+60,b.y+50+p*60,54,{dir:-1});S.preis(c,b.x+60,b.y+50+p*60,54,p*.45,p*.37);}));
+[.02,.12,.22,.33,.44,.55,.63,.75,.88,1].forEach((k,i)=>box(i*160,1746,158,154,"#47307f",()=>{c.scale(.77,.77);c.translate(102,120);S.meister(c,34,k,1);}));
+// Aufwand zählen und Bahn prüfen
+const zahl=f=>{let n=0,g=0;const p=new Proxy(c,{get(o,k){const v=o[k];return typeof v==="function"?(...a)=>{if(/To$|^arc|^rect|ellipse|stroke$|fill$|fillRect/.test(k))n++;if(/Gradient/.test(k))g++;return v.apply(o,a);}:v;},set(o,k,v){o[k]=v;return true;}});c.save();c.beginPath();c.rect(0,0,0,0);c.clip();f(p);c.restore();return n+"/"+g;};
+const r={kopf:zahl(p=>S.kopf(p,0,0,54,{t:1})),wuetend:zahl(p=>S.kopf(p,0,0,54,{t:1,mood:"angry"})),spur:zahl(p=>M.spur(p,1.3,500,600,F)),tor:zahl(p=>M.spur(p,1.8,500,600,F)),preis:zahl(p=>S.preis(p,0,0,54,.5,.4)),torreaktion:zahl(p=>S.torreaktion(p,40,.5,1)),meister:zahl(p=>S.meister(p,34,.8,1))};
+for(const [x0,y0] of [[500,600],[500,250],[140,600],[1400,600],[1560,600],[1650,560]]){const d=M.dauer(x0,F);let mx=0,l=null,tor=null;for(let T=0;T<=d+.001;T+=1/60){const b=M.bahn(T,x0,y0,F),m=M.bahn(T,1763-x0,y0,{...F,dir:-1});if(Math.abs(1763-m.x-b.x)>.01||m.y!==b.y)throw Error("Spiegel");if(l)mx=Math.max(mx,Math.hypot(b.x-l.x,b.y-l.y)*60);if(!tor&&b.x>=1651)tor=b.y;l=b;}r[x0+"/"+y0]=d.toFixed(2)+"s max "+Math.round(mx)+" Linie y"+Math.round(tor)+" kipp y"+Math.round(M.bahn(d-.2001,x0,y0,F).y);}
+{// Umriss messen
+ const o=new OffscreenCanvas(500,500),q=o.getContext("2d");for(const m of ["","happy","sad","angry"]){q.clearRect(0,0,500,500);for(let t=0;t<7;t+=.31)S.kopf(q,250,250,100,{mood:m,t});const d=q.getImageData(0,0,500,500).data;let a=500,b=0,e=500,f=0;for(let y=0;y<500;y++)for(let x=0;x<500;x++)if(d[(y*500+x)*4+3]>40){a=Math.min(a,x);b=Math.max(b,x);e=Math.min(e,y);f=Math.max(f,y);}r["Umriss "+(m||"neutral")]=`hinten ${(250-a)/100} vorn ${(b-250)/100} oben ${(250-e)/100} unten ${(f-250)/100}`;}}
+window.info=r;window.fertig=1;}catch(e){window.fertig=String(e.stack||e);}
+</script>

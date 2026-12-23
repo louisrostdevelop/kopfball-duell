@@ -1,0 +1,29 @@
+<!doctype html><meta charset=utf-8><style>@font-face{font-family:"Lilita One";src:url("/fonts/lilita.woff2")}body{margin:0;background:#1b3a86}canvas{display:block}</style><canvas id=c width=1600 height=1500></canvas>
+<script type=module>
+try{
+await document.fonts.load("20px 'Lilita One'");
+const M=await import("./final.js"),S=M.default,{drawHead}=await import("/js/ui/render/art.js"),{CHARS}=await import("/js/content/config.js");
+const bg=new Image();bg.src="/skizzen/ref/feld.png";await bg.decode();
+const c=document.getElementById("c").getContext("2d"),txt=(s,x,y)=>{c.font="18px 'Lilita One'";c.fillStyle="#fff";c.fillText(s,x,y);};
+const ch=id=>CHARS.find(q=>q.id===id);
+// 1: Preis groß über fremden Köpfen
+c.fillStyle="#1fa84f";c.fillRect(0,0,1600,260);
+[["yuki",1.02,.08],["bolt",1.11,.3],["tank",1.2,.45],["nala",2.0,.7],["kaktus",2.12,.95]].forEach(([id,t,k],i)=>{const h=t/.25%1,y=150-25*4*h*(1-h);c.fillStyle="rgba(0,0,0,.25)";c.beginPath();c.ellipse(140+i*310,212,60,7,0,0,7);c.fill();const d=i==3?-1:1;drawHead(c,(ch(id)||CHARS[i]).id,140+i*310,y,54,{dir:d,look:d>0?0:Math.PI,t,mood:"sad"});M.preis(c,140+i*310,y,54,t,k,d);txt("Preis k="+k,60+i*310,245);});
+// 2: Super groß, Ausschnitt 700 breit
+const F={W:1763,H:720,G:640,GOAL_W:112,latte:414,dir:1};
+[[.03,300],[.2,380],[.42,560],[.62,900],[.77,1063],[.96,1063]].forEach(([k,x0],i)=>{const X=(i%3)*533,Y=265+(i/3|0)*245,s=530/700;c.save();c.beginPath();c.rect(X,Y,530,240);c.clip();c.translate(X,Y);c.scale(s,s);c.translate(-x0,-403);c.drawImage(bg,0,0,1763,720);S.super(c,k,F);const T=k*M.GESAMT-.12,b=M.bahn(T,528,596,F);c.strokeStyle="#0ff";c.lineWidth=1.5;if(k<.8){c.beginPath();c.arc(b.x,b.y,24,0,7);c.stroke();}c.restore();txt("k="+k+" T="+T.toFixed(2)+" "+b.phase+" "+b.sprung,X+6,Y+20);});
+// 3: Bereich 1,7 r / 1,5 r und Silhouetten
+["","happy","sad","angry"].forEach((m,i)=>{const x=130+i*230,y=910,r=62;c.strokeStyle="#ffffff66";c.lineWidth=1;c.strokeRect(x-1.5*r,y-1.7*r,3*r,2.9*r);S.kopf(c,x,y,r,{dir:1,look:0,t:1,mood:m});
+ const o=new OffscreenCanvas(200,200),q=o.getContext("2d");S.kopf(q,100,115,48,{dir:1,look:0,t:1,mood:m});q.globalCompositeOperation="source-in";q.fillStyle="#0a1230";q.fillRect(0,0,200,200);c.drawImage(o,950+i*155,820);});
+// 4: Klappern im Leerlauf
+for(let i=0;i<9;i++){const t=2.4+i*.3;S.kopf(c,80+i*120,1090,36,{dir:1,look:0,t});txt("t="+t.toFixed(1),60+i*120,1150);}
+S.kopf(c,1190,1090,36,{dir:1,look:0,t:1,wipp:1});txt("wipp",1170,1150);S.kopf(c,1300,1090,36,{dir:1,look:0,t:1,effort:true});txt("effort",1280,1150);S.kopf(c,1410,1090,36,{dir:1,look:0,t:1,blink:true});txt("blink",1390,1150);S.kopf(c,1520,1090,36,{dir:-1,look:Math.PI,t:1,mood:"angry"});
+// 5: Pixelgrößen, 4-fach vergrößert
+c.imageSmoothingEnabled=false;["","happy","sad","angry"].forEach((m,i)=>[12,20].forEach((r,j)=>{const o=new OffscreenCanvas(70,70),q=o.getContext("2d");q.fillStyle=i%2?"#bfe6ff":"#1fa84f";q.fillRect(0,0,70,70);S.kopf(q,34,40,r,{dir:1,look:0,t:1,mood:m});c.drawImage(o,(i*2+j)*200,1170,196,196);}));
+// Messung: Außenmaß über Zeit und Stimmung; Pfadbefehle je Zeichnung
+const mess={};for(const m of ["","happy","sad","angry"]){let l=0,r=0,o=0,u=0;const cv=new OffscreenCanvas(400,400),q=cv.getContext("2d",{willReadFrequently:true});for(let t=0;t<6;t+=.13){q.clearRect(0,0,400,400);S.kopf(q,200,200,100,{dir:1,look:0,t,mood:m});const d=q.getImageData(0,0,400,400).data;for(let y=0;y<400;y++)for(let x=0;x<400;x++)if(d[(y*400+x)*4+3]>40){l=Math.max(l,200-x);r=Math.max(r,x-200);o=Math.max(o,200-y);u=Math.max(u,y-200);}}mess[m||"neutral"]="hinten "+l+" vorn "+r+" oben "+o;}
+const zahl=f=>{let n=0,g=0;const p=new OffscreenCanvas(10,10).getContext("2d");const x=new Proxy(p,{get(o,k){const v=o[k];if(typeof v!=="function")return v;return(...a)=>{if(/To$|^arc|ellipse|Rect|^fill$|^stroke$|clip/.test(k))n++;if(/Gradient/.test(k))g++;return v.apply(o,a);};},set(o,k,v){o[k]=v;return true;}});f(x);return n+"/"+g;};
+mess.ops={kopf:zahl(x=>S.kopf(x,0,0,54,{t:1})),wuetend:zahl(x=>S.kopf(x,0,0,54,{t:1,mood:"angry"})),preis:zahl(x=>M.preis(x,0,0,54,1,.3)),ballpferd:zahl(x=>M.ballpferd(x,0,0,0,1)),spur:zahl(x=>M.spur(x,1.2,528,596,F))};
+const a=M.bahn(.5,504,596,F),b=M.bahn(.5,1259,596,{...F,dir:-1});mess.spiegel=[a.x+b.x,a.y-b.y];mess.bahn=[0,.36,.68,.96,1.2,1.399,1.4,1.5].map(T=>{const p=M.bahn(T,504,596,F);return [T,+p.x.toFixed(1),+p.y.toFixed(1),p.phase,p.sprung].join(" ");});
+mess.chars=CHARS.map(q=>q.id).join(" ");window.fertig=JSON.stringify(mess,null,1);}catch(e){window.fertig=String(e.stack||e);}
+</script>

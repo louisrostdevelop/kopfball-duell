@@ -1,0 +1,23 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0}canvas{display:block}</style><canvas id=c width=1760 height=1960></canvas><script type=module>
+try{const M=await import("/skizzen/yeti/final.js"),S=M.default,bg=new Image();bg.src="/skizzen/ref/feld.png";await bg.decode();
+const {drawHead,drawBall}=await import("/js/ui/render/art.js").catch(()=>({}));
+const c=document.getElementById("c").getContext("2d");c.fillStyle="#2f62c9";c.fillRect(0,0,1760,1960);
+const F={W:1763,H:720,G:640,GOAL_W:112,latte:414,dir:1};
+// Zahl der Pfadbefehle
+const zahl=fn=>{let n=0,v=0;const p=new Proxy(c,{get:(o,k)=>{const f=o[k];if(typeof f!=="function")return f;return(...a)=>{if(/To$|arc|ellipse|ect$/i.test(k))n++;if(/Gradient/.test(k))v++;return f.apply(o,a)}},set:(o,k,w)=>{o[k]=w;return true}});c.save();c.translate(-9999,0);fn(p);c.restore();return n+" Pfadbefehle, "+v+" Verläufe"};
+window.info={ball:zahl(p=>drawBall(p,"klassik",0,0,24,0)),flug:zahl(p=>{const k=S.kopf;S.super(p,.6,F)}),kopf:zahl(p=>S.kopf(p,0,0,54,{dir:1,t:1})),preis:zahl(p=>M.preis(p,0,0,54,1,.5)),super20:zahl(p=>S.super(p,.2,F)),super60:zahl(p=>S.super(p,.6,F)),super96:zahl(p=>S.super(p,.96,F))};
+// größte Ausdehnung in r (oben, seitlich) über Zeit und beide Richtungen
+const o=new OffscreenCanvas(400,400),q=o.getContext("2d",{willReadFrequently:true}),grenze=fn=>{let ob=0,se=0;for(let j=0;j<24;j++){q.clearRect(0,0,400,400);fn(q,j);const d=q.getImageData(0,0,400,400).data;for(let y=0;y<400;y++)for(let x=0;x<400;x++)if(d[(y*400+x)*4+3]>40){ob=Math.max(ob,200-y);se=Math.max(se,Math.abs(x+.5-200))}}return (ob/100).toFixed(2)+" / "+(se/100).toFixed(2)};
+window.info.grenzen=Object.fromEntries([...["","happy","sad","angry"].map(m=>[m||"neutral",grenze((c,j)=>S.kopf(c,200,200,100,{dir:j%2?-1:1,mood:m,t:j*.137}))]),["preis",grenze((c,j)=>M.preis(c,200,200,100,j*.05,j/24,j%2?-1:1))]]);
+// Reihe 1: Köpfe mit Grenzrahmen, vier Stimmungen, beide Richtungen
+const rahmen=(x,y,r,o)=>{c.strokeStyle="rgba(255,255,255,.35)";c.lineWidth=1;c.strokeRect(x-1.5*r,y-o*r,3*r,(o+1.5)*r)};
+["","happy","sad","angry"].forEach((m,i)=>{const x=115+i*220,r=66;rahmen(x,130,r,1.55);S.kopf(c,x,130,r,{dir:i%2?-1:1,look:i%2?Math.PI:0,mood:m,t:1.3})});
+// Preis über verschiedenen Köpfen, im Verlauf
+const koepfe=["kalle","magnus","kaiser","rapper"];[0.04,0.4,0.75,0.93].forEach((k,i)=>{const x=990+i*205,r=60;rahmen(x,130,r,1.7);if(drawHead)drawHead(c,window.IDS?.[i]||koepfe[i],x,130,r,{dir:i%2?-1:1,look:i%2?Math.PI:0,t:1});else S.kopf(c,x,130,r,{t:1});M.preis(c,x,130,r,1.1+i*.13,k,i%2?-1:1)});
+// Super groß
+const feld=(X,Y,w,k,E={})=>{const s=w/1763;c.save();c.beginPath();c.rect(X,Y,w,w*.4084);c.clip();c.translate(X,Y);c.scale(s,s);c.drawImage(bg,0,0,1763,720);S.super(c,k,{...F,...E});c.restore()};
+feld(0,250,877,.1);feld(883,250,877,.3);feld(0,614,877,.55);feld(883,614,877,.7);
+// gespiegelt, aus der Nähe, früh und spät abgefangen
+feld(0,978,877,.45,{dir:-1});feld(883,978,877,.9);
+const W=583;feld(0,1342,W,.5,{x0:1100,vx:1500});feld(589,1342,W,.5,{stopp:.95,vx:960});feld(1178,1342,W,.72,{stopp:1.5,vx:1330,vy:470});
+S.kopf(c,200,1800,100,{t:1});S.kopf(c,520,1800,100,{dir:-1,look:Math.PI,mood:"angry",t:1.4});S.kopf(c,840,1800,100,{mood:"sad",t:1.4});if(drawHead)drawHead(c,"kalle",1160,1800,100,{dir:1,t:1});M.preis(c,1160,1800,100,1,.4);S.kopf(c,1440,1800,54,{t:.4,calm:true});S.kopf(c,1580,1800,20,{t:1});S.kopf(c,1650,1800,12,{t:1});S.kopf(c,1700,1800,12,{t:1,mood:"sad"});window.fertig=1}catch(e){window.fertig=String(e.stack||e)}</script>

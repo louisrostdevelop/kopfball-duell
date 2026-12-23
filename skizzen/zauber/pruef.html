@@ -1,0 +1,37 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0}canvas{display:block}</style><canvas id=c width=1700 height=1750></canvas>
+<script type=module>
+try{
+const M=await import("/skizzen/zauber/final.js"),S=M.default,{drawHead}=await import("/js/ui/render/heads.js").catch(()=>({}));
+const {MEME}=await import("/js/ui/render/meme-heads.js"); const {drawStyledHead}=await import("/js/ui/render/meme-heads.js");
+const bg=new Image();bg.src="/skizzen/ref/feld.png";await bg.decode();
+const c=document.getElementById("c").getContext("2d"),out=[];c.fillStyle="#2f62c9";c.fillRect(0,0,1700,1750);
+// Reihe 1: Stimmungen groß mit Grenzrahmen, beide Seiten
+["","happy","sad","angry"].forEach((m,i)=>{const X=130+i*205,r=64;c.strokeStyle="rgba(255,255,255,.35)";c.lineWidth=1;c.strokeRect(X-1.5*r,130-1.9*r,3*r,2.9*r);S.kopf(c,X,130,r,{dir:1,look:0,mood:m,t:1});});
+["","happy","sad","angry"].forEach((m,i)=>{const o=new OffscreenCanvas(200,200),x=o.getContext("2d");S.kopf(x,100,125,50,{dir:1,look:0,mood:m,t:1});x.globalCompositeOperation="source-in";x.fillStyle="#0a1230";x.fillRect(0,0,200,200);c.drawImage(o,840+i*160,10);S.kopf(c,870+i*60,222,12,{dir:1,look:0,mood:m,t:1});});
+S.kopf(c,1560,130,60,{dir:-1,look:Math.PI,ohneFrosch:true,t:1});
+// Preis über fremden Köpfen
+const fremd=(x,y,r,i)=>drawStyledHead(c,{skin:["#aab4c8","#8a5a3c","#f3cfae"][i%3],hair:"#333"},{face:{}},x,y,r,{dir:-1,look:Math.PI,mood:["","sad","angry"][i%3]});
+[0.05,0.1,0.3,0.45,0.6,0.93].forEach((k,i)=>{const t=k*1.2,l=[0,0,0,1,0.5,0][i],x=120+i*190,y=395-l*30;c.fillStyle="rgba(0,0,0,.25)";c.fillRect(x-70,460,140,4);fremd(x,y,62,i);M.preis(c,x,y,62,t,k,l);});
+S.kopf(c,1290,395,62,{dir:-1,look:Math.PI,mood:"sad",t:1});M.preis(c,1290,395,62,.3,.4,0);M.preis(c,1480,395,62,.3,.4,0);
+// Super groß: Ausschnitte
+const F={W:1763,H:720,G:640,GOAL_W:112,latte:414,dir:1};
+const teil=(k,X,Y,x0,b,f=F)=>{const s=420/b;c.save();c.beginPath();c.rect(X,Y,420,250);c.clip();c.translate(X-x0*s,Y+250-690*s);c.scale(s,s);c.drawImage(bg,0,0,1763,720);S.super(c,k,f);c.restore();};
+[[.015,300],[.032,300],[.07,300],[.15,420],[.3,650],[.42,850],[.56,950],[.7,1150]].forEach(([k,x],i)=>teil(k,5+(i%4)*423,490+(i>>2)*254,x,i<3?420:560));
+[[.82,1200],[.9,1200],[.98,1200]].forEach(([k,x],i)=>teil(k,5+i*423,1000,x,560));
+teil(.7,1274,1000,1763-1150-560,560,{...F,dir:-1});
+// Nahfall
+[.1,.4,.62,.9].forEach((k,i)=>teil(k,5+i*423,1254,1100,650,{...F,x0:1330,y0:470,vx:1530}));
+// Meister und Jubel, Reihe
+for(let i=0;i<11;i++){const k=i/10;c.save();c.beginPath();c.rect(5+i*154,1510,150,115);c.clip();c.fillStyle="#2c55ad";c.fillRect(5+i*154,1510,150,115);c.translate(80+i*154,1585);S.torreaktion(c,23,k,1);c.restore();c.save();c.beginPath();c.rect(5+i*154,1630,150,115);c.clip();c.fillStyle="#47307f";c.fillRect(5+i*154,1630,150,115);c.translate(80+i*154,1698);S.meister(c,19.5,k,i%2?1:-1);c.restore();}
+// Messungen
+const o=new OffscreenCanvas(500,500),x=o.getContext("2d",{willReadFrequently:true});let mx=[0,0];
+for(const m of ["","happy","sad","angry"]){let up=0,si=0;for(let t=0;t<3;t+=.13)for(const dir of [1,-1]){x.clearRect(0,0,500,500);S.kopf(x,250,250,100,{dir,mood:m,t});const d=x.getImageData(0,0,500,500).data;for(let j=0;j<250000;j++)if(d[j*4+3]>40){const a=j%500,b=j/500|0;up=Math.max(up,(250-b)/100);si=Math.max(si,Math.abs(a-250)/100);}}out.push(`${m||"neutral"}: hoch ${up.toFixed(2)} r, seitlich ${si.toFixed(2)} r`);}
+const zaehl=fn=>{let n=0,g=0,cl=0;const P=new Proxy(x,{get(t,k){const v=t[k];if(typeof v!=="function")return v;return(...a)=>{if(/To|arc|ellipse|Rect|rect/.test(k))n++;if(/Gradient/.test(k))g++;if(k==="clip")cl++;return v.apply(t,a)}},set(t,k,v){t[k]=v;return true}});fn(P);return `${n} Pfadbefehle, ${g} Verläufe, ${cl} Clips`;};
+for(const m of ["","happy","sad","angry"])out.push(`Kopf ${m||"neutral"} r54: `+zaehl(q=>S.kopf(q,250,250,54,{mood:m,t:1})));
+out.push("Kopf r12: "+zaehl(q=>S.kopf(q,250,250,12,{t:1})));out.push("Preis: "+zaehl(q=>M.preis(q,250,250,54,.3,.4)));
+let mxs="",bn=0;for(let k=0;k<1;k+=.02){const z=zaehl(q=>S.super(q,k,F));if(parseInt(z)>bn){bn=parseInt(z);mxs=z+" bei k="+k.toFixed(2);}}out.push("Super samt beiden Köpfen höchstens "+mxs);
+// Bahn: Spiegelung, Stetigkeit, Scheitel, Latte
+let sp=0,sprung=0,lat=9999,scheitel=999,boden=0;for(let x0=100;x0<=1640;x0+=35)for(const y0 of [300,450,612]){let a=null;const p=M.plan(x0,y0,F);for(let T=0;T<=2.4;T+=1/240){const A=S.bahn(T,x0,y0,F),B=S.bahn(T,1763-x0,y0,{...F,dir:-1});sp=Math.max(sp,Math.abs(A.x-(1763-B.x))+Math.abs(A.y-B.y)+(A.phase!==B.phase?1e3:0));if(a)sprung=Math.max(sprung,Math.hypot(A.x-a.x,A.y-a.y)*240);if(a&&a.x<1651&&A.x>=1651)lat=Math.min(lat,A.y);if(A.phase===5)scheitel=Math.min(scheitel,A.y);boden=Math.max(boden,A.y);a=A;}}
+out.push(`Bahn: Spiegelfehler ${sp.toExponential(1)}, höchstes Tempo ${sprung.toFixed(0)}, y an der Torlinie mindestens ${lat.toFixed(0)}, Torsprung-Scheitel ${scheitel.toFixed(0)}, tiefster Punkt ${boden}`);
+window.werte=out;window.fertig=1;}catch(e){window.fertig=String(e.stack||e);}
+</script>
