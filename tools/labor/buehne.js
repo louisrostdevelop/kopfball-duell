@@ -40,10 +40,12 @@ function ereignis(e) {
   if (e.t === "modus") fx.buehne(e, B.st);
   if (e.t === "obs") { fx.burst("head", e.x, e.y); const own = B.st.obs.filter(o => o.t === e.k || (e.k === "stone" && o.t === "pend")); if (own.length) own.reduce((m, o) => (Math.abs(o.x - e.x) < Math.abs(m.x - e.x) ? o : m)).hitT = B.t; }
 }
-function zeichne(dt = 1 / 60) { window.labUhr = 1e6 + B.t * 1000; render(B.st, B.t, { dt: dt || 1 / 60, names: ["Du", "Gegner"], labels: [], ballSkin: B.w.ball, replay: null, noHud: !!B.w.ohneHud }); }
+/** Szene mit w.auftritt: der Auftritt läuft, das Spiel steht so lange (wie js/app/loop.js) */
+const imAuftritt = () => !!B.w.auftritt && B.t < (modusById(B.w.arena)?.auftritt || 0);
+function zeichne(dt = 1 / 60) { window.labUhr = 1e6 + B.t * 1000; render(B.st, B.t, { dt: dt || 1 / 60, names: ["Du", "Gegner"], labels: [], ballSkin: B.w.ball, replay: null, noHud: !!B.w.ohneHud, auftritt: imAuftritt() ? B.t : undefined }); }
 /** n Takte zu 1/60 s rechnen, zeichnen jeden m-ten; vor(k) läuft vor jedem Takt */
 function lauf(n, m = 1, vor = null) {
-  for (let k = 1; k <= n; k++) { vor?.(k); if (B.halten) { B.st.ph = "play"; B.st.pt = 0; } tick(B.st, B.an ? [B.tasten, NIX[1]] : NIX); B.st.ev.splice(0).forEach(ereignis); B.t += 1 / 60; if (k % m === 0) zeichne(m / 60); }
+  for (let k = 1; k <= n; k++) { vor?.(k); if (B.halten) { B.st.ph = "play"; B.st.pt = 0; } if (!imAuftritt()) tick(B.st, B.an ? [B.tasten, NIX[1]] : NIX); B.st.ev.splice(0).forEach(ereignis); B.t += 1 / 60; if (k % m === 0) zeichne(m / 60); }
 }
 /** Super des Kopfs auf Seite i; block: der Gegner steht im Weg */
 function superlos(i = 0, block = false) {

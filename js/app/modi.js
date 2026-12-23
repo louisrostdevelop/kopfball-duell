@@ -41,6 +41,7 @@ const KARTE_S = 2.2;
 export function beginneAuftritt(cfg) {
   const m = cfg.auftritt && modusById(cfg.arena);
   App.auftritt = m ? { t: 0, dauer: m.auftritt || KARTE_S } : null;
+  if (m) A.sfx(`obs-${m.id}-auftritt`);
   return !!m;
 }
 /** Je Bild; true, solange der Auftritt läuft */

@@ -1221,6 +1221,7 @@ export function render(st, t, opts) {
     rep = opts.replay.slice(from, idx + 1).map((s, j) => ({ x: s.b.x, y: gespiegelt(s) === seite ? s.b.y : KOPF - s.b.y, r: s.b.r, fx: s.b.fx, a: s.b.alpha ?? 1, sp: Math.hypot(s.b.vx, s.b.vy), id: from + j }));
   }
   view = shownAt(view);   // Zusammenstöße ohne Ruck
+  if (opts.auftritt !== undefined) view = arenaBild(st.arena).auftrittLage?.(view, reducedMotion() ? Infinity : opts.auftritt) || view;   // Auftritt: Figuren kommen erst an ihren Platz
   if (gespiegelt(view) !== kopf) { kopf = !kopf; drehEffekte(); }
   // Standbild hinter den Menüs: nur Arena und Tore, ohne Spieler, Ball und Effekte, Kamera in Ruhe
   if (opts.still) { cam.z = 1; cam.x = W / 2; cam.y = H / 2; cam.punch = 0; cam.shake = 0; cheer.t = 9; }
@@ -1256,7 +1257,7 @@ export function render(st, t, opts) {
   camRest = !rep && Math.abs(z - 1) < 1e-5 && !cam.sx && !cam.sy;
   camLive = !rep;   // Wiederholung (lange und nah): Tore scharf und direkt
   if (camA !== dpr * base.s || camE !== dpr * base.ox || camF !== dpr * base.oy || camW !== W) { camA = dpr * base.s; camE = dpr * base.ox; camF = dpr * base.oy; camW = W; camKey = camA + "|" + camE + "|" + camF + "|" + W; }
-  szene = { st, view, z: view.ix?.arena, t, el: view.el ?? st.el, x0: X1a, x1: X1b, y0: Y1a, oben: hudY() + 56, calm: reducedMotion(), fein: quality === "high", goalT: cheer.t, goalI: cheer.i, wdh: !!rep };
+  szene = { st, view, z: view.ix?.arena, t, el: view.el ?? st.el, x0: X1a, x1: X1b, y0: Y1a, oben: hudY() + 56, calm: reducedMotion(), fein: quality === "high", goalT: cheer.t, goalI: cheer.i, wdh: !!rep, k: opts.auftritt };
   const buehne = arenaById(st.arena);
   scenery(st, view, t, dt, X1a, X1b, Y1a, opts.warm);
   if (!opts.still) PX.drawPuSky(ctx, view, t, { x0: X1a, x1: X1b, y0: Y1a }, FT);
@@ -1302,7 +1303,7 @@ export function render(st, t, opts) {
   if (scenes.length) { raumAuf(); drawScenes("front"); raumZu(); }
   // Overlays in Basiskoordinaten
   ctx.setTransform(dpr * base.s, 0, 0, dpr * base.s, dpr * base.ox, dpr * base.oy);
-  if (opts.auftritt !== undefined) { szene.k = opts.auftritt; haken("auftritt"); }
+  if (opts.auftritt !== undefined) haken("auftritt");
   else if (!opts.noHud && !rep) {
     if (opts.warm) { ctx.save(); ctx.textBaseline = "middle"; st.p.forEach((p, i) => badges(st, p, i, t, below(opts.warm.bar) + 21, 5)); ctx.restore(); } else if (!haken("anzeige")) hud(st, t, opts.names || ["", ""], opts);
     PX.drawPuBanner(ctx, hudY() + 56 + 44 + under);
