@@ -1,6 +1,6 @@
 // Spielmodi, Freunde-Serie, Minispiele und Bosse (js/inhalte/modi, Anleitung: docs/inhalte.md): Auswahl, Woche, Spielregeln
 // und Serienstand als reine Regeln. Ablauf: app/modi.js, Anzeige: ui/screens/modi.js
-import { MODUS_BUEHNEN, kennt as bekannt } from "../content/config.js";
+import { MODUS_BUEHNEN, PARKPLATZ, kennt as bekannt } from "../content/config.js";
 import { imSpiel } from "../content/bestand.js";
 import { matchLen } from "./sim/rules.js";
 import { ev } from "./sim/base.js";
@@ -32,8 +32,8 @@ export const bossVon = stufe => modiVon("boss").find(m => m.stufe === stufe) || 
 // ---------- Für die Mechanik der Module ----------
 /** Spiel beenden (Minispiele haben eine eigene Uhr) */
 export function abpfiff(st) { if (st.ph !== "end") { st.ph = "end"; ev(st, { t: "end" }); } }
-/** Zweite Figur aus dem Weg (Minispiele ohne Gegner), je Schritt im Haken spieler aufrufen */
-export function parke(p) { p.x = -4000; p.y = -4000; p.vx = p.vy = p.jx = p.jy = 0; p.onG = false; }
+/** Zweite Figur aus dem Weg (Minispiele ohne Gegner): einmal in zustand(st) genügt, danach bewegt sie sich nicht mehr */
+export function parke(p) { p.x = p.y = PARKPLATZ; p.vx = p.vy = p.jx = p.jy = 0; p.onG = false; }
 
 // ---------- Freunde-Serie „Bis 5 Siege“ ----------
 export const SERIE_SIEGE = 5;

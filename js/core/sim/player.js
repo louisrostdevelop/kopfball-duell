@@ -1,5 +1,5 @@
 // Spieler: Laufen, Springen, Spieler gegen Spieler
-import { W, G, GOAL_W, BAR_T, arenaById, clamp } from "../../content/config.js";
+import { PARKPLATZ, W, G, GOAL_W, BAR_T, arenaById, clamp } from "../../content/config.js";
 import { barY, ev, pr } from "./base.js";
 import { JELLY_JUMP, obsPlayer } from "./obstacles.js";
 import { gMul, headStats } from "./rules.js";
@@ -47,6 +47,7 @@ export const wirkungVon = p => (p.wk && superMech(p.wk.k)?.wirkung) || null;
 export const sprunglos = p => p.yarnT > 0 || wirkungVon(p)?.sprung === 0;
 
 export function movePlayer(st, p, c, dt, frozenPhase) {
+  if (p.x <= PARKPLATZ) return;   // Minispiel ohne Gegner: die zweite Figur bleibt weg, auch beim Countdown
   const ar = arenaById(st.arena), ch = headStats(st, p);
   // Timer
   p.hc = Math.max(0, p.hc - dt); p.sc2 = Math.max(0, p.sc2 - dt); p.pushCD = Math.max(0, p.pushCD - dt); p.knock = Math.max(0, p.knock - dt);
