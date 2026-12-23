@@ -1,6 +1,7 @@
 // ERZEUGT von tools/inhalte.mjs. Nicht von Hand ändern: npm run inhalte
 import arenen_kinderzimmer from "../arenen/kinderzimmer/ton.js";
 import arenen_winterdorf from "../arenen/winterdorf/ton.js";
+import arenen_wolkenreich from "../arenen/wolkenreich/ton.js";
 import tore_67 from "../tore/67/ton.js";
 import tore_crash from "../tore/crash/ton.js";
 import tore_peak from "../tore/peak/ton.js";
@@ -22,11 +23,13 @@ import tore_ufo from "../tore/ufo/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
 import toene_kinderzimmer from "../toene/kinderzimmer/ton.js";
 import toene_winterdorf from "../toene/winterdorf/ton.js";
+import toene_wolkenreich from "../toene/wolkenreich/ton.js";
 /** Klang je Art und id, nur für js/adapters/audio */
 export const TOENE = {
   arenen: {
     "kinderzimmer": arenen_kinderzimmer,
     "winterdorf": arenen_winterdorf,
+    "wolkenreich": arenen_wolkenreich,
   },
   koepfe: {
   },
@@ -64,5 +67,6 @@ export const TOENE = {
     "stadion": toene_stadion,
     "kinderzimmer": toene_kinderzimmer,
     "winterdorf": toene_winterdorf,
+    "wolkenreich": toene_wolkenreich,
   },
 };

@@ -13,6 +13,7 @@ import arenen_tisch from "../arenen/tisch/bild.js";
 import arenen_tempel from "../arenen/tempel/bild.js";
 import arenen_kinderzimmer from "../arenen/kinderzimmer/bild.js";
 import arenen_winterdorf from "../arenen/winterdorf/bild.js";
+import arenen_wolkenreich from "../arenen/wolkenreich/bild.js";
 import koepfe_kalle from "../koepfe/kalle/bild.js";
 import koepfe_yuki from "../koepfe/yuki/bild.js";
 import koepfe_bolt from "../koepfe/bolt/bild.js";
@@ -118,6 +119,7 @@ export const BILDER = {
     "tempel": arenen_tempel,
     "kinderzimmer": arenen_kinderzimmer,
     "winterdorf": arenen_winterdorf,
+    "wolkenreich": arenen_wolkenreich,
   },
   koepfe: {
     "kalle": koepfe_kalle,
