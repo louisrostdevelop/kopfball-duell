@@ -110,6 +110,7 @@ import baelle_iceout from "../baelle/iceout/bild.js";
 import baelle_rgb from "../baelle/rgb/bild.js";
 import baelle_orakel from "../baelle/orakel/bild.js";
 import baelle_kokos from "../baelle/kokos/bild.js";
+import baelle_kugelfisch from "../baelle/kugelfisch/bild.js";
 import baelle_melone from "../baelle/melone/bild.js";
 import baelle_schneekugel from "../baelle/schneekugel/bild.js";
 import baelle_wolle from "../baelle/wolle/bild.js";
@@ -251,6 +252,7 @@ export const BILDER = {
     "rgb": baelle_rgb,
     "orakel": baelle_orakel,
     "kokos": baelle_kokos,
+    "kugelfisch": baelle_kugelfisch,
     "melone": baelle_melone,
     "schneekugel": baelle_schneekugel,
     "wolle": baelle_wolle,
