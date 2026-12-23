@@ -2,8 +2,8 @@
 import { INK, TAU, box, ell, inside, lin, poly, rahmenPunkt, rahmenRand, rahmenRaum, rahmenSchattiert, shade, shape, strich } from "../../zeichnen.js";
 
 const { PI, abs, cos } = Math;
-const ROT = "#f5423d", GELB = "#ffc928", BLAU = "#2f8bff", GRUEN = "#35c25e", HOLZ = "#ffdf9e", HOLZBRETT = "#f59a3c", SCHIENE = 1.43;
-const TEMPO = 0.75, ABSTAND = 0.63, GROSS = 0.92;   // Winkel je Sekunde, Winkel zwischen Lok und Wagen, Maßstab der Züge
+const ROT = "#f5423d", GELB = "#ffc928", BLAU = "#2f8bff", GRUEN = "#35c25e", HOLZ = "#ffdf9e", HOLZBRETT = "#f59a3c", SCHIENE = 1.66;
+const TEMPO = 0.75, ABSTAND = 0.82, GROSS = 1.4;   // Winkel je Sekunde, Winkel zwischen Lok und Wagen, Maßstab der Züge
 const sektor = (r0, r1, a, b) => c => { c.arc(0, 0, r1, a, b); c.arc(0, 0, r0, b, a, true); c.closePath(); };
 
 /** Klotz mit dunkler Seitenkante unten rechts */
@@ -11,9 +11,9 @@ const klotz = (c, form, farbe, lw) => { rahmenSchattiert(c, form, shade(farbe, -
 
 // ---------- Hinten: Holzbrett mit Gleis, darüber der Tunnel aus einzelnen Klötzen ----------
 /** Tunnelklötze von links nach rechts: Farbe und Außenkante */
-const KLOETZE = [[ROT, 1.36], [GELB, 1.46], [GRUEN, 1.37], [BLAU, 1.47], [ROT, 1.38], [GELB, 1.46], [GRUEN, 1.36]];
+const KLOETZE = [[ROT, 1.5], [GELB, 1.6], [GRUEN, 1.51], [BLAU, 1.61], [ROT, 1.52], [GELB, 1.6], [GRUEN, 1.5]];
 const BREITE = PI / KLOETZE.length;
-const BRETT = sektor(0.88, 1.52, 0, PI), INNEN = 1.17;   // INNEN: Radius der inneren Schiene
+const BRETT = sektor(0.88, 1.75, 0, PI), INNEN = 1.32;   // INNEN: Radius der inneren Schiene
 /** Alle zehn Schwellen in einem Pfad: ein Füllen, ein Strich */
 const SCHWELLEN = c => {
   for (let a = PI / 20; a < PI; a += PI / 10) { c.moveTo(...rahmenPunkt(a - 0.055, SCHIENE)); sektor(INNEN, SCHIENE, a - 0.055, a + 0.055)(c); }
@@ -37,13 +37,13 @@ function hinten(c, zuege, lw) {
   formen.forEach((form, i) => {
     const [farbe, R] = KLOETZE[i], a = PI + (i + 0.2) * BREITE;
     klotz(c, form, farbe, lw * 0.9);
-    c.beginPath(); for (const maser of [1.14, 1.28]) { c.moveTo(...rahmenPunkt(a, maser)); c.arc(0, 0, maser, a, a + BREITE * 0.6); }
+    c.beginPath(); for (const maser of [1.2, 1.38]) { c.moveTo(...rahmenPunkt(a, maser)); c.arc(0, 0, maser, a, a + BREITE * 0.6); }
     strich(c, 0.03, shade(farbe, -0.16));
     c.beginPath(); c.arc(0, 0, R - 0.08, a, a + BREITE * 0.35); strich(c, 0.045, "#ffffffb0");
   });
 }
 
-// ---------- Vorn: Züge (Räder bei y = 0 auf der Schiene, Fahrt nach +x) und die beiden Tunnelhäuser ----------
+// ---------- Vorn: Züge (Räder bei y = 0 auf der Schiene, Fahrt nach +x) und der Bahnhof rechts, links das Tunneltor ----------
 const lok = farbe => ({ raeder: [-0.2, 0.17], teile: [[poly([[0.12, -0.3], [0.08, -0.48], [0.31, -0.48], [0.27, -0.3]]), GELB],
   [box(-0.12, -0.33, 0.48, 0.24, 0.1), farbe], [box(-0.36, -0.42, 0.29, 0.33, 0.03), farbe], [box(-0.4, -0.48, 0.37, 0.09, 0.03), GELB]] });
 const wagen = farbe => ({ raeder: [-0.13, 0.13], teile: [[box(-0.25, -0.33, 0.5, 0.24, 0.04), farbe]] });
@@ -67,17 +67,19 @@ function fahrzeug(c, { raeder, teile }, a, istLok, t, lw) {
   if (istLok) shape(c, box(-0.28, -0.33, 0.14, 0.13, 0.025), "#dff6ff", INK, lw * 0.7);
   c.restore();
 }
-/** Tunnelhaus rechts (links gespiegelt): Das Tor ist so breit wie der Zug und zeigt nach unten zum Gleis */
-const TOR = c => { c.moveTo(0.98, 0.12); c.lineTo(0.98, 0.04); c.arc(1.22, 0.04, 0.24, PI, 0); c.lineTo(1.46, 0.12); };
-const HAUS = box(0.92, -0.29, 0.6, 0.41, 0.03), DACH = poly([[0.9, -0.27], [1.22, -0.54], [1.54, -0.27]]), FENSTER = ell(1.22, -0.37, 0.06, 0.06);
-const gespiegelt = (c, fn) => { for (const seite of [1, -1]) { c.save(); c.scale(seite, 1); fn(seite); c.restore(); } };
+/** Rechts der Bahnhof mit Dach, links (gespiegelt) ein schlichter Torbogen: Das Tor ist so breit wie der Zug und zeigt nach unten zum Gleis */
+const TOR = c => { c.moveTo(0.98, 0.12); c.lineTo(0.98, 0.04); c.arc(1.31, 0.04, 0.33, PI, 0); c.lineTo(1.64, 0.12); };
+const BAHNHOF = box(0.91, -0.4, 0.8, 0.52, 0.03), DACH = poly([[0.88, -0.37], [1.31, -0.76], [1.74, -0.37]]), FENSTER = ell(1.31, -0.52, 0.085, 0.085);
+const BOGEN = c => { c.moveTo(0.88, 0.12); c.lineTo(0.88, 0.04); c.arc(1.31, 0.04, 0.43, PI, 0); c.lineTo(1.74, 0.12); c.closePath(); };
+const gespiegelt = (c, fn) => { for (const seite of [1, -1]) { c.save(); c.scale(seite, 1); fn(seite > 0); c.restore(); } };
 /** Haus um das offene Tor: Der Zug dahinter wird zur Tiefe hin dunkel, das Dachfenster leuchtet bei Durchfahrt */
-function haus(c, seite, durchfahrt, lw) {
+function haus(c, bahnhof, durchfahrt, lw) {
+  const wand = bahnhof ? BAHNHOF : BOGEN;
   shape(c, TOR, lin(c, -0.03, 0.13, [[0, "#1d1030"], [1, "#1d103000"]]), null);
-  c.save(); c.beginPath(); c.rect(0, -2, 2, 4); TOR(c); c.lineTo(1.46, 0.3); c.lineTo(0.98, 0.3); c.closePath(); c.clip("evenodd");
-  rahmenRand(c, lw, [HAUS, DACH]); klotz(c, HAUS, "#f0a850", lw * 0.9); c.restore();
+  c.save(); c.beginPath(); c.rect(0, -2, 2, 4); TOR(c); c.lineTo(1.64, 0.3); c.lineTo(0.98, 0.3); c.closePath(); c.clip("evenodd");
+  rahmenRand(c, lw, bahnhof ? [wand, DACH] : [wand]); klotz(c, wand, bahnhof ? "#f0a850" : BLAU, lw * 0.9); c.restore();
   c.beginPath(); TOR(c); strich(c, 0.105, INK); strich(c, 0.055, "#ffedbd");
-  klotz(c, DACH, seite < 0 ? BLAU : ROT, lw * 0.9); shape(c, FENSTER, durchfahrt ? "#fff2a0" : "#27407c", INK, lw * 0.7);
+  if (bahnhof) { klotz(c, DACH, ROT, lw * 0.9); shape(c, FENSTER, durchfahrt ? "#fff2a0" : "#27407c", INK, lw * 0.7); }
 }
 
 export default (ctx, f, x, y, r, t, lw, ebene) => rahmenRaum(ctx, x, y, r, lw, w => {
@@ -89,5 +91,5 @@ export default (ctx, f, x, y, r, t, lw, ebene) => rahmenRaum(ctx, x, y, r, lw, w
     const a = (winkel[i] + (1 - k) * ABSTAND + 1) % TAU - 1;   // −1 bis TAU − 1: am rechten Tor ohne Sprung
     if (a < PI + 0.5 && a > -0.5) fahrzeug(ctx, teil, a, k === 1, t ?? 0, w);
   })));
-  gespiegelt(ctx, seite => haus(ctx, seite, winkel.some(a => cos(a + ABSTAND / 2 - (seite < 0 ? PI : 0)) > 0.8), w));
+  gespiegelt(ctx, bahnhof => haus(ctx, bahnhof, winkel.some(a => cos(a + ABSTAND / 2) > 0.8), w));
 }, 0.065);
