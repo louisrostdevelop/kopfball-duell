@@ -1,6 +1,6 @@
 import { INK, bei, ell, gesichtFlaeche, gesichtForm, gesichtInnen, gesichtLinie, gesichtPfad, gesichtRand, gesichtTeil, herz, linienLagen, mix, smooth, star } from "../../zeichnen.js";
 
-const { sin, PI } = Math, DAUER = 2, RAND = 0.19, CREME = "#fff3df", GROSS = 1.6;
+const { sin, PI } = Math, DAUER = 2, RAND = 0.19, HANDFARBE = "#ffb63d", GROSS = 1.6;
 // Die Hälften des Herzens, Herzspitze bei (0, 0.82); seite -1 = rot, 1 = blau
 const FREUNDE = [
   { seite: -1, form: gesichtPfad("M0-.42C-.13-.78-.86-.82-.86-.14C-.86 .32-.32 .56 0 .82Z"),
@@ -11,7 +11,7 @@ const FREUNDE = [
 const HERZ = herz(0, 0, 1);
 const MUND = gesichtPfad("M-1 0Q0 .3 1 0C.9 1.75-.9 1.75-1 0Z"), KNALL = gesichtPfad(star(0, 0, 0.58, 1, 9));
 // Offene Hand: Finger nach oben, Daumen links
-const HAND = gesichtPfad("M-.11 .19C-.14 .1-.18 .07-.27 0C-.36-.08-.26-.19-.17-.11L-.13-.08L-.13-.2C-.13-.33 .17-.33 .17-.2L.17 .1C.17 .24-.06 .28-.11 .19Z");
+const HAND = gesichtPfad("M-.11 .19C-.16 .13-.24 .11-.36 .02C-.48-.09-.34-.25-.21-.15L-.13-.09L-.13-.2C-.13-.33 .17-.33 .17-.2L.17 .1C.17 .24-.06 .28-.11 .19Z");
 const FINGER = gesichtPfad("M-.03-.28V-.13M.07-.28V-.13");
 
 function lachen(c, x, y, breite) {
@@ -24,7 +24,7 @@ function lachen(c, x, y, breite) {
 /** seite 1: Daumen links, -1: gespiegelt; rot kippt die Finger zur Daumen-Gegenseite */
 const hand = (c, seite, x, y, rot, gross, malen) => bei(c, x, y, seite * rot, gross, () => { c.scale(seite, 1); malen(); });
 function handschuh(c, seite, x, y, rot, gross) {
-  hand(c, seite, x, y, rot, gross, () => { gesichtForm(c, HAND, CREME, 0.07 / gross); gesichtLinie(c, FINGER, 0.045 / gross); });
+  hand(c, seite, x, y, rot, gross, () => { gesichtForm(c, HAND, HANDFARBE, 0.07 / gross); gesichtLinie(c, FINGER, 0.045 / gross); });
 }
 
 /** Rot und Blau bilden immer ein ganzes Herz: Es drückt sich, geht in die Hocke, die Freunde klatschen über dem Kopf ab und umarmen sich wieder */
@@ -43,7 +43,7 @@ export default (c, r, t = 0) => {
     return { x, y, farbe: farben[1], seite, pfad, rot: mix(-0.35, 0.45, klatsch) };
   });
   // Weißer Rand um alles, dann von hinten nach vorn
-  herzRaum(() => gesichtRand(c, FREUNDE.map(f => f.form), RAND, 0));
+  herzRaum(() => gesichtRand(c, FREUNDE.map(f => f.form), RAND, 0.12));
   if (hoch > 0.02) for (const a of arme) {
     linienLagen(c, a.pfad, [0.38, "#fff"]);
     hand(c, -a.seite, a.x, a.y, a.rot, GROSS, () => gesichtRand(c, [HAND], RAND / GROSS, 0));
@@ -52,17 +52,17 @@ export default (c, r, t = 0) => {
   if (hoch > 0.02) for (const a of arme) { linienLagen(c, a.pfad, [0.28, INK], [0.15, a.farbe]); handschuh(c, -a.seite, a.x, a.y, a.rot, GROSS); }
   herzRaum(() => {
     for (const { seite, form, farben, glanz: [x, y, rot] } of FREUNDE) {
-      gesichtTeil(c, form, farben); gesichtFlaeche(c, ell(x, y, 0.13, 0.06, rot), "#fff", 0.85); gesichtFlaeche(c, ell(seite * 0.62, 0.14, 0.1, 0.065), "#ff8fb0", 0.8);
-      gesichtLinie(c, k => k.arc(seite * 0.4, -0.08, 0.17, PI * 1.08, PI * 1.92), 0.11);
+      gesichtTeil(c, form, farben, null, 0.05, 0.09, 0.035); gesichtFlaeche(c, ell(x, y, 0.13, 0.06, rot), "#fff", 0.85); gesichtFlaeche(c, ell(seite * 0.62, 0.14, 0.1, 0.065), "#ff8fb0", 0.8);
+      gesichtLinie(c, k => k.arc(seite * 0.42, -0.14, 0.19, PI * 1.08, PI * 1.92), 0.11);
     }
-    lachen(c, 0, -0.02, 0.27 + 0.05 * knall);
+    lachen(c, 0, 0, 0.36 + 0.05 * knall);
   });
 
   // Umarmung: die Hand des Freundes greift von hinten um die Außenkante
-  if (griff > 0.05) for (const { seite, farben } of FREUNDE) bei(c, -seite * 0.8, -0.56, 0, griff, () => {
+  if (griff > 0.05) for (const { seite, farben } of FREUNDE) bei(c, -seite * 0.9, -0.42, 0, griff, () => {
     const aermel = k => { k.moveTo(-seite * 0.03, 0.04); k.lineTo(seite * 0.16, -0.02); };
     linienLagen(c, aermel, [0.42, "#fff"], [0.31, INK], [0.17, farben[1]]);
-    handschuh(c, seite, seite * 0.22, 0.05, PI / 2 - 0.05, 0.9);
+    handschuh(c, seite, seite * 0.22, 0.05, PI / 2 - 0.05, 1.35);
   });
   c.restore();
 
