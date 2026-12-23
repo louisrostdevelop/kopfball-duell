@@ -16,7 +16,7 @@ export function neu(art, id) {
   const ziel = join(ROOT, ORDNER, art, id); if (existsSync(ziel)) no(`Gibt es schon: ${ORDNER}/${art}/${id}`);
   mkdirSync(ziel, { recursive: true });
   for (const f of readdirSync(join(VORLAGEN, art))) writeFileSync(join(ziel, f), readFileSync(join(VORLAGEN, art, f), "utf8").replace(/\bID\b/g, id));
-  if (ARTEN[art].pflicht.includes("texte.js")) {
+  if ([...ARTEN[art].pflicht, ...ARTEN[art].darf].includes("texte.js")) {
     const feld = k => (/^\w+$/.test(k) ? k : JSON.stringify(k));
     writeFileSync(join(ziel, "texte.js"), "export default {\n" + SPRACHEN.map(l => `  ${l}: {\n` + (KURZ[art] || ["name"]).map(k => `    ${feld(k)}: "${OFFEN} ${k}",\n`).join("") + "  },\n").join("") + "};\n");
   }
