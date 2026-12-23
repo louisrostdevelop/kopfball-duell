@@ -1,11 +1,11 @@
 // Bouncy: springt mehr, als sie läuft. Pinke Haare, wippender Pferdeschwanz, Kaugummi. Die Blase wächst beim Zuschauen, platzt vor
-// Schreck über das ganze Gesicht, zieht Fäden, wenn sie traurig ist, und klemmt beim Super zwischen den Zähnen.
-import { flaeche, glanz, linie, oval, pf, teil } from "../gesicht.js";
+// Schreck über das ganze Gesicht, hängt schlaff herab, wenn sie traurig ist, und klemmt beim Super zwischen den Zähnen.
+import { drin, flaeche, glanz, linie, oval, pf, teil } from "../gesicht.js";
 
 const HELL = "#ffb3da", KAU = "#ff8bd1", TIEF = "#d63f8c", DUNKEL = "#c4548b";
 const klemm = v => Math.max(0, Math.min(1, v));
 /** Haltung des Pferdeschwanzes: Startwinkel, Biegung, Gegenschwung der Spitze, Länge. In Ruhe ein wippender Bogen mit kecker Spitze */
-const RUHIG = [-2.2, 3.1, 2.3, 1.95], ZOPF = { froh: [-1.65, 2.1, 2.9, 2.3], schreck: [-1.75, 0.7, 0, 1.9], kummer: [-2.95, 2.1, -0.3, 1.75], kampf: [-2.5, 0.35, 2.2, 2.05], angst: [-2.45, 2.7, 0.4, 1.35], wirbel: [-1.6, 1.8, -2.4, 2.05] };
+const RUHIG = [-2.2, 3.1, 2.3, 1.95], ZOPF = { froh: [-1.65, 2.1, 2.9, 2.3], schreck: [-1.3, 1.15, 2.5, 1.95], kummer: [-2.95, 2.1, -0.3, 1.75], kampf: [-2.5, 0.35, 2.2, 2.05], angst: [-2.35, 2.5, 2.1, 1.75], wirbel: [-1.6, 1.8, -2.4, 2.05] };
 function zopf(K) {
   const { M, t } = K, k = { angst: klemm(M.tropfen), wirbel: klemm(M.wirbel), kampf: klemm(Math.max(M.lidT, M.kneif)), froh: klemm(M.bogen), schreck: klemm(M.hoch * (1 - M.bogen)), kummer: klemm(-M.lidT * 1.25) }, N = 28;
   const feder = K.ruhig ? 0 : Math.sin(t * 3.4) * 0.13 + Math.sin(t * 11) * 0.22 * k.froh + Math.sin(t * 17) * 0.1 * (k.angst + k.kampf);
@@ -17,23 +17,26 @@ function zopf(K) {
     for (const p of P) { p[0] = x0 + (p[0] - x0) * f; p[1] = y0 + (p[1] - y0) * f; p[4] *= 0.4 + 0.6 * f; }
   }
   const seite = (p, f, von, bis) => { for (let i = von; i !== bis; i += Math.sign(bis - von)) { const [px, py, s, c, d] = P[i]; p.lineTo(px + s * d * f, py - c * d * f); } return p; };
-  const rand = seite(seite(new Path2D(), 1, 0, N + 1), -1, N, -1); rand.closePath();
+  // vor Schreck fasert er aus: auf jeder Seite löst sich eine breite Strähne
+  const wirr = k.schreck, rand = new Path2D(), locke = (i, f) => { const [px, py, s, c, d] = P[i], [qx, qy, S, C] = P[i + 6], q = d * f * (1 + 0.75 * wirr); if (wirr > 0.1) rand.quadraticCurveTo(px + s * d * f * 1.25, py - c * d * f * 1.25, qx + S * q, qy - C * q); };
+  seite(rand, 1, 0, 13); locke(14, 1); seite(rand, 1, wirr > 0.1 ? 19 : 13, N + 1); seite(rand, -1, N, 21); if (wirr > 0.1) { const [px, py, s, c, d] = P[18]; rand.lineTo(px + s * d * -(1 + 0.6 * wirr), py + c * d * (1 + 0.6 * wirr)); } seite(rand, -1, wirr > 0.1 ? 11 : 21, -1);
+  rand.closePath();
   // Schattenseite ist die innere Kante der Feder, unabhängig von der Lage
   const hell = seite(seite(new Path2D(), 1, 0, N + 1), -0.5, N, -1); hell.closePath();
   return { rand, hell, licht: seite(new Path2D(), 0.45, 3, 14), straehne: seite(new Path2D(), -0.3, 6, 20) };
 }
 /** Kaugummi bei geschlossenem Mund: Größe der Blase (0 bis 1,5) und frisch geplatzt (0 bis 1). Beim Zuschauen wächst sie langsam, gespannt und angestrengt steht sie prall */
 function kaugummi(K) {
-  const { M } = K, offen = Math.max(M.o * 5, M.bogen * 3, M.wirbel * 3, -M.lidT * 3, M.atem * 3, M.tropfen * 2), zu = klemm(1 - offen), prall = klemm((M.pup - 1) * 7), fest = klemm(M.kneif);
+  const { M } = K, offen = Math.max(M.o * 5, M.bogen * 3, M.wirbel * 3, -M.lidT * 3, M.atem * 3), zu = klemm(1 - offen), prall = klemm((M.pup - 1) * 7), fest = klemm(M.kneif);
   const q = K.uhr && !K.ruhig ? (K.t * 0.15 + 0.35) % 1 : 0.62, ruhe = q < 0.25 || q > 0.92 ? 0 : 0.25 + 0.75 * Math.sin((q - 0.25) / 0.67 * Math.PI / 2);
-  return { blase: zu * Math.max(ruhe, prall, fest) * (1 + prall * 0.25 + fest * 0.5), platz: q > 0.92 ? zu * (1 - Math.max(prall, fest)) * Math.sin((1 - q) / 0.08 * Math.PI / 2) : 0 };
+  return { blase: zu * Math.max(ruhe * (1 - klemm(M.tropfen)), prall, fest, klemm(M.tropfen) * 0.55) * (1 + prall * 0.25 + fest * 0.5), platz: q > 0.92 ? zu * (1 - Math.max(prall, fest, klemm(M.tropfen))) * Math.sin((1 - q) / 0.08 * Math.PI / 2) : 0 };
 }
 
 export default {
   form: "M0 -.957 A.957 .957 0 1 1 0 .957 A.957 .957 0 1 1 0 -.957 Z",
   mienen: { ruhe: { oben: 0, s: 0.45, bh: 0.45, bt: -0.1, w: 0.75 }, gespannt: { o: 0, w: 0.6, bh: 0.9 }, anstrengung: { o: 0, w: 0.6, z: 0 }, angst: { w: 1 }, jubel: { w: 1.55 }, kampf: { w: 1.35 } },
   augen: { x: 0.31, y: 0, rx: 0.285, ry: 0.35 }, braue: { x: 0.33, y: -0.43, l: 0.22, h: 0.085, col: TIEF }, mund: { y: 0.56, b: 0.28, h: 0.44 },
-  orte: { kopf: [1.12, -0.6, -0.3], hoch: [1.3, -0.3, 0.3], atem: [1.26, 0.5] },
+  orte: { tropfen: [1.02, -0.3], kopf: [1.12, -0.6, -0.3], hoch: [1.3, -0.3, 0.3], atem: [1.26, 0.5] },
   bewegt(K) {
     const z = zopf(K), { c, w } = K;
     return { rand: [z.rand], malen() {
@@ -49,18 +52,20 @@ export default {
     linie(c, pf(K.li < 0 ? "M-.64 -.66 Q-.32 -.9 .12 -.88" : "M.72 -.74 Q.44 -.92 .04 -.88"), 0.07, HELL);
     for (const [x, y] of [[-0.36, 0.3], [-0.26, 0.37], [0.66, 0.3], [0.57, 0.37]]) flaeche(c, oval(x, y, 0.024), "#e58a78");
   },
-  nase(K) { // geplatzt: Fetzen auf Nase und Wangen, mit Fäden verbunden
+  nase(K) { // geplatzt: ein klebriger Fladen von der Nase bis zum Kinn, der Mund liegt darauf
     const { c, M, w, gx } = K, k = Math.max(klemm(M.hoch * (1 - M.bogen)), kaugummi(K).platz * 0.6);
     if (k > 0.05) {
-      c.save(); c.translate(gx + 0.05, 0.35); c.scale(k, k); const faden = pf("M-.02 0 Q-.26 .06 -.44 .2 M.06 .02 Q.3 .04 .46 .18");
-      linie(c, faden, 0.06 + w * 1.4); const p = pf("M-.16 -.02 Q-.2 -.15 -.06 -.13 Q.03 -.24 .11 -.12 Q.24 -.12 .19 0 Q.27 .12 .12 .1 Q.06 .2 -.02 .1 Q-.16 .13 -.16 -.02 Z M-.62 .2 Q-.66 .08 -.52 .1 Q-.42 .02 -.37 .13 Q-.25 .16 -.33 .25 Q-.32 .38 -.45 .33 Q-.58 .4 -.57 .28 Q-.66 .28 -.62 .2 Z M.4 .1 Q.44 -.02 .53 .06 Q.66 .08 .6 .19 Q.62 .33 .5 .29 Q.45 .42 .41 .29 Q.3 .28 .36 .19 Q.32 .12 .4 .1 Z");
-      linie(c, p, w * 1.5); linie(c, faden, 0.06, KAU); flaeche(c, p, KAU); glanz(c, K.li * 0.06 + 0.02, -0.06, 0.05, 0.03); c.restore();
+      c.save(); c.translate(gx, 0.6); c.scale(k, k);
+      const p = pf("M-.12 -.27 Q-.02 -.36 .1 -.27 Q.24 -.35 .36 -.24 Q.46 -.14 .41 -.06 Q.6 -.1 .6 .03 Q.58 .14 .44 .12 Q.5 .3 .34 .31 Q.22 .29 .17 .32 Q.12 .42 0 .41 Q-.12 .42 -.16 .31 Q-.24 .27 -.32 .32 Q-.48 .32 -.46 .16 Q-.64 .16 -.62 .02 Q-.58 -.08 -.45 -.04 Q-.5 -.2 -.36 -.25 Q-.22 -.31 -.12 -.27 Z");
+      flaeche(c, p, TIEF); drin(c, p, () => { c.translate(K.li * 0.035, -0.045); flaeche(c, p, KAU); c.translate(-K.li * 0.035, 0.045); }); linie(c, p, w * 0.9);
+      if (!K.klein) { glanz(c, K.li * 0.32, -0.15, 0.08, 0.045, -K.li * 0.5, 0.95); glanz(c, K.li * 0.5, 0.02, 0.035, 0.028); } c.restore();
     }
     else linie(c, pf("M.13 .33 Q.2 .38 .26 .33"), w * 0.7);
   },
   ueber(K) {
-    const { c, M, w, gx } = K, froh = klemm(M.bogen), biss = klemm(M.lidT) * (1 - klemm(M.kneif)), b = kaugummi(K).blase, kummer = klemm(-M.lidT * 1.25);
-    if (kummer > 0.05) { const x = gx + 0.12, y = 0.62 + 0.22 * kummer; linie(c, pf(`M${x.toFixed(2)} .55 L${x.toFixed(2)} ${y.toFixed(2)}`), 0.05, KAU); const p = oval(x, y + 0.05, 0.075, 0.09); flaeche(c, p, KAU); linie(c, p, w * 0.7); }
+    const { c, M, w, gx } = K, froh = klemm(M.bogen), biss = klemm(M.lidT) * (1 - klemm(M.kneif)), b = kaugummi(K).blase, kummer = klemm(-M.lidT * 1.25), platz = klemm(M.hoch * (1 - M.bogen));
+    if (kummer > 0.05) { c.save(); c.translate(gx + 0.17, 0.54); c.scale(0.6 + 0.4 * kummer, kummer); const p = pf("M-.09 0 Q-.05 .12 -.11 .2 Q-.15 .38 0 .39 Q.15 .38 .11 .2 Q.05 .12 .09 0 Q0 -.06 -.09 0 Z"); flaeche(c, p, KAU); linie(c, p, w * 0.8); if (!K.klein) glanz(c, K.li * 0.045, 0.24, 0.03, 0.05); c.restore(); }   // die Blase ist schlaff
+    if (platz > 0.4 && K.fein) { const y = 0.6 - M.hoch * 0.1; linie(c, new Path2D(`M${gx + 0.07} ${y - 0.1} Q${gx + 0.02} ${y + 0.06} ${gx + 0.09} ${y + 0.2}`), 0.045 * platz, KAU); }   // Faden im offenen Mund
     if (froh > 0.5) { const p = oval(gx + 0.06, 0.7, 0.14 * froh, 0.1 * froh); flaeche(c, p, KAU); linie(c, p, w * 0.7); }   // liegt auf der Zunge
     if (biss > 0.3) { c.save(); c.translate(gx + 0.2, 0.62); c.scale(biss, biss); const p = pf("M-.13 -.05 Q-.02 -.13 .1 -.07 Q.2 -.02 .15 .08 Q.18 .27 .08 .27 Q-.01 .27 0 .13 Q-.14 .12 -.13 -.05 Z"); flaeche(c, p, KAU); linie(c, p, w * 0.8); glanz(c, 0.02 + K.li * 0.05, -0.01, 0.035, 0.03); c.restore(); }
     if (b < 0.06) return;

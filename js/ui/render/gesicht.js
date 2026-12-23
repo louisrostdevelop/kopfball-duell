@@ -113,12 +113,12 @@ const an = (c, k, fn) => { if (k < 0.05) return; c.save(); c.globalAlpha *= Math
 const WOLKE = "M-.3 .14 Q-.44 .1 -.38 -.02 Q-.36 -.14 -.22 -.12 Q-.14 -.3 .04 -.24 Q.2 -.26 .24 -.1 Q.4 -.1 .38 .04 Q.38 .16 .24 .15 Q.14 .24 .02 .18 Q-.14 .26 -.3 .14 Z";
 const TROPFEN = "M0 -.21 Q.18 .06 .14 .15 Q0 .32 -.14 .15 Q-.18 .06 0 -.21 Z";
 function tropfen(K, x, y, g) { const { c } = K; c.save(); c.translate(x, y); c.scale(g, g); const p = pf(TROPFEN); linie(c, p, 0.3, "#fff"); linie(c, p, K.w * 1.5); flaeche(c, p, "#6fd6ff"); flaeche(c, oval(K.li * 0.05, 0.09, 0.04, 0.07), "#fff"); c.restore(); }
-/** Plätze der Zugaben: Hände (Ziel x, y, Drehung), Atemwolke (x, y), Abstand der Schreckstriche (unten, oben). Köpfe mit breiter Silhouette setzen eigene (H.orte) */
-const ORTE = { kopf: [0.88, -0.9, -0.6], hoch: [1.14, -0.72, 0.15], atem: [0.98, 0.56], striche: [1.24, 1.24] };
+/** Plätze der Zugaben: Hände (Ziel x, y, Drehung), Schweißtropfen und Atemwolke (x, y), Abstand der Schreckstriche (unten, oben). Köpfe mit breiter Silhouette setzen eigene (H.orte) */
+const ORTE = { kopf: [0.88, -0.9, -0.6], hoch: [1.14, -0.72, 0.15], tropfen: [-0.78, -0.3], atem: [0.98, 0.56], striche: [1.24, 1.24] };
 /** Comic-Zeichen: Schweißtropfen, Träne, Schreckstriche, Atemwölkchen */
 function zeichen(K, auge0) {
   const { c, M, w } = K, lauf = K.ruhig ? 0.4 : (K.t * 0.7) % 1;
-  an(c, M.tropfen, k => tropfen(K, -0.78, -0.3 + lauf * 0.16, k * (K.klein ? 1.3 : 0.95)));
+  an(c, M.tropfen, k => tropfen(K, K.orte.tropfen[0], K.orte.tropfen[1] + lauf * 0.16, k * (K.klein ? 1.3 : 0.95)));
   an(c, M.traene * (K.klein ? 1 : Math.min(1, (1 - lauf) * 4)), k => tropfen(K, K.gx - auge0.x - auge0.rx * 0.8, auge0.y + auge0.ry * 0.8 + lauf * 0.2, k * (0.45 + 0.2 * Math.min(1, lauf * 4))));
   an(c, M.atem * (K.ruhig ? 1 : Math.min(1, (1 - lauf) * 6)), k => { c.translate(K.orte.atem[0] + lauf * 0.26, K.orte.atem[1] - lauf * 0.12); const g = k * (0.75 + lauf * 0.45); c.scale(g, g); const p = pf(WOLKE); linie(c, p, w * 1.7); flaeche(c, p, "#fff"); linie(c, pf("M-.12 .06 Q-.02 .12 .08 .05"), w * 0.6, "#a9bfe0"); });
   an(c, M.striche, k => { const p = new Path2D(), [unten, oben] = K.orte.striche; for (const s of [-1, 1]) for (const a of [-0.62, -0.32, -0.02]) { const u = s * Math.cos(a), v = Math.sin(a), r0 = unten + (oben - unten) * (-0.02 - a) / 0.6, r1 = r0 + (a === -0.32 ? 0.34 : 0.24) * k; p.moveTo(u * r0, v * r0); p.lineTo(u * r1, v * r1); } linie(c, p, w * 2.1); linie(c, p, w * 1.05, "#ffe14d"); });
@@ -173,7 +173,7 @@ function starr(K, H) {
   const { c, w, C } = K, F = pf(H.form), e = H.augen, wange = H.wangen ?? misch(C.skin, "#ff4f6a", 0.42);
   stickerRand(c, w, [F, ...(H.umriss?.() || [])]);
   H.hinten?.(K);
-  plastisch(K, F, C.skin);
+  plastisch(K, F, C.skin, ...(H.schatten || []));
   if (wange) for (const s of [-1, 1]) flaeche(c, oval(0.15 + s * (e.x + e.rx * 0.95) - (s > 0 ? 0.04 : 0), e.y + e.ry + 0.06, 0.13, 0.085), wange);
   linie(c, F, w);
   H.vorn?.(K);
@@ -188,7 +188,8 @@ function starr(K, H) {
  *   nase, ueber (K)    unter und über dem Mund, mit der Miene beweglich (Bart, Knollennase)
  *   augen, mund, braue        Maße; je Kopf überschreibbar: { x, y, rx, ry, … }, { x, y, b, h, … }, { x, y, l, h, col, kante }
  *   gesicht: { augen, brauen, mund } (K)   eigene Zeichnung statt der gemeinsamen
- *   orte            eigene Plätze für Hände, Atemwolke und Schreckstriche (ORTE)
+ *   schatten        Breite, Tiefe und Kantenlicht der Haut (plastisch)
+ *   orte            eigene Plätze für Hände, Tropfen, Atemwolke und Schreckstriche (ORTE)
  *   mienen          eigene Werte je Miene (mienen.js), wangen: Farbe oder false
  */
 export function drawKopf(ctx, C, H, x, y, r, o = {}) {
