@@ -93,5 +93,5 @@ export default (ctx, f, x, y, r, t, lw, ebene) => rahmenRaum(ctx, x, y, r, lw, l
   inside(ctx, box(-2, 0, 4, 2, 0), () => mondschein(true));
   rahmenAussen(ctx, ell(0, 0, 1), () => glow(ctx, 0.48, 1.12, 0.75, "255,236,130", 0.75 + 0.2 * sin(z * TAU / SEITENTAKT), 0.8)); // Zauberlicht über dem Buch
   sterne(ctx, l, z);
-  bei(ctx, 0.5, 1.24 + wieg * 0.015, -0.2 + 0.03 * sin(z * 1.1 - 0.6), 1, () => buch(ctx, l, z));
+  bei(ctx, 0.42, 1.2 + wieg * 0.015, -0.16 + 0.03 * sin(z * 1.1 - 0.6), 1.5, () => buch(ctx, l, z));
 }, 0.085);
