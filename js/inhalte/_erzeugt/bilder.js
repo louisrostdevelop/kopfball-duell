@@ -148,6 +148,7 @@ import rahmen_pass_flame from "../rahmen/pass-flame/bild.js";
 import rahmen_pass_pixel from "../rahmen/pass-pixel/bild.js";
 import rahmen_league_bronze from "../rahmen/league-bronze/bild.js";
 import rahmen_donut from "../rahmen/donut/bild.js";
+import rahmen_orbit from "../rahmen/orbit/bild.js";
 import emotes_67 from "../emotes/67/bild.js";
 import emotes_crash from "../emotes/crash/bild.js";
 import emotes_lockin from "../emotes/lockin/bild.js";
@@ -342,6 +343,7 @@ export const BILDER = {
     "pass-pixel": rahmen_pass_pixel,
     "league-bronze": rahmen_league_bronze,
     "donut": rahmen_donut,
+    "orbit": rahmen_orbit,
   },
   emotes: {
     "67": emotes_67,
