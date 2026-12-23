@@ -1,7 +1,7 @@
 // Wollknäuel: das Knäuel rollt, das Kätzchen darin bleibt aufrecht; der lose Faden am Rand wird im Flug zur Spur aus runden Schlaufen
 import { INK, SPUR_DAUER, TAU, ballPupille, bei, blinzeln, clamp, ell, gedreht, inside, linienLagen, mix, shape, smooth, stroke, trefferFeder } from "../../zeichnen.js";
 
-const PINK = "#ff4d9d", MITTEL = "#ff6cae", TIEF = "#d42a84", GLANZ = "#ffb5d8", KONTUR = "#5a0f45", FELL = "#fff0d6", FLECK = "#ff9a2e";
+const TUERKIS = "#12b5cf", MITTEL = "#35cbdc", TIEF = "#1197b8", GLANZ = "#c2f6fa", KONTUR = "#0a2f52", FELL = "#fff0d6", FLECK = "#ff9a2e";
 const NOPPEN = 13, KOPF = 0.77;
 /** Drehung der Schlaufen in der Spur, rad je Sekunde */
 const KREISEN = 80;
@@ -24,9 +24,9 @@ function umriss(c, a) {
 function knaeuel(c, a) {
   c.lineCap = "butt"; c.fillStyle = KONTUR; c.fillRect(-1.2, -1.2, 2.4, 2.4);
   gedreht(c, 0, 0, a, () => inside(c, ell(0, 0, 0.96), () => {
-    buendel(c, 1.45, [-0.92, -0.69, -0.46, -0.23, 0, 0.23, 0.46, 0.69, 0.92], 0.19, TIEF, "#f0559f");
-    buendel(c, -0.55, [-0.72, -0.5, 0.5, 0.72], 0.18, MITTEL, "#ff9fcb");
-    buendel(c, 0.5, [-0.8, -0.58, 0.36, 0.58, 0.8], 0.18, PINK, "#ff8cc1");
+    buendel(c, 1.45, [-0.92, -0.69, -0.46, -0.23, 0, 0.23, 0.46, 0.69, 0.92], 0.19, TIEF, "#45bfd6");
+    buendel(c, -0.55, [-0.72, -0.5, 0.5, 0.72], 0.18, MITTEL, "#9beef2");
+    buendel(c, 0.5, [-0.8, -0.58, 0.36, 0.58, 0.8], 0.18, TUERKIS, "#74e2ec");
   }));
   c.beginPath(); umriss(c, a); stroke(c, 0.13);
 }
@@ -71,7 +71,7 @@ function faden(c, s, aufkleber) {
     if (!lose) return;
     c.bezierCurveTo(...p(1.2, -0.06), ...p(1.42, 0.24), ...p(1.17 + q, 0.44));
     c.bezierCurveTo(...p(0.98 + q, 0.6), ...p(1 + q, 0.76), ...p(1.16 + q * 2, 0.7));
-  }, ...(aufkleber ? [[0.45, "#fff"]] : [[0.23, KONTUR], [0.13, PINK], [0.04, GLANZ]]));
+  }, ...(aufkleber ? [[0.45, "#fff"]] : [[0.23, KONTUR], [0.13, TUERKIS], [0.04, GLANZ]]));
 }
 
 /** Runde Schlaufen entlang der Flugbahn als [x, y, Stärke]; ihre Weite wächst mit dem Tempo (k), sonst knickt der Faden zwischen den Bögen */
@@ -110,7 +110,7 @@ export default {
     for (let i = Math.floor((P.length - 2) / stueck) * stueck; i >= 0; i -= stueck) {
       const dick = r * 0.3 * P[i][2]; if (dick < r * 0.03) continue;
       linienLagen(c, linie(i, i + stueck + 1), [dick * 1.5, KONTUR]);
-      linienLagen(c, linie(i - 2, i + stueck + 3), [dick, "#ff85c2"], [dick * 0.35, "#ffd3e8"]);
+      linienLagen(c, linie(i - 2, i + stueck + 3), [dick, "#35cbdc"], [dick * 0.35, "#d2fafc"]);
     }
   },
 };
