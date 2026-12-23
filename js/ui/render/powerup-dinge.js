@@ -111,7 +111,7 @@ const DINGE = {
   head(c) { pfeil(c, -1.02, 0, Math.PI, 0.56, "#0fb765"); pfeil(c, 1.02, 0, 0, 0.56, "#0fb765"); kopf(c, 0, 0, 0.74); },
   magnet(c) { c.save(); c.rotate(0.38); hufeisen(c); c.restore(); },
   mini(c) { pfeil(c, -0.98, 0, 0, 0.56, "#ff6ad5"); pfeil(c, 0.98, 0, Math.PI, 0.56, "#ff6ad5"); kopf(c, 0, 0, 0.5); },
-  ice: eiswuerfel,
+  ice(c) { c.scale(0.88, 0.88); eiswuerfel(c); },
   quake(c) {
     // Rasenblock mit breitem, glühendem Riss, eine Hälfte ist hochgesprungen
     eck(c, [[-0.5, -0.1], [0.5, -0.1], [0.4, 1], [-0.4, 1]]); c.fillStyle = "#ffc32e"; c.fill();

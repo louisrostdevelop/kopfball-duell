@@ -49,7 +49,7 @@ const kristall = (c, x, w, l, b, hell) => {
 };
 const EIS_RISSE = [[[24, -46], [32, -28], [20, -16], [36, 2]], [[-54, 16], [-38, 26], [-46, 40], [-26, 52]], [[2, 72], [10, 56], [-2, 44], [14, 28]]];
 const eisBild = () => layer("pueis", -106, -96, 106, 92, c => {
-  const L = -60, R = 48, O = -56, U = FUSS + 10, tx = 15, ty = -15;
+  const L = -60, R = 48, O = -50, U = FUSS + 10, tx = 15, ty = -12;
   c.lineJoin = "round";
   for (const [x, w, l, b, h] of [[-66, -0.42, 66, 13, 1], [66, 0.42, 70, 13, 0]]) kristall(c, x, w, l, b, h);
   malen(c, poly([[L, O], [L + tx, O + ty], [R + tx, O + ty], [R, O]]), "rgba(238,251,255,.5)", 0);

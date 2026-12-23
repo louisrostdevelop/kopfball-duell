@@ -56,18 +56,18 @@ const PLATZ = { atk: [0, -0.02, 0.76], def: [0, -0.02, 0.76], mov: [0.1, 0, 0.78
  */
 export function gestanzt(c, draw, { weiss, tinte, schatten = null, rand = "#fff" }) {
   const T = c.getTransform(), { width, height } = c.canvas;
-  const neu = () => { const cv = document.createElement("canvas"); cv.width = width; cv.height = height; return cv.getContext("2d"); };
+  const neu = () => { const cv = document.createElement("canvas"); cv.width = width; cv.height = height; return cv.getContext("2d", { willReadFrequently: true }); };
   const bild = neu(); bild.setTransform(T); bild.lineJoin = bild.lineCap = "round"; draw(bild);
-  const stempel = (r, col, dx = 0, dy = 0) => {
-    const s = neu(), n = 32;
-    for (let i = 0; i < n; i++) s.drawImage(bild.canvas, Math.cos(i / n * TAU) * r * T.a, Math.sin(i / n * TAU) * r * T.a);
-    s.globalCompositeOperation = "source-in"; s.fillStyle = col; s.fillRect(0, 0, width, height);
-    c.drawImage(s.canvas, dx * T.a, dy * T.a);
+  // Silhouette von q um r verbreitern: zwölf versetzte Kopien reichen bei diesen schmalen Rändern
+  const breiter = (q, r, col) => {
+    const z = neu(); for (let i = 0; i < 12; i++) z.drawImage(q.canvas, Math.cos(i / 12 * TAU) * r * T.a, Math.sin(i / 12 * TAU) * r * T.a);
+    z.globalCompositeOperation = "source-in"; z.fillStyle = col; z.fillRect(0, 0, width, height); return z;
   };
+  const innen = breiter(bild, weiss, rand), aussen = breiter(innen, tinte, INK);
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
-  if (schatten) stempel(weiss + tinte, "rgba(8,10,36,.42)", ...schatten);
-  stempel(weiss + tinte, INK); stempel(weiss, rand);
-  c.drawImage(bild.canvas, 0, 0); c.restore();
+  if (schatten) { c.globalAlpha = 0.4; c.drawImage(aussen.canvas, schatten[0] * T.a, schatten[1] * T.a); c.globalAlpha = 1; }
+  for (const q of [aussen, innen, bild]) c.drawImage(q.canvas, 0, 0);
+  c.restore();
 }
 
 /** Fläche des Umrisses: Familienfarbe mit Lichtkante oben links, dunkler Unterkante, Punkten am Rand und ruhigem Grund */
@@ -98,17 +98,17 @@ const stickerBild = (k, r) => layer("pu-" + k + r, -r * RAND, -r * RAND, r * RAN
   if (famOf(k) === "mov") streifen(x, r);
   flaeche(x, famOf(k), r); form(x, famOf(k), r); x.lineWidth = r * 0.08; x.strokeStyle = INK; x.stroke();
   setzDing(x, k, r, 1.08);
-}, { weiss: r * 0.12, tinte: r * 0.1, schatten: [r * 0.09, r * 0.16] }), 1.2);
+}, { weiss: r * 0.12, tinte: r * 0.1, schatten: [r * 0.09, r * 0.16] }));
 
 /** Power-up in der Luft, Radius R; wippt und atmet leicht. o: { alpha, s (Größe 0..1) } */
 export function drawOrb(c, k, x, y, R, t, { alpha = 1, s = 1 } = {}) {
   const w = reduce ? 0 : Math.sin(t * 2.2), q = 1 + w * 0.035;
   c.save(); c.globalAlpha *= alpha; c.translate(x, y); c.rotate(w * 0.07); c.scale(s * q, s * (2 - q)); blit(c, stickerBild(k, R)); c.restore();
 }
-/** Gegenstand allein, mit Stanzrand (fliegt beim Einsammeln zum Ziel), halbe Kantenlänge r */
-export function drawDing(c, k, x, y, r) {
-  blit(c, layer("puding-" + k + r, -r * 1.7, -r * 1.7, r * 1.7, r * 1.7, q => gestanzt(q, z => { z.scale(r, r); ding(z, k); }, { weiss: r * 0.16, tinte: r * 0.13 }), 1.3), x, y);
-}
+/** Gegenstand allein, mit Stanzrand, halbe Kantenlänge r: Ebene für drawDing. Früh aufgerufen zeichnet sie vor (kein Stocken) */
+export const dingBild = (k, r) => layer("puding-" + k + r, -r * 1.7, -r * 1.7, r * 1.7, r * 1.7, q => gestanzt(q, z => { z.scale(r, r); ding(z, k); }, { weiss: r * 0.16, tinte: r * 0.13 }));
+/** Gegenstand, der beim Einsammeln zum Ziel fliegt */
+export function drawDing(c, k, x, y, r) { blit(c, dingBild(k, r), x, y); }
 /** Comic-Knall in Familienfarbe (Einsammeln), Radius r */
 export function drawKnall(c, fam, x, y, r, s, alpha) {
   c.save(); c.globalAlpha *= alpha; c.translate(x, y); c.scale(s, s);

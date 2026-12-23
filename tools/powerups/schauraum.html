@@ -59,7 +59,7 @@ function bild(jetzt) {
 function karte(k) {
   const b = document.createElement("button"), c = document.createElement("canvas"), dpr = devicePixelRatio || 1;
   b.dataset.k = k; b.title = POWERUPS[k].name || k; c.width = 190 * dpr; c.height = 124 * dpr; c.style.width = "190px";
-  const x = c.getContext("2d"); x.scale(dpr, dpr); drawOrb(x, k, 66, 60, 38, 0); x.save(); x.translate(156, 34); x.scale(0.4, 0.4); drawOrb(x, k, 0, 0, 38, 0); x.restore(); drawBadge(x, k, 156, 88, 18, 0.7, 0);
+  const x = c.getContext("2d"); x.scale(dpr, dpr); drawOrb(x, k, 74, 60, 34, 0); x.save(); x.translate(162, 34); x.scale(0.4, 0.4); drawOrb(x, k, 0, 0, 38, 0); x.restore(); drawBadge(x, k, 162, 88, 18, 0.7, 0);
   b.append(c, document.createTextNode(b.title)); b.onclick = () => los(k); el.sticker.append(b);
 }
 const um = (e, auf) => { const an = e.target.getAttribute("aria-pressed") !== "true"; e.target.setAttribute("aria-pressed", an); auf(an); };

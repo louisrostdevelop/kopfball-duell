@@ -48,8 +48,8 @@ async function allEighteen(page, i) {
     const got = await takeEvents(page, /^pu\d$/, 250);
     assert.deepEqual(got, ["pu" + i], `${k}: eingesammelt von ${i}`);
     await calmBall(page);
-    await page.waitForTimeout(200);
-    const bn = await banner(page);
+    // das Banner kommt, wenn der Gegenstand landet (0,3 s Spielzeit; auf langsamen Rechnern dauert das länger)
+    let bn = null; for (let n = 0; n < 15 && !bn; n++) { await page.waitForTimeout(100); bn = await banner(page); }
     assert.equal(bn && bn.k, k, `${k}: Banner zeigt das Power-up`);
     // Folge-Ereignisse, damit jede Darstellung einmal läuft
     const me = i, op = 1 - i, dx = i ? 1 : -1;   // eigenes Tor links (Spieler 0) bzw. rechts

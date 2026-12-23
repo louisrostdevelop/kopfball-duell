@@ -8,7 +8,7 @@ import { barY, pr, shoeGeo } from "../../core/physics.js";
 import { PU } from "../../core/sim/tuning.js";
 import { displayFont, t as trn } from "../../content/i18n.js";
 import { drawHead } from "./art.js";
-import { FAM_HI, drawBadge, drawDing, drawKnall, drawOrb, endPulse, famCol, famOf, hexA, reducedMotion, star, starPath } from "./powerup-art.js";
+import { FAM_HI, dingBild, drawBadge, drawDing, drawKnall, drawOrb, endPulse, famCol, famOf, hexA, reducedMotion, star, starPath } from "./powerup-art.js";
 import * as WK from "./powerup-wirkung.js";
 import { INK, TAU, circ } from "./paint.js";
 
@@ -25,6 +25,8 @@ const fade = (v, d, kin = 4, kout = 4) => clamp(Math.min((d - v) * kin, v * kout
 const ORB_R = 38;
 /** Halbe Größe der Abzeichen über dem Kopf */
 const BADGE_R = 20;
+/** Halbe Größe des fliegenden Gegenstands */
+const DING_R = 27;
 const BANNER_DUR = 1.6;
 
 // ---------- Reduzierte Bewegung, Qualität ----------
@@ -274,6 +276,7 @@ export function drawPuOrbs(c, st, t) {
     const fam = famOf(u.k);
     if (u.t < 0) {
       const k = clamp((u.t + PU.warn) / PU.warn, 0, 1);
+      if (k > 0.4) dingBild(u.k, DING_R);
       WK.orbMarke(c, fam, u.x, ORB_R * 0.55 * k, 0.8 * k);
       drawOrb(c, u.k, u.x, u.y, ORB_R, 0, { alpha: 0.4 * Math.min(1, k * 2), s: 0.35 + 0.45 * k });
       if (!reducedMotion() && rate(10)) P({ type: "spark", x: u.x + rand(-20, 20), y: u.y + rand(-20, 20), vy: -30, life: 0.4, size: 2, col: FAM_HI[fam], add: true });
@@ -354,7 +357,7 @@ function marken(c, st, t) {
     const r = pr(p), eis = iceLeft(p) > 0, beben = anims.some(a => a.kind === "quake" && a.i === p.i), hoch = clamp(1 - (G - p.y - r) / 420, 0.35, 1);
     const puls = 1 + 0.04 * Math.sin(ruhe(t) * 5);
     if (eis && p.onG) WK.reif(c, p.x, r, 1);
-    if (eis || beben || p.miniT > 0) { WK.figurMarke(c, p.x, Math.max(r, HR * 0.8), "chaos", true, hoch, puls); continue; }
+    if (eis || beben || p.miniT > 0) { WK.figurMarke(c, p.x, Math.max(r, HR * 0.8) * (eis ? 1.45 : 1), "chaos", true, hoch, puls); continue; }
     const eigen = puBadges(p).map(([k, v]) => [famOf(k), POWERUPS[k].dur - v]).sort((a, b) => a[1] - b[1])[0];
     if (eigen) WK.figurMarke(c, p.x, r, eigen[0], false, hoch, puls);
   }
@@ -432,7 +435,7 @@ export function drawPuWorldTop(c, st) {
       const u = easeOut(a.t / a.dur); [a.tx, a.ty] = flugziel(st, a.k, a.to);
       if (a.t >= a.dur) continue;   // gelandet: ab hier steht das Abzeichen
       const x = lerp(a.x0, a.tx, u), y = lerp(a.y0, a.ty, u) - Math.sin(u * Math.PI) * 90;
-      drawDing(c, a.k, x, y, 27);
+      drawDing(c, a.k, x, y, DING_R);
       if (rate(40)) P({ type: "star", x, y, life: 0.35, size: 7, col: FAM_HI[famOf(a.k)], vr: 4, add: true });
     } else if (a.kind === "groesse" && p && a.t > 0) WK.groessenPfeile(c, p.x, p.y, pr(p), a.t / a.dur, a.gross);
     else if (a.kind === "gold" && p) for (let n = rate(30); n > 0; n--) P({ type: "star", x: p.x + rand(-60, 60), y: p.y + rand(-60, 60), vy: -60, life: 0.7, size: 8, col: "#ffe14d", vr: 4, add: true });
