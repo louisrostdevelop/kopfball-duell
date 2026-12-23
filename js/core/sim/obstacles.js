@@ -227,7 +227,7 @@ function springBall(st, b, o) {
   if (b.y + b.r > G) b.y = G - b.r;
   const dot = b.vx * nx + b.vy * ny;
   if (dot >= 0) return;
-  const top = ny < -0.5, hop = !top && S.hop && Math.abs(b.vx) > bv(S.hopFrom);
+  const top = ny < -0.5, hop = S.hop && (!top || b.vy < 0) && Math.abs(b.vx) > bv(S.hopFrom);
   if (hop) {
     if (b.vy > -bv(S.hop) * 0.5) ev(st, { t: "obs", x: b.x - nx * b.r, y: b.y - ny * b.r, v: S.hop, k: o.t });
     b.vy = Math.min(b.vy, -bv(S.hop)); return;

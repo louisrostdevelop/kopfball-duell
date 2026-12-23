@@ -90,7 +90,7 @@ export const ARENAS = [
   { id: "tisch",     price: 0, g: 1,    bounce: 0.64, grip: 1,    roll: 0.95,  spd: 1,    maxB: 1,    ballDrag: 0.12 },
   { id: "tempel",    price: 0, g: 1,    bounce: 0.66, grip: 1,    roll: 0.96,  spd: 1,    maxB: 1.02, ballDrag: 0.11 },
   { id: "dach",      price: 0, g: 1,    bounce: 0.7,  grip: 1,    roll: 0.965, spd: 1,    maxB: 1.02, ballDrag: 0.11 },
-  { id: "jahrmarkt", price: 0, g: 1,    bounce: 0.66, grip: 1,    roll: 0.955, spd: 1,    maxB: 1,    ballDrag: 0.12 },
+  { id: "jahrmarkt", price: 0, g: 1,    bounce: 0.7,  grip: 1,    roll: 0.97,  spd: 1.03, maxB: 1.05, ballDrag: 0.1 },
   { id: "neon",      price: 0, rarity: "selten", level: 5,  g: 1.05, bounce: 0.75, grip: 1.1, roll: 0.975, spd: 1.08, maxB: 1.12, ballDrag: 0.1 },
   { id: "eis",       price: 0, rarity: "selten", level: 10, g: 1,    bounce: 0.72, grip: 0.18, roll: 0.995, spd: 1.05, maxB: 1.05, ballDrag: 0.06 },
   { id: "mond",      price: 0, rarity: "episch", level: 15, g: 0.6,  bounce: 0.8,  grip: 0.8,  roll: 0.985, spd: 1,    maxB: 1,    ballDrag: 0.03 },
