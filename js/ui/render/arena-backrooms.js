@@ -9,7 +9,7 @@ import { W, W0, G } from "../../content/config.js";
 import { INK, TAU, shade } from "./paint.js";
 import { back, blit, box, clamp, ell, glow, inside, layer, lin, linX, poly, rng, shape, smooth, streu } from "./layers.js";
 
-const FT = 330, FY = 92, DECKE = -345, JUBEL = 3.4;   // hintere Feldkante, Fluchtpunkt, Deckenhöhe vorn, Jubeldauer (wie arena-plus.js)
+const FT = 330, FY = 92, DECKE = -450, JUBEL = 3.4;   // hintere Feldkante, Fluchtpunkt, Deckenhöhe vorn, Jubeldauer (wie arena-plus.js)
 const LINIE = "#4a3414", MINZE = "#eaf3cf";
 const FARBE = [["#f07a35", "#bd4f1e"], ["#35d6de", "#1590a3"], ["#b58ae6", "#7d55b8"]];   // Team links, Team rechts, Ausreißer
 const boden = k => FY + (FT - FY) * k, decke = k => FY + (DECKE - FY) * k;
@@ -20,9 +20,9 @@ const fern = (hex, k) => misch(hex, MINZE, clamp((0.72 - k) * 1.25, 0, 0.75));
 const kurve = (c, col, lw, path) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); path(c); c.stroke(); };
 
 // ---------- Halle (unbewegt) ----------
-/** Wandstück von u0 bis u1 in Tiefe k: Tapete, Deckenleiste, Fußleiste; Kontur nur vorn dunkel */
-function wand(b, u0, u1, k) {
-  const x0 = X(u0), x1 = X(u1), w = x1 - x0, y0 = decke(k), y1 = boden(k), h = y1 - y0;
+/** Wandstück von u0 bis u1 in Tiefe k: Tapete, Deckenleiste, Fußleiste; Kontur nur vorn dunkel. oben: Oberkante, wenn das Stück aus dem Bild ragt */
+function wand(b, u0, u1, k, oben = decke(k)) {
+  const x0 = X(u0), x1 = X(u1), w = x1 - x0, y0 = oben, y1 = boden(k), h = y1 - y0;
   b.fillStyle = lin(b, y0, y1, [[0, fern("#b9801a", k)], [0.45, fern("#e2ab2c", k)], [0.8, fern("#eebb3c", k)], [1, fern("#c99326", k)]]); b.fillRect(x0, y0, w, h);
   inside(b, z => z.rect(x0, y0, w, h), () => {
     const d = 46 * k, m = Math.floor(x0 / d) * d;
@@ -35,9 +35,9 @@ function wand(b, u0, u1, k) {
   b.strokeStyle = fern(LINIE, k); b.lineWidth = 1 + 4 * k * k; b.strokeRect(x0, y0, w, h);
 }
 /** Seite eines Wandstücks, die nach hinten läuft */
-function flanke(b, u, k, q = 0.93) {
+function flanke(b, u, k, q = 0.93, oben = decke(k)) {
   const x = X(u), xh = X(u * q);
-  shape(b, poly([[x, boden(k)], [x, decke(k)], [xh, decke(k * q)], [xh, boden(k * q)]]), lin(b, decke(k), boden(k), [[0, fern("#8f5f14", k)], [1, fern("#b98622", k)]]), fern(LINIE, k), 1 + 4 * k * k);
+  shape(b, poly([[x, boden(k)], [x, oben], [xh, Math.min(oben, decke(k * q))], [xh, boden(k * q)]]), lin(b, decke(k), boden(k), [[0, fern("#8f5f14", k)], [1, fern("#b98622", k)]]), fern(LINIE, k), 1 + 4 * k * k);
 }
 /** Durchgang in der Wand, dahinter der nächste und wieder der nächste */
 function durchgang(b, u, k) {
@@ -54,11 +54,11 @@ function durchgang(b, u, k) {
   kurve(b, LINIE, 9, z => { z.moveTo(x - w / 2, y); z.lineTo(x - w / 2, y - h); z.lineTo(x + w / 2, y - h); z.lineTo(x + w / 2, y); });
   kurve(b, "#f6d984", 5, z => { z.moveTo(x - w / 2, y); z.lineTo(x - w / 2, y - h); z.lineTo(x + w / 2, y - h); z.lineTo(x + w / 2, y); });
 }
-/** Offene Tür mit farbigem Licht; auf: -1 = kopfüber an der Decke */
+/** Offene Tür mit blassem Licht (leuchtend sind nur die Spieltüren); auf: -1 = kopfüber */
 function lichttuer(b, u, y, w, h, [rgb, hell, voll, blatt], auf = 1) {
   b.save(); b.translate(X(u), y); b.scale(1, auf);
-  glow(b, 0, -h * 0.5, h * 1.05, rgb, 0.6);
-  b.fillStyle = lin(b, 0, 34, [[0, `rgba(${rgb},.75)`], [1, `rgba(${rgb},0)`]]); b.beginPath(); poly([[-w / 2, 0], [w / 2, 0], [w * 0.95, 34], [-w * 0.95, 34]])(b); b.fill();
+  glow(b, 0, -h * 0.5, h * 0.9, rgb, 0.22);
+  b.fillStyle = lin(b, 0, 34, [[0, `rgba(${rgb},.4)`], [1, `rgba(${rgb},0)`]]); b.beginPath(); poly([[-w / 2, 0], [w / 2, 0], [w * 0.95, 34], [-w * 0.95, 34]])(b); b.fill();
   shape(b, box(-w / 2, -h, w, h, 2), lin(b, -h, 0, [[0, voll], [1, hell]]), LINIE, 9); shape(b, box(-w / 2, -h, w, h, 2), null, "#f9dd86", 5);
   // Blatt, nach vorn aufgeschlagen
   shape(b, poly([[w / 2 + 2, -h], [w / 2 + 25, -h - 7], [w / 2 + 25, 8], [w / 2 + 2, 0]]), blatt, LINIE, 4);
@@ -66,13 +66,14 @@ function lichttuer(b, u, y, w, h, [rgb, hell, voll, blatt], auf = 1) {
   shape(b, ell(w / 2 + 19, -h * 0.42, 3.6), "#ffe07a", LINIE, 2);
   b.restore();
 }
-const MINT = ["120,255,214", "#eafff4", "#7df0cf", "#3aa79c"], ROSA = ["255,150,196", "#fff0f6", "#ff9cc6", "#c9668f"];
-// Türen, durch die der Ausreißer rollt (Ort, Tiefe, Maße), und Plätze, an denen sich später etwas bewegt
-const TUER = { rosa: [-246, 0.68, 58, 122], minz: [250, 0.68, 58, 122], oben: [428, 0.45, 50, 98] }, UHR = [-246, 62], SPENDER = [-816, 268];
+const MINT = ["150,226,196", "#dcebcb", "#93cdb0", "#5b9a8c"], ROSA = ["240,170,180", "#f3dfcf", "#dfa3a6", "#b0727c"];
+const KOPFUEBER = -58;   // Höhe des Bodens, der verkehrt herum in der Wand hängt
+// Türen, durch die der Ausreißer rollt (Ort, Tiefe bzw. Höhe, Maße), und Plätze, an denen sich später etwas bewegt
+const TUER = { rosa: [-246, 0.68, 58, 122], minz: [250, 0.68, 58, 122], oben: [428, KOPFUEBER, 46, 80] }, UHR = [-246, 62], SPENDER = [-816, 268];
 
 function haengelampe(b, u, y, w) {
   const x = X(u);
-  kurve(b, "rgba(96,66,20,.6)", 2, z => { for (const d of [-0.36, 0.36]) { z.moveTo(x + w * d, y); z.lineTo(x + w * d, y - 260); } });
+  kurve(b, "rgba(96,66,20,.6)", 2, z => { for (const d of [-0.36, 0.36]) { z.moveTo(x + w * d, y); z.lineTo(x + w * d, decke(0.55)); } });
   b.fillStyle = lin(b, y, y + 150, [[0, "rgba(255,252,214,.5)"], [1, "rgba(255,252,214,0)"]]); b.beginPath(); poly([[x - w / 2, y], [x + w / 2, y], [x + w * 0.85, y + 150], [x - w * 0.85, y + 150]])(b); b.fill();
   shape(b, box(x - w / 2, y - 9, w, 10, 3), "#b58d3c", "#7d5a20", 2.5); shape(b, box(x - w * 0.45, y, w * 0.9, 7, 3), "#fffef0", "#b58d3c", 2);
 }
@@ -89,29 +90,38 @@ function halle(b, R) {
   }
   glow(b, W / 2, FY, 320, "246,250,214", 0.72, 0.62);
   for (const [k, stuecke] of [[0.13, [[-1200, -78], [70, 1200]]], [0.2, [[-1200, -186], [168, 1200]]], [0.3, [[-1200, -128], [140, 1200]]]]) {
+    if (k === 0.13) { rahmen(b, 0.06, 30, 58); rahmen(b, 0.09, 46, 44); }
     if (k === 0.2) treppe(b);
     for (const [a, e] of stuecke) { flanke(b, a > 0 ? a : e, k, 0.86); wand(b, a, e, k); }
+    if (k === 0.13) rahmen(b, k, 68, 24); else if (k === 0.3) rahmen(b, k, 122, -58);
     b.fillStyle = "rgba(255,253,216,.13)"; b.fillRect(R.x0, R.y0, w, FT - R.y0);
   }
   for (const d of [-1, 1]) {
     flanke(b, d * 150, 0.45, 0.88); wand(b, d > 0 ? 150 : -1300, d > 0 ? 1300 : -150, 0.45);
     for (const u of [500, 735]) durchgang(b, d * u, 0.45);
   }
-  lichttuer(b, TUER.oben[0], decke(0.45) + 3, TUER.oben[2], TUER.oben[3], MINT, -1);
+  shape(b, box(X(388), KOPFUEBER - 13, X(562) - X(388), 14, 3), "#5f9a97", LINIE, 4); b.fillStyle = "#f6d984"; b.fillRect(X(388) + 3, KOPFUEBER - 5, X(562) - X(388) - 6, 4);
+  lichttuer(b, TUER.oben[0], TUER.oben[1], TUER.oben[2], TUER.oben[3], MINT, -1);
   for (const [u, y, l] of [[-620, -28, 120], [620, -28, 120], [-880, -28, 120], [880, -28, 120], [-370, -8, 92]]) haengelampe(b, u, y, l);
-  // Vordere Pfeiler
-  for (const [a, e] of [[-2400, -835], [-302, -190], [194, 306], [835, 2400]]) { flanke(b, a > 0 ? a : e, 0.68); wand(b, a, e, 0.68); }
+  // Vordere Pfeiler: laufen immer oben aus dem Bild
+  const hoch = Math.min(decke(0.68), R.y0 - 60);
+  for (const [a, e] of [[-2400, -835], [-302, -190], [194, 306], [835, 2400]]) { flanke(b, a > 0 ? a : e, 0.68, 0.93, hoch); wand(b, a, e, 0.68, hoch); }
   lichtbahnen(b, R);
   lichttuer(b, TUER.rosa[0], boden(0.68), TUER.rosa[2], TUER.rosa[3], ROSA); lichttuer(b, TUER.minz[0], boden(0.68), TUER.minz[2], TUER.minz[3], MINT);
   uhr(b, X(UHR[0]), UHR[1]); bild(b, X(250), 58); fluchtschild(b, X(590), 62);
   spender(b, X(SPENDER[0]), SPENDER[1]); schrank(b, X(818), 270);
 }
-/** Blasse Treppe ganz hinten: führt in die Decke und sonst nirgends hin */
+/** Türrahmen quer über den Gang: je Tiefe einer, halbe Breite u, Oberkante y */
+function rahmen(b, k, u, y) {
+  const l = 5 + 20 * k, bogen = z => { z.moveTo(X(-u), boden(k)); z.lineTo(X(-u), y); z.lineTo(X(u), y); z.lineTo(X(u), boden(k)); };
+  kurve(b, "#80602a", l, bogen); kurve(b, "#f3da8e", l * 0.55, bogen);
+}
+/** Treppe ganz hinten: führt in die Decke und sonst nirgends hin */
 function treppe(b) {
-  const pts = [[150, 128]]; let u = 150, y = 128; for (let i = 0; i < 13; i++) { y -= 10; pts.push([u, y]); u -= 17; pts.push([u, y]); }
+  const pts = [[150, 128]]; let u = 150, y = 128; for (let i = 0; i < 15; i++) { y -= 10; pts.push([u, y]); u -= 17; pts.push([u, y]); }
   pts.push([u, y + 24], [150, 152]);
-  shape(b, poly(pts.map(([a, e]) => [X(a), e])), "#e9deaa", "#b49a5a", 2.5);
-  kurve(b, "#c4ab6a", 3, z => { z.moveTo(X(140), 84); z.lineTo(X(-60), -34); for (let i = 0; i < 7; i++) { const a = 130 - i * 34; z.moveTo(X(a), 78 - i * 20); z.lineTo(X(a), 116 - i * 20); } });
+  shape(b, poly(pts.map(([a, e]) => [X(a), e])), lin(b, -20, 150, [[0, "#e8cf86"], [1, "#cfa957"]]), "#7d5c25", 3);
+  kurve(b, "#8f6c30", 3.2, z => { z.moveTo(X(140), 84); z.lineTo(X(-94), -54); for (let i = 0; i < 7; i++) { const a = 130 - i * 34; z.moveTo(X(a), 78 - i * 20); z.lineTo(X(a), 116 - i * 20); } });
 }
 function lichtbahnen(b, R) {
   b.save(); b.globalCompositeOperation = "lighter";
@@ -217,20 +227,20 @@ function stuhl(c, x, y, s, art, i, { spin = 0, look = 0, lookY = 0, zu = false, 
   }
   c.restore();
 }
-// Platz jedes Stuhls: Ort, Tiefe, Art, Seite, Eigentakt. Hängt ein Hindernis vor der Halle, weicht die vordere Reihe nach außen.
+// Platz jedes Stuhls: Ort, Tiefe, Art, Seite, Eigentakt. Hängen Röhren vor der Halle, rückt die vordere Reihe in die Lücken.
 const HERDE = [
-  [-742, 0.5, STUETZE, 0, 2], [742, 0.5, SCHLEIFE, 1, 3], [-508, 0.52, SCHLEIFE, 0, 3.3], [510, 0.52, STUETZE, 1, 2.4], [-925, 0.62, NORMAL, 0, 0.6], [925, 0.62, NORMAL, 1, 1.6],
+  [-742, 0.5, STUETZE, 0, 2], [742, 0.5, SCHLEIFE, 1, 3], [-508, 0.52, SCHLEIFE, 0, 3.3], [510, 0.52, STUETZE, 1, 2.4], [-962, 0.62, NORMAL, 0, 0.6], [962, 0.62, NORMAL, 1, 1.6],
   [-640, 0.97, CHEF, 0, 0.2], [640, 0.97, NORMAL, 1, 5], [-376, 0.97, NORMAL, 0, 1.1], [376, 0.97, CHEF, 1, 4.1], [-510, 1, HOCKER, 0, 4.7], [512, 1, HOCKER, 1, 0.9],
 ];
 const VORN = 0.9;
-const AUSWEICHEN = { 640: 628, 376: 905, 510: 756, 512: 756 };
+const LUECKEN = { innen: { 376: [412, 0.97], 640: [622, 0.97], 510: [734, 1], 512: [734, 1] }, aussen: { 376: [375, 0.76], 640: [650, 0.97], 510: [518, 1], 512: [518, 1] } };   // [Ort, Tiefe], je nachdem ob die Röhren innen (vor den Pfeilern) oder weiter außen hängen
 const blick = (s, x, y) => { const b = (s.view ?? s.st)?.b ?? { x: W / 2, y: 400 }; return { b, look: clamp((b.x - x) / 320, -1, 1), lookY: clamp((b.y - y) / 260, -1, 1) }; };
 /** ab, bis: nur Stühle dieser Tiefe */
 function herde(c, s, ab = 0, bis = 2) {
-  const t = s.t, g = s.goalT, eng = (s.st?.obs ?? []).some(o => o.y < FT + 10);
-  HERDE.forEach(([u0, k, art, seite, ph], i) => {
-    if (k < ab || k >= bis) return;
-    const vorn = k > VORN, u = vorn && eng ? Math.sign(u0) * AUSWEICHEN[Math.abs(u0)] : u0, rollt = s.calm ? 0 : Math.sin(t * 0.5 + ph) * (vorn && !eng ? 13 : 9);
+  const t = s.t, g = s.goalT, lampe = (s.st?.obs ?? []).find(o => o.t === "plat" && o.y < FT + 10), eng = lampe && LUECKEN[Math.abs(lampe.x - W / 2) * W0 / W < 320 ? "innen" : "aussen"];
+  HERDE.forEach(([u0, reihe, art, seite, ph], i) => {
+    if (reihe < ab || reihe >= bis) return;
+    const vorn = reihe > VORN, [platz, k] = vorn && eng ? eng[Math.abs(u0)] : [Math.abs(u0), reihe], u = Math.sign(u0) * platz, rollt = s.calm ? 0 : Math.sin(t * 0.5 + ph) * (vorn && eng ? 5 : vorn ? 13 : 9);
     const x = X(u + rollt), y = boden(k) + (vorn ? 6 : 2), gs = g - i * 0.05, jubel = g < JUBEL ? (seite === s.goalI ? 1 : -1) : 0, { b, look, lookY } = blick(s, x, y - 120 * k);
     if (x < s.x0 - 60 || x > s.x1 + 60) return;
     const o = { look, lookY, laune: jubel, neig: 0, lift: clamp((230 - b.y) / 300, 0, 1) * 20, zu: !s.calm && Math.sin(t * 1.05 + ph * 3) > 0.985, weit: b.x < 330 || b.x > W - 330 ? 1.14 : 1 };
@@ -245,16 +255,18 @@ function herde(c, s, ab = 0, bis = 2) {
 }
 /** Ein kleiner Stuhl rollt in eine Tür und kommt aus einer anderen wieder heraus, auch einmal kopfüber an der Decke */
 function ausreisser(c, s) {
-  const t = s.calm ? 4 : (s.t + 1) % 26, rosa = X(TUER.rosa[0]), minz = X(TUER.minz[0]), oben = X(TUER.oben[0]);
+  const t = s.calm ? 5 : (s.t + 1) % 26.5, rosa = X(TUER.rosa[0]), minz = X(TUER.minz[0]), oben = X(TUER.oben[0]);
   const zeig = (x, y, da, auf, neig) => { // da: 0 in der Tür, 1 draußen
     const { look, lookY } = blick(s, x, y);
     c.save(); c.globalAlpha = clamp(da * 2.5, 0, 1); c.translate(x, y); c.scale(1, auf);
     stuhl(c, 0, 0, 0.4 + 0.14 * da, NORMAL, 2, { look, lookY: lookY * auf, neig, laune: s.goalT < JUBEL ? 1 : 0, zu: Math.sin(t * 2.3) > 0.98 }); c.restore();
   };
-  const weg = (a, e, von, bis) => { const p = clamp((t - von - 0.9) / (bis - von - 1.8), 0, 1); return [a + (e - a) * smooth(p), Math.min(clamp((t - von) / 0.9, 0, 1), clamp((bis - t) / 0.9, 0, 1)), p > 0 && p < 1 ? Math.sin(p * Math.PI) * 0.13 * Math.sign(e - a) : 0]; };
-  if (t < 8) { const [x, da, n] = weg(rosa, minz, 0, 8); zeig(x, boden(0.68) + da * 12, da, 1, n); }
-  else if (t > 10.5 && t < 16.5) { const p = clamp((t - 11.4) / 4.2, 0, 1), da = Math.min(clamp((t - 10.5) / 0.9, 0, 1), clamp((16.5 - t) / 0.9, 0, 1)); zeig(oben + Math.sin(p * Math.PI) * 105 * W / W0, decke(0.45) + 4, da, -1, 0); }
-  else if (t > 18.5) { const [x, da, n] = weg(minz, rosa, 18.5, 26); zeig(x, boden(0.68) + da * 12, da, 1, n); }
+  // Aus der Tür, vor dem Kopierer verschnaufen, hinter ihm durchflitzen, weiter zur nächsten Tür: Zeiten und Anteile des Wegs
+  const ZEIT = [0.9, 1.9, 3.9, 4.25, 6, 7], ORT = [0, 0.11, 0.11, 0.885, 0.885, 1];
+  const weg = (a, e, d) => { let i = 0; while (i < 4 && d > ZEIT[i + 1]) i++; const p = clamp((d - ZEIT[i]) / (ZEIT[i + 1] - ZEIT[i]), 0, 1), geht = ORT[i + 1] - ORT[i]; return [a + (e - a) * (ORT[i] + geht * smooth(p)), Math.min(clamp(d / 0.9, 0, 1), clamp((8 - d) / 0.9, 0, 1)), Math.sin(p * Math.PI) * Math.min(geht * 1.2, 0.3) * Math.sign(e - a)]; };
+  if (t < 8) { const [x, da, n] = weg(rosa, minz, t); zeig(x, boden(0.68) + da * 12, da, 1, n); }
+  else if (t > 10.5 && t < 16.5) { const p = clamp((t - 11.4) / 4.2, 0, 1), da = Math.min(clamp((t - 10.5) / 0.9, 0, 1), clamp((16.5 - t) / 0.9, 0, 1)); zeig(oben + Math.sin(p * Math.PI) * 100 * W / W0, KOPFUEBER + 5, da, -1, 0); }
+  else if (t > 18.5) { const [x, da, n] = weg(minz, rosa, t - 18.5); zeig(x, boden(0.68) + da * 12, da, 1, n); }
 }
 
 // ---------- Der Kopierer ----------
@@ -291,7 +303,7 @@ function kopierer(c, s) {
   // Froschaugen auf dem Deckel, im Ruhezustand halb zu
   const lid = an ? 0 : !ruhig && Math.sin(t * 0.9) > 0.975 ? 1 : b.y < 120 || b.x < 330 || b.x > W - 330 ? 0.12 : 0.42;
   for (const d of [-1, 1]) {
-    const ex = d * 40 + 8, r = 23, ey = -45; shape(c, ell(ex, ey, r, r), "#fff", INK, 5); shape(c, ell(ex + look * 9, ey + (an ? -7 : 3 + lookY * 7), an ? 11 : 9.5), INK, null); shape(c, ell(ex + look * 9 + 3, ey + (an ? -11 : lookY * 7), 3), "#fff", null);
+    const ex = d * 40 + 8, r = 21, ey = -44; shape(c, ell(ex, ey, r, r), "#ffe49a", INK, 5); shape(c, ell(ex + look * 8, ey + (an ? -7 : 3 + lookY * 7), an ? 10 : 8.5), INK, null); shape(c, ell(ex + look * 8 + 3, ey + (an ? -10 : lookY * 7), 2.6), "#fffbe6", null);
     if (lid) { inside(c, ell(ex, ey, r - 1), () => { c.translate(ex, ey); c.rotate(d * (lid < 0.9 ? 0.2 : 0)); c.fillStyle = "#6f98ad"; c.fillRect(-r * 1.4, -r * 1.6, r * 2.8, r * (0.6 + lid * 2)); c.fillStyle = INK; c.fillRect(-r * 1.4, r * (lid * 2 - 1) - 2, r * 2.8, 4.5); }); }
   }
   c.restore();
@@ -310,8 +322,10 @@ function papierregen(c, s, n) {
   for (let i = 0; i < n; i++) {
     const seit = r(-1, 1), v = r(330, 760), rot = r(-0.5, 0.5), takt = r(1.6, 3), gr = r(0.95, 1.35), art = i % 5 === 3 ? 1 : i % 7 === 5 ? 2 : 0, wem = i % 9 === 8 ? 1 - s.goalI : s.goalI;
     const d = g - Math.floor(i / n * 4) * 0.62 - r(0, 0.22); if (d < 0) continue;
-    const weg = (1 - Math.exp(-d * 2.7)) / 1.7, x = x0 + seit * (70 + v * 1.6 * weg) + Math.sin(d * 2.6 + i) * 18 * Math.min(d, 1), y = y0 - (v * 1.05 - Math.abs(seit) * 90) * weg + d * d * 38;
-    const a = clamp((FT - 24 - y) / 60, 0, 1) * clamp((JUBEL - g) / 0.4, 0, 1); if (!a) continue;
+    const weg = (1 - Math.exp(-d * 2.7)) / 1.7, y = y0 - (v * 1.05 - Math.abs(seit) * 90) * weg + d * d * 38;
+    // seitlich aus dem Maul und nie vor Gesicht oder Uhr
+    const frei = (64 + 62 * clamp(d * 12, 0, 1)) * smooth((y - 10) / 45), x = x0 + Math.sign(seit) * Math.max(Math.abs(seit * (70 + v * 1.6 * weg) + Math.sin(d * 2.6 + i) * 18 * Math.min(d, 1)), frei);
+    const a = clamp((FT - 24 - y) / 60, 0, 1) * clamp((JUBEL - g) / 0.4, 0, 1) * clamp((Math.hypot(x - X(UHR[0]), y - UHR[1]) - 44) / 14, 0, 1); if (!a) continue;
     c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(rot * Math.cos(d * takt) + seit * 0.25); const q = gr * Math.min(1, 0.4 + d * 3); c.scale(q, q * (0.4 + 0.6 * Math.abs(Math.cos(d * takt + rot)))); blit(c, zettel(art, wem)); c.restore();
   }
 }
@@ -330,21 +344,27 @@ function kleinkram(c, s) {
 }
 
 // ---------- Hindernisse ----------
-/** Noclip-Tür: Türen in Türen, die endlos nach innen laufen. Öffnung = Trefferfläche der Physik. */
+const PORTAL = [
+  { rgb: "255,120,190", tief: ["#5c1244", "#c03584", "#f56fb0", "#ffaed2", "#ffe6f2", "#ffffff"], blatt: "#ff7db8" },
+  { rgb: "90,255,205", tief: ["#0b4a48", "#17997f", "#35d9ac", "#8ff5d2", "#dcfff2", "#ffffff"], blatt: "#3fe0b4" },
+];
+/** Noclip-Tür, links rosa, rechts minzgrün: Türen, die endlos nach innen laufen, das Blatt zur Feldmitte aufgeschlagen (dort verdeckt es beim Anstoß kein Kopf). Rahmenöffnung = Trefferfläche der Physik. */
 function noclip(c, o, q, t, calm) {
-  const { w, h } = o, x = q.x, y = q.y, hit = clamp(1 - (t - (o.hitT ?? -9)) / 0.6, 0, 1), cy = y + h * 0.52;
-  blit(c, layer("br-tuerlicht", -68, -92, 68, 92, b => glow(b, 0, 0, 68, "110,255,210", 0.8, 1.35), 0.3), x, cy); if (hit) glow(c, x, cy, 130, "190,255,230", hit * 0.8);
-  c.fillStyle = "#0c3f49"; c.fillRect(x - w / 2, y, w, h);
-  const lauf = calm ? 0.3 : (t * 0.5 + hit * hit * 1.5) % 1, F = ["#0c3f49", "#1f9c94", "#46d3b7", "#92f2d2", "#dcfff0", "#ffffff"];
-  for (let i = 0; i < 5; i++) {
-    const u = 0.62 ** (i + 1 - lauf), bw = w * u, bh = h * u, by = cy - h * 0.52 * u, f = i + 1 - lauf, n = Math.floor(f);
-    c.fillStyle = misch(F[n], F[n + 1] ?? F[n], f - n); c.fillRect(x - bw / 2, by, bw, bh); c.strokeStyle = "#ffe07a"; c.lineWidth = 1 + 2.6 * u; c.strokeRect(x - bw / 2, by, bw, bh);
-    if (i < 3) shape(c, ell(x + bw * 0.34, by + bh * 0.52, 2.6 * u), "#ffe07a", null);
+  const { w, h } = o, x = q.x, y = q.y, hit = clamp(1 - (t - (o.hitT ?? -9)) / 0.6, 0, 1), cy = y + h * 0.5, i = o.cx < W / 2 ? 0 : 1, d = i ? -1 : 1, { rgb, tief, blatt } = PORTAL[i];
+  blit(c, layer("br-tuerlicht-" + i, -130, -140, 130, 140, b => { glow(b, 0, 0, 128, rgb, 0.85, 1.08); glow(b, 0, 0, 80, rgb, 0.6, 1.4); }, 0.3), x, cy); if (hit) glow(c, x, cy, 150, rgb, hit * 0.8);
+  if (y + h > G - 20) { c.fillStyle = `rgba(${rgb},.4)`; c.beginPath(); c.ellipse(x, y + h + 5, w * 1.5, 11, 0, 0, TAU); c.fill(); }
+  const lauf = calm ? 0.3 : (t * 0.5 + hit * hit * 1.5) % 1;
+  c.fillStyle = tief[0]; c.fillRect(x - w / 2, y, w, h);
+  for (let j = 0; j < 5; j++) {
+    const f = j + 1 - lauf, u = 0.62 ** f, n = Math.floor(f), bw = w * u, bh = h * u;
+    c.fillStyle = misch(tief[n], tief[n + 1] ?? tief[n], f - n); c.fillRect(x - bw / 2, cy - bh / 2, bw, bh); c.strokeStyle = "#ffe9a0"; c.lineWidth = 0.8 + 2 * u; c.strokeRect(x - bw / 2, cy - bh / 2, bw, bh);
   }
-  c.lineJoin = "round"; for (const [f, d] of [[INK, 14], [hit > 0.3 ? "#fffbe0" : "#ffcf3a", 7]]) { c.strokeStyle = f; c.lineWidth = d; c.strokeRect(x - w / 2 - 2, y - 2, w + 4, h + 4); }
-  kurve(c, "rgba(255,255,255,.75)", 2, z => { z.moveTo(x - w / 2 - 3, y + 4); z.lineTo(x - w / 2 - 3, y + h * 0.6); });
-  // Klinke am Rahmen
-  shape(c, box(x + w / 2 - 3, y + h * 0.5, 12, 6, 3), "#f4f7fb", INK, 3);
+  c.lineJoin = "round"; for (const [f, l] of [[INK, 14], [hit > 0.3 ? "#fffbe0" : "#ffcf3a", 7]]) { c.strokeStyle = f; c.lineWidth = l; c.strokeRect(x - w / 2 - 2, y - 2, w + 4, h + 4); }
+  // Blatt: Kassetten und eine dicke Klinke
+  const a = x + d * (w / 2 - 1), e = a + d * 25, m = v => a + (e - a) * v;
+  shape(c, poly([[a, y - 1], [e, y - 9], [e, y + h + 7], [a, y + h + 1]]), hit > 0.3 ? "#ffffff" : blatt, INK, 5);
+  for (const v of [0.1, 0.58]) shape(c, poly([[m(0.24), y + h * v], [m(0.76), y + h * v - 3], [m(0.76), y + h * (v + 0.32) + 1], [m(0.24), y + h * (v + 0.32)]]), shade(blatt, -0.25), null);
+  shape(c, ell(m(0.72), y + h * 0.5, 6.5), "#ffe07a", INK, 3.5);
 }
 // Letzter Ballkontakt je Röhre (nur fürs Bild; die Spielregel kennt dafür kein Ereignis)
 const kontakt = new Map();
@@ -352,11 +372,16 @@ function beruehrt(s) {
   const b = (s.view ?? s.st).b; if (!b) return;
   for (const o of s.st.obs ?? []) if (o.t === "plat" && Math.abs(b.x - o.x) < o.w / 2 + b.r + 5 && b.y > o.y - b.r - 5 && b.y < o.y + o.h + b.r + 5) kontakt.set(o.cx, s.t);
 }
+/** Dickes Kabel, das nach kurzer Strecke in einem Loch in der Luft verschwindet: So kreuzt es weder Uhr noch Türen */
+const aufhaengung = () => layer("br-kabel", -20, -76, 20, 6, b => {
+  shape(b, ell(0, -62, 15, 6), "#0b4a48", INK, 7); shape(b, ell(0, -62, 15, 6), "#0b4a48", "#8ff5d2", 3);
+  b.lineCap = "round"; for (const [f, l] of [[INK, 9], ["#ff9d3c", 4]]) kurve(b, f, l, z => { z.moveTo(0, 2); z.lineTo(0, -61); });
+});
 function roehre(c, o, q, t, calm) {
   const { w, h } = o, d = t - (kontakt.get(o.cx) ?? -9), hit = d >= 0 ? clamp(1 - d / 0.7, 0, 1) : 0;
   c.translate(q.x, q.y); if (hit && !calm) c.rotate(Math.sin(d * 26) * 0.022 * hit);
   const x0 = -w / 2;
-  kurve(c, "rgba(60,44,20,.8)", 2.5, z => { for (const u of [x0 + 26, -x0 - 26]) { z.moveTo(u, 0); z.lineTo(u, -900); } });
+  for (const u of [x0 + 7, -x0 - 7]) blit(c, aufhaengung(), u, 0);
   c.globalCompositeOperation = "lighter"; blit(c, layer("br-roehrenlicht", -150, -60, 150, 60, b => glow(b, 0, 0, 148, "255,240,170", 0.6, 0.38), 0.3), 0, h); c.globalCompositeOperation = "source-over";
   c.fillStyle = lin(c, h, h + 165, [[0, `rgba(255,253,214,${0.42 + hit * 0.35})`], [1, "rgba(255,253,214,0)"]]); c.beginPath(); poly([[x0 + 8, h], [-x0 - 8, h], [-x0 + 34, h + 165], [x0 - 34, h + 165]])(c); c.fill();
   shape(c, box(x0, 0, w, h, 5), "#2b8f98", INK, 5.5); c.fillStyle = "rgba(255,255,255,.4)"; c.fillRect(x0 + 18, 2.5, w - 36, 2.5);
