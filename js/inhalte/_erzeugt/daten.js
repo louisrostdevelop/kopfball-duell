@@ -67,6 +67,7 @@ export const DATEN = {
     { id: "popcorn", status: "vorrat", rarity: "selten", col: "#ffd76a", ic: "🍿" },
     { id: "tresor", status: "vorrat", rarity: "episch", col: "#7fd17f", ic: "💰" },
     { id: "ufo", status: "vorrat", rarity: "legend", col: "#ff9bd2", ic: "🛸" },
+    { id: "waschmaschine", status: "vorrat", rarity: "episch", col: "#8a5cf0", ic: "🫧" },
   ],
   schuhe: [
     { id: "klassiker", status: "aktiv", platz: 1, nr: 1, rarity: "selten", col: "#f4f5f7" },

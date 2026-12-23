@@ -24,6 +24,7 @@ import tore_pinguine from "../tore/pinguine/ton.js";
 import tore_popcorn from "../tore/popcorn/ton.js";
 import tore_tresor from "../tore/tresor/ton.js";
 import tore_ufo from "../tore/ufo/ton.js";
+import tore_waschmaschine from "../tore/waschmaschine/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
 /** Klang je Art und id, nur für js/adapters/audio */
 export const TOENE = {
@@ -57,6 +58,7 @@ export const TOENE = {
     "popcorn": tore_popcorn,
     "tresor": tore_tresor,
     "ufo": tore_ufo,
+    "waschmaschine": tore_waschmaschine,
   },
   schuhe: {
   },
