@@ -574,6 +574,7 @@ export default {
   "end.headGame": "1 partido más y consigues una cabeza nueva",
   "end.headWin": "1 victoria más y consigues una cabeza nueva",
   "end.headWins": "{n} victorias más y consigues una cabeza nueva",
+  "end.tryEasy": "Consejo: pon al rival en «{name}».",
   "end.nextOpp": "Siguiente rival",
   "end.oppLeft": "El rival abandonó",
   "end.leftRanked": "Lo más probable es que la victoria sea tuya. La puntuación y la recompensa llegan en los próximos 15 minutos.",

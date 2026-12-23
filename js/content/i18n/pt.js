@@ -574,6 +574,7 @@ export default {
   "end.headGame": "Falta 1 partida para a nova cabeça",
   "end.headWin": "Falta 1 vitória para a nova cabeça",
   "end.headWins": "Faltam {n} vitórias para a nova cabeça",
+  "end.tryEasy": "Dica: coloque o adversário em “{name}”.",
   "end.nextOpp": "Próximo adversário",
   "end.oppLeft": "Adversário saiu",
   "end.leftRanked": "A vitória provavelmente é sua. A pontuação e a recompensa chegam nos próximos 15 minutos.",

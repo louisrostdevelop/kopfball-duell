@@ -9,7 +9,7 @@ import { audio as A } from "../../app/services.js";
 import { S } from "../../app/profile.js";
 import { endAgain, endMenu, prepareShare, shareResult } from "../../app/results.js";
 import { t } from "../../content/i18n.js";
-import { ARENAS } from "../../content/config.js";
+import { ARENAS, DIFFS } from "../../content/config.js";
 import { rematchHint } from "../../app/online.js";
 import { goesOn } from "../../app/modes.js";
 import { endFriends } from "./friends.js";
@@ -94,6 +94,7 @@ export function showEnd(r) {
   }
   const goal = App.mode === "cpu" && toNextHead(S.level, S.xp);   // auf Level 1: was als Nächstes kommt
   if (goal) note.textContent = t(goal.any ? "end.headGame" : goal.n > 1 ? "end.headWins" : "end.headWin", { n: goal.n });
+  else if (App.mode === "cpu" && b - a >= 3 && App.cfg.diff > 0) note.textContent = t("end.tryEasy", { name: DIFFS[0].name });   // hoch verloren: wie es leichter geht
   if (App.mm) { again.textContent = t("end.nextOpp"); menu.textContent = t("end.menu"); note.textContent = t(App.mm.mode === "ranked" ? "end.bookingRating" : "end.bookingResult"); }
   if (r.left) note.textContent = t(App.mm.mode === "ranked" ? "end.leftRanked" : "end.leftCasual");
   $("btnEndShare").hidden = !!r.left;   // noch kein Ergebnis zum Teilen

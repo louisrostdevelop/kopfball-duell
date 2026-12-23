@@ -574,6 +574,7 @@ export default {
   "end.headGame": "1 more match until your new head",
   "end.headWin": "1 more win until your new head",
   "end.headWins": "{n} more wins until your new head",
+  "end.tryEasy": "Tip: set your opponent to “{name}”.",
   "end.nextOpp": "Next opponent",
   "end.oppLeft": "Opponent left",
   "end.leftRanked": "You’ll probably get the win. Your rating and reward will arrive within 15 minutes.",

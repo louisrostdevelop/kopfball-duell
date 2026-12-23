@@ -575,6 +575,7 @@ export default {
   "end.headGame": "Noch 1 Spiel bis zum neuen Kopf",
   "end.headWin": "Noch 1 Sieg bis zum neuen Kopf",
   "end.headWins": "Noch {n} Siege bis zum neuen Kopf",
+  "end.tryEasy": "Tipp: Stell den Gegner auf „{name}“.",
   "end.nextOpp": "Nächster Gegner",
   "end.oppLeft": "Gegner hat verlassen",
   "end.leftRanked": "Den Sieg bekommst wahrscheinlich du. Wertung und Belohnung kommen in den nächsten 15 Minuten.",
