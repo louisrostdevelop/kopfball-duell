@@ -540,7 +540,7 @@ export default kit => ({
   vorn(c, s) { if (s.fein && stand(s.st).n > 7) blit(c, schleier()); band(c, s); },
   karte(c, w, h, o) { const K = kMass(w, h); c.save(); c.translate(w / 2, (h - 720 * K.q) / 2); c.scale(K.q, K.q); c.lineJoin = "round"; if (o.aus) siegerbild(c, kit, K, o); else zwischenstand(c, K, o); c.restore(); },
   szenen: [
-    ...[[0, 0, 0], [3, 2, 1], [5, 2, 3], [7, 4, 3], [8, 4, 4]].map(([n, a, b]) => ({ name: "spiel" + (n + 1), w: { koepfe: ["kalle", "yuki"], bots: [2, 2], regeln: { serie: { n, a, b } } }, bild: 210, takte: 260 })),
+    ...[[0, 0, 0], [3, 2, 1], [5, 2, 3], [7, 4, 3], [8, 4, 4]].map(([n, a, b]) => ({ name: "spiel" + (n + 1), w: { koepfe: ["kalle", "yuki"], bots: [2, 2], regeln: { serie: { n, a, b } } }, bild: 210, takte: 190 })),
     ...[["matchball", 7, 3], ["finale-anpfiff", 8, 4]].map(([name, n, b]) => ({ name, w: { koepfe: ["kalle", "yuki"], bots: [2, 2], regeln: { serie: { n, a: 4, b } } }, stelle: st => Object.assign(st, { ph: "cd", pt: 2 }), bild: 50, takte: 150 })),
     { name: "finale-2-2", w: { koepfe: ["oma", "tank"], bots: [3, 3], regeln: { serie: { n: 8, a: 4, b: 4 } } }, stelle: st => { st.s = [2, 2]; }, bild: 200, takte: 260 },
     ...[["karte-3", [2, 1], 0, [4, 2], 0], ["karte-6", [2, 4], 1, [3, 5], 0], ["karte-8", [4, 4], 1, [2, 3], 0], ["karte-sieg", [5, 4], 0, [5, 4], 1], ["karte-sieg-gast", [1, 5], 1, [2, 4], 1]].map(([name, siege, letzter, spiel, aus]) => (
