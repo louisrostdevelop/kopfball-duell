@@ -114,6 +114,7 @@ import baelle_drachenei from "../baelle/drachenei/bild.js";
 import baelle_hamster from "../baelle/hamster/bild.js";
 import baelle_igel from "../baelle/igel/bild.js";
 import baelle_kokos from "../baelle/kokos/bild.js";
+import baelle_kuerbis from "../baelle/kuerbis/bild.js";
 import baelle_kugelfisch from "../baelle/kugelfisch/bild.js";
 import baelle_melone from "../baelle/melone/bild.js";
 import baelle_saturn from "../baelle/saturn/bild.js";
@@ -263,6 +264,7 @@ export const BILDER = {
     "hamster": baelle_hamster,
     "igel": baelle_igel,
     "kokos": baelle_kokos,
+    "kuerbis": baelle_kuerbis,
     "kugelfisch": baelle_kugelfisch,
     "melone": baelle_melone,
     "saturn": baelle_saturn,
