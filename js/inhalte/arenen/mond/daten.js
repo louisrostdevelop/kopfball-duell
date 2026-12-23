@@ -2,7 +2,7 @@ export default {
   id: "mond", status: "aktiv", platz: 5,
   price: 0, rarity: "episch", level: 15,
   g: 0.6, bounce: 0.8, grip: 0.8, roll: 0.985, spd: 1, maxB: 1, ballDrag: 0.03,
-  farben: { plat: "#f8c765", edge: "#ec3f45", block: "#ffd95e", bump: "#ffcf4d" },
+  farben: { plat: "#6c6e7e", edge: "#b8bac6", block: "#ffd95e", bump: "#ffcf4d" },
   himmel: "weltraum", ton: "stadion",
   layouts: [
     { items: [{ t: "bump", dx: 300, y: 380, r: 32, k: 0.8 }] },

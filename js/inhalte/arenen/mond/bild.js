@@ -1,6 +1,6 @@
 // Käsemond: Der Mond ist aus Käse. Mäuse im Raumanzug sitzen in Löchern und auf den Hügeln, sehen dem Ball nach und
 // schweben beim Tor in Zeitlupe hoch, eine Käsereibe hebt als Rakete ab. Hindernisse: schwebende Käsebrocken und Käseblöcke.
-import { blit, box, clamp, ell, feldX, FT, G, glow, INK, inside, JUBEL, layer, lin, linX, poly, rng, shade, shape, smooth, star, streu, strich, TAU, TEAMFARBE, tile, W, W0 } from "../../zeichnen.js";
+import { blit, box, clamp, ell, feldX, FT, G, glow, INK, inside, JUBEL, layer, lin, linX, poly, rng, shade, shape, smooth, star, streu, strich, TAU, TEAMFARBE, tile, treffer, W, W0 } from "../../zeichnen.js";
 
 const L = "#4b2352";                                // Kontur der Kulisse
 const LICHT = "rgba(196,232,255,.9)";               // Erdlicht auf Kanten
@@ -58,7 +58,9 @@ const MAEUSE = [
 const huegel = x => { const u = (x - W / 2) * W0 / W; return FT - 122 - Math.cos((Math.abs(u) - 150) / 320 * TAU) * 18 + Math.sin(u * 0.009) * 4; };
 const LOCH_Y = FT - 66, SOHLE = 106;                // Mitte der großen Löcher; Kopfmitte bis Sohle
 /** Schatten der Löcher über den Mäusen darin: Sie sitzen auf der Flughöhe des Balls und bleiben deshalb hinter ihm zurück */
-const SCHLEIER = "#4a2458", TRUEB = 0.46;
+const SCHLEIER = "#4a2458", TRUEB = 0.3;
+const team = m => (m.x < 0 ? 0 : 1);
+const ANZUG = "#ddd0ec";                            // dunkler als der Ball, damit er davor auffällt
 const kaesestueck = b => { shape(b, poly([[-15, 8], [15, 8], [12, -10]]), "#ffd95e", L, 3.5); oval(b, 4, 2, 3.4, 3, "#c97a3a"); };
 
 /** Tüte mit Käsewürfeln, zwischen den Pfoten */
@@ -72,56 +74,91 @@ function wimpel(b, x, y, farbe) {
   shape(b, poly([[x + 4, y - 72], [x - 34, y - 60], [x + 3, y - 46]]), farbe, L, 4);
 }
 /** Arm oder Bein: Kurve über drei Punkte, dunkel umrandet */
-const glied = (b, pts, lw) => { b.beginPath(); b.moveTo(...pts[0]); b.quadraticCurveTo(...pts[1], ...pts[2]); strich(b, lw + 8, L); strich(b, lw, "#ece2f4"); };
+const glied = (b, pts, lw) => { b.beginPath(); b.moveTo(...pts[0]); b.quadraticCurveTo(...pts[1], ...pts[2]); strich(b, lw + 8, L); strich(b, lw, ANZUG); };
 const pfoetchen = (b, x, y, farbe) => shape(b, ell(x, y, 11.5), farbe, L, 4);
+const spiegel = zeichne => { zeichne(-1); zeichne(1); };
+
+function schwanzUndBeine(b, m, farbe, haltung) {
+  const jubel = haltung === "jubel";
+  b.beginPath(); b.moveTo(20, 82); b.bezierCurveTo(58, 96, 52, 62, 70, jubel ? 50 : 68); strich(b, 10, L); strich(b, 5, FELL[m.fell][1]);
+  if (jubel) spiegel(d => { glied(b, [[d * 13, 80], [d * 26, 92], [d * 38, 98]], 18); shape(b, ell(d * 42, 104, 16, 11, d * 0.7), farbe, L, 4.5); });
+  else if (!(m.sitzt && haltung === "steh")) spiegel(d => { shape(b, box(d * 14 - 11, 78, 22, 20, 5), ANZUG, L, 4.5); shape(b, box(d * 15 - 15, 90, 30, 16, 8), farbe, L, 4.5); });
+}
+function rumpf(b, m, farbe, haltung) {
+  const p = box(-28, 34, 56, 56, 20); shape(b, p, ANZUG, L, 5);
+  inside(b, p, () => { b.fillStyle = "rgba(120,80,170,.2)"; b.fillRect(12, 30, 20, 64); b.fillStyle = farbe; b.fillRect(-30, 66, 60, 12); });
+  // Im Sitzen zeigen die Sohlen nach vorn
+  if (m.sitzt && haltung === "steh") spiegel(d => {
+    glied(b, [[d * 14, 82], [d * 24, 86], [d * 34, 88]], 18);
+    shape(b, ell(d * 40, 88, 13, 16, d * 0.25), farbe, L, 4.5); oval(b, d * 41, 88, 7, 10, shade(farbe, -0.22), d * 0.25);
+  });
+}
+function ohren(b, m, haengen) {
+  const [rx, ry] = m.ohr;
+  spiegel(d => {
+    const x = d * (haengen ? 32 : 25), y = haengen ? -4 : -25, q = d * (haengen ? 0.75 : 0.25);
+    shape(b, ell(x, y, rx, ry * (haengen ? 0.8 : 1), q), FELL[m.fell][0], L, 4.5); oval(b, x, y + 2, rx * 0.58, ry * (haengen ? 0.44 : 0.58), "#ffb0c4", q);
+  });
+}
+/** Gesicht ohne Pupillen: Die bewegen sich (augen) */
+function gesicht(b, m, haltung) {
+  shape(b, ell(0, 3, 31, 28), FELL[m.fell][0], L, 4.5);
+  b.save(); b.translate((m.dreht || 0) * 7, 0); oval(b, 0, 14, 21, 14, FELL[m.fell][1]);
+  spiegel(d => spiegel(k => linie(b, [[d * 14, 14 + k * 2], [d * 32, 14 + k * 6]], L, 2)));
+  if (haltung === "steh") for (const x of AUGEN) shape(b, ell(x, -5, 9.5, 10.5), "#fff", L, 3);
+  else if (haltung === "traurig") shape(b, c => { c.moveTo(-6, 25); c.quadraticCurveTo(0, 19, 6, 25); }, null, L, 3.5);
+  else {
+    spiegel(d => { shape(b, c => c.arc(d * 12.5, -2, 6.5, Math.PI * 1.05, Math.PI * 1.95), null, L, 4.5); oval(b, d * 21, 9, 5, 3.6, "rgba(255,110,140,.6)"); });
+    shape(b, c => { c.moveTo(-10, 17); c.quadraticCurveTo(0, 14, 10, 17); c.quadraticCurveTo(8, 29, 0, 29); c.quadraticCurveTo(-8, 29, -10, 17); }, "#8c2348", L, 3);
+    oval(b, 0, 25, 5, 3, "#ff8aa0");
+  }
+  shape(b, ell(0, 9, 6, 4.6), "#ff6f8f", L, 3); b.restore();
+}
+/** Glas mit Glanz, Halsring in Teamfarbe, Antenne */
+function helm(b, farbe) {
+  oval(b, 0, -5, 53, 50, "rgba(190,230,255,.17)"); shape(b, ell(0, -5, 54, 51), null, L, 8); shape(b, ell(0, -5, 54, 51), null, "#cfc0e2", 3.5);
+  for (const [von, bis] of [[1.08, 1.32], [1.41, 1.45]]) shape(b, c => c.arc(0, -5, 42, Math.PI * von, Math.PI * bis), null, "rgba(255,255,255,.95)", 6);
+  shape(b, box(-35, 35, 70, 16, 8), farbe, L, 4.5); b.fillStyle = shade(farbe, -0.22); b.fillRect(-28, 44, 56, 4);
+  linie(b, [[0, -57], [0, -70]], L, 4); shape(b, ell(0, -75, 6), farbe, L, 3.5);
+}
+function arme(b, m, farbe, haltung) {
+  if (haltung === "traurig") return spiegel(d => {                       // Pfoten vor den Augen
+    glied(b, [[d * 25, 54], [d * 52, 44], [d * 24, 4]], 13); shape(b, ell(d * 15, -3, 13, 12), farbe, L, 4);
+    for (const x of [11, 18]) linie(b, [[d * x, -13], [d * x, -5]], L, 2.5);
+  });
+  if (haltung === "jubel") return spiegel(d => { glied(b, [[d * 22, 50], [d * 54, 46], [d * 70, 10]], 14); pfoetchen(b, d * 72, 4, farbe); });
+  const [ex, ey, hx, hy] = m.tuete ? [44, 64, 23, 54] : m.nascht ? [44, 64, 17, 54] : m.sitzt ? [46, 66, 28, 76] : [40, 62, 36, 79];
+  if (m.tuete) { b.save(); b.translate(0, -7); tuete(b); b.restore(); }
+  spiegel(d => {
+    if (d > 0 && m.winkt) return;                                        // der winkende Arm bewegt sich (winkArm)
+    if (d > 0 && m.wimpel) { glied(b, [[24, 52], [50, 58], [55, 32]], 13); wimpel(b, 57, 34, farbe); pfoetchen(b, 56, 28, farbe); return; }
+    glied(b, [[d * 24, 52], [d * ex, ey], [d * hx, hy]], 13); pfoetchen(b, d * hx, hy, farbe);
+  });
+}
 /**
  * Maus im Raumanzug, Ursprung Kopfmitte. Haltung: "steh", "sprung" (steht und lacht: schmal genug für den Weg aus dem Loch),
  * "jubel" (Arme und Beine gespreizt), "traurig" (Pfoten vor dem Gesicht)
  */
 function maus(b, m, farbe, haltung) {
-  const [f, hell] = FELL[m.fell], jubel = haltung === "jubel", traurig = haltung === "traurig", lacht = jubel || haltung === "sprung", weiss = "#ece2f4", dunkel = shade(farbe, -0.22);
-  const ruht = haltung === "steh", sitzt = m.sitzt && ruht, vx = (m.dreht || 0) * 7;
-  const armPaar = d => {
-    if (jubel) { glied(b, [[d * 22, 50], [d * 54, 46], [d * 70, 10]], 14); pfoetchen(b, d * 72, 4, farbe); return; }
-    if (d > 0 && m.winkt && ruht) return;                                // der winkende Arm bewegt sich (winkArm)
-    if (d > 0 && m.wimpel) { glied(b, [[24, 52], [50, 58], [55, 32]], 13); wimpel(b, 57, 34, farbe); pfoetchen(b, 56, 28, farbe); return; }
-    const [ex, ey, hx, hy] = m.tuete ? [44, 64, 23, 54] : m.nascht ? [44, 64, 17, 54] : sitzt ? [46, 66, 28, 76] : [40, 62, 36, 79];
-    glied(b, [[d * 24, 52], [d * ex, ey], [d * hx, hy]], 13); pfoetchen(b, d * hx, hy, farbe);
-  };
-  const inHand = m.tuete && !jubel && !traurig;
-  // Schwanz, Beine, Stiefel
-  b.beginPath(); b.moveTo(20, 82); b.bezierCurveTo(58, 96, 52, 62, 70, jubel ? 50 : 68); strich(b, 10, L); strich(b, 5, hell);
-  for (const d of [-1, 1]) if (sitzt) continue; else if (jubel) { glied(b, [[d * 13, 80], [d * 26, 92], [d * 38, 98]], 18); shape(b, ell(d * 42, 104, 16, 11, d * 0.7), farbe, L, 4.5); } else { shape(b, box(d * 14 - 11, 78, 22, 20, 5), weiss, L, 4.5); shape(b, box(d * 15 - 15, 90, 30, 16, 8), farbe, L, 4.5); }
-  shape(b, box(-28, 34, 56, 56, 20), weiss, L, 5); inside(b, box(-28, 34, 56, 56, 20), () => { b.fillStyle = "rgba(120,80,170,.2)"; b.fillRect(12, 30, 20, 64); b.fillStyle = farbe; b.fillRect(-30, 66, 60, 12); });
-  // Im Sitzen zeigen die Sohlen nach vorn
-  if (sitzt) for (const d of [-1, 1]) { glied(b, [[d * 14, 82], [d * 24, 86], [d * 34, 88]], 18); shape(b, ell(d * 40, 88, 13, 16, d * 0.25), farbe, L, 4.5); oval(b, d * 41, 88, 7, 10, dunkel, d * 0.25); }
-  // Kopf: Ohren hängen, wenn das andere Team trifft
-  for (const d of [-1, 1]) { const [rx, ry] = m.ohr, x = d * (traurig ? 32 : 25), y = traurig ? -4 : -25, q = d * (traurig ? 0.75 : 0.25); shape(b, ell(x, y, rx, ry * (traurig ? 0.8 : 1), q), f, L, 4.5); oval(b, x, y + 2, rx * 0.58, ry * (traurig ? 0.44 : 0.58), "#ffb0c4", q); }
-  shape(b, ell(0, 3, 31, 28), f, L, 4.5); b.save(); b.translate(vx, 0); oval(b, 0, 14, 21, 14, hell);
-  b.strokeStyle = L; b.lineWidth = 2; for (const d of [-1, 1]) for (const k of [-1, 1]) { b.beginPath(); b.moveTo(d * 14, 14 + k * 2); b.lineTo(d * 32, 14 + k * 6); b.stroke(); }
-  if (lacht) { for (const d of [-1, 1]) { b.lineWidth = 4.5; b.beginPath(); b.arc(d * 12.5, -2, 6.5, Math.PI * 1.05, Math.PI * 1.95); b.stroke(); oval(b, d * 21, 9, 5, 3.6, "rgba(255,110,140,.6)"); } shape(b, c => { c.moveTo(-10, 17); c.quadraticCurveTo(0, 14, 10, 17); c.quadraticCurveTo(8, 29, 0, 29); c.quadraticCurveTo(-8, 29, -10, 17); }, "#8c2348", L, 3); oval(b, 0, 25, 5, 3, "#ff8aa0"); }
-  if (ruht) for (const x of AUGEN) shape(b, ell(x, -5, 9.5, 10.5), "#fff", L, 3);
-  if (traurig) shape(b, c => { c.moveTo(-6, 25); c.quadraticCurveTo(0, 19, 6, 25); }, null, L, 3.5);
-  shape(b, ell(0, 9, 6, 4.6), "#ff6f8f", L, 3); b.restore();
-  // Helm: Glas, Glanz, Ring in Teamfarbe
-  oval(b, 0, -5, 53, 50, "rgba(190,230,255,.17)"); shape(b, ell(0, -5, 54, 51), null, L, 8); shape(b, ell(0, -5, 54, 51), null, "#cfc0e2", 3.5);
-  b.strokeStyle = "rgba(255,255,255,.95)"; b.lineWidth = 6; b.beginPath(); b.arc(0, -5, 42, Math.PI * 1.08, Math.PI * 1.32); b.stroke(); b.beginPath(); b.arc(0, -5, 42, Math.PI * 1.41, Math.PI * 1.45); b.stroke();
-  shape(b, box(-35, 35, 70, 16, 8), farbe, L, 4.5); b.fillStyle = dunkel; b.fillRect(-28, 44, 56, 4);
-  b.strokeStyle = L; b.lineWidth = 4; b.beginPath(); b.moveTo(0, -57); b.lineTo(0, -70); b.stroke(); shape(b, ell(0, -75, 6), farbe, L, 3.5);
-  if (inHand) { b.save(); b.translate(0, -7); tuete(b); b.restore(); }
-  if (!traurig) { armPaar(-1); armPaar(1); } else for (const d of [-1, 1]) { glied(b, [[d * 25, 54], [d * 52, 44], [d * 24, 4]], 13); shape(b, ell(d * 15, -3, 13, 12), farbe, L, 4); linie(b, [[d * 11, -13], [d * 11, -5]], L, 2.5); linie(b, [[d * 18, -13], [d * 18, -5]], L, 2.5); }
+  schwanzUndBeine(b, m, farbe, haltung); rumpf(b, m, farbe, haltung);
+  ohren(b, m, haltung === "traurig"); gesicht(b, m, haltung); helm(b, farbe); arme(b, m, farbe, haltung);
 }
 /** Sichtbar über und in einem Loch: alles über der Mitte, darunter nur, was in der Öffnung liegt; x, y: Mitte, k: Maßstab */
 const lochSicht = (nr, x, y, k = 1) => c => { const [, a, h] = LOECHER[nr]; c.rect(x - 200, -900, 400, 900 + y); c.ellipse(x, y, (a - 2) / k, (h - 2) / k, 0, 0, Math.PI); };
 /** Sitzt fest im Loch: Der Ausschnitt steckt schon in der Ebene, das spart das Beschneiden je Bild */
 const fest = (m, haltung) => m.loch !== undefined && !m.tief && (haltung === "steh" || haltung === "traurig");
-function mausEbene(n, i, haltung, trueb) {
-  const m = MAEUSE[n], weit = haltung === "jubel", sitzt = fest(m, haltung);
-  return layer("mond-maus" + n + i + haltung + (trueb ? "t" : ""), weit ? -92 : -64, -86, weit ? 92 : 80, sitzt ? 66 / m.k : 122, b => {
-    if (sitzt) inside(b, lochSicht(m.loch, (wx(LOECHER[m.loch][0]) - wx(m.x)) / m.k, 2 / m.k, m.k), () => maus(b, m, TEAMFARBE[i], haltung)); else maus(b, m, TEAMFARBE[i], haltung);
+function mausEbene(n, haltung, trueb) {
+  const m = MAEUSE[n], weit = haltung === "jubel", sitzt = fest(m, haltung), farbe = TEAMFARBE[team(m)];
+  return layer("mond-maus" + n + haltung + (trueb ? "t" : ""), weit ? -92 : -64, -86, weit ? 92 : 80, sitzt ? 66 / m.k : 122, b => {
+    if (sitzt) inside(b, lochSicht(m.loch, (wx(LOECHER[m.loch][0]) - wx(m.x)) / m.k, 2 / m.k, m.k), () => maus(b, m, farbe, haltung)); else maus(b, m, farbe, haltung);
     if (trueb) { b.globalCompositeOperation = "source-atop"; b.globalAlpha = TRUEB; b.fillStyle = SCHLEIER; b.fillRect(-100, -100, 200, 240); }
   });
 }
+// Alles, was die Mäuse erst beim Tor brauchen. Auf einmal gezeichnet ruckelt das Torbild, deshalb entsteht im laufenden Spiel
+// alle Achtelsekunde höchstens eine Ebene
+const VORRAT = MAEUSE.flatMap((m, n) => (m.loch === undefined ? [[n, "jubel"], [n, "traurig"]]
+  : [[n, "traurig", true], [n, "jubel"], ...(m.tief ? [[n, "jubel", true]] : [[n, "sprung", true], [n, "sprung"]])]));
+const vorzeichnen = t => mausEbene(...VORRAT[Math.floor(t * 8) % VORRAT.length]);
 const AUGEN = [-12.5, 12.5];
 /** Pupillen, die dem Ball folgen; lx, ly: Blick -1..1. Zu: Lid in Fellfarbe über dem Augapfel der Ebene */
 function augen(c, m, lx, ly, zu) {
@@ -138,32 +175,52 @@ function blick(s, x, y) {
   const b = (s.view || s.st)?.b; if (!b) return [0, 0.2];
   const dx = b.x - x, dy = b.y - y, d = Math.max(240, Math.hypot(dx, dy)); return [dx / d, dy / d];
 }
-function zeigMaus(c, s, n, einfach) {
-  const m = MAEUSE[n], imLoch = m.loch !== undefined, x = wx(m.x), i = m.x < 0 ? 0 : 1, { t, calm, goalT: g } = s, on = g < JUBEL, sieg = on && s.goalI === i, fuss = huegel(x) + 14, y0 = imLoch ? LOCH_Y - 2 + (m.tief || 0) : fuss - (m.sitzt && !on ? 98 : SOHLE) * m.k;
-  // Die schüchterne Maus jubelt halb im Loch (der Platz darüber gehört der landenden Reibe). Jubelnde Lochmäuse steigen erst mit geschlossenen Beinen aus dem Loch, stehen dann davor und breiten Arme und Beine aus
-  const steigt = sieg && imLoch ? (calm ? 1 : smooth(g * 4.5) * smooth((JUBEL - g) * 4)) : 0, heraus = steigt * (m.tief ? m.tief + 2 : 66 * m.k), frei = steigt > 0.97 && !m.tief;
-  let hoch = heraus, dreh = 0, seit = 0;
-  if (!calm) {
-    if (sieg) { const u = (g - 0.12 - ((n * 3) % 5) * 0.13) / 2.55; hoch += bogen(u) * m.flug[0]; seit = bogen(u) * m.flug[1]; dreh = Math.sin(clamp(u, 0, 1) * Math.PI) * (n % 2 ? 0.34 : -0.3) * (imLoch && !frei ? 0 : 1); }
-    else if (on) dreh = Math.sin(g * 2.4 + n) * 0.05;
-    else if (!einfach) hoch = imLoch ? (m.tief ? 26 * smooth(Math.sin(t * 0.7) * 2) : 1.5 + Math.sin(t * 1.1 + n * 1.9) * 1.5) : m.sitzt || m.winkt ? 0 : bogen(((t * 0.17 + n * 0.37) % 1) / 0.32) * 30;
+/**
+ * Wo Maus n gerade ist: Kopfmitte x, y (y mit Sprunghöhe), Fußpunkt, Drehung, Haltung; steigt: Weg aus dem Loch 0..1, frei: davor.
+ * Die schüchterne Maus jubelt halb im Loch (der Platz darüber gehört der landenden Reibe). Jubelnde Lochmäuse steigen erst mit
+ * geschlossenen Beinen aus dem Loch, stehen dann davor und breiten Arme und Beine aus.
+ */
+function stellung(s, n, einfach) {
+  const m = MAEUSE[n], { t, calm, goalT: g } = s, imLoch = m.loch !== undefined, on = g < JUBEL, sieg = on && s.goalI === team(m);
+  const fuss = huegel(wx(m.x)) + 14, steigt = !sieg || !imLoch ? 0 : calm ? 1 : smooth(g * 4.5) * smooth((JUBEL - g) * 4), frei = steigt > 0.97 && !m.tief;
+  let x = wx(m.x), y = imLoch ? LOCH_Y - 2 + (m.tief || 0) : fuss - (m.sitzt && !on ? 98 : SOHLE) * m.k, dreh = 0;
+  y -= steigt * (m.tief ? m.tief + 2 : 66 * m.k);
+  if (sieg && !calm) {
+    const u = clamp((g - 0.12 - ((n * 3) % 5) * 0.13) / 2.55, 0, 1); x += bogen(u) * m.flug[1]; y -= bogen(u) * m.flug[0];
+    if (!imLoch || frei) dreh = Math.sin(u * Math.PI) * (n % 2 ? 0.34 : -0.3);
+  } else if (on && !calm) dreh = Math.sin(g * 2.4 + n) * 0.05;
+  else if (!calm && !einfach) {
+    if (m.tief) y -= 26 * smooth(Math.sin(t * 0.7) * 2);
+    else if (imLoch) y -= 1.5 + Math.sin(t * 1.1 + n * 1.9) * 1.5;
+    else if (!m.sitzt && !m.winkt) y -= bogen(((t * 0.17 + n * 0.37) % 1) / 0.32) * 30;
   }
-  const [lx, ly] = einfach ? [0, 0.35] : blick(s, x, y0 - hoch), ruht = !sieg && !on;
-  const haltung = sieg ? (imLoch && !frei && !m.tief ? "sprung" : "jubel") : on ? "traurig" : "steh";
+  return { x, y, fuss, dreh, steigt, frei, haltung: !on ? "steh" : !sieg ? "traurig" : imLoch && !frei && !m.tief ? "sprung" : "jubel" };
+}
+function zeigMaus(c, s, n, einfach) {
+  const m = MAEUSE[n], imLoch = m.loch !== undefined, { t, calm } = s, { x, y, fuss, dreh, steigt, frei, haltung } = stellung(s, n, einfach);
+  const ruht = haltung === "steh", still = calm || einfach, [lx, ly] = einfach ? [0, 0.35] : blick(s, x, y);
   c.save();
   if (imLoch && !frei && !fest(m, haltung)) { c.beginPath(); lochSicht(m.loch, wx(LOECHER[m.loch][0]), LOCH_Y)(c); c.clip(); }
-  if (!imLoch) { const q = 1 - clamp(hoch / 300, 0, 0.6); oval(c, x + seit, fuss, 40 * m.k * q, 7 * q, `rgba(90,40,110,${0.42 * q})`); }
+  if (!imLoch) { const q = 1 - clamp((fuss - SOHLE * m.k - y) / 300, 0, 0.6); oval(c, x, fuss, 40 * m.k * q, 7 * q, `rgba(90,40,110,${0.42 * q})`); }
   // Im Loch bewegen sich in Ruhe nur die Augen: gedrehte Ebenen kosten beim Kopieren deutlich mehr
-  c.translate(x + seit, y0 - hoch); c.scale(m.k, m.k); c.rotate(dreh + (ruht && !calm && !imLoch ? lx * 0.07 : 0));
+  c.translate(x, y); c.scale(m.k, m.k); c.rotate(dreh + (ruht && !calm && !imLoch ? lx * 0.07 : 0));
   // Aus dem Loch ins Licht: Der Schleier weicht mit dem Aufsteigen. Im Standbild fliegt kein Ball, dort bleibt es hell
   const hell = imLoch && !s.still ? steigt : 1;
-  if (hell < 1) blit(c, mausEbene(n, i, haltung, true));
-  if (hell > 0) { c.globalAlpha = hell; blit(c, mausEbene(n, i, haltung, false)); c.globalAlpha = 1; }
-  if (ruht) augen(c, m, lx, ly, !einfach && !calm && (t * 0.23 + n * 0.413) % 1 < 0.03);
-  if (ruht && m.winkt) winkArm(c, TEAMFARBE[i], calm || einfach ? 0.3 : Math.sin(t * 3.4) * smooth(Math.sin(t * 0.8) * 3 + 1.6));
-  if (m.nascht && ruht) { c.translate(0, 50 + (calm || einfach ? 0 : Math.abs(Math.sin(t * 2.6)) * -9)); kaesestueck(c); }
+  if (hell < 1) blit(c, mausEbene(n, haltung, true));
+  if (hell > 0) { c.globalAlpha = hell; blit(c, mausEbene(n, haltung)); c.globalAlpha = 1; }
+  if (ruht) {
+    augen(c, m, lx, ly, !still && (t * 0.23 + n * 0.413) % 1 < 0.03);
+    if (m.winkt) winkArm(c, TEAMFARBE[team(m)], still ? 0.3 : Math.sin(t * 3.4) * smooth(Math.sin(t * 0.8) * 3 + 1.6));
+    if (m.nascht) { c.translate(0, 50 - (still ? 0 : Math.abs(Math.sin(t * 2.6)) * 9)); kaesestueck(c); }
+  }
   c.restore();
 }
+/** Niedrige Grafik: Die ruhende Maus steht still, also ein fertiges Bild samt Augen und Schatten */
+function ruheEbene(s, n) {
+  const m = MAEUSE[n], x = wx(m.x), { y } = stellung(s, n, true), unten = m.loch === undefined ? y + 116 * m.k : LOCH_Y + 62;
+  return layer("mond-ruhe" + n, x - 56 * m.k, y - 82 * m.k, x + 76 * m.k, unten, b => zeigMaus(b, s, n, true));
+}
+const zeigMaeuse = (c, s, einfach) => MAEUSE.forEach((m, n) => zeigMaus(c, s, n, einfach));
 
 // ---------- Himmel ----------
 const ERDE = [446, 6, 90];
@@ -190,7 +247,7 @@ function erdWolken(c, t) {
 }
 /** Eine Maus an der Leine schwebt einem Käsestück nach; beim Tor erwischt sie es. Vorschaubilder sind schmaler, dort rückt sie nach innen */
 function ausreisser(c, s) {
-  const t = s.calm ? 1 : s.t, g = s.goalT, ax = wx(-745), ay = huegel(ax) + 6, x = wx(s.still ? -718 : -800) + Math.sin(t * 0.31) * 10, y = -38 + Math.sin(t * 0.47) * 8, nah = g < JUBEL && !s.calm ? smooth(g / 0.7) * smooth((JUBEL - g) / 0.6) : 0;
+  const t = s.calm ? 1 : s.t, g = s.goalT, ax = wx(-745), ay = huegel(ax) + 6, x = wx(s.still ? -718 : -785) + Math.sin(t * 0.31) * 10, y = -38 + Math.sin(t * 0.47) * 8, nah = g < JUBEL && !s.calm ? smooth(g / 0.7) * smooth((JUBEL - g) / 0.6) : 0;
   c.beginPath(); c.moveTo(ax, ay); c.bezierCurveTo(ax + 34, ay - 90, x - 70, y + 130, x - 18, y + 34); strich(c, 7, L); strich(c, 3.5, "#ffe9f4");
   c.save(); c.translate(x + 88 - nah * 40, y - 20 + Math.sin(t * 0.8) * 5 + nah * 8); c.rotate(t * 0.3 * (1 - nah)); c.scale(1.3, 1.3); kaesestueck(c); c.restore();
   c.save(); c.translate(x, y); c.rotate(0.62 + Math.sin(t * 0.4) * 0.1); c.scale(0.72, 0.72); blit(c, layer("mond-ausreisser", -92, -86, 92, 122, b => maus(b, { fell: "braun", ohr: [22, 23] }, "#ffd95e", "jubel"), 0.8)); c.restore();
@@ -291,18 +348,17 @@ function brocken(b, r) {
   const p = brockenForm(r), v = (x, y) => [x * r, y * r], TON = ["#b3661f", "#d98d2c", "#fff0a8"];
   shape(b, p, "#ffb93c", null);                                            // Schnittfläche vorn
   inside(b, p, () => {
-    for (const [x, y, k] of [[-0.42, 0.3, 0.27], [0.12, 0.62, 0.2], [0.22, 0.1, 0.12]]) loch(b, r * x, r * y, r * k, r * k, TON);
+    for (const [x, y, k] of [[-0.42, 0.3, 0.27], [0.12, 0.62, 0.2], [0.06, 0.06, 0.1]]) loch(b, r * x, r * y, r * k, r * k, TON);
     shape(b, poly([v(-1.2, -0.02), v(0.5, -0.26), v(0.62, -1.3), v(-1.2, -1.3)]), "#ffe680", INK, 3);   // Oberseite
     loch(b, r * -0.2, r * -0.5, r * 0.26, r * 0.13, TON);
     // Wachsrinde an der Seite, unten abgebissen
-    shape(b, c => { c.moveTo(...v(0.34, -1.3)); c.lineTo(...v(0.5, -0.26)); c.lineTo(...v(0.5, 0.2)); c.quadraticCurveTo(...v(0.72, 0), ...v(0.76, 0.3)); c.quadraticCurveTo(...v(0.96, 0.14), ...v(1.2, 0.4)); c.lineTo(...v(1.3, -1.3)); c.closePath(); }, "#e23c45", INK, 3);
-    linie(b, [v(0.64, -0.5), v(0.7, -0.12)], "rgba(255,190,180,.85)", r * 0.08);
+    shape(b, c => { c.moveTo(...v(0.1, -1.3)); c.lineTo(...v(0.26, -0.22)); c.lineTo(...v(0.26, 0.26)); c.quadraticCurveTo(...v(0.5, 0.08), ...v(0.58, 0.42)); c.quadraticCurveTo(...v(0.84, 0.26), ...v(1.2, 0.56)); c.lineTo(...v(1.3, -1.3)); c.closePath(); }, "#e23c45", INK, 3);
+    linie(b, [v(0.46, -0.56), v(0.52, -0.12)], "rgba(255,190,180,.85)", r * 0.08);
   });
   shape(b, p, null, INK, 4);
 }
 function schwebekaese(c, o, q, t, calm) {
-  const r = o.r, f = clamp(1 - (t - (o.hitT ?? -9)) / 0.3, 0, 1), z = calm ? 0 : t, dreh = Math.sin(z * 0.6 + o.cx) * 0.22;
-  oval(c, q.x, G - 3, r * 1.15, 8, "rgba(84,40,110,.26)");
+  const r = o.r, f = treffer(o, t), z = calm ? 0 : t, dreh = Math.sin(z * 0.6 + o.cx) * 0.22;
   // Schwebezeichen: Bögen lösen sich unter dem Brocken und verblassen
   c.lineCap = "round"; for (let i = 0; i < 3; i++) { const u = (z * 0.35 + i / 3) % 1; c.globalAlpha = Math.min(1, u * 5) * (1 - u); c.strokeStyle = "#6d3d9c"; c.lineWidth = 6; c.beginPath(); c.ellipse(q.x, q.y + r + 8 + u * 30, r * (0.95 - u * 0.45), r * 0.24, 0, 0.5, Math.PI - 0.5); c.stroke(); } c.globalAlpha = 1;
   // Heller Schein und weißer Saum wie bei Köpfen und Ball: gehört zum Spiel, nicht zur Kulisse
@@ -316,36 +372,22 @@ function schwebekaese(c, o, q, t, calm) {
 }
 /** Käseblock mit Wachs oben und an der Außenseite; Außenkante der Kontur = Maß der Physik */
 function block(c, o, q) {
-  const w = o.w, h = o.block ? G - q.y : o.h, d = o.sign;
-  if (o.block) oval(c, q.x, G + 3, w * 0.56, 11, "rgba(84,40,110,.36)");
+  const w = o.w, h = G - q.y, d = o.sign;
+  oval(c, q.x, G + 3, w * 0.56, 11, "rgba(84,40,110,.36)");
   blit(c, layer("mond-block" + w + "x" + h + d, -w / 2, 0, w / 2, h + 1, b => {
     const p = box(-w / 2 + 2, 2, w - 4, h - 3, [9, 9, 4, 4]); shape(b, p, lin(b, 0, h, [[0, "#ffdf78"], [1, "#efad4e"]]), null);
     inside(b, p, () => {
-      for (const [u, v, r] of o.block ? [[-0.24, 0.5, 13], [0.1, 0.74, 15], [0.18, 0.36, 8], [-0.36, 0.95, 12], [0.36, 0.94, 9]] : [[-0.25, 0.75, 4], [0.2, 0.8, 5]]) loch(b, d * u * w, v * h, r * 1.05, r, ["#6e2f4c", "#b8663c", "#fff0b0"]);
+      for (const [u, v, r] of [[-0.24, 0.5, 13], [0.1, 0.74, 15], [0.18, 0.36, 8], [-0.36, 0.95, 12], [0.36, 0.94, 9]]) loch(b, d * u * w, v * h, r * 1.05, r, ["#6e2f4c", "#b8663c", "#fff0b0"]);
       // Räumlich innerhalb des Maßes: Wachsrinde als helle Oberseite, dunkle Seitenfläche außen, dazwischen die Schnittfläche
-      const t = Math.min(18, h * 0.42), s = Math.min(26, w * 0.2), X = u => d * u, a = w / 2;
+      const t = 18, s = Math.min(26, w * 0.2), X = u => d * u, a = w / 2;
       b.fillStyle = linX(b, X(a - s - 34), X(a - s), [[0, "rgba(170,84,40,0)"], [1, "rgba(170,84,40,.42)"]]); b.fillRect(Math.min(X(a - s - 34), X(a - s)), t, 34, h);
       shape(b, poly([[X(a - s), t], [X(a + 4), -2], [X(a + 4), h + 4], [X(a - s), h + 4]]), linX(b, X(a - s), X(a), [[0, "#b02a48"], [1, "#7d1f42"]]), INK, 3);
-      shape(b, c2 => { const l = X(-a - 4), e = X(a - s), n = 4, tr = o.block ? 9 : 2; c2.moveTo(l, t); for (let i = 0; i < n; i++) c2.quadraticCurveTo(l + (e - l) * (i + 0.5) / n, t + (i % 2 ? tr * 0.6 : tr) * 2, l + (e - l) * (i + 1) / n, t + 3); c2.lineTo(e, t); c2.closePath(); }, "#dd3545", INK, 3);
+      shape(b, c2 => { const l = X(-a - 4), e = X(a - s), n = 4; c2.moveTo(l, t); for (let i = 0; i < n; i++) c2.quadraticCurveTo(l + (e - l) * (i + 0.5) / n, t + (i % 2 ? 11 : 18), l + (e - l) * (i + 1) / n, t + 3); c2.lineTo(e, t); c2.closePath(); }, "#dd3545", INK, 3);
       shape(b, poly([[X(-a - 4), t], [X(-a - 4), -4], [X(a + 4), -4], [X(a - s), t]]), "#ff7f74", INK, 3);
       linie(b, [[X(-a + 10), 6], [X(a - s * 0.6), 6]], "rgba(255,236,220,.9)", 3.5);
     });
     shape(b, p, null, INK, 4);
   }, 1.4), q.x, q.y);
-}
-
-// ---------- Käsestaub ----------
-// Eigene Teilchen: Wo ein Spieler landet oder der Ball aufprallt, steigt heller Staub auf und sinkt kaum (wenig Schwerkraft).
-const STAUB = 1.5;                                  // Sekunden
-const staub = [], vorher = { t: -1, p: [0, 0], vy: 0 };
-function staubSpur(st, t) {
-  if (t < vorher.t || t - vorher.t > 0.5) staub.length = 0; else {
-    const neu = (x, n) => { for (let i = 0; i < n; i++) staub.push({ x: x + (i - (n - 1) / 2) * 12, t: t + i % 2 * 0.05, d: (i - (n - 1) / 2) * 34, k: 0.75 + streu(i + 2)[0] * 0.6 }); };
-    st.p.forEach((p, i) => { if (vorher.p[i] > 240 && p.vy <= 0 && p.y > G - 90) neu(p.x, 5); });
-    if (vorher.vy > 260 && st.b.vy <= 0 && st.b.y > G - 60) neu(st.b.x, 4);
-    while (staub.length && (t - staub[0].t > STAUB + 0.1 || staub.length > 40)) staub.shift();
-  }
-  vorher.t = t; vorher.p = st.p.map(p => p.vy); vorher.vy = st.b.vy;
 }
 
 export default kit => ({
@@ -373,20 +415,21 @@ export default kit => ({
     erdWolken(c, t); ausreisser(c, s);
     if (g < JUBEL && !calm) kruemel(c, g);
     rakete(c, s); fahne(c, s);
-    if (!s.still || s.st) MAEUSE.forEach((m, n) => zeigMaus(c, s, n, !!s.still));
+    if (!s.still || s.st) zeigMaeuse(c, s, !!s.still);
+    if (g >= JUBEL) vorzeichnen(s.t);
   },
-  lite(c, s) { MAEUSE.forEach((m, n) => zeigMaus(c, s, n, true)); },
+  lite(c, s) {
+    if (s.goalT < JUBEL) { zeigMaeuse(c, s, true); return; }
+    MAEUSE.forEach((m, n) => blit(c, ruheEbene(s, n)));
+    vorzeichnen(s.t);
+  },
   obs(c, o, q, t, el, s) {
-    if (o.t === "bump") schwebekaese(c, o, q, t, s.calm); else if (o.t === "plat") block(c, o, q); else return false;
+    if (o.t === "bump") schwebekaese(c, o, q, t, s.calm); else if (o.block) block(c, o, q); else return false;
     return true;
   },
   air(c, s) {
     if (s.calm) return;
-    const { t, x0, x1 } = s, w = x1 - x0; staubSpur(s.st, t);
-    for (const p of staub) {
-      const a = t - p.t, u = a / STAUB; if (a <= 0 || u >= 1) continue;
-      const k = (0.22 + u * 0.4) * (1 - u ** 3) * p.k; c.save(); c.translate(p.x + p.d * smooth(u * 0.7 + 0.15), G - 2 - u * 38 * p.k); c.scale(k, k); wolke(c); c.restore();
-    }
+    const { t, x0, x1 } = s, w = x1 - x0;
     for (let i = 0; i < 9; i++) { const [a, b] = streu(i + 1); oval(c, x0 + ((a * w + t * (5 + i % 4 * 2)) % w), 250 - ((b * 480 + t * 7) % 480), 2.6, 2.2, "rgba(255,232,160,.7)"); }
   },
 });
