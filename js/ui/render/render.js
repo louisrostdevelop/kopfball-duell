@@ -8,6 +8,7 @@ import { GFX, REACT, REACT_DUR, drawEmoji } from "./goalfx.js";
 import { makeArenaArt } from "./arena-art.js";
 import { makeArenaPlus } from "./arena-plus.js";
 import { makeArenaWelten, WELTEN_STYLE } from "./arena-welten.js";
+import { makeNeon } from "./arena-neon.js";
 import { makeDach } from "./arena-dach.js";
 import { FT, JUBEL, VY, px as persp } from "./feld.js";
 import { makeJahrmarkt } from "./arena-jahrmarkt.js";
@@ -430,32 +431,6 @@ function standsBlock(b, R, top, c1, c2) {
   b.fillStyle = "#08102a"; b.fillRect(R.x0, FT - 40, R.x1 - R.x0, 40);
 }
 
-function bgNeon(b, R) {
-  const sky = b.createLinearGradient(0, R.y0, 0, FT);
-  sky.addColorStop(0, "#06011a"); sky.addColorStop(0.6, "#250a49"); sky.addColorStop(1, "#4c1068");
-  b.fillStyle = sky; b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0);
-  b.fillStyle = "rgba(255,79,216,.16)"; b.beginPath(); b.arc(W * 0.72, 150, 96, 0, TAU); b.fill();
-  b.fillStyle = "#ff8be8"; b.beginPath(); b.arc(W * 0.72, 150, 56, 0, TAU); b.fill();
-  [[0.55, "#170935", 230], [1, "#0d0524", 130]].forEach(([depth, col, hy]) => {
-    let x = R.x0;
-    while (x < R.x1) {
-      const w = 44 + srand() * 90, h = hy + srand() * 190 * depth;
-      b.fillStyle = col; b.fillRect(x, FT - 40 - h, w, h + 40);
-      for (let yy = FT - 30 - h; yy < FT - 50; yy += 16) for (let xx = x + 6; xx < x + w - 8; xx += 12) if (srand() > 0.65) { b.fillStyle = srand() > 0.5 ? "rgba(255,79,216,.6)" : "rgba(34,211,238,.5)"; b.fillRect(xx, yy, 5, 7); }
-      x += w + 6;
-    }
-  });
-  b.font = `34px ${displayFont()}`; b.textAlign = "center";
-  [["HEAD", 260, 200, "#22d3ee"], ["STARS", W - 260, 180, "#ff4fd8"]].forEach(([t, x, y, c]) => { b.shadowColor = c; b.shadowBlur = 24; b.fillStyle = c; b.fillText(t, x, y); });
-  b.shadowBlur = 0;
-  b.fillStyle = "#120828"; b.fillRect(R.x0, FT - 10, R.x1 - R.x0, G - FT + 10);
-  b.strokeStyle = "rgba(255,79,216,.45)"; b.lineWidth = 2;
-  for (let i = 0; i < 9; i++) { const t = i / 8, y = FT + (G - FT) * t * t; b.beginPath(); b.moveTo(R.x0, y); b.lineTo(R.x1, y); b.stroke(); }
-  for (let i = -24; i <= 24; i++) { b.beginPath(); b.moveTo(W / 2 + i * 44, FT); b.lineTo(W / 2 + i * 150, G); b.stroke(); }
-  b.strokeStyle = "#22d3ee"; b.lineWidth = 4; b.shadowColor = "#22d3ee"; b.shadowBlur = 12;
-  b.beginPath(); b.moveTo(W / 2, FT); b.lineTo(W / 2, G); b.stroke(); b.shadowBlur = 0;
-  front(b, R, "#1c0c3a", "#0b0420", "rgba(255,79,216,.6)");
-}
 function bgEis(b, R) {
   const sky = b.createLinearGradient(0, R.y0, 0, FT);
   sky.addColorStop(0, "#03101b"); sky.addColorStop(1, "#0e2f42");
@@ -496,9 +471,9 @@ const KIT = { pitch, fieldLines, front };
 // mit eigenem Leben hinter dem Feld
 const PLUS = {
   ...makeArenaPlus(KIT), ...makeArenaWelten(KIT),
-  dach: makeDach(KIT), jahrmarkt: makeJahrmarkt(KIT),
+  neon: makeNeon(KIT), dach: makeDach(KIT), jahrmarkt: makeJahrmarkt(KIT),
 };
-const ARENA_BG = { neon: bgNeon, eis: bgEis, mond: bgMond, ...ART.bg, ...Object.fromEntries(Object.entries(PLUS).map(([id, a]) => [id, a.bg])) };
+const ARENA_BG = { eis: bgEis, mond: bgMond, ...ART.bg, ...Object.fromEntries(Object.entries(PLUS).map(([id, a]) => [id, a.bg])) };
 
 function drawCrowd(ar, t, dt) {
   if (!crowdCanvas) return;
@@ -534,20 +509,10 @@ function boards(st, t) {
   ctx.restore();
 }
 
-function lights(st, t) {
-  if (quality !== "high") return;
-  if (st.arena === "neon") {
-    ctx.globalCompositeOperation = "lighter";
-    const g = ctx.createLinearGradient(0, FT - 60, 0, G); g.addColorStop(0, "rgba(255,79,216,0)"); g.addColorStop(1, `rgba(255,79,216,${0.07 + Math.sin(t * 2) * 0.03})`);
-    ctx.fillStyle = g; ctx.fillRect(-900, FT - 60, W + 1800, G - FT + 60);
-    ctx.globalCompositeOperation = "source-over";
-  }
-}
-
 /** Leben hinter dem Feld: eigene Kulisse (PLUS), sonst Publikum, Bande und Licht; view: gezeigter Stand (Wiederholung) */
 function scenery(st, view, t, dt, x0, x1, y0, warm) {
   const plus = PLUS[st.arena];
-  if (!plus) { drawCrowd(st.arena, t, dt); boards(st, t); lights(st, t); return; }
+  if (!plus) { drawCrowd(st.arena, t, dt); boards(st, t); return; }
   ctx.save();
   plus[quality === "high" ? "mid" : "lite"](ctx, { st, view, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 });
   ctx.restore();
@@ -1090,7 +1055,6 @@ function drawBallFx(st, b, t, skin, replay, path) {
 const OBS_STYLE = {
   stadion: { plat: "#22305f", edge: "#3ddc84", block: "#2a3d6e", bump: "#ff5a5a" },
   strand:  { plat: "#ff8a3d", edge: "#fff3c4", block: "#e2b36b", bump: "#ff5ca8" },
-  neon:    { plat: "#1b0c3a", edge: "#ff4fd8", block: "#241047", bump: "#22d3ee" },
   eis:     { plat: "#3aa6dc", edge: "#ffffff", block: "#9fdcf5", bump: "#e9f7ff" },
   mond:    { plat: "#6c6e7e", edge: "#b8bac6", block: "#5d5f6e", bump: "#8d8f9e" },
   ...ART.style, ...WELTEN_STYLE, ...Object.fromEntries(Object.entries(PLUS).filter(([, a]) => a.style).map(([id, a]) => [id, a.style])),
@@ -1364,14 +1328,6 @@ function weather(st, live, t, x0, x1) {
       const x = -200 + sx * (W + 400) + Math.sin(t * 0.8 + i) * 24, y = ((sy * (H + 80) + t * sp) % (H + 80)) - 40;
       ctx.beginPath(); ctx.arc(x, y, 1.5 + (i % 3), 0, TAU); ctx.fill();
     }
-  } else if (st.arena === "neon") {
-    ctx.strokeStyle = "rgba(180,140,255,.22)"; ctx.lineWidth = 2; ctx.beginPath();
-    for (let i = 0; i < 60; i++) {
-      const [sx, sy] = streu(i + 1);
-      const x = -200 + sx * (W + 400) - ((t * 120) % 200), y = ((sy * (H + 80) + t * 900) % (H + 80)) - 40;
-      ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 22);
-    }
-    ctx.stroke();
   } else if (st.arena === "mond") {
     for (let i = 0; i < 18; i++) { const a = 0.4 + 0.6 * Math.abs(Math.sin(t * (1 + i % 4) + i)); ctx.fillStyle = `rgba(255,255,255,${a})`; const x = (i * 211) % W, y = 40 + (i * 97) % 300; ctx.fillRect(x, y, 3, 3); }
   }
