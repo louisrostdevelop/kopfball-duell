@@ -29,8 +29,9 @@ export function save() {
 }
 /** Was gerade gespeichert ist (ein anderer Tab kann weiter sein), oder null */
 export function stored() { try { const p = store && store.load(); return p && typeof p.then !== "function" ? p : null; } catch (_) { return null; } }
-/** keep: was ein neues Profil behält (nach Abmelden und Kontowechsel, js/ui/screens/account.js) */
-export async function reset(keep = {}) { S = Object.assign(defaultProfile(), keep); S.updatedAt = Date.now(); if (store) await store.save(S); }
+/** keep: was ein neues Profil behält (nach Abmelden und Kontowechsel, js/ui/screens/account.js). „Weniger Bewegung“ bleibt
+ *  immer: es gehört zum Menschen am Gerät, nicht zum Spielstand */
+export async function reset(keep = {}) { S = Object.assign(defaultProfile(), { motion: S.motion }, keep); S.updatedAt = Date.now(); if (store) await store.save(S); }
 
 export { xpFor };
 export function addXP(n) {

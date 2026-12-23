@@ -76,3 +76,16 @@ export function tile(c, l, off, x0, x1, dy = 0) {
   const p = l.period;
   for (let x = x0 - ((((x0 + off) % p) + p) % p); x < x1; x += p) blit(c, l, x - l.x0, dy);
 }
+
+// ---------- Zeichen, die viele brauchen ----------
+const emojiFont = px => `${Math.round(px)}px system-ui, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'`;
+/** Farb-Emoji um 0,0 aus einem Zwischenbild (als Schrift gezeichnet stockt das Bild, sobald viele fliegen) */
+export function drawEmoji(ctx, ch, size) {
+  const g = size > 70 ? 140 : 60, k = size / g; if (k < 0.02) return;
+  ctx.scale(k, k); blit(ctx, layer(`emo-${g}${ch}`, -g * 0.75, -g * 0.75, g * 0.75, g * 0.75, c => { c.font = emojiFont(g); c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#000"; c.fillText(ch, 0, 0); }));
+}
+export function starPath(ctx, x, y, r, rot, pts = 4, inner = 0.4) {
+  ctx.beginPath();
+  for (let k = 0; k < pts * 2; k++) { const a = rot + k * Math.PI / pts, rr = k % 2 ? r * inner : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.closePath();
+}

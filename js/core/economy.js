@@ -14,7 +14,7 @@ export const defaultProfile = () => ({
   chars: ["kalle", "yuki", "bolt"], arenas: ["stadion", "strand"], balls: ["klassik"],
   char: "kalle", ball: "klassik", arena: "stadion",
   name: "", diff: 0, dur: 90, pus: true, chaos: false,
-  vol: cleanVolume(null), vib: true, quality: "high",
+  vol: cleanVolume(null), vib: true, quality: "high", motion: "auto",
   stats: { games: 0, wins: 0, goals: 0, headGoals: 0, pus: 0, stomps: 0, supers: 0 },
   ach: {}, daily: { last: "", streak: 0 }, tutorial: false, cupBest: 0, cupDay: "", seenNew: [], tasks: null, iosHint: false, mode: "quick", rules: {}, myPresets: [], chDone: "", endlessBest: 0, dealBought: "", shopSeen: "", career: {},
   // Kisten und Kosmetik: Besitz als volle IDs ("shoes:3"), ausgerüstet, ungeöffnete Kisten, Splitter, Garantie-Zähler

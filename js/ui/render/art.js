@@ -8,6 +8,7 @@ import { drawShoeSkin, drawStdShoe } from "./shoes.js";
 import { drawFrame } from "./frames.js";
 import { drawBallSkin } from "./balls.js";
 import { drawIcon } from "./powerup-art.js";
+import { reducedMotion } from "../motion.js";
 export { shade };
 
 // o: { dir, look (Winkel), mood, blink, effort, frozen, t }
@@ -297,7 +298,7 @@ export function shoeShowcase(skin, w, h) {
   const x = c.getContext("2d"); x.scale(dpr, dpr);
   c._shoe = { x, w, h, skin, ph: showcase.size * 1.3, in: false };
   paintShowcase(c, 0.4);
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return c; // i18n-ok: Media-Query
+  if (reducedMotion()) return c;
   showcase.add(c); showcaseNew = performance.now();
   if (!showcaseOn) { showcaseOn = true; requestAnimationFrame(showcaseLoop); }
   return c;
@@ -320,7 +321,7 @@ export function avatarCanvas(chId, px, opts = {}) {
     drawHead(x, chId, px / 2, cy, r, { dir, mood: opts.mood || "", look: opts.look, t });
     if (fr) drawFrame(x, fr, px / 2, cy, r * 1.13, t, "front");
   };
-  if (fr && opts.live) {
+  if (fr && opts.live && !reducedMotion()) {
     let seen = false;
     const loop = ms => { if (c.isConnected) seen = true; else if (seen) return; paint(ms / 1000); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);

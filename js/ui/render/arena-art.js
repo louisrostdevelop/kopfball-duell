@@ -5,6 +5,7 @@
 import { W, G, COL } from "../../content/config.js";
 import { geyserState } from "../../content/layouts.js";
 import { streu } from "./layers.js";
+import { endPulse } from "./powerup-art.js";
 
 const TAU = Math.PI * 2, INK = COL.ink;
 const lin = (b, y0, y1, stops) => { const g = b.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
@@ -279,7 +280,7 @@ export function makeArenaArt({ srand, FT, front, pitch }) {
       c.beginPath(); c.moveTo(x - w * 0.75, G + 2); c.quadraticCurveTo(x - w * 0.62, G - 18, x - w * 0.3, G - 14); c.lineTo(x + w * 0.3, G - 14); c.quadraticCurveTo(x + w * 0.62, G - 18, x + w * 0.75, G + 2); c.closePath(); c.fill();
       c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
       c.fillStyle = "#1a0b08"; c.beginPath(); c.ellipse(x, G - 13, w * 0.36, 5, 0, 0, TAU); c.fill();
-      const pulse = s.warn ? 0.5 + 0.5 * Math.sin(t * 22) : 0;
+      const pulse = s.warn ? endPulse(t) : 0;
       c.fillStyle = `rgba(255,${120 + pulse * 80},40,${0.5 + pulse * 0.5})`; c.beginPath(); c.ellipse(x, G - 13, w * 0.28, 3.5, 0, 0, TAU); c.fill();
       if (s.warn) { // Ankündigung: Dampf und Steinchen
         for (let k = 0; k < 6; k++) { const ph = (t * 1.6 + k / 6) % 1; c.fillStyle = `rgba(255,220,200,${0.35 * (1 - ph)})`; c.beginPath(); c.arc(x + Math.sin(k * 2.3 + t * 3) * w * 0.3, G - 8 - ph * 70, 8 + ph * 14, 0, TAU); c.fill(); }
@@ -319,7 +320,7 @@ export function makeArenaArt({ srand, FT, front, pitch }) {
       c.fillStyle = lin(c, y, y + o.h, [[0, "#14110a"], [1, "#3a3216"]]); c.fillRect(x0, y, o.w, o.h);
       // Rauschen im Durchgang
       c.fillStyle = `rgba(255,250,210,${0.08 + glitch * 0.4})`;
-      for (let k = 0; k < 10; k++) { const yy = y + ((k * 37 + Math.floor(t * 14) * 11) % o.h); c.fillRect(x0 + 4, yy, o.w - 8, 2); }
+      for (let k = 0; k < 10; k++) { const yy = y + ((k * 37 + t * 24) % o.h); c.fillRect(x0 + 4, yy, o.w - 8, 2); }
       c.strokeStyle = "#a8964a"; c.lineWidth = 7; c.strokeRect(x0, y, o.w, o.h);
       c.strokeStyle = INK; c.lineWidth = 2.5; c.strokeRect(x0 - 3.5, y - 3.5, o.w + 7, o.h + 7);
       if (glitch > 0) { c.fillStyle = `rgba(80,255,240,${glitch * 0.6})`; for (let k = 0; k < 6; k++) c.fillRect(x0 + ((k * 13) % o.w) - 6, y + ((k * 29) % o.h), 10 + (k % 3) * 6, 4); }

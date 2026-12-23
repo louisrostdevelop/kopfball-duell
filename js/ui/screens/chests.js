@@ -7,6 +7,7 @@ import { App } from "../../app/state.js";
 import { avatarCanvas, shoeCanvas } from "../render/art.js";
 import { chestSvg } from "../render/chest-art.js";
 import { refreshTop } from "./home.js";
+import { reducedMotion } from "../motion.js";
 import { $, esc, lockBehind, modal, nextModals, RCOL, toast } from "../dom.js";
 import { registerScreen, showScreen } from "../nav.js";
 import { audio as A } from "../../app/services.js";
@@ -84,8 +85,8 @@ export async function openChestOverlay(c) {
   // 1. Kiste fällt herein, 2. wackelt, bis der Server geantwortet hat (mindestens 1 s)
   const ch = chestEl(tier, 180); ch.classList.add("drop"); stage.append(ch);
   ov.hidden = false; lockBehind(); A.sfx("click");
-  // Weniger Bewegung gewünscht (Systemeinstellung): kurzer Ablauf ohne Wackeln und Aufladen
-  const quick = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, q = ms => (quick ? Math.min(ms, 60) : ms); // i18n-ok: Media-Query
+  // Weniger Bewegung gewünscht: kurzer Ablauf ohne Wackeln und Aufladen
+  const quick = reducedMotion(), q = ms => (quick ? Math.min(ms, 60) : ms);
   const wait = ms => new Promise(res => { setTimeout(res, q(ms)); });
   const shake = { on: true };
   (async () => { await wait(420); if (!shake.on) return; ch.classList.remove("drop"); ch.classList.add("shake"); while (shake.on) { A.sfx("chest-shake"); await wait(260); } })();
@@ -110,7 +111,7 @@ export async function openChestOverlay(c) {
     s.className = "cospark"; s.style.setProperty("--dx", Math.cos(a) * d + "px"); s.style.setProperty("--dy", Math.sin(a) * d * 0.8 - 30 + "px");
     s.style.animationDelay = Math.random() * 0.12 + "s"; stage.append(s);
   }
-  if (big) { const f = document.createElement("div"); f.className = "co-flash"; ov.append(f); setTimeout(() => f.remove(), 700); }
+  if (big && !quick) { const f = document.createElement("div"); f.className = "co-flash"; ov.append(f); setTimeout(() => f.remove(), 700); }
   // 5. Karten fliegen aus der Kiste
   const list = [];
   if (r.coins) list.push({ html: `<span class="coin big"></span><b>+${num(r.coins)}</b>`, cls: "basis", snd: "coin" });

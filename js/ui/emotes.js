@@ -9,7 +9,7 @@ import { S, save } from "../app/profile.js";
 import { audio as A, input as I } from "../app/services.js";
 import { App, inGame, myIdx } from "../app/state.js";
 import { $, onTap, toast } from "./dom.js";
-import { reducedMotion } from "./render/powerup-fx.js";
+import { reducedMotion } from "./motion.js";
 import { bubbleAt, holdBubble, setMuted, viewInfo, viewStamp } from "./render/render.js";
 
 const ARROWS = ["↑", "→", "↓", "←"], GLYPH = 64, FLY_MS = 180;

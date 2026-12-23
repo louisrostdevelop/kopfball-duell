@@ -109,20 +109,19 @@ function druckwelle(c, m) {
 export function momentBehind(c, st, S) {
   const { V, hi, calm } = S, dunkel = a => { c.fillStyle = `rgba(10,18,48,${a})`; c.fillRect(V.x0 - 80, V.y0 - 80, V.x1 - V.x0 + 160, V.y1 - V.y0 + 160); };
   if (tor) {
-    const { t, i, x, y, fx } = tor, ein = calm ? clamp(t / 0.2, 0, 1) : 1, d = clamp(1 - (t - 0.35) / 0.5, 0, 1) * 0.62 * (fx ? 0.6 : 1) * ein;
+    const { t, i, x, y, fx } = tor, ein = clamp(t / (calm ? 0.2 : 0.1), 0, 1), d = clamp(1 - (t - 0.35) / 0.5, 0, 1) * (calm ? 0.36 : 0.62) * (fx ? 0.6 : 1) * ein;
     if (d > 0) { dunkel(d); if (!calm) linien(c, x, y, 250 + t * 60, d * 0.9, "#fff", 3, t * 0.25, hi ? 54 : 26); }
     const ende = fx ? 0.62 : 0.95;   // eine gekaufte Torexplosion hat das Tor bald für sich
-    if (t < ende) {
-      const q = calm ? 1.1 : back(t / 0.16) * (1 + t * 0.35) * smooth((ende - t) / 0.18); c.globalAlpha = calm ? clamp((ende - t) / 0.3, 0, 1) * ein : 1;
+    if (t < ende && !calm) {
+      const q = back(t / 0.16) * (1 + t * 0.35) * smooth((ende - t) / 0.18);
       for (const [r1, r2, f] of [[196, 300, INK], [184, 284, "#fff"], [150, 226, COL.gold], [104, 164, TEAM[i]]]) { zacken(c, x, y, r1 * q, r2 * q, 13, 0.1); c.fillStyle = f; c.fill(); }
-      c.globalAlpha = 1;
     }
     if (!calm) druckwelle(c, tor);
     return;
   }
   const m = sup[neu], alt = sup[1 - neu]; if (!m && !alt) return;
   if (m) {
-    const t = m.t, p = st.p[m.i], d = clamp(t / 0.06, 0, 1) * clamp(1 - (t - 0.36) / 0.4, 0, 1) * 0.72 * (1 - m.aus);
+    const t = m.t, p = st.p[m.i], d = clamp(t / (calm ? 0.2 : 0.1), 0, 1) * clamp(1 - (t - 0.36) / 0.4, 0, 1) * (calm ? 0.36 : 0.72) * (1 - m.aus);
     if (d > 0) {
       dunkel(d);
       if (!calm) linien(c, p.x, p.y, 150 + t * 60, d * 0.85, SUPERS[m.k].col, 5, t * 0.3 * (m.i ? -1 : 1), hi ? 44 : 22);

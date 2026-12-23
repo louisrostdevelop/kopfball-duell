@@ -2,7 +2,7 @@
 import { charById, CHARS, DIFFS, MODES, PAYMENTS, RARITY, rarityOf, SUPERS } from "../../content/config.js";
 import { today } from "../../core/economy.js";
 import { onSync, onSyncStatus, online as serverOn, passView, retryState, syncStatus } from "../../app/account.js";
-import { reducedMotion } from "../render/powerup-art.js";
+import { reducedMotion } from "../motion.js";
 import { matchLen } from "../../core/physics.js";
 import { deal, owns, S, save, tasks, xpFor } from "../../app/profile.js";
 import { avatarCanvas } from "../render/art.js";
@@ -196,7 +196,7 @@ export function drawShowcase(dt) {
   if (!w || !h) return;
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
-  showcaseT += dt;
+  if (!reducedMotion()) showcaseT += dt;
   const t = showcaseT;
   // Platz unter dem Kopf für Namensschild freihalten
   const plate = document.querySelector("#scr-home .plate"), nu = $("hsNext");

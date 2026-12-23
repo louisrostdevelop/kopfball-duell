@@ -27,7 +27,7 @@ function zunge(c, B, r, len, zack = 0, welle = 0, t = 0) {
   const kurz = Math.max(0, r * 1.7 - Math.hypot(h.x - e.x, h.y - e.y)), sx = e.x - e.ny * kurz, sy = e.y + e.nx * kurz;
   c.beginPath(); c.arc(h.x, h.y, r, a - Math.PI, a);   // Bogen um die Vorderseite
   const rand = (p, s, j) => {
-    const k = p.w / ende, q = r * (1 - k) ** 0.75 * (1 + (p.id % 2 ? zack : -zack * 0.4) * Math.min(1, k * 4)) + Math.sin(t * 40 + p.id * 2) * welle * k;
+    const k = p.w / ende, q = r * (1 - k) ** 0.75 * (1 + (p.id % 2 ? zack : -zack * 0.4) * Math.min(1, k * 4)) + Math.sin(t * 18 + p.id * 2) * welle * k;
     if (j) c.lineTo(p.x + p.nx * q * s, p.y + p.ny * q * s);
   };
   if (kurz > r * 0.5) { c.lineTo(sx, sy); c.closePath(); return true; }
@@ -91,7 +91,7 @@ const SPUR = {
   thunder(c, o) {
     const B = o.B.filter((p, i) => !i || p.id % 3 === 0);
     for (const [w, col] of [[26, INK], [17, "#ffb800"], [8, "#fffbd0"]]) { c.lineJoin = "miter"; c.lineCap = "round"; c.lineWidth = w; c.strokeStyle = col; c.beginPath(); B.forEach((p, i) => { const q = i ? (p.id % 2 ? 1 : -1) * 24 : 0, x = p.x + p.nx * q, y = p.y + p.ny * q; if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke(); }
-    const s = Math.floor(o.t * 14);
+    const s = Math.floor(o.t * 5);
     for (let k = 0; k < (o.hi ? 4 : 2); k++) { const a = hash(s + k * 9) * TAU, r = o.r; for (const [w, col] of [[9, INK], [4.5, "#ffe14d"]]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(o.x + Math.cos(a) * r, o.y + Math.sin(a) * r); c.lineTo(o.x + Math.cos(a + 0.35) * r * 1.6, o.y + Math.sin(a + 0.35) * r * 1.6); c.lineTo(o.x + Math.cos(a - 0.1) * r * 1.8, o.y + Math.sin(a - 0.1) * r * 1.8); c.lineTo(o.x + Math.cos(a + 0.15) * r * 2.5, o.y + Math.sin(a + 0.15) * r * 2.5); c.stroke(); } }
     kern(c, o, "#fff3a0");
   },
@@ -101,7 +101,7 @@ const SPUR = {
     if (los) stuecke(c, o.B, 2, (p, k, z) => wolke(c, p.x + p.nx * (z - 0.5) * 26, p.y + p.ny * (z - 0.5) * 26, 13 + k * 22, k < 0.35 ? "#ffd9a0" : "#dfe5f2"));
     else for (let k = 0; k < 5; k++) { const ph = (o.t * 1.8 + k / 5) % 1; c.globalAlpha = 1 - ph; wolke(c, o.x + Math.sin(k * 2.6) * 34 * ph, o.y + r * 2 + ph * 46, 8 + ph * 13, "#dfe5f2"); } c.globalAlpha = 1;
     if (o.an) gedreht(c, o.x, o.y, a, () => {
-      const f = 1 + 0.18 * Math.sin(o.t * 60); shape(c, poly([[-r * 0.9, -r * 0.7], [-r * (los ? 3.4 : 2.3) * f, 0], [-r * 0.9, r * 0.7]]), "#ff9a26", INK, 5); c.fillStyle = "#ffe14d"; c.beginPath(); poly([[-r * 0.9, -r * 0.4], [-r * (los ? 2.4 : 1.7) * f, 0], [-r * 0.9, r * 0.4]])(c); c.fill();
+      const f = 1 + 0.18 * Math.sin(o.t * 18); shape(c, poly([[-r * 0.9, -r * 0.7], [-r * (los ? 3.4 : 2.3) * f, 0], [-r * 0.9, r * 0.7]]), "#ff9a26", INK, 5); c.fillStyle = "#ffe14d"; c.beginPath(); poly([[-r * 0.9, -r * 0.4], [-r * (los ? 2.4 : 1.7) * f, 0], [-r * 0.9, r * 0.4]])(c); c.fill();
       for (const s of [-1, 1]) shape(c, poly([[-r * 0.1, s * r * 0.9], [-r * 1.5, s * r * 1.75], [-r * 1.05, s * r * 0.5]]), "#ff3d6e", INK, 5);
       shape(c, q => { q.moveTo(r * 0.5, -r); q.quadraticCurveTo(r * 1.6, -r * 0.7, r * 2.2, 0); q.quadraticCurveTo(r * 1.6, r * 0.7, r * 0.5, r); q.closePath(); }, "#ff3d6e", INK, 5);
     });
@@ -183,7 +183,7 @@ const SPUR = {
   bassdrop(c, o) {
     strich(c, o.B, 6, "rgba(94,255,200,.6)", 0, 0.9);
     stuecke(c, o.B, 2, (p, k) => { const h = (16 + 30 * Math.abs(Math.sin(p.id * 1.7 + o.t * 9))) * (1 - k * 0.5); shape(c, box(p.x - 5, p.y - h, 10, h * 2, 4), p.id % 4 ? "#5effc8" : "#ff4fd8", INK, 4); });
-    if (o.b.fxP === 1 && o.an) for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const h = 12 + 34 * Math.abs(Math.sin(o.t * 11 + i * 1.3)); shape(c, box(o.x + s * (o.r + 16 + i * 17) - 6, o.y - h, 12, h * 2, 4), i % 2 ? "#5effc8" : "#ff4fd8", INK, 4); }
+    if (o.b.fxP === 1 && o.an) for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const h = 12 + 34 * Math.abs(Math.sin(o.t * 9 + i * 1.3)); shape(c, box(o.x + s * (o.r + 16 + i * 17) - 6, o.y - h, 12, h * 2, 4), i % 2 ? "#5effc8" : "#ff4fd8", INK, 4); }
     kern(c, o, "#e3fff5");
   },
   // Aimbot: Zielrahmen am Ball, Messpunkte mit Kästchen auf der Bahn

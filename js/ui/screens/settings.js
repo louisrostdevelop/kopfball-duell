@@ -1,6 +1,7 @@
 // Einstellungen in Tabs: Allgemein, Ton (Regler: ui/volume.js), Steuerung (Tabelle fürs Gerät), Info (Rechtliches, Infoseiten)
 import { S, save } from "../../app/profile.js";
 import { setQuality } from "../render/render.js";
+import { setMotion } from "../motion.js";
 import { $, applyI18n, seg, toast, toggle } from "../dom.js";
 import { audio as A, input as I } from "../../app/services.js";
 import { registerScreen } from "../nav.js";
@@ -55,6 +56,9 @@ function showTab(v) {
   if (v === "sound") volumeRows($("setVol"));
 }
 
+/** Wahl „Weniger Bewegung“, in den Einstellungen und in der Pause; wirkt sofort */
+export const motionSeg = el => seg(el, [{ v: "auto", t: t("set.motionAuto") }, { v: "on", t: t("set.motionOn") }, { v: "off", t: t("set.motionOff") }], S.motion, v => { S.motion = v; setMotion(v); save(); });
+
 export function settingsScreen() {
   toggle($("tglVib"), S.vib, v => { S.vib = v; I.setVibration(v); save(); });
   seg($("segLang"), [{ v: "auto", t: t("set.langAuto") }, ...Object.keys(LANG_NAMES).map(v => ({ v, t: LANG_SHORT[v] || v.toUpperCase(), title: LANG_NAMES[v] }))], S.lang || "auto", v => {
@@ -62,6 +66,7 @@ export function settingsScreen() {
     applyI18n(); refreshTop(); settingsScreen();   // feste Texte sofort, Bildschirme beim nächsten Anzeigen
   });
   seg($("segQual"), [{ v: "high", t: t("set.qHigh") }, { v: "low", t: t("set.qLow") }], S.quality, v => { S.quality = v; setQuality(v); save(); });
+  motionSeg($("segMotion"));
   $("rowVisible").hidden = !F.me;
   if (F.me) toggle($("tglVisible"), F.me.visible, v => setVisible(v).catch(() => { toast(t("fr.offline"), "i-close"); settingsScreen(); }));
   infoLinks();

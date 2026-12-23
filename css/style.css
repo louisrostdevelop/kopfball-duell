@@ -123,7 +123,7 @@ body.cvbaked:not([data-scr=""], [data-scr="end"], [data-scr="pause"]) #cv { filt
 
 @keyframes playGlow { 50% { box-shadow: inset 0 -8px 0 rgb(160 70 0 / 35%), inset 0 5px 0 rgb(255 255 255 / 60%), 0 7px 0 var(--ink), 0 12px 46px rgb(255 200 0 / 70%); } }
 
-@media (prefers-reduced-motion: reduce) { .btn-play, .btn-play::after { animation: none; } }
+html.calm .btn-play, html.calm .btn-play::after { animation: none; }
 .btn-play:active { transform: translateY(5px); box-shadow: inset 0 -6px 0 rgb(160 70 0 / 35%), inset 0 5px 0 rgb(255 255 255 / 60%), 0 2px 0 var(--ink); }
 
 .iconback, .sqbtn {
@@ -162,7 +162,7 @@ body.cvbaked:not([data-scr=""], [data-scr="end"], [data-scr="pause"]) #cv { filt
 
 @keyframes pfSpin { to { transform: rotate(360deg); } }
 
-@media (prefers-reduced-motion: reduce) { .pf-sync[data-s="syncing"] { animation: none; } }
+html.calm .pf-sync[data-s="syncing"] { animation: none; }
 .pf-txt { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 110px; }
 .pf-txt b { font-family: var(--display); font-weight: 400; font-size: 19px; line-height: 1; text-shadow: var(--o-sm); }
 .pf-xp { position: relative; width: 120px; height: 14px; border-radius: 8px; background: rgb(0 0 0 / 45%); border: 2px solid var(--ink); overflow: hidden; }
@@ -373,7 +373,7 @@ body.cvbaked:not([data-scr=""], [data-scr="end"], [data-scr="pause"]) #cv { filt
   .mcard:has(> .mbadge:not(.lock)) .mscn { margin-top: 6px; }
 }
 
-@media (prefers-reduced-motion: reduce) { .mcard { transition: none; } }
+html.calm .mcard { transition: none; }
 
 .tag { font-size: 12px; font-weight: 900; padding: 3px 8px; border-radius: 8px; background: rgb(8 14 50 / 55%); text-shadow: none; }
 .tag.gold { background: var(--yellow); color: var(--ink); }
@@ -633,6 +633,7 @@ body[data-scr="rules"] #toasts { top: auto; bottom: calc(96px + var(--sb)); flex
 .setrow { display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 900; padding: 4px 0; }
 .setrow > svg { width: 26px; height: 26px; flex: none; color: var(--ink2); }
 .setrow > span { flex: 1; }
+:is(#segMotion, #pauseMotion) { flex: none; flex-wrap: nowrap; }
 .keys { width: 100%; border-collapse: collapse; font-size: 14px; font-weight: 800; }
 .keys th { text-align: left; opacity: .6; padding: 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
 .keys td, .keys th[scope="row"] { padding: 8px 4px; border-top: 2px solid rgb(21 17 46 / 10%); }
@@ -769,10 +770,8 @@ kbd { display: inline-block; font-family: var(--body); font-weight: 900; font-si
 #emoteBar .lockbar i { display: block; height: 100%; border-radius: 2px; background: var(--yellow); scale: 0 1; transform-origin: left; }
 #emoteFly { position: absolute; left: 0; top: 0; width: var(--eb, 48px); height: var(--eb, 48px); opacity: 0; will-change: transform, opacity; }
 
-@media (prefers-reduced-motion: reduce) {
-  #emoteBar, #emoteBar.open { transform: none; transition: opacity 80ms !important; }
-  #emoteBar .pick { transform: none; }
-}
+html.calm #emoteBar, html.calm #emoteBar.open { transform: none; transition: opacity 80ms !important; }
+html.calm #emoteBar .pick { transform: none; }
 
 /* ---------- Touch-Steuerung (im Streifen unter dem Feld) ---------- */
 .touch { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
@@ -965,7 +964,8 @@ body[data-scr="end"] #toasts { top: calc(8px + var(--st)); }
   .pf-txt b { font-size: 16px; }
 }
 
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+/* Weniger Bewegung (js/ui/motion.js): nichts läuft endlos weiter, sonst flackert es bei so kurzer Dauer im Bildtakt */
+html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 .dealcard .dav canvas { width: 100% !important; height: 100% !important; }
 
 .lobbygrid:has(#inviteBox[hidden]) { grid-template-columns: minmax(0, 680px); justify-content: center; }
@@ -1562,14 +1562,14 @@ body[data-scr="end"] #toasts { top: calc(8px + var(--st)); }
 .co-stage.open .co-rays { opacity: .5; transform: scale(1); animation: corays 10s linear infinite; }
 .co-stage.big .co-rays { opacity: .8; width: 640px; height: 640px; animation-duration: 6s; }
 .cospark { position: absolute; left: 50%; top: 40%; width: 11px; height: 11px; margin: -5.5px; background: var(--rc, #fff1a0); border: 2px solid var(--ink); border-radius: 2px; rotate: 45deg; pointer-events: none; animation: cosparkfly .9s cubic-bezier(.2, .7, .4, 1) both; }
-.co-flash { position: fixed; inset: 0; background: #fff; pointer-events: none; animation: coflash .6s ease-out both; }
+.co-flash { position: fixed; inset: 0; background: radial-gradient(circle at 50% 40%, #fff, transparent min(46vh, 30vw)); pointer-events: none; animation: coflash .6s ease-out both; }
 .co-cards { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; min-height: 150px; }
 
 @keyframes corays { to { rotate: 360deg; } }
 
 @keyframes cosparkfly { 0% { transform: translate(0, 0) scale(.3); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; } }
 
-@keyframes coflash { from { opacity: .55; } to { opacity: 0; } }
+@keyframes coflash { from { opacity: .8; } to { opacity: 0; } }
 
 @keyframes cofly { 0% { transform: translateY(-120px) scale(.25) rotate(-10deg); opacity: 0; } 60% { transform: translateY(6px) scale(1.06) rotate(2deg); opacity: 1; } }
 
@@ -1692,9 +1692,8 @@ body[data-scr="end"] #toasts { top: calc(8px + var(--st)); }
   .weekchest { margin-top: 2px; font-size: 13px; }
   .mastery small, .ms-top b { display: none; }
   .mastery { position: absolute; top: 36px; right: 6px; margin: 0; padding: 3px 5px; border-width: 2px; z-index: 2; }
-  #btnSelLocker span { display: none; }
   #btnSelLocker { padding: 4px 10px; height: 38px; }
-  #btnSelLocker svg { width: 20px; height: 20px; margin: 0; }
+  #btnSelLocker svg { width: 20px; height: 20px; }
 }
 
 /* Ping-Balken im Online-Spiel (neben der Pause); Antippen zeigt die Millisekunden */
@@ -1748,7 +1747,7 @@ body[data-scr="end"] #toasts { top: calc(8px + var(--st)); }
 
 @keyframes wants { 50% { transform: scale(1.06); box-shadow: 0 0 0 6px rgb(255 214 74 / 35%), 0 5px 0 var(--ink); } }
 
-@media (prefers-reduced-motion: reduce) { .btn.wants { animation: none; outline: 3px solid rgb(255 214 74 / 70%); } }
+html.calm .btn.wants { animation: none; outline: 3px solid rgb(255 214 74 / 70%); }
 
 .sethint { display: block; font-size: 12px; font-weight: 800; opacity: .6; }
 
@@ -1861,11 +1860,9 @@ body[data-coach="jump"] .sh-pad::after { animation-name: coachJump; }
 @keyframes coachGoal { to { transform: translateY(-10px); } }
 
 /* Weniger Bewegung: der Knopf leuchtet ruhig, der Punkt steht am Ziel der Geste */
-@media (prefers-reduced-motion: reduce) {
-  body[data-coach] :is(.sh-pad, .kck, .sup), #coachGoal { animation: none !important; }
-  body[data-coach="run"] .sh-pad::after { animation: none !important; transform: translateX(24px); }
-  body[data-coach="jump"] .sh-pad::after { animation: none !important; transform: translateY(-30px); }
-}
+html.calm body[data-coach] :is(.sh-pad, .kck, .sup), html.calm #coachGoal { animation: none !important; }
+html.calm body[data-coach="run"] .sh-pad::after { animation: none !important; transform: translateX(24px); }
+html.calm body[data-coach="jump"] .sh-pad::after { animation: none !important; transform: translateY(-30px); }
 #pauseWarm { margin: 0; text-align: center; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
 .pausecard:has(#pauseWarm:not([hidden])) { --rf: 26px; }
 #mmLive { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -1907,7 +1904,7 @@ body[data-coach="jump"] .sh-pad::after { animation-name: coachJump; }
 
 @media (orientation: portrait) { .wsup { display: none; } .bigsay > * { white-space: normal; } }
 
-@media (prefers-reduced-motion: reduce) { .wfind svg, .wsup.full i::before { animation: none; } }
+html.calm .wfind svg, html.calm .wsup.full i::before { animation: none; }
 
 /* Kosmetik-Tab: Hinweis als Kachel im Raster (gleiche Höhe wie die Karten, nichts springt) */
 .sitem.sinfo { justify-content: center; gap: 10px; padding: 16px 12px; background: rgb(8 14 50 / 55%); border-color: rgb(255 255 255 / 18%); box-shadow: none; color: #fff; }

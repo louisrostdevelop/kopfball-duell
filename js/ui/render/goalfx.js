@@ -6,10 +6,9 @@ import { G, GOAL_W, COL, clamp, rand } from "../../content/config.js";
 import { GOALFX_TEXT as TX } from "../../content/cosmetics.js";
 import { displayFont } from "../../content/i18n.js";
 import { NEU } from "./goalfx-neu.js";
-import { blit, layer } from "./layers.js";
+import { blit, drawEmoji, layer, starPath } from "./layers.js";
 
 const TAU = Math.PI * 2, INK = COL.ink;
-const emojiFont = px => `${Math.round(px)}px system-ui, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'`;
 const eo = k => 1 - (1 - clamp(k, 0, 1)) ** 3;
 const ob = k => { const x = clamp(k, 0, 1) - 1; return 1 + 2.7 * x ** 3 + 1.7 * x ** 2; };
 const fade = (s, d = 0.3) => clamp((s.dur - s.t) / d, 0, 1) * (s.deck ?? 1);
@@ -32,16 +31,6 @@ function bigText(ctx, txt, x, y, size, col, rot = 0, sc = 1, font = displayFont(
   }));
   ctx.restore();
 }
-function starPath(ctx, x, y, r, rot, pts = 4, inner = 0.4) {
-  ctx.beginPath();
-  for (let k = 0; k < pts * 2; k++) { const a = rot + k * Math.PI / pts, rr = k % 2 ? r * inner : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
-  ctx.closePath();
-}
-/** Farb-Emoji um 0,0 aus einem Zwischenbild (als Schrift gezeichnet stockt das Bild, sobald viele fliegen) */
-export function drawEmoji(ctx, ch, size) {
-  const g = size > 70 ? 140 : 60, k = size / g; if (k < 0.02) return;
-  ctx.scale(k, k); blit(ctx, layer(`emo-${g}${ch}`, -g * 0.75, -g * 0.75, g * 0.75, g * 0.75, c => { c.font = emojiFont(g); c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#000"; c.fillText(ch, 0, 0); }));
-}
 function emoji(ctx, ch, x, y, size, rot = 0) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); drawEmoji(ctx, ch, size); ctx.restore(); }
 /** Bildschirm-Ebene: Pixel-Koordinaten */
 const screenSize = ctx => [ctx.canvas.width, ctx.canvas.height];
@@ -52,7 +41,7 @@ export const GFX = {
   "67": {
     dur: 2.6,
     start(s, a) {
-      a.shake(12); a.flash("#fff", 0.3);
+      a.shake(12); a.flash("#ffffff", 0.3);
       for (let i = 0; i < a.n(22); i++) a.P({ type: "glyph", text: i % 2 ? "7" : "6", x: s.x + rand(-20, 20), y: s.y + rand(-20, 20), vx: s.dir * rand(200, 800), vy: rand(-1100, -450), g: 1500, life: rand(1.6, 2.4), size: rand(32, 50), col: i % 3 ? s.col : COL.gold, rot: rand(-0.5, 0.5), vr: rand(-5, 5), drag: 1.1 });
     },
     front(ctx, s) {
@@ -164,7 +153,7 @@ export const GFX = {
   brainrot: {
     dur: 3.2,
     start(s, a) {
-      a.shake(10); a.flash("#fff", 0.25);
+      a.shake(10); a.flash("#ffffff", 0.25);
       const items = ["🦈", "👟", "☕", "🍌", "🥖", "🧠", "🗿", "🐸", "🍝", "🦆", "🥔", "🛞"];
       for (let i = 0; i < a.n(32); i++) a.P({ type: "emoji", text: items[i % items.length], x: s.x + s.dir * rand(-20, 560), y: rand(-420, 160), vx: rand(-70, 70), vy: rand(100, 320), g: 1300, life: 3.1, size: rand(34, 60), rot: rand(0, TAU), vr: rand(-4, 4) });
     },
@@ -180,7 +169,7 @@ export const GFX = {
     dur: 2.9,
     react: { me: "shades" },
     start(s, a) {
-      a.shake(14); a.flash("#fff", 0.35);
+      a.shake(14); a.flash("#ffffff", 0.35);
       for (let i = 0; i < a.n(60); i++) { const ang = rand(0, TAU), sp = rand(300, 1000); a.P({ type: "pix", x: s.x, y: s.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 150, g: 600, drag: 1.5, life: rand(0.8, 1.6), size: rand(6, 12), col: `hsl(${(i * 37) % 360},100%,60%)` }); }
       s.hits = [[-150, 60], [-60, -40], [-200, -60], [40, 70], [-110, 150]].map(([dx, dy], j) => ({ x: s.x + s.dir * (220 + dx), y: Math.min(G - 40, s.y + dy), t0: j * 0.12 }));
       s.words = TX.dank.map((txt, j) => ({ txt, x: [-60, 70, -10][j] * s.dir, y: [-8, 50, 112][j], t0: 0.2 + j * 0.25, col: ["#ff00e6", "#00ffea", "#ffe600"][j], rot: [-0.18, 0.12, -0.05][j] * s.dir }));
@@ -236,7 +225,7 @@ export const GFX = {
       const e = GFX.ko.ext(s.t); if (e <= 0.01) return;
       const L = s.weit, gx = s.x + s.dir * L * e, gy = s.gy, bx = gx - s.dir * 34;
       if (!s.hit && s.t >= 0.18) {
-        s.hit = true; s.a.shake(22); s.a.flash("#fff", 0.3);
+        s.hit = true; s.a.shake(22); s.a.flash("#ffffff", 0.3);
         for (let i = 0; i < s.a.n(14); i++) { const ang = rand(0, TAU), sp = rand(200, 600); s.a.P({ type: "star", x: gx + s.dir * 40, y: gy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 100, life: rand(0.5, 0.9), size: rand(7, 13), col: COL.gold, vr: rand(-8, 8), g: 600, drag: 2 }); }
       }
       ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
@@ -357,7 +346,7 @@ export const HEAD_FX = {
   kaiser: { mode: "rain", hero: "👑", items: ["👑", "🪙"], col: "#ffe14d" },
   emo: { mode: "rain", hero: "🖤", items: ["💧", "🖤"], col: "#7f9cff" },
   rapper: { mode: "rain", hero: "💸", items: ["💸", "💵"], col: "#ffcf3a" },
-  raver: { mode: "burst", hero: "🎧", items: ["🎧", "✨", "💜"], col: "#5effc8", strobe: true },
+  raver: { mode: "burst", hero: "🎧", items: ["🎧", "✨", "💜"], col: "#5effc8", disco: true },
   gamer: { mode: "burst", hero: "🎮", items: ["🎮", "🏆"], col: "#22d3ee" },
   npc: { mode: "rise", hero: "💬", items: ["💬"], col: "#c9d2e3" },
   moai: { mode: "fall", hero: "🗿", items: ["🗿"], col: "#a3a69c", quake: true },
@@ -445,7 +434,11 @@ GFX.mastery = {
       const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.7);
       g.addColorStop(0, "rgba(190,240,255,0)"); g.addColorStop(1, `rgba(190,240,255,${0.45 * (1 - s.t / 2.2)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     }
-    if (M.strobe && s.t < 1.8) { const st = Math.floor(s.t * 3); ctx.save(); ctx.globalCompositeOperation = "overlay"; ctx.fillStyle = ["#ff4fd8", "#5effc8", "#ffe14d", "#4fc3ff"][st % 4]; ctx.globalAlpha = 0.28 * (1 - s.t / 1.8); ctx.fillRect(0, 0, w, h); ctx.restore(); }
+    if (M.disco && s.t < 1.8) {   // Disco: vier bunte Lichtkegel schwenken von oben
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.3 * (1 - s.t / 1.8);
+      ["#ff4fd8", "#5effc8", "#ffe14d", "#4fc3ff"].forEach((c, k) => { const x = w * (0.2 + k * 0.2), z = x + Math.sin(s.t * 3 + k * 1.6) * w * 0.12; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - w * 0.006, 0); ctx.lineTo(z - w * 0.05, h * 0.86); ctx.lineTo(z + w * 0.05, h * 0.86); ctx.lineTo(x + w * 0.006, 0); ctx.fill(); });
+      ctx.restore();
+    }
   },
 };
 
@@ -501,3 +494,19 @@ export const REACT = {
   shades: (p, r, k) => ({ face: ctx => pixelShades(ctx, p.x, p.y - (1 - eo(k / 0.7)) * 110, r, p.dir) }),
 };
 export const REACT_DUR = 2.4;
+
+// ---------- Szene aufbauen (Spiel: render.js, Vorschau: goalfx-preview.js) ----------
+/** Szene name mit ihren Angaben: x, y Ort im Tor, dir ins Feld, i und col des Schützen, ch und gegner Köpfe, head Kopf der
+ *  Meisterschaft, pos beide Spieler, skin Ball. null: gibt es nicht */
+export function makeScene(name, o) {
+  const def = Object.prototype.hasOwnProperty.call(GFX, name) && GFX[name];
+  return def ? { fx: name, def, t: 0, dur: def.dur, deck: 1, gr: 1, ende: 1, ...o } : null;
+}
+/** Maß einer Szene, deren Zeichnung def.hoch hoch ist, bei so viel Platz (Welteinheiten) */
+export const sceneScale = (def, platz) => (def.hoch ? clamp(platz / def.hoch, 0.45, 1.25) : 1);
+/** „Weniger Bewegung“: dieselbe Szene, stehen geblieben bei der Pointe */
+export const stillScene = s => Object.assign(Object.create(s), { t: s.def.still || 1, dur: 99 });
+/** Reaktion am Kopf des Gegners (opp) oder Schützen (me) als { kind, t } mit Beginn nach der Verzögerung, oder null */
+export function sceneReact(def, wer) { const [kind, ab = 0] = [def.react?.[wer]].flat(); return kind ? { kind, t: -ab } : null; }
+/** Zeichnung einer laufenden Reaktion (wie die Figur-Emotes in render.js), null: noch nicht oder nicht mehr */
+export const drawReact = (rc, p, r) => (rc && rc.t >= 0 && rc.t < REACT_DUR && REACT[rc.kind] ? REACT[rc.kind](p, r, rc.t, clamp(Math.min(rc.t * 6, (REACT_DUR - rc.t) * 3), 0, 1)) : null);

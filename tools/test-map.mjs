@@ -37,6 +37,8 @@ const RULES = [
   [/^js\/(content\/career|core\/career|ui\/screens\/career)/, ["career", "server", "ui"]],
   [/^js\/core\/economy\.js$/, ["career", "server", "chests", "offline", "menus", "cosmetics", "ui"]],
   [/^js\/(app\/cosmetics|content\/cosmetics|ui\/screens\/locker)|^js\/ui\/render\/(frames|shoes|goalfx)/, ["cosmetics", "online", "ui"]],
+  [/^js\/ui\/(motion|volume|stage-juggle)\.js$|^js\/ui\/render\/|^js\/app\/effects\.js$|^css\/style\.css$|^tools\/motion\//, ["motion"]],   // Weniger Bewegung, Blitze
+  [/^js\/ui\/render\/parts\.js$/, ["cosmetics", "powerups", "ui"]],
   [/^js\/ui\/render\/balls/, ["balls", "ui"]],
   [/^js\/ui\/render\/(powerup-|render\.js$|art\.js$)|^js\/app\/(effects|loop|rbnet)\.js$|^js\/adapters\/audio\//, ["powerups"]],   // Power-ups: Darstellung und Ton
   [/^js\/(content\/layouts|core\/sim\/obstacles)|^js\/ui\/render\/(arena|field)/, ["arenas", "ui"]],

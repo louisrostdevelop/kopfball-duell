@@ -3,7 +3,6 @@ import { clamp, COL, G, GOAL_W, POWERUPS, SUPERS, W } from "../content/config.js
 import { emote } from "../core/physics.js";
 import { cosById } from "../content/cosmetics.js";
 import { fx, viewInfo } from "../ui/render/render.js";
-import { reducedMotion } from "../ui/render/powerup-fx.js";
 import { emoteTip } from "../ui/emotes.js";
 import { simT } from "./loop.js";
 import { replayOf } from "./recorder.js";
@@ -50,7 +49,7 @@ export function onEvent(e) {
       fx.ballHit(ang, 0.6 + sv * 0.5);
       if (kp) fx.swoosh(e.x - dir * 20, e.y, dir, juice);
       if (sv > 0.5) fx.punch(0.008 + 0.014 * sv);
-      if (hammer) { fx.burst("ring", e.x, e.y, { col: spd > 2300 ? COL.gold : "#fff", ang }); fx.flash("#fff", 0.12 + 0.12 * clamp((spd - 1750) / 900, 0, 1)); }
+      if (hammer) { fx.burst("ring", e.x, e.y, { col: spd > 2300 ? COL.gold : "#fff", ang }); fx.flash("#ffffff", 0.12 + 0.12 * clamp((spd - 1750) / 900, 0, 1), e.x, e.y); }
       const T = (text, col, size, dy = 42) => fx.burst("text", e.x, e.y - dy, { text, col, size });
       if (spd > 2300) T(t("fx.hammer"), COL.gold, 34, 46);
       else if (e.c > 0.85 && e.q > 0.75 && e.kind !== "lob") T(t("fx.bullseye"), COL.gold, 30, 46);
@@ -92,7 +91,7 @@ export function onEvent(e) {
     case "puSpawn": snd("puSpawn"); break;
     case "puGone": fx.pu(e, st); snd("puPop"); break;
     case "wallcrack": fx.pu(e, st); snd("crack"); break;
-    case "wallbreak": fx.pu(e, st); snd("shatter"); if (!reducedMotion()) fx.shake(4); break;
+    case "wallbreak": fx.pu(e, st); snd("shatter"); fx.shake(4); break;
     case "shield": fx.pu(e, st); snd("shatter", 0.7); break;
     case "clonehit": fx.pu(e, st); snd("crack"); break;
     case "clonebreak": fx.pu(e, st); snd("shatter"); break;
@@ -114,7 +113,7 @@ export function onEvent(e) {
     case "drop": fx.burst("text", e.x, e.y - 50, { text: t("fx.drop"), col: "#5effc8", size: 22 }); break;
     case "stomp": fx.burst("stomp", e.x, e.y); snd(e.bomb ? "pound" : "stomp", e.bomb ? 1 : undefined); if (e.bomb) fx.shake(6 + 6 * e.k); fx.burst("text", e.x, e.y - 30, { text: e.bomb ? t("fx.bomb") : t("fx.boing"), col: e.bomb ? COL.gold : "#fff", size: 28 }); break;
     case "quake":
-      if (e.i !== undefined) { fx.pu(e, st); snd("quake"); if (!reducedMotion()) fx.shake(16); if (isHuman(1 - e.i)) I.vibrate([30, 30, 30]); break; }   // Erdbeben-Power-up
+      if (e.i !== undefined) { fx.pu(e, st); snd("quake"); fx.shake(16); if (isHuman(1 - e.i)) I.vibrate([30, 30, 30]); break; }   // Erdbeben-Power-up
       fx.burst("quake", e.x, e.y); snd("quake"); fx.shake(22); break;
     case "save": snd("head"); fx.burst("text", e.x, e.y - 40, { text: t("fx.save"), col: "#8ef3ff", size: 28 }); fx.hype(0.4); break;
     case "wallhit": snd("wallhit"); fx.burst("post", e.x, e.y); break;

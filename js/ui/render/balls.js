@@ -337,7 +337,7 @@ const glitch = {
   trail(c, pts, r, t) {
     const g = r * 0.2, cols = ["#ff2a6d", "#05d9e8", "#39ff14", "#ffffff"];
     eachPt(pts, 1, (p, u) => {
-      if (hash(p.id + Math.floor(t * 20)) < 0.25) return;
+      if (hash(p.id + Math.floor(t * 5)) < 0.25) return;
       const x = Math.round((p.x + (hash(p.id * 3) - 0.5) * r * 1.4) / g) * g, y = Math.round((p.y + (hash(p.id * 7) - 0.5) * r * 1.4) / g) * g, z = g * (hash(p.id * 11) > 0.6 ? 1.6 : 0.9) * (1 - u * 0.5);
       c.globalAlpha = BA * (p.k * (1 - u)); c.fillStyle = cols[p.id % 4]; c.fillRect(x - z / 2, y - z / 2, z, z);
     });
@@ -522,7 +522,7 @@ const iceout = {
   },
   trail(c, pts, r, t) {
     eachPt(pts, 1, (p, u) => {
-      const x = p.x + (hash(p.id * 3) - 0.5) * r * 1.5, y = p.y + (hash(p.id * 5) - 0.5) * r * 1.5, tw = Math.abs(Math.sin(t * 12 + p.id * 1.7));
+      const x = p.x + (hash(p.id * 3) - 0.5) * r * 1.5, y = p.y + (hash(p.id * 5) - 0.5) * r * 1.5, tw = Math.abs(Math.sin(t * 9 + p.id * 1.7));
       c.globalAlpha = BA * (p.k * (1 - u));
       sparkle(c, x, y, r * (0.1 + 0.2 * hash(p.id * 9)) * (0.4 + 0.6 * tw), p.id % 3 ? "#ffffff" : "#9fe1ff");
     });
@@ -964,7 +964,7 @@ const gold = {
         c.globalAlpha = BA * (p.k * Math.min(1, (1 - u) * 1.8));
         c.beginPath(); c.ellipse(x, y, w, h, 0, 0, TAU); c.fillStyle = fl > 0 ? "#ffe066" : "#f5c518"; c.fill(); c.strokeStyle = "#b07d00"; c.lineWidth = Math.max(1, r * 0.035); c.stroke();
         c.beginPath(); c.ellipse(x - w * 0.25, y - h * 0.3, w * 0.25, h * 0.2, 0, 0, TAU); c.fillStyle = "rgba(255,255,240,.8)"; c.fill();
-      } else sparkle(c, x, y, r * 0.12 * (0.5 + 0.5 * Math.abs(Math.sin(t * 10 + p.id))), "#ffe27a");
+      } else sparkle(c, x, y, r * 0.12 * (0.5 + 0.5 * Math.abs(Math.sin(t * 9 + p.id))), "#ffe27a");
     });
     c.globalAlpha = BA;
   },

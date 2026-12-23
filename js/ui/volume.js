@@ -5,7 +5,7 @@ import { App } from "../app/state.js";
 import { AREAS, dragVolume, shownVolume, volumeGains } from "../core/volume.js";
 import { t } from "../content/i18n.js";
 import { $, svg } from "./dom.js";
-import { controlKind, controlRows } from "./screens/settings.js";
+import { controlKind, controlRows, motionSeg } from "./screens/settings.js";
 
 const ICON = { all: "i-sound", music: "i-music", game: "i-ball", crowd: "i-users", menu: "i-gear" };
 const HOLD = 800, SAMPLE = 140;   // ms: so lange zählen Schritte mit Tasten als ein Zug; Beispielton erst nach dem letzten Tastendruck
@@ -87,6 +87,7 @@ export function pausePage(page, focus = I.usedPad) {
   const was = $("pauseCtl").hidden ? "btnPauseSound" : "btnPauseCtl";
   $("pauseMain").hidden = !!page; $("pauseSound").hidden = page !== "sound"; $("pauseCtl").hidden = page !== "ctl";
   $("pauseTitle").textContent = t(page === "sound" ? "vol.title" : page === "ctl" ? "html.settings.steuerung" : App.mode === "warm" ? "warm.paused" : "html.pause.pause");
+  if (!page) motionSeg($("pauseMotion"));
   if (page === "sound") volumeRows($("pauseVol"));
   if (page === "ctl") $("pauseKeys").innerHTML = controlRows(controlKind(), App.mode === "local");
   if (focus) (page === "sound" ? $("pauseVol").querySelector("input") : page ? $("btnPauseCtlBack") : $(was)).focus();

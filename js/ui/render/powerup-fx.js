@@ -7,7 +7,8 @@ import { pr, shoeGeo } from "../../core/physics.js";
 import { PU } from "../../core/sim/tuning.js";
 import { displayFont, t as trn } from "../../content/i18n.js";
 import { drawHead } from "./art.js";
-import { FAM_HI, drawBadge, drawChip, drawOrb, endPulse, famCol, famOf, hexA, reducedMotion, star, starPath } from "./powerup-art.js";
+import { FAM_HI, drawBadge, drawChip, drawOrb, endPulse, famCol, famOf, hexA, star, starPath } from "./powerup-art.js";
+import { reducedMotion } from "../motion.js";
 import { INK, TAU, circ } from "./paint.js";
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -23,8 +24,7 @@ const fade = (v, d, kin = 4, kout = 4) => clamp(Math.min((d - v) * kin, v * kout
 export const ORB_R = 32;
 const BANNER_DUR = 1.6;
 
-// ---------- Reduzierte Bewegung, Qualität ----------
-export { reducedMotion };
+// ---------- Qualität ----------
 let hi = true;
 export function setPuQuality(q) { hi = q === "high"; }
 const few = () => reducedMotion() || !hi;
@@ -404,7 +404,7 @@ export function drawPuFieldFront(c, st, t) {
     for (let n = rate(40); n > 0; n--) { const q = t * 22 + n; P({ type: "spark", x: b.x + Math.cos(q) * b.r * 0.8, y: b.y + Math.sin(q) * b.r * 0.8, life: 0.45, size: 3, col: "#ffd36b", add: true }); }
   }
   if (b && st.floatT > 0 && Math.hypot(b.vx || 0, b.vy || 0) > 80 && rate(18)) P({ type: "star", x: b.x - 12, y: b.y + rand(-10, 10), vx: -30, vy: 10, life: 0.9, size: rand(4, 7), col: Math.random() < 0.5 ? "#fff6c8" : "#ffc2f4", vr: 3 });
-  if (b && b.stick && st.p[b.stick.i]) magnetArc(c, st.p[b.stick.i], b);
+  if (b && b.stick && st.p[b.stick.i]) magnetArc(c, st.p[b.stick.i], b, t);
   c.globalAlpha = ga;
 }
 /** Teilchen und Abläufe in der Welt (ganz vorn): fliegendes Symbol, Goldschwall */
@@ -525,7 +525,7 @@ function clone(c, st, side, t) {
   const a = pulse * Math.min(1, cl.t / 0.4) * Math.min(1, (POWERUPS.clone.dur - cl.t) * 4);
   const jx = reducedMotion() ? 0 : (cl.hp < PU.cloneHp ? rand(-1.5, 1.5) : rand(-0.5, 0.5));
   c.fillStyle = "rgba(0,0,20,.22)"; c.beginPath(); c.ellipse(x, G + 3, HR * 0.9, 8, 0, 0, TAU); c.fill();
-  const px = Math.min(6, Math.ceil(Math.abs(c.getTransform().a) * 4) / 4), ph = Math.floor(((t * 40) % 6) / 2);
+  const px = Math.min(6, Math.ceil(Math.abs(c.getTransform().a) * 4) / 4), ph = Math.floor(((t * 16) % 6) / 2);
   const ga = c.globalAlpha;
   c.globalAlpha = ga * a;
   c.drawImage(holo(p.ch, side ? -1 : 1, px, ph), x + jx - HOLO_M, y - HOLO_M, 2 * HOLO_M, 2 * HOLO_M);
@@ -537,7 +537,7 @@ function wind(c, w, t) {
   c.save(); c.globalAlpha *= 0.4 * a; c.strokeStyle = "#e6f6ff"; c.lineWidth = 3; c.lineCap = "round";
   c.beginPath();
   for (let i = 0; i < 14; i++) {
-    const y = 90 + (i * 37) % (G - 110), span = W + 300, x0 = ((t * 900 + i * 173) % span) - 150, x = d > 0 ? x0 : W - x0, L = 90 + (i % 3) * 30;
+    const y = 90 + (i * 37) % (G - 110), span = W + 300, x0 = ((t * (reducedMotion() ? 200 : 900) + i * 173) % span) - 150, x = d > 0 ? x0 : W - x0, L = 90 + (i % 3) * 30;
     c.moveTo(x, y); c.lineTo(x + d * L, y); c.quadraticCurveTo(x + d * (L + 40), y - 4, x + d * (L + 30), y - 18);
   }
   c.stroke();
@@ -545,12 +545,13 @@ function wind(c, w, t) {
   if (endK < 1) return;
   for (let n = rate(7 * a); n > 0; n--) P({ type: "leaf", x: d > 0 ? -20 : W + 20, y: rand(120, G - 30), vx: d * rand(600, 900), vy: rand(-30, 30), life: 2.2, size: 9, col: Math.random() < 0.5 ? "#3ddc84" : "#ffd36b", rot: rand(0, 6), vr: 6 });
 }
-function magnetArc(c, p, b) {
+function magnetArc(c, p, b, t) {
   const g = shoeGeo(p), x0 = g.x + g.ux * g.hl, y0 = g.y + g.uy * g.hl;
   c.save(); c.globalCompositeOperation = "lighter"; c.lineJoin = "round";
+  const takt = reducedMotion() ? 0 : Math.floor(t * 5), zack = n => { const v = Math.sin((n + takt * 13) * 127.1) * 43758.5; return (v - Math.floor(v)) * 2 - 1; };   // springt 5-mal je Sekunde statt in jedem Bild
   for (let k = 0; k < 2; k++) {
     c.beginPath(); c.moveTo(x0, y0);
-    for (let s = 1; s <= 6; s++) { const u = s / 6, j = s < 6 ? 5 : 0; c.lineTo(lerp(x0, b.x, u) + rand(-j, j), lerp(y0, b.y, u) + rand(-j, j)); }
+    for (let s = 1; s <= 6; s++) { const u = s / 6, j = s < 6 ? 5 : 0; c.lineTo(lerp(x0, b.x, u) + zack(s + k * 7) * j, lerp(y0, b.y, u) + zack(s + k * 7 + 50) * j); }
     c.strokeStyle = k ? "#ffffff" : "rgba(95,208,255,.8)"; c.lineWidth = k ? 1.5 : 4; c.stroke();
   }
   c.restore();
@@ -676,7 +677,7 @@ export function drawPuPlayer(c, st, p, t) {
   }
   if (p.wingT > 0 && g) {
     // Flügel an der Ferse, zeigt nach hinten (flattert in der Luft schnell, am Boden ruhig)
-    const k = g.L / 48 * 0.72, flap = p.onG ? Math.sin(t * 8) * 0.15 : Math.sin(t * 22) * 0.4;
+    const k = g.L / 48 * 0.72, flap = p.onG ? Math.sin(t * 8) * 0.15 : Math.sin(t * 18) * 0.4;
     c.save(); c.translate(g.x - g.ux * g.L * 0.42, g.y - g.uy * g.L * 0.42 - g.L * 0.08); c.scale(g.dir * k, k); c.rotate(-1.2 + flap);
     c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-34, -38, -8, -50); c.quadraticCurveTo(6, -28, 18, -40); c.quadraticCurveTo(20, -14, 0, 0); c.closePath();
     c.fillStyle = "#fff"; c.fill(); c.lineWidth = 3 / k; c.strokeStyle = INK; c.lineJoin = "round"; c.stroke(); c.restore();

@@ -199,6 +199,16 @@ test("Online-Spiel bekommt Relay-Zugangsdaten: die Edge Function lässt die Herk
   await page.close();
 });
 
+test("Weniger Bewegung: Schalter wirkt auch in der Erweiterung und bleibt nach dem Neuladen", async () => {
+  const { page } = await extPage("index.html");
+  const ruhig = () => page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 }).then(() => page.evaluate(() => document.documentElement.classList.contains("calm")));
+  const vorher = await ruhig();
+  await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("settings"));
+  await page.click(`#segMotion button:nth-child(${vorher ? 3 : 2})`); assert.equal(await ruhig(), !vorher);
+  await page.reload(); assert.equal(await ruhig(), !vorher);
+  await page.close();
+});
+
 test("Rechts- und Info-Links zeigen auf headstars.app", async () => {
   const { page } = await extPage("index.html");
   await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
