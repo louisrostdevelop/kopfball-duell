@@ -150,6 +150,7 @@ import rahmen_league_bronze from "../rahmen/league-bronze/bild.js";
 import rahmen_bauklotz from "../rahmen/bauklotz/bild.js";
 import rahmen_burg from "../rahmen/burg/bild.js";
 import rahmen_donut from "../rahmen/donut/bild.js";
+import rahmen_gespenst from "../rahmen/gespenst/bild.js";
 import rahmen_krake from "../rahmen/krake/bild.js";
 import rahmen_lichter from "../rahmen/lichter/bild.js";
 import rahmen_orbit from "../rahmen/orbit/bild.js";
@@ -352,6 +353,7 @@ export const BILDER = {
     "bauklotz": rahmen_bauklotz,
     "burg": rahmen_burg,
     "donut": rahmen_donut,
+    "gespenst": rahmen_gespenst,
     "krake": rahmen_krake,
     "lichter": rahmen_lichter,
     "orbit": rahmen_orbit,
