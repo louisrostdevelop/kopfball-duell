@@ -85,7 +85,7 @@ export function zeigeSerie(s) {
   const alt = $("serienKarte"); if (alt) alt.remove();
   const b = buehnenBild(serienBuehne().id), aus = serieAus(s), [x, y] = siege(s), letzte = s.spiele.at(-1);
   const box = el("button", "serienkarte", "<canvas></canvas>"); box.id = "serienKarte"; box.type = "button"; box.setAttribute("aria-label", t("serie.stand", { a: x, b: y }));
-  document.body.append(box);
+  document.body.append(box); A.sfx(`obs-${serienBuehne().id}-${aus ? "sieg" : "karte"}`);
   const cv = box.firstChild, c = cv.getContext("2d"), t0 = performance.now(), dauer = aus ? SIEGER_MS : KARTE_MS;
   const bild = jetzt => {
     if (!box.isConnected) return;

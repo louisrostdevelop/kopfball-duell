@@ -112,7 +112,7 @@ Minispiel: `z.punkte` ist das Ergebnis, `st.rules.rekord` der bisherige Rekord, 
 **Weitere Teile in `bild.js`:** `amSpieler(c, p, s)`, `amBall(c, b, s)`, `vorn(c, s)` vor Spielern und Ball; `ball(c, b, s)` und `anzeige(c, s)`
 ersetzen Ball bzw. Anzeigeleiste, wenn sie `true` liefern (`s.oben` = Unterkante der Leiste); `auftritt(c, s)` mit `s.k` Sekunden;
 `fassung(st)` → Text: ändert er sich, wird `bg(b, R, st)` neu gemalt (Tageszeit, Strichlisten; `st` fehlt im Vorschaubild).
-`spiegel(s)` → `true` zeichnet Tore, Spieler und Ball auf dem Kopf (y → 800 - y); `ereignis(e, fx, s)`; `karte(c, w, h, o)` (nur Serie).
+`spiegel(s)` → `true` zeichnet Tore, Spieler und Ball auf dem Kopf (y → 800 - y); `ereignis(e, fx, s)`; `karte(c, w, h, o)` (nur Serie; dazu die Klänge `<id>-karte` und `<id>-sieg` in `ton.js`).
 `s.z` ist der Zustand aus `mechanik.js`, auch in der Wiederholung, und fehlt im Vorschaubild. `s.fein` = hohe Grafik.
 `szenen: [{ name, stelle(st, W), w, bild, takte }]` zeigt eigene Momente im Labor (`karte: { … }` statt des Spiels die Karte mit diesen Angaben). `amSpieler` kommt nach dem Kopf, der Körper bleibt, wie er ist.
 **Server:** ein Spiel wird nur gewertet, wenn es 15 bis 900 s dauert, höchstens 30 Tore je Seite hat, Tore ≤ Dauer/3 + 1, Supers ≤ Dauer/8 + 3.

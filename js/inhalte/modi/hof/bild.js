@@ -7,12 +7,13 @@ import { FT, G, INK, TAU, W, bauschwolke, bigText, blit, bodenX, box, clamp, dis
 const HAUS = 551, MO = 170, TAFEL = 285;            // Hauskante, Oberkante der Mauer, Mitte einer Strichliste
 const ETAGEN = [214, 74, -66], FENSTER = [92, 254, 402], FB = 86, FH = 92;
 let M = W / 2, OBEN = -40;                          // Feldmitte; Unterkante der Anzeige (folgen Feld und Bildschirm)
+let zuletzt = null;                                 // Spielstand der letzten bg: das ruhende mid danach bekommt keinen
 const wx = (seite, d) => M + (seite ? 1 : -1) * (HAUS + d);   // d Einheiten hinter der Hauskante
 
 // ---------- Serienstand und Tageszeit ----------
 const RUHE = { n: 4, a: 2, b: 2 };                  // ohne Serie (Vorschaubild, Labor): goldener Abend
 const FARBE = ["#ff8a3d", "#35d6f0"], HELL = ["#ffd9b0", "#c9f8ff"];
-const stand = st => (st && st.rules && st.rules.serie) || RUHE;
+const stand = st => { const q = st || zuletzt; return (q && q.rules && q.rules.serie) || RUHE; };
 const zeitVon = n => (n < 2 ? 0 : n < 4 ? 1 : n < 6 ? 2 : n < 8 ? 3 : 4);
 /** ton: Licht auf allem Gebauten; boden: zwei Asphalttöne; fern: Dächer hinten und vorn; glas: Scheiben ohne Licht */
 const ZEIT = [
@@ -212,7 +213,7 @@ function schatten(b, R, z) {
 
 // ---------- Laterne ----------
 const LICHT_H = 52;                                  // Höhe des Lampenkopfs
-const lampeY = () => clamp(OBEN + 34, -24, 176);
+const lampeY = () => clamp(OBEN + 56, -24, 192);   // unter der Zeile „Serie 4:4“ der Anzeige
 const lampe = z => layer("hof-lampe" + z, -52, -34, 52, LICHT_H + 12, c => {
   const f = imLicht(ZEIT[z]);
   shape(c, box(-13, LICHT_H - 4, 26, 13, 3), f("#59618c"), INK, 4);
@@ -230,7 +231,7 @@ const lampenlicht = () => layer("hof-kegel" + Math.round(lampeY()), M - 580, lam
   shape(c, poly([[M - 18, y + LICHT_H - 3], [M - 29, y + 2], [M + 29, y + 2], [M + 18, y + LICHT_H - 3]]), "#fff6cf", null);
 }, 0.7);
 /** Wie hell brennt die Laterne (0 bis 1)? Vor dem Finale geht sie im Countdown an */
-const brennt = st => (stand(st).n < 8 ? 0 : st && st.ph === "cd" && !st.gold ? smooth((1.75 - st.pt) / 0.35) : 1);
+const brennt = st => (stand(st).n < 8 || !st ? 0 : st.ph === "cd" && !st.gold ? smooth((1.75 - st.pt) / 0.35) : 1);
 
 // ---------- Leben im Hof ----------
 const trikot = (i, z) => layer(`hof-trikot${i}-${z}`, -40, -8, 40, 66, c => {
@@ -270,7 +271,7 @@ function katze(c, s, z, hopp) {
 const nachbar = (id, d, froh) => layer(`hof-n-${id}${d}${froh}`, -60, -60, 60, 60, c => { drawHead(c, id, 0, 6, 33, { dir: d || 1, mood: froh ? "happy" : "", look: d ? (d > 0 ? 0.5 : Math.PI - 0.5) : Math.PI / 2, t: 1 }); c.globalCompositeOperation = "source-atop"; c.fillStyle = "rgba(60,30,80,.16)"; c.fillRect(-60, -60, 120, 120); });
 /** Wie viele Lichter brennen und wie viele Leute schauen; im Finale kommt mit jedem Tor eins dazu */
 const tore = st => (st && stand(st).n === 8 ? Math.min(8, st.s[0] + st.s[1]) : 0);
-const leute = st => { const n = stand(st).n, da = st && st.p ? st.p.map(p => p.ch) : []; return NACHBARN.filter(id => !da.includes(id)).slice(0, Math.min(8, LEUTE[zeitVon(n)] + tore(st))); };
+const leute = st => { const n = stand(st).n, q = st || zuletzt, da = q ? q.p.map(p => p.ch) : []; return NACHBARN.filter(id => !da.includes(id)).slice(0, Math.min(8, LEUTE[zeitVon(n)] + tore(st))); };
 const hellesFenster = z => layer("hof-fenster" + z, -80, -40, 80, 140, b => { glow(b, 0, 46, 100, "255,196,96", 0.4); fenster(b, 0, 0, 1, ZEIT[z], imLicht(ZEIT[z]), true, false, 1); });
 /** Fenster, die erst im laufenden Finale angegangen sind; das neueste wird weich hell */
 function neueFenster(c, s) {
@@ -523,16 +524,17 @@ function konfetti(c, V, seit) {
 
 export default kit => ({
   fassung: st => { const S = stand(st); return [S.n, S.a, S.b, ...st.p.map(p => p.ch)].join(); },
-  bg(b, R, st) { const S = stand(st), z = zeitVon(S.n); szene(b, kit, R, { S, z, an: AN[z], da: st ? st.p.map(p => p.ch) : ["kalle", "nala"], oben: raender(R) }); },
+  bg(b, R, st) { zuletzt = st || null; const S = stand(st), z = zeitVon(S.n); szene(b, kit, R, { S, z, an: AN[z], da: st ? st.p.map(p => p.ch) : ["kalle", "nala"], oben: raender(R) }); },
   mid(c, s) {
     M = W / 2; if (s.top !== undefined) OBEN = s.top;
     const st = s.view || s.st, z = zeitVon(stand(st).n), h = freude(s);
     wolkenschatten(c, s, z); voegel(c, s, z); waesche(c, s, z, h); katze(c, s, z, h);
-    neueFenster(c, s); zuschauer(c, s, h); licht(c, s);
+    if (st || z < 4) { neueFenster(c, s); zuschauer(c, s, h); }   // im Finale kommen sie auch bei niedriger Grafik je Bild (lite)
+    licht(c, s);
     if (z === 4 && s.fein && brennt(s.st) > 0.9) falter(c, s);
     langeSchatten(c, s.view, z, brennt(s.st));
   },
-  lite(c, s) { M = W / 2; OBEN = s.top; if (stand(s.st).n === 8) { neueFenster(c, s); licht(c, s); } },
+  lite(c, s) { M = W / 2; OBEN = s.top; if (stand(s.st).n === 8) { neueFenster(c, s); zuschauer(c, s, 0); licht(c, s); } },
   amSpieler(c, p, s) { const k = brennt(s.st); if (k) lichtkante(c, p.x, p.y, 54 * p.sc, k); },
   amBall(c, b, s) { const k = brennt(s.st); if (k) lichtkante(c, b.x, b.y, b.r, k * 0.8 * (b.alpha ?? 1)); },
   vorn(c, s) { if (s.fein && stand(s.st).n > 7) blit(c, schleier()); band(c, s); },
@@ -541,7 +543,7 @@ export default kit => ({
     ...[[0, 0, 0], [3, 2, 1], [5, 2, 3], [7, 4, 3], [8, 4, 4]].map(([n, a, b]) => ({ name: "spiel" + (n + 1), w: { koepfe: ["kalle", "yuki"], bots: [2, 2], regeln: { serie: { n, a, b } } }, bild: 210, takte: 260 })),
     ...[["matchball", 7, 3], ["finale-anpfiff", 8, 4]].map(([name, n, b]) => ({ name, w: { koepfe: ["kalle", "yuki"], bots: [2, 2], regeln: { serie: { n, a: 4, b } } }, stelle: st => Object.assign(st, { ph: "cd", pt: 2 }), bild: 50, takte: 150 })),
     { name: "finale-2-2", w: { koepfe: ["oma", "tank"], bots: [3, 3], regeln: { serie: { n: 8, a: 4, b: 4 } } }, stelle: st => { st.s = [2, 2]; }, bild: 200, takte: 260 },
-    ...[["karte-3", [2, 1], 0, [4, 2], 0], ["karte-6", [2, 4], 1, [3, 5], 0], ["karte-8", [4, 4], 1, [2, 3], 0], ["karte-sieg", [5, 4], 0, [5, 4], 1], ["karte-sieg-gast", [1, 5], 1, [2, 4], 1]].map(([name, siege, letzter, tore, aus]) => (
-      { name, bild: aus ? 200 : 160, takte: aus ? 300 : 180, karte: { siege, n: siege[0] + siege[1], letzter, sieger: letzter, tore, aus: !!aus, koepfe: ["kalle", "yuki"], namen: ["Kim", "Jo"] } })),
+    ...[["karte-3", [2, 1], 0, [4, 2], 0], ["karte-6", [2, 4], 1, [3, 5], 0], ["karte-8", [4, 4], 1, [2, 3], 0], ["karte-sieg", [5, 4], 0, [5, 4], 1], ["karte-sieg-gast", [1, 5], 1, [2, 4], 1]].map(([name, siege, letzter, spiel, aus]) => (
+      { name, bild: aus ? 200 : 160, takte: aus ? 300 : 180, karte: { siege, n: siege[0] + siege[1], letzter, sieger: letzter, tore: spiel, aus: !!aus, koepfe: ["kalle", "yuki"], namen: ["Kim", "Jo"] } })),
   ],
 });
