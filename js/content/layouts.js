@@ -19,7 +19,7 @@
 //          per = Takt. Hängt bis zum Anpfiff ganz außen; ein einzelner Stein wechselt je Anstoß die Seite.
 //   vent:  Lüftungsschacht im Boden (Dachterrasse): w = Breite, top = so hoch schwebt der Ball, per = Takt, on = so lange bläst
 //          er, ph = Versatz. Kündigt sich 1,2 s vorher an. Trägt Ball und Köpfe hoch und hält sie oben, bis er aufhört.
-//   tramp: Trampolin (Jahrmarkt): w = Breite, h = Höhe. Wirft den Ball hoch; Köpfe federn nach und springen von dort höher.
+//   tramp: Trampolin (Jahrmarkt): w = Breite, h = Höhe. Wirft den Ball hoch, flache Schüsse hüpfen darüber; Köpfe federn nach und springen von dort höher.
 //   wheel: Tassenkarussell (Jahrmarkt): r = Radius der Scheibe, per = eine Umdrehung. Nimmt den Ball in der nächsten Tasse
 //          mit und wirft ihn nach WHEEL.ride Sekunden wieder heraus. Köpfe laufen daran vorbei und holen ihn vorher heraus.
 //   portal: Noclip-Tür (Backrooms): y = Oberkante, h = Höhe, w = Breite. Fliegt der Ball Richtung Tor durch die Tür, kommt

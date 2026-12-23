@@ -10,7 +10,8 @@ import { footH } from "./shoe.js";
 
 // Wackelpudding und Trampolin: Rückstoß oben (mal Aufprall, mindestens), an der Seite, Schubs von der Mitte weg, höchster
 // Punkt des Balls danach. Pendelstein: Mindesttempo des getroffenen Balls. Fahrtwind: weicher Übergang in der Höhe
-const SPRING = { jelly: { up: 1.15, min: 600, side: 1, sideMin: 240, off: 70, top: 150, round: 32 }, tramp: { up: 1.15, min: 840, side: 0.7, sideMin: 200, off: 60, top: 150, round: 32 } }, STONE = { ball: 0.45, min: 360, push: 1.6 }, WIND_SOFT = 80;
+// hop: flache Bälle ab dem Tempo hopFrom hüpfen über den Rand, statt abzuprallen
+const SPRING = { jelly: { up: 1.15, min: 600, side: 1, sideMin: 240, off: 70, top: 150, round: 32 }, tramp: { up: 1.15, min: 840, side: 0.7, sideMin: 200, off: 60, top: 150, round: 32, hop: 680, hopFrom: 150 } }, STONE = { ball: 0.45, min: 360, push: 1.6 }, WIND_SOFT = 80;
 // Trampolin: so stark federt ein Kopf nach, der ohne Sprungtaste landet, ab welchem Tempo, und so viele Schritte lang darf er
 // dabei noch abspringen (player.js)
 export const REBOUND = { k: 0.55, min: 260, max: 620, jump: 36 };
@@ -226,7 +227,12 @@ function springBall(st, b, o) {
   if (b.y + b.r > G) b.y = G - b.r;
   const dot = b.vx * nx + b.vy * ny;
   if (dot >= 0) return;
-  const top = ny < -0.5, cap = Math.sqrt(2 * ballG(st) * Math.max(60, b.y - S.top));   // nicht aus dem Bild
+  const top = ny < -0.5, hop = !top && S.hop && Math.abs(b.vx) > bv(S.hopFrom);
+  if (hop) {
+    if (b.vy > -bv(S.hop) * 0.5) ev(st, { t: "obs", x: b.x - nx * b.r, y: b.y - ny * b.r, v: S.hop, k: o.t });
+    b.vy = Math.min(b.vy, -bv(S.hop)); return;
+  }
+  const cap = Math.sqrt(2 * ballG(st) * Math.max(60, b.y - S.top));   // nicht aus dem Bild
   const out = top ? Math.min(Math.max(-dot * S.up, bv(S.min)), cap) : Math.max(-dot * S.side, bv(S.sideMin));
   b.vx += (out - dot) * nx; b.vy += (out - dot) * ny;
   if (top) b.vx += (Math.sign(b.x - o.x) || o.sign) * S.off;

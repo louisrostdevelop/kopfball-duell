@@ -174,6 +174,7 @@ test("Lüftungsschacht: kündigt sich an, trägt Ball und Kopf hoch, hält sie o
 test("Trampolin: wirft den Ball hoch, Köpfe federn nach und springen von dort höher", () => {
   const st = setup("jahrmarkt", 0), o = st.obs.find(x => x.t === "tramp"), b = st.b;
   Object.assign(b, { x: o.x + 2, y: G - o.h - b.r - 100, vx: 0, vy: 0 }); let out = 0; free(st, 60, () => { out = Math.min(out, b.vy); }); assert.ok(out < -600, out.toFixed(0));
+  for (const d of [-1, 1]) { Object.assign(b, { x: o.x - d * 260, y: G - b.r, vx: d * 700, vy: 0 }); free(st, 90); assert.ok((b.x - o.x) * d > 60, "flacher Schuss hüpft hinüber"); }
   const s = setup("jahrmarkt", 0), p = s.p[0]; p.x = o.x; p.y = 350; Object.assign(s.b, { x: W - 200, y: 100 }); let hops = 0, up = false;
   for (let k = 0; k < 360; k++) { s.b.x = W - 200; s.b.y = 100; P.step(s, DT, [{}, {}]); if (p.vy < -100 && !up) hops++; up = p.vy < -100; } assert.ok(hops >= 1 && hops <= 3 && p.onG, hops + " mal nachgefedert, steht dann");
   // wer kurz nach der Landung drückt, springt noch ab
