@@ -156,6 +156,7 @@ import emotes_unbothered from "../emotes/unbothered/bild.js";
 import emotes_mog from "../emotes/mog/bild.js";
 import emotes_aura from "../emotes/aura/bild.js";
 import emotes_gitarre from "../emotes/gitarre/bild.js";
+import emotes_highfive from "../emotes/highfive/bild.js";
 import emotes_kiste from "../emotes/kiste/bild.js";
 import emotes_lupe from "../emotes/lupe/bild.js";
 import emotes_popcorn from "../emotes/popcorn/bild.js";
@@ -333,6 +334,7 @@ export const BILDER = {
     "mog": emotes_mog,
     "aura": emotes_aura,
     "gitarre": emotes_gitarre,
+    "highfive": emotes_highfive,
     "kiste": emotes_kiste,
     "lupe": emotes_lupe,
     "popcorn": emotes_popcorn,
