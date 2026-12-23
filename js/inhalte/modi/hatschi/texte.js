@@ -16,8 +16,8 @@ export default {
   },
   pt: {
     name: "Atchim!",
-    desc: "Conta os AH: nuvem em cima é saltar, nuvem em baixo é ficar parado. Um remate certeiro no nariz vale a dobrar!",
-    ha: "AH", niesen: "ATCHIM!", stufe1: "Ataque de espirros!", stufe2: "Constipação gigante!", gross: "Superespirro!", gesund: "Santinho!", serie: "{n} seguidas! +5", nase: "No nariz! +2",
+    desc: "Conte os AH: nuvem em cima é pular, nuvem embaixo é ficar parado. Um chute certeiro no nariz vale em dobro!",
+    ha: "AH", niesen: "ATCHIM!", stufe1: "Ataque de espirros!", stufe2: "Resfriado gigante!", gross: "Superespirro!", gesund: "Saúde!", serie: "{n} seguidas! +5", nase: "No nariz! +2",
   },
   uk: {
     name: "Апчхи!",

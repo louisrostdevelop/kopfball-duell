@@ -60,7 +60,7 @@ function guss(b, R, kit) {
 function kante(b, R) {
   const y = G + 18, w = R.x1 - R.x0, r = rng(41);
   b.fillStyle = lin(b, y, y + 60, [[0, "#9a5632"], [1, "#6b3620"]]); b.fillRect(R.x0, y, w, R.y1 - y);
-  for (let q = y + 27; q < R.y1; q += 58) { b.fillStyle = "#fff0d6"; b.fillRect(R.x0, q, w, 12); b.fillStyle = "rgba(70,26,12,.35)"; b.fillRect(R.x0, q + 11, w, 4); }
+  for (let q = y + 27; q < R.y1; q += 58) { b.fillStyle = "#c99a6c"; b.fillRect(R.x0, q, w, 12); b.fillStyle = "rgba(70,26,12,.35)"; b.fillRect(R.x0, q + 11, w, 4); }
   for (let i = 0; i < 230; i++) { const q = r(y + 6, Math.max(y + 60, R.y1)), k = (q - y - 24) % 58; if (k > 0 && k < 21) continue; b.fillStyle = ["#ffc928", "#ff7aa8", "#5fe0b8", "#c98a5a", "#54291a"][i % 5]; b.beginPath(); b.ellipse(r(R.x0, R.x1), q, r(4, 7), 2.6, r(-0.6, 0.6), 0, TAU); b.fill(); }
   const tropfen = (dy, c) => { c.moveTo(R.x0 - 30, y - 9 + dy); let x = R.x0 - 30; const q = rng(9); while (x < R.x1 + 30) { const l = q(46, 84), h = q(4, 30); c.lineTo(x, y + dy); c.bezierCurveTo(x + 3, y + dy + h * 1.3, x + l - 7, y + dy + h * 1.3, x + l - 5, y + dy); x += l; } c.lineTo(R.x1 + 60, y + dy); c.lineTo(R.x1 + 60, y - 9 + dy); c.closePath(); };
   b.fillStyle = "rgba(40,12,20,.4)"; b.beginPath(); tropfen(7, b); b.fill();
@@ -111,7 +111,7 @@ function naechste(c, s) {
   const letzte = z.n === N - 1, puls = s.calm ? 0.5 : 0.5 + 0.5 * Math.sin(s.t * 5), g = (letzte ? 1.24 : 1) * (0.95 + 0.1 * puls);
   c.save(); c.translate(kx(z.n), DOCHT + 1); c.scale(g, g); c.globalAlpha = 0.72 + 0.28 * puls; blit(c, gestrichelt(letzte)); c.restore();
   const k = z.seit; if (!letzte || k > 1.6) return;
-  c.save(); c.translate(W / 2 + 190, DOCHT - 130); c.globalAlpha = clamp((1.6 - k) / 0.3, 0, 1); const sc = s.calm ? 1 : back(k / 0.25); c.scale(sc, sc); c.rotate(-0.05); blit(c, wort()); c.restore();
+  c.save(); c.translate(W / 2 + 190, Math.max(DOCHT - 130, s.oben + 50)); c.globalAlpha = clamp((1.6 - k) / 0.3, 0, 1); const sc = s.calm ? 1 : back(k / 0.25); c.scale(sc, sc); c.rotate(-0.05); blit(c, wort()); c.restore();
 }
 /** Rauchkringel aus den ausgepusteten Dochten */
 function rauch(c, s) {

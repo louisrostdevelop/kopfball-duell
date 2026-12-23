@@ -240,7 +240,7 @@ function warnzeichen(c, s, z) {
   const [n, seit] = tick(z), d = z.side ? 1 : -1, an = clamp(p * 9, 0, 1), zug = s.calm ? 0 : Math.exp(-seit * 6) * -22 * d;
   c.save(); c.globalAlpha = an;
   for (const u of [-0.36, -0.165, 0.165, 0.36]) for (let k = 0; k < 3; k++) { const hell = k < n || z.w; c.save(); c.translate(W / 2 + W * u, OBEN / 2 + d * ((k - 1) * 62 + 6) + (hell ? zug : 0)); c.globalAlpha = an * (hell ? 1 : 0.45); c.scale(1, -d); blit(c, pfeilBild(hell ? 1 : 0)); c.restore(); }
-  const wort = trn("modus.kopfueber.name").toLocaleUpperCase() + "!", y = OBEN / 2 + ((HK + KANTE) / 2 - OBEN / 2) * d, gr = Math.min(84, 1150 / wort.length);
+  const wort = trn("modus.kopfueber.ruf"), y = OBEN / 2 + ((HK + KANTE) / 2 - OBEN / 2) * d, gr = Math.min(84, 1150 / wort.length);
   bigText(c, wort, W / 2, y, gr, "#ffd23f", s.calm ? 0 : -0.025, s.calm ? 1 : back((VORWARNUNG - z.t) / 0.24) * (1 + 0.1 * Math.exp(-seit * 7))); c.restore();
 }
 /** Gras an der hinteren Kante: Es reckt sich in der Vorwarnung; beim Dreh läuft eine Welle von der Mitte durch beide Wiesen */
