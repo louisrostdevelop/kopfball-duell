@@ -95,9 +95,9 @@ export default (_c, p, r, k, e, t, schuh) => {
     back: c => amBoden(c, p, r, () => {
       buehne(c, () => { blit(c, raum()); c.save(); c.globalAlpha *= hell; blit(c, licht()); c.restore(); if (!vorn) stoff(c); rampe(c, (k - 0.4) * 24); });
       const sohle = BODEN * klein, kx = -0.22 * d * tief, ky = sohle - s * sy - klein * mix(0.16, 0.11, tief) - 0.1 * hops;
+      figurKopf(c, p, kx, ky, s, d * (0.76 * tief - 0.08 * hops), 2 - sy, sy, { mood: "happy", blink: tief > 0.4, t });
       bei(c, d * (mix(-0.1, 0.24, klein) + 0.4 * tief), mix(0.25, BODEN - 0.2, klein) - 0.1 * hops, -d * 0.35 * tief, mix(1, 0.8, klein) / r,
         () => schuh(c, 0, 0, r * 16 / 54, d, 0));
-      figurKopf(c, p, kx, ky, s, d * (0.76 * tief - 0.08 * hops), 2 - sy, sy, { mood: "happy", blink: tief > 0.4, t });
     }),
     front: c => amBoden(c, p, r, () => buehne(c, () => { if (vorn) stoff(c); wurf(c, blume[0], d, PINK, rosen); wurf(c, blume[1], -d, GELB, rosen); })),
   };
