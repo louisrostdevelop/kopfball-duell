@@ -1,7 +1,7 @@
 // Server-Konto: Wenn ein Spiel-Server eingesteckt ist, gilt sein Stand für alles, was zählt (Münzen, Juwelen,
 // Level, Besitz). Das Spiel rechnet weiter lokal vor (sofortige Anzeige) und übernimmt danach die Zahlen vom Server.
 // Ohne Server passiert hier nichts, das Spiel läuft lokal wie bisher.
-import { applyChestItems, buyCosLocal, craftLocal, openChestLocal, S, save, setHooks } from "./profile.js";
+import { applyChestItems, buyCosLocal, craftLocal, openChestLocal, owns, S, save, setHooks } from "./profile.js";
 import { PAYMENTS } from "../content/config.js";
 import { capCoins, cosOffer, TASKS, today, weekOf } from "../core/economy.js";
 import { OWN_KINDS } from "../content/cosmetics.js";
@@ -128,7 +128,7 @@ function apply(st) {
     const mine = st.items.filter(i => i.startsWith(pre + ":")).map(i => i.slice(pre.length + 1));
     S[kind] = mine;
     const sel = { chars: "char", balls: "ball", arenas: "arena" }[kind];
-    if (mine.length && !mine.includes(S[sel])) S[sel] = mine[0];
+    if (mine.length && !owns(kind, S[sel])) S[sel] = mine[0];   // freie Arenen stehen nicht im Besitz auf dem Server
   }
   if (Array.isArray(st.items)) {
     S.cos = st.items.filter(i => OWN_KINDS.includes(i.split(":")[0]));

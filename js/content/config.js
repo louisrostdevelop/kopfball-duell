@@ -86,6 +86,9 @@ export const charById = id => CHARS.find(c => c.id === id) || CHARS[0];
 export const ARENAS = [
   { id: "stadion",   price: 0, g: 1,    bounce: 0.7,  grip: 1,    roll: 0.97,  spd: 1,    maxB: 1,    ballDrag: 0.12 },
   { id: "strand",    price: 0, g: 1,    bounce: 0.5,  grip: 0.9,  roll: 0.93,  spd: 0.96, maxB: 1,    ballDrag: 0.14 },
+  { id: "zug",       price: 0, g: 1,    bounce: 0.7,  grip: 1,    roll: 0.97,  spd: 1.02, maxB: 1.03, ballDrag: 0.12 },
+  { id: "tisch",     price: 0, g: 1,    bounce: 0.64, grip: 1,    roll: 0.95,  spd: 1,    maxB: 1,    ballDrag: 0.12 },
+  { id: "tempel",    price: 0, g: 1,    bounce: 0.66, grip: 1,    roll: 0.96,  spd: 1,    maxB: 1.02, ballDrag: 0.11 },
   { id: "neon",      price: 0, rarity: "selten", level: 5,  g: 1.05, bounce: 0.75, grip: 1.1, roll: 0.975, spd: 1.08, maxB: 1.12, ballDrag: 0.1 },
   { id: "eis",       price: 0, rarity: "selten", level: 10, g: 1,    bounce: 0.72, grip: 0.18, roll: 0.995, spd: 1.05, maxB: 1.05, ballDrag: 0.06 },
   { id: "mond",      price: 0, rarity: "episch", level: 15, g: 0.6,  bounce: 0.8,  grip: 0.8,  roll: 0.985, spd: 1,    maxB: 1,    ballDrag: 0.03 },
@@ -93,9 +96,6 @@ export const ARENAS = [
   { id: "skate",     price: 2500, rarity: "episch", season: 2, g: 1,    bounce: 0.72, grip: 1.08, roll: 0.99,  spd: 1.05, maxB: 1.05, ballDrag: 0.07 },
   { id: "tiefsee",   price: 2500, rarity: "episch", season: 3, g: 0.72, bounce: 0.45, grip: 0.82, roll: 0.95,  spd: 0.9,  maxB: 0.92, ballDrag: 0.4, vDrag: 0.35 },
   { id: "backrooms", price: 2500, rarity: "episch", season: 4, g: 1,    bounce: 0.6,  grip: 0.96, roll: 0.93,  spd: 1,    maxB: 1,    ballDrag: 0.13 },
-  { id: "zug",       price: 2500, rarity: "episch", season: 5, g: 1,    bounce: 0.7,  grip: 1,    roll: 0.97,  spd: 1.02, maxB: 1.03, ballDrag: 0.12 },
-  { id: "tisch",     price: 2500, rarity: "episch", season: 6, g: 1,    bounce: 0.64, grip: 1,    roll: 0.95,  spd: 1,    maxB: 1,    ballDrag: 0.12 },
-  { id: "tempel",    price: 2500, rarity: "episch", season: 7, g: 1,    bounce: 0.66, grip: 1,    roll: 0.96,  spd: 1,    maxB: 1.02, ballDrag: 0.11 },
 ];
 /** Arena ist frei: von Anfang an oder ab dem Spieler-Level */
 export const arenaFree = (a, level) => !a.season && (!a.level || level >= a.level);

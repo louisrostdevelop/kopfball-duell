@@ -224,4 +224,16 @@ test("Freischalten: alte Arenen über das Level, neue je Saison im Pass (Vorlage
   for (const a of seasons) assert.match(sql, new RegExp(`when ${a.season} then '\\{"item":"arena:${a.id}"\\}'`), a.id);
   assert.ok(C.arenaFree(C.arenaById("stadion"), 1) && !C.arenaFree(C.arenaById("neon"), 4) && C.arenaFree(C.arenaById("neon"), 5));
   for (const a of seasons) assert.ok(!C.arenaFree(a, 99), a.id + " nie einfach frei");
+  for (const id of ["zug", "tisch", "tempel"]) assert.ok(C.arenaFree(C.arenaById(id), 1), id + " hat jeder");
+});
+
+test("Güterzug, Frühstückstisch, Dschungeltempel: die Besonderheit spielt auch ohne Hindernisse mit, gespiegelt", () => {
+  for (const [ar, t] of [["zug", "wind"], ["tisch", "jelly"], ["tempel", "pend"]]) {
+    for (const rules of [{}, { obs: "off" }, { obs: 1 }, { obs: 2 }, { obs: "rnd" }]) assert.ok(P.newMatch({ chars: ["kalle", "yuki"], arena: ar, rules, seed: 5 }).obs.some(o => o.t === t), `${ar} ${JSON.stringify(rules)}`);
+    const a = P.newMatch({ chars: ["kalle", "yuki"], arena: ar, seed: 5 }), b = P.newMatch({ chars: ["kalle", "yuki"], arena: ar, seed: 5, rules: { obs: 0 } });
+    assert.deepEqual(a.obs, b.obs, ar);
+    // wer zuerst Rückenwind hat oder vom Pendel bedrängt wird, ist ausgelost
+    if (t !== "jelly") { let l = 0; for (let s = 0; s < 1000; s++) { const o = P.newMatch({ chars: ["kalle", "yuki"], arena: ar, seed: s * 7919 }).obs[0]; l += (t === "wind" ? o.dir : o.sg) > 0; } assert.ok(l > 440 && l < 560, `${ar}: ${l}`); }
+  }
+  assert.equal(P.newMatch({ chars: ["kalle", "yuki"], arena: "vulkan" }).obs.length, 0, "übrige Arenen: freies Feld");
 });

@@ -96,6 +96,10 @@ for (const [ar, list] of Object.entries(LAYOUTS)) list.forEach((l, i) => {
   for (const f of ["name", "desc"]) Object.defineProperty(l, f, { enumerable: true, get: () => tr(`layout.${ar}.${i}.${f}`) });
 });
 export const layoutsFor = arena => LAYOUTS[arena] || [];
+/** Arenen, deren Besonderheit (Fahrtwind, Wackelpudding, Pendelstein) immer mitspielt: ohne gewählte Hindernisse gilt Layout 0 */
+const ALWAYS = new Set(["zug", "tisch", "tempel"]);
+/** Layout, das bei der Regel „Hindernisse: aus“ gilt, oder -1 (freies Feld) */
+export const baseLayout = arena => (ALWAYS.has(arena) ? 0 : -1);
 
 // Baut die Hindernisse für ein Spiel (Weltkoordinaten), passend zur aktuellen Feldbreite.
 export function buildObstacles(arena, idx) {

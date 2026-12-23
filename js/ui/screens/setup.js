@@ -1,6 +1,6 @@
 // Spiel einstellen: Arena, Hindernisse, Gegner, Regeln
 import { ARENAS, CHARS, DIFFS } from "../../content/config.js";
-import { buildObstacles, layoutsFor, moveObstacles } from "../../content/layouts.js";
+import { baseLayout, buildObstacles, layoutsFor, moveObstacles } from "../../content/layouts.js";
 import { matchLen } from "../../core/physics.js";
 import { arenaInShop, buy, owns, S, save, seasonNow, shopLevel } from "../../app/profile.js";
 import { arenaThumb, layoutPreview } from "../render/render.js";
@@ -25,10 +25,14 @@ export function setupScreen(ctx) {
 }
 
 export function obsChoices(arena) {
-  return [{ v: "off", t: t("obs.off") }, ...layoutsFor(arena).map((l, i) => ({ v: i, t: l.name })), { v: "rnd", t: t("obs.random") }];
+  const base = baseLayout(arena), list = layoutsFor(arena).map((l, i) => ({ v: i === base ? "off" : i, t: l.name }));
+  return [...(base < 0 ? [{ v: "off", t: t("obs.off") }] : []), ...list, { v: "rnd", t: t("obs.random") }];
 }
+/** Gewählter Eintrag in obsChoices zur Regel obs */
+export const obsPicked = (arena, v) => (v === undefined || v === baseLayout(arena) ? "off" : v);
 
 export function obsInfo(arena, v) {
+  if ((v === "off" || v === undefined) && baseLayout(arena) >= 0) v = baseLayout(arena);
   if (v === "off" || v === undefined) return { desc: t("obs.offDesc"), list: [] };
   if (v === "rnd") return { desc: t("obs.randomDesc"), list: [] };
   const l = layoutsFor(arena)[v]; if (!l) return { desc: "", list: [] };
@@ -37,7 +41,7 @@ export function obsInfo(arena, v) {
 }
 
 export function renderObs() {
-  const cur = S.rules.obs ?? "off";
+  const cur = obsPicked(S.arena, S.rules.obs);
   seg($("segObs"), obsChoices(S.arena), cur, v => { if (v === "off") delete S.rules.obs; else S.rules.obs = v; save(); renderObs(); });
   const info = obsInfo(S.arena, cur);
   const pv = $("obsPrev"); pv.innerHTML = ""; if (info.list.length) pv.append(layoutPreview(S.arena, info.list, 190, 84));

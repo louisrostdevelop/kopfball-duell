@@ -1,5 +1,6 @@
--- Drei neue Arenen im Saison-Pass: Güterzug (Saison 5), Frühstückstisch (6), Dschungeltempel (7), danach im Shop wie die
--- vier davor. game.new_season sonst wie 20261222120000_auto_season.sql. Schon angelegte Saisons bleiben, wie sie sind.
+-- Güterzug, Frühstückstisch und Dschungeltempel hat jeder von Anfang an (js/content/config.js). Nach den vier Saison-Arenen
+-- steht darum in den Saisons 5 bis 7 je ein legendärer Ball auf der letzten Stufe.
+-- game.new_season sonst wie 20261222120000_auto_season.sql. Schon angelegte Saisons bleiben, wie sie sind.
 create or replace function game.new_season(only_if_due boolean default false) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare n integer; last_end timestamptz;
@@ -21,8 +22,8 @@ begin
     || jsonb_build_array(jsonb_build_object('points', 950, 'premium', '{"gems":50}'::jsonb, 'free',
          case n when 1 then '{"item":"arena:vulkan"}'::jsonb when 2 then '{"item":"arena:skate"}'::jsonb
                 when 3 then '{"item":"arena:tiefsee"}'::jsonb when 4 then '{"item":"arena:backrooms"}'::jsonb
-                when 5 then '{"item":"arena:zug"}'::jsonb when 6 then '{"item":"arena:tisch"}'::jsonb
-                when 7 then '{"item":"arena:tempel"}'::jsonb
+                when 5 then '{"item":"ball:galaxie"}'::jsonb when 6 then '{"item":"ball:iceout"}'::jsonb
+                when 7 then '{"item":"ball:orakel"}'::jsonb
                 else '{"chest":"gold"}'::jsonb end))
     from (select greatest(now(), last_end) as st) x;
   return n;

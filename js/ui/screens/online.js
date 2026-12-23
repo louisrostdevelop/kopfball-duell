@@ -11,7 +11,7 @@ import { App } from "../../app/state.js";
 import { $, $$, seg, shareOrCopy, copyText } from "../dom.js";
 import { showScreen, registerScreen, goBack } from "../nav.js";
 import { rulesSummary, rulesScreen } from "./rules.js";
-import { obsChoices } from "./setup.js";
+import { obsChoices, obsPicked } from "./setup.js";
 import { selectScreen } from "./select.js";
 import { audio as A, auth, net as Net } from "../../app/services.js";
 import { t } from "../../content/i18n.js";
@@ -42,7 +42,7 @@ export function lobbyUI(role) {
   else if (App.opp) $("lobbyNote").textContent = t("lobby.ready", { name: App.opp.name });
   const c = App.netCfg || { arena: S.arena, rules: {} };
   seg($("segLobbyArena"), ARENAS.map(a => ({ v: a.id, t: a.name, dis: host && !owns("arenas", a.id) })), c.arena, v => { App.netCfg.arena = v; sendNetCfg(); });
-  seg($("segLobbyObs"), obsChoices(c.arena), (c.rules && c.rules.obs) ?? "off", v => { App.netCfg.rules = App.netCfg.rules || {}; if (v === "off") delete App.netCfg.rules.obs; else App.netCfg.rules.obs = v; sendNetCfg(); });
+  seg($("segLobbyObs"), obsChoices(c.arena), obsPicked(c.arena, c.rules && c.rules.obs), v => { App.netCfg.rules = App.netCfg.rules || {}; if (v === "off") delete App.netCfg.rules.obs; else App.netCfg.rules.obs = v; sendNetCfg(); });
   $("lobbyRulesSum").textContent = rulesSummary(c.rules);
   // Gast, noch nicht verbunden: was er jetzt einstellt, käme nie an
   const early = !host && !App.opp;

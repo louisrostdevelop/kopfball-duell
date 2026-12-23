@@ -40,7 +40,7 @@ begin
   for i in 2..8 loop assert game.new_season() = i, 'von Hand immer: ' || i; end loop;
   assert not exists (select 1 from game.seasons a join game.seasons b on b.id = a.id + 1 where a.ends_at <> b.starts_at), 'lückenlos';
   assert (select string_agg(coalesce(pass->8->'free'->>'item', pass->8->'free'->>'chest'), ',' order by id) from game.seasons)
-    = 'arena:vulkan,arena:skate,arena:tiefsee,arena:backrooms,arena:zug,arena:tisch,arena:tempel,gold', 'letzte Stufe: Arena, danach Gold-Kiste';
+    = 'arena:vulkan,arena:skate,arena:tiefsee,arena:backrooms,ball:galaxie,ball:iceout,ball:orakel,gold', 'letzte Stufe: Arena, dann Ball, danach Gold-Kiste';
   assert not exists (select 1 from game.seasons where jsonb_array_length(pass) <> 9), 'neun Stufen';
   assert not exists (select 1 from game.seasons cross join jsonb_array_elements(pass) t cross join lateral (values (t->'free'), (t->'premium')) r(v)
                       where v ? 'item' and not exists (select 1 from game.items where id = v->>'item')), 'alle Gegenstände im Katalog';

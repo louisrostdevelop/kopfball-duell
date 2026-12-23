@@ -1,5 +1,5 @@
 // Spielzustand anlegen: Match, Spieler, Ball, Anstoß
-import { buildObstacles, moveObstacles, layoutsFor } from "../../content/layouts.js";
+import { baseLayout, buildObstacles, moveObstacles, layoutsFor } from "../../content/layouts.js";
 import { W, W0, G, HR, setFieldW, arenaById } from "../../content/config.js";
 import { legFields } from "./shoe.js";
 import { puFields, resetField } from "./powerups.js";
@@ -31,7 +31,7 @@ export function newMatch(o) {
   // Hindernisse: "off", Layout-Nummer oder "rnd" (Zufall wird offline hier gezogen, online schon vorher im Menü)
   let oi = st.rules.obs;
   if (oi === "rnd") oi = Math.floor(rnd(st) * Math.max(1, layoutsFor(ar.id).length));
-  st.obsIdx = typeof oi === "number" ? oi : -1;
+  st.obsIdx = typeof oi === "number" ? oi : baseLayout(ar.id);
   st.obs = st.obsIdx >= 0 ? buildObstacles(ar.id, st.obsIdx) : [];
   // Fahrtwind und einzelner Pendelstein: wer zuerst im Vorteil ist, folgt aus dem Startwert (kostet keinen Zufallszug)
   const flip = (Math.imul(st.rng, 0x9E3779B1) >>> 31) ? -1 : 1;
