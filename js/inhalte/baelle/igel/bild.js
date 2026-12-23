@@ -8,10 +8,10 @@ const zittern = (s, i) => (s.hit < TREFFER ? Math.sin(s.hit * 45 + i * 2.3) * (1
 const seite = s => (s.vx < -20 ? -1 : 1);
 
 /** Mitte und Größe des Gesichts: [x, y, z] */
-const lage = s => { const o = offen(s); return [mix(-0.02, 0.25, o) * seite(s), mix(0.06, 0.2, o), mix(0.84, 1, o)]; };
+const lage = s => { const o = offen(s); return [mix(-0.02, 0.25, o) * seite(s), mix(0.06, 0.16, o), mix(0.98, 1.14, o)]; };
 
 // Stacheln in zwei Reihen: n Stück vom Abstand a bis zur Spitze b, halbe Breite dick; hell = Länge der hellen Spitze
-const AUSSEN = { n: 10, a: 0.5, b: 1.31, dick: 0.36, farbe: "#b8622c", hell: 0.29 }, INNEN = { n: 8, a: 0.2, b: 0.97, dick: 0.31, farbe: "#7d3f24", hell: 0 };
+const AUSSEN = { n: 10, a: 0.5, b: 1.31, dick: 0.36, farbe: "#b8622c", hell: 0.36 }, INNEN = { n: 8, a: 0.2, b: 0.97, dick: 0.31, farbe: "#7d3f24", hell: 0 };
 /** Vorn unten, wo das Gesicht herausschaut, legen sich die Stacheln an: 0 = frei, 1 = angelegt */
 const angelegt = (s, w) => offen(s) * smooth((Math.cos(w + s.a - (seite(s) > 0 ? 0.95 : Math.PI - 0.95)) + 0.05) / 0.5);
 const laenge = (s, q, w, i) => q.b + 0.05 * zittern(s, i) - (q === AUSSEN ? 0.36 * angelegt(s, w) : 0);
@@ -55,7 +55,7 @@ function auge(c, x, y, z, lid, angst, blick) {
 function gesicht(c, s) {
   const angst = trefferStoss(s), lid = Math.max(blinzeln(s.t, 3.1), angst);
   const blick = 0.14 * Math.sin(s.t * 1.3) * (1 - angst), nase = 0.025 * Math.sin(s.t * 6);
-  ballForm(c, kopfPfad, "#ffdfae");
+  ballForm(c, kopfPfad, "#fff0cc");
   for (const x of [-0.42, 0.52]) { ballForm(c, ell(x, -0.38, 0.2), "#f0a06a"); ballForm(c, ell(x, -0.36, 0.105), "#ff8f86", 0); }
   ballForm(c, () => { ovalPfad(c, -0.24, 0.32, 0.13, 0.09); ovalPfad(c, 0.62, 0.24, 0.09, 0.07); }, "#ff9a86", 0);
   auge(c, -0.12, 0, 0.21, lid, angst, blick); auge(c, 0.4, -0.03, 0.185, lid, angst, blick);
