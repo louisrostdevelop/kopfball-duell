@@ -1,5 +1,6 @@
 // Inhalte (js/inhalte, Anleitung docs/inhalte.md): alles Erzeugte auf einmal.
 //   npm run inhalte                      Listen, Texte, sw.js, index.html und supabase/catalog.sql schreiben
+//   npm run inhalte -- vorschau [koepfe/<id> …]  Vorschaubilder für die Infoseiten: fehlende, oder die genannten neu
 //   npm run inhalte -- --pruefen         nur prüfen (läuft im Lint)
 //   npm run inhalte -- neu <art> <id>    neuen Ordner aus der Vorlage anlegen (auf Vorrat)
 //   npm run inhalte -- aktiv <art> <id>  freischalten: nächster freier Platz (zurück: vorrat <art> <id>)
@@ -25,7 +26,9 @@ if (befehl === "aktiv" || befehl === "vorrat") {
   });
   writeFileSync(f, s); console.log(`${art}/${id}: ${befehl}`);
 }
-if (befehl && !["neu", "aktiv", "vorrat", "--pruefen"].includes(befehl)) ende(`Unbekannt: ${befehl}\nArten: ${Object.keys(ARTEN).join(", ")}`);
+if (befehl && !["neu", "aktiv", "vorrat", "vorschau", "--pruefen"].includes(befehl)) ende(`Unbekannt: ${befehl}\nArten: ${Object.keys(ARTEN).join(", ")}`);
+
+if (befehl === "vorschau") { const { vorschau } = await import("./inhalte/vorschau.mjs"); await vorschau(process.argv.slice(3).filter(a => a.includes("/"))); process.exit(0); }
 
 // Was von den Listen abhängt, läuft in eigenen Prozessen: sie sollen die frisch geschriebenen Dateien lesen
 const folge = (prog, ...args) => { const r = spawnSync(process.execPath, [at(prog), ...args], { stdio: "inherit" }); if (r.status) process.exit(r.status); };
@@ -34,9 +37,11 @@ if (fehler.length) ende("Inhalte nicht in Ordnung:\n  " + fehler.join("\n  "));
 const soll = await listen(), alt = Object.entries(soll).filter(([f, s]) => !existsSync(at(f)) || readFileSync(at(f), "utf8") !== s).map(([f]) => f);
 if (befehl === "--pruefen") {
   if (alt.length) ende(`Nicht aktuell (npm run inhalte): ${alt.join(", ")}`);
+  const { fehlend } = await import("./inhalte/vorschau.mjs"), f = fehlend(); if (f.length) ende(`Vorschaubilder fehlen (npm run inhalte -- vorschau): ${f.map(x => `${x.art}/${x.id}`).join(", ")}`);
   folge("tools/sw-files.mjs", "--pruefen"); folge("tools/gen-catalog.mjs", "--pruefen");
 } else {
   for (const f of alt) writeFileSync(at(f), soll[f]);
   console.log(alt.length ? "geschrieben: " + alt.join(", ") : "Listen waren aktuell");
   folge("tools/sw-files.mjs"); folge("tools/gen-catalog.mjs");
+  const { fehlend } = await import("./inhalte/vorschau.mjs"), f = fehlend(); if (f.length) console.log(`Vorschaubilder fehlen (npm run inhalte -- vorschau): ${f.map(x => x.id).join(", ")}`);
 }

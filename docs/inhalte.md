@@ -52,7 +52,8 @@ Schritt, `true` beendet ihn (nach spätestens 3 s). `b.fxT` ist die Zeit seit de
 `wirkung: { dauer, tempo, sprung, umkehr }` für den, der abwehrt (höchstens 2 s; `sprung: 0` = kann nicht springen),
 `preis(st, p, b, away)` für einen eigenen Stoß, `beruehrt(st, p, b, sicher)` → `true` = fliegt nach der Berührung weiter,
 `boden(st, b)` → `true` = übersteht den Boden, `abprall` (Faktor am Boden), `haelt: ["wand", "latte", "torwand", "hindernis"]`,
-`ende(st, b)`. Der Bot rechnet `flug`, `schwerkraft`, `boden` und `ende` voraus: dort nur `b` ändern, `st.p` fehlt.
+`groesse` (Ball so viel größer), `verdeckt(b)` → `true` = der Bot kann den Einschlag nicht ahnen, `ende(st, b)`. Ohne `haelt` beendet jede
+Berührung den Super, durch Hindernisse fliegt er hindurch. Der Bot rechnet `flug`, `schwerkraft`, `boden` und `ende` voraus: dort nur `b` ändern, `st.p` fehlt.
 
 **Eigenes in der Arena oder am Kopf** (Haken, alle freiwillig; `i` = Seite des Kopfs, bei Arenen −1):
 `zustand(st, i)` liefert ein Objekt `z`, das im Spielstand mitreist, dazu Pflicht `grenzen`: `{ zeit: [0, 5], an: true, dinge: { liste: 4, von: { x: [0, 3000] } } }`
