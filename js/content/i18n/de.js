@@ -737,7 +737,7 @@ export default {
   "goal.golden": "GOLDEN GOAL!",
   "goal.hattrick": "HATTRICK!",
   "goal.head": "KOPFBALLTOR!",
-  "goal.lastSec": "LAST SECOND!",
+  "goal.lastSec": "LETZTE SEKUNDE!",
   "goal.lead": "FÜHRUNG!",
   "goal.long": "TRAUMTOR!",
   "goal.own": "EIGENTOR!",
