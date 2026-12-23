@@ -1,13 +1,14 @@
 // Dino „Rex-Kopfball“: Der Torschütze reitet einen T-Rex aufs Tor zu. Der Ball prallt aus dem Netz zurück, hüpft bei jedem
 // Stampfer höher und wird vom brüllenden Rex mit der Stirn wieder hineingedonnert. Danach wirbelt der Rex zum Gegner herum,
-// schleckt ihn vom Kinn bis über die Haare ab (eine Tolle bleibt stehen) und rennt davon.
+// schleckt ihn vom Kinn bis über die Haare hoch, richtet sich stolz auf (die nasse Tolle steht frei da) und rennt davon.
 import { charById } from "/js/content/config.js";
 import { reducedMotion } from "/js/ui/render/powerup-art.js";
-import { ENDE, GOAL_W, INK, L, TAU, W, at, auge, back, blit, clamp, drawBall, drawHead, einmal, ell, eo, feld, inside, layer, mix, poly, rand, rohr, shade, shape, smooth, star, strich, welt } from "../kit.js";
+import { ENDE, GOAL_W, INK, L, TAU, W, at, auge, back, blit, clamp, drawBall, drawHead, einmal, ell, eo, feld, inside, layer, linX, mix, poly, rand, rohr, shade, shape, smooth, star, strich, welt } from "../kit.js";
 
-const HAUT = "#ffcb2e", HELL = "#ffe88a", DUNKEL = "#e8982a", FERN = "#b86a1f", BAUCH = "#fff3cf", FALTE = "#e3bd7c", STREIF = "#7a3fd0", ZUNGE = "#ff6f9f", SABBER = "#d3f8f0", STAUB = "#fff1cf";
+const HAUT = "#ffcb2e", HELL = "#ffe88a", DUNKEL = "#e8982a", FERN = "#b86a1f", BAUCH = "#fff3cf", FALTE = "#e3bd7c", STREIF = "#7a3fd0", ZUNGE = "#ff6f9f", SABBER = "#a6ecff", STAUB = "#fff1cf";
 const RAND = 15;                                                      // weißer Rand um die ganze Figur
-const TRITT = [0.1, 0.26, 0.42, 0.6], KOPF = 0.86, WEITER = 0.91, NETZ = 0.98, SPRUNG = 1.02, LANDE = 1.11, LECK = 1.15, OBEN = 1.34, LOS = 1.37;
+const TRITT = [0.09, 0.23, 0.37, 0.52], KOPF = 0.77, WEITER = 0.82, NETZ = 0.89, SPRUNG = 0.94, LANDE = 1.02, LECK = 1.05, OBEN = 1.24, STOLZ = 1.31, LOS = 1.475;
+const BILD = 1.2;                                                      // Standbild bei „Weniger Bewegung“: mitten im Schleck
 const ZIEL = 470, WEG = 730, HUFT = 150;                              // Haltepunkt vor dem Tor, Anlauf, Höhe der Hüfte
 const STAND = [-84, 108];                                             // Füße im Stand: nah, fern
 const KG = 1.22;                                                      // Größe des Kopfs
@@ -17,17 +18,18 @@ const BEULE = [-78, -92];                                             // Einschl
 /** Haltung zu festen Zeiten, dazwischen weich: vor Schub nach vorn, y Stauchen, neig Rumpf, kx/ky Kopfgelenk, kopf Drehung, auf Maul, arm */
 const HALTUNG = [
   [0.00, { vor: 0, y: 0, neig: 0.04, kx: 126, ky: -72, kopf: 0.02, auf: 0.26, arm: 0.35 }],
-  [0.46, { vor: 0, y: 18, neig: 0.08, kx: 128, ky: -56, kopf: -0.02, auf: 0.22, arm: 0.35 }],       // duckt sich unter dem Schild durch
-  [0.62, { vor: 0, y: 14, neig: 0.06, kx: 126, ky: -60, kopf: 0.02, auf: 0.22, arm: 0.35 }],
-  [0.79, { vor: -62, y: 34, neig: -0.26, kx: 100, ky: -72, kopf: -0.2, auf: 0.14, arm: 0.9 }],      // ausholen
+  [0.4, { vor: 0, y: 18, neig: 0.08, kx: 128, ky: -56, kopf: -0.02, auf: 0.22, arm: 0.35 }],        // duckt sich unter dem Schild durch
+  [0.54, { vor: 0, y: 14, neig: 0.06, kx: 126, ky: -60, kopf: 0.02, auf: 0.22, arm: 0.35 }],
+  [0.7, { vor: -62, y: 44, neig: -0.22, kx: 106, ky: -66, kopf: -0.18, auf: 0.14, arm: 0.7 }],      // ausholen
   [KOPF, { vor: 58, y: 0, neig: 0.12, kx: 158, ky: -84, kopf: 0.32, auf: 0.42, arm: -0.5 }],        // Stoß
-  [WEITER, { vor: 60, y: 0, neig: 0.11, kx: 159, ky: -83, kopf: 0.3, auf: 0.66, arm: -0.6 }],       // Standbild, brüllt schon
-  [1.0, { vor: 48, y: 4, neig: 0.02, kx: 148, ky: -78, kopf: 0.12, auf: 0.74, arm: -0.6 }],
-  [1.06, { vor: 0, y: 40, neig: -0.02, kx: 112, ky: -58, kopf: 0.1, auf: 0.4, arm: 0.5 }],          // duckt sich in die Drehung
-  [LANDE, { vor: 0, y: 30, neig: 0.06, kx: 132, ky: -52, kopf: 0.08, auf: 0.5, arm: -0.3 }],
-  [LECK + 0.02, { vor: 0, y: 24, neig: 0.12, kx: 144, ky: -46, kopf: 0.12, auf: 0.5, arm: 0.2 }],   // schlecken, Kopf zieht mit hoch
-  [OBEN, { vor: 0, y: 4, neig: -0.05, kx: 138, ky: -72, kopf: -0.12, auf: 0.56, arm: -0.4 }],
-  [LOS + 0.02, { vor: -20, y: 26, neig: -0.04, kx: 124, ky: -62, kopf: 0, auf: 0.4, arm: 0 }],
+  [WEITER, { vor: 60, y: 0, neig: 0.11, kx: 159, ky: -83, kopf: 0.3, auf: 0.66, arm: -0.6 }],       // brüllt schon
+  [SPRUNG - 0.02, { vor: 48, y: 4, neig: 0.02, kx: 148, ky: -78, kopf: 0.12, auf: 0.74, arm: -0.6 }],
+  [SPRUNG + 0.03, { vor: 0, y: 40, neig: -0.02, kx: 112, ky: -58, kopf: 0.1, auf: 0.4, arm: 0.5 }], // duckt sich in die Drehung
+  [LANDE, { vor: 0, y: 26, neig: 0.02, kx: 130, ky: -72, kopf: 0.06, auf: 0.5, arm: -0.3 }],
+  [LECK + 0.03, { vor: 6, y: 14, neig: 0.03, kx: 140, ky: -84, kopf: 0.16, auf: 0.56, arm: 0.2 }],  // schlecken, Kopf zieht mit hoch
+  [OBEN, { vor: -24, y: 18, neig: -0.08, kx: 122, ky: -80, kopf: -0.1, auf: 0.5, arm: -0.4 }],
+  [STOLZ, { vor: -42, y: 26, neig: -0.15, kx: 104, ky: -74, kopf: 0.02, auf: 0.03, arm: 0.3 }],      // richtet sich auf, Maul zu: die Tolle steht frei
+  [LOS - 0.03, { vor: -46, y: 34, neig: -0.15, kx: 104, ky: -72, kopf: 0.05, auf: 0.03, arm: 0.5 }],
   [ENDE, { vor: 0, y: 14, neig: 0.12, kx: 156, ky: -58, kopf: -0.1, auf: 0.46, arm: -0.6 }],
 ];
 function haltung(t) {
@@ -35,23 +37,25 @@ function haltung(t) {
   for (const n in a) p[n] = mix(a[n], b[n], q);
   return p;
 }
-const anlauf = t => WEG * (1 - (1 - clamp(t / 0.66, 0, 1)) ** 1.7);
+const anlauf = t => WEG * (1 - (1 - clamp(t / 0.57, 0, 1)) ** 1.7);
 /** Fuß im Anlauf (Strecke ab Start): steht fest, bis er in hohem Bogen zum nächsten Auftritt schwingt */
 function schritt(t, plan) {
   let x = plan[0][1], y = 0;
-  for (let k = 1; k < plan.length; k++) { const q = clamp((t - plan[k][0]) / 0.16 + 1, 0, 1); if (q > 0) { x = mix(plan[k - 1][1], plan[k][1], smooth(q)); y = -88 * Math.sin(Math.PI * q ** 1.5); } }
+  for (let k = 1; k < plan.length; k++) { const q = clamp((t - plan[k][0]) / 0.14 + 1, 0, 1); if (q > 0) { x = mix(plan[k - 1][1], plan[k][1], smooth(q)); y = -88 * Math.sin(Math.PI * q ** 1.5); } }
   return [x, y];
 }
 const NAH = [[0, -60], [TRITT[0], anlauf(TRITT[0]) + 95], [TRITT[2], WEG + STAND[0]]], WEIT = [[0, 70], [TRITT[1], anlauf(TRITT[1]) + 110], [TRITT[3], WEG + STAND[1]]];
 /** Lage der ganzen Figur; blick 1 = zum Tor, -1 = ins Feld, dazwischen dreht sie sich im Sprung */
 function lage(s, t) {
-  const p = haltung(t), los = clamp((t - LOS) / 0.21, 0, 1), sprung = clamp((t - SPRUNG) / (LANDE - SPRUNG), 0, 1), hop = Math.sin(sprung * Math.PI);
+  const p = haltung(t), los = clamp((t - LOS) / 0.14, 0, 1), sprung = clamp((t - SPRUNG) / (LANDE - SPRUNG), 0, 1), hop = Math.sin(sprung * Math.PI);
   let stoss = 0; for (const z of [...TRITT, LANDE]) if (t > z) stoss = Math.max(0, 1 - (t - z) / 0.12);
-  p.los = los; p.hop = hop * 26; p.y += stoss * 13 - p.hop; p.neig += los * 0.05; p.wedel = Math.sin(t * 15) * (t > WEITER && t < LOS ? 1 : 0.55) + hop * 1.3;
-  p.blick = s.seite < 0 ? Math.cos(smooth(sprung) * Math.PI) : 1; p.jubel = smooth((t - 0.94) / 0.08) * (1 - los);
+  p.los = los; p.hop = hop * 26; p.y += stoss * 13 - p.hop; p.neig += los * 0.05; p.wedel = Math.sin(t * 15) * (t > WEITER && t < LOS ? 1 : 0.55) + hop * 0.7; p.steil = s.seite < 0 ? smooth(sprung) * (1 - los) : 0;
+  p.blick = s.seite < 0 ? Math.cos(smooth(sprung) * Math.PI) : 1; p.jubel = smooth((t - SPRUNG + 0.06) / 0.08) * (1 - los);
   p.x = mix(s.ziel + WEG - anlauf(t), s.halt, smooth(sprung)) - p.blick * (p.vor + 2300 * los ** 1.5);
-  if (t < LANDE) { p.nah = schritt(t, NAH); p.weit = schritt(t, WEIT); for (const f of [p.nah, p.weit]) { f[0] -= anlauf(t) + p.vor; f[1] -= p.hop; } } else { p.nah = [STAND[0], 0]; p.weit = [STAND[1], 0]; }
-  if (los > 0) { const w = los * 11, lauf = v => [10 + 125 * Math.cos(w + v), Math.min(0, -85 * Math.sin(w + v))]; p.nah = lauf(2.4); p.weit = lauf(5.5); }
+  if (t < LANDE) { p.nah = schritt(t, NAH); p.weit = schritt(t, WEIT); for (const f of [p.nah, p.weit]) { f[0] -= anlauf(t) + p.vor; f[1] -= p.hop; } } else { p.nah = [STAND[0] - p.vor, 0]; p.weit = [STAND[1] - p.vor, 0]; }
+  // Abgang: ein gestreckter Satz über den Gegner hinweg, die Tolle bleibt darunter frei
+  const satz = 118 * Math.sin(Math.PI * los ** 0.6), streck = smooth(los * 6); p.y -= satz;
+  p.nah = [mix(p.nah[0], -118, streck), mix(p.nah[1], -34 - satz, streck)]; p.weit = [mix(p.weit[0], 142, streck), mix(p.weit[1], -52 - satz, streck)];
   return p;
 }
 /** Punkt am Kopf (Kopfmaße) -> Feld */
@@ -70,7 +74,7 @@ function ballOrt(t, b) {
   if (t < KOPF) return wurf(150, -26, b[0], b[1], 108, (t - f) / (KOPF - f));
   if (t < WEITER) return b;
   if (t < NETZ) return wurf(b[0], b[1], BEULE[0], BEULE[1], 0, (t - WEITER) / (NETZ - WEITER));
-  const q = clamp((t - NETZ - 0.14) / 0.22, 0, 1); return [BEULE[0] + 16 * q, mix(BEULE[1], -26, q * q)];
+  const q = clamp((t - NETZ - 0.36) / 0.2, 0, 1); return [BEULE[0] + 16 * q, mix(BEULE[1], -26, q * q)];
 }
 
 // ---------- Figur (blickt nach rechts, 0,0 = Boden unter der Hüfte) ----------
@@ -97,19 +101,20 @@ function bein(c, rd, hx, hy, [fx, fy], fern) {
   at(c, (hx + kx) / 2, (hy + ky) / 2, Math.atan2(ky - hy, kx - hx), 1, () => (rd ? teil(c, rd, KEULE) : blit(c, keuleBild(fern, col, dk))));
 }
 
-/** Schweif: läuft spitz zu und schwingt; w = Ausschlag -1..1 */
-function schweif(c, rd, w) {
-  const P = [[-10, -8], [-140, 40], [-240, -40 - w * 40], [-372, -96 - w * 70]], N = 12, oben = [], mitte = [], unten = [];
+/** Schweif: läuft spitz zu und schwingt; w = Ausschlag -1..1, steil = 0..1 steigt im Bogen auf, statt hinter dem Tor zu verschwinden */
+function schweif(c, rd, w, steil) {
+  const P = [[-10, -8], [mix(-140, -150, steil), mix(40, 66, steil)], [mix(-240, -246, steil), mix(-40, 0, steil) - w * 40], [mix(-372, -178, steil), mix(-96, -190, steil) - w * mix(70, 26, steil)]], N = 14, oben = [], mitte = [], unten = [];
   for (let k = 0; k <= N; k++) {
-    const q = k / N, r = 1 - q, x = r ** 3 * P[0][0] + 3 * r * r * q * P[1][0] + 3 * r * q * q * P[2][0] + q ** 3 * P[3][0], y = r ** 3 * P[0][1] + 3 * r * r * q * P[1][1] + 3 * r * q * q * P[2][1] + q ** 3 * P[3][1], b = 70 * r ** 0.85 + 3;
-    oben.push([x, y - b]); mitte.push([x, y + b * 0.2]); unten.push([x, y + b]);
+    const q = k / N, r = 1 - q, ort = i => r ** 3 * P[0][i] + 3 * r * r * q * P[1][i] + 3 * r * q * q * P[2][i] + q ** 3 * P[3][i], zug = i => r * r * (P[1][i] - P[0][i]) + 2 * r * q * (P[2][i] - P[1][i]) + q * q * (P[3][i] - P[2][i]);
+    const n = Math.hypot(zug(0), zug(1)) || 1, b = 66 * r ** 0.85 + 3, quer = smooth(q * 3), nx = -zug(1) / n * quer * b, ny = mix(-1, zug(0) / n, quer) * b, x = ort(0), y = ort(1);
+    oben.push([x + nx, y + ny]); mitte.push([x - nx * 0.2, y - ny * 0.2]); unten.push([x - nx, y - ny]);
   }
   const pfad = poly([...oben, ...unten.toReversed()]);
   if (rd) return teil(c, rd, pfad);
   shape(c, pfad, HAUT, null);
   inside(c, pfad, () => {
     shape(c, poly([...mitte, ...unten.toReversed()]), DUNKEL, null);
-    c.fillStyle = STREIF; for (let k = 3; k < N; k += 2) { const [x, y] = oben[k], h = (unten[k][1] - y) * 0.72; c.beginPath(); c.moveTo(x - 15, y - 14); c.lineTo(x + 15, y - 6); c.lineTo(x + 4, y + h); c.fill(); }
+    c.fillStyle = STREIF; for (let k = 3; k < N; k += 2) { const [x0, y0] = oben[k - 1], [x1, y1] = oben[k], [x, y] = unten[k]; c.beginPath(); c.moveTo(mix(x0, x1, -0.1), mix(y0, y1, -0.1)); c.lineTo(x1, y1); c.lineTo(mix(x1, x, 0.72), mix(y1, y, 0.72)); c.fill(); }
   });
   shape(c, pfad, null, INK, L + 1);
 }
@@ -129,8 +134,8 @@ function rumpf(c, rd, { kx, ky }) {
   c.beginPath(); c.moveTo(-103, -34); c.bezierCurveTo(-112, 6, -96, 30, -76, 48); strich(c, 18, HAUT);   // Naht zum Schweif
 }
 
-/** Kopf mit Maul (0,0 = Kopfgelenk), hinten ohne Kontur, damit er in den Hals übergeht; froh: Augen zu vor Freude */
-function kopf(c, rd, p, froh) {
+/** Kopf mit Maul (0,0 = Kopfgelenk), hinten ohne Kontur, damit er in den Hals übergeht; miene: wild, froh (Augen zu) oder frech (schielt zum Gegner) */
+function kopf(c, rd, p, miene) {
   const kiefer = q => { q.moveTo(-34, -8); q.lineTo(134, 0); q.quadraticCurveTo(164, 12, 142, 38); q.quadraticCurveTo(66, 70, -4, 50); q.quadraticCurveTo(-46, 34, -34, -8); };
   const schaedel = q => { q.moveTo(-46, 40); q.bezierCurveTo(-82, -22, -62, -96, 10, -100); q.quadraticCurveTo(56, -102, 80, -72); q.bezierCurveTo(104, -82, 134, -88, 158, -72); q.bezierCurveTo(186, -54, 184, -6, 158, 8); q.quadraticCurveTo(112, 18, 66, 10); q.quadraticCurveTo(32, 6, 18, 24); q.quadraticCurveTo(0, 52, -46, 40); q.closePath(); };
   const kontur = q => { q.moveTo(-63, -26); q.bezierCurveTo(-62, -65, -37, -97, 10, -100); q.quadraticCurveTo(56, -102, 80, -72); q.bezierCurveTo(104, -82, 134, -88, 158, -72); q.bezierCurveTo(186, -54, 184, -6, 158, 8); q.quadraticCurveTo(112, 18, 66, 10); q.quadraticCurveTo(32, 6, 18, 24); q.quadraticCurveTo(10, 38, -8, 42); };
@@ -150,23 +155,25 @@ function kopf(c, rd, p, froh) {
     });
     shape(k, kontur, null, INK, L + 1); shape(k, ell(156, -48, 8, 6, 0.4), INK, null); shape(k, ell(8, -8, 16, 11), "#ff8f6b", null);
   }, KG));
-  if (froh) { c.beginPath(); c.arc(46, -42, 21, Math.PI * 1.08, TAU * 0.96); strich(c, 9, INK); return; }
-  auge(c, 44, -46, 24, 0.35); c.beginPath(); c.moveTo(14, -84); c.lineTo(72, -66); strich(c, 11, INK);
+  if (miene === "froh") { c.beginPath(); c.arc(46, -42, 21, Math.PI * 1.08, TAU * 0.96); strich(c, 9, INK); return; }
+  auge(c, 44, -46, 24, miene === "wild" ? 0.35 : 0.5); c.beginPath();
+  if (miene === "wild") { c.moveTo(14, -84); c.lineTo(72, -66); } else { c.moveTo(20, -82); c.quadraticCurveTo(46, -98, 70, -80); }
+  strich(c, 11, INK);
 }
 
-const reitStoss = t => smooth((t - 0.66) / 0.12) * (1 - smooth((t - 0.95) / 0.06)), reitHopp = t => -10 * Math.abs(Math.sin(t * 19)) * (1 - reitStoss(t));
-/** Torschütze im Sattel wie beim Rodeo: eine Hand am Hals, die andere schwenkt den Hut; 0,0 = Sattel */
-function reiter(c, s, p, t) {
-  const stoss = reitStoss(t), h = Math.sin(t * 24), hx = mix(-78, -92, stoss) - 8 * h, hy = mix(-92 - 10 * p.jubel, -46, stoss) + 9 * h;
-  rohr(c, q => { q.moveTo(-22, -34); q.quadraticCurveTo(-58, -30, hx, hy); }, 14, s.col);
-  at(c, hx - 2, hy - 8, -0.5 - 0.3 * h, 1, () => blit(c, layer("dinoS-hut" + s.col, -48, -48, 48, 20, k => {
-    shape(k, q => { q.moveTo(-26, 2); q.quadraticCurveTo(-26, -42, -10, -38); q.quadraticCurveTo(0, -30, 10, -38); q.quadraticCurveTo(26, -42, 26, 2); q.closePath(); }, "#a55a2a", INK, L);
-    shape(k, poly([[-25, -12], [25, -12], [26, 2], [-26, 2]]), s.col, INK, 3); shape(k, q => { q.moveTo(-43, -8); q.quadraticCurveTo(0, 6, 43, -8); q.quadraticCurveTo(30, 15, 0, 14); q.quadraticCurveTo(-30, 15, -43, -8); q.closePath(); }, "#c4743a", INK, L);
-  })));
+const reitStoss = t => smooth((t - 0.56) / 0.12) * (1 - smooth((t - WEITER - 0.04) / 0.06)) + 0.3 * smooth((t - OBEN) / 0.07) * (1 - smooth((t - LOS) / 0.06)), reitHopp = t => -10 * Math.abs(Math.sin(t * 19)) * (1 - reitStoss(t));
+/** Torschütze im Sattel wie beim Rodeo: eine Hand am Hals, die andere schwenkt den Hut; 0,0 = Sattel, rund = Ausgleich der Stauchung im Drehen */
+function reiter(c, s, p, t, rund) {
+  const stoss = reitStoss(t), h = Math.sin(t * 24), hx = mix(-92, -118, stoss) - 8 * h, hy = mix(-104 - 8 * p.jubel, -78, stoss) + 9 * h, zu = -24 * stoss, gx = p.kx - 86, gy = p.ky + 26 + 18 * stoss;
+  rohr(c, q => { q.moveTo(-20 + zu * 0.6, -36); q.quadraticCurveTo(-62 + zu * 0.6, -34, hx, hy); }, 14, s.col);
+  at(c, hx - 4, hy - 10, -0.5 - 0.3 * h, 1.12, () => blit(c, layer("dinoS-hut", -52, -52, 52, 24, k => {
+    shape(k, q => { q.moveTo(-26, 2); q.quadraticCurveTo(-26, -42, -10, -38); q.quadraticCurveTo(0, -30, 10, -38); q.quadraticCurveTo(26, -42, 26, 2); q.closePath(); }, "#c97f3f", INK, L);
+    shape(k, poly([[-26, -15], [26, -15], [27, 1], [-27, 1]]), "#fff6d8", INK, 3); shape(k, q => { q.moveTo(-43, -8); q.quadraticCurveTo(0, 6, 43, -8); q.quadraticCurveTo(30, 15, 0, 14); q.quadraticCurveTo(-30, 15, -43, -8); q.closePath(); }, "#e2a05c", INK, L);
+  }, 1.12)));
   shape(c, ell(hx, hy, 13), "#fff", INK, L);
-  shape(c, q => { q.moveTo(-32, 2); q.quadraticCurveTo(-38, -46, 0, -50); q.quadraticCurveTo(38, -46, 32, 2); q.closePath(); }, s.col, INK, L);
-  at(c, p.neig * 50, -82, p.neig * 0.7, 1, () => blit(c, layer("dinoS-reiter" + s.ch, -130, -130, 130, 100, k => drawHead(k, s.ch, 0, 0, 49, { dir: 1, mood: "happy", look: 0, t: 0 }))));
-  rohr(c, q => { q.moveTo(22, -32); q.quadraticCurveTo(38, -14, p.kx - 88, p.ky + 14); }, 14, s.col); shape(c, ell(p.kx - 88, p.ky + 14, 13), "#fff", INK, L);
+  shape(c, q => { q.moveTo(-32, 2); q.quadraticCurveTo(-38 + zu * 0.6, -46, zu * 0.7, -50); q.quadraticCurveTo(38 + zu * 0.5, -46, 32, 2); q.closePath(); }, s.col, INK, L);
+  at(c, p.neig * 50 + zu, -82, p.neig * 0.7, rund, () => blit(c, layer("dinoS-reiter" + s.ch, -130, -130, 130, 100, k => drawHead(k, s.ch, 0, 0, 49, { dir: 1, mood: "happy", look: 0, t: 0 }))), 1);
+  rohr(c, q => { q.moveTo(22 + zu * 0.5, -32); q.quadraticCurveTo(34, -8, gx, gy); }, 14, s.col); shape(c, ell(gx, gy, 13), "#fff", INK, L);
 }
 /** Vorderes Bein über der Decke, der Stiefel mit Stern als Sporn */
 const reiterbein = col => layer("dinoS-reiterbein" + col, -30, -30, 84, 84, k => {
@@ -190,18 +197,19 @@ function arme(c, rd, p, t) {
   for (const [x, y, col, v] of [[p.kx + 6, p.ky + 92, DUNKEL, -1], [p.kx - 42, p.ky + 112, HAUT, 1]]) at(c, x, y, p.arm + schlag * v, 1, () => {
     const pfad = q => { q.moveTo(0, 0); q.quadraticCurveTo(28, 26, 58, -4); };
     if (rd) { c.beginPath(); pfad(c); strich(c, 36 + RAND, "#fff"); return; }
-    shape(c, q => { q.moveTo(48, -14); q.lineTo(54, -44); q.lineTo(68, -14); q.moveTo(62, -12); q.lineTo(92, -22); q.lineTo(72, 8); }, "#fff", INK, 4); rohr(c, pfad, 28, col);
+    shape(c, q => { for (const [X, Y] of [[62, -18], [73, -2]]) { q.moveTo(X - 9, Y - 3); q.quadraticCurveTo(X + 10, Y - 14, X + 15, Y + 3); q.quadraticCurveTo(X + 8, Y + 9, X - 3, Y + 9); } }, "#fff", INK, 4);
+    rohr(c, pfad, 26, col); shape(c, ell(58, -4, 17, 16), col, INK, L); c.beginPath(); c.moveTo(47, 2); c.lineTo(56, 5); strich(c, 10, col);   // Pfote, Naht zum Arm
   });
 }
 
-function rex(c, s, p, t) {
+function rex(c, s, p, t, rund) {
   for (const rd of [true, false]) {
     bein(c, rd, 26, -HUFT + 6 + p.y, p.weit, true);
     at(c, 0, -HUFT + p.y, p.neig, 1, () => {
-      schweif(c, rd, p.wedel + p.los * 0.6 - p.neig * 1.4); rumpf(c, rd, p);
-      if (!rd) { const h = reitHopp(t); at(c, -4, -40 + h, 0, 1, () => reiter(c, s, p, t)); at(c, -4, -40, 0, 1, () => sattel(c)); at(c, -4, -40 + h, 0, 1, () => blit(c, reiterbein(s.col))); }
+      at(c, 0, 0, -p.neig * p.steil, 1, () => schweif(c, rd, p.wedel + p.los * 0.6 - p.neig * 1.4 * (1 - p.steil), p.steil)); rumpf(c, rd, p);
+      if (!rd) { const h = reitHopp(t); at(c, -4, -40 + h, 0, 1, () => reiter(c, s, p, t, rund)); at(c, -4, -40, 0, 1, () => sattel(c)); at(c, -4, -40 + h, 0, 1, () => blit(c, reiterbein(s.col))); }
       arme(c, rd, p, t);
-      at(c, p.kx, p.ky, p.kopf, KG, () => kopf(c, rd, p, t > KOPF - 0.02));
+      at(c, p.kx, p.ky, p.kopf, KG, () => kopf(c, rd, p, t < KOPF - 0.02 ? "wild" : t < OBEN + 0.03 || t > LOS ? "froh" : "frech"));
     });
     bein(c, rd, -24, -HUFT + 10 + p.y, p.nah, false);
   }
@@ -220,7 +228,7 @@ function netzbeule(c, s, k) {
   strich(c, 7, "rgba(16,22,58,.55)"); strich(c, 3.5, "#fff"); c.restore();
 }
 /** Der Schleck: 0 = Kinn, 1 = über den Haaren; dabei hebt die Zunge den Gegner vom Boden (Welt) */
-const wisch = t => smooth((t - LECK) / (OBEN - LECK)), hub = t => (t < OBEN ? -30 * wisch(t) : -30 * Math.max(0, 1 - ((t - OBEN) / 0.1) ** 2));
+const wisch = t => smooth((t - LECK) / (OBEN - LECK)), hub = t => (t < OBEN ? -44 * wisch(t) : -44 * Math.max(0, 1 - ((t - OBEN) / 0.09) ** 2));
 /** Dicke Zunge vom Maul [x, y] zum Gegner [gx, gy] mit Radius r: fährt aus, legt sich ans Kinn und streicht mit breiter Spitze hoch */
 function zunge(c, [x, y], [gx, gy], r, aus, w) {
   const v = Math.sign(gx - x) || 1, tx = mix(x, gx, aus), ty = mix(y, mix(gy + r * 0.62, gy - r * 1.75, w), aus);
@@ -241,58 +249,66 @@ function faden(c, [x0, y0], [x1, y1], bauch, w) {
   rohr(c, q => { q.moveTo(x0, y0); q.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + bauch * 2, x1, y1); }, w, SABBER);
   for (const q of [0.35, 0.7]) shape(c, ell(mix(x0, x1, q), mix(y0, y1, q) + 4 * bauch * q * (1 - q) + 3, w * 1.2, w * 1.5), SABBER, INK, 3);
 }
-/** Drehwirbel: weiße Bögen laufen um den Körper; k = 0..1 */
+/** Drehwirbel hinter dem Körper: zwei durchscheinende Sicheln, an beiden Enden spitz; k = 0..1 */
 function wirbel(c, x, k) {
   const d = Math.sin(clamp(k, 0, 1) * Math.PI); if (d < 0.05) return;
-  for (const [y, rx, o] of [[-120, 260, 2.4], [-50, 225, 4.9]]) {
-    const a = o + k * 5; c.beginPath(); c.ellipse(x, y, rx, rx * 0.24, -0.08, a, a + 2.6); strich(c, 18 * d + 8, INK); strich(c, 18 * d, "#fff");
+  c.save(); c.globalAlpha *= 0.6 * d; c.fillStyle = "#fff";
+  for (const [y, rx, o] of [[-190, 250, 2.6], [-70, 290, 5.6]]) {
+    const a = o + k * 2.4; c.beginPath(); c.ellipse(x, y, rx, rx * 0.26, -0.08, a, a + 2.4); c.ellipse(x, y, rx * 0.93, rx * 0.17, -0.08, a + 2.4, a, true); c.fill();
   }
+  c.restore();
 }
-/** Staub vom Auftritt: Wölkchen mit Kontur quellen zu beiden Seiten weg und schrumpfen; q = 0..1 */
-function wolken(c, x, weite, q, seiten = [-1, 1]) {
+/** Staub vom Auftritt: Wölkchen mit Kontur quellen hinter der Ferse weg und schrumpfen; v = Seite, q = 0..1 */
+function wolken(c, x, weite, q, v) {
   if (q <= 0 || q >= 1) return;
   const bild = layer("dinoS-wolke", -60, -52, 62, 34, k => {
     const p = q => { for (const [X, Y, R] of [[-30, 6, 20], [0, -14, 30], [32, 2, 23], [2, 8, 20]]) { q.moveTo(X + R, Y); q.arc(X, Y, R, 0, TAU); } };
     shape(k, p, INK, INK, 9); shape(k, p, "#d9b98a", null); inside(k, p, () => shape(k, q => { for (const [X, Y, R] of [[-32, -3, 19], [-3, -23, 30], [31, -7, 22]]) { q.moveTo(X + R, Y); q.arc(X, Y, R, 0, TAU); } }, STAUB, null));
   });
   const g = back(q * 5) * (1 - smooth((q - 0.4) / 0.6));
-  for (const v of seiten) for (const [d, h, m] of [[0.45, 34, 0.75], [1, 12, 1], [1.5, 4, 0.6]]) at(c, x + v * (45 + weite * d * eo(q)), -14 - h * eo(q), 0, g * m, () => blit(c, bild));
+  for (const [d, h, m] of [[0.5, 6, 0.85], [1.3, 16, 0.55]]) at(c, x + v * (50 + weite * d * eo(q)), -14 - h * eo(q), 0, g * m, () => blit(c, bild));
 }
-/** Tempolinien hinter dem davonrennenden Rex; v = Laufrichtung, k = 0..1 */
+/** Tempolinien hinter dem davonrennenden Rex, laufen durchsichtig aus und bleiben über der Tolle; v = Laufrichtung, k = 0..1 */
 function tempo(c, x, v, k) {
-  for (const [y, l, w, col] of [[-300, 0.7, 11, "#fff"], [-232, 1.1, 17, HAUT], [-165, 0.8, 11, "#fff"], [-98, 1.2, 17, HAUT], [-40, 0.7, 11, "#fff"]]) {
-    const a = x - v * 150, e = a - v * 760 * l * Math.sqrt(k); shape(c, poly([[a + v * 110, y], [a, y - w], [e, y], [a, y + w]]), col, INK, 4);
+  for (const [y, l, w, rgb] of [[-318, 210, 7, "255,255,255"], [-284, 330, 11, "255,214,80"], [-248, 240, 7, "255,255,255"]]) {
+    const a = x - v * 130, e = a - v * l * smooth(k * 3); c.fillStyle = linX(c, a, e, [[0, `rgba(${rgb},.95)`], [0.4, `rgba(${rgb},.6)`], [1, `rgba(${rgb},0)`]]);
+    c.beginPath(); c.ellipse((a + e) / 2, y, Math.abs(a - e) / 2, w, 0, 0, TAU); c.fill();
   }
 }
 
 // ---------- Köpfe der echten Spieler ----------
 /** Bei jedem Stampfer hüpfen beide Figuren hoch, beim nächsten höher; k = Zeit seit dem Tor */
 function huepf(k) { let y = 0; TRITT.forEach((z, i) => { const q = (k - z) / 0.15; if (q > 0 && q < 1) y = -(14 + i * 9) * 4 * q * (1 - q); }); return y; }
-/** Nass geschleckt: die eigenen Haare als weiche, nach hinten gezogene Tolle, darüber glänzender Sabber. n = Zeit, seit die Zunge die Haare hat */
+/** Nass geschleckt: die eigenen Haare als eine hohe Welle mit einer einzigen Spitze (Kopfmaße) */
 const TOLLE = q => {
-  q.moveTo(0.93, -0.4); q.bezierCurveTo(1.12, -0.95, 0.8, -1.42, 0.3, -1.7); q.bezierCurveTo(-0.05, -1.92, -0.4, -2.2, -0.95, -2.1); q.bezierCurveTo(-1.3, -2.02, -1.3, -1.62, -1, -1.62); q.bezierCurveTo(-0.76, -1.64, -0.7, -1.5, -0.84, -1.3);
-  q.bezierCurveTo(-1.08, -1, -1.12, -0.7, -0.97, -0.3); q.quadraticCurveTo(-0.74, -0.62, -0.46, -0.56); q.quadraticCurveTo(-0.1, -0.78, 0.2, -0.6); q.quadraticCurveTo(0.6, -0.72, 0.93, -0.4); q.closePath();
+  q.moveTo(-1.02, -0.26); q.bezierCurveTo(-1.42, -1.1, -1.05, -1.95, -0.2, -2.2); q.bezierCurveTo(0.5, -2.4, 1.2, -2.2, 1.52, -1.5);
+  q.bezierCurveTo(1.16, -1.8, 0.72, -1.72, 0.7, -1.4); q.bezierCurveTo(0.7, -1.16, 1.18, -0.98, 1.03, -0.3); q.quadraticCurveTo(0.5, -0.74, 0, -0.64); q.quadraticCurveTo(-0.5, -0.66, -1.02, -0.26); q.closePath();
 };
-const GUSS = q => {   // Sabber: liegt oben auf der Tolle und läuft in runden Nasen herunter
-  q.moveTo(-1.05, -1.98); q.bezierCurveTo(-0.6, -2.3, 0, -1.95, 0.35, -1.7); q.bezierCurveTo(0.9, -1.4, 1.14, -0.9, 0.96, -0.46); q.bezierCurveTo(0.94, -0.12, 0.68, -0.12, 0.68, -0.5); q.bezierCurveTo(0.66, -0.9, 0.44, -0.9, 0.42, -0.62);
-  q.bezierCurveTo(0.42, -0.36, 0.16, -0.36, 0.14, -0.66); q.bezierCurveTo(0.12, -1.2, -0.1, -1.2, -0.16, -1.02); q.bezierCurveTo(-0.22, -0.78, -0.46, -0.8, -0.46, -1.08); q.bezierCurveTo(-0.46, -1.6, -0.7, -1.8, -1.05, -1.98); q.closePath();
+const GUSS = q => {   // Sabber: dicke Haube auf dem Rücken der Welle mit zwei runden Nasen
+  q.moveTo(-1.2, -1.36); q.bezierCurveTo(-1.08, -1.95, -0.7, -2.2, -0.2, -2.29); q.bezierCurveTo(0.42, -2.45, 1, -2.28, 1.33, -1.84); q.bezierCurveTo(0.96, -2.02, 0.62, -2, 0.42, -1.8);
+  q.bezierCurveTo(0.24, -1.6, 0.4, -1.2, 0.2, -1.12); q.bezierCurveTo(-0.02, -1.06, -0.04, -1.3, -0.08, -1.5); q.bezierCurveTo(-0.12, -1.74, -0.38, -1.74, -0.46, -1.5); q.bezierCurveTo(-0.56, -1.2, -0.44, -0.82, -0.68, -0.8); q.bezierCurveTo(-0.92, -0.8, -0.8, -1.2, -0.9, -1.36); q.bezierCurveTo(-0.98, -1.5, -1.1, -1.5, -1.2, -1.36); q.closePath();
 };
+/** Haarfarbe der Tolle samt Schatten und Licht: fast Schwarzes heller, dem Gesicht Ähnliches deutlich dunkler, damit sie sich absetzt */
+function haarfarbe({ hair, skin }) {
+  const voll = h => (h.length < 5 ? h.replace(/\w/g, "$&$&") : h), hell = h => [1, 3, 5].reduce((n, i) => n + parseInt(voll(h).slice(i, i + 2), 16) / 3, 0);
+  const f = hell(hair) < 60 ? 0.16 : Math.abs(hell(hair) - hell(skin)) < 45 ? -0.5 : 0; return [f, f - 0.24, f + 0.22].map(k => shade(voll(hair), k));
+}
+/** n = Zeit, seit die Zunge die Haare hat; die Welle schnellt hoch und federt nach */
 function tolle(c, p, r, n) {
-  const zug = smooth(n / 0.13), hoch = mix(0.25, 1, zug) * (1 + Math.sin((n - 0.13) * 26) * 0.16 * Math.exp(-Math.max(0, n - 0.13) * 9) * (n > 0.13)), haar = charById(p.ch).hair, l = w => w / r;
+  const zug = smooth(n / 0.13), hoch = mix(0.25, 1, zug) * (1 + Math.sin((n - 0.13) * 26) * 0.16 * Math.exp(-Math.max(0, n - 0.13) * 9) * (n > 0.13)), [haar, dunkel, licht] = haarfarbe(charById(p.ch)), l = w => w / r;
   c.translate(p.x, p.y); c.scale(p.dir * r, r); c.lineJoin = c.lineCap = "round";
   c.save(); c.translate(0, -0.5); c.transform(1, 0, (1 - hoch) * 0.25, hoch, 0, 0); c.translate(0, 0.5);
   shape(c, TOLLE, null, "#fff", l(17)); shape(c, TOLLE, haar, INK, l(9));
   inside(c, TOLLE, () => {
-    c.beginPath(); c.moveTo(-0.9, -0.3); c.bezierCurveTo(-0.7, -0.9, -0.6, -1.2, -0.62, -1.7); strich(c, 0.3, shade(haar, -0.3));
-    c.beginPath(); c.moveTo(-0.3, -0.6); c.bezierCurveTo(-0.1, -1.2, -0.4, -1.75, -0.95, -1.86); c.moveTo(0.3, -0.62); c.bezierCurveTo(0.4, -1.2, 0, -1.65, -0.5, -1.9); c.moveTo(0.72, -0.6); c.bezierCurveTo(0.8, -1.1, 0.5, -1.4, 0.2, -1.6); strich(c, 0.09, shade(haar, 0.32));
+    c.beginPath(); c.moveTo(1.1, -0.2); c.bezierCurveTo(1, -0.9, 0.3, -1.1, 0.5, -1.7); c.bezierCurveTo(0.8, -2, 1.2, -1.9, 1.6, -1.4); strich(c, 0.34, dunkel);
+    c.beginPath(); c.moveTo(-0.3, -0.6); c.quadraticCurveTo(-0.34, -0.86, -0.28, -1.12); c.moveTo(0.42, -0.62); c.quadraticCurveTo(0.44, -0.8, 0.34, -0.96); strich(c, 0.1, licht);
   });
-  c.save(); c.globalAlpha *= 0.3; shape(c, GUSS, SABBER, null); c.restore(); shape(c, GUSS, null, "#eafffb", l(3));
-  c.beginPath(); c.moveTo(0.74, -1.12); c.quadraticCurveTo(0.56, -1.42, 0.24, -1.62); c.moveTo(0.06, -1.74); c.lineTo(0.02, -1.77); c.moveTo(0.82, -0.62); c.lineTo(0.82, -0.44); c.moveTo(0.28, -0.72); c.lineTo(0.28, -0.6); strich(c, 0.12, "#fff");
+  shape(c, GUSS, SABBER, INK, l(5)); c.beginPath(); c.moveTo(-0.92, -1.72); c.quadraticCurveTo(-0.7, -2.04, -0.3, -2.1); strich(c, 0.13, "#fff");
   c.restore();
-  // Faden mit Tropfen an der Spitze, dazu runde Tropfen an beiden Wangen
-  const lang = 0.3 + 0.55 * smooth((n - 0.12) / 0.2), sp = -0.5 - 1.15 * hoch;
-  if (zug > 0.9) { c.beginPath(); c.moveTo(-1.12, sp); c.quadraticCurveTo(-1.2, sp + lang * 0.5, -1.14, sp + lang); strich(c, 0.17, INK); strich(c, 0.07, SABBER); tropfen(c, -1.14, sp + lang + 0.06, 0.13); }
-  for (const [x, o] of [[-1.02, 0.1], [1.06, 0.55]]) tropfen(c, x, 0.05 + ((n * 1.5 + o) % 1) * 0.85, 0.12);
+  // zwei dicke Tropfen: einer fällt von der Spitze, einer läuft die Wange hinab
+  const sp = -0.5 - 1.02 * hoch;
+  if (zug > 0.9) tropfen(c, 1.5, sp + 0.24 + 1.5 * clamp((n - 0.24) / 0.3, 0, 1) ** 2, 0.17 * smooth((n - 0.1) / 0.1));
+  tropfen(c, -1.04, 0.1 + ((n * 1.3) % 1) * 0.75, 0.15);
 }
 function tropfen(c, x, y, g) { shape(c, q => { q.moveTo(x, y - g * 1.7); q.bezierCurveTo(x + g * 1.7, y + g * 0.2, x + g * 0.9, y + g * 1.2, x, y + g * 1.2); q.bezierCurveTo(x - g * 0.9, y + g * 1.2, x - g * 1.7, y + g * 0.2, x, y - g * 1.7); }, SABBER, INK, 0.06); c.fillStyle = "#fff"; c.beginPath(); c.arc(x - g * 0.25, y + g * 0.3, g * 0.34, 0, TAU); c.fill(); }
 /** Nasser Streifen vom Kinn bis zur Stirn; w = wie weit die Zunge schon ist */
@@ -302,11 +318,11 @@ function spur(c, p, r, w) {
 }
 
 export default {
-  dur: ENDE, still: 0.95, hoch: 386, ball: true, react: { opp: ["dinoOpfer", 0], me: ["dinoHuepf", 0] },
+  dur: ENDE, still: BILD, hoch: 386, ball: true, react: { opp: ["dinoOpfer", 0], me: ["dinoHuepf", 0] },
   reaktionen: {
     dinoHuepf: (p, r, k) => (reducedMotion() ? null : { dy: huepf(k), feet: true }),
     dinoOpfer(p, r, k) {
-      if (reducedMotion()) return { mood: "sad" };
+      if (reducedMotion()) k = BILD;
       if (k < LECK) return { dy: huepf(k), feet: true };
       const n = k - LECK - 0.07, w = Math.max(0, k - OBEN);
       return { mood: "sad", dy: hub(k), feet: true, rot: -p.dir * 0.2 * wisch(k) * Math.cos(w * 30) * Math.exp(-w * 14), face: c => spur(c, p, r, wisch(k)), front: c => { if (n > 0) tolle(c, p, r, n); } };
@@ -315,7 +331,7 @@ export default {
   start(s, a) {
     // Gegner im Feld: Der Rex dreht sich zu ihm hin (seite) und landet so, dass die Schnauze vor ihm steht (halt)
     const ox = (s.ox - (s.dir > 0 ? GOAL_W : W - GOAL_W)) * s.dir / s.ende;
-    s.xo = ox * s.ende; s.seite = ox < ZIEL - 40 ? 1 : -1; s.halt = clamp(ox + s.seite * 375, 30, ZIEL + 420);
+    s.xo = ox * s.ende; s.seite = ox < ZIEL - 40 ? 1 : -1; s.halt = clamp(ox + s.seite * 355, 30, ZIEL + 420);
     // Haltepunkt so, dass kein Spieler vor den Füßen des Rex steht
     const orte = s.pos.map(q => (q - (s.dir > 0 ? GOAL_W : W - GOAL_W)) * s.dir / s.ende), luft = z => Math.min(...orte.flatMap(o => STAND.map(f => Math.min(125, Math.abs(z - f - 8 - o)))));
     s.ziel = [470, 450, 490, 430, 510, 410, 530, 550, 570].reduce((m, z) => (luft(z) > luft(m) ? z : m));
@@ -336,49 +352,44 @@ export default {
         const q = (t - z) / 0.3; if (q <= 0 || q >= 1 || a.calm) return;
         c.globalAlpha *= 1 - q ** 2; c.beginPath(); c.ellipse(x, 6, 50 + r * eo(q), 12 + 30 * eo(q), 0, 0, TAU); strich(c, 20 * (1 - q) + 5, "#14643a"); strich(c, 11 * (1 - q) + 3, "#fff6d8"); c.globalAlpha = s.deck;
       });
-      shape(c, ell(p.x, 5, 215 - p.hop * 2, 18), "rgba(8,30,30,.34)", null);
-      const dreh = s.seite < 0 ? (t - SPRUNG) / (LANDE - 0.02 - SPRUNG) : 0, renn = smooth(p.los * 4), lauf = p.blick * -1;
-      if (p.los > 0 && p.los < 0.9) tempo(c, p.x, lauf, p.los);
-      const breit = (p.blick < 0 ? -1 : 1) * Math.max(0.55, Math.abs(p.blick)) * (1 + 0.14 * renn);   // beim Drehen gestaucht, beim Rennen gestreckt
-      at(c, p.x, 0, 0, -breit, () => rex(c, s, p, t), 1 - 0.08 * renn);
+      const renn = smooth(p.los * 4), lauf = -p.blick;
+      shape(c, ell(p.x, 5, 215 - p.hop * 2 - 60 * renn, 18), "rgba(8,30,30,.34)", null);
+      const dreh = s.seite < 0 ? (t - SPRUNG) / (LANDE - SPRUNG) : 0;
+      if (p.los > 0) tempo(c, p.x, lauf, p.los);
+      const breit = (p.blick < 0 ? -1 : 1) * Math.max(0.8, Math.abs(p.blick)) * (1 + 0.14 * renn);   // beim Drehen gestaucht, beim Rennen gestreckt
+      if (!a.calm) wirbel(c, p.x, dreh);
+      at(c, p.x, 0, 0, -breit, () => rex(c, s, p, t, 1 / Math.abs(breit)), 1 - 0.08 * renn);
       if (a.calm) return;
-      if (t > 0.93 && t < SPRUNG + 0.02) {   // Brüllen: Schallbögen vor dem Maul
-        const [mx, my] = amKopf(p, 130, 60), k = (t - 0.93) / 0.11; c.beginPath();
-        for (const r of [60, 98, 136]) { const g = r * (0.75 + 0.45 * k); c.moveTo(mx - g * Math.cos(0.1), my + g * Math.sin(0.1)); c.arc(mx, my, g, Math.PI - 0.1, Math.PI - 0.95, true); }
-        c.globalAlpha *= smooth((1 - k) * 3); strich(c, 20, INK); strich(c, 11, "#fff"); c.globalAlpha = s.deck;
-      }
-      wirbel(c, p.x, dreh);
-      TRITT.forEach((z, k) => wolken(c, tritt(k), 80 + k * 22, (t - z) / 0.32));
-      wolken(c, s.halt, 190, (t - LANDE + 0.05) / 0.26);
-      for (let k = 0; k < 4; k++) { const z = LOS + 0.01 + k * 0.03; if (t > z) wolken(c, lage(s, z).x, 90, (t - z) / 0.2, [-lauf]); }
+      TRITT.forEach((z, k) => wolken(c, tritt(k), 80 + k * 22, (t - z) / 0.32, 1));
+      wolken(c, s.halt - lauf * 90, 130, (t - LANDE + 0.05) / 0.26, -lauf);
+      for (let k = 0; k < 4; k++) { const z = LOS + 0.01 + k * 0.03; if (t > z) wolken(c, lage(s, z).x, 90, (t - z) / 0.2, -lauf); }
     });
   },
   front(c, s, a) {
-    const t = s.t, b = [s.stirn[0] - 14, s.stirn[1] - 20], [x, y] = ballOrt(t, b), flug = t > WEITER && t < NETZ + 0.1, haelt = t >= KOPF && t < WEITER, e = (t - KOPF) / 0.17;
+    const t = s.t, b = [s.stirn[0] - 14, s.stirn[1] - 20], [x, y] = ballOrt(t, b), flug = t > WEITER && t < NETZ + 0.1, haelt = t >= KOPF && t < WEITER, e = (t - KOPF) / 0.14;
     feld(c, s, () => {
       if (t > NETZ && t < NETZ + 0.34) netzbeule(c, s, t - NETZ);
       if (flug) {   // Schweif von der Stirn zum Ball, danach zieht er sich nach
         const q = clamp((t - NETZ) / 0.1, 0, 1), vx = mix(b[0], x, q), vy = mix(b[1], y, q), n = Math.hypot(x - b[0], y - b[1]) || 1, nx = -(y - b[1]) / n, ny = (x - b[0]) / n;
         for (const [w, col] of [[31, INK], [25, s.col], [12, "#fff"]]) shape(c, poly([[vx, vy], [x + nx * w, y + ny * w], [x - nx * w, y - ny * w]]), col, null);
       }
-      if (e > 0 && e < 1) at(c, b[0] + 6, b[1] + 8, 0.2, back(e * 4) * (1 - smooth((e - 0.55) / 0.45)), () => { shape(c, star(0, 0, 36, 64, 10), "#fff", INK, L); shape(c, star(0, 0, 25, 44, 10), s.col, null); });
+      if (e > 0 && e < 1) at(c, b[0] - 16, b[1] - 16, 0.2, back(e * 4) * (1 - smooth((e - 0.55) / 0.45)), () => { shape(c, star(0, 0, 32, 58, 10), "#fff", INK, L); shape(c, star(0, 0, 23, 41, 10), s.col, null); });
       const dr = Math.atan2(BEULE[1] - b[1], BEULE[0] - b[0]);
       drawBall(c, s.skin, x, y, 28, -Math.min(t, NETZ + 0.36) * 9, s.deck, haelt ? { k: 0.7, ang: dr } : flug && t < NETZ ? { k: 1.3, ang: dr } : null, { t });
-      if (a.calm) return;
-      const leck = smooth((t - LANDE + 0.02) / 0.05) * (1 - smooth((t - LOS + 0.01) / 0.05)), g = 1 / s.gr;
+      const leck = smooth((t - LANDE + 0.02) / 0.05) * (1 - smooth((t - OBEN) / 0.05)), g = 1 / s.gr;
       if (t > LANDE - 0.02) {
         const maul = amKopf(lage(s, t), 84, 40), xo = s.xo * g, yo = (hub(t) - 76) * g;
-        if (t > OBEN && t < LOS + 0.05) faden(c, amKopf(lage(s, t), 120, 66), [xo, yo - 92 * g], 26, 6);
-        if (leck > 0.02) zunge(c, maul, [xo, yo], 54 * g, leck, wisch(t));
+        if (t > OBEN + 0.02 && t < STOLZ) faden(c, amKopf(lage(s, t), 140, 20), [xo, yo - 108 * g], 26, 5);
+        if (leck > 0.02) zunge(c, maul, [xo, yo], 62 * g, leck, wisch(t));
       }
     });
     einmal(s, "schleck", OBEN - 0.05, () => { for (let i = 0; i < a.n(14); i++) a.P({ type: "dot", x: s.ox + rand(-30, 30), y: welt(s, 0, 0).y - 130, vx: rand(-300, 300), vy: rand(-480, -120), g: 1300, life: rand(0.35, 0.6), size: rand(8, 15), col: i % 2 ? SABBER : "#fff" }); });
   },
   ton({ osc, noise }) {
     TRITT.forEach((z, k) => { osc("sine", 92 + k * 6, 32, 0.24, 0.5 + k * 0.07, z); noise(0.14, 0.3, "lowpass", 240, 0.7, z); });
-    osc("triangle", 240, 880, 0.2, 0.16, TRITT[3]); noise(0.12, 0.14, "bandpass", 500, 1.2, 0.74, 1800);                                // Kerze, Ausholen
+    osc("triangle", 240, 880, 0.2, 0.16, TRITT[3]); noise(0.12, 0.14, "bandpass", 500, 1.2, KOPF - 0.12, 1800);                         // Kerze, Ausholen
     osc("square", 420, 130, 0.1, 0.24, KOPF); osc("sine", 170, 46, 0.2, 0.55, KOPF); noise(0.22, 0.22, "bandpass", 2400, 0.8, NETZ);      // Kopfstoß, Netz
-    osc("sawtooth", 130, 330, 0.1, 0.17, KOPF + 0.03); osc("sawtooth", 330, 150, 0.14, 0.16, 0.98); osc("sine", 86, 30, 0.24, 0.55, LANDE);        // Brüllen, Landung
+    osc("sawtooth", 130, 330, 0.1, 0.17, KOPF + 0.03); osc("sawtooth", 330, 150, 0.12, 0.16, KOPF + 0.12); osc("sine", 86, 30, 0.24, 0.55, LANDE);        // Brüllen, Landung
     noise(0.2, 0.32, "bandpass", 500, 3, LECK, 2800); osc("sine", 260, 980, 0.2, 0.2, LECK); osc("sine", 900, 420, 0.07, 0.18, OBEN + 0.01);   // Schlecken
     for (let k = 0; k < 4; k++) osc("sine", 90, 40, 0.07, 0.3 - k * 0.06, LOS + 0.02 + k * 0.055);                                        // Galopp
   },

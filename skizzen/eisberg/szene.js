@@ -4,7 +4,7 @@
 import { COL, ENDE, INK, L, TAU, at, back, blit, box, clamp, drawBall, drawHead, einmal, ell, eo, feld, inside, layer, mix, poly, rand, rng, rohr, shape, smooth, star, strich, welt } from "../kit.js";
 import { reducedMotion } from "/js/ui/render/powerup-art.js";
 
-const AUGEN = 0.22, RISSE = [0.38, 0.46], KNALL = 0.54, PUSTEN = 0.58, FROST = 0.79, ABRISS = 0.82, STAMPF = 0.93, AB = 1.26, WURF = 1.29, WOLKE_AB = 1.44, TREFFER = 1.42, TAKT = 0.18;
+const AUGEN = 0.22, RISSE = [0.38, 0.46], KNALL = 0.54, PUSTEN = 0.63, FROST = 0.78, ABRISS = 0.82, STAMPF = 0.93, AB = 1.26, WURF = 1.29, WOLKE_AB = 1.38, SAUBER = 1.55, TREFFER = 1.42, TAKT = 0.18;
 const FELL = "#a8592f", DUNKEL = "#6b331e", MITTE = "#86432a", HELL = "#d58a4c", ZAHN = "#fff4d8";
 const EIS = ["#f4fdff", "#c3eefb", "#86d3f2", "#4aa6dd", "#2877bd"];
 const SOCKEL = 26;   // Höhe der Scholle, auf der das Mammut steht
@@ -51,13 +51,13 @@ function risse(c, k) {
 function scherben(c, k) {
   const r = rng(11);
   for (const [i, f] of FLAECHEN.entries()) {
-    if (i % 2) continue;
+    if (i % 2 || f.y > -70) continue;
     const vx = f.x * 4.6 + r(-60, 60), vy = (f.y + 90) * 3.2 - r(120, 260), g = 1 - smooth((k - 0.08) / 0.3), w = r(-5, 5) * k; if (g < 0.04) continue;
     at(c, f.x + vx * k, f.y + vy * k + 1100 * k * k, w, g, () => blit(c, layer("eisberg-scherbe" + i, -f.r - 8, -f.r - 8, f.r + 8, f.r + 8, q => { q.translate(-f.x, -f.y); eisflaeche(q, f); shape(q, poly(f.q), null, INK, L + 2); }, 0.7)));
   }
 }
 /** Stehen gebliebene Zacken des Berges: hoch hinter dem Rücken, niedrig vor der Brust, frei zwischen den Beinen [links, rechts, Spitze x, y] */
-const RESTE = [[-268, -166, -236, -196], [-214, -92, -166, -318], [-128, -40, -96, -282], [208, 292, 262, -84], [140, 230, 176, -132]];
+const RESTE = [[-268, -166, -236, -196], [-206, -130, -176, -150], [-60, 4, -26, -120], [208, 292, 262, -84], [140, 230, 176, -132]];
 const reste = c => blit(c, layer("eisberg-reste", -330, -330, 304, 20, q => {
   for (const [x0, x1, x, y] of RESTE) {
     const m = mix(x0, x1, 0.56), form = poly([[x0, 10], [mix(x0, x, 0.45), y * 0.62], [x, y], [mix(x1, x, 0.5), y * 0.5], [x1, 10]]);
@@ -67,7 +67,7 @@ const reste = c => blit(c, layer("eisberg-reste", -330, -330, 304, 20, q => {
   }
 }));
 /** Wenige große Brocken fliegen hinter Mammut und Spielern weg, kein Gesicht wird verdeckt [Start x, vx, vy, Größe, Drehung] */
-const BROCKEN = [[-190, -900, -1250, 1.5, -5], [150, 620, -2100, 1.4, 5]];
+const BROCKEN = [[-190, -900, -1250, 1.5, -5], [250, 900, -2100, 1.4, 5]];
 function brocken(c, k) {
   if (k < 0 || k > 0.28) return;
   for (const [x, vx, vy, gr, w] of BROCKEN) at(c, x + vx * k, -110 + vy * k + 4600 * k * k, w * k, gr * (0.7 + 0.9 * k) * (1 - smooth((k - 0.18) / 0.1)), () => blit(c, layer("eisberg-brocken", -64, -58, 64, 58, q => {
@@ -93,11 +93,11 @@ function zotteln(q, x0, x1, y, h, n) {
   for (const [b, lang, neig] of l) { const e = x + w * b, u = y + h * lang; q.quadraticCurveTo(x, y + h * lang * 0.6, x + (e - x) * neig, u); q.quadraticCurveTo(e - (e - x) * 0.12, y + h * lang * 0.5, e, y); x = e; }
 }
 const straehnen = (q, l, col, w = 6) => { q.beginPath(); for (const [x, y, h] of l) { q.moveTo(x, y); q.quadraticCurveTo(x - 2, y + h * 0.6, x + h * 0.4, y + h); } strich(q, w, col); };
-// Rüssel: Stützpunkte ab dem Gesicht für hängend, schräg nach unten pustend, zur Schale hochgebogen
-const RUESSEL = [[[58, 0], [112, 40], [84, 110], [146, 128]], [[56, 4], [84, -56], [124, -44], [164, 8]], [[56, 0], [116, 86], [214, 84], [180, 6]]];
-const ruessel = (pust, hoch) => RUESSEL[0].map((p, i) => p.map((v, j) => mix(mix(v, RUESSEL[1][i][j], pust), RUESSEL[2][i][j], hoch)));
+// Rüssel: Stützpunkte ab dem Gesicht für hängend, schräg nach unten pustend, zur Schale hochgebogen, zum Abschied senkrecht
+const RUESSEL = [[[58, 0], [112, 40], [84, 110], [146, 128]], [[56, 4], [84, -56], [124, -44], [164, 8]], [[56, 0], [112, 58], [178, 68], [152, 18]], [[56, 0], [130, 44], [150, -40], [122, -128]]];
+const ruessel = p => RUESSEL[0].map((q, i) => q.map((v, j) => mix(mix(mix(v, RUESSEL[1][i][j], p.pust), RUESSEL[2][i][j], p.hoch), RUESSEL[3][i][j], p.gruss)));
 /** Haltung des Mammuts im Eis */
-const RUHE = { pust: 0, hoch: 0, wulst: -1, kopf: 0, ohr: 0, fell: 0, schweif: 0, bein: [0, 0, 0, 0], tritt: 0, hebe: 0, hals: KOPF, blick: [0, 0], lid: 0, mund: 0 };
+const RUHE = { pust: 0, hoch: 0, gruss: 0, wulst: -1, kopf: 0, ohr: 0, fell: 0, schweif: 0, bein: [0, 0, 0, 0], tritt: 0, hebe: 0, hals: KOPF, blick: [0, 0], lid: 0, mund: 0 };
 
 const bein = (c, x, y, rot, dunkel) => at(c, x, -108 - y, rot, 1, () => blit(c, layer("eisberg-bein" + dunkel, -48, -10, 52, 114, q => {
   shape(q, u => { u.moveTo(-34, 0); u.lineTo(-31, 92); u.quadraticCurveTo(-34, 108, -18, 108); u.lineTo(26, 108); u.quadraticCurveTo(42, 108, 38, 92); u.lineTo(34, 0); }, dunkel ? DUNKEL : FELL, INK, L + 1);
@@ -136,7 +136,7 @@ const auge = (c, x, y, r, p) => {
 const AUGE = [[4, -26, 19], [54, -28, 19]];
 function kopf(c, p) {
   // hinterer Stoßzahn, Schädel, Gesicht
-  shape(c, q => { q.moveTo(64, 28); q.bezierCurveTo(92, 104, 172, 104, 196, 44); q.bezierCurveTo(160, 72, 120, 60, 98, 14); q.closePath(); }, "#c4a676", INK, L);
+  zahn(c, 1);
   blit(c, layer("eisberg-kopf", -106, -152, 104, 110, q => {
     const form = u => { u.moveTo(-72, 40); u.bezierCurveTo(-98, -34, -72, -114, 2, -118); u.bezierCurveTo(66, -118, 98, -62, 90, -10); u.bezierCurveTo(88, 26, 70, 48, 44, 52); zotteln(u, 44, -72, 48, 40, 4); u.closePath(); };
     shape(q, form, FELL, INK, L + 1);
@@ -145,7 +145,12 @@ function kopf(c, p) {
     shape(q, ell(-22, 14, 15, 9), "rgba(255,150,120,.75)", null);
     straehnen(q, [[-54, 36, 24], [-26, 42, 24]], DUNKEL, 5);
   }));
-  if (p.mund > 0.05) at(c, 26, 34, 0.25, 1, () => { const q = ell(0, 0, 24, 21 * p.mund); shape(c, q, "#5a1420", null); inside(c, q, () => shape(c, ell(4, 16 * p.mund, 18, 11), "#ff7f8f", null)); shape(c, q, null, INK, L); });
+  // offenes Lachen hinter der Zahnwurzel, der Mundwinkel zieht in die Wange
+  if (p.mund > 0.05) at(c, 14, 34, 0.1, 1, () => {
+    const maul = q => { q.moveTo(-28, -4); q.quadraticCurveTo(4, 8, 30, 2); q.bezierCurveTo(30, 48, -20, 48, -28, -4); q.closePath(); };
+    shape(c, maul, "#5a1420", null); inside(c, maul, () => shape(c, ell(6, 34, 20, 14), "#ff7f8f", null)); shape(c, maul, null, INK, L);
+    c.beginPath(); c.moveTo(-36, -2); c.quadraticCurveTo(-29, -2, -25, -10); strich(c, L, INK);
+  }, p.mund);
   for (const [x, y, r] of AUGE) auge(c, x, y, r, p);
   c.beginPath(); for (const [x] of AUGE) { const h = -56 - 5 * p.mund; c.moveTo(x - 15, h + 3); c.quadraticCurveTo(x, h - 7, x + 15, h + 2); } strich(c, 9, DUNKEL);
   // Haarschopf mit Schneekrümeln, schwingt mit
@@ -156,14 +161,20 @@ function kopf(c, p) {
   // Ohr
   at(c, -44, -44, p.ohr, 1, () => blit(c, layer("eisberg-ohr", -62, -20, 24, 84, q => { shape(q, u => { u.moveTo(10, -10); u.quadraticCurveTo(-46, -18, -54, 26); u.quadraticCurveTo(-56, 52, -34, 72); u.quadraticCurveTo(-28, 58, -16, 60); u.quadraticCurveTo(12, 44, 14, 6); u.closePath(); }, MITTE, INK, L); shape(q, u => { u.moveTo(-2, 4); u.quadraticCurveTo(-36, 2, -38, 30); u.quadraticCurveTo(-34, 48, -24, 48); u.quadraticCurveTo(-2, 36, -2, 4); }, "#d98a6a", null); })));
   ruesselMalen(c, p);
-  blit(c, layer("eisberg-zahn", -14, 24, 224, 142, q => {
-    shape(q, u => { u.moveTo(-4, 44); u.bezierCurveTo(12, 146, 168, 158, 212, 42); u.bezierCurveTo(166, 104, 84, 106, 44, 50); u.quadraticCurveTo(18, 34, -4, 44); u.closePath(); }, ZAHN, INK, L + 1);
-    q.beginPath(); q.moveTo(22, 78); q.bezierCurveTo(54, 136, 134, 132, 176, 92); strich(q, 7, "#e6cf9f");
-  }));
+  zahn(c, 0);
 }
+/** Schlanker Stoßzahn: wächst neben dem Maul aus einem Wulst unter dem Rüssel, schwingt durch und ragt vorn frei nach oben */
+const zahn = (c, hinten) => blit(c, layer("eisberg-zahn" + hinten, 34, -44, 250, 132, q => {
+  if (hinten) q.translate(32, -22);
+  const form = u => { u.moveTo(56, 34); u.bezierCurveTo(64, 122, 172, 146, 206, 14); u.quadraticCurveTo(206, 2, 196, 8); u.bezierCurveTo(160, 88, 104, 92, 88, 30); u.closePath(); };
+  shape(q, form, hinten ? "#cfae7c" : ZAHN, null);
+  inside(q, form, () => { q.beginPath(); q.moveTo(54, 40); q.bezierCurveTo(64, 124, 170, 146, 208, 14); strich(q, 13, hinten ? "#a5855a" : "#e3c78f"); });
+  shape(q, form, null, INK, L + 1);
+  if (!hinten) { shape(q, ell(71, 34, 23, 13, -0.12), "#c0703d", INK, L); q.beginPath(); q.moveTo(58, 31); q.quadraticCurveTo(68, 25, 80, 28); strich(q, 5, HELL); }
+}));
 /** Schlauch entlang der Kurve, vorn dünner; wulst: Ort der Luftblase, die durch den Rüssel läuft */
 function ruesselMalen(c, p) {
-  const q = ruessel(p.pust, p.hoch), N = 14, li = [], re = [];
+  const q = ruessel(p), N = 14, li = [], re = [];
   for (let k = 0; k <= N; k++) {
     const u = k / N, m = 1 - u, b = [m * m * m, 3 * m * m * u, 3 * m * u * u, u * u * u], d = [-m * m, m * m - 2 * m * u, 2 * m * u - u * u, u * u], w = mix(37, 17, Math.sqrt(u)) + 12 * Math.exp(-(((u - p.wulst) / 0.13) ** 2)) + (k === N ? 5 : 0);
     const [x, y] = [0, 1].map(i => q.reduce((n, v, j) => n + v[i] * b[j], 0)), [dx, dy] = [0, 1].map(i => q.reduce((n, v, j) => n + v[i] * d[j], 0)), l = Math.hypot(dx, dy) || 1;
@@ -186,7 +197,7 @@ function reiter(c, s, p) {
     shape(q, decke, s.col, INK, L + 1); q.beginPath(); q.moveTo(-98, -148); q.lineTo(13, -155); strich(q, 9, "#fff"); shape(q, star(-76, -186, 10, 23), "#fff", INK, 4);
   }));
   at(c, -44, -246 - p.hopp, p.wipp, 1, () => {
-    for (const d of [-1, 1]) at(c, d * 22, -28, d * (0.08 + p.wink) + p.winkt * 0.45 * (d > 0), 1, () => { rohr(c, q => { q.moveTo(0, 0); q.quadraticCurveTo(d * 42, 0, d * 40, -62); }, 17, s.col); shape(c, ell(d * 40, -70, 13), "#fff", INK, 4); });
+    for (const d of [-1, 1]) at(c, d * 22, -28, d * (0.08 + p.wink) + p.winkt * 0.45 * (d > 0), 1, () => { rohr(c, q => { q.moveTo(0, 0); q.quadraticCurveTo(d * 58, 4, d * 64, -70); }, 17, s.col); shape(c, ell(d * 64, -80, 14), "#fff", INK, 4); });
     // Bein: Oberschenkel von der Hüfte nach vorn, Knie auf der Decke, Unterschenkel federt beim Hüpfen nach
     const knie = [52, 26], fuss = [42 - p.hopp * 0.5, 84 + p.hopp * 0.4];
     rohr(c, q => { q.moveTo(...knie); q.lineTo(...fuss); }, 19, "#fff");
@@ -201,32 +212,24 @@ function reiter(c, s, p) {
   });
 }
 /** Schneeballen [x, y, r] mit gemeinsamer Kontur, unten bläulich */
-const ballen = (c, alle) => { const l = alle.filter(b => b[2] > 7); for (const [col, dick, hoch] of [[INK, L, 0], ["#b5e4f8", 0, 0], ["#fff", -2, 0.24]]) { c.fillStyle = col; c.beginPath(); for (const [x, y, r] of l) { c.moveTo(x + r, y); c.arc(x, y - r * hoch, r + dick, 0, TAU); } c.fill(); } };
-/** Schneefontäne aus dem Rüssel: Säule und vier ruhige Bögen wie eine Palme, oben liegt der Ball. h Höhe 0..1; 0,0 = Rüsselspitze */
-const fontHoehe = (h, takt) => -50 * h - 5 * Math.sin(takt * Math.PI) ** 2;
-/** Bögen [Richtung mal Weite, Höhe über der Krone, Ende, Dicke] */
-const BOEGEN = [[-88, 20, 40, 19], [104, 24, 58, 21], [-46, 8, 14, 17], [54, 10, 20, 18]];
+const ballen = (c, alle) => { const l = alle.filter(b => b[2] > 5); for (const [col, dick, hoch] of [[INK, L, 0], ["#b5e4f8", 0, 0], ["#fff", -2, 0.24]]) { c.fillStyle = col; c.beginPath(); for (const [x, y, r] of l) { c.moveTo(x + r, y); c.arc(x, y - r * hoch, r + dick, 0, TAU); } c.fill(); } };
+/** Schneefontäne aus dem Rüssel: schlanker Strahl, der oben aufspringt und zu beiden Seiten in Bögen fällt; darauf liegt der Ball. h Höhe 0..1; 0,0 = Rüsselspitze */
+const fontHoehe = (h, takt) => -76 * h - 4 * Math.sin(takt * Math.PI) ** 2;
 function fontaene(c, h, t) {
   if (h < 0.05) return;
-  const takt = Math.max(0, t - STAMPF) / TAKT, y = fontHoehe(h, takt), w = Math.min(1.1, h);
-  // zum Feld hin lösen sich dicke Tropfen vom langen Bogen
-  ballen(c, [0.15, 0.65].map(o => { const u = (takt * 0.4 + o) % 1; return [(104 + 26 * u) * w, y + 66 + 130 * u * u, 13 * Math.min(1, 2.2 * (1 - u))]; }));
-  // Bogen: dicker Ansatz, zur Spitze schmaler, Ende rund
-  const bogen = ([x, auf, ab, dick], i) => q => {
-    const d = Math.sign(x), e = x * w, yb = y + ab * w + 5 * Math.sin(takt * TAU + i * 2);
-    q.moveTo(-d * 10, y + 24); q.lineTo(-d * 10, y + 2); q.bezierCurveTo(e * 0.35, y - auf, e * 0.95, y - auf * 0.7, e + d * dick * 0.45, yb);
-    q.quadraticCurveTo(e, yb + dick * 0.8, e - d * dick * 0.55, yb - 2); q.bezierCurveTo(e * 0.75, y + dick * 0.75, e * 0.4, y + dick * 0.7, d * 12, y + 30); q.closePath();
-  };
-  const saeule = q => { q.moveTo(-15, 6); q.quadraticCurveTo(-9, y * 0.4, -18, y + 8); q.lineTo(18, y + 8); q.quadraticCurveTo(9, y * 0.4, 15, 6); q.closePath(); };
-  const alle = [saeule, ...BOEGEN.map(bogen)];
+  const takt = Math.max(0, t - STAMPF) / TAKT, y = fontHoehe(h, takt), w = Math.min(1.1, h), schwung = 4 * Math.sin(takt * Math.PI);
+  // Tropfen lösen sich von den Bögen und fallen weiter
+  ballen(c, [-1, 1].flatMap(d => [0, 0.33, 0.67].map(o => { const u = (takt * 0.6 + o + (d > 0 ? 0.15 : 0)) % 1; return [d * (54 + 12 * u) * w, y + (24 + 56 * u * u) * w, 10 * w * (1 - u * u)]; })));
+  // Strahl und zwei überfallende Bögen mit je zwei Spitzen
+  const strahl = q => { q.moveTo(-12, 6); q.quadraticCurveTo(-8, y * 0.5, -17, y + 6); q.lineTo(17, y + 6); q.quadraticCurveTo(8, y * 0.5, 12, 6); q.closePath(); };
+  const bogen = d => q => { q.moveTo(0, y - 10); q.bezierCurveTo(d * 26 * w, y - 34 * w, d * 60 * w, y - 26 * w, d * 62 * w, y + (26 + schwung) * w); q.quadraticCurveTo(d * 50 * w, y + 4 * w, d * 40 * w, y + 4 * w); q.quadraticCurveTo(d * 38 * w, y + 12 * w, d * 35 * w, y + (30 - schwung) * w); q.bezierCurveTo(d * 28 * w, y + 12 * w, d * 18 * w, y + 12 * w, d * 9 * w, y + 32 * w); q.closePath(); };
+  const alle = [strahl, bogen(-1), bogen(1)];
   for (const f of alle) shape(c, f, INK, INK, L * 2);
-  // lange Bögen weiß mit blauer Unterseite, die kurzen liegen hell davor
-  for (const [i, f] of alle.entries()) {
-    shape(c, f, "#fff", null); if (!i) continue;
-    const [x, , ab, dick] = BOEGEN[i - 1], e = x * w; inside(c, f, () => { c.beginPath(); c.moveTo(Math.sign(x) * 8, y + 32); c.bezierCurveTo(e * 0.4, y + dick * 0.75, e * 0.75, y + dick * 0.8, e - Math.sign(x) * dick * 0.55, y + ab * w + 6); strich(c, 11, "#a9def5"); });
-    if (i > 2) { c.beginPath(); f(c); strich(c, 3, "#7cc8ee"); }
-  }
-  c.beginPath(); c.moveTo(4, 2); c.quadraticCurveTo(2, y * 0.4, 5, y + 26); strich(c, 7, "#8fd3f3");
+  for (const f of alle) shape(c, f, "#fff", null);
+  // Strömungslinien laufen mit dem Schnee nach oben und über die Bögen nach unten
+  c.save(); c.setLineDash([24, 13]); c.lineDashOffset = -t * 420; c.beginPath();
+  for (const d of [-1, 1]) { c.moveTo(d * 4, 2); c.quadraticCurveTo(d * 2, y * 0.5, d * 7, y + 10); c.moveTo(d * 16 * w, y - 2); c.quadraticCurveTo(d * 46 * w, y - 16 * w, d * 55 * w, y + 12 * w); }
+  strich(c, 4.5, "#6cc6ee"); c.restore();
 }
 const flocke = (c, x, y, r, w) => at(c, x, y, w, r / 20, () => blit(c, layer("eisberg-flocke", -30, -30, 30, 30, q => {
   q.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6, p = (l, d = 0) => [Math.cos(a + d) * l, Math.sin(a + d) * l]; q.moveTo(0, 0); q.lineTo(...p(22)); q.moveTo(...p(21, 0.42)); q.lineTo(...p(13)); q.lineTo(...p(21, -0.42)); }
@@ -251,18 +254,22 @@ function schneestoss(c, t, x0, y0, x1, y1) {
 }
 /** Schneewolke am Gegner, vom Strahl nach hinten geblasen (+x): Schopf und Schuh schauen heraus. 0,0 = Boden, in Welteinheiten */
 const WOLKE = [[-30, -60, 32], [-40, -28, 24], [12, -58, 44], [66, -78, 42], [70, -36, 40], [116, -104, 32], [122, -54, 38], [104, -14, 24], [166, -84, 24], [164, -34, 26], [202, -112, 14], [210, -58, 15]];
+/** Bälle der platzenden Wolke [Weite, Höhe, Größe] */
+const WEG = [[190, 210, 20], [230, 110, 22], [150, 30, 17]];
 function schneewolke(c, t) {
-  const g = back((t - PUSTEN - 0.08) / 0.12), k = clamp((t - ABRISS - 0.03) / 0.12, 0, 1); if (g < 0.05 || t < PUSTEN + 0.08 || k >= 1) return;
-  const weg = eo(k), l = WOLKE.map(([x, y, r], i) => [(x + 30) * g - 30 + (60 + x * 0.9) * weg, y * g - 26 * weg + 90 * k * k, r * g * (1 + 0.06 * Math.sin(t * 30 + i * 2)) * (1 - k ** (x < 40 ? 0.35 : 1))]);
+  const g = back((t - PUSTEN - 0.08) / 0.12), k = clamp((t - ABRISS - 0.03) / 0.13, 0, 1); if (g < 0.05 || t < PUSTEN + 0.08 || k >= 1) return;
+  // danach zerplatzt sie: wenige Bälle fliegen im Bogen vom Würfel weg, jeder zieht zwei kleinere nach
+  const l = k ? [] : WOLKE.map(([x, y, r], i) => [(x + 30) * g - 30, y * g, r * g * (1 + 0.06 * Math.sin(t * 30 + i * 2))]);
+  if (k) for (const [vx, vy, r] of WEG) for (const n of [0, 1, 2]) { const u = Math.max(0, k * 1.1 - n * 0.13); l.push([84 + vx * u, -84 - vy * u + 150 * u * u, (r - n * 5) * (1 - k * k)]); }
   ballen(c, l);
   c.beginPath(); for (const [x, y, r] of l) if (r > 26) { c.moveTo(x + r * 0.62, y + r * 0.1); c.arc(x, y - r * 0.1, r * 0.64, 0.3, 1.5); } strich(c, 6, "#b5e4f8");
-  for (const [x, y, w] of [[96, -178, 1], [214, -160, -1]]) flocke(c, x * g + 90 * weg, y * g + 60 * k, 32 * g * (1 - k), w * t * 5);
+  for (const [x, y, w] of [[96, -178, 1], [214, -160, -1]]) flocke(c, x * g + 90 * eo(k), y * g + 60 * k, 32 * g * (1 - k), w * t * 5);
 }
 /** Schneewolke, unter der das Mammut verschwindet: quillt aus dem Loch, halb so hoch wie das Tier, und sackt dann auseinander */
-const DECKE = [[-250, -20, 36], [-196, -62, 50], [-128, -112, 58], [-52, -150, 62], [34, -162, 64], [116, -124, 58], [186, -72, 50], [240, -24, 38], [-90, -52, 66], [10, -76, 76], [106, -48, 64], [-170, -14, 44], [170, -14, 44], [0, -10, 50]];
+const DECKE = [[-250, -20, 36], [-196, -62, 50], [-128, -112, 58], [-52, -150, 62], [34, -162, 64], [116, -124, 58], [186, -72, 50], [240, -24, 38], [-90, -52, 66], [10, -76, 76], [106, -48, 64], [-170, -14, 44], [170, -14, 44], [0, -10, 50], [286, -40, 46], [318, -12, 34]];
 function abgang(c, t) {
-  const g = smooth((t - WOLKE_AB) / 0.06), k = clamp((t - WOLKE_AB - 0.07) / 0.08, 0, 1); if (t < WOLKE_AB || k >= 1) return;
-  const l = DECKE.map(([x, y, r]) => [x * mix(0.8, 1, g) * (1 + 0.12 * k), y * g * (1 - k) + 14 * k, r * g * (1 - 0.72 * k)]);
+  const g = smooth((t - WOLKE_AB) / 0.11), k = clamp((t - WOLKE_AB - 0.12) / (SAUBER - WOLKE_AB - 0.12), 0, 1); if (t < WOLKE_AB || k >= 1) return;
+  const l = DECKE.map(([x, y, r], i) => [x * mix(0.85, 1, g) * (1 + 0.15 * k), y * g * (1 - k) + 10 * k, r * back((t - WOLKE_AB - i % 3 * 0.012) / 0.09) * (1 - k ** 1.5)]);
   ballen(c, l);
   c.beginPath(); for (const [x, y, r] of l) if (r > 30 && y < -40) { c.moveTo(x + r * 0.62, y + r * 0.1); c.arc(x, y - r * 0.1, r * 0.64, 0.3, 1.5); } strich(c, 7, "#b5e4f8");
 }
@@ -272,21 +279,21 @@ const dreh = ([x, y], [px, py], w) => [px + (x - px) * Math.cos(w) - (y - py) * 
 function haltung(t) {
   const k = t - KNALL, baeum = k < 0.12 ? eo(k / 0.12) : 1 - clamp((t - ABRISS - 0.02) / (STAMPF - ABRISS - 0.02), 0, 1) ** 2, n = Math.max(0, t - STAMPF), takt = n / TAKT, hub = Math.sin(takt % 1 * Math.PI), links = Math.floor(takt) % 2 === 0;
   // Abgang: kurz ducken und aufrecht im Schnee versinken, Haarschopf und winkender Reiter zuletzt
-  const a = t - AB, duck = Math.sin(clamp(a / 0.07, 0, 1) * Math.PI), sinkt = clamp((a - 0.02) / 0.24, 0, 1);
+  const a = t - AB, duck = Math.sin(clamp(a / 0.07, 0, 1) * Math.PI), sinkt = clamp((a - 0.02) / 0.24, 0, 1), gruss = back((a - 0.03) / 0.1);
   const hoch = back((t - ABRISS - 0.08) / 0.13), pust = eo(k / 0.08), nach = Math.sin(n * 26) * Math.exp(-n * 5);
   const p = {
-    baeum: -0.17 * baeum + 0.05 * Math.sin(sinkt * 9), x: -44 * baeum, hebe: 470 * sinkt ** 1.6, stauch: 1 - 0.08 * duck - (n < 0.14 ? 0.09 * Math.sin(n / 0.14 * Math.PI) : 0), pust, hoch, tritt: 0.75 * baeum, wulst: t < ABRISS ? (t - KNALL) / 0.08 : (takt % 1) * 1.5 - 0.2,
-    kopf: 0.17 * baeum * pust - 0.13 * hoch + 0.05 * Math.sin(takt * Math.PI), ohr: 0.5 * baeum + 0.4 * nach + 0.5 * hub, fell: 0.22 * baeum - 0.2 * nach + 0.07 * Math.sin(takt * Math.PI), schweif: 0.5 * Math.sin(t * 14),
-    bein: links ? [0, 26 * hub, 14 * hub, 0] : [14 * hub, 0, 0, 26 * hub], hopp: 20 * hub + 10 * baeum, wipp: -0.1 * baeum + 0.12 * Math.sin(takt * Math.PI), wink: 0.16 * Math.sin(takt * TAU), winkt: sinkt > 0 ? Math.sin(a * 40) : 0, blick: hoch > 0.5 ? [0.6, -0.9] : [1, 0.5], lid: 1, mund: Math.max(baeum, hoch), hals: [KOPF[0], KOPF[1] - 12 * hoch],
+    baeum: -0.17 * baeum + 0.05 * Math.sin(sinkt * 9), x: -44 * baeum, hebe: 470 * sinkt ** 2, stauch: 1 - 0.08 * duck - (n < 0.14 ? 0.09 * Math.sin(n / 0.14 * Math.PI) : 0), pust, hoch, gruss, tritt: 0.75 * baeum, wulst: t < ABRISS ? (t - PUSTEN + 0.05) / 0.08 : (takt % 1) * 1.5 - 0.2,
+    kopf: 0.17 * baeum * pust - 0.2 * hoch - 0.06 * gruss + 0.04 * Math.sin(takt * Math.PI), ohr: 0.5 * baeum + 0.4 * nach + 0.5 * hub, fell: 0.22 * baeum - 0.2 * nach + 0.07 * Math.sin(takt * Math.PI), schweif: 2.3 * hoch + 0.3 * Math.sin(t * 14),
+    bein: links ? [0, 26 * hub, 14 * hub, 0] : [14 * hub, 0, 0, 26 * hub], hopp: 20 * hub + 10 * baeum, wipp: -0.1 * baeum + 0.12 * Math.sin(takt * Math.PI), wink: 0.16 * Math.sin(takt * TAU), winkt: sinkt > 0 ? Math.sin(a * 40) : 0, blick: hoch > 0.5 ? [0.6, -0.9] : [1, 0.5], lid: 1, mund: Math.max(baeum, hoch), hals: [KOPF[0], KOPF[1] - 18 * hoch - 34 * gruss],
   };
-  const spitze = dreh(dreh(ruessel(pust, hoch)[3].map((v, i) => v + p.hals[i]), p.hals, p.kopf), HUEFTE, p.baeum);
+  const spitze = dreh(dreh(ruessel(p)[3].map((v, i) => v + p.hals[i]), p.hals, p.kopf), HUEFTE, p.baeum);
   return { ...p, spitze: [spitze[0] + p.x, spitze[1] * p.stauch - SOCKEL + p.hebe] };
 }
 /** Lage des Gegners vor dem Mammut (in dessen Blickrichtung), k Welteinheit in Feldmaß */
 const ziel = s => ({ x: (s.gegner0 / s.gr - s.X) * s.blick, k: 1 / s.gr });
 /** Ball: hüpft im Takt auf der Fontäne, fliegt im Bogen auf den Eiswürfel und springt von dort weg */
 function ballOrt(s, t) {
-  const oben = z => { const { spitze: [x, y] } = haltung(Math.min(z, WURF)); const takt = Math.max(0, z - STAMPF) / TAKT; return [x + 5 * Math.sin(takt * Math.PI), y + fontHoehe(back((z - STAMPF) / 0.12), takt) - 26 - 12 * Math.sin(takt % 1 * Math.PI)]; };
+  const oben = z => { const { spitze: [x, y] } = haltung(Math.min(z, WURF)); const takt = Math.max(0, z - STAMPF) / TAKT; return [x + 5 * Math.sin(takt * Math.PI), y + fontHoehe(back((z - STAMPF) / 0.12), takt) - 26 - 7 * Math.sin(takt % 1 * Math.PI)]; };
   if (t < WURF) return oben(t);
   const [x0, y0] = oben(WURF), { x, k } = ziel(s), y1 = -WUERFEL_HOCH * k - 30, u = (t - WURF) / (TREFFER - WURF), v = (t - TREFFER) / 0.13;
   return u < 1 ? [mix(x0, x, u), mix(y0, y1, u * u) - 70 * u * (1 - u)] : [x + 150 * v, y1 - 150 * v + 70 * v * v];
@@ -304,12 +311,12 @@ const HAUBE = q => { q.moveTo(-142, -128); q.quadraticCurveTo(-146, -174, -84, -
 const haube = c => { shape(c, HAUBE, "#fff", null); inside(c, HAUBE, () => { c.beginPath(); c.moveTo(-140, -122); c.quadraticCurveTo(20, -138, 176, -128); strich(c, 20, "#c3eefb"); }); shape(c, HAUBE, null, INK, 9); };
 const wuerfel = c => blit(c, layer("eisberg-wuerfel", -160, -216, 184, 140, q => {
   shape(q, poly([[128, OBEN], [162, OBEN - 26], [162, UNTEN - 34], [128, UNTEN]]), EIS[3], INK, 8);
-  const front = box(-128, OBEN, 256, UNTEN - OBEN, 12); shape(q, front, "rgba(150,228,255,.2)", null);
+  const front = box(-128, OBEN, 256, UNTEN - OBEN, 12); shape(q, front, "rgba(226,250,255,.22)", null);
   inside(q, front, () => {
     // klar über dem Gesicht, zum Rand hin gefroren
-    for (const [r, col] of [[128, "rgba(74,178,232,.4)"], [146, "rgba(214,246,255,.6)"]]) { q.fillStyle = col; q.beginPath(); q.rect(-140, -160, 280, 310); ell(0, 0, r * 0.88, r)(q); q.fill("evenodd"); }
-    q.beginPath(); q.moveTo(-104, -20); q.lineTo(-104, -76); q.moveTo(-104, 12); q.lineTo(-104, 14); q.moveTo(84, 60); q.lineTo(108, 36); strich(q, 12, "#fff");
-    for (const [x, y, r] of [[104, 14, 8], [92, -14, 5], [-88, 92, 7]]) shape(q, ell(x, y, r), null, "#fff", 4);
+    for (const [r, col] of [[140, "rgba(96,196,240,.4)"], [156, "rgba(214,246,255,.6)"]]) { q.fillStyle = col; q.beginPath(); q.rect(-140, -160, 280, 310); ell(0, 0, r * 0.88, r)(q); q.fill("evenodd"); }
+    q.beginPath(); q.moveTo(-112, 104); q.lineTo(-112, 60); q.moveTo(-112, 34); q.lineTo(-112, 32); q.moveTo(90, 118); q.lineTo(112, 96); strich(q, 11, "#fff");
+    for (const [x, y, r] of [[112, 62, 7], [106, 40, 4.5], [-86, 118, 6]]) shape(q, ell(x, y, r), null, "#fff", 4);
   });
   shape(q, front, null, INK, 9);
 }, 0.6));
@@ -327,7 +334,7 @@ export default {
   dur: ENDE, still: 1.12, hoch: 432, ball: true, react: { opp: ["eiswuerfel", FROST] },   // der Würfel wächst in der Schneewolke
   reaktionen: {
     eiswuerfel: (p, r, k, e) => {
-      const n = reducedMotion() ? -1 : k - (TREFFER - FROST), frei = n > 0.05, m = r / 100, g = back(k / 0.09) * (k < 1 ? 1 : e), zittern = n > -0.5 && n < 0 ? Math.sin(k * 75) * 3.5 : 0, ruck = n > 0 && !frei ? Math.sin(n / 0.05 * Math.PI) * 0.09 : 0;
+      const n = reducedMotion() ? -1 : k - (TREFFER - FROST), frei = n > 0.05, m = r / 100, g = (n < 0 && reducedMotion() ? 1 : back((k - 0.04) / 0.09)) * (k < 1 ? 1 : e), zittern = n > -0.5 && n < 0 ? Math.sin(k * 75) * 3.5 : 0, ruck = n > 0 && !frei ? Math.sin(n / 0.05 * Math.PI) * 0.09 : 0;
       const bild = (c, fn) => at(c, p.x + zittern, p.y + UNTEN * m, zittern * 0.006, g * m * (1 + ruck), () => { c.lineJoin = c.lineCap = "round"; c.translate(0, -UNTEN); fn(); }, g * m * (1 - ruck));
       return {
         mood: "sad", dx: frei ? Math.sin((n - 0.05) * 70) * 6 : zittern, rot: frei ? Math.sin((n - 0.05) * 70) * 0.16 : 0,
@@ -343,8 +350,8 @@ export default {
   start(s, a) {
     // Das Mammut schaut ins Feld zum Gegner und hält Abstand, damit Zahn und Würfel nicht aneinanderstoßen;
     // steht der Gegner nah am Tor, kommt es weiter vorn heraus und schaut zurück
-    const tor = welt(s, 0, 0).x, x = (s.gegner0 = (s.pos[1 - s.i] - tor) * s.dir) / s.ende, platz = 285 + 45 / s.ende;
-    s.blick = x < 320 ? -1 : 1; s.X = s.blick < 0 ? clamp(x + platz, 380, 580) : clamp(x - platz, 150, 240);
+    const tor = welt(s, 0, 0).x, x = (s.gegner0 = (s.pos[1 - s.i] - tor) * s.dir) / s.ende, platz = 262 + 45 / s.ende;
+    s.blick = x < 320 ? -1 : 1; s.X = s.blick < 0 ? clamp(x + platz, 380, 580) : clamp(x - platz, 150, 262);
     a.shake(12);
   },
   back(c, s, a) {
@@ -365,7 +372,7 @@ export default {
         wall(c, back((t - 0.02) / 0.16)); spritzer(c, t - 0.03, 270, 1300, 3); return;
       }
       const p = haltung(t), raus = back(k / 0.12), gr = mix(IM_EIS.gr, 1, raus), sinkt = 0.9 * p.hebe, z = ziel(s);
-      loch(c, smooth((t - AB + 0.04) / 0.06) * smooth((ENDE - 0.02 - t) / 0.05), () => {
+      loch(c, smooth((t - AB + 0.04) / 0.06) * smooth((SAUBER - t) / 0.05), () => {
         at(c, 0, sinkt, 0, 1, () => reste(c), 1 + 0.45 * (1 - eo(k / 0.14)));
         scherben(c, k); brocken(c, k);
         at(c, 0, sinkt, 0, 1, () => scholle(c));
@@ -376,7 +383,7 @@ export default {
         if (t > STAMPF && t < WURF) drawBall(c, s.skin, ...ballOrt(s, t), 34 * eo((t - STAMPF) / 0.05), t * 13, c.globalAlpha);
       });
       if (t > PUSTEN) schneestoss(c, t, ...p.spitze, z.x + 24 * z.k, -52 * z.k);
-      wall(c, Math.max(1 - smooth(k / 0.1), back((t - AB) / 0.08) * smooth((ENDE - 0.02 - t) / 0.07)));
+      wall(c, Math.max(1 - smooth(k / 0.1), back((t - AB) / 0.08) * smooth((SAUBER - t) / 0.06)));
       spritzer(c, k, 240, 1300, 9); spritzer(c, t - STAMPF, 240, 800, 5); abgang(c, t);
     });
   },
@@ -395,7 +402,7 @@ export default {
     RISSE.forEach((t, i) => { noise(0.05, 0.3, "highpass", 2600 + i * 500, 1, t); osc("square", 1500 + i * 300, 260, 0.05, 0.1, t); });
     noise(0.16, 0.5, "lowpass", 900, 1, KNALL, 200); noise(0.4, 0.26, "highpass", 4200, 1, KNALL, 7500);
     // Schneestoß, der Gegner friert ein
-    noise(0.26, 0.34, "bandpass", 700, 1, PUSTEN, 2600); [2093, 2637, 3136].forEach((f, i) => osc("sine", f, f * 0.98, 0.3, 0.08, ABRISS + 0.06 + i * 0.04));
+    noise(0.22, 0.34, "bandpass", 700, 1, PUSTEN, 2600); [2093, 2637, 3136].forEach((f, i) => osc("sine", f, f * 0.98, 0.3, 0.08, ABRISS + 0.06 + i * 0.04));
     // Stampfer und Törööö im Takt
     osc("sine", 95, 38, 0.22, 0.5, STAMPF); [1, 2].forEach(i => osc("sine", 80, 42, 0.12, 0.3, STAMPF + i * TAKT));
     for (const [art, f, v] of [["sawtooth", 1, 0.2], ["square", 1.01, 0.07], ["sawtooth", 1.5, 0.07]]) { osc(art, 330 * f, 660 * f, 0.1, v, STAMPF); osc(art, 660 * f, 700 * f, 0.16, v, STAMPF + 0.1); osc(art, 700 * f, 520 * f, 0.2, v, STAMPF + 0.26); }

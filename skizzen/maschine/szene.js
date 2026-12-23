@@ -6,10 +6,13 @@ import { COL, ENDE, G, GOAL_W, INK, L, TAU, W, at, aus, back, blit, box, clamp, 
 
 const CREME = "#fff5de", FALTE = "#d5c2ee", LILA = "#8d6bff", MESSING = "#ffc233", MESSINGD = "#d98d1a", ROT = "#ee3b45", ROTD = "#b81f35", ORANGE = "#ff9a1f", TUERKIS = "#35d3cb", TUERKISD = "#168f97", STAHL = "#8fa0c4";
 const GOLD = "#ffd02e", GOLDD = "#e8991a", FLAUM = "#fff08a", FLAUMD = "#f2c43a", KLAR = "#fffdf6", DOTTER = "#ffab14";
-const LANDE = 0.11, PICK = 0.21, SCHLUCK = 0.31, BAUCH = 0.42, LEGEN = 0.56, FALL = 0.72, HAU = 0.84, AUF = 0.92, HUT = 1.1, KLATSCH = 1.12, LOS = 1.33;
-const HX = 178, HEB = 44, BAND = -36;                                 // Huhn: Mitte, Höhe des Rumpfs über den Beinen; Förderband: Oberkante
-const RAND = 9;                                                       // weißer Rand um Huhn und Küken
+const LANDE = 0.1, PICK = 0.19, SCHLUCK = 0.325, BAUCH = 0.46, LEGEN = 0.58, FALL = 0.73, HAU = 0.84, AUF = 0.92, HUT = 1.1, KLATSCH = 1.12;
+const LOS = 1.25, EINPACKEN = 1.3, ABFLUG = 1.35, RUTSCH = 1.45;      // Abgang gestaffelt: Huhn mit Band, Hammer, Küken, Spiegelei
+const HX = 152, HEB = 44, BAND = -36;                                 // Huhn: Mitte, Höhe des Rumpfs über den Beinen; Förderband: Oberkante
+const RAND = 9;                                                       // weißer Rand um alles Große
 const EG = 1.18, EM = 87 * EG, KR = 82, KY = -198;                    // Ei: Größe, Mitte über dem Band; Kopf des Kükens: Radius, Höhe
+/** Linienzug durch die Punkte */
+const zug = (c, l) => l.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
 /** 0 vor a, 1 nach b, dazwischen weich */
 const zw = (t, a, b) => smooth((t - a) / (b - a));
 /** Ein Bogen 0 → 1 → 0 zwischen a und b */
@@ -24,21 +27,23 @@ const weissRohr = (c, path, w) => { c.beginPath(); path(c); strich(c, w + 8 + 2 
 /** Haltung zu festen Zeiten, dazwischen weich: y tiefer, sq Stauchen, kx/ky Kopf, kr Drehung (minus = Schnabel ab), auf Schnabel, fl Flügel hoch, blick 1 Tor, -1 Feld */
 const HALTUNG = [
   [0.00, { y: 0, sq: -0.1, kx: -112, ky: -244, kr: 0.15, auf: 0.7, fl: 1.1, blick: 1 }],
-  [LANDE, { y: 0, sq: 0, kx: -112, ky: -234, kr: 0.05, auf: 0.4, fl: 0.7, blick: 1 }],
-  [PICK, { y: 6, sq: 0.03, kx: -128, ky: -84, kr: -0.12, auf: 0.75, fl: 0.5, blick: 1 }],
-  [PICK + 0.03, { y: 6, sq: 0.03, kx: -126, ky: -86, kr: -0.1, auf: 0.42, fl: 0.4, blick: 1 }],
-  [SCHLUCK - 0.02, { y: 0, sq: -0.03, kx: -134, ky: -240, kr: 0.85, auf: 0.85, fl: 0.15, blick: 1 }],
-  [BAUCH - 0.02, { y: 0, sq: -0.04, kx: -134, ky: -246, kr: 0.3, auf: 0.04, fl: 0, blick: 1 }],
-  [0.48, { y: 0, sq: 0.02, kx: -114, ky: -238, kr: 0, auf: 0.04, fl: 0.1, blick: 1 }],
+  [LANDE, { y: 0, sq: 0, kx: -108, ky: -226, kr: 0, auf: 0.9, fl: 0.7, blick: 1 }],
+  [PICK, { y: 6, sq: 0.03, kx: -108, ky: -84, kr: -0.12, auf: 1.1, fl: 0.5, blick: 1 }],
+  [PICK + 0.025, { y: 6, sq: 0.04, kx: -104, ky: -86, kr: -0.1, auf: 0.8, fl: 0.4, blick: 1 }],    // Ball klemmt im Schnabel
+  [0.295, { y: -4, sq: -0.04, kx: -106, ky: -238, kr: 0.2, auf: 0.8, fl: 0.5, blick: 1 }],         // zieht ihn hoch
+  [SCHLUCK, { y: 0, sq: 0, kx: -104, ky: -238, kr: 0.42, auf: 1, fl: 0.7, blick: 1 }],             // wirft den Kopf zurück
+  [SCHLUCK + 0.045, { y: 0, sq: -0.03, kx: -110, ky: -244, kr: 0.4, auf: 0.06, fl: 0.2, blick: 1 }],
+  [BAUCH - 0.02, { y: 0, sq: -0.04, kx: -112, ky: -248, kr: 0.16, auf: 0.04, fl: 0, blick: 1 }],
+  [0.51, { y: 0, sq: 0.02, kx: -104, ky: -238, kr: 0, auf: 0.04, fl: 0.1, blick: 1 }],
   [LEGEN, { y: 16, sq: 0.13, kx: -122, ky: -206, kr: -0.2, auf: 0.02, fl: 0.45, blick: 1 }],       // presst
-  [0.61, { y: -10, sq: -0.05, kx: -106, ky: -242, kr: 0.12, auf: 0.8, fl: 1.15, blick: 1 }],       // plopp
-  [0.645, { y: -4, sq: -0.02, kx: -94, ky: -242, kr: 0.04, auf: 0.9, fl: 0.8, blick: 0 }],         // schaut verdutzt nach vorn
+  [0.625, { y: -10, sq: -0.05, kx: -106, ky: -242, kr: 0.12, auf: 0.8, fl: 1.15, blick: 1 }],       // plopp
+  [0.66, { y: -4, sq: -0.02, kx: -94, ky: -242, kr: 0.04, auf: 0.9, fl: 0.8, blick: 0 }],         // schaut verdutzt nach vorn
   [0.72, { y: 0, sq: 0.02, kx: -88, ky: -236, kr: -0.04, auf: 0.3, fl: 0.3, blick: 0 }],
   [0.76, { y: 0, sq: 0.02, kx: -84, ky: -236, kr: -0.05, auf: 0.1, fl: 0, blick: -1 }],            // und dem Ei nach
   [HAU, { y: 0, sq: 0, kx: -80, ky: -238, kr: -0.05, auf: 0.12, fl: 0, blick: -1 }],
   [HAU + 0.04, { y: 0, sq: -0.04, kx: -100, ky: -244, kr: 0.12, auf: 0.75, fl: 0.9, blick: -1 }],  // schreckt zusammen
   [1.0, { y: 0, sq: 0, kx: -84, ky: -238, kr: 0.05, auf: 0.55, fl: 0.6, blick: -1 }],
-  [1.27, { y: 0, sq: 0, kx: -84, ky: -238, kr: 0.05, auf: 0.55, fl: 0.6, blick: -1 }],
+  [1.2, { y: 0, sq: 0, kx: -84, ky: -238, kr: 0.05, auf: 0.55, fl: 0.6, blick: -1 }],
   [LOS, { y: 12, sq: 0.08, kx: -104, ky: -224, kr: 0, auf: 0.3, fl: 0.3, blick: 1 }],              // holt Schwung
   [ENDE, { y: -6, sq: -0.04, kx: -140, ky: -228, kr: 0.1, auf: 0.8, fl: 0.9, blick: 1 }],
 ];
@@ -46,9 +51,9 @@ function haltung(t) {
   const n = Math.max(1, HALTUNG.findIndex(([z]) => z >= t)), [t0, a] = HALTUNG[n - 1], [t1, b] = HALTUNG[n], q = smooth((t - t0) / (t1 - t0)), h = {};
   for (const k in a) h[k] = mix(a[k], b[k], q);
   // stolzes Gackern: Schnabel, Flügel und Kopf im selben Takt
-  const g = zw(t, 0.96, 1.02) * (1 - zw(t, 1.26, 1.31)), schlag = Math.sin((t - 0.96) * 30);
+  const g = zw(t, 0.96, 1.02) * (1 - zw(t, 1.18, 1.23)), schlag = Math.sin((t - 0.96) * 30);
   h.auf += g * schlag * 0.55; h.fl += g * schlag * 0.8; h.ky -= g * schlag * 7; h.kr += g * schlag * 0.1; h.y -= g * Math.max(0, schlag) * 10;
-  h.x = -640 * Math.max(0, (t - LOS) / 0.15) ** 1.5;
+  h.x = 92 * bogen(t, PICK + 0.02, 0.43) - 640 * Math.max(0, (t - LOS) / 0.15) ** 1.5;   // zerrt den Ball mit einem Satz aus dem Tor; am Ende rennt es durchs Tor davon
   h.lauf = t > LOS;
   return h;
 }
@@ -86,18 +91,29 @@ function bauch(c, s) {
   });
   c.beginPath(); c.arc(...LUKE, 52, 3.5, 4.4); strich(c, 7, "rgba(255,255,255,.7)");
 }
-/** Hals: gerippter Schlauch vom Kragen zum Kopf; beule 0..1 = Ort des Balls, sonst keiner */
-function hals(c, h, beule, m) {
+/** Hals: gerippter Schlauch vom Kragen zum Kopf */
+function hals(c, h, m) {
   const a = [-84, -160], b = [h.kx + 6, h.ky + 14], mx = mix(a[0], b[0], 0.45) - 14, my = mix(a[1], b[1], 0.6), N = 14, li = [], re = [];
   for (let k = 0; k <= N; k++) {
     const q = k / N, r = 1 - q, x = r * r * a[0] + 2 * r * q * mx + q * q * b[0], y = r * r * a[1] + 2 * r * q * my + q * q * b[1];
     const dx = 2 * r * (mx - a[0]) + 2 * q * (b[0] - mx), dy = 2 * r * (my - a[1]) + 2 * q * (b[1] - my), d = Math.hypot(dx, dy) || 1;
-    const w = mix(42, 35, q) + (beule < 0 ? 0 : 46 * bogen(beule, -0.1, 1.05) * Math.exp(-(((0.95 - q - beule * 0.8) * 4.4) ** 2)));
+    const w = mix(42, 35, q);
     li.push([x + dy / d * w, y - dx / d * w]); re.push([x - dy / d * w, y + dx / d * w]);
   }
   m(c, poly([...li, ...re.reverse()]), CREME, L + 1); re.reverse();
   if (m === weiss) return;
-  c.beginPath(); for (let k = 2; k < N; k += 2) { const [x0, y0] = li[k], [x1, y1] = re[k], p = q => [mix(x0, x1, q), mix(y0, y1, q)]; c.moveTo(...p(0.08)); c.quadraticCurveTo(p(0.5)[0], p(0.5)[1] + 12, ...p(0.92)); } strich(c, 4, "#b79fd8");
+  c.beginPath(); for (let k = 2; k < N; k += 2) { const [x0, y0] = li[k], [x1, y1] = re[k], p = q => [mix(x0, x1, q), mix(y0, y1, q)]; c.moveTo(...p(0.08)); c.quadraticCurveTo(p(0.5)[0], p(0.5)[1] + 12, ...p(0.92)); }
+  strich(c, 4, "#b79fd8");
+}
+/** Der verschluckte Ball: dicke Beule mit durchgedrücktem Ballmuster, rutscht vom Kinn über die Brust ins Bullauge */
+function beule(c, h, t, m) {
+  const q = (t - SCHLUCK - 0.03) / (BAUCH + 0.015 - SCHLUCK - 0.03); if (q <= 0 || q >= 1) return;
+  const u = 1 - q, x = u * u * h.kx - 2 * u * q * 128 - q * q * 62, y = u * u * (h.ky + 40) - 2 * u * q * 150 - q * q * 124;
+  at(c, x, y, 0, 1 + 0.12 * Math.sin(q * 9), () => {
+    m(c, ell(0, 0, 38), CREME); if (m === weiss) return;
+    c.beginPath(); for (let k = 0; k < 5; k++) { const w = k / 5 * TAU - Math.PI / 2 - q * 4; zug(c, [[Math.cos(w) * 12, Math.sin(w) * 12], [Math.cos(w) * 31, Math.sin(w) * 31]]); } strich(c, 5, "#b79fd8");
+    shape(c, eck(0, 0, 16, -Math.PI / 2 - q * 4), "#7f6bb0", null);
+  });
 }
 /** Kopf von vorn, beim Umdrehen: zwei große Brillenaugen, die dem Ei nachschielen */
 function kopfvorn(c, h, m) {
@@ -118,13 +134,17 @@ function kopfvorn(c, h, m) {
     for (const f of [-1, 1]) { shape(c, ell(f * 25 - h.blick * 14 + 5, -9, 8), INK, null); shape(c, ell(f * 25 - h.blick * 14 + 8, -13, 3), "#fff", null); }
   });
 }
+const MAUL = [-99, -28];                                              // Ball im Schnabel: vorn geklemmt, hinten im Schlund
 /** Kopf mit Blick nach links (zum Tor); auge: rund, gier, press, schreck, stolz */
-function huhnkopf(c, h, auge, m) {
+function huhnkopf(c, s, h, auge, m) {
   if (Math.abs(h.blick) < 0.6) return kopfvorn(c, h, m);
   const um = m === weiss;
   at(c, h.kx, h.ky, h.kr, Math.sign(h.blick) * mix(0.85, 1, (Math.abs(h.blick) - 0.6) / 0.4), () => {
-    at(c, -40, 14, -h.auf * 0.8, 1, () => m(c, u => { u.moveTo(6, -8); u.lineTo(-50, 0); u.quadraticCurveTo(-34, 22, 8, 20); u.closePath(); }, "#e8790f"));
-    if (!um && h.auf > 0.25) shape(c, poly([[-38, -4], [-74, -14 + h.auf * 6], [-72, 8 + h.auf * 16], [-36, 22]]), "#8c1d35", null);
+    const oben = h.auf * 0.45, unten = -h.auf * 0.8, rein = (s.t - SCHLUCK) / 0.045;
+    at(c, -40, 14, unten, 1, () => m(c, u => { u.moveTo(6, -8); u.lineTo(-60, -3); u.quadraticCurveTo(-40, 22, 8, 20); u.closePath(); }, "#e8790f"));
+    if (!um && h.auf > 0.25) shape(c, poly([[-30, -8], [-36 - 46 * Math.cos(oben), 4 - 46 * Math.sin(oben)], [-40 - 40 * Math.cos(unten), 12 - 40 * Math.sin(unten)], [-30, 22]]), "#8c1d35", null);
+    // Der Ball klemmt zwischen den Hälften und rutscht dann hinter den Kopf in den Schlund, nie vors Auge
+    if (s.t >= PICK && rein < 1) { const q = Math.max(0, rein), x = mix(...MAUL, q), y = mix(17, 12, q); if (um) shape(c, ell(x, y, 30 + RAND), "#fff", null); else drawBall(c, s.skin, x, y, 30, 0.5 + q * 3); }
     blit(c, layer("mas-kopf" + um, -130, -104, 84, 96, q => {
       // Kamm: Zahnrad, das hinter dem Schädel steckt
       m(q, u => { for (let k = 0; k <= 5; k++) { const w = Math.PI * (1.06 + k * 0.176); for (const [o, d] of [[-0.2, 40], [-0.13, 58], [0.13, 58], [0.2, 40]]) u.lineTo(6 + Math.cos(w + o) * d, -28 + Math.sin(w + o) * d); } u.lineTo(44, 0); u.lineTo(-34, 0); u.closePath(); }, ROT);
@@ -135,9 +155,11 @@ function huhnkopf(c, h, auge, m) {
         inside(q, ell(0, 0, 51, 47), () => { q.fillStyle = FALTE; q.beginPath(); q.moveTo(-60, 40); q.quadraticCurveTo(20, 40, 52, -20); q.lineTo(70, 70); q.lineTo(-60, 70); q.fill(); shape(q, ell(26, 20, 13, 9), "#ff9fb4", null); });
         shape(q, ell(-10, -8, 32), MESSING, INK, L); q.beginPath(); q.arc(-10, -8, 27, 3.4, 5.2); strich(q, 4, "#ffe9a3");
       }
-      m(q, u => { u.moveTo(-34, -20); u.quadraticCurveTo(-78, -26, -112, 6); u.quadraticCurveTo(-76, 14, -36, 16); u.closePath(); }, ORANGE);
-      if (!um) { q.beginPath(); q.moveTo(-48, -12); q.quadraticCurveTo(-72, -14, -88, -4); strich(q, 5, "#ffc977"); shape(q, ell(-66, 1, 4, 3), INK, null); }
     }));
+    at(c, -34, 4, oben, 1, () => blit(c, layer("mas-schnabel" + um, -96, -44, 22, 32, q => {
+      m(q, u => { u.moveTo(0, -24); u.quadraticCurveTo(-44, -30, -78, 2); u.quadraticCurveTo(-42, 10, -2, 12); u.closePath(); }, ORANGE);
+      if (!um) { q.beginPath(); q.moveTo(-14, -16); q.quadraticCurveTo(-38, -18, -54, -8); strich(q, 5, "#ffc977"); shape(q, ell(-32, -3, 4, 3), INK, null); }
+    })));
     if (um) return;
     const klein = auge === "schreck", zu = auge === "press" || auge === "stolz";
     shape(c, ell(-10, -8, klein ? 27 : 22), zu ? CREME : "#fff", INK, 4);
@@ -162,7 +184,7 @@ function henne(c, s, h, m) {
     }
     at(c, 0, h.y - HEB, 0, 1 + sq * 0.8, () => {
       // Schwanz: drei Auspuffrohre, im Sprung und beim Plopp gespreizt
-      const breit = 1 + 0.3 * zieh + 0.25 * bogen(t, LEGEN - 0.02, 0.68), rohrstueck = layer("mas-schwanz" + um, -36, -132, 36, 22, q => { m(q, box(-17, -100, 34, 110, 8), LILA); if (!um) { q.fillStyle = "#b9a3ff"; q.fillRect(-10, -90, 7, 82); } m(q, box(-23, -112, 46, 24, 7), MESSING); });
+      const breit = 1 + 0.3 * zieh + 0.25 * bogen(t, LEGEN - 0.02, 0.7), rohrstueck = layer("mas-schwanz" + um, -36, -132, 36, 22, q => { m(q, box(-17, -100, 34, 110, 8), LILA); if (!um) { q.fillStyle = "#b9a3ff"; q.fillRect(-10, -90, 7, 82); } m(q, box(-23, -112, 46, 24, 7), MESSING); });
       for (const [w, l] of [[0.4, 0.92], [0, 1.06], [-0.42, 1]]) at(c, 128, -176, 0.84 + h.fl * 0.05 + w * breit, 1, () => blit(c, rohrstueck), l);
       if (um) m(c, RUMPF); else {
         blit(c, layer("mas-rumpf", -165, -240, 195, -30, q => {
@@ -180,18 +202,18 @@ function henne(c, s, h, m) {
         }));
         bauch(c, s);
       }
-      hals(c, h, t > SCHLUCK && t < BAUCH + 0.02 ? (t - SCHLUCK) / (BAUCH + 0.02 - SCHLUCK) : -1, m);
+      hals(c, h, m);
       // Halstuch in Teamfarbe
       m(c, u => { u.moveTo(-136, -160); u.quadraticCurveTo(-96, -152, -40, -204); u.lineTo(-26, -184); u.quadraticCurveTo(-46, -160, -66, -148); u.lineTo(-84, -112); u.lineTo(-104, -134); u.quadraticCurveTo(-126, -132, -142, -138); u.closePath(); }, s.col);
       if (!um) { c.beginPath(); c.moveTo(-128, -149); c.quadraticCurveTo(-90, -144, -44, -186); strich(c, 5, "rgba(255,255,255,.5)"); }
+      beule(c, h, t, m);
       // Flügel: genietete Blechfedern
       at(c, 98, -182, 0.55 - h.fl * 1.25, 1, () => blit(c, layer("mas-fluegel" + um, -40, -50, 156, 76, q => {
         for (const [w, l] of [[0.42, 104], [0.18, 126], [-0.06, 134]]) at(q, 0, 0, w, 1, () => { m(q, box(-6, -19, l, 38, 18), LILA); if (!um) { q.fillStyle = "#b9a3ff"; q.fillRect(34, -12, l - 62, 7); shape(q, ell(l - 24, 1, 5), MESSING, INK, 2.5); } });
         m(q, ell(0, 4, 27), MESSING); if (!um) shape(q, ell(0, 4, 10), MESSINGD, INK, 3);
       })));
-      const auge = t < SCHLUCK ? "gier" : t > 0.47 && t < 0.6 ? "press" : t < HAU ? "rund" : t < 0.99 ? "schreck" : t < 1.29 ? "stolz" : "schreck";
-      huhnkopf(c, h, auge, m);
-      if (!um && t >= PICK && t < SCHLUCK) { const q = zw(t, PICK, SCHLUCK); at(c, h.kx, h.ky, h.kr, 1, () => drawBall(c, s.skin, mix(-104, -52, q * q), 6, 32 * (1 - 0.15 * q), 0.5)); }
+      const auge = t < SCHLUCK ? "gier" : t > 0.5 && t < 0.62 ? "press" : t < HAU ? "rund" : t < 0.99 ? "schreck" : t < 1.22 ? "stolz" : "schreck";
+      huhnkopf(c, s, h, auge, m);
     }, 1 - sq);
   });
 }
@@ -210,15 +232,28 @@ const schale = q => {
   });
   shape(q, EIFORM, null, INK, L + 2);
 };
-const halb = oben => q => {
-  inside(q, poly([...ZACK, ...(oben ? [[92, -120], [-92, -120]] : [[92, 100], [-92, 100]])]), () => schale(q));
+/** Untere Schalenhälfte */
+const halb = q => {
+  inside(q, poly([...ZACK, [92, 100], [-92, 100]]), () => schale(q));
   inside(q, EIFORM, () => { q.beginPath(); ZACK.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y))); strich(q, L + 4, INK); });
 };
-const hut = () => layer("mas-oben", -90, -110, 90, 30, halb(true));
+/** Schalenhut: flache, breite Kappe mit Ballmuster und heller, gezackter Bruchkante */
+const KAPPE = [[-80, 2], [-64, 19], [-46, 6], [-26, 25], [-6, 9], [14, 27], [34, 9], [52, 22], [66, 4], [80, 4]];
+const hut = () => layer("mas-hut", -92, -80, 92, 40, q => {
+  const f = u => { u.moveTo(-80, 2); u.bezierCurveTo(-78, -42, -42, -68, 0, -68); u.bezierCurveTo(42, -68, 78, -42, 80, 4); for (const [x, y] of [...KAPPE].reverse()) u.lineTo(x, y); u.closePath(); };
+  shape(q, f, GOLD, null);
+  inside(q, f, () => {
+    q.fillStyle = GOLDD; q.beginPath(); q.moveTo(-90, 0); q.quadraticCurveTo(30, 8, 62, -60); q.lineTo(90, -60); q.lineTo(90, 40); q.lineTo(-90, 40); q.fill();
+    q.beginPath(); for (const [a, b] of [[[-20, -34], [-52, -26]], [[20, -34], [50, -28]], [[-12, -14], [-22, 12]], [[13, -14], [22, 12]], [[0, -50], [0, -70]]]) zug(q, [a, b]); strich(q, 5.5, "#a85c08");
+    for (const p of [u => { for (const [x, y] of [[0, -52], [24, -37], [14, -13], [-14, -13], [-24, -37]]) u.lineTo(x, y); u.closePath(); }, eck(-70, -14, 23, 0.3, 0.8), eck(70, -14, 23, 2.8, 0.8)]) shape(q, p, "#b9690c", null);
+    q.beginPath(); zug(q, KAPPE); strich(q, 15, "#fff3c4");
+    shape(q, ell(-42, -44, 6, 14, 0.9), "#fffbe0", null);
+  });
+  shape(q, f, null, INK, L + 1);
+});
 
 /** Mitte des Eis im Flug: aus dem Heck, im Bogen über die Köpfe, aufs Band */
-const eiflug = (s, q) => [mix(HX + 130, s.X, q), mix(-215, BAND - EM, q) - 4 * q * (1 - q) * 98];
-const zug = (c, l) => l.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+const eiflug = (s, q) => [mix(HX + 130, s.X, q), mix(-215, BAND - EM, q) - 4 * q * (1 - q) * 42];
 /** Ei: springt aus dem Huhn, plumpst aufs Band, wird vom Hammer gestaucht und reißt */
 function ei(c, s) {
   const t = s.t; if (t < LEGEN || t >= AUF) return;
@@ -241,11 +276,12 @@ function ei(c, s) {
 }
 /** Hammer neben dem Ei: holt weit aus, bleibt im Treffer kurz stehen, federt zurück; danach steckt ein Stück Schale im Kopf */
 function hammer(c, s) {
-  const t = s.t, da = back((t - 0.14) / 0.16) * (1 - zw(t, 1.35, 1.43)); if (da < 0.03) return;
+  const t = s.t, da = back((t - 0.14) / 0.16) * (1 - zw(t, EINPACKEN - 0.02, EINPACKEN + 0.05)); if (da < 0.03) return;
   const hol = zw(t, 0.58, 0.77), hau = clamp((t - 0.79) / (HAU - 0.79), 0, 1) ** 2, f = t - AUF, zurueck = eo(f / 0.16), nach = f > 0.1 ? 0.13 * Math.exp(-(f - 0.1) * 9) * Math.sin((f - 0.1) * 26) : 0;
   const rot = mix(mix(mix(0.1, 0.72, hol), -0.6 - 0.05 * zw(t, HAU, AUF), hau), 0.6, zurueck) + nach, kaputt = t >= AUF;
   at(c, s.X + 212, 0, 0, da, () => {
-    shape(c, box(-42, -14, 84, 16, 6), "#3b466f", INK, L); rohr(c, q => { q.moveTo(0, -14); q.lineTo(0, -32); }, 18, STAHL);
+    weiss(c, box(-42, -14, 84, 16, 6)); at(c, 0, -36, rot, 1, () => { weissRohr(c, q => { q.moveTo(0, 0); q.lineTo(0, -170); }, 16); weiss(c, box(-85, -252, 170, 100, 9)); });
+    shape(c, box(-42, -14, 84, 16, 6), "#5a6aa0", INK, L); rohr(c, q => { q.moveTo(0, -14); q.lineTo(0, -32); }, 18, STAHL);
     at(c, 0, -36, rot, 1, () => {
       rohr(c, q => { q.moveTo(0, 0); q.lineTo(0, -170); }, 16, "#e2a35a");
       blit(c, layer("mas-hammer" + kaputt, -104, -262, 96, -140, q => {
@@ -265,13 +301,14 @@ function hammer(c, s) {
 }
 /** Einschlag: Zackenstern hinter Hammer und Ei */
 function einschlag(c, s) { const k = s.t - HAU, g = eo(k / 0.03) * (1 - zw(s.t, AUF - 0.01, AUF + 0.03)); if (k > 0 && g > 0.05) { shape(c, star(s.X + 44, -200, 92 * g, 158 * g, 11, 0.2), GOLD, INK, L); shape(c, star(s.X + 44, -200, 70 * g, 122 * g, 11, 0.2), "#fff", null); } }
-/** Band: fährt aus dem Huhn aus und wird vor der Flucht wieder eingezogen */
+/** Band: fährt aus dem Huhn aus und wird auf der Flucht eingezogen; helle Oberkante, gelbe Laufstreifen, drehende Rollen */
 function foerderband(c, s, h) {
-  const t = s.t, k = eo((t - 0.12) / 0.18) * (1 - zw(t, LOS - 0.01, LOS + 0.09)); if (k < 0.03) return;
-  const x0 = HX + 60 + h.x, x1 = mix(x0, s.X + 104, k), lauf = eo((Math.min(t, FALL) - 0.3) / 0.44) * 420;
-  for (const x of [mix(x0, x1, 0.42), x1 - 34]) if (x > x0 + 20) shape(c, box(x - 9, BAND + 16, 18, -BAND - 16, 3), STAHL, INK, 4);
-  shape(c, box(x0, BAND, x1 - x0, 26, 13), "#2c3660", INK, L); c.beginPath(); c.moveTo(x0 + 10, BAND + 5); c.lineTo(Math.max(x0 + 10, x1 - 10), BAND + 5); strich(c, 4, "#5a6aa0");
-  c.beginPath(); for (let x = x1 - 14; x > x0 + 8; x -= 58) { const w = lauf / 9; c.moveTo(x - Math.cos(w) * 6, BAND + 15 - Math.sin(w) * 6); c.lineTo(x + Math.cos(w) * 6, BAND + 15 + Math.sin(w) * 6); } strich(c, 4, STAHL);
+  const t = s.t, k = eo((t - 0.12) / 0.18) * (1 - zw(t, LOS, LOS + 0.1)); if (k < 0.03) return;
+  const x0 = HX + 60 + h.x, x1 = mix(x0, s.X + 104, k), lauf = eo((Math.min(t, FALL) - 0.3) / 0.44) * 420, koerper = box(x0, BAND, x1 - x0, 32, 14), rollen = [mix(x0, x1, 0.45), x1 - 18].filter(x => x > x0 + 30);
+  weiss(c, koerper); shape(c, koerper, "#4c62b3", INK, L);
+  c.beginPath(); for (let x = x1 - 40 - (lauf % 44); x > x0 + 12; x -= 44) { c.moveTo(x + 7, BAND + 13); c.lineTo(x - 5, BAND + 25); } strich(c, 11, MESSING);
+  c.beginPath(); c.moveTo(x0 + 12, BAND + 5); c.lineTo(Math.max(x0 + 12, x1 - 12), BAND + 5); strich(c, 6, "#d6e0ff");
+  for (const x of rollen) { shape(c, ell(x, BAND + 19, 15), STAHL, INK, 4); const w = -lauf / 15; c.beginPath(); c.moveTo(x - Math.cos(w) * 8, BAND + 19 - Math.sin(w) * 8); c.lineTo(x + Math.cos(w) * 8, BAND + 19 + Math.sin(w) * 8); strich(c, 4, INK); }
 }
 // ---------- Küken ----------
 function kuekenFluegel(q, m) {
@@ -279,11 +316,12 @@ function kuekenFluegel(q, m) {
   if (m === farbig) { q.beginPath(); q.moveTo(104, -40); q.quadraticCurveTo(84, -32, 66, -32); q.moveTo(82, -15); q.quadraticCurveTo(62, -8, 46, -10); strich(q, 6, FLAUMD); q.beginPath(); q.moveTo(14, -40); q.quadraticCurveTo(50, -62, 84, -58); strich(q, 6, "#fff6b0"); }
 }
 function kueken(c, s) {
-  const k = s.t - AUF; if (k < 0 || s.t > LOS + 0.25) return;
-  const flug = Math.max(0, s.t - LOS) / 0.23, gr = (0.72 + 0.2 * back(k / 0.16) + 0.07 * bogen(k, 0.05, 0.2)) * mix(1, 0.55, zw(flug, 0, 0.9)), st = 0.14 * Math.cos(k * 24) * Math.exp(-k * 9), w = k * 25, hop = zw(k, 0.18, 0.26) * Math.max(0, Math.sin(w)) * 8;
+  const k = s.t - AUF; if (k < 0 || s.t > ABFLUG + 0.24) return;
+  const flug = Math.max(0, s.t - ABFLUG) / 0.2, ducken = bogen(s.t, ABFLUG - 0.08, ABFLUG + 0.02) * 0.1, gr = (0.72 + 0.2 * back(k / 0.16) + 0.07 * bogen(k, 0.05, 0.2)) * mix(1, 0.62, zw(flug, 0, 0.55)), st = ducken + 0.14 * Math.cos(k * 24) * Math.exp(-k * 9), w = k * 25, hop = zw(k, 0.18, 0.26) * Math.max(0, Math.sin(w)) * 8;
   const fl = -0.12 - 0.42 * Math.sin(w + 0.6), schwank = Math.sin(k * 12.5) * 0.045 * zw(k, 0.15, 0.3);
   const hq = clamp((s.t - AUF) / (HUT - AUF), 0, 1), klapp = s.t > HUT ? 0.2 * Math.exp(-(s.t - HUT) * 14) * Math.cos((s.t - HUT) * 34) : 0;
-  at(c, s.X + 800 * flug ** 1.5, BAND - hop - 540 * flug ** 1.25, schwank + Math.min(0.5, flug), gr * (1 - st), () => {
+  // Abflug: erst flach zur Seite (kleiner werdend, Scheitel bleibt unter dem Band), steigen erst, wenn das Band weg ist
+  at(c, s.X + 860 * flug ** 1.5, BAND - hop - 74 * zw(flug, 0, 0.5) - 260 * Math.max(0, flug - 0.55) ** 1.3, schwank + Math.min(0.42, flug * 1.3), gr * (1 - st), () => {
     for (const m of [weiss, farbig]) {
       for (const f of [-1, 1]) at(c, f * 54, -118, f * fl, f * 1.22, () => blit(c, layer("mas-kfl" + (m === weiss), -36, -90, 158, 50, q => kuekenFluegel(q, m))), 1.22);
       blit(c, layer("mas-flaum" + (m === weiss), -120, -180, 120, 28, q => {
@@ -295,35 +333,35 @@ function kueken(c, s) {
     // Flaumkragen vorm Kinn, Schale als Hose, Füße
     blit(c, layer("mas-hose", -112, -150, 112, 12, q => {
       shape(q, u => { u.moveTo(-88, -118); for (let i = 0; i < 6; i++) { const y = -119 - Math.abs(i - 2.5) * 3; u.quadraticCurveTo(-73 + i * 29.3, y - 32, -58.7 + i * 29.3, y); } u.lineTo(70, -84); u.lineTo(-70, -84); u.closePath(); }, FLAUM, INK, L);
-      at(q, 0, -78 * EG, 0, EG, () => halb(false)(q));
+      at(q, 0, -78 * EG, 0, EG, () => halb(q));
     }));
     for (const f of [-1, 1]) at(c, f * 34, -12, f * 0.25 + Math.sin(w + f) * 0.2 * (s.t > HUT ? 1 : 0), 1, () => shape(c, u => { u.moveTo(-9, 4); u.lineTo(-24, -20); u.quadraticCurveTo(-15, -28, -9, -17); u.quadraticCurveTo(0, -36, 9, -17); u.quadraticCurveTo(15, -28, 24, -20); u.lineTo(9, 4); u.closePath(); }, "#ff7f1f", INK, 4));
     // Schalenhut: fliegt flach zur Seite weg, dreht sich einmal und plumpst auf den Kopf
-    at(c, 5 + Math.sin(hq * Math.PI) * 104, mix(-268, KY - KR * 0.64 - hop * 0.6, hq) - Math.sin(hq * Math.PI) * 26, hq < 1 ? hq * TAU : 0.1 + klapp, 0.74 * (1 + klapp), () => blit(c, hut()), 0.74 * (1 - klapp));
+    at(c, 3 + Math.sin(hq * Math.PI) * 104, mix(-262, KY - KR * 0.7 - hop * 0.6, hq) - Math.sin(hq * Math.PI) * 26, hq * (TAU + 0.15) + klapp, 0.86 * (1 + klapp), () => blit(c, hut()), 0.86 * (1 - klapp));
   }, gr * (1 + st));
 }
 /** Aufbruch: Knallstern und Strahlen hinter dem Küken */
 function knall(c, s, a) {
   const k = s.t - AUF; if (k < 0) return;
-  const weg = 1 - zw(s.t, 1.28, 1.36), g = eo(k / 0.1) * (1 - zw(k, 0.07, 0.19));
+  const weg = 1 - zw(s.t, 1.24, 1.34), g = eo(k / 0.1) * (1 - zw(k, 0.07, 0.19));
   if (a.hi && weg > 0) { c.save(); c.globalAlpha *= 0.5 * weg; c.fillStyle = "#fff3a8"; c.beginPath(); const r = 340 * eo(k / 0.16); for (let i = 0; i < 7; i++) { const w = (i + 0.3) / 7 * TAU + k * 0.4; c.moveTo(s.X, -170); c.lineTo(s.X + Math.cos(w) * r, -170 + Math.sin(w) * r); c.lineTo(s.X + Math.cos(w + 0.28) * r, -170 + Math.sin(w + 0.28) * r); } c.fill(); c.restore(); }
   if (g > 0.05) { shape(c, star(s.X, -170, 165 * g, 262 * g, 13, 0.1), COL.gold, INK, L + 1); shape(c, star(s.X, -170, 130 * g, 205 * g, 13, 0.1), "#fff", null); }
 }
 
 // ---------- Schalen, Federn, Dotter, Abgang ----------
 const SCHERBEN = [[[-20, 8], [-6, -18], [14, -12], [22, 10], [2, 16]], [[-16, -10], [12, -16], [20, 8], [-4, 16]], [[-12, 12], [0, -18], [16, 12]]];
-/** Federn und Schalen: zwei Fächer nach außen, über dem Küken bleibt es frei; ab 1,3 s schrumpfen sie eine nach der anderen */
+/** Federn und Schalen: wenige, die Schalen nur zur Hammerseite, damit Küken und Spiegelei frei stehen; ab 1,26 s schrumpfen sie eine nach der anderen */
 function truemmer(c, s, a) {
   const k = s.t - AUF; if (k < 0 || s.t > 1.52) return;
-  const r = rng(23), weg = i => 1 - zw(s.t, 1.3 + (i % 7) * 0.016, 1.39 + (i % 7) * 0.016), schub = 1 - Math.exp(-9 * k);
+  const r = rng(23), weg = i => 1 - zw(s.t, 1.26 + (i % 7) * 0.016, 1.35 + (i % 7) * 0.016), schub = 1 - Math.exp(-9 * k);
   const feder = i => layer("mas-feder" + i, -14, -34, 14, 34, q => { shape(q, u => { u.moveTo(0, 30); u.bezierCurveTo(-18, 6, -10, -22, 2, -30); u.bezierCurveTo(14, -14, 12, 12, 0, 30); u.closePath(); }, i ? "#fff" : FLAUM, INK, 3.5); q.beginPath(); q.moveTo(0, 28); q.quadraticCurveTo(-2, 4, 2, -16); strich(q, 2.5, INK); }, 2);
-  for (let i = 0, n = a.n(8); i < n; i++) {
-    const f = i % 2 ? 1 : -1, w = -0.95 + (i >> 1) / Math.max(1, (n >> 1) - 1) * 1.2 + r(-0.08, 0.08), v = r(330, 560), p = r(0, 6), gr = r(1.6, 2.1) * weg(i);
+  for (let i = 0, n = a.n(3); i < n; i++) {
+    const f = i % 2 ? -1 : 1, w = -0.95 + (i >> 1) / Math.max(1, (n >> 1) - 1) * 1.2 + r(-0.08, 0.08), v = r(330, 480), p = r(0, 6), gr = r(1.6, 2.1) * weg(i);
     if (gr > 0.05) at(c, s.X + f * Math.cos(w) * v * schub, -150 + Math.sin(w) * v * 0.5 * schub + r(60, 150) * k * k, f * (Math.PI / 2 + w * 0.7 + Math.sin(k * 7 + p) * 0.25), gr, () => blit(c, feder(i % 3 ? 0 : 1)));
   }
-  for (let i = 0, n = a.n(9); i < n; i++) {
-    const v = r(470, 760) * (i % 2 ? 1 : -1), vy = r(-1150, -500), boden = r(0, 46), gr = r(1.2, 1.9) * weg(i + 3), dreh = r(-9, 9), T = (-vy + Math.sqrt(vy * vy + 8000 * (150 + boden))) / 4000, e = Math.min(k, T);
-    if (gr > 0.05) at(c, s.X + v * (1 - Math.exp(-9 * e)), -150 + vy * e + 2000 * e * e, 0, 1, () => at(c, 0, 0, dreh * e + i, gr, () => blit(c, layer("mas-scherbe" + i % 3, -28, -24, 28, 24, q => { const f = poly(SCHERBEN[i % 3]); shape(q, f, GOLD, null); inside(q, f, () => { q.fillStyle = GOLDD; q.fillRect(-30, 2, 60, 30); q.fillStyle = "#fffbe0"; q.fillRect(-12, -14, 10, 7); }); shape(q, f, null, INK, 4); }, 2))), k < T ? 1 : 0.55);
+  for (let i = 0, n = a.n(4); i < n; i++) {
+    const v = 300 + i * 55, vy = r(-1000, -450), boden = r(0, 46), gr = r(1.2, 1.9) * weg(i + 3), dreh = r(-9, 9), T = (-vy + Math.sqrt(vy * vy + 12000 * (150 + boden))) / 6000, e = Math.min(k, T);
+    if (gr > 0.05) at(c, s.X + v * (1 - Math.exp(-9 * e)), -150 + vy * e + 3000 * e * e, 0, 1, () => at(c, 0, 0, dreh * e + i, gr, () => blit(c, layer("mas-scherbe" + i % 3, -28, -24, 28, 24, q => { const f = poly(SCHERBEN[i % 3]); shape(q, f, GOLD, null); inside(q, f, () => { q.fillStyle = GOLDD; q.fillRect(-30, 2, 60, 30); q.fillStyle = "#fffbe0"; q.fillRect(-12, -14, 10, 7); }); shape(q, f, null, INK, 4); }, 2))), k < T ? 1 : 0.55);
   }
 }
 /** Spiegelei im hohen Bogen aus der Schale auf den Kopf des Gegners */
@@ -332,11 +370,16 @@ function dotterflug(c, s) {
   const ziel = ((s.pos[1 - s.i] - (s.dir > 0 ? GOAL_W : W - GOAL_W)) * s.dir) / s.gr, seite = Math.sign(ziel - s.X);
   const ort = u => [mix(s.X + seite * 150, ziel, u) + seite * Math.sin(u * Math.PI) * 84, mix(-190, -118 / s.gr, u * u) - Math.sin(u * Math.PI) * 74], [x, y] = ort(q);
   for (const [d, r] of [[0.2, 11], [0.32, 7]]) if (q > d) { const [px, py] = ort(q - d); shape(c, ell(px - seite * 40, py - 34, r), KLAR, INK, 4); }
-  at(c, x, y, seite * mix(-0.7, 0.1, q), 0.8 + 0.5 * eo(q / 0.4), () => blit(c, layer("mas-spiegelei", -76, -56, 76, 56, u => {
-    const f = p => { p.moveTo(-68, 4); p.bezierCurveTo(-72, -26, -44, -30, -36, -40); p.bezierCurveTo(-18, -56, 6, -36, 22, -44); p.bezierCurveTo(50, -54, 72, -26, 62, -4); p.bezierCurveTo(56, 12, 70, 24, 50, 38); p.bezierCurveTo(30, 50, 16, 30, -4, 42); p.bezierCurveTo(-30, 54, -44, 38, -46, 28); p.bezierCurveTo(-50, 18, -66, 22, -68, 4); p.closePath(); };
-    shape(u, f, KLAR, null); inside(u, f, () => { u.beginPath(); u.moveTo(-60, 30); u.quadraticCurveTo(10, 34, 62, 8); strich(u, 16, "#d9e2f2"); }); shape(u, f, null, INK, L);
-    shape(u, ell(2, -5, 25, 23), DOTTER, INK, 4); u.beginPath(); u.arc(2, -5, 16, 3.4, 4.9); strich(u, 6, "#fff0b0");
+  at(c, x, y, seite * mix(-0.7, 0.1, q), 0.8 + 0.5 * eo(q / 0.4), () => blit(c, layer("mas-spiegelei", -80, -62, 80, 66, u => {
+    eiweiss(u, p => { p.moveTo(-70, 2); p.bezierCurveTo(-76, -26, -48, -26, -40, -40); p.bezierCurveTo(-24, -62, 2, -40, 20, -48); p.bezierCurveTo(48, -60, 60, -34, 58, -22); p.bezierCurveTo(78, -14, 76, 12, 58, 12); p.bezierCurveTo(60, 34, 42, 38, 32, 34); p.bezierCurveTo(26, 60, 4, 58, 2, 40); p.bezierCurveTo(-16, 38, -30, 52, -42, 36); p.bezierCurveTo(-52, 22, -68, 24, -70, 2); p.closePath(); });
+    dotter(u, 0, -6, 31, 27);
   })));
+}
+/** Eiweiß mit knusprig braunem Rand, damit es auf dem Kopf nicht wie Haar aussieht */
+function eiweiss(c, f) { shape(c, f, KLAR, null); inside(c, f, () => { c.beginPath(); f(c); strich(c, 17, "#e9a94f"); strich(c, 11, "#ffe2a8"); }); shape(c, f, null, INK, L); }
+function dotter(c, x, y, rx, ry) {
+  shape(c, ell(x, y, rx, ry), DOTTER, null); inside(c, ell(x, y, rx, ry), () => { c.beginPath(); c.ellipse(x - 5, y - 6, rx, ry, 0, 0, TAU); c.fillStyle = "#ffc93a"; c.fill(); }); shape(c, ell(x, y, rx, ry), null, INK, 4.5);
+  c.beginPath(); c.ellipse(x, y, rx * 0.62, ry * 0.62, 0, 3.4, 4.7); strich(c, 6, "#fff6cf");
 }
 /** Kleine Puffwolke: Bällchen stieben auseinander und schrumpfen weg */
 function puff(c, x, y, gr, k) {
@@ -347,24 +390,24 @@ function puff(c, x, y, gr, k) {
 export default {
   dur: ENDE, still: 1.2, hoch: 386, ball: true, react: { opp: ["masSpiegelei", 0] },
   reaktionen: {
-    // Spiegelei klatscht auf den Kopf: Eiweiß läuft über die Augen, die kneift er zu; der Dotter wackelt nach
+    // Spiegelei klatscht auf den Kopf und hängt schief über die Augen, die kneift er zu; zum Schluss schüttelt er es ab
     masSpiegelei(p, r, t) {
-      const k = reducedMotion() ? 1 : t - KLATSCH; if (k < 0) return {};
-      const lauf = eo(k / 0.4), fl = Math.exp(-k * 9) * Math.cos(k * 30), wab = Math.exp(-k * 5) * Math.sin(k * 26);
-      return { mood: "sad", front: c => at(c, p.x, p.y, 0, p.dir * r / 50 * (1 + 0.2 * fl), () => {
+      const ruhig = reducedMotion(), k = ruhig ? 1 : t - KLATSCH; if (k < 0) return {};
+      const lauf = eo(k / 0.35), fl = Math.exp(-k * 9) * Math.cos(k * 30), wab = Math.exp(-k * 5) * Math.sin(k * 26), ab = ruhig ? 0 : clamp((t - RUTSCH) / 0.12, 0, 1), m = r / 50 * (1 - 0.75 * ab ** 3);
+      return { mood: "sad", dx: ab > 0 ? Math.sin(ab * 11) * 7 * (1 - ab) : 0, front: c => ab < 1 && at(c, p.x - p.dir * r * 1.5 * ab ** 1.4, p.y + r * 1.3 * ab * ab - r * 0.5 * bogen(ab, 0, 0.7), -p.dir * ab * 1.5, p.dir * m * (1 + 0.2 * fl), () => {
         c.lineJoin = c.lineCap = "round";
-        shape(c, u => {
-          u.moveTo(-60, -20); u.bezierCurveTo(-66, -56, -34, -76, 2, -74); u.bezierCurveTo(40, -76, 68, -52, 61, -16);
-          u.bezierCurveTo(60, 4 + 34 * lauf, 40, 6 + 34 * lauf, 40, 2 + 10 * lauf); u.bezierCurveTo(34, 18, 12, 20, 8, 4); u.quadraticCurveTo(4, -2, 0, 6);
-          u.bezierCurveTo(-6, 20, -26, 20, -30, 4 + 8 * lauf); u.bezierCurveTo(-32, 10 + 40 * lauf, -52, 10 + 40 * lauf, -52, 2); u.quadraticCurveTo(-60, -4, -60, -20); u.closePath();
-        }, KLAR, INK, 4.5);
-        c.beginPath(); c.moveTo(-50, -30); c.quadraticCurveTo(-46, -54, -26, -62); strich(c, 5, "#d9e2f2");
-        c.beginPath(); for (const f of [-1, 1]) { c.moveTo(7 + f * 22, -11); c.lineTo(7 + f * 7, -3); c.lineTo(7 + f * 22, 5); } strich(c, 5.5, INK);
-        at(c, 4 + wab * 7, -60, wab * 0.25, 1 + fl * 0.2, () => { shape(c, u => { u.moveTo(-29, 0); u.bezierCurveTo(-30, -40, 30, -40, 29, 0); u.quadraticCurveTo(0, 13, -29, 0); u.closePath(); }, DOTTER, INK, 4.5); c.beginPath(); c.arc(-2, -4, 18, 3.5, 4.6); strich(c, 6, "#fff0b0"); }, 1 - fl * 0.3);
-      }, r / 50 * (1 - 0.25 * fl)) };
+        eiweiss(c, u => {
+          u.moveTo(-62, -34); u.bezierCurveTo(-60, -62, -34, -66, -20, -74); u.bezierCurveTo(4, -88, 26, -66, 44, -66); u.bezierCurveTo(66, -64, 62, -44, 72, -36); u.bezierCurveTo(88, -22, 76, -6, 62, -10);
+          u.bezierCurveTo(60, 14 + 12 * lauf, 46, 16 + 12 * lauf, 42, 8); u.bezierCurveTo(36, 19, 16, 19, 10, 9); u.bezierCurveTo(6, 16, -8, 18, -14, 10);
+          u.bezierCurveTo(-18, 7, -24, 7, -26, 10); u.bezierCurveTo(-26, 14 + 40 * lauf, -52, 14 + 40 * lauf, -48, 0); u.bezierCurveTo(-50, -10, -58, -8, -60, -14); u.bezierCurveTo(-74, -14, -74, -32, -62, -34); u.closePath();
+        });
+        if (!ab) { c.beginPath(); for (const f of [-1, 1]) { c.moveTo(9 + f * 23, -13); c.lineTo(9 + f * 8, -6); c.lineTo(9 + f * 23, 1); } strich(c, 5.5, INK); }
+        at(c, 6 + wab * 7, -46, wab * 0.2, 1 + fl * 0.2, () => dotter(c, 0, 0, 34, 24), 1 - fl * 0.3);
+      }, m * (1 - 0.25 * fl)) };
     },
   },
-  start(s) { s.X = frei(s, [690, 640, 600, 740, 780], 90); },
+  // Platz fürs Ei: weg von beiden Spielern, aber so, dass der ausholende Hammer im Bild bleibt
+  start(s) { s.X = frei(s, [690, 720, 750, 640, 600, 560, 790, 830, 870].filter(x => (x + 437) * s.ende < 1490), 160); },
   back(c, s, a) {
     const t = s.t, dampf = (n, kraft) => { for (let i = 0; i < a.n(n); i++) { const w = rand(0.4, 1.2); a.P({ type: "smoke", ...welt(s, HX + 128 + Math.sin(w) * 120, -176 - HEB - Math.cos(w) * 120), vx: s.dir * Math.sin(w) * kraft, vy: -Math.cos(w) * kraft, life: rand(0.25, 0.5), size: rand(9, 17), col: "rgba(255,255,255,.75)", drag: 3 }); } };
     einmal(s, "plumps", LANDE, () => { a.shake(20); staub(s, a, HX, 190, 16); });
@@ -377,8 +420,8 @@ export default {
       schatten(c, h, flughoehe(t)); knall(c, s, a); truemmer(c, s, a); foerderband(c, s, h);
       if (t >= HAU) { einschlag(c, s); ei(c, s); hammer(c, s); } else { hammer(c, s); ei(c, s); }   // im Treffer liegt der Hammerkopf vor dem Ei
       for (const m of [weiss, farbig]) henne(c, s, h, m);
-      if (t < PICK) drawBall(c, s.skin, mix(-50, -56, t / PICK), mix(s.y - G, -118, zw(t, 0.05, PICK)), 32, t * 5);
-      puff(c, HX + 40, -26, 44, (t - LOS - 0.01) / 0.18); puff(c, s.X, BAND + 6, 46, (t - LOS) / 0.17); puff(c, s.X + 250, -110, 62, (t - 1.35) / 0.18);
+      if (t < PICK) drawBall(c, s.skin, mix(-50, -52, t / PICK), mix(s.y - G, -93, zw(t, 0.05, PICK)), 31, t * 5);
+      puff(c, HX + 40, -26, 44, (t - LOS - 0.01) / 0.18); puff(c, s.X + 212, -62, 74, (t - EINPACKEN + 0.02) / 0.2); puff(c, s.X, BAND + 6, 46, (t - ABFLUG) / 0.17);
       kueken(c, s);
     });
   },
@@ -392,8 +435,9 @@ export default {
     osc("square", 1900, 800, 0.05, 0.18, HAU); noise(0.05, 0.5, "bandpass", 1800, 1, HAU);                               // tock
     noise(0.22, 0.5, "highpass", 1800, 1, AUF, 5000); [1046, 1318, 1568].forEach((f, i) => osc("triangle", f, f, 0.3, 0.12, AUF + 0.01 + i * 0.03)); // Schale bricht, Glanz
     noise(0.09, 0.45, "lowpass", 900, 1, KLATSCH, 250); osc("sine", 330, 90, 0.12, 0.35, KLATSCH);                       // klatsch
-    for (const t of [0.97, 1.17]) osc("square", 720, 640, 0.05, 0.1, t); osc("square", 760, 1280, 0.13, 0.12, 1.24);     // ga-gack-gaaack
-    for (let i = 0; i < 4; i++) osc("sine", 2300, 3000, 0.04, 0.14, 1.12 + i * 0.07);                                    // Küken piept
-    osc("square", 900, 1500, 0.1, 0.1, LOS); noise(0.2, 0.25, "bandpass", 900, 0.8, LOS, 2600);                          // Flucht
+    for (const t of [0.97, 1.13]) osc("square", 720, 640, 0.05, 0.1, t); osc("square", 760, 1280, 0.13, 0.12, LOS - 0.02);     // ga-gack-gaaack
+    for (let i = 0; i < 4; i++) osc("sine", 2300, 3000, 0.04, 0.14, 1.14 + i * 0.07);                                    // Küken piept
+    noise(0.16, 0.2, "bandpass", 700, 0.8, LOS, 1800); osc("square", 900, 1500, 0.1, 0.1, ABFLUG); noise(0.2, 0.25, "bandpass", 900, 0.8, ABFLUG, 2600); // Huhn rennt, Küken schwirrt ab
+    osc("sine", 520, 160, 0.1, 0.2, RUTSCH);                                                                            // flutsch
   },
 };

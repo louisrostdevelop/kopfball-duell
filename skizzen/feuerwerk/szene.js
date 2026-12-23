@@ -4,8 +4,8 @@ import { COL, ENDE, INK, L, TAU, W, at, aus, back, blit, clamp, drawBall, drawHe
 import { fx } from "/js/ui/render/render.js";
 
 // Ablauf in Sekunden
-const AN = 0.12, ZU = 0.54, HOLT = 0.68, STOSS = 0.96, LACHT = 1.07, DRIN = 1.12, ZWINK = 1.18, FALL = 1.37;
-const Y = -160, BW = 306, BH = 274, RB = 34;   // Mitte und Kasten des Himmelskopfs, Ballradius
+const AN = 0.12, ZU = 0.54, HOLT = 0.68, STOSS = 0.96, DRIN = 1.12, ZWINK = 1.17, FALL = 1.39;
+const Y = -154, BW = 306, BH = 274, RB = 34;   // Mitte und Kasten des Himmelskopfs, Ballradius
 const TOR = [-44, -92];
 const FUSS = 120, TREFF = -44;   // Drehpunkt des Kopfs und Höhe des Treffers, beides von seiner Mitte aus
 /** 0 bis 1 zwischen zwei Zeiten */
@@ -39,19 +39,25 @@ function vermessen(ch) {
   const DX = [1, 1, 0, -1, -1, -1, 0, 1], DY = [0, 1, 1, 1, 0, -1, -1, -1], sy = Math.round(N / 2 + R * 0.35); let x = 0; while (x < N && !voll(x, sy)) x++;
   const rund = [], start = x; let y = sy, r = 5;
   do { rund.push([x, y]); let n = 0; while (n < 8 && !voll(x + DX[(r + n) % 8], y + DY[(r + n) % 8])) n++; r = (r + n) % 8; x += DX[r]; y += DY[r]; r = (r + (r % 2 ? 5 : 6)) % 8; } while ((x !== start || y !== sy) && rund.length < 3000);
-  const n = rund.length, linie = rund.filter((_, i) => i % 5 === 0).map((_, i) => { let u = 0, v = 0; for (let j = -2; j <= 2; j++) { const p = rund[(i * 5 + j + n) % n]; u += p[0] / 5; v += p[1] / 5; } return ort(u, v); });
-  // Funken für den Zerfall, nach heller Farbe gebündelt; Glanzpunkte mitten im dunklen Haar
+  const n = rund.length, linie = rund.filter((_, i) => i % 5 === 0).map((_, i) => { let u = 0, v = 0; for (let j = -7; j <= 7; j++) { const p = rund[(i * 5 + j + n) % n], g = (8 - Math.abs(j)) / 64; u += p[0] * g; v += p[1] * g; } return ort(u, v); });
+  // Lichtpunkte zum Aufglimmen und Zerfallen, nach Farbe gebündelt: [x, y, Stelle der Leuchtlinie auf gleicher Höhe]; Glanzpunkte im dunklen Haar
+  const winkel = linie.map(([x, y]) => Math.atan2(y, x)), stelle = (x, y) => { const w = Math.atan2(y, x); let i = 0, m = 9; winkel.forEach((v, j) => { const e = Math.abs(Math.atan2(Math.sin(v - w), Math.cos(v - w))); if (e < m) { m = e; i = j; } }); return i / linie.length; };
   const funken = new Map(), glanz = [], dunkel = (u, v) => { const i = (v * N + u) * 4; return voll(u, v) && Math.max(d[i], d[i + 1], d[i + 2]) < 90; };
   for (let v = y0, z = 0, n = 0; v <= y1; v += 4, z++) for (let u = x0 + (z % 2) * 2; u <= x1; u += 4) if (voll(u, v)) {
-    const i = (v * N + u) * 4, f = leuchtfarbe(d[i], d[i + 1], d[i + 2], 0.7).map(w => Math.min(255, Math.round(w / 50) * 50)).join(); if (!funken.has(f)) funken.set(f, []); funken.get(f).push(ort(u, v));
+    const i = (v * N + u) * 4, f = leuchtfarbe(d[i], d[i + 1], d[i + 2], Math.max(d[i], d[i + 1], d[i + 2]) < 118 ? 0.8 : 0.1), key = f.map(w => Math.round(w / 45)).join(), o = ort(u, v);
+    if (!funken.has(key)) funken.set(key, { farbe: `rgb(${f.map(Math.round)})`, orte: [] }); funken.get(key).orte.push([...o, stelle(...o)]);
     if (v < N / 2 - R * 0.5 && [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].every(([e, g]) => dunkel(u + e, v + g)) && n++ % 9 === 4) glanz.push(ort(u, v));
   }
   // Vorderster Punkt auf Trefferhöhe, wenn der Kopf zustößt
   const H = haltung(STOSS), co = Math.cos(H.rot), si = Math.sin(H.rot), vorn = linie.map(([p, q]) => [p * H.sx, (q - FUSS) * H.sy]).map(([p, q]) => [H.x + p * co - q * si, H.y + FUSS + p * si + q * co]);
   const stirn = Math.min(...vorn.filter(p => Math.abs(p[1] - TREFF) < 24).map(p => p[0]));
-  const b = { R: R * k, ox: (N / 2 - mx) * k, oy: (N / 2 - my) * k, linie, funken: [...funken], glanz, stirn }; MASS.set(ch, b); return b;
+  const b = { R: R * k, ox: (N / 2 - mx) * k, oy: (N / 2 - my) * k, linie, funken: [...funken.values()], glanz, stirn }; MASS.set(ch, b); return b;
 }
-const umriss = (q, b, bis = 1) => { const n = Math.round(b.linie.length * bis); for (let i = 0; i < n; i++) q.lineTo(...b.linie[i]); if (bis === 1) q.closePath(); };
+/** Leuchtlinie bis zum Anteil bis, weich durch die Mitten der Stützpunkte geführt */
+function umriss(q, b, bis = 1) {
+  const l = b.linie, n = Math.round(l.length * bis); if (n < 2) return;
+  q.moveTo(...l[0]); for (let i = 1; i < n; i++) { const p = l[i], z = l[(i + 1) % l.length]; q.quadraticCurveTo(...p, (p[0] + z[0]) / 2, (p[1] + z[1]) / 2); } if (bis === 1) q.closePath();
+}
 /** Rechteck auf ganze Bildpunkte gerückt, damit beim Beschneiden keine Naht bleibt */
 function aufPixel(q, x, y, b, h) { const m = q.getTransform(), X = v => (Math.round(v * m.a + m.e) - m.e) / m.a, Z = v => (Math.round(v * m.d + m.f) - m.f) / m.d; q.rect(X(x), Z(y), X(x + b) - X(x), Z(y + h) - Z(y)); }
 /** Gesichter: Jubel, zugekniffen, Augenzwinkern (Jubel mit einem offenen Auge) */
@@ -94,25 +100,33 @@ function ballort(s, t) {
 /** Haltung des Himmelskopfs: weit ausholen, kurzer Halt, mit Sprung zustoßen und sich dabei strecken */
 function haltung(t) {
   const zu = smooth(von(t, STOSS - 0.07, STOSS)), holt = smooth(von(t, HOLT, HOLT + 0.13)) * (1 - zu), vor = zu * (1 - smooth(von(t, 1.1, 1.24)));
-  const streck = Math.sin(von(t, STOSS - 0.08, STOSS + 0.08) * Math.PI), auf = t < ZU + 0.2 ? 0.82 + 0.18 * back(von(t, ZU, ZU + 0.2)) : 1;
-  return { x: holt * 62 - vor * 34, y: holt * 10 - vor * 18, rot: holt * 0.5 - vor * 0.4, sx: auf * (1 - holt * 0.07 + streck * 0.12), sy: auf * (1 + holt * 0.02 - streck * 0.06) };
+  // Zündet etwas kleiner, damit er frei unter dem Band steht, und wächst beim Ausholen
+  const streck = Math.sin(von(t, STOSS - 0.08, STOSS + 0.08) * Math.PI), auf = 0.76 + 0.14 * back(von(t, ZU, ZU + 0.16)) + 0.1 * smooth(von(t, HOLT + 0.04, STOSS - 0.07));
+  return { x: holt * 58 - vor * 4, y: holt * 8 - vor * 20, rot: holt * 0.5 - vor * 0.33, sx: auf * (1 - holt * 0.07 + streck * 0.12), sy: auf * (1 + holt * 0.02 - streck * 0.06) };
 }
 
 // ---------- Feuerwerk ----------
-/** Leuchtspuren von r0 bis r1 (Anteil der Länge), Winkel w0 bis w1: innen spitz, in der Mitte satt, außen dunkel und schlank, davor ein Funke */
-function strahlen(c, n, w0, w1, len, r0, r1, dick, col) {
+/** Leuchtspuren von r0 bis r1 (Anteil der Länge len), Winkel w0 bis w1: innen spitz, in der Mitte satt, außen dunkel und schlank, davor ein
+ *  Funke. fall: so weit sinken die Spitzen; kurz(Winkel) 0..1 kürzt Strahlen, wo etwas anderes wirken soll */
+function strahlen(c, { n, w0 = 0, w1 = TAU, len, r0, r1, dick, col, fall = 0, kurz = null, kontur = L }) {
   if (r1 - r0 < 0.05) return;
-  const lage = Array.from({ length: n }, (_, i) => { const w = mix(w0, w1, (i + 0.5) / n), l = len * (i % 2 ? 1 : 0.8), d = dick * (i % 2 ? 1 : 0.8); return [Math.cos(w), Math.sin(w), l * r0, l * r1, d]; });
-  const spur = (bis, rand = 0) => { c.beginPath(); for (const [co, si, a, e, d] of lage) { const i = a - rand * 1.6, b = mix(a, e, bis) + rand * 1.6, m = mix(a, e, bis * 0.7), q = d * bis + rand; c.moveTo(co * i, si * i); c.quadraticCurveTo(co * m - si * q * 1.35, si * m + co * q * 1.35, co * b, si * b); c.quadraticCurveTo(co * m + si * q * 1.35, si * m - co * q * 1.35, co * i, si * i); } };
-  spur(1, L * Math.min(1.5, (r1 - r0) * 4)); c.fillStyle = INK; c.fill(); spur(1); c.fillStyle = col === COL.gold ? "#e8912a" : shade(col, -0.32); c.fill(); spur(0.74); c.fillStyle = col; c.fill();
-  c.beginPath(); for (const [co, si, , e, d] of lage) { const x = co * (e + 20), y = si * (e + 20), g = d * 0.34; c.moveTo(x + g, y); c.arc(x, y, g, 0, TAU); } c.fill();
+  const lage = [];
+  for (let i = 0; i < n; i++) { const w = mix(w0, w1, (i + 0.5) / n), f = (i % 2 ? 1 : 0.8) * (kurz ? kurz(w) : 1), l = len * f; if (f * r1 > r0 + 0.05) lage.push([Math.cos(w), Math.sin(w), len * r0, l * r1, dick * (i % 2 ? 1 : 0.8)]); }
+  const sinkt = r => fall * (r / len) ** 2;
+  const spur = (bis, rand = 0) => { c.beginPath(); for (const [co, si, a, e, d] of lage) {
+    const i = a - rand * 1.6, b = mix(a, e, bis) + rand * 1.6, m = mix(a, e, bis * 0.7), q = (d * bis + rand) * 1.35, yi = si * i + sinkt(i), yb = si * b + sinkt(b), ym = si * m + sinkt(m) * 0.7;
+    c.moveTo(co * i, yi); c.quadraticCurveTo(co * m - si * q, ym + co * q, co * b, yb); c.quadraticCurveTo(co * m + si * q, ym - co * q, co * i, yi);
+  } };
+  if (kontur) { spur(1, kontur * Math.min(1.5, (r1 - r0) * 4)); c.fillStyle = INK; c.fill(); }
+  spur(1); c.fillStyle = col === COL.gold ? "#e8912a" : shade(col, -0.32); c.fill(); spur(0.74); c.fillStyle = col; c.fill();
+  c.beginPath(); for (const [co, si, , e, d] of lage) { const v = e + dick, x = co * v, y = si * v + sinkt(v), g = d * 0.34; c.moveTo(x + g, y); c.arc(x, y, g, 0, TAU); } c.fill();
 }
-/** Kleine ferne Feuerwerke über der Tribüne: [x, y, Start, Größe, Farbe, Strahlen] */
-const FERN = [[1230, -285, 0.06, 74, "#ff5fae", 12], [520, -300, 0.16, 50, "#6dff9c", 9], [1440, -190, 0.3, 46, "#c79bff", 9], [205, -292, 0.42, 56, "#4fd8ff", 10], [1130, -200, 0.8, 40, "#6dff9c", 8], [420, -285, 1.15, 66, "#c79bff", 12], [1330, -290, 1.1, 60, "#ffd84a", 10]];
+/** Ferne Feuerwerke über der Tribüne: [x, y, Start, Größe, Farbe, Strahlen] */
+const FERN = [[1235, -235, 0.06, 118, "#ff5fae", 13], [500, -250, 0.14, 84, "#4fe88a", 11], [1440, -170, 0.3, 80, "#b98aff", 11], [215, -235, 0.4, 98, "#3fc8ff", 12], [1180, -190, 0.78, 84, "#4fe88a", 11], [420, -250, 1.15, 84, "#b98aff", 12], [1330, -240, 1.08, 104, "#ff5fae", 13]];
 /** Im Standbild nur Blüten, die einander nicht berühren */
 const STEHT = new Set([0, 2, 3]);
 function himmel(c, s, a) {
-  const t = s.t, da = smooth(t / 0.18) * aus(s, 0.1);
+  const t = s.t, da = smooth(t / 0.18) * (1 - smooth(von(t, FALL, 1.6)) ** 1.6);   // Licht kommt weich zurück, während die Funken fallen
   c.save(); c.globalAlpha = s.deck * da * 0.86; c.fillStyle = "#081440"; c.fillRect(-500, -600, W + 1000, 1800); c.restore();
   feld(c, s, () => {
     c.globalAlpha = s.deck * da;
@@ -121,17 +135,22 @@ function himmel(c, s, a) {
     for (let i = 0; i < 9; i++) star(r(-100, 1500), r(-400, -130), 3, 12, 4)(c);
     c.fill();
     FERN.forEach(([x, y, t0, r, col, z], j) => {
-      const k = a.calm ? (STEHT.has(j) ? 0.4 : 0) : (t - t0) / 0.5; if (k <= 0 || k >= 1 || Math.abs(x - mitte(s)) < BW / 2 + r + 20) return;
-      c.save(); c.translate(x, y + k * k * 16); c.lineWidth = r * 0.1 * (1 - k * 0.6);
-      const auf = eo(k * 1.6), zu = Math.max(0, k - 0.35) / 0.65;
-      for (const [f, n] of [[col, 0], ["#fff", 1]]) {
-        const R = r * auf * (n ? 0.55 : 1), i0 = R * mix(0.35, 0.92, zu), g = c.lineWidth * 1.15, l = Array.from({ length: z }, (_, i) => { const w = (i + n / 2) * TAU / z; return [Math.cos(w), Math.sin(w)]; });
-        c.strokeStyle = c.fillStyle = f; c.beginPath(); for (const [co, si] of l) { c.moveTo(co * i0, si * i0); c.lineTo(co * R * 0.86, si * R * 0.86); } c.stroke();
-        if (!n) { c.beginPath(); for (const [co, si] of l) { c.moveTo(co * R * 1.08 + g, si * R * 1.08); c.arc(co * R * 1.08, si * R * 1.08, g, 0, TAU); } c.fill(); }
-      }
+      const k = a.calm ? (STEHT.has(j) ? 0.4 : 0) : (t - t0) / 0.56; if (k <= 0 || k >= 1 || Math.abs(x - mitte(s)) < BW / 2 + r + 20) return;
+      // Farbige Blüte mit warmem Kern: geht auf, sinkt und brennt von innen her ab
+      const auf = eo(k * 2), ab = smooth((k - 0.4) / 0.6), dick = r * 0.11 * (1 - ab * 0.5);
+      c.save(); c.translate(x, y + k * k * 34);
+      strahlen(c, { n: z, len: r, r0: mix(0.2, 0.95, ab), r1: auf, dick, col, fall: r * 0.55 * k, kontur: 3 });
+      strahlen(c, { n: z - 4, w0: 0.2, w1: TAU + 0.2, len: r * 0.62, r0: mix(0.1, 0.95, ab), r1: auf, dick: dick * 0.9, col: COL.gold, fall: r * 0.3 * k, kontur: 0 });
+      if (ab < 0.9) shape(c, star(0, 0, r * 0.09 * (1 - ab), r * 0.24 * (1 - ab), 7), "#fff3c4", null);
       c.restore();
     });
   });
+}
+/** Lichtpunkte des Gesichts glimmen hinter dem Ball weich auf; q: so weit ist die Leuchtlinie */
+function glimmen(c, b, q) {
+  for (const { farbe, orte } of b.funken) for (const stufe of [1, 2, 3]) {   // drei Größen statt einer je Punkt: wenige Pfade
+    c.beginPath(); for (const [x, y, u] of orte) if (Math.ceil(clamp((q - u) / 0.3, 0, 1) * 3) === stufe) { c.moveTo(x, y); c.lineTo(x + 0.1, y); } strich(c, stufe * 2.1, farbe);
+  }
 }
 /** Zerfall: Der Kopf platzt sacht auf und rieselt herab; jeder Funke fällt verschieden schnell und verglüht zu seiner Zeit */
 function rieseln(c, b, k) {
@@ -140,14 +159,14 @@ function rieseln(c, b, k) {
     const q = 1 + k * (0.18 + 0.4 * u), tief = k * k * (70 + 330 * v), lang = Math.min(tief * 0.8, 74 * u + 10) * (1 - (k / ende) ** 3), Y1 = y * q + tief;
     c.moveTo(x * q - x * 0.12 * k, Y1 - lang * kern); c.lineTo(x * q + 0.1, Y1);
   });
-  for (const [f, l] of b.funken) { c.strokeStyle = `rgb(${f})`; c.lineWidth = 9 - 4.5 * smooth(k * 3); c.beginPath(); spur(l, f.length, 1); c.stroke(); }
-  c.strokeStyle = "#fffbe6"; c.lineWidth = 3.6 - k; c.beginPath(); for (const [f, l] of b.funken) spur(l, f.length, 0.35); c.globalAlpha *= smooth(k * 2.5); c.stroke();
+  b.funken.forEach(({ farbe, orte }, i) => { c.beginPath(); spur(orte, i, 1); strich(c, 10.5 - 5.5 * smooth(k * 2.2), farbe); });
+  c.beginPath(); b.funken.forEach(({ orte }, i) => spur(orte, i, 0.35)); c.globalAlpha *= smooth((k - 0.35) * 2.5); strich(c, 3.4 - k, "#fff3d0");
 }
 
 export default {
   dur: ENDE, still: 1.04, hoch: 350, ball: true, react: { opp: ["staunt", 0], me: ["himmelwaerts", 0] },
   start(s, a) {
-    s.platz = frei(s, [745, 800, 430, 340, 620], BW / 2); s.b = vermessen(s.ch); a.shake(8);
+    s.platz = frei(s, [795, 812, 430, 340, 620], BW / 2); s.b = vermessen(s.ch); a.shake(8);
     for (let i = 0; i < a.n(34); i++) { const w = rand(-1.1, 0.5), v = rand(300, 1150); a.P({ type: "spark", ...welt(s, -20, -95), vx: s.dir * Math.cos(w) * v, vy: Math.sin(w) * v, g: 900, life: rand(0.25, 0.55), size: rand(3, 7), col: ["#fff", COL.gold, s.col][i % 3] }); }
   },
   back(c, s, a) {
@@ -159,29 +178,35 @@ export default {
       // Lichtschein auf dem Rasen
       const hell = a.calm ? 1 : Math.max(q * 0.45, eo((t - ZU) / 0.12) * (1 - zerfall)); c.globalAlpha = deck * hell;
       blit(c, layer("fw-schein", -420, -46, 420, 60, k => { glow(k, 0, 8, 410, "255,205,90", 0.85, 0.11); glow(k, 0, 8, 250, "255,240,190", 0.6, 0.1); }, 0.5), mitte(s), 0);
+      blit(c, layer("fw-hof" + s.col, -430, -330, 430, 330, k => { k.scale(1, 0.76); glow(k, 0, 0, 425, s.i ? "40,190,235" : "255,130,40", 0.75); }, 0.25), mitte(s), Y);
       c.globalAlpha = deck;
       // Einschlag: Fächer aus dem Tor ins Feld
-      if (t > DRIN) { const k = von(t, DRIN, 1.56); c.save(); c.translate(-30, -96); strahlen(c, 9, -1.75, 0.45, 330, smooth(k * 1.1), eo(k * 3.4), 16 * (1 - k * 0.5), s.col); strahlen(c, 8, -1.6, 0.3, 240, smooth(k * 1.2), eo(k * 3.4), 12 * (1 - k * 0.5), COL.gold); c.restore(); }
+      if (t > DRIN) {
+        const k = von(t, DRIN, 1.46), lage = { r0: smooth(k * 1.2), r1: eo(k * 3.6), fall: 70 * k };
+        c.save(); c.translate(-30, -96); strahlen(c, { ...lage, n: 8, w0: -1.7, w1: 0.4, len: 270, dick: 16 - 8 * k, col: s.col }); strahlen(c, { ...lage, n: 7, w0: -1.55, w1: 0.25, len: 190, dick: 12 - 6 * k, col: COL.gold }); c.restore();
+      }
       c.save(); c.translate(mitte(s), Y);
       // Knall: Strahlenkranz schießt heraus und brennt von innen her ab
       if (t > ZU) {
-        const r1 = eo((t - ZU) / 0.22), r0 = a.calm ? 0.3 : smooth(von(t, ZU + 0.24, 1.32)), dick = 1 - 0.5 * r0;
-        c.save(); c.scale(1, 0.6); strahlen(c, 18, 0, TAU, 480, r0, r1, 23 * dick, s.col); strahlen(c, 18, TAU / 36, TAU * 37 / 36, 370, r0, r1, 17 * dick, COL.gold); c.restore();
+        const ab = a.calm ? 0 : smooth(von(t, ZU + 0.3, 1.34)), r0 = mix(a.calm ? 0.4 : 0.4 * smooth(von(t, ZU + 0.08, ZU + 0.18)), 1, ab), r1 = eo((t - ZU) / 0.2), auf = a.calm ? 1 : smooth(von(t, ZU + 0.1, ZU + 0.24));
+        // Zum Ausholen macht der Kranz dem Ball Platz und tritt zurück
+        const lage = { r0, r1, fall: 110 * (a.calm ? 0.3 : von(t, ZU, 1.34)), kurz: w => 1 - auf * (1 - smooth((Math.abs(w % TAU - Math.PI - 0.3) - 0.3) / 0.6)) };
+        c.save(); c.scale(1, 0.62); c.globalAlpha = deck * (1 - 0.3 * auf);
+        strahlen(c, { ...lage, n: 16, len: 480, dick: 23 - 11 * ab, col: s.col }); strahlen(c, { ...lage, n: 16, w0: TAU / 32, w1: TAU * 33 / 32, len: 370, dick: 17 - 8 * ab, col: COL.gold }); c.restore();
         const bl = von(t, ZU, ZU + 0.2); if (bl < 1 && !a.calm) at(c, 0, 0, bl * 0.4, 1 - bl * 0.3, () => { shape(c, star(0, 0, 205, 305, 14), COL.gold, INK, L); shape(c, star(0, 0, 185, 250, 14), "#fffbe0", null); });
       }
       if (q > 0 && t < ZU) {
-        // Der Kopf schimmert schon durch, so weit der Ball gekommen ist
-        c.save(); c.globalAlpha = deck * 0.34; c.beginPath(); umriss(c, b, q); c.closePath(); c.clip(); blit(c, kopfbild(s, "jubel")); c.restore();
-        // Leuchtlinie und abtropfende Glut
+        glimmen(c, b, q);
+        // Abtropfende Glut, darüber die Leuchtlinie
+        for (const [o, col] of [[0, COL.gold], [1, "#fff"]]) { c.beginPath(); for (let i = o; i < b.linie.length * q; i += 3) { const h = t - mix(AN, ZU, i / b.linie.length), [u, v] = streu(i), g = 5 * (1 - h * 1.6); if (g < 1) continue; const x = b.linie[i][0] + (u - 0.5) * 130 * h, y = b.linie[i][1] + 12 + (330 + 500 * v) * h * h * 2; c.moveTo(x + g, y); c.arc(x, y, g, 0, TAU); } c.fillStyle = col; c.fill(); }
         c.beginPath(); umriss(c, b, q * 0.999); for (const [w, col] of [[36, INK], [26, s.col], [15, COL.gold], [7, "#fff"]]) strich(c, w, col);
-        for (const [o, col] of [[0, COL.gold], [1, "#fff"]]) { c.beginPath(); for (let i = o; i < b.linie.length * q; i += 3) { const h = t - mix(AN, ZU, i / b.linie.length), [u, v] = streu(i), g = 4.6 * (1 - h * 1.6); if (g < 1) continue; const x = b.linie[i][0] + (u - 0.5) * 130 * h, y = b.linie[i][1] + 12 + (330 + 500 * v) * h * h * 2; c.moveTo(x + g, y); c.arc(x, y, g, 0, TAU); } c.fillStyle = col; c.fill(); }
       } else if (t >= ZU) {
         const h = haltung(t);
         c.translate(h.x, h.y + FUSS); c.rotate(h.rot); c.scale(h.sx, h.sy); c.translate(0, -FUSS);
         if (zerfall && !a.calm) { rieseln(c, b, zerfall); }
-        else blit(c, kopfbild(s, t > HOLT && t < LACHT && !a.calm ? "zu" : t > ZWINK ? "zwinker" : "jubel"));
-        // Glanzstern am offenen Auge
-        const zw = von(t, ZWINK, FALL); if (zw > 0 && zw < 1) at(c, b.ox - b.R * 1.12, b.oy - b.R * 0.42, 0.2 + zw * 0.5, back(zw * 3), () => { shape(c, star(0, 0, 16, 52, 4), "#fff", INK, L * 1.4); shape(c, star(0, 0, 8, 28, 4), COL.gold, null); });
+        else blit(c, kopfbild(s, t > HOLT && t < STOSS && !a.calm ? "zu" : t > ZWINK ? "zwinker" : "jubel"));
+        // Glanzstern neben dem offenen Auge
+        const zw = von(t, ZWINK, FALL); if (zw > 0 && zw < 1) at(c, b.ox - b.R * 1.42, b.oy - b.R * 0.3, 0.2 + zw * 0.5, back(zw * 4), () => { shape(c, star(0, 0, 16, 52, 4), "#fff", INK, L * 1.4); shape(c, star(0, 0, 8, 28, 4), COL.gold, null); });
       }
       c.restore();
     });
@@ -204,7 +229,7 @@ export default {
       // Treffer an der Stirn: Sternknall auf der Torseite, das Gesicht bleibt frei
       const st = ballort(s, STOSS), kk = a.calm ? 0.4 : von(t, STOSS, STOSS + 0.22);
       if (kk > 0 && kk < 1) at(c, st[0] + 4, st[1], 0.2, back(kk * 3) * (1 - smooth((kk - 0.6) / 0.4)), () => { shape(c, star(0, 0, 35, 69, 11), s.col, INK, L); shape(c, star(0, 0, 24, 47, 11), COL.gold, null); shape(c, star(0, 0, 13, 27, 11), "#fff", null); });
-      const quetsch = Math.sin(von(t, STOSS, STOSS + 0.06) * Math.PI) * 0.3;
+      const quetsch = Math.sin(von(t, STOSS, STOSS + 0.06) * Math.PI) * 0.18;
       c.globalAlpha = deck * weg;
       at(c, x, y, 0, 1 - quetsch, () => {
         if (t < STOSS) for (const [n, l0, col, w0] of [[9, 68, COL.gold, 0], [9, 53, "#fff", 0.35]]) {

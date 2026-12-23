@@ -5,11 +5,11 @@
 import { ENDE, INK, TAU, at, aus, back, blit, box, clamp, drawBall, einmal, ell, eo, feld, frei, inside, layer, mix, poly, rand, rng, shade, shape, smooth, staub, strich, welt } from "../kit.js";
 import { reducedMotion } from "/js/ui/render/powerup-art.js";
 
-const WURF = 0.24, MAUL = 0.32, HAPS = 0.38, PUST = 0.55, PLOPP = 0.97, GRINS = 1.15, WEG = 1.31, GRIFF = 1.34, ZUG = 1.47, STILL = 1.27, REST = PLOPP + 0.46;   // REST: die Blase des Gegners platzt
-const SCHWER = 3600;   // Fall der Kaugummifetzen
-const HAUT = "#8a3ff0", DUNKEL = "#5f1fbd", HELL = "#bb8cff", BAUCH = "#ffd9a0", NAPF = "#ff9a4d";
+const WURF = 0.24, MAUL = 0.32, HAPS = 0.38, PUST = 0.55, PLOPP = 0.97, LANDET = 0.17, GRINS = 1.16, WEG = 1.34, GRIFF = 1.35, SINKT = 1.44, ZUG = 1.48, STILL = 1.27, REST = PLOPP + 0.46;   // LANDET: Ball auf dem Kopf (nach dem Knall), REST: die Blase des Gegners platzt
+const SCHWER = 5200, RISS = 0.05;   // Fall der Hautfetzen; so lange steht die gerissene Blase, bevor sie auseinanderfliegt
+const HAUT = "#8a3ff0", DUNKEL = "#5f1fbd", TIEF = "#45138f", HELL = "#bb8cff", BAUCH = "#ffd9a0", NAPF = "#ff9a4d";
 const GUM = "#ff9ad6", GUMD = "#ee5fb2", GUMH = "#ffe3f4";
-const BLASE = { x: 114, y: -180, r: 130 };   // Ansatz am Mund, Höhe und Größe der vollen Blase
+const BLASE = { x: 114, y: -180, r: 130, mx: 250 };   // Ansatz am Mund, Höhe und Größe der vollen Blase, mx: ihre Mitte beim Platzen
 /** 0..1 zwischen den Zeiten a und b */
 const teil = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 /** Steigt ab a und fällt ab b wieder, je Flanke d lang */
@@ -19,7 +19,7 @@ const puls = (t, a, b, d) => smooth((t - a) / d) * (1 - smooth((t - b) / d));
 /** Fangarm ab x,y: rot Richtung (0 = nach oben), bieg Biegung im Ganzen, roll Einrollen der Spitze, wip Schlängeln.
  *  Die Saugnäpfe sitzen innen, also auf der Seite, zu der er sich einrollt. Gibt den Ort der Spitze zurück. */
 function arm(c, x, y, { w = 50, l = 220, rot = 0, bieg = 0, roll = 1, wip = 0, ph = 0 }) {
-  const n = 20, linie = [];
+  const n = l < 180 ? 14 : 18, linie = [];
   for (let i = 0; i <= n; i++) {
     const u = i / n, a = rot + bieg * u + roll * u ** 3 + wip * u * Math.sin(ph - u * 4);
     linie.push([x, y]); x += Math.sin(a) * l / n; y -= Math.cos(a) * l / n;
@@ -58,12 +58,12 @@ function loch(c, x, b, k, vorn) {
       shape(q, u => { for (let i = 0; i <= 14; i++) { const w = Math.PI + i / 14 * Math.PI, z = i % 2 ? 1.24 : 1.02; u.lineTo(Math.cos(w) * (b + 8) * z, 4 + Math.sin(w) * 22 * z); } u.closePath(); }, "#3fc763", INK, 5);
       shape(q, ell(0, 4, b, 16), "#3a2230", INK, 5); return;
     }
-    const n = Math.round(b / 9);
-    for (let i = 0; i <= n; i++) {
-      const u = i / n * 2 - 1, g = r(12, 19), px = u * (b + 6), py = 6 + Math.sqrt(1 - u * u) * 12;
-      shape(q, v => { for (let j = 0; j < 6; j++) { const w = j / 6 * TAU + r(0, 0.5); v.lineTo(px + Math.cos(w) * g, py + Math.sin(w) * g * 0.8); } v.closePath(); }, i % 3 ? "#8a5a3c" : "#a87148", INK, 4);
-      if (i % 2 === 0) shape(q, poly([[-17, -5], [-12, -23], [-3, -12], [4, -27], [10, -12], [18, -19], [17, -3]].map(([a, d]) => [px + a, py + d])), "#3fc763", INK, 4);
-    }
+    // vorn: Büschel in zwei Größen hinter zwei Reihen Erdschollen, damit der Körper im Loch steckt
+    const gras = (x, y, g) => shape(q, poly([[-17, 6], [-15, -20], [-6, -9], [-1, -31], [6, -11], [15, -23], [17, 6]].map(([u, v]) => [x + u * g, y + v * g])), "#3fc763", INK, 4);
+    const scholle = (x, y, g, col) => shape(q, v => { for (let j = 0; j < 6; j++) { const w = j / 6 * TAU + r(0, 0.5); v.lineTo(x + Math.cos(w) * g, y + Math.sin(w) * g * 0.8); } v.closePath(); }, col, INK, 4);
+    const n = Math.round(b / 13), rand = u => 5 + Math.sqrt(Math.max(0, 1 - u * u)) * 10;
+    for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1; scholle(u * (b + 4), rand(u) - 8, r(13, 19), "#6d432c"); if (i % 3 === 1) gras(u * (b + 4), rand(u) - 12, r(1, 1.35)); }
+    for (let i = 0; i <= n; i++) { const u = (i + 0.5) / (n + 1) * 2 - 1; scholle(u * (b + 14), rand(u) + 6, r(12, 18), i % 3 ? "#8a5a3c" : "#a87148"); if (i % 3 === 0) gras(u * (b + 14), rand(u) + 6, r(0.8, 1)); }
   })), k);
 }
 /** Alles unter der Rasenlinie wegschneiden: was darüber ist, kommt aus dem Boden */
@@ -77,6 +77,7 @@ const kopf = (c, col) => blit(c, layer("krake-kopf" + col, -140, -346, 140, 20, 
   inside(q, kopfForm, () => {
     shape(q, u => { u.moveTo(60, -345); u.bezierCurveTo(128, -260, 104, -150, 40, -104); u.quadraticCurveTo(-40, -70, -120, -100); u.lineTo(-120, 70); u.lineTo(150, 70); u.lineTo(150, -345); u.closePath(); }, DUNKEL, null);
     for (const [x, y, r] of [[34, -318, 15], [64, -302, 9], [-92, -150, 12], [-76, -128, 7]]) shape(q, ell(x, y, r, r * 0.75), DUNKEL, null);
+    shape(q, u => { u.moveTo(-150, 70); u.lineTo(-150, -14); u.quadraticCurveTo(-60, -48, 0, -30); u.quadraticCurveTo(70, -52, 150, -14); u.lineTo(150, 70); u.closePath(); }, TIEF, null);
     q.beginPath(); q.ellipse(0, -214, 108, 104, 0, Math.PI * 1.22, Math.PI * 1.42); strich(q, 15, HELL);
     // Stirnband
     const band = (o, h) => u => { u.moveTo(-150, -308 + o); u.quadraticCurveTo(0, -256 + o, 150, -308 + o); u.lineTo(150, -308 + o + h); u.quadraticCurveTo(0, -256 + o + h, -150, -308 + o + h); u.closePath(); };
@@ -125,33 +126,30 @@ function blase(c, r, deck, innen) {
   })));
   shape(c, ell(0, 0, r), null, INK, 6);
 }
-/** Runde, geschlossene Form durch Stützpunkte [Winkel, Abstand]: weiche Lappen ohne Ecken */
-const lappen = l => u => { const p = l.map(([w, r]) => [Math.cos(w) * r, Math.sin(w) * r]), n = p.length, m = i => [(p[i % n][0] + p[(i + 1) % n][0]) / 2, (p[i % n][1] + p[(i + 1) % n][1]) / 2]; u.moveTo(...m(0)); for (let i = 1; i <= n; i++) u.quadraticCurveTo(...p[i % n], ...m(i)); u.closePath(); };
-/** Umrisse der Fetzen: ein breiter Lappen mit hängenden Nasen, ein lang gezogenes Stück mit dünner Mitte, ein schiefer Klumpen */
-const FETZEN = [
-  u => { u.moveTo(-88, -8); u.bezierCurveTo(-96, -46, -52, -62, -28, -46); u.bezierCurveTo(-8, -34, 8, -60, 40, -56); u.bezierCurveTo(82, -52, 98, -18, 82, 4); u.bezierCurveTo(74, 18, 60, 12, 58, 30); u.bezierCurveTo(56, 58, 30, 60, 26, 36); u.bezierCurveTo(22, 20, 4, 24, 0, 44); u.bezierCurveTo(-4, 84, -38, 84, -38, 46); u.bezierCurveTo(-38, 26, -58, 32, -70, 22); u.bezierCurveTo(-82, 14, -86, 6, -88, -8); u.closePath(); },
-  lappen([[-0.35, 74], [0, 92], [0.35, 76], [0.8, 32], [1.57, 13], [2.35, 28], [2.75, 72], [3.1, 90], [3.45, 78], [3.95, 34], [4.71, 11], [5.45, 30]]),
-  lappen([[-0.2, 58], [0.4, 60], [0.95, 48], [1.3, 84], [1.6, 96], [1.85, 82], [2.2, 44], [2.9, 58], [3.6, 66], [4.3, 62], [5, 60], [5.6, 52]]),
+/** Gerissene Blasenhaut um 0,0, außen ist oben: außen die Rundung der Blase (halber Winkel h), innen der Riss durch die Stützpunkte [Winkel -1..1, Tiefe] */
+const hautForm = (h, riss) => u => {
+  const p = (w, d) => [Math.sin(w * h) * (BLASE.r - d * 0.3), BLASE.r - 20 - Math.cos(w * h) * (BLASE.r - d)], q = riss.map(l => p(...l));
+  u.moveTo(...p(-1, 9)); u.quadraticCurveTo(...p(-1, -3), ...p(-0.8, 0)); u.quadraticCurveTo(...p(-0.4, -h * 11), ...p(0, 0)); u.quadraticCurveTo(...p(0.4, -h * 11), ...p(0.8, 0)); u.quadraticCurveTo(...p(1, -3), ...p(1, 9));
+  q.forEach(([x, y], i) => { const [x1, y1] = q[i + 1] || p(-1, 9); u.quadraticCurveTo(x, y, (x + x1) / 2, (y + y1) / 2); }); u.closePath();
+};
+/** Je Stück eine lange und höchstens eine kurze Nase, dazwischen glatte Haut */
+const HAEUTE = [
+  [0.6, [[0.92, 24], [0.6, 30], [0.46, 32], [0.42, 78], [0.1, 80], [0.12, 34], [-0.1, 32], [-0.38, 32], [-0.4, 54], [-0.64, 54], [-0.62, 28], [-0.94, 22]]],
+  [0.48, [[0.94, 22], [0.6, 30], [0.2, 34], [-0.08, 32], [-0.1, 72], [-0.52, 72], [-0.48, 30], [-0.92, 24]]],
+  [0.34, [[0.95, 24], [0.5, 32], [0.45, 60], [-0.15, 60], [-0.15, 30], [-0.9, 24]]],
 ];
-/** Fliegender Kaugummi um 0,0. art 0 bis 2: zäher Fetzen, 3: gerissenes Hautstück der Blase, 4: Kügelchen */
-const stueck = (c, art) => blit(c, layer("krake-stueck" + art, -92, -92, 92, 92, q => {
-  if (art === 4) { shape(q, ell(0, 0, 40), GUM, INK, 11); shape(q, ell(-11, -13, 13, 9, -0.6), "#fff", null); return; }
-  if (art === 3) {
-    // Schale der Blase: gewölbt und glänzend, der Rissrand hängt in kurzen Lappen herunter
-    const riss = u => { u.moveTo(-82, 34); u.bezierCurveTo(-84, -58, -30, -82, 14, -74); u.bezierCurveTo(62, -64, 86, -20, 80, 26); u.bezierCurveTo(78, 46, 58, 44, 54, 28); u.bezierCurveTo(48, 14, 34, 18, 32, 34); u.bezierCurveTo(30, 66, 4, 64, 2, 36); u.bezierCurveTo(-2, 20, -20, 20, -26, 34); u.bezierCurveTo(-32, 48, -46, 46, -50, 40); u.bezierCurveTo(-58, 60, -80, 56, -82, 34); u.closePath(); };
-    shape(q, riss, GUMD, null); inside(q, riss, () => { q.translate(-4, -14); shape(q, riss, GUM, null); });
-    q.beginPath(); q.arc(4, 4, 58, 3.4, 4.35); strich(q, 12, "#fff"); q.beginPath(); q.arc(4, 4, 58, 4.75, 4.82); strich(q, 12, "#fff");
-    shape(q, riss, null, INK, 7); return;
-  }
-  const form = FETZEN[art];
-  shape(q, form, GUMD, null); inside(q, form, () => { q.translate(-5, -11); shape(q, form, GUM, null); });
-  shape(q, form, null, INK, 7); const [gx, gy] = [[-60, -28], [48, -17], [-14, -34]][art]; shape(q, ell(gx, gy, 17, 7, -0.35), "#fff", null); shape(q, ell(gx + 25, gy - 6, 5, 4), "#fff", null);
+/** Hautfetzen, art 0 bis 2 von breit nach schmal */
+const haut = (c, art) => blit(c, layer("krake-haut" + art, -84, -32, 84, 72, q => {
+  const [h, riss] = HAEUTE[art], form = hautForm(h, riss);
+  shape(q, form, GUMD, null); inside(q, form, () => { q.translate(0, -9); shape(q, form, GUM, null); });
+  for (const [a, b] of [[-0.68, 0.05], [0.24, 0.34]]) { q.beginPath(); q.arc(0, BLASE.r - 20, BLASE.r - 13, h * a - Math.PI / 2, h * b - Math.PI / 2); strich(q, 8, "#fff"); }
+  shape(q, form, null, INK, 6);
 }));
-/** Kaugummifaden von x0,y0 nach x1,y1: an den Enden dick (d), in der Mitte dünn gezogen; hang Durchhang */
-function faden(c, x0, y0, x1, y1, d, hang) {
-  const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (y0 - y1) / l * d, ny = (x1 - x0) / l * d, mx = (x0 + x1) / 2, my = (y0 + y1) / 2 + hang * 2;
-  shape(c, u => { u.moveTo(x0 + nx, y0 + ny); u.quadraticCurveTo(mx - nx * 0.15, my - ny * 0.15, x1 + nx, y1 + ny); u.lineTo(x1 - nx, y1 - ny); u.quadraticCurveTo(mx + nx * 0.15, my + ny * 0.15, x0 - nx, y0 - ny); u.closePath(); }, GUM, INK, 6);
-}
+/** Spritzer um 0,0: Tropfen, der mit dem dicken Ende voran nach oben fliegt */
+const spritzer = c => blit(c, layer("krake-spritzer", -20, -24, 20, 46, q => {
+  shape(q, u => { u.moveTo(0, 40); u.bezierCurveTo(-4, 16, -15, 8, -15, -4); u.arc(0, -4, 15, Math.PI, 0); u.bezierCurveTo(15, 8, 4, 16, 0, 40); u.closePath(); }, GUM, INK, 5);
+  shape(q, ell(-5, -9, 4.5, 3.5), "#fff", null);
+}));
 /** Gelandeter Kaugummi: dicker, glänzender Klecks auf dem Rasen */
 const klecks = c => blit(c, layer("krake-klecks", -92, -34, 92, 34, q => {
   const form = u => { u.moveTo(-62, 10); u.bezierCurveTo(-96, 8, -84, -12, -58, -6); u.bezierCurveTo(-52, -26, -24, -20, -16, -20); u.bezierCurveTo(4, -36, 34, -28, 38, -12); u.bezierCurveTo(60, -20, 90, -8, 78, 6); u.bezierCurveTo(70, 14, 56, 8, 48, 14); u.bezierCurveTo(36, 28, 10, 18, -2, 22); u.bezierCurveTo(-22, 32, -50, 26, -62, 10); u.closePath(); };
@@ -178,11 +176,11 @@ function wurfarm(c, s, t, w, raus) {
 }
 /** Der letzte Fangarm: wächst aus dem Loch, legt sich um den Ball bei x,y und zieht ihn um zug hinab; k 0..1 ausgefahren */
 function greifarm(c, x, y, k, zug) {
-  const n = 24, rund = 10, linie = [], x0 = -112, y0 = 40 + zug, r = 37, w0 = Math.PI + 0.5, ax = x + Math.cos(w0) * r, ay = y + Math.sin(w0) * r, oben = Math.min(y, -40);
+  const n = 24, rund = 10, linie = [], x0 = -104, y0 = 40 + zug, r = 37, w0 = Math.PI + 0.5, ax = x + Math.cos(w0) * r, ay = y + Math.sin(w0) * r, oben = Math.min(y, -40);
   for (let i = 0; i <= n * k; i++) {
     if (i > n - rund) { const w = w0 + (i - n + rund) / rund * 3.5; linie.push([x + Math.cos(w) * r, y + Math.sin(w) * r]); continue; }
     const u = i / (n - rund), v = 1 - u, b = [v ** 3, 3 * v * v * u, 3 * v * u * u, u ** 3];
-    linie.push([b[0] * x0 + b[1] * -190 + b[2] * (ax - 55) + b[3] * ax, b[0] * y0 + b[1] * oben + b[2] * (ay + 78) + b[3] * ay]);
+    linie.push([b[0] * x0 + b[1] * -178 + b[2] * (ax - 55) + b[3] * ax, b[0] * y0 + b[1] * oben + b[2] * (ay + 78) + b[3] * ay]);
   }
   if (linie.length > 3) schlauch(c, linie, 54, 1);
 }
@@ -192,6 +190,20 @@ function zipfel(c, s, w) {
     const z = Math.sin(w * 14 + ph) * 12;
     shape(c, u => { u.moveTo(-112, y - 12); u.quadraticCurveTo(-150, y - 26 + z, -186, y + (ph ? 26 : -14) + z); u.lineTo(-176, y + (ph ? 50 : 14) + z); u.quadraticCurveTo(-146, y + 4 + z, -112, y + 12); u.closePath(); }, ph ? shade(s.col, -0.3) : s.col, INK, 5);
   }
+}
+/** Dicke Backe mit Radius g; steckt der Ball darin, drückt sich sein Muster durch */
+function backe(c, x, y, g) {
+  const ball = smooth((g - 38) / 8), rund = ell(x, y, g * 1.06, g);
+  shape(c, rund, HAUT, null);
+  inside(c, rund, () => {
+    c.beginPath(); c.rect(x - 80, y - 80, 160, 160); c.ellipse(x - 4, y - 9, g * 1.06, g, 0, 0, TAU); c.fillStyle = DUNKEL; c.fill("evenodd");
+    if (ball > 0.05) {
+      c.save(); c.globalAlpha *= ball; const ecke = (i, r) => [x + Math.sin(i / 5 * TAU) * r, y - Math.cos(i / 5 * TAU) * r];
+      shape(c, poly([0, 1, 2, 3, 4].map(i => ecke(i, g * 0.36))), DUNKEL, null);
+      c.beginPath(); for (let i = 0; i < 5; i++) { c.moveTo(...ecke(i, g * 0.36)); c.lineTo(...ecke(i, g * 0.78)); } strich(c, 5, DUNKEL); c.restore();
+    }
+  });
+  shape(c, ell(x - g * 0.42, y - g * 0.6, g * 0.3, g * 0.13, -0.5), HELL, null); shape(c, rund, null, INK, 6);
 }
 /** Augen und Mund je nach Abschnitt: kau -1..1 Kaubewegung, kaut 0..1 dicke Backen, r Radius der Blase */
 function gesicht(c, s, kau, kaut, r) {
@@ -213,9 +225,8 @@ function gesicht(c, s, kau, kaut, r) {
   } else if (!blaest) {
     // dicke Backen: der Ball wandert beim Kauen von einer in die andere
     const lid = 0.38 + Math.abs(kau) * 0.22; auge(c, ...L, kau * 0.4, 0.3, lid); auge(c, ...R, kau * 0.4, 0.3, lid);
-    for (const f of [-1, 1]) { const g = (38 + f * kau * 15) * (0.4 + 0.6 * kaut), x = 18 + f * 58; shape(c, ell(x, -124, g * 1.1, g), HAUT, INK, 6); shape(c, ell(x - 8, -124 - g * 0.5, g * 0.4, g * 0.17, -0.2), HELL, null); }
-    shape(c, ell(18, -126, 50, 30), HAUT, null);
-    c.beginPath(); c.moveTo(-14, -120 + kau * 5); c.bezierCurveTo(2, -106, 12, -134, 24, -120); c.quadraticCurveTo(36, -108, 50, -122 - kau * 5); strich(c, 7, INK);
+    for (const f of [-1, 1]) backe(c, 4 + f * 92, -122, (38 + f * kau * 13) * (0.4 + 0.6 * kaut));
+    c.beginPath(); c.moveTo(-18, -122); c.quadraticCurveTo(-7, -109 - kau * 6, 4, -122); c.quadraticCurveTo(15, -109 + kau * 6, 26, -122); strich(c, 8, INK);
   } else {
     // gelangweilt beim Pusten; kurz vor dem Knall gehen die Augen auf
     const lid = 0.42 * (1 - bang), pup = 1 - 0.4 * bang; auge(c, ...L, 0.95, 0.1, lid, DUNKEL, pup); auge(c, ...R, 0.95, 0.1, lid, DUNKEL, pup);
@@ -223,15 +234,16 @@ function gesicht(c, s, kau, kaut, r) {
     shape(c, ell(54, -150, 14, 6, 0.1), HELL, null);
   }
 }
-/** Nach dem Knall: verdutzt unter Kaugummi, schielt zum Ball auf dem Kopf, grinst und zwinkert dem Schützen zu */
+/** Nach dem Knall: Augen weit auf, dann klatscht die Haube auf den Kopf, sie schielt zum Ball hoch, grinst und zwinkert dem Schützen zu */
 function verklebt(c, s, n, L, R) {
-  const t = s.t, froh = t > GRINS && t < GRIFF + 0.02, auf = clamp(1 - (n - 0.05) / 0.04, 0, 1), blinzelt = puls(n, 0.14, 0.15, 0.02);
-  auge(c, ...L, 0.55, froh ? 0.1 : -0.95, Math.max(auf, blinzelt), GUM, 0.85);
-  if (froh) zwinker(c, ...R); else auge(c, ...R, -0.55, -0.95, Math.max(auf, blinzelt), GUM, 0.85);
+  const t = s.t, froh = t > GRINS && t < SINKT, hoch = smooth((n - 0.07) / 0.05), gross = 1 + 0.14 * (1 - hoch), pup = mix(0.55, 0.85, hoch), blick = froh ? 0.1 : mix(0.05, -0.95, hoch);
+  auge(c, L[0], L[1], L[2] * gross, 0.55, blick, 0, GUM, pup);
+  if (froh) zwinker(c, ...R); else auge(c, R[0], R[1], R[2] * gross, mix(0.75, -0.55, hoch), blick, 0, GUM, pup);
   if (froh) mund(c, u => { u.moveTo(-46, -158); u.quadraticCurveTo(18, -138, 84, -162); u.quadraticCurveTo(82, -92, 22, -90); u.quadraticCurveTo(-36, -92, -46, -158); u.closePath(); }, 26, -92, 34);
   else mund(c, ell(22, -118, 19, 22), 22, -98, 14);
-  const kl = back(n / 0.14), lauf = 0.35 + 0.65 * smooth(n / 0.4);
-  at(c, 4, -286, 0, kl, () => haube(c, 0, 0, 119, 62, [96, 34, 22, 66, 26, 38, 112].map(l => l * lauf)));
+  if (froh) at(c, 100, -150, 0, back((t - GRINS) / 0.12), () => blase(c, 25, 0.95));   // ein Rest Kaugummi im Mundwinkel
+  const kl = back((n - 0.06) / 0.1), lauf = 0.35 + 0.65 * smooth((n - 0.08) / 0.32), platt = puls(n, LANDET, LANDET + 0.02, 0.03);
+  if (n > 0.06) at(c, 4, -286, 0, kl * (1 + 0.07 * platt), () => haube(c, 0, 0, 119, 62, [96, 34, 22, 66, 26, 38, 112].map(l => l * lauf)), kl * (1 - 0.3 * platt));
 }
 /** Kaugummiblase am Mund, darin der Ball */
 function blaeht(c, s, t, w) {
@@ -241,45 +253,54 @@ function blaeht(c, s, t, w) {
   });
   shape(c, ell(BLASE.x + 3, y * 0.25 - 107, 10, 19), GUMD, INK, 5);
 }
-/** Der Ball außerhalb der Blase: im Bogen ins Maul, nach dem Knall auf den Kopf, dort hüpft er aus; sinkt um tief mit ab */
-function ballFlug(c, s, t, n, tief) {
+/** Weg des Balls von der geplatzten Blase auf den Kopf, k 0..1 */
+const bogenweg = k => [mix(BLASE.mx, 6, k), mix(BLASE.y, -314, 1 - (1 - k) ** 2) - Math.sin(k * Math.PI) * 26];
+/** Wischspur hinter dem fliegenden Ball: spitz zulaufendes Band entlang seines Wegs */
+function wischspur(c, k) {
+  const n = 8, k0 = Math.max(0, k - 0.62), p = Array.from({ length: n + 1 }, (_, i) => bogenweg(mix(k0, k, i / n)));
+  for (const [b, col] of [[30, GUM], [17, GUMH]]) {
+    const rand = f => ([x, y], i) => { const [x0, y0] = p[Math.max(0, i - 1)], [x1, y1] = p[Math.min(n, i + 1)], l = Math.hypot(x1 - x0, y1 - y0) || 1, d = f * b * i / n / l; return [x + (y0 - y1) * d, y + (x1 - x0) * d]; };
+    shape(c, poly([...p.map(rand(1)), ...p.map(rand(-1)).reverse()]), col, null);
+  }
+}
+/** Der Ball außerhalb der Blase: im Bogen ins Maul, nach dem Knall auf den Kopf, dort hüpft er aus; dx, dy: so weit ist der Kopf gerückt */
+function ballFlug(c, s, t, n, dx, dy) {
   if (t >= WURF && t < MAUL) { const k = teil(t, WURF, MAUL), [x, y] = s.hand; drawBall(c, s.skin, mix(x, 40, k), mix(y, -140, k) - Math.sin(k * Math.PI) * 26, 34, t * 9); }
   if (n <= 0) return;
-  const k = teil(n, 0, 0.16), huepf = n > 0.16 && n < 0.36 ? Math.abs(Math.sin((n - 0.16) / 0.1 * Math.PI)) * (n < 0.26 ? 16 : 7) : 0, zug = smooth((t - ZUG) / 0.1) * 250;
-  const x = mix(250, 6, k) + Math.sin(n * 16) * 4 * k * (1 - teil(t, WEG, GRIFF)), y = mix(BLASE.y, -314, k) - Math.sin(k * Math.PI) * 24 - huepf + tief + zug;
+  const k = teil(n, 0.03, LANDET), h = n - LANDET - 0.05, huepf = h > 0 && h < 0.18 ? Math.abs(Math.sin(h / 0.1 * Math.PI)) * (h < 0.1 ? 15 : 6) : 0, zug = smooth((t - ZUG) / 0.08) * 290;
+  if (k > 0.05 && k < 1) wischspur(c, k);
+  const [bx, by] = bogenweg(k), x = bx + dx + Math.sin(n * 16) * 4 * k * (1 - teil(t, WEG, GRIFF)), y = by - huepf + dy + zug;
   drawBall(c, s.skin, x, y, 34, -n * 5 * (1 - 0.6 * k));
   if (t > GRIFF) greifarm(c, x, y, eo((t - GRIFF) / 0.08), zug);
 }
-/** Der Knall: ein großer zerrissener Stern, steht gut ein Zehntel und reißt dann von innen auf */
+/** Der Knall: heller Stern hinter der gerissenen Blase, weg, sobald die Fetzen fliegen */
 function knallstern(c, n) {
-  const k = eo(n / 0.05), z = 1 - smooth((n - 0.11) / 0.06); if (z <= 0) return;
-  at(c, 262, BLASE.y, 0, 1, () => {
-    for (const [f, col] of [[1, GUMD], [0.84, GUM], [0.64, GUMH], [0.44, "#fff"]]) {
-      const r = rng(23); shape(c, u => { for (let i = 0; i < 26; i++) { const w = (i + r(-0.3, 0.3)) / 26 * TAU, g = (i % 2 ? r(130, 160) : r(210, 285)) * f * mix(0.62, 1, k) * z; u.lineTo(Math.cos(w) * g, Math.sin(w) * g * 0.6); } u.closePath(); }, col, f === 1 ? INK : null, 8);
+  const k = eo((n + 0.02) / 0.05), z = 1 - smooth((n - RISS) / 0.05); if (z <= 0) return;
+  at(c, BLASE.mx, BLASE.y, 0, mix(0.7, 1, k) * z, () => {
+    for (const [f, col] of [[1, GUMH], [0.8, "#fff"]]) {
+      const r = rng(23); shape(c, u => { for (let i = 0; i < 26; i++) { const w = (i + r(-0.3, 0.3)) / 26 * TAU, g = (i % 2 ? r(150, 175) : r(225, 285)) * f; u.lineTo(Math.cos(w) * g, Math.sin(w) * g * 0.62); } u.closePath(); }, col, f === 1 ? GUMD : null, 9);
     }
   });
 }
-/** Was beim Platzen fliegt: [Art, Startwinkel an der Blase, Landung neben dem Gegner, Flugzeit, Größe, Drehung, Faden zum Gegner] */
+/** Die Blasenhaut reißt in Stücke, die genau dort losfliegen, wo sie saßen: [Art, Winkel an der Blase, Tempo nach außen]; Art 3 sind Spritzer dazwischen */
 const FLUG = [
-  [0, -0.35, 150, 0.38, 1.1, 0.5, true], [2, 2.5, -96, 0.27, 0.45, -2, true], [1, -1.1, 410, 0.42, 0.85, 2.2], [2, -0.75, 560, 0.4, 0.6, -3],
-  [3, -1.7, 15, 0.42, 0.74, -2.2], [2, 0.35, 285, 0.29, 0.46, 4], [3, 0.1, 610, 0.34, 0.55, 3],
-  [4, -1.5, 270, 0.44, 0.34, 0], [4, -0.6, 640, 0.44, 0.42, 0], [4, 0.6, 400, 0.25, 0.28, 0],
+  [0, 0.33, 800], [0, -0.9, 1250], [1, 1.4, 560], [1, -1.96, 420], [2, 2.2, 260],
+  [3, -0.28, 1650], [3, -0.62, 1350], [3, 0.95, 1500], [3, -1.5, 1050],
 ];
-/** Kaugummifetzen fliegen im Bogen, zwei hängen am Gegner fest, zwei aneinander; gelandet bleiben sie als Kleckse liegen */
+/** Hautfetzen: erst steht der gerissene Ring, dann fliegen sie strahlenförmig hinaus und bleiben als Kleckse liegen */
 function fetzenFlug(c, s, a, n) {
-  const weg = 1 - smooth((s.t - 1.42) / 0.12); if (weg <= 0) return;
-  const gx = ((s.pos[1 - s.i] - welt(s, 0, 0).x) * s.dir) / s.gr - s.X, um = clamp(gx, 180, 560), nah = Math.abs(um - gx) < 130;
-  const orte = FLUG.slice(0, a.calm ? 6 : a.hi ? FLUG.length : 7).map(([art, w, ziel, T, g, dreh, haengt], i) => {
-    const x0 = 250 + Math.cos(w) * 95, y0 = BLASE.y + Math.sin(w) * 80, boden = 4 + (i * 17) % 38, z = Math.min(n, T), vy = (boden - y0) / T - SCHWER * T / 2;
-    return { art, g, haengt, liegt: n - T, rot: w + dreh * z, x: mix(x0, um + ziel, 1 - (1 - z / T) ** 1.7), y: y0 + vy * z + SCHWER / 2 * z * z };
+  const weg = 1 - smooth((s.t - 1.42) / 0.12), ring = eo(n / RISS) * 16; if (weg <= 0) return;
+  FLUG.slice(0, a.calm ? 4 : a.hi ? FLUG.length : 6).forEach(([art, w, v], i) => {
+    const spritz = art === 3, cw = Math.cos(w), sw = Math.sin(w), r = BLASE.r - 20 + ring, y0 = BLASE.y + sw * r, vy = sw * v * 0.6, boden = 6 + (i * 17) % 34;
+    const T = (Math.sqrt(vy * vy + 2 * SCHWER * (boden - y0)) - vy) / SCHWER, z = clamp(n - RISS, 0, T), liegt = n - RISS - T, x = BLASE.mx + cw * (r + v * z);
+    if (spritz && z <= 0) return;
+    if (liegt < 0) {
+      const y = y0 + vy * z + SCHWER / 2 * z * z, rot = spritz ? Math.atan2(vy + SCHWER * z, cw * v) : w + z * cw * 1.6, g = spritz ? 0.9 : 1 - 0.1 * smooth(z / 0.15);
+      at(c, x, y, rot + Math.PI / 2, g * weg, () => (spritz ? spritzer(c) : haut(c, art)), g * weg * (spritz ? 1.2 : 1));
+    } else {
+      const g = [0.95, 0.75, 0.55, 0.25][art] * weg; at(c, x, boden, 0, g * mix(1.25, 1, teil(liegt, 0, 0.08)), () => klecks(c), g * mix(0.45, 1, back(liegt / 0.1)));
+    }
   });
-  const zieht = smooth(n / 0.08) * weg, [, , p, q] = orte;
-  if (nah && zieht > 0.4) for (const o of orte) if (o.haengt) faden(c, gx, -62, mix(gx, o.x, weg), mix(-60, o.y, weg), 20 * zieht * (0.6 + o.g * 0.4), o.liegt > 0 ? 22 : 8);
-  if (p.liegt < 0 && zieht > 0.05) faden(c, p.x, p.y, q.x, q.y, 19 * zieht, 22);
-  for (const o of orte.toSorted((u, v) => u.y - v.y)) {
-    if (o.liegt < 0) at(c, o.x, o.y, o.rot, o.g * eo((n + 0.02) / 0.12), () => stueck(c, o.art));
-    else { const g = o.g * weg * (o.art === 4 ? 0.7 : o.art === 3 ? 0.75 : 1.05); at(c, o.x, o.y, 0, g * mix(1.25, 1, teil(o.liegt, 0, 0.08)), () => klecks(c), g * mix(0.45, 1, back(o.liegt / 0.1))); }
-  }
 }
 
 export default {
@@ -288,7 +309,7 @@ export default {
   reaktionen: {
     // Gegner: schaut erschrocken zur Blase hoch, dann Kaugummi-Haube und eine kleine Restblase vor der Nase
     krakeGummi: (p, r, k) => {
-      const t = reducedMotion() ? STILL : k, n = t - PLOPP, zu = p.i ? 1 : -1, x = p.x + p.dir * r * 0.14;
+      const t = reducedMotion() ? STILL : k, n = t - PLOPP - RISS, zu = p.i ? 1 : -1, x = p.x + p.dir * r * 0.14;
       if (t < 0.6) return {};
       if (n < 0) return {
         mood: "sad", rot: -zu * 0.16 * smooth((t - 0.6) / 0.12), dx: Math.sin(t * 60) * 2 * teil(t, 0.8, 0.86),
@@ -312,22 +333,22 @@ export default {
   },
   start(s, a) { s.X = frei(s, [235, 290, 345], 110); s.hand = [200, -250]; a.shake(16); },
   back(c, s, a) {
-    const t = s.t, n = t - PLOPP, w = a.calm ? 0 : t, weg = smooth((t - WEG) / 0.1), tief = smooth((t - WEG) / 0.08) * 168 + smooth((t - ZUG) / 0.08) * 240;   // taucht bis zu den Augen ab, wartet auf den Griff, verschwindet
+    const t = s.t, n = t - PLOPP, w = a.calm ? 0 : t, weg = smooth((t - WEG) / 0.1), duck = smooth((t - WEG) / 0.07), sinkt = smooth((t - SINKT) / 0.07);   // duckt sich, die Augen bleiben über den Spielern, dann verschwindet er vor dem Ball
     const auf = back((t - 0.06) / 0.26), kaut = puls(t, HAPS + 0.02, PUST - 0.04, 0.03), kau = kaut * Math.sin((t - HAPS) * 44), r = blasenRadius(t);
-    const schreck = puls(t, PLOPP, PLOPP + 0.16, 0.06), knall = smooth(n / 0.07), wippe = a.calm ? 0 : Math.sin(t * 20) * 0.02;
+    const schreck = puls(t, PLOPP, PLOPP + 0.16, 0.06), stauch = puls(n, LANDET, LANDET + 0.02, 0.035) * 0.07, knall = smooth(n / 0.07), wippe = a.calm ? 0 : Math.sin(t * 20) * 0.02;
     einmal(s, "auf", 0.04, () => {
       staub(s, a, s.X, 230, 18);
       for (let i = 0; i < a.n(22); i++) a.P({ type: "rock", ...welt(s, s.X + rand(-240, 240), -4), vx: rand(-420, 420), vy: rand(-800, -300), life: rand(0.5, 0.9), size: rand(8, 15), col: i % 2 ? "#8a5a3c" : "#3fc763", g: 1800, rot: rand(0, TAU), vr: rand(-10, 10) });
     });
     einmal(s, "plopp", PLOPP, () => {
       a.shake(26);
-      for (let i = 0; i < a.n(30); i++) { const w = rand(0, TAU), v = rand(200, 860); a.P({ type: "dot", ...welt(s, s.X + 250 + Math.cos(w) * 100, BLASE.y + Math.sin(w) * 100), vx: Math.cos(w) * v, vy: Math.sin(w) * v - 160, g: 1100, life: rand(0.35, 0.65), size: rand(6, 17), col: i % 3 ? GUM : GUMH }); }
+      for (let i = 0; i < a.n(30); i++) { const w = rand(0, TAU), v = rand(200, 860); a.P({ type: "dot", ...welt(s, s.X + BLASE.mx + Math.cos(w) * 100, BLASE.y + Math.sin(w) * 100), vx: Math.cos(w) * v, vy: Math.sin(w) * v - 160, g: 1100, life: rand(0.35, 0.65), size: rand(6, 17), col: i % 3 ? GUM : GUMH }); }
     });
     /** Wie weit ein Fangarm draußen ist, wenn er bei t0 hervorschießt */
     const raus = t0 => back((t - t0) / 0.2) * (1 - weg);
     feld(c, s, () => {
       c.translate(s.X, 0);
-      const zu = 1 - smooth((t - 1.52) / 0.035), auf0 = eo(t / 0.12), seiten = auf0 * (1 - smooth((t - WEG - 0.06) / 0.1)), pustet = puls(t, PUST - 0.04, PLOPP, 0.06);
+      const zu = 1 - smooth((t - 1.545) / 0.03), auf0 = eo(t / 0.12), seiten = auf0 * (1 - smooth((t - WEG - 0.06) / 0.1)), pustet = puls(t, PUST - 0.04, PLOPP, 0.06);
       loch(c, -206, 40, seiten, false); loch(c, 214, 40, seiten, false); loch(c, 0, 132, auf0 * zu, false);
       ausBoden(c, () => {
         const links = raus(0), wurf = raus(0.02);
@@ -336,20 +357,20 @@ export default {
         if (n > 0) knallstern(c, n);
         if (wurf > 0.05) wurfarm(c, s, t, w, wurf);
         // Zwei Fangarme wachsen seitlich aus dem Körper, zwei kommen vor ihm aus dem Loch
-        const rest = raus(0.2), b = kau * 0.1, locker = 1 - schreck * 0.6;
+        const rest = raus(0.07), b = kau * 0.1, locker = 1 - schreck * 0.6;
         const paar = (x, y, l, rot, bieg, roll, ph) => { if (rest > 0.05) for (const f of [-1, 1]) arm(c, f * x, y, { w: 52, l: l * rest, rot: f * (rot + b), bieg: f * bieg, roll: -f * roll * locker, wip: 0.16, ph: w * 12 + ph + f }); };
         paar(52, -62, 235 - pustet * 40, 1.62 + pustet * 0.4, 0.3 + pustet * 0.3, mix(4.4, 1.6, pustet), 0);
         // Kopf
-        c.save(); c.translate(0, (1 - auf) * 360 + tief);
-        const q = kau * 0.03 + puls(t, HAPS, PLOPP, 0.05) * 0.055 + knall * 0.115 - puls(t, PLOPP, PLOPP + 0.03, 0.04) * 0.05 + puls(t, HAPS, HAPS + 0.01, 0.04) * 0.08;
+        c.save(); c.translate(-10 * duck, (1 - auf) * 360 + duck * 88 + sinkt * 290);
+        const q = kau * 0.03 + puls(t, HAPS, PLOPP, 0.05) * 0.055 + knall * 0.115 - puls(t, PLOPP, PLOPP + 0.03, 0.04) * 0.05 + puls(t, HAPS, HAPS + 0.01, 0.04) * 0.08 + stauch;
         c.scale(1 + q * 0.6, 1 - q); c.rotate(wippe + knall * -0.03);
-        zipfel(c, s, w); kopf(c, s.col); gesicht(c, s, kau, kaut, r);
+        if (sinkt < 0.3) zipfel(c, s, w); kopf(c, s.col); gesicht(c, s, kau, kaut, r);
         c.restore();
         if (t > PUST && n < 0) blaeht(c, s, t, w);
         paar(44, 26, 150, 0.95, 0.5, 3.8, 2);
-        ballFlug(c, s, t, n, tief);
       });
       if (n > 0) fetzenFlug(c, s, a, a.calm ? 9 : n);
+      ausBoden(c, () => ballFlug(c, s, t, n, -10 * duck, duck * 88 + stauch * 300));
       loch(c, -206, 40, seiten, true); loch(c, 214, 40, seiten, true); loch(c, 0, 132, auf0 * zu, true);
     });
   },
@@ -363,7 +384,7 @@ export default {
     osc("sine", 1250, 1700, 0.13, 0.05, 0.84); osc("sine", 1290, 1780, 0.13, 0.04, 0.84);
     // PLOPP, Klatscher auf dem Gegner, Ball hüpft auf dem Kopf
     osc("sine", 1300, 90, 0.12, 0.45, PLOPP); noise(0.1, 0.42, "bandpass", 1500, 1, PLOPP, 400); noise(0.09, 0.2, "lowpass", 900, 2, PLOPP + 0.09, 250);
-    osc("sine", 300, 150, 0.1, 0.18, PLOPP + 0.17); osc("sine", 340, 180, 0.08, 0.12, PLOPP + 0.29);
+    osc("triangle", 420, 980, 0.13, 0.07, PLOPP + 0.03); osc("sine", 300, 150, 0.1, 0.18, PLOPP + LANDET); osc("sine", 340, 180, 0.08, 0.12, PLOPP + LANDET + 0.15);
     // Zwinkern, die Restblase des Gegners platzt, der Krake taucht ab
     osc("triangle", 880, 1320, 0.09, 0.1, GRINS); osc("sine", 1500, 500, 0.05, 0.16, REST); noise(0.12, 0.16, "lowpass", 500, 1, WEG, 160);
     // letzter Fangarm schnappt den Ball: schnalzen, dann gluckst das Loch zu
