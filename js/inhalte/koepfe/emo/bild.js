@@ -2,7 +2,7 @@
 // er zittert vor Angst, weht im Kampf, wird beim Aufatmen hochgepustet und fliegt erst hoch, wenn etwas Großes passiert.
 import { augenpaar, brauen, drin, ell, flaeche, G, glanz, INK, kern, KOPFRUND, linie, oval, regenwolke, shape, stuecke, svgPfad, teil, zunge } from "../../zeichnen.js";
 
-const HAAR = "#262334", GLANZ = "#5b5678", E = { x: 0.3, y: 0.03, rx: 0.28, ry: 0.32, lid: "#a77f9f" }, BRAUE = { x: 0.32, y: -0.42, l: 0.25, h: 0.085, col: HAAR };
+const HAAR = "#262334", SCHATTEN = "#1b1924", GLANZ = "#5b5678", E = { x: 0.3, y: 0.03, rx: 0.28, ry: 0.32, lid: "#a77f9f" }, BRAUE = { x: 0.32, y: -0.42, l: 0.25, h: 0.085, col: HAAR };
 const FRISUR = "M-.84 .36 L-1.16 .56 L-1.05 .18 L-1.42 .16 L-1.12 -.14 L-1.56 -.36 L-1.1 -.5 L-1.46 -.92 L-.98 -.86 L-1 -1.32 L-.56 -1.12 L-.36 -1.46 L-.06 -1.18 Q.6 -1.28 .86 -.88 Q.98 -.7 .97 -.3 Q.4 -.8 -.2 -.62 Q-.7 -.5 -.84 .36 Z";
 // Pony in zwei Lagen, dazwischen wird gemischt: Startpunkt, dann Kurven (je zwei Punkte)
 const FAELLT = [-0.5, -1.06, 0.3, -1.36, 0.8, -0.96, 1.2, -0.5, 1.12, 0.3, 1.08, 0.7, 0.84, 0.98, 0.9, 0.6, 0.76, 0.4, 0.68, 0.48, 0.6, 0.56, 0.6, 0.1, 0.3, -0.16, -0.05, -0.46, -0.6, -0.56];
@@ -42,8 +42,10 @@ export default {
       brauen(K) { // der Pony liegt über allem
         const { c, w } = K, k = schwung(K), p = kurve(FAELLT, FLIEGT, k, true);
         brauen(K, BRAUE);
-        teil(K, p, HAAR, 1, 0.08, 0.3);
-        drin(c, p, () => { linie(c, kurve(...ROSA, k), K.klein ? 0.24 : 0.19, K.C.acc); if (!K.klein) linie(c, kurve(...HELL, k), 0.05, GLANZ); });
+        drin(c, p, () => {
+          flaeche(c, p, K.klein ? HAAR : SCHATTEN); if (!K.klein) { c.save(); c.translate(K.li * 0.08, -0.06); flaeche(c, p, HAAR); c.restore(); }
+          linie(c, kurve(...ROSA, k), K.klein ? 0.24 : 0.19, K.C.acc); if (!K.klein) linie(c, kurve(...HELL, k), 0.05, GLANZ);
+        });
         linie(c, p, w * (K.klein ? 0.62 : 1));
       },
     },

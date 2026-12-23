@@ -2,7 +2,7 @@
 // leuchtet nach der Laune, es hüpft vor Schreck und rutscht, wenn es schlecht läuft; die Augen werden beim Tor zu Pixeln und benommen zum Ladekreis („Lag“).
 import { augenpaar, flaeche, glanz, INK, kern, KOPFRUND, linie, oval, spurBand, stuecke, svgPfad, TAU, teil } from "../../zeichnen.js";
 
-const HAAR = "#6b4226", HELL = "#a06a3d", PLASTIK = "#343a58", E = { x: 0.3, y: 0.03, rx: 0.28, ry: 0.32 };
+const HAAR = "#6b4226", HELL = "#a06a3d", PLASTIK = "#343a58", SCHATTEN = "#272b42", E = { x: 0.3, y: 0.03, rx: 0.28, ry: 0.32 };
 const FRISUR = "M-.95 -.08 Q-1.12 -.6 -.86 -.88 Q-.62 -1.2 -.24 -1.14 Q-.2 -1.34 .04 -1.42 Q-.02 -1.24 .1 -1.14 Q.24 -1.3 .44 -1.28 Q.36 -1.16 .42 -1.08 Q.86 -1 .96 -.62 Q1.02 -.34 .95 -.1 Q.88 -.42 .7 -.56 Q.72 -.5 .67 -.47 Q.5 -.62 .3 -.64 Q.34 -.5 .26 -.42 Q.1 -.64 -.12 -.66 Q-.12 -.52 -.24 -.44 Q-.3 -.6 -.42 -.64 Q-.8 -.46 -.95 -.08 Z";
 const BUEGEL = "M-1 -.16 A1.02 1.02 0 0 1 1 -.16", muschel = s => svgPfad(s < 0 ? "M-1.14 -.26 Q-1.14 -.36 -1.02 -.36 L-.94 -.36 Q-.8 -.36 -.8 -.2 L-.8 .28 Q-.8 .42 -.94 .42 L-1.02 .42 Q-1.14 .42 -1.14 .32 Q-1.22 .02 -1.14 -.26 Z" : "M1.14 -.26 Q1.14 -.36 1.02 -.36 L.96 -.36 Q.84 -.36 .84 -.2 L.84 .28 Q.84 .42 .96 .42 L1.02 .42 Q1.14 .42 1.14 .32 Q1.22 .02 1.14 -.26 Z");
 /** Farbe des Leuchtrings: hinten gelb, vorn blau, ruhig atmend; bei großen Gefühlen beide gleich */
@@ -31,7 +31,10 @@ export default {
       return { rand: [[mit(b), 0.15], mit(muschel(-1)), mit(muschel(1))], malen() {
         c.save(); c.transform(m.a, m.b, m.c, m.d, m.e, m.f);
         linie(c, b, 0.16 + w); linie(c, b, 0.16, PLASTIK); if (!K.klein) linie(c, svgPfad(K.li < 0 ? "M-.78 -.72 A1.06 1.06 0 0 1 -.2 -1.04" : "M.78 -.72 A1.06 1.06 0 0 0 .2 -1.04"), 0.045, "#8993c4");
-        for (const s of [-1, 1]) { teil(K, muschel(s), PLASTIK, 1, 0.07, 0.24, 0); linie(c, oval(s * 0.99, 0.03, 0.075, 0.23), 0.075, licht(K, s)); if (!K.klein) glanz(c, s * 0.99 + K.li * 0.09, -0.24, 0.035, 0.05, 0, 0.55); }
+        for (const s of [-1, 1]) {
+          const p = muschel(s); flaeche(c, p, K.klein ? PLASTIK : SCHATTEN); if (!K.klein) flaeche(c, oval(s * 0.98 + K.li * 0.05, 0, 0.13, 0.36), PLASTIK);
+          linie(c, p, w * (K.klein ? 0.62 : 1)); linie(c, oval(s * 0.99, 0.03, 0.075, 0.23), 0.075, licht(K, s)); if (!K.klein) glanz(c, s * 0.99 + K.li * 0.09, -0.24, 0.035, 0.05, 0, 0.55);
+        }
         c.restore();
       } };
     },

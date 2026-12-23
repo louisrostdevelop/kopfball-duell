@@ -2,7 +2,7 @@
 // Gegentor den Kopf hängen, das Band ist eine Pegelanzeige und schlägt mit der Laune aus.
 import { augenpaar, box, flaeche, glanz, INK, kern, KOPFRUND, linie, oval, shape, spurBand, stuecke, svgPfad, TAU, teil } from "../../zeichnen.js";
 
-const DUNKEL = "#b01f92", HELL = "#ffb0ee", NACHT = "#1b2147", E = { x: 0.3, y: 0.07, rx: 0.28, ry: 0.33 };
+const DUNKEL = "#b01f92", SCHATTEN = "#b83a9f", HELL = "#ffb0ee", NACHT = "#1b2147", E = { x: 0.3, y: 0.07, rx: 0.28, ry: 0.33 };
 const HAAR = "M-.96 .02 Q-1.1 -1.12 0 -1.13 Q1.1 -1.12 .96 .02 Q.76 -.5 0 -.5 Q-.76 -.5 -.96 .02 Z", BAND = "M-1.01 -.22 Q-.66 -.83 0 -.83 Q.66 -.83 1.01 -.22 L.93 0 Q.58 -.57 0 -.57 Q-.58 -.57 -.93 -.02 Z";
 const LOCKEN = ["M-.9 -.14 Q-1.3 .1 -1.2 .52 Q-1.16 .72 -1.3 .86 Q-.94 .84 -.9 .5 Q-.88 .3 -.8 .12 Z", "M.9 -.14 Q1.3 .1 1.2 .52 Q1.16 .72 1.3 .86 Q.94 .84 .9 .5 Q.92 .3 .84 .12 Z"];
 const STERN = "M0 -.13 L.035 -.045 L.125 -.04 L.055 .02 L.08 .11 L0 .06 L-.08 .11 L-.055 .02 L-.125 -.04 L-.035 -.045 Z", SPIRALE = "M.02 .02 Q.12 -.06 .02 -.12 Q-.16 -.14 -.15 .04 Q-.1 .22 .1 .18 Q.28 .08 .24 -.12 Q.18 -.24 .06 -.27";
@@ -30,7 +30,8 @@ export default {
       const { c, w } = K, D = dutts(K), rand = D.map(d => oval(d.x, d.y, d.a, d.b));
       return { rand, malen() {
         D.forEach((d, n) => {
-          teil(K, rand[n], K.C.hair, 1, 0.11, 0.3);
+          flaeche(c, rand[n], K.klein ? K.C.hair : SCHATTEN); if (!K.klein) flaeche(c, oval(d.x + K.li * 0.04, d.y - 0.03, d.a * 0.88, d.b * 0.9), K.C.hair);
+          linie(c, rand[n], w * (K.klein ? 0.62 : 1));
           if (!K.klein) { c.save(); c.translate(d.x, d.y); c.scale(d.s * d.a / 0.35, d.b / 0.35); c.rotate(-d.dreh); linie(c, svgPfad(SPIRALE), 0.06, DUNKEL); c.restore(); glanz(c, d.x + K.li * 0.17, d.y - 0.18, 0.07, 0.04, K.li * 0.7, 0.75); }
           const g = oval(d.s * 0.56, -0.93, 0.22, 0.1, d.s * 0.45); flaeche(c, g, K.C.acc); linie(c, g, w * (K.klein ? 0.5 : 0.8));
         });
