@@ -92,6 +92,7 @@ import schuhe_gold from "../schuhe/gold/bild.js";
 import schuhe_dino from "../schuhe/dino/bild.js";
 import schuhe_flossen from "../schuhe/flossen/bild.js";
 import schuhe_gummi from "../schuhe/gummi/bild.js";
+import schuhe_hase from "../schuhe/hase/bild.js";
 import schuhe_pirat from "../schuhe/pirat/bild.js";
 import schuhe_rakete from "../schuhe/rakete/bild.js";
 import schuhe_ritter from "../schuhe/ritter/bild.js";
@@ -250,6 +251,7 @@ export const BILDER = {
     "dino": schuhe_dino,
     "flossen": schuhe_flossen,
     "gummi": schuhe_gummi,
+    "hase": schuhe_hase,
     "pirat": schuhe_pirat,
     "rakete": schuhe_rakete,
     "ritter": schuhe_ritter,
