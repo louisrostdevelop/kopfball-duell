@@ -25,6 +25,24 @@ function askBuy(name, preview, price, cur, go) {
   A.sfx("click"); askCost({ title: name, preview, have, first: { text: `${t("locker.buy")} · ${cost}`, go } });
 }
 
+const SEL = { chars: "char", balls: "ball", arenas: "arena" };
+/** Kopf, Ball und Arena: gewählt? wählen, Bild, warum gerade nicht zu kaufen, kaufen (danach gleich gewählt). Auch für die Ausrüstung */
+export const isPicked = (kind, id) => S[SEL[kind]] === id;
+export function pickItem(kind, id) { S[SEL[kind]] = id; save(); }
+export const itemPic = (kind, id) => (kind === "chars" ? avatarCanvas(id, 90) : kind === "balls" ? ballCanvas(id, 90) : arenaThumb(id, 170, 91));
+export function lockedWhy(kind, it) {
+  if (kind === "arenas" && !arenaInShop(it)) return seasonNow() === it.season ? t("shop.inPass") : t("shop.fromSeason", { n: it.season });
+  const need = shopLevel(kind, it.id); return S.level < need ? t("shop.fromLevel", { n: need }) : "";
+}
+export function askItem(kind, it, done) {
+  askBuy(it.name, () => itemPic(kind, it.id), it.price, "coins", () => {
+    if (!buy(kind, it.id, it.price)) return;
+    A.sfx("levelup"); pickItem(kind, it.id);
+    if (kind === "chars") unlockModal(it); else toast(t("shop.bought", { name: it.name }), kind === "balls" ? "i-ball" : "i-stadium", true);
+    checkAch({}); refreshTop(); done();
+  });
+}
+
 export function setShopTab(tab) {
   if (tab !== shopTab) $("shopGrid").scrollLeft = 0;   // quer wischt man seitlich: neuer Reiter beginnt vorn
   shopTab = tab; shopScreen();
@@ -64,7 +82,7 @@ function shopGrid() {
   const kind = shopTab, items = kind === "chars" ? [...CHARS].sort((p, q) => RANK[rarityOf(p)] - RANK[rarityOf(q)] || p.price - q.price) : kind === "balls" ? BALLS : ARENAS;
   items.forEach(it => {
     const d = document.createElement("div"); d.className = "sitem";
-    const own = owns(kind, it.id), eq = (kind === "chars" ? S.char : kind === "balls" ? S.ball : S.arena) === it.id;
+    const own = owns(kind, it.id), eq = isPicked(kind, it.id);
     const rar = rarityOf(it); d.style.setProperty("--rc", RCOL[rar]);
     d.classList.toggle("eq", eq);
     const prev = document.createElement("div"); prev.className = "prev";
@@ -76,29 +94,27 @@ function shopGrid() {
     const desc = kind === "chars" ? t("unlock.super", { name: SUPERS[it.super].name }) : kind === "arenas" ? it.desc : t("shop.ballPattern");
     d.insertAdjacentHTML("beforeend", `<b>${it.name}</b><small>${desc}</small>`);
     const btn = document.createElement("button");
-    const equip = () => { if (kind === "chars") S.char = it.id; else if (kind === "balls") S.ball = it.id; else S.arena = it.id; save(); };
-    const need = shopLevel(kind, it.id), pic = () => (kind === "chars" ? avatarCanvas(it.id, 90) : kind === "balls" ? ballCanvas(it.id, 90) : arenaThumb(it.id, 170, 91));
+    const why = own ? "" : lockedWhy(kind, it);
     if (eq) { btn.className = "btn ghost small"; btn.innerHTML = svg("i-check") + t("shop.selected"); btn.disabled = true; }
-    else if (!own && kind === "arenas" && !arenaInShop(it)) { btn.className = "btn ghost small"; btn.innerHTML = svg("i-lock") + (seasonNow() === it.season ? t("shop.inPass") : t("shop.fromSeason", { n: it.season })); btn.disabled = true; }
-    else if (!own && S.level < need) { btn.className = "btn ghost small"; btn.innerHTML = svg("i-lock") + t("shop.fromLevel", { n: need }); btn.disabled = true; }
-    else if (own) { btn.className = "btn green small"; btn.textContent = t("ui.select"); btn.onclick = () => { A.sfx("click"); equip(); shopScreen(); }; }
+    else if (why) { btn.className = "btn ghost small"; btn.innerHTML = svg("i-lock") + why; btn.disabled = true; }
+    else if (own) { btn.className = "btn green small"; btn.textContent = t("ui.select"); btn.onclick = () => { A.sfx("click"); pickItem(kind, it.id); shopScreen(); }; }
     else if (kind === "chars" && serverOn() && gemPrice(it)) {
       // Seltene Köpfe auch für Juwelen (Euro-Wert daneben)
       const gp = gemPrice(it), row = document.createElement("div"); row.className = "buy2";
       const bc = document.createElement("button"); bc.className = "btn yellow small"; bc.innerHTML = `<span class="coin"></span>${it.price}`; bc.disabled = S.coins < it.price;
-      bc.onclick = () => askBuy(it.name, pic, it.price, "coins", () => { if (buy(kind, it.id, it.price)) { A.sfx("levelup"); equip(); unlockModal(it); checkAch({}); refreshTop(); shopScreen(); } });
+      bc.onclick = () => askItem(kind, it, shopScreen);
       const bg = document.createElement("button"); bg.className = "btn pink small"; bg.innerHTML = `<span class="gem"></span>${gp}`; if (PAYMENTS) bg.title = "≈ " + gemsInEuro(gp);
       bg.disabled = (S.gems || 0) < gp;
-      bg.onclick = () => askBuy(it.name, pic, gp, "gems", async () => {
+      bg.onclick = () => askBuy(it.name, () => itemPic(kind, it.id), gp, "gems", async () => {
         bg.disabled = true; bc.disabled = true;   // während der Anfrage beide Knöpfe sperren
-        try { await buyWithGems(kind, it.id); A.sfx("levelup"); equip(); unlockModal(it); refreshTop(); shopScreen(); }
+        try { await buyWithGems(kind, it.id); A.sfx("levelup"); pickItem(kind, it.id); unlockModal(it); refreshTop(); shopScreen(); }
         catch (_) { toast(t("shop.buyFailed"), "i-close"); bg.disabled = false; bc.disabled = S.coins < it.price; }
       });
       row.append(bc, bg); d.append(row);
       if (PAYMENTS) d.insertAdjacentHTML("beforeend", `<small class="euro">≈ ${gemsInEuro(gp)}</small>`);
       g.append(d); return;
     }
-    else { btn.className = "btn yellow small"; btn.innerHTML = `<span class="coin"></span>${it.price}`; btn.disabled = S.coins < it.price; btn.onclick = () => askBuy(it.name, pic, it.price, "coins", () => { if (buy(kind, it.id, it.price)) { A.sfx("levelup"); equip(); if (kind === "chars") unlockModal(it); else toast(t("shop.bought", { name: it.name }), kind === "balls" ? "i-ball" : "i-stadium", true); checkAch({}); refreshTop(); shopScreen(); } }); }
+    else { btn.className = "btn yellow small"; btn.innerHTML = `<span class="coin"></span>${it.price}`; btn.disabled = S.coins < it.price; btn.onclick = () => askItem(kind, it, shopScreen); }
     d.append(btn); g.append(d);
   });
   $$(".coinNum").forEach(e => e.textContent = S.coins);

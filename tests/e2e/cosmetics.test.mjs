@@ -175,6 +175,37 @@ test("Shop: Tagesangebot am Handy, Doppeltipp auf „Kaufen“ zahlt einmal; Con
   assert.deepEqual(errors, []);
 });
 
+test("Ausrüstung, Bälle: auswählen, kaufen mit Rückfrage, Grund bei Gesperrtem; Shop zeigt dasselbe, Neuladen behält es", async () => {
+  const { page, errors } = await openPage(env, VIEW.phone, { save: { coins: 700, level: 4, balls: ["klassik", "beach"] } });
+  const show = scr => page.evaluate(async s => (await import("/js/ui/nav.js")).showScreen(s), scr), ball = id => `#lockerGrid [data-id="ball:${id}"]`;
+  await show("locker"); await click(page, '#lockerTabs [data-tab="balls"]');
+  assert.equal(await page.locator("#lockerGrid .lcard").count(), 20); assert.match(await page.innerText(ball("klassik")), /Ausgewählt/); assert.match(await page.innerText(ball("beach")), /Auswählen/);
+  await click(page, ball("beach")); assert.equal((await S(page)).ball, "beach"); assert.match(await page.innerText(ball("beach")), /Ausgewählt/); assert.equal(await page.locator("#lockerGrid .lcard.on").count(), 1);
+  assert.match(await page.textContent("#lockerTitle"), new RegExp((await page.locator(ball("beach") + " b").innerText()).trim()), "Name unter der Vorschau");
+  // zu niedriges Level
+  await click(page, ball("planet")); assert.match(await page.textContent("#toasts"), /ab Level 5/); assert.equal(await asking(page), false);
+  // kaufen: erst abbrechen, dann mit der Tastatur; der Fokus bleibt auf der Karte
+  await click(page, ball("retro"), 400); assert.ok(await asking(page)); await page.click("#modalCancel"); assert.equal((await S(page)).coins, 700);
+  await page.focus(ball("retro")); await page.keyboard.press("Enter"); await page.keyboard.press("Tab"); await page.keyboard.press("Enter"); await page.waitForTimeout(200);
+  let s = await S(page); assert.deepEqual([s.coins, s.ball, s.balls.includes("retro")], [200, "retro", true]);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.id), "ball:retro");
+  await click(page, ball("neon")); assert.match(await page.textContent("#toasts"), /Dafür brauchst du 500 Münzen/); assert.equal(await asking(page), false);
+  await page.reload(); await page.waitForSelector("#loading.done", { state: "attached" }); await page.waitForTimeout(300);
+  await show("shop"); await click(page, '#shopTabs [data-tab="balls"]');
+  assert.equal(await page.locator("#shopGrid .sitem.eq").count(), 1); const own = page.locator("#shopGrid .sitem", { has: page.locator(".btn.green") }); assert.equal(await own.count(), 2, "zwei weitere eigene");
+  await own.first().locator(".btn.green").click(); assert.equal((await S(page)).ball, "klassik", "im Shop gewählt");
+  await show("locker"); await click(page, '#lockerTabs [data-tab="balls"]'); assert.match(await page.innerText(ball("klassik")), /Ausgewählt/); assert.match(await page.innerText(ball("retro")), /Auswählen/);
+  s = await S(page); assert.equal(s.coins, 200); assert.deepEqual(errors, []);
+});
+
+test("Ausrüstung: Reiter mit dem Controller wechseln", async () => {
+  const { page, errors } = await openPage(env, VIEW.phone);
+  await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker")); await page.focus('#lockerTabs [data-tab="shoes"]');
+  const on = [];
+  for (let n = 0; n < 5; n++) { await page.evaluate(async () => { const { onPad } = await import("/js/ui/controls.js"); onPad(15); onPad(0); }); on.push(await page.getAttribute("#lockerTabs .on", "data-tab")); }
+  assert.deepEqual(on, ["balls", "goalfx", "emotes", "title", "frame"]); assert.deepEqual(errors, []);
+});
+
 test("Schuh-Vorschau: wippt nur, solange der Shop zu sehen ist", async () => {
   const { page, errors } = await openPage(env, { ...VIEW.desktop, reducedMotion: "no-preference" }, { save: { coins: 500, level: 4 } });
   const info = () => page.evaluate(async () => (await import("/js/ui/render/art.js")).showcaseInfo());

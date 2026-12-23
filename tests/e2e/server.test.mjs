@@ -298,6 +298,15 @@ test("Schuhe mit Server: immer kaufbar (Münzen und Juwelen), gleich getragen; W
   assert.equal((await db("select count(*)::int n from game.inventory where player_id = $1 and item_id in ('shoes:4', 'shoes:7')", [id]))[0].n, 2, "auf dem Server");
   assert.equal((await db("select gems::int g from game.wallets where player_id = $1", [id]))[0].g, s.gems, "Juwelen wie auf dem Server");
   assert.match(await page.textContent('#shopGrid [data-id="shoes:7"]'), /Getragen/);
+  // Ball in der Ausrüstung kaufen: steht auf dem Server. Lehnt er ab, zeigt die Ausrüstung wieder seinen Stand
+  await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker")); await click(page, '#lockerTabs [data-tab="balls"]');
+  await db("select game.book($1, 'coins', 1000, 'test')", [id]); await page.evaluate(async () => { const a = await import("/js/app/account.js"); const v = await import("/js/app/services.js"); a.applyState(await v.server.state()); });
+  await click(page, '#lockerGrid [data-id="ball:beach"]', 400); await click(page, "#modalOk", 900);
+  assert.equal((await db("select count(*)::int n from game.inventory where player_id = $1 and item_id = 'ball:beach'", [id]))[0].n, 1); assert.match(await page.textContent('#lockerGrid [data-id="ball:beach"]'), /Ausgewählt/);
+  await page.evaluate(async () => { (await import("/js/app/profile.js")).S.coins = 50000; }); await db("update game.wallets set coins = 0 where player_id = $1", [id]);
+  await click(page, '#lockerGrid [data-id="ball:neon"]', 400); await click(page, "#modalOk", 1500);
+  assert.equal(await page.locator('#lockerGrid [data-id="ball:neon"].locked').count(), 1, "abgelehnt: wieder gesperrt"); assert.equal((await S(page)).coins, 0); assert.ok((await S(page)).balls.includes((await S(page)).ball), "gewählt ist ein eigener Ball");
+  await page.evaluate(async () => { (await import("/js/ui/nav.js")).showScreen("shop", true); }); await db("select game.book($1, 'coins', 5000, 'test')", [id]); await page.evaluate(async () => { const a = await import("/js/app/account.js"); const v = await import("/js/app/services.js"); a.applyState(await v.server.state()); });
   // Wochenangebot hat sich geändert (Client hat noch das alte): Server lehnt ab, Client holt das neue und zeichnet neu
   const off = (await db("select game.cos_offer() o"))[0].o;
   const old = (await db("select id from game.items where kind = 'emoji' and active and rarity = 'selten' and not (id = any(game.cos_offer())) limit 1"))[0].id;
