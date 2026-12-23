@@ -5,14 +5,16 @@
 import { reducedMotion } from "/js/ui/render/powerup-art.js";
 import { COL, ENDE, GOAL_W, INK, L, TAU, W, at, aus, back, blit, clamp, drawBall, einmal, ell, eo, feld, glow, inside, layer, mix, poly, rng, shape, smooth, star, strich } from "../kit.js";
 
-const STUFEN = [0.2, 0.32, 0.44], STILL = 0.54, POP = 0.63, LAND = 0.92, RUHT = 1.12, MUND = 1.02, PAFF = 1.12, SINKT = 1.35;
+const STUFEN = [0.2, 0.32, 0.44], STILL = 0.54, POP = 0.63, LAND = 0.92, RUHT = 1.12, MUND = 1.02, PAFF = 1.12, SINKT = 1.34;
 const H = -222;   // Höhe des Kraters
 /** Lava dunkel nach hell: viel gelbweißer Kern, damit sie sich vom Band in Teamfarbe abhebt */
 const lava = s => (s.i ? ["#1667f5", "#35d6ff", "#f0feff"] : ["#f0381a", "#ffc52b", "#fffbdc"]);
 /** Lava: Fallbeschleunigung, Dauer des Ausbruchs, Abstand der Schübe */
-const SCHWER = 14000, SPRUDEL = 0.27, SCHUB = 0.054;
+const SCHWER = 14000, SPRUDEL = 0.25, SCHUB = 0.054;
 /** Lavastrahlen je Seite, außen nach innen: Weite am Boden, Scheitel über dem Krater, halbe Breite; dazu die Säule in der Mitte */
 const STRAHLEN = [[400, 78, 19], [290, 112, 24], [150, 128, 29]], SAEULE = [0, 124, 46];
+/** Steht das Tor gleich daneben, fällt auf dieser Seite nur ein kurzer, dicker Bogen: sonst laufen sie über Netz und Bildrand */
+const TORSEITE = [[228, 104, 27]];
 /** Risse im Fels, von unten nach oben */
 const RISSE = [[[-150, 0], [-128, -34], [-140, -52], [-104, -84], [-112, -112]], [[-128, -34], [-98, -44], [-88, -64]], [[146, 0], [118, -30], [132, -58], [100, -80], [108, -108]], [[118, -30], [92, -36], [80, -60]], [[-46, 0], [-28, -28], [-52, -52], [-40, -76]], [[-28, -28], [-8, -40]], [[34, 0], [52, -26], [30, -48], [46, -74]], [[52, -26], [70, -34]], [[-72, -178], [-58, -196], [-66, -210]], [[74, -176], [58, -192], [64, -208]]];
 
@@ -27,8 +29,8 @@ function lage(s, calm) {
     b: calm ? 0 : Math.max(druck, schluck * 0.42),   // Backen
     zit: los || calm || t > STILL ? 0 : Math.sin(t * 74) * 5 * stufe,
     sx: 1 - feder * 0.55 + druck * 0.03, sy: 1 + feder - druck * 0.02 + hick * 0.09 - schluck * 0.08, auf: back(t / 0.22),
-    // taucht ab: erst schauen nur noch die zufriedenen Augen über die Erdkante, dann ist er weg
-    tief: calm ? 0 : 96 * smooth((t - SINKT) / 0.11) + 180 * smooth((t - 1.51) / 0.06),
+    // taucht ab: erst schauen nur noch die zufriedenen Augen über die Erdkante (Wangen und Mund sind dann weg), dann ist er fort
+    tief: calm ? 0 : 72 * smooth((t - SINKT) / 0.11) + 205 * smooth((t - 1.51) / 0.06), wange: calm ? 1 : 1 - smooth((t - SINKT - 0.04) / 0.07),
   };
 }
 const leib = b => q => {
@@ -47,42 +49,57 @@ const guss = g => q => {
 /** Wolke, einmal gemalt; dunkel: Ausbruch und Ruß, hell: Dampf */
 function wolke(c, x, y, r, dunkel) {
   if (r < 3) return;
-  at(c, x, y, 0, r / 100, () => blit(c, layer("vulkan-wolke" + dunkel, -125, -110, 125, 105, q => {
+  const klein = r < 45;   // kleine Wölkchen aus einer kleinen Ebene: schneller und sauberer verkleinert
+  at(c, x, y, 0, r / 100, () => blit(c, layer("vulkan-wolke" + dunkel + klein, -125, -110, 125, 105, q => {
     const l = [[-58, 14, 42], [-26, -34, 48], [32, -38, 46], [64, 12, 42], [6, 30, 54]], [d, m, h] = dunkel ? ["#2f2843", "#4a3f63", "#6b5c88"] : ["#b4c0da", "#e4eaf6", "#ffffff"];
     for (const [a, o, z] of l) shape(q, ell(a, o, z), d, INK, 14);
     for (const [f, dx, dy, g, n] of [[d, 0, 0, 1, 5], [m, -5, -8, 0.82, 5], [h, -10, -15, 0.42, 3]]) { q.fillStyle = f; for (const [a, o, z] of l.slice(0, n)) { q.beginPath(); q.arc(a + dx, o + dy, z * g, 0, TAU); q.fill(); } }
-  })));
+  }, klein ? 0.45 : 1)));
+}
+/** Widerschein der Lava auf der Unterseite der dunklen Wolke; a: Stärke */
+function wolkenglut(c, s, x, y, r, a) {
+  if (r < 3 || a < 0.03) return;
+  c.save(); c.globalAlpha *= a;
+  at(c, x, y, 0, r / 100, () => blit(c, layer("vulkan-wolkenglut" + s.i, -125, -110, 125, 105, q => {
+    // Sicheln: unterer Rand der Ballen, alles darüber wieder ausgeschnitten
+    const ballen = (dy, z) => { q.beginPath(); for (const [u, v, w] of [[-58, 14, 42], [6, 30, 54], [64, 12, 42]]) { q.moveTo(u + w, v + dy); q.arc(u, v + dy, w + z, 0, TAU); } q.fill(); };
+    q.fillStyle = s.i ? "#2f6fd0" : "#a83a5c"; ballen(0, -2); q.globalCompositeOperation = "destination-out"; ballen(-25, 1); q.fillRect(-125, -110, 250, 118);
+    q.globalCompositeOperation = "source-atop"; q.fillStyle = s.i ? "#7fdcff" : "#ff9150"; q.beginPath(); for (const [u, v, w] of [[-58, 14, 42], [6, 30, 54], [64, 12, 42]]) { q.moveTo(u + w, v); q.arc(u, v, w, 0.2 * Math.PI, 0.8 * Math.PI); q.quadraticCurveTo(u, v + w * 1.16, u + w * 0.8, v + w * 0.59); } q.fill();
+  }, 0.6)));
+  c.restore();
 }
 /** Ort einer Figur im Feld; g: Größe der Zeichnung */
 const ort = (s, i, g = s.gr) => (s.pos[i] - (s.dir > 0 ? GOAL_W : W - GOAL_W)) * s.dir / g;
 /** Platz für den Vulkan: ganz vor dem Tor, neben dem Schützen und mit Abstand zum Gegner, damit der Ball Platz zum Fliegen hat */
 function platz(s) {
-  const o = ort(s, 1 - s.i, s.ende), m = ort(s, s.i, s.ende), not = x => 3 * Math.max(0, 350 - Math.abs(x - o)) + 2 * Math.max(0, 200 - Math.abs(x - m)) + 0.25 * x + 2 * Math.max(0, x - 860);
-  return Array.from({ length: 43 }, (_, n) => 212 + n * 20).reduce((b, x) => (not(x) < not(b) ? x : b));
+  const o = ort(s, 1 - s.i, s.ende), m = ort(s, s.i, s.ende), not = x => 3 * Math.max(0, 350 - Math.abs(x - o)) + 2 * Math.max(0, 205 - Math.abs(x - m)) + 0.4 * x + 2 * Math.max(0, x - 780);
+  return Array.from({ length: 44 }, (_, n) => 184 + n * 20).reduce((b, x) => (not(x) < not(b) ? x : b));
 }
 /** Startgeschwindigkeit für einen Wurf aus dem Krater mit Scheitel h, der in der Weite d den Boden trifft */
 const wurf = (d, h) => { const vy = Math.sqrt(2 * SCHWER * h); return [d / (vy / SCHWER + Math.sqrt(2 * (h - H) / SCHWER)), vy]; };
-/** Alle Würfe so gelegt, dass keiner bei einer Figur herunterkommt */
+/** Alle Würfe so gelegt, dass keiner bei einer Figur oder hinter dem Gegner herunterkommt */
 function zielen(s) {
-  const D = [0, 1].map(i => ort(s, i, s.ende) - s.X), sicher = d => d * ([1, 0.8, 1.2, 0.58, 0.45].find(k => D.every(v => Math.abs(v - d * k) > 85)) ?? 0.3), r = rng(23);
-  s.strahlen = [...STRAHLEN.flatMap(([d, h, w]) => [-1, 1].map(f => [sicher(f * d), h, w])), SAEULE].map(([d, h, w]) => ({ d, w, v: wurf(d, h) }));
-  s.brocken = Array.from({ length: 10 }, (_, i) => ({ v: wurf(sicher((i % 2 ? 1 : -1) * r(110, 330)), r(40, 105)), g: r(0.7, 1.5), dreh: r(-9, 9) }));
+  const D = [0, 1].map(i => ort(s, i, s.ende) - s.X), g = D[1 - s.i], sicher = d => d * ([1, 0.9, 0.8, 0.73, 0.66, 0.6, 0.53, 0.45].find(k => D.every(v => Math.abs(v - d * k) > 85) && !(d * g > 0 && Math.abs(d * k) > Math.abs(g))) ?? 0.3), r = rng(23);
+  s.strahlen = [...(s.X < 430 ? TORSEITE : STRAHLEN).map(([d, h, w]) => [sicher(-d), h, w]), ...STRAHLEN.map(([d, h, w]) => [sicher(d), h, w]), SAEULE].map(([d, h, w]) => ({ d, w, v: wurf(d, h) }));
+  // je Seite höchstens eine Pfütze, nur frei neben dem Berg und vor dem Tor
+  s.pfuetzen = [-1, 1].map(f => s.strahlen.reduce((m, l) => (l.d * f > m.d * f ? l : m))).filter(({ d }) => Math.abs(d) > 290 && s.X + d > 80);
+  s.brocken = Array.from({ length: 10 }, (_, i) => ({ v: wurf(sicher((i % 2 ? 1 : -1) * r(110, i % 2 || s.X > 430 ? 330 : 220)), r(40, 105)), g: r(0.7, 1.5), dreh: r(-9, 9) }));
 }
 /** Lava: Jeder Schub eines Strahls ist ein Tropfen mit rundem Kopf. Solange der Vulkan sprudelt, hängen sie als Strahl
  *  zusammen; danach reißt er ab, die Tropfen fallen zu Ende und verpuffen als Klecks auf dem Rasen */
 function fontaene(c, s, a, y0, F) {
-  const k = a.calm ? 0.25 : s.t - POP, riss = smooth((k - SPRUDEL) / 0.12), N = a.hi ? 6 : 4; if (k < 0.01) return;
+  const k = a.calm ? 0.25 : s.t - POP, riss = smooth((k - SPRUDEL) / 0.12), kalt = 1 - smooth((k - 0.38) / 0.12), N = a.hi ? 5 : 4; if (k < 0.01) return;
   const punkt = (v, e) => { const z = k - e, m = 1 - 0.16 * smooth((e - 0.12) / 0.15); return [v[0] * m * z, y0 - v[1] * m * z + SCHWER / 2 * z * z]; };
   const strahl = ({ w, v }) => {
     const l = [];
     for (let e = 0; e < Math.min(k, SPRUDEL - 0.01); e += SCHUB) {
-      const kopf = punkt(v, e); if (kopf[1] > -w) continue;
-      const los = clamp(0.2 + riss + 0.35 * smooth((k - e - 0.24) / 0.1), 0, 1), lang = Math.min(k - e, SCHUB * (1.12 - 0.35 * los)), dick = w * (1.1 - 0.35 * e / SPRUDEL) * Math.min(1, 0.6 + (k - e) * 5);
+      const kopf = punkt(v, e); if (kopf[1] > -w || (kopf[1] > -150 && Math.abs(kopf[0]) < 90)) continue;   // gelandet oder vom Berg verdeckt
+      const los = clamp(0.2 + riss + 0.35 * smooth((k - e - 0.24) / 0.1), 0, 1), lang = Math.min(k - e, SCHUB * (1.12 - 0.62 * los)) * kalt, dick = w * kalt * (1.1 - 0.35 * e / SPRUDEL) * Math.min(1, 0.6 + (k - e) * 5);
       l.push(Array.from({ length: N }, (_, n) => { const u = n / (N - 1); return [...punkt(v, e + lang * u), dick * (1 - los * u ** 1.3 * 0.94)]; }));
     }
     return l;
   };
-  const bahnen = s.strahlen.map(strahl);
+  const bahnen = kalt > 0.3 ? s.strahlen.map(strahl) : [];
   const pfad = (tropfen, kw) => {
     c.beginPath();
     for (const l of tropfen) {
@@ -92,15 +109,18 @@ function fontaene(c, s, a, y0, F) {
     }
   };
   // jeder Strahl für sich: ein gemeinsamer Pfad mit vielen Überschneidungen füllt langsamer
-  for (const b of bahnen) { pfad(b, 1); strich(c, 13, INK); }
+  for (const b of bahnen) { pfad(b, 1); strich(c, 13 * kalt, INK); }
   [1, 0.7, 0.38].forEach((kw, n) => { c.fillStyle = F[n]; for (const b of bahnen) { pfad(b, kw); c.fill(); } });
   if (a.calm) return;
-  for (const { d, v, w } of s.strahlen) {
-    if (Math.abs(d) < 215) continue;   // die inneren fallen hinter den Berg
-    const an = (v[1] + Math.sqrt(v[1] ** 2 - 2 * SCHWER * y0)) / SCHWER, u = (k - an) / 0.3; if (u <= 0 || u >= 1) continue;
-    const g = Math.sin(u * Math.PI) ** 0.6, x = d * (1 - 0.12 * u), klecks = q => { q.ellipse(x, 2, w * 2.1 * g, 9 * g, 0, 0, TAU); for (const [f, o] of [[-1, 34], [1.1, 28]]) { const h = o * Math.sin(u * Math.PI), r = 10 * g; q.moveTo(x + f * w * (1 + u) + r, -h); q.arc(x + f * w * (1 + u), -h, r, 0, TAU); } };
-    c.beginPath(); klecks(c); strich(c, 9, INK); c.fillStyle = F[0]; c.fill(); shape(c, ell(x, 1, w * 1.3 * g, 4.5 * g), F[1], null);
-  }
+  for (const { d, v } of s.pfuetzen) { const an = (v[1] + Math.sqrt(v[1] ** 2 - 2 * SCHWER * y0)) / SCHWER, u = (k - an) / 0.42; if (u > 0 && u < 1) pfuetze(c, d, 1.15 * Math.min(back(u / 0.25), 1 - smooth((u - 0.7) / 0.3)), F); }
+}
+/** Lavapfütze: breiter Klecks mit gelbem Kern und Glanz */
+function pfuetze(c, x, g, F) {
+  if (g > 0.1) at(c, x, 4, 0, g, () => {
+    const klecks = (z, o) => q => { for (const [a, b, r] of [[0, 0, 40], [-34, 3, 24], [35, -2, 22]]) { q.moveTo(a * z + r * z, b * z + o); q.ellipse(a * z, b * z + o, r * z, r * 0.42 * z, 0, 0, TAU); } };
+    c.beginPath(); klecks(1, 0)(c); strich(c, 11, INK); c.fillStyle = F[0]; c.fill();
+    shape(c, klecks(0.7, -1), F[1], null); shape(c, ell(-7, -4, 17, 4.5), F[2], null);
+  });
 }
 /** Glühende Brocken auf denselben Bahnen */
 function brocken(c, s, a, y0, F) {
@@ -115,6 +135,7 @@ const soden = c => blit(c, layer("vulkan-soden", -250, -50, 250, 22, q => {
 }));
 
 /** Fels mit Licht, Schatten, Zornesröte und Rissen, die von unten nach oben aufglühen */
+const augenhoehe = b => -154 - b * 4;
 function fels(c, s, p, F) {
   const { b } = p, rot = p.los ? p.druck : clamp(p.druck, 0, 1), glut = p.los ? 0.55 + 0.45 * p.druck : rot, form = leib(b);
   shape(c, form, "#745292", null);
@@ -127,14 +148,17 @@ function fels(c, s, p, F) {
     const X = ([x, y]) => x * (1 + b * 0.62 * Math.sin(clamp(-y / 190, 0, 1) * Math.PI)), risse = w => { c.beginPath(); for (const l of RISSE) { const u = l.map((q, n) => [X(q), q[1], w * (1 - 0.8 * n / (l.length - 1))]); u.forEach(([x, y, d], n) => c[n ? "lineTo" : "moveTo"](x - d, y - d * 0.4)); u.reverse().forEach(([x, y, d]) => c.lineTo(x + d, y + d * 0.4)); c.closePath(); } };
     risse(7); strich(c, 10, INK); c.fillStyle = F[0]; c.fill(); strich(c, 3, F[0]); risse(3); c.fillStyle = F[1]; c.fill();
   });
+  // Backen mit Glanzlicht, an der Form beschnitten: sie hängen nie über die Kontur
+  if (p.wange > 0.05) inside(c, form, () => { for (const f of [-1, 1]) {
+    const x = f * (72 + b * 62), y = augenhoehe(b) + 36 - b * 8;
+    shape(c, ell(x, y, (19 + b * 30) * p.wange, (14 + b * 30) * p.wange), b > 0.12 ? "#ff8f86" : "#e07fa0", b > 0.5 ? "#c81f3a" : null, 4);
+    if (b > 0.3) shape(c, ell(x - 14, y - 18, 11 * b, 6 * b, -0.5), "#ffd6cf", null);
+  } });
   shape(c, form, null, INK, L + 2);
 }
 function gesicht(c, p, F) {
-  const { t, k, b, los } = p, y = -146 - b * 6, m = los ? back(k / 0.12) : 0, satt = t > PAFF + 0.16, kulle = !los && t > STILL;
+  const { t, k, b, los } = p, y = augenhoehe(b), m = los ? back(k / 0.12) : 0, satt = t > PAFF + 0.16, kulle = !los && t > STILL;
   for (const f of [-1, 1]) {
-    // Backen mit Glanzlicht
-    shape(c, ell(f * (76 + b * 58), y + 34 - b * 8, 19 + b * 30, 14 + b * 30), b > 0.12 ? "#ff8f86" : "#e07fa0", b > 0.5 ? "#c81f3a" : null, 4);
-    if (b > 0.3) shape(c, ell(f * (76 + b * 58) - 14, y + 16 - b * 8, 11 * b, 6 * b, -0.5), "#ffd6cf", null);
     const x = f * 36;
     if (kulle || (!los && p.druck < 0.45) || p.schluck > 0.5) {
       const r = kulle ? 28 : 23, px = kulle ? 0 : p.druck > 0.15 ? -f * 9 : 0, py = kulle ? 0 : p.druck > 0.15 ? 2 : -9;   // erst Blick zum Ball, dann schielen, zuletzt Kulleraugen
@@ -151,7 +175,7 @@ function gesicht(c, p, F) {
   if (!los || p.schluck > 0.5) {
     c.beginPath(); c.moveTo(-18, my + 6); c.quadraticCurveTo(-9, my + 6 - 12 * b, 0, my + 6); c.quadraticCurveTo(9, my + 6 + 12 * b, 18, my + 6); strich(c, 11, INK);
   } else if (t > PAFF && !satt) { shape(c, ell(0, my + 12, 21, 25), "#2a1233", INK, L + 1); shape(c, ell(0, my + 25, 12, 8), F[0], null); }
-  else if (satt) { c.beginPath(); c.arc(0, my - 14, 32, Math.PI * 0.18, Math.PI * 0.82); strich(c, 11, INK); }
+  else if (satt) { if (p.wange > 0.1) { c.beginPath(); c.arc(0, my - 14 * p.wange, 32 * p.wange, Math.PI * 0.18, Math.PI * 0.82); strich(c, 11 * p.wange, INK); } }
   else {
     // erst ein langer Schrei, dann lautes Lachen
     const h = mix(92, 62 + 9 * Math.sin(k * 34), smooth(k / 0.2)) * m, w = mix(36, 52, smooth(k / 0.2)) * m;
@@ -159,13 +183,18 @@ function gesicht(c, p, F) {
     shape(c, maul, "#2a1233", null); inside(c, maul, () => { shape(c, ell(0, my + h, w * 0.72, h * 0.4), F[0], null); c.fillStyle = "#fff"; c.fillRect(-29, my - 12, 27, 26); c.fillRect(2, my - 12, 27, 26); }); shape(c, maul, null, INK, L + 2);
   }
 }
-/** Rauchring aus Wölkchen: startet klein am Krater und wächst vor der dunklen Wolke */
+/** Rauchring aus Wölkchen: startet klein am Krater, steht vor der dunklen Wolke und wird zuletzt weiter und dünner, bis er zerfasert */
 function rauchring(c, t) {
-  const k = clamp((t - PAFF) / 0.4, 0, 1), g = mix(0.22, 1, eo(k * 1.25)) * (1 - smooth((k - 0.82) / 0.18)); if (k <= 0 || g < 0.2) return;
-  at(c, 0, mix(H - 6, H - 98, eo(k * 1.15)), 0.05 * Math.sin(k * 7), g, () => blit(c, layer("vulkan-ring", -125, -75, 125, 75, q => {
-    const l = Array.from({ length: 13 }, (_, n) => { const w = n / 13 * TAU + 0.2; return [Math.cos(w) * 86, Math.sin(w) * 38, 23 + 5 * Math.sin(w) + n * 5 % 3 * 3]; });
-    for (const [f, d, z] of [[INK, 0, 6], ["#aab6d4", 0, 0], ["#e4eaf6", -4, -3], ["#ffffff", -9, -10]]) { q.fillStyle = f; for (const [x, y, r] of l) { q.beginPath(); q.arc(x + d * 0.6, y + d, r + z, 0, TAU); q.fill(); } }
-  })));
+  const k = (t - PAFF) / 0.24, auf = smooth((t - 1.36) / 0.19); if (k <= 0 || auf >= 1) return;
+  const g = mix(0.22, 1, eo(k)), rx = 82 + 62 * auf, ry = 33 + 17 * auf, dick = 1 - auf;
+  at(c, 0, mix(H - 6, H - 72, eo(k * 0.9)), 0.05 * Math.sin(k * 4), g, () => {
+    const l = Array.from({ length: 24 }, (_, n) => { const w = (n + 0.5) / 24 * TAU; return [Math.cos(w) * rx, Math.sin(w) * ry, (23 + 5 * Math.sin(w) + n % 2 * 4) * dick * (1 - n % 3 * 0.3 * auf)]; });
+    for (const [f, d, z] of [[INK, 0, 6], ["#aab6d4", 0, 0], ["#e4eaf6", -4, -4], ["#ffffff", -8, -11]]) {
+      c.fillStyle = f; c.beginPath();
+      for (const [x, y, r] of l) { const q = r + z * dick; if (q > 0.5) { c.moveTo(x + d * dick * 0.6 + q, y + d * dick); c.arc(x + d * dick * 0.6, y + d * dick, q, 0, TAU); } }
+      c.fill();
+    }
+  });
 }
 /** Wölkchen, die am Fuß nach außen wegkullern; k: 0 bis 1 */
 const fusswolken = (c, k, g) => { if (k > 0 && k < 1) for (const [x, r] of [[-150, 30], [-205, 40], [160, 32], [212, 38]]) wolke(c, x * (1 + 0.28 * eo(k)), -12 - 20 * k, r * g * Math.sin(k ** 0.6 * Math.PI) ** 0.7, false); };
@@ -186,12 +215,13 @@ export default {
           strich(c, 11, INK); strich(c, 4, "#6b5c74");
         },
         face(c) {
-          c.lineJoin = c.lineCap = "round"; c.fillStyle = "rgba(27,21,34,.9)";
-          for (const [x, y, g] of [[-0.62, 0.4, 0.3], [0.74, 0.32, 0.23], [0.3, 0.78, 0.23], [-0.2, -0.62, 0.2], [0.62, -0.46, 0.21], [-0.76, -0.2, 0.18]]) {
-            c.beginPath(); for (let i = 0; i < 22; i++) { const w = i / 22 * TAU, d = r * g * (1 + 0.24 * Math.sin(w * 3 + x * 9) + 0.16 * Math.sin(w * 5 + y * 7)); c.lineTo(X + x * r + Math.cos(w) * d * 1.15, Y + y * r + Math.sin(w) * d); } c.fill();
+          c.lineJoin = c.lineCap = "round"; // jeder Fleck bläulich-schwarz mit hellerem Aschewisch: hebt sich auf heller und dunkler Haut ab
+          for (const [x, y, g] of [[-0.66, 0.5, 0.33], [0.82, 0.34, 0.25], [0.3, 0.9, 0.2], [-0.5, -0.56, 0.25], [0.6, -0.54, 0.29]]) for (const [f, z, o] of [["#141a33", 1, 0], ["#39456e", 0.42, -0.3]]) {
+            c.fillStyle = f; c.beginPath(); for (let i = 0; i < 22; i++) { const w = i / 22 * TAU, d = r * g * z * (1 + 0.24 * Math.sin(w * 3 + x * 9) + 0.16 * Math.sin(w * 5 + y * 7)); c.lineTo(X + (x + o * g) * r + Math.cos(w) * d * 1.15, Y + (y + o * g) * r + Math.sin(w) * d * (z < 1 ? 0.7 : 1)); } c.fill();
           }
+          const lid = reducedMotion() ? 1 : 1 - 0.92 * Math.sin(clamp((h - 0.33) / 0.12, 0, 1) * Math.PI);   // blinzelt einmal verdutzt
           for (const f of [-1, 1]) {
-            const x = ax + f * r * 0.28; shape(c, ell(x, Y, r * 0.27), "#fff", INK, 4); shape(c, ell(x, Y + r * 0.02, r * 0.075), INK, null);
+            const x = ax + f * r * 0.31; shape(c, ell(x, Y, r * 0.31, r * 0.31 * lid), "#fff", INK, 4); if (lid > 0.4) shape(c, ell(x, Y + r * 0.02, r * 0.085), INK, null);
           }
         },
         front(c) {
@@ -211,9 +241,15 @@ export default {
       // Lichtschein auf dem Rasen, dunkler Rauch, Lava
       if (los) {
         c.save(); c.globalAlpha *= hell; blit(c, layer("vulkan-schein" + s.i, -520, -80, 520, 130, q => glow(q, 0, 25, 520, s.i ? "70,200,255" : "255,176,50", 0.95, 0.2), 0.4)); c.restore();
-        const q = eo(k / 0.45), z = 1 - smooth((t - 1.42) / 0.14);
-        for (const [x, y, r] of [[-236, -268, 74], [240, -262, 72], [-128, -322, 100], [136, -326, 102], [0, -352, 112]]) wolke(c, x * q, mix(y0, y - k * 40, q), r * q * z, true);
-        if (k < 0.1) shape(c, star(0, y0 - 8, 70 + k * 500, 130 + k * 1100, 11, 0.2, 0.7), F[2], INK, L + 1);
+        // die Wolke quillt auf; zum Schluss teilt sich jeder Ballen, zieht auseinander und löst sich von außen nach innen auf
+        const q = eo(k / 0.45);
+        for (const [x, y, r, weg] of [[-236, -268, 74, 1.24], [240, -262, 72, 1.25], [-128, -322, 100, 1.28], [136, -326, 102, 1.29], [0, -352, 112, 1.31]]) {
+          const w = a.calm ? 0 : smooth((t - weg) / 0.27); if (w >= 1) continue;
+          const wx = x * q * (1 + 0.4 * w), wy = mix(y0, y - k * 40, q) - 16 * w, wr = r * q * (1 - w);
+          for (const f of w > 0 ? [-1, 1] : [0]) wolke(c, wx + f * r * 0.62 * w, wy - f * 16 * w, wr * (f > 0 ? 0.8 + 0.2 * (1 - w) : 1), true);
+          wolkenglut(c, s, wx, wy, wr, a.calm ? 0.85 : 0.9 * (1 - smooth((k - 0.26) / 0.22)));
+        }
+        if (k < 0.1) shape(c, star(0, y0 + 14, 70 + k * 500, 130 + k * 1100, 11, 0.2, 0.5), F[2], INK, L + 1);
         if (!a.calm) brocken(c, s, a, y0, F);
         fontaene(c, s, a, y0 + 12, F);
       }
@@ -240,7 +276,7 @@ export default {
       for (const i of [0, 1]) blit(c, layer("vulkan-licht" + s.i, -70, -70, 70, 70, q => glow(q, 0, 0, 70, s.i ? "110,225,255" : "255,205,80", 0.6), 0.5), ort(s, i) + Math.sign(s.X - ort(s, i)) * 34, -78 / s.gr); c.restore();
       // Ball: im Bogen dicht an der Kamera vorbei, landet, hopst einmal und bleibt liegen
       const zx = ort(s, 1 - s.i), zy = -125 / s.gr - 31, q = clamp(k / (LAND - POP), 0, 1), h = t - LAND;
-      const bahn = u => [mix(s.X, zx, u ** 0.9), Math.max(-368 + 52 + 44 * Math.sin(u * Math.PI), mix(H - 40, zy, u ** 1.7) - 150 * u * (1 - u)), mix(44, 36, u) + 42 * Math.sin(u * Math.PI) ** 1.4];
+      const bahn = u => [mix(s.X, zx, u ** 0.9), Math.max(-368 + 52 + 44 * Math.sin(u * Math.PI), mix(H - 20, zy, u ** 1.7) - 150 * u * (1 - u)), mix(44, 36, u) + 42 * Math.sin(u * Math.PI) ** 1.4];
       const [x, y, r] = bahn(q);
       // Rauchspur vom Krater zum Ball: bleibt kurz stehen und zeigt, woher er kam
       for (let n = 0; n < 9; n++) { const u = 0.28 + n * 0.076, l = a.calm ? 0.4 : (k - u * (LAND - POP) - 0.05) / 0.4; if (l > 0 && l < 1) { const [px, py] = bahn(u); wolke(c, px, py - 14 * l, (17 + n % 3 * 5) * Math.sin(l * Math.PI) ** 0.6, false); } }
