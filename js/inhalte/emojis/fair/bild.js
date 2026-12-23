@@ -1,7 +1,7 @@
-import { INK, bei, ell, gesichtAuge, gesichtFlaeche, gesichtForm, gesichtInnen, gesichtLinie, gesichtPfad, gesichtRand, gesichtTeil, herz, linienLagen, mix, smooth, star } from "../../zeichnen.js";
+import { INK, bei, ell, gesichtFlaeche, gesichtForm, gesichtInnen, gesichtLinie, gesichtPfad, gesichtRand, gesichtTeil, herz, linienLagen, mix, smooth, star } from "../../zeichnen.js";
 
 const { sin, PI } = Math, DAUER = 2, RAND = 0.19, CREME = "#fff3df", GROSS = 1.6;
-// Zwei Herzhälften, Herzspitze bei (0, 0.82); seite -1 = rot, 1 = blau
+// Die Hälften des Herzens, Herzspitze bei (0, 0.82); seite -1 = rot, 1 = blau
 const FREUNDE = [
   { seite: -1, form: gesichtPfad("M0-.42C-.13-.78-.86-.82-.86-.14C-.86 .32-.32 .56 0 .82Z"),
     farben: ["#ff9db0", "#ff4766", "#c21d47"], glanz: [-0.55, -0.5, -0.7] },
@@ -27,43 +27,36 @@ function handschuh(c, seite, x, y, rot, gross) {
   hand(c, seite, x, y, rot, gross, () => { gesichtForm(c, HAND, CREME, 0.07 / gross); gesichtLinie(c, FINGER, 0.045 / gross); });
 }
 
-/** Gesicht einer Hälfte: offen mit Blick zum Freund, im ganzen Herz ein lachendes Auge */
-function gesicht(c, seite, offen) {
-  gesichtFlaeche(c, ell(seite * 0.62, 0.14, 0.1, 0.065), "#ff8fb0", 0.8);
-  if (offen < 0.4) { gesichtLinie(c, k => k.arc(seite * 0.4, -0.08, 0.17, PI * 1.08, PI * 1.92), 0.11); return; }
-  for (const x of [0.24, 0.57]) gesichtAuge(c, seite * x, -0.18, 0.18, -seite * 0.32, -0.2, 0.55);
-  lachen(c, seite * 0.38, 0.08, 0.21);
-}
-
-/** Rot und Blau umarmen sich zu einem Herz, lassen los, holen aus, klatschen ab und fallen sich wieder in die Arme */
+/** Rot und Blau bilden immer ein ganzes Herz: Es drückt sich, geht in die Hocke, die Freunde klatschen über dem Kopf ab und umarmen sich wieder */
 export default (c, r, t = 0) => {
   const u = (t / DAUER + 0.1) % 1, phase = (von, bis) => smooth((u - von) / (bis - von));
-  const offen = phase(0.36, 0.44) - phase(0.74, 0.84), griff = 1 - phase(0.31, 0.38) + phase(0.79, 0.88), hoch = phase(0.36, 0.46) - phase(0.74, 0.83);
+  const griff = 1 - phase(0.31, 0.38) + phase(0.79, 0.88), hoch = phase(0.36, 0.46) - phase(0.74, 0.83);
   const klatsch = phase(0.52, 0.58);
-  const knall = phase(0.56, 0.6) - phase(0.72, 0.78), druecken = phase(0.9, 1) + 1 - phase(0, 0.12);
+  const knall = phase(0.56, 0.6) - phase(0.72, 0.78), druecken = phase(0.9, 1) + 1 - phase(0, 0.12) + phase(0.4, 0.5) - phase(0.51, 0.57);
   c.save(); c.scale(r * 0.83, r * 0.83); c.lineJoin = c.lineCap = "round"; c.translate(0, 0.88);
 
-  c.save(); c.rotate(sin(u * PI * 2) * 0.03); c.scale(1 + druecken * 0.05 - offen * 0.2, 1 - druecken * 0.05 - offen * 0.2);
-  const kippt = offen * (0.13 - klatsch * 0.07);
-  const haelfte = (seite, malen) => bei(c, seite * offen * 0.06, 0, seite * kippt, 1, () => { c.translate(0, -0.82); malen(); });
+  c.save(); c.rotate(sin(u * PI * 2) * 0.03); c.scale(1 + druecken * 0.05 - hoch * 0.2, 1 - druecken * 0.05 - hoch * 0.2);
+  const herzRaum = malen => bei(c, 0, -0.82, 0, 1, malen);
   const arme = FREUNDE.map(({ seite, farben }) => {
     const x = seite * mix(0.6, mix(1.02, 0.25, klatsch), hoch), y = mix(-0.7, mix(-1.9, -1.86, klatsch), hoch);
     const pfad = k => { k.moveTo(seite * 0.7, -0.8); k.quadraticCurveTo(seite * 1.15, mix(-0.8, -1.5, hoch), x, y); };
     return { x, y, farbe: farben[1], seite, pfad, rot: mix(-0.35, 0.45, klatsch) };
   });
   // Weißer Rand um alles, dann von hinten nach vorn
-  for (const { seite, form } of FREUNDE) haelfte(seite, () => gesichtRand(c, [form], RAND, 0));
+  herzRaum(() => gesichtRand(c, FREUNDE.map(f => f.form), RAND, 0));
   if (hoch > 0.02) for (const a of arme) {
     linienLagen(c, a.pfad, [0.38, "#fff"]);
     hand(c, -a.seite, a.x, a.y, a.rot, GROSS, () => gesichtRand(c, [HAND], RAND / GROSS, 0));
   }
   if (knall > 0.1) bei(c, 0, -1.76, 0.1, 0.9 * knall, () => { gesichtRand(c, [KNALL], 0.25, 0.12); gesichtFlaeche(c, KNALL, "#ffd21f"); });
   if (hoch > 0.02) for (const a of arme) { linienLagen(c, a.pfad, [0.28, INK], [0.15, a.farbe]); handschuh(c, -a.seite, a.x, a.y, a.rot, GROSS); }
-  for (const { seite, form, farben, glanz: [x, y, rot] } of FREUNDE) haelfte(seite, () => {
-    gesichtTeil(c, form, farben); gesichtFlaeche(c, ell(x, y, 0.13, 0.06, rot), "#fff", 0.85);
-    gesicht(c, seite, offen);
+  herzRaum(() => {
+    for (const { seite, form, farben, glanz: [x, y, rot] } of FREUNDE) {
+      gesichtTeil(c, form, farben); gesichtFlaeche(c, ell(x, y, 0.13, 0.06, rot), "#fff", 0.85); gesichtFlaeche(c, ell(seite * 0.62, 0.14, 0.1, 0.065), "#ff8fb0", 0.8);
+      gesichtLinie(c, k => k.arc(seite * 0.4, -0.08, 0.17, PI * 1.08, PI * 1.92), 0.11);
+    }
+    lachen(c, 0, -0.02, 0.27 + 0.05 * knall);
   });
-  if (offen < 0.4) lachen(c, 0, -0.84, 0.27);
 
   // Umarmung: die Hand des Freundes greift von hinten um die Außenkante
   if (griff > 0.05) for (const { seite, farben } of FREUNDE) bei(c, -seite * 0.8, -0.56, 0, griff, () => {
