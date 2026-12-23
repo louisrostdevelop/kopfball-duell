@@ -39,7 +39,8 @@ export const eis = {
       hell(c, () => {
         vorhang(c, s, t, "lila", "150,90,255", "230,130,255", s.y0 + 10, 210, 0.7 * (1 - g * 0.6), 2); vorhang(c, s, t, "gruen", "40,190,255", "90,255,170", s.y0 + 100, 200, 1 - g * 0.8, 0);
         // Widerschein auf der Tribüne
-        for (const [x, f, ph] of [[-620, "40,230,150", 0], [-120, "60,190,220", 2], [420, "150,90,255", 4], [760, "40,230,150", 1]]) schein(c, ort(x) + Math.sin(t * 0.2 + ph) * 60, 190, 400, f, (0.34 + 0.1 * Math.sin(t * 0.5 + ph)) * (1 - g * 0.7), 0.32);
+        const l = layer("stimm-widerschein", s.x0, 96, s.x1, 290, b => { for (const [x, f] of [[-620, "40,230,150"], [-120, "60,190,220"], [420, "150,90,255"], [800, "40,230,150"]]) glow(b, ort(x), 190, 400, f, 1, 0.24); }, 0.2);
+        c.globalAlpha = (0.36 + (s.calm ? 0 : 0.08 * Math.sin(t * 0.5))) * (1 - g * 0.7); blit(c, l); c.globalAlpha = 1;
         if (g > 0) vorhang(c, s, t * 1.6, "tor" + s.goalI, rgb, rgb, s.y0 + 70, 230, g, 1);
       });
       [[-700, 0.95], [-590, 0.82], [-490, 0.7], [490, 0.7], [590, 0.82], [700, 0.95]].forEach(([x, q], k) => eislaterne(c, s, t, ort(x), q, k));

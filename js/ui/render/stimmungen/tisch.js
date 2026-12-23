@@ -75,7 +75,7 @@ export const tisch = {
     },
     ton: [["soft-light", "rgba(210,232,255,.55)"]],
     boden: (b, R) => glanz(b, R, [[190, 300, "235,245,255", 0.2]]),
-    mal(c, s, t) { draussenSchnee(c, s, t); if (jubel(s) > 0) hell(c, () => schein(c, FX() + 280, -20, 420, TEAM_RGB[s.goalI], 0.35 * jubel(s))); },
+    mal(c, s, t) { draussenSchnee(c, s, t); if (jubel(s) > 0) hell(c, () => schein(c, FX() + 280, -20, 420, TEAM_RGB[s.goalI], 0.14 * jubel(s))); },
   },
   mitternacht: {
     himmel(b, R) { verlauf(b, R, R.y1, [[0, "#1c2a78"], [0.7, "#4a62b8"], [1, "#8a9ae0"]]); sterne(b, R, R.y0 + 260, 60, 4); const [x, y] = MOND(R); glow(b, x, y, 200, "210,225,255", 0.7); mond(b, x, y, 48); huegel(b, R, ["#33508f", "#2c4680", "#273f76"]); },
