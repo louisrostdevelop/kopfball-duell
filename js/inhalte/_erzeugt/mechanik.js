@@ -1,5 +1,6 @@
 // ERZEUGT von tools/inhalte.mjs. Nicht von Hand ändern: npm run inhalte
 import arenen_kinderzimmer from "../arenen/kinderzimmer/mechanik.js";
+import arenen_schiff from "../arenen/schiff/mechanik.js";
 import arenen_winterdorf from "../arenen/winterdorf/mechanik.js";
 import koepfe_kalle from "../koepfe/kalle/mechanik.js";
 import koepfe_yuki from "../koepfe/yuki/mechanik.js";
@@ -44,6 +45,7 @@ import modi_weckdashaus from "../modi/weckdashaus/mechanik.js";
 export const MECHANIK = {
   arenen: {
     "kinderzimmer": arenen_kinderzimmer,
+    "schiff": arenen_schiff,
     "winterdorf": arenen_winterdorf,
   },
   koepfe: {
