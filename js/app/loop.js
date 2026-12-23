@@ -6,6 +6,7 @@ import { render, setQuality, viewStamp } from "../ui/render/render.js";
 import { ambient, onEvent } from "./effects.js";
 import { menuHud, netWaitTick, pingHud, pingTick, sessionTick, watchNet } from "./online.js";
 import { rbFrame, rbView } from "./rbnet.js";
+import { noteError } from "./diagnostics.js";
 import { recordStep } from "./recorder.js";
 import { matchEnd, seriesText } from "./results.js";
 import { App, inGame, myIdx, vsCpu } from "./state.js";
@@ -31,7 +32,7 @@ const MARK_S = 1.5;
 export function loop(now) {
   requestAnimationFrame(loop);
   if (PH) PH.begin(now);
-  try { frame(now); } catch (e) { const k = String(e && e.message); if (!seenErr.has(k)) { seenErr.add(k); console.error("frame error", e); } }   // i18n-ok: Konsole
+  try { frame(now); } catch (e) { const k = String(e && e.message); if (!seenErr.has(k)) { seenErr.add(k); noteError(e); console.error("frame error", e); } }   // i18n-ok: Konsole
   if (PH) PH.end();
 }
 function frame(now) {

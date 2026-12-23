@@ -47,6 +47,10 @@ test("Datenschutz: Freundesliste, Online-Status (Schalter heißt wie im Spiel) u
   const s = sections(legalPages()["privacy.html"]);
   for (const [l, x] of Object.entries(s)) assert.ok(x.includes(LANGS[l]["fr.visible"]), l);
 });
+test("Datenschutz: „Schreib uns“ in jeder Sprache, Namen wie im Spiel", () => {
+  const s = sections(legalPages()["privacy.html"]);
+  for (const [l, x] of Object.entries(s)) for (const k of ["fb.open", "fb.broken", "fb.idea"]) assert.ok(x.includes(LANGS[l][k]), l + " " + k);
+});
 test("Rechtsseiten wählen die Sprache: ?lang=, sonst Spielsprache, sonst Browser; ohne eigene Fassung Englisch", async () => {
   const vm = await import("node:vm");
   const pages = legalPages();

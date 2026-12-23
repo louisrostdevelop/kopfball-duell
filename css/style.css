@@ -1263,7 +1263,7 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms
   .pausepage { gap: 8px; }
   #pauseMain { flex-flow: row wrap; }
   #pauseMain .btn { flex: 1 1 45%; width: auto; }
-  #pauseMain #pauseWarm, #pauseMain #btnResume, #pauseMain #btnQuit { flex-basis: 100%; }
+  #pauseMain #pauseWarm, #pauseMain #btnResume { flex-basis: 100%; }
 
   /* Lobby: Einladung schmal, Auswahl als Wischreihen */
   .lobbygrid { grid-template-columns: 196px 1fr; gap: 10px; }
@@ -2488,9 +2488,8 @@ body.replay .touch * { pointer-events: none; }
   .detail:has(.mastery:not([hidden])) h3 { margin-right: 72px; }
 }
 
-/* sehr flach: letzte Knöpfe der Pause nebeneinander */
+/* sehr flach: Knöpfe der Pause enger */
 @media (max-height: 359px) and (orientation: landscape) {
-  #pauseMain #btnQuit { flex-basis: 45%; }
   #pauseMain .btn { padding: 5px 10px 7px; }
 }
 
@@ -2521,4 +2520,90 @@ body.replay .touch * { pointer-events: none; }
 @media (min-height: 521px) and (max-height: 760px) and (orientation: landscape) {
   .headlv { padding-block: 7px; gap: 5px; }
   .mastery { padding-block: 5px; }
+}
+
+/* ---------- „Schreib uns“ (js/ui/feedback.js) ---------- */
+#pauseSound .row { flex-wrap: nowrap; }
+#pauseSound .row .btn { flex: 1; width: auto; padding-inline: 8px; }
+#btnFeedback { position: absolute; top: 4px; left: 0; z-index: 2; height: 40px; padding: 0 14px 0 10px; font-size: 17px; text-shadow: var(--o-sm); }
+#btnFeedback svg { width: 20px; height: 20px; }
+
+/* --fb-h, --fb-y: sichtbarer Bereich über der Bildschirmtastatur */
+#feedback {
+  position: fixed; inset: 0; top: var(--fb-y, 0); z-index: 71; height: var(--fb-h, 100%); display: flex; flex-direction: column; overflow: hidden;
+  padding: calc(10px + var(--st)) calc(16px + var(--sr)) calc(12px + var(--sb)) calc(16px + var(--sl));
+  background: radial-gradient(ellipse 60% 58% at 50% 42%, #2f5bd6, #0e1e78 68%, #060c36);
+  animation: scrIn .2s ease-out;
+}
+#feedback[hidden], #feedback [hidden] { display: none; }
+#feedback .bar { flex: none; }
+#fbTitle { flex: 0 1 auto; max-width: none; min-width: 0; line-height: 1.05; white-space: normal; outline: 0; }
+#fbSend { flex: none; }
+#fbSend[aria-disabled="true"] { filter: grayscale(.8) brightness(.8); }
+#fbKinds { width: min(980px, 100%); margin: auto; padding-bottom: 6px; overflow-y: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+#fbKinds .btn { flex-direction: column; gap: 14px; min-height: 180px; padding: 16px 8px 20px; }
+#fbKinds svg { width: 72px; height: 72px; }
+#fbForm { width: min(980px, 100%); margin: 0 auto; flex: 1; min-height: 84px; display: grid; grid-template: minmax(0, 1fr) / 1.1fr 1fr; gap: 14px; align-items: start; }
+#fbForm .panel { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+#fbForm .panel > * { flex: none; }
+#fbForm .hint a { color: inherit; }
+.fbwrite { height: 100%; max-height: 340px; min-height: 84px; display: flex; flex-direction: column; gap: 6px; }
+
+#fbText, #fbMail {
+  width: 100%; font: 800 18px/1.35 var(--body); color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 16px; padding: 10px 14px; user-select: text;
+}
+#fbText { flex: 1; min-height: 0; resize: none; box-shadow: 0 5px 0 var(--ink); }
+#fbText::placeholder, #fbMail::placeholder { color: #6d6787; opacity: 1; }
+#fbText:focus-visible { outline: 4px solid var(--yellow); outline-offset: 1px; }
+.fbnote { min-height: 22px; margin: 4px 0 0; display: flex; gap: 10px; justify-content: space-between; font-size: 15px; font-weight: 800; }
+#fbMsg { color: var(--yellow); }
+#fbLeft { margin-left: auto; white-space: nowrap; }
+#fbPic { height: 44px; border: 2px solid var(--ink); border-radius: 8px; }
+#fbDone { margin: auto; --rpt: 48px; }
+#fbDone .ribbon { background: linear-gradient(#6ff094, var(--green-d)); }
+#fbDone p { font-size: 18px; }
+#fbForm .sethint { font-size: 13px; opacity: .75; }
+#fbDoneIcon svg { width: 72px; height: 72px; color: var(--green-d); }
+
+@media (max-height: 520px) and (orientation: landscape) {
+  #feedback { padding-top: calc(6px + var(--st)); }
+  #feedback .bar { margin-bottom: 8px; }
+  #fbSend { font-size: 18px; padding: 6px 16px 9px; }
+  #fbKinds { gap: 10px; }
+  #fbKinds .btn { min-height: min(170px, 48vh); font-size: 18px; }
+  #fbKinds svg { width: 56px; height: 56px; }
+  #fbText { font-size: 16px; }
+  #btnSetFeedback { height: 34px; padding-block: 0 2px; }
+  #btnFeedback { top: 0; height: 36px; padding: 0 12px 0 8px; gap: 6px; font-size: 14px; }
+  #fbForm .panel { gap: 6px; }
+  .fbnote { font-size: 13px; }
+}
+
+@media (max-width: 700px) and (orientation: landscape) {
+  #fbForm { grid-template-columns: .8fr 1fr; gap: 10px; }
+  #fbForm .setrow { gap: 8px; }
+  #fbForm .setrow > svg { display: none; }
+  #fbPic { height: 32px; }
+}
+
+@media (orientation: portrait) {
+  #fbKinds { grid-template-columns: 1fr 1fr; }
+  #fbSend { padding-inline: 14px; }
+  #fbForm { display: block; margin-inline: -8px; padding-inline: 8px; width: auto; overflow-y: auto; }
+  #fbForm .panel { max-height: none; margin: 12px 0 8px; }
+  .bar #btnSetFeedback > span { display: inline; }
+  .fbwrite { height: min(230px, var(--fb-h, 100vh) - 110px); }
+}
+
+@media (max-width: 440px) {
+  #feedback .bar { gap: 10px; }
+  #feedback .grow { display: none; }
+  #fbTitle { flex: 1; font-size: 20px; }
+  #fbSend { font-size: 18px; padding: 9px 12px 11px; }
+  #fbSend svg { display: none; }
+}
+
+@media (max-width: 340px) {
+  #fbTitle { font-size: 17px; }
+  #fbSend { font-size: 16px; padding-inline: 9px; }
 }

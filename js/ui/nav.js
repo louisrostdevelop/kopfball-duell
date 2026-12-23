@@ -5,6 +5,7 @@
 //   resume – wird aufgerufen, wenn man per Zurück wieder hier landet
 import { App } from "../app/state.js";
 import { $, $$, dropModal } from "./dom.js";
+import { closeFeedback } from "./feedback.js";
 import { audio as A, input as I } from "../app/services.js";
 
 /** @type {Record<string, { show?: () => void, back?: () => boolean|void, resume?: () => void }>} */
@@ -15,6 +16,7 @@ export function showScreen(id, root) {
   if (id && !root && App.screen && App.screen !== id && !["end", "pause"].includes(App.screen)) App.stack.push(App.screen);
   if (root) App.stack = [];
   dropModal("leaveask");   // „Spiel verlassen?“ (hud.js): das Spiel ist inzwischen von selbst vorbei
+  if (!["home", "end"].includes(id)) closeFeedback();   // Spiel oder Lobby beginnt; Startseite und Ergebnis kommen auch von selbst und warten dahinter
   $$(".screen").forEach(s => s.hidden = s.id !== "scr-" + id);
   App.screen = id;
   document.body.dataset.scr = id || "";

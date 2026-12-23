@@ -19,6 +19,7 @@ import { detectLang, displayFont, setLang, setSiteBase, t } from "./content/i18n
 import { dailyModal, foreignLinkModal, linkErrorModal } from "./ui/modals.js";
 import { canInstall, initInstall, install, standalone } from "./ui/install.js";
 import { initNav, showScreen } from "./ui/nav.js";
+import { feedbackOpen, initFeedback } from "./ui/feedback.js";
 import { initHud } from "./ui/hud.js";
 import { homeScreen, initHome, laterAtHome, refreshTop } from "./ui/screens/home.js";
 import { initModes } from "./ui/screens/modes.js";
@@ -61,6 +62,8 @@ import { ensureRelay } from "./app/relay.js";
 import { reportOrigin } from "./app/track.js";
 import { awaitConsent, consentGiven } from "./app/consent.js";
 import { firstDue, firstHide } from "./app/first.js";
+import { watchErrors } from "./app/diagnostics.js";
+import { feedbackSender } from "./adapters/server/feedback.js";
 
 // bekannte Fehler im Link aus der Mail, sonst Text von Supabase (nur eigene Schlüssel: error_code=constructor o. ä.;
 // hasOwnProperty statt Object.hasOwn, das fehlt in Safari vor 15.4)
@@ -70,7 +73,7 @@ const LINK_ERR = { otp_expired: "acc.linkExpired" };
 // pausierten) Spiel, nicht in der Gegnersuche oder mit offenem Raum, nicht beim Tippen. Sonst alle 5 s nachsehen.
 // apply: wie die neue Version übernommen wird (Plattform). Einfaches Neuladen geht vor: das Update meldet sich danach wieder
 const typing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
-const calm = () => App.screen === "home" && !inGame() && !App.mm && !App.netWait && !peerjs.role() && App.mode !== "host" && App.mode !== "guest" && !typing();
+const calm = () => App.screen === "home" && !inGame() && !App.mm && !App.netWait && !peerjs.role() && App.mode !== "host" && App.mode !== "guest" && !typing() && !feedbackOpen();
 const reload = () => location.reload();
 let next = null;   // was im nächsten ruhigen Moment passiert
 const reloadWhenCalm = (apply = reload) => {
@@ -91,6 +94,7 @@ function inviteCode() {
 }
 
 async function boot() {
+  watchErrors();
   // 1. Dienste einstecken, Spieler und Profil laden. Mit Server (content/backend.js): Konto und Spielstand dort.
   // Plattform: Chrome-Erweiterung oder Webseite (auch als installierte App)
   const platform = location.protocol === "chrome-extension:" ? extensionPlatform() : webPlatform();
@@ -118,7 +122,7 @@ async function boot() {
     history.replaceState(null, "", location.pathname + location.search);
   }
   const auth = client ? supabaseAuth(client, { publicUrl: () => platform.publicUrl() }) : guestAuth();
-  provide({ audio: webAudio, input: domInput, net: peerjs, auth, platform, ...(client && !asking ? { server: supabaseServer(client) } : {}) });
+  provide({ audio: webAudio, input: domInput, net: peerjs, auth, platform, feedback: feedbackSender(), ...(client && !asking ? { server: supabaseServer(client) } : {}) });
   if (!asking) await auth.init();
   await initProfile(localProfileStore());
   setLang(S.lang && S.lang !== "auto" ? S.lang : detectLang());   // Sprache vor dem ersten Text
@@ -159,7 +163,7 @@ async function boot() {
   setQuality(S.quality); setMotion(S.motion);
   applyVolume(); domInput.setVibration(S.vib);
   domInput.initInput({ label: k => t("touch." + k), inGame: () => inGame(), onKey, onTab, grabTab: playing, onPadButton: onPad, onStick, onPadLost: autoPause, onTouch: () => { webAudio.unlock(); updateBand(); } });
-  [initNav, initHome, initModes, initSelect, initSetup, initRules, initRun, initCareer, initChests, initLocker, initOnline, initShop, initTasks, initAchievements, initSettings, initProfileScreen, initEnd, initSearch, initPass, initBoard, initHud, initPausePages, initFriendsUI, initFriends].forEach(f => f());
+  [initNav, initHome, initModes, initSelect, initSetup, initRules, initRun, initCareer, initChests, initLocker, initOnline, initShop, initTasks, initAchievements, initSettings, initProfileScreen, initEnd, initSearch, initPass, initBoard, initHud, initPausePages, initFeedback, initFriendsUI, initFriends].forEach(f => f());
 
   // 3. Los geht's
   startDemo();

@@ -3,28 +3,25 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as entry from "../../workers/support/worker.js";
-import { DAILY_LIMIT, MAX_BODY, ORIGIN } from "../../workers/support/limits.js";
+import { ORIGIN, ORIGINS, SUPPORT } from "../../workers/support/limits.js";
+import { fakeEnv } from "../../tools/dev-support.mjs";
 import { LIMITS } from "../../support/form.js";
 import { TEXT, supportPage } from "../../tools/gen-support.mjs";
 import { LANGS } from "../../js/content/i18n.js";
 import { gameFiles, siteFiles } from "../../tools/files.mjs";
 import { coreFiles } from "../../tools/sw-files.mjs";
 
-const { default: worker, DailyCounter } = entry;
+const { default: worker } = entry, { body: MAX_BODY, daily: DAILY_LIMIT } = SUPPORT;
 const GOOD = { topic: "account", email: "anna@example.org", message: "Hallo,\nwo ist mein Konto?", website: "" };
 function setup(over = {}) {
-  const sent = [], keys = [], store = new Map();
-  const counter = new DailyCounter({ storage: { get: async k => store.get(k), put: async (k, v) => { store.set(k, v); } } });
-  const env = { MAIL_FROM: "form@example.org", MAIL_TO: "owner@example.org", MAIL: { send: async m => { sent.push(m); } },
-    LIMITER: { limit: async ({ key }) => { keys.push(key); return { success: true }; } },
-    COUNTER: { idFromName: n => n, get: () => counter }, ...over };
+  const { sent, keys, stores, env: base } = fakeEnv(), env = { ...base, ...over };
   const post = (body = GOOD, { method = "POST", origin = ORIGIN, type = "application/json", headers = {} } = {}) => worker.fetch(new Request("https://support-api.example/", {
     method, headers: { Origin: origin, "Content-Type": type, ...headers }, ...(method === "POST" ? { body: typeof body === "string" ? body : JSON.stringify(body) } : {}) }), env);
-  return { env, sent, keys, store, post };
+  return { sent, keys, stores, post };
 }
 
 test("Versand: Mail an MAIL_TO, Antwort an den Absender, dessen Adresse nicht im Betreff", async () => {
-  const { sent, keys, store, post } = setup();
+  const { sent, keys, stores, post } = setup();
   const r = await post();
   assert.equal(r.status, 204);
   assert.equal(r.headers.get("Access-Control-Allow-Origin"), ORIGIN);
@@ -33,7 +30,7 @@ test("Versand: Mail an MAIL_TO, Antwort an den Absender, dessen Adresse nicht im
   assert.deepEqual([m.from.email, m.to, m.replyTo, m.subject], ["form@example.org", "owner@example.org", GOOD.email, "Headstars Support: Konto"]);
   assert.ok(m.text.includes(GOOD.message) && m.text.includes(GOOD.email));
   assert.deepEqual(keys, ["support"], "ein Schlüssel für alle, keine IP");
-  assert.deepEqual([...store.values()], [{ day: new Date().toISOString().slice(0, 10), count: 1 }], "gespeichert wird nur Tag und Anzahl");
+  assert.deepEqual([...stores].map(([n, x]) => [n, ...x.values()]), [["support", { day: new Date().toISOString().slice(0, 10), count: 1 }]], "gespeichert wird nur Tag und Anzahl");
 });
 test("Versand: der Einstieg exportiert nur Handler und Zähler (sonst startet der Worker nicht)", () => {
   assert.deepEqual(Object.keys(entry).sort(), ["DailyCounter", "default"]);
@@ -46,13 +43,14 @@ test("Versand: ohne Konfiguration 503, für die Seite lesbar", async () => {
     assert.equal(sent.length, 0);
   }
 });
-test("Versand: nur von headstars.app, nur POST mit JSON", async () => {
+test("Versand: nur von headstars.app und der Erweiterung, nur POST mit JSON", async () => {
   const { sent, post } = setup();
-  for (const origin of ["https://evil.example", "https://headstars.app.evil.example", "http://headstars.app", "null", ""]) {
+  for (const origin of ["https://evil.example", "https://headstars.app.evil.example", "http://headstars.app", "chrome-extension://" + "a".repeat(32), "null", ""]) {
     const r = await post(GOOD, { origin });
     assert.equal(r.status, 403, origin);
     assert.equal(r.headers.get("Access-Control-Allow-Origin"), null);
   }
+  for (const origin of ORIGINS) assert.equal((await post(null, { method: "OPTIONS", origin })).headers.get("Access-Control-Allow-Origin"), origin);
   const pre = await post(null, { method: "OPTIONS" });
   assert.deepEqual([pre.status, pre.headers.get("Access-Control-Allow-Headers")], [204, "content-type"]);
   assert.equal((await post(null, { method: "GET" })).status, 405);
@@ -73,13 +71,13 @@ test("Versand: ungültige Eingaben 400, Honeypot still verworfen, zu groß 413",
 test("Versand: Rate-Limit und Tageslimit 429, neuer Tag zählt neu, Fehler beim Senden 502", async () => {
   const slow = setup({ LIMITER: { limit: async () => ({ success: false }) } });
   assert.equal((await slow.post()).status, 429);
-  assert.equal(slow.sent.length + slow.store.size, 0);
+  assert.equal(slow.sent.length + slow.stores.size, 0);
 
-  const { sent, store, post } = setup();
+  const { sent, stores, post } = setup();
   for (let i = 0; i < DAILY_LIMIT; i++) assert.equal((await post()).status, 204);
   assert.equal((await post()).status, 429);
   assert.equal(sent.length, DAILY_LIMIT);
-  store.set("today", { day: "2020-01-01", count: DAILY_LIMIT });
+  stores.get("support").set("today", { day: "2020-01-01", count: DAILY_LIMIT });
   assert.equal((await post()).status, 204);
 
   assert.equal((await setup({ MAIL: { send: async () => { throw new Error("E_X"); } } }).post()).status, 502);

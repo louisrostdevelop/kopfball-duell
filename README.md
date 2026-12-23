@@ -65,7 +65,8 @@ js/ports/, js/adapters/   Schnittstellen und Umsetzungen (Speicher, Verbindung, 
 supabase/          Datenbank-Migrationen, Edge Functions, Datenbank-Tests
 tests/, tools/     Tests, Testserver, Hilfsskripte
 legal/, support/   Impressum, Datenschutz, Nutzungsbedingungen, Support-Seite (erzeugt mit npm run legal)
-workers/support/   Versand des Support-Formulars (Cloudflare Worker, Einrichtung in wrangler.toml)
+workers/support/   Versand von Support-Formular und „Schreib uns“ im Spiel (Cloudflare Worker, Einrichtung in wrangler.toml);
+                   lokaler Ersatz: node tools/dev-support.mjs, dann das Spiel mit ?feedback=<Adresse> öffnen
 ```
 
 ## Lizenz

@@ -70,18 +70,18 @@ export function toast(text, icon, gold) {
 /** Lange Titel im Band schreibt style.css auf schmalen Bildschirmen kleiner */
 export const longTitle = s => (String(s).length > 11 ? " long" : "");
 
-/** Solange ein Dialog oder das Kisten-Öffnen offen ist, ist alles dahinter gesperrt (inert): Tab und Enter
+/** Solange ein Dialog, das Kisten-Öffnen oder „Schreib uns“ offen ist, ist alles dahinter gesperrt (inert): Tab und Enter
  *  erreichen es nicht. Danach geht der Fokus dorthin zurück, wo er war. */
 let backTo = null;
 export function lockBehind() {
-  const busy = !$("modal").hidden || !$("chestOpen").hidden, ui = $("ui");
+  const busy = !$("modal").hidden || !$("chestOpen").hidden || !$("feedback").hidden, ui = $("ui");
   if (busy === ui.inert) return;
   if (busy) { const a = document.activeElement; backTo = a && ui.contains(a) ? a : null; }
   ui.inert = busy;
   if (!busy) { if (backTo && backTo.offsetParent) backTo.focus({ preventScroll: true }); backTo = null; }
 }
 
-// Immer nur ein Dialog: kommt einer, während ein anderer oder das Kisten-Öffnen zu sehen ist (z. B. Level und Tagesbonus),
+// Immer nur ein Dialog: kommt einer, während ein anderer, das Kisten-Öffnen oder „Schreib uns“ zu sehen ist,
 // wartet er dahinter. Mit sticky geht er vor, der verdrängte normale Dialog kommt danach wieder. Von selbst folgen höchstens
 // MAX_ROW aufeinander, der Rest kommt beim nächsten Weg ins Menü (nextModals).
 // dismiss: ein Tipp daneben schließt ihn. onCancel: zweiter Knopf (nicht beim Schließen per Taste oder Tipp daneben).
@@ -91,7 +91,7 @@ let held = false, shownOpts = null, row = 0; const waiting = [], home = [];   //
 export function modal(o) {
   const { title, icon, body, btn = t("ui.next"), onOk, onShow, cancel, onCancel, danger = false, ribbon = "gold", cls = "", sticky = false, dismiss = false } = o;
   const m = $("modal"), c = $("modalCard");
-  if (!$("chestOpen").hidden || (!m.hidden && (held || !sticky))) { waiting.push(o); return; }
+  if (!$("chestOpen").hidden || !$("feedback").hidden || (!m.hidden && (held || !sticky))) { waiting.push(o); return; }
   if (!m.hidden && shownOpts) waiting.unshift({ ...shownOpts, again: true });
   held = sticky; shownOpts = o; if (!o.again) row++;
   c.className = "modalcard" + (cls ? " " + cls : "");
@@ -110,7 +110,7 @@ export function closeModal() {
   if (!waiting.length) { row = 0; return; }
   pump();
 }
-const pump = () => setTimeout(() => { if (waiting.length && $("modal").hidden && $("chestOpen").hidden) modal(waiting.shift()); else if (!waiting.length) row = 0; }, 0);
+const pump = () => setTimeout(() => { if (waiting.length && $("modal").hidden && $("chestOpen").hidden && $("feedback").hidden) modal(waiting.shift()); else if (!waiting.length) row = 0; }, 0);
 /** Wartende Dialoge zeigen: auf dem Weg ins Menü (menu) und nach dem Kisten-Öffnen */
 export function nextModals(menu = false) { if (menu) waiting.push(...home.splice(0)); if (waiting.length) pump(); }
 
@@ -123,7 +123,7 @@ export function focusFirst(scr) { const f = scr.querySelector(".btn-play, .btn:n
 
 /** over: Leiste über dem Bildschirm, deren Knöpfe mit dazugehören */
 export function moveFocus(scr, [dx, dy], over = null) {
-  const items = [scr, over].flatMap(e => (e && !e.hidden ? $$("button:not(:disabled), input", e) : [])).filter(e => e.offsetParent !== null);
+  const items = [scr, over].flatMap(e => (e && !e.hidden ? $$("button:not(:disabled), input, textarea", e) : [])).filter(e => e.offsetParent !== null);
   const cur = document.activeElement;
   if (!cur || !(scr.contains(cur) || (over && over.contains(cur)))) { focusFirst(over && !over.hidden ? over : scr); return; }
   if (cur.type === "range" && dx) {   // Regler: links und rechts verstellen

@@ -1,17 +1,9 @@
 // Support-Formular (support/index.html): prüfen, senden, Ergebnis zeigen. Das Formular ist versteckt, bis dieses Skript
 // läuft; ohne Skript bleibt die E-Mail-Adresse.
+import { postJson } from "../js/adapters/server/post-json.js";
 import { HONEYPOT, validEmail, validMessage } from "./form.js";
 
 const TIMEOUT_MS = 20000;
-
-async function deliver(url, data) {
-  const abort = new AbortController(), timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
-  try {
-    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), signal: abort.signal, credentials: "omit", referrerPolicy: "no-referrer" });
-    return r.ok;
-  } catch { return false; }
-  finally { clearTimeout(timer); }
-}
 
 function setup(form) {
   const section = form.closest("section"), part = name => section.querySelector(`[data-part="${name}"]`);
@@ -39,9 +31,10 @@ function setup(form) {
     busy = true;
     button.setAttribute("aria-disabled", "true");
     button.textContent = button.dataset.busy;
-    const sent = await deliver(form.dataset.url, {
+    const status = await postJson(form.dataset.url, {
       topic: form.elements.topic.value, email: email.value.trim(), message: message.value.trim(), [HONEYPOT]: form.elements[HONEYPOT].value,
-    });
+    }, TIMEOUT_MS);
+    const sent = status >= 200 && status < 300;
     busy = false;
     button.removeAttribute("aria-disabled");
     button.textContent = idle;

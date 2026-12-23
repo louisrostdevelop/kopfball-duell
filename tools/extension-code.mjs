@@ -37,7 +37,7 @@ export function adapt(file, text) {
 // Einzige fremde Adressen im Paket. Von keiner lädt es Code (die Regel „fremde Skript-Adresse“ gilt auch hier): eigene Seite,
 // Server und Vermittlung für Online-Spiele, dazu bloße Kennungen und Links in Texten
 const HOSTS = [
-  "headstars.app", /^([\w-]+|\*)\.supabase\.co$/, /^([\w-]+\.|\*\.)?peerjs\.com$/, "localhost", "127.0.0.1",
+  "headstars.app", "support-api.headstars.app", /^([\w-]+|\*)\.supabase\.co$/, /^([\w-]+\.|\*\.)?peerjs\.com$/, "localhost", "127.0.0.1",
   "www.w3.org", "schema.org",                 // Namensräume (SVG, JSON-LD)
   "github.com", "opencollective.com",         // Links in vendor/peerjs.min.js
 ];

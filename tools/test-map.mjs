@@ -42,6 +42,7 @@ const RULES = [
   [/^js\/ui\/render\/balls/, ["balls", "ui"]],
   [/^js\/ui\/render\/(powerup-|render\.js$|art\.js$)|^js\/app\/(effects|loop|rbnet)\.js$|^js\/adapters\/audio\//, ["powerups"]],   // Power-ups: Darstellung und Ton
   [/^js\/(content\/layouts|core\/sim\/obstacles)|^js\/ui\/render\/(arena|field)/, ["arenas", "ui"]],
+  [/^js\/(ui|app|ports|content|adapters\/server)\/feedback\.js$|^js\/app\/(diagnostics|field-picture|loop)\.js$|^js\/ui\/(dom|nav|controls)\.js$|^js\/main\.js$|^workers\/|^tools\/dev-support\.mjs$/, ["feedback"]],   // „Schreib uns“
   [/^js\/(core\/chests|ui\/screens\/chests)/, ["chests", "server", "ui"]],
   [/^js\/(ui\/controls|adapters\/input)/, ["controls", "ui"]],
   [/^js\/(ui\/(emotes|controls|hud|dom)\.js$|app\/(emote-state|game|loop|effects)\.js$|adapters\/input\/|main\.js$)/, ["emotes"]],
@@ -60,7 +61,7 @@ const RULES = [
   [/^js\/content\//, UI],
   [/^(sw\.js|manifest\.webmanifest)$/, ["offline", "ui"]],
   [/^(fonts|icons|audio|legal|vendor)\//, ["ui"]],
-  [/^(support|workers)\/|^legal\/style\.css$|^tools\/gen-support\.mjs$/, ["support"]],   // Support-Seite, eigene Seite
+  [/^(support|workers)\/|^legal\/style\.css$|^tools\/gen-support\.mjs$|^js\/(adapters\/server\/post-json|content\/feedback)\.js$/, ["support"]],   // Support-Seite, eigene Seite
   [/^(og\.jpg|CNAME)$/, []],
   [/^extension\/|^tools\/(build-extension|extension-code|files)\.mjs$/, ["extension"]],   // Chrome-Erweiterung: Paket im echten Chromium
   [/^tools\/build-site\.mjs$/, []],   // Webseite bauen: Spieldateien unverändert
