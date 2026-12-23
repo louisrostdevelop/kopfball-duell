@@ -84,7 +84,6 @@ function kerzeBild(b, i, an) {
 }
 const kerze = (i, an) => layer(`kerzenknall-k${an ? i % 4 : "aus"}`, -28, DOCHT - 8, 28, FT + 14, b => kerzeBild(b, i, an));
 const feuer = () => layer("kerzenknall-feuer", -30, -84, 30, 8, b => { shape(b, flamme(1), lin(b, -74, 0, [[0, "#ff7a1a"], [0.6, "#ffab2e"], [1, "#ffc43d"]]), INK, 5); b.save(); b.translate(0, -3); shape(b, flamme(0.6), "#fff3b0", null); b.restore(); });
-const schein = () => layer("kerzenknall-schein", -130, -130, 130, 130, b => glow(b, 0, 0, 130, "255,166,58", 0.8), 0.35);
 /** Brennende Kerzen: wie hell ist Kerze i (0 bis 1,5: Aufflammen), wie stark biegt der Wind sie? */
 function glut(s, i) {
   const z = s.z, jetzt = i < z.n ? (i === z.n - 1 && !s.calm ? back(z.seit / 0.35) : 1) : 0;
@@ -104,9 +103,6 @@ function welle(s, x) {
 }
 function rand(c, s) {
   for (let i = 0; i < N; i++) if (glut(s, i)[0] <= 0.02) blit(c, kerze(i, false), kx(i));
-  c.save(); c.globalCompositeOperation = "lighter";
-  for (let i = 0; i < N; i++) { const [h] = glut(s, i); if (h > 0.02) { c.globalAlpha = clamp(h, 0, 1) * 0.75; blit(c, schein(), kx(i), DOCHT - 30); } }
-  c.restore();
   for (let i = 0; i < N; i++) {
     const [h, wind] = glut(s, i); if (h <= 0.02) continue;
     const x = kx(i), q = s.calm ? 0 : 1, hoch = h * (1 + welle(s, x) * 0.75) * (1 + q * 0.07 * Math.sin(s.t * 9 + i * 2.1)), schief = q * 0.09 * Math.sin(s.t * 5.3 + i * 1.7) + wind * 0.85;
@@ -114,12 +110,6 @@ function rand(c, s) {
     c.save(); c.translate(x, DOCHT + 1); c.transform(1, 0, -schief, 1, 0, 0); c.scale(h * (1 + welle(s, x) * 0.2), hoch); blit(c, feuer()); c.restore();
   }
   naechste(c, s); rauch(c, s);
-}
-/** Kerzenlicht spiegelt sich im Zuckerguss */
-function spiegelung(c, s) {
-  c.save(); c.globalCompositeOperation = "lighter";
-  for (let i = 0; i < N; i++) { const [h] = glut(s, i); if (h > 0.02) { c.globalAlpha = clamp(h, 0, 1) * (0.62 + (s.calm ? 0 : 0.08 * Math.sin(s.t * 6 + i * 2))) + welle(s, kx(i)) * 0.3; blit(c, layer("kerzenknall-spiegel", -46, FT + 10, 46, FT + 190, b => { b.translate(0, FT + 92); b.scale(1, 2.2); glow(b, 0, 0, 38, "255,190,100", 0.75); }, 0.4), W / 2 + (kx(i) - W / 2) * 1.03); } }
-  c.restore();
 }
 /** Die nächste Kerze: gestrichelte Flamme, bei der letzten größer, mit Schrift */
 function naechste(c, s) {
@@ -265,20 +255,24 @@ function ballon(c, b, s) {
 const zz = rng(71), FETZEN = Array.from({ length: 11 }, (_, i) => ({ a: i / 11 * TAU + zz(-0.2, 0.2), v: zz(520, 900), l: zz(30, 52), dreh: zz(-9, 9), col: HAUT_BALL[(i * 3) % 8] }));
 const SCHNIPSEL = Array.from({ length: 84 }, (_, i) => ({ a: zz(0, TAU), v: zz(320, 1150), g: zz(9, 16), dreh: zz(4, 11), ph: zz(0, 6), col: ["#ff4a78", "#ffc928", "#35cfa0", "#8f7bff", "#fff6e8"][i % 5] }));
 const zacken = () => layer("kerzenknall-zacken", -210, -210, 210, 210, b => { const p = k => q => { for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, l = (i % 2 ? 112 : 160 + 44 * ((i * 0.31) % 1)) * k; q.lineTo(Math.cos(a) * l, Math.sin(a) * l); } q.closePath(); }; shape(b, p(1), "#ffc928", INK, 9); shape(b, p(0.72), "#fff6e8", null); });
-function knall(c, s) {
+/** hinten: Stern und Fetzen, dort verdecken sie weder Spieler noch Ball; vorn: Druckwelle und Konfetti */
+function knall(c, s, vorn) {
   const z = s.z, k = z.k; if (z.m !== N || k > 2.6) return;
-  c.save(); c.translate(z.kx, z.ky);
-  if (s.calm) { if (k < 0.9) { c.globalAlpha = 1 - k / 0.9; c.lineWidth = 14; c.strokeStyle = "#fff6e8"; c.beginPath(); c.arc(0, 0, 90 + eo(k / 0.9) * 70, 0, TAU); c.stroke(); } c.restore(); return; }
-  if (k < 0.34) { const q = 0.55 + 0.55 * eo(k / 0.14); c.save(); c.globalAlpha = clamp((0.34 - k) / 0.16, 0, 1); c.rotate(k * 0.5); c.scale(q, q); blit(c, zacken()); c.restore(); }
-  if (k < 0.6) { const q = k / 0.6; c.globalAlpha = 1 - q; c.lineWidth = 20 * (1 - q) + 3; c.strokeStyle = TEAMFARBE[z.wer] || "#fff6e8"; c.beginPath(); c.arc(0, 0, 100 + eo(q) * 250, 0, TAU); c.stroke(); }
   const weg = (v, br) => v * (1 - Math.exp(-br * k)) / br, tief = G - 6 - z.ky;
-  if (k < 1.3) for (const f of FETZEN) {   // Fetzen der Hülle
-    c.save(); c.globalAlpha = clamp((1.3 - k) / 0.35, 0, 1); c.translate(Math.cos(f.a) * (50 + weg(f.v, 2.6)), Math.min(tief, Math.sin(f.a) * (50 + weg(f.v, 2.6)) + 620 * k * k)); c.rotate(f.a + f.dreh * k);
-    shape(c, q => { q.moveTo(-f.l, -f.l * 0.3); q.quadraticCurveTo(0, -f.l * 0.9, f.l, -f.l * 0.2); q.quadraticCurveTo(f.l * 0.5, f.l * 0.1, f.l * 0.35, f.l * 0.62); q.quadraticCurveTo(0, f.l * 0.1, -f.l * 0.5, f.l * 0.5); q.closePath(); }, f.col, INK, 4.5); c.restore();
-  }
-  for (let i = s.fein ? 0 : 42; i < SCHNIPSEL.length; i++) {
-    const f = SCHNIPSEL[i], x = Math.cos(f.a) * (40 + weg(f.v, 2.2)) + Math.sin(k * 3 + f.ph) * 12, y = Math.min(tief, Math.sin(f.a) * (40 + weg(f.v, 2.2)) + 150 * k * k);
-    c.save(); c.globalAlpha = clamp((2.6 - k) / 0.7, 0, 1); c.translate(x, y); c.rotate(f.ph + f.dreh * k); c.scale(1, y >= tief ? 0.5 : 0.35 + 0.65 * Math.abs(Math.cos(f.ph + k * f.dreh * 1.3))); c.fillStyle = f.col; c.fillRect(-f.g / 2, -f.g / 3, f.g, f.g * 0.66); c.restore();
+  c.save(); c.translate(z.kx, z.ky);
+  if (s.calm) { if (vorn && k < 0.9) { c.globalAlpha = 1 - k / 0.9; c.lineWidth = 14; c.strokeStyle = "#fff6e8"; c.beginPath(); c.arc(0, 0, 90 + eo(k / 0.9) * 70, 0, TAU); c.stroke(); } }
+  else if (vorn) {
+    if (k < 0.6) { const q = k / 0.6; c.globalAlpha = 1 - q; c.lineWidth = 20 * (1 - q) + 3; c.strokeStyle = TEAMFARBE[z.wer] || "#fff6e8"; c.beginPath(); c.arc(0, 0, 100 + eo(q) * 250, 0, TAU); c.stroke(); }
+    for (let i = s.fein ? 0 : 42; i < SCHNIPSEL.length; i++) {
+      const f = SCHNIPSEL[i], x = Math.cos(f.a) * (40 + weg(f.v, 2.2)) + Math.sin(k * 3 + f.ph) * 12, y = Math.min(tief, Math.sin(f.a) * (40 + weg(f.v, 2.2)) + 150 * k * k);
+      c.save(); c.globalAlpha = clamp((2.6 - k) / 0.7, 0, 1); c.translate(x, y); c.rotate(f.ph + f.dreh * k); c.scale(1, y >= tief ? 0.5 : 0.35 + 0.65 * Math.abs(Math.cos(f.ph + k * f.dreh * 1.3))); c.fillStyle = f.col; c.fillRect(-f.g / 2, -f.g / 3, f.g, f.g * 0.66); c.restore();
+    }
+  } else {
+    if (k < 0.42) { const q = 0.6 + 0.6 * eo(k / 0.16); c.save(); c.globalAlpha = clamp((0.42 - k) / 0.16, 0, 1); c.rotate(k * 0.5); c.scale(q, q); blit(c, zacken()); c.restore(); }
+    if (k < 1.3) for (const f of FETZEN) {
+      c.save(); c.globalAlpha = clamp((1.3 - k) / 0.35, 0, 1); c.translate(Math.cos(f.a) * (50 + weg(f.v, 2.6)), Math.min(tief, Math.sin(f.a) * (50 + weg(f.v, 2.6)) + 620 * k * k)); c.rotate(f.a + f.dreh * k);
+      shape(c, q => { q.moveTo(-f.l, -f.l * 0.3); q.quadraticCurveTo(0, -f.l * 0.9, f.l, -f.l * 0.2); q.quadraticCurveTo(f.l * 0.5, f.l * 0.1, f.l * 0.35, f.l * 0.62); q.quadraticCurveTo(0, f.l * 0.1, -f.l * 0.5, f.l * 0.5); q.closePath(); }, f.col, INK, 4.5); c.restore();
+    }
   }
   c.restore();
 }
@@ -287,15 +281,22 @@ function knall(c, s) {
 /** Im Vorschaubild gibt es keinen Zustand: Dort brennen fünf Kerzen */
 const RUHE = { n: 5, seit: 3, k: 3, m: 0, wer: -1, kx: 0, ky: 0 };
 const mitStand = s => (s.z ? s : { ...s, z: s.view?.ix?.arena || s.st?.ix?.arena || RUHE });
-const licht = () => layer("kerzenknall-licht", -200, -300, W + 200, G + 80, b => {
-  glow(b, W / 2, DOCHT - 20, 980, "255,150,56", 0.62, 0.55); b.save(); b.beginPath(); b.rect(-200, FT, W + 400, 400); b.clip(); glow(b, W / 2, FT + 10, 900, "255,170,70", 0.3, 0.26); b.restore();
-}, 0.12);
+/** Alles Licht von n Kerzen in einem Bild: warmes Zimmer, Schein um jede Flamme, Spiegelung im Zuckerguss */
+const licht = n => layer("kerzenknall-licht" + n, -60, -210, W + 60, FT + 190, b => {
+  b.globalCompositeOperation = "lighter"; const w = n / 7;
+  glow(b, W / 2, DOCHT - 20, 940, "255,150,56", 0.62 * w, 0.46); b.save(); b.beginPath(); b.rect(-60, FT, W + 120, 190); b.clip(); glow(b, W / 2, FT, 900, "255,170,70", 0.3 * w, 0.21); b.restore();
+  for (let i = 0; i < n; i++) { glow(b, kx(i), DOCHT - 30, 130, "255,166,58", 0.6); glow(b, W / 2 + (kx(i) - W / 2) * 1.03, FT + 92, 38, "255,190,100", 0.5, 2.2); }
+}, 0.16);
+function beleuchte(c, s) {
+  const z = s.z, neu = smooth(z.seit / 0.4), teile = z.n ? [[z.n - 1, 1 - neu], [z.n, neu]] : [[z.m, 1 - smooth(z.k / 0.5)]];
+  c.save(); c.globalCompositeOperation = "lighter";
+  for (const [n, a] of teile) if (n && a > 0.01) { c.globalAlpha = a * (s.calm ? 1 : 0.96 + 0.04 * Math.sin(s.t * 5)); blit(c, licht(n)); }
+  c.restore();
+}
 function leben(c, s) {
-  const warm = waerme(s);
-  ballons(c, s);
-  if (warm > 0.01) { c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = warm; blit(c, licht()); c.restore(); }
-  spiegelung(c, s); gaeste(c, s, false); rand(c, s);
+  ballons(c, s); beleuchte(c, s); gaeste(c, s, false); rand(c, s);
   blit(c, layer("kerzenknall-sahne", -720, FT - 52, W + 720, FT + 26, sahne)); gaeste(c, s, true);
+  knall(c, s, false);
   if (s.goalT < 1.6 && !s.calm) { const x = s.goalI ? s.goalT * 1500 : W - s.goalT * 1500; c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = 0.8 * clamp((1.6 - s.goalT) / 0.4, 0, 1); blit(c, layer("kerzenknall-welle", -260, FT - 90, 260, G + 40, b => glow(b, 0, 500, 260, "255,190,90", 0.7, 0.6), 0.2), x); c.restore(); }
 }
 
@@ -305,7 +306,7 @@ export default kit => ({
   mid(c, s) { if (!s.still || s.st) leben(c, mitStand(s)); },
   lite(c, s) { leben(c, mitStand(s)); },
   ball(c, b, s) { ballon(c, b, mitStand(s)); return true; },
-  vorn(c, s) { knall(c, mitStand(s)); },
+  vorn(c, s) { knall(c, mitStand(s), true); },
   ereignis(e, fx, s) {
     if (e.k === "kerzenknall-knall") { fx.shake(9); if (!s.calm) fx.punch(0.02); fx.hype(0.6); } else fx.ballHit(-Math.PI / 2, 0.35);
   },
