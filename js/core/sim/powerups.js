@@ -1,6 +1,6 @@
 // Power-ups: Kugeln (Ankündigung, Lebensdauer, Topf, Gold), Einsammeln,
 // Wirkungen, Stapelregeln, Zeiten. Wirkungen auf Ball und Schuh stehen dort, wo sie rechnen (ball.js, shoe.js, player.js).
-import { W, G, GOAL_W, BR, POWERUPS, PU_POT, PU_RANKED, fw } from "../../content/config.js";
+import { W, G, GOAL_W, BR, POWERUPS, PU_POT, PU_RANKED, arenaById, fw } from "../../content/config.js";
 import { addMeter, ev, shielded, unstick } from "./base.js";
 import { kickMul, maxBall } from "./rules.js";
 import { aimAngle, legCancel, shoeGeo, shotH } from "./shoe.js";
@@ -61,7 +61,7 @@ export function nextKey(st) {
     return k;
   }
   if (!st.puBag.length) {
-    const a = (st.fair ? PU_RANKED : PU_POT).slice();
+    const ohne = arenaById(st.arena).ohnePu || [], a = (st.fair ? PU_RANKED : PU_POT).filter(k => !ohne.includes(k));   // (daten.js der Bühne)
     for (let j = a.length - 1; j > 0; j--) { const m = Math.floor(rnd(st) * (j + 1)), t = a[j]; a[j] = a[m]; a[m] = t; }
     st.puBag = a;
   }
