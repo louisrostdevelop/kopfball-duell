@@ -120,6 +120,7 @@ export const DATEN = {
     { id: "iceout", status: "aktiv", platz: 18, rarity: "legend" },
     { id: "rgb", status: "aktiv", platz: 19, rarity: "legend" },
     { id: "orakel", status: "aktiv", platz: 20, rarity: "legend" },
+    { id: "donut", status: "vorrat", rarity: "selten" },
     { id: "kokos", status: "vorrat", rarity: "selten" },
     { id: "kugelfisch", status: "vorrat", rarity: "episch" },
     { id: "melone", status: "vorrat", rarity: "selten" },
