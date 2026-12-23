@@ -1,12 +1,12 @@
 // Tornado: Ein Papier-Wirbelwind fegt aus dem Tor, saugt beide Spieler vom Rasen und klappt zum Karussell auf. Der Schütze
 // jubelt auf dem Einhorn, der Gegner zuckelt auf der Schnecke hinterher, der Ball sitzt als Knauf auf der Dachspitze.
 // Zum Schluss wird das Karussell wieder zum Wirbel, wirft beide ab und saust davon.
-import { COL, ENDE, GOAL_W, INK, L, TAU, W, at, back, blit, box, clamp, drawBall, drawHead, ell, eo, feld, inside, layer, mix, poly, rng, rohr, shade, shape, smooth, star, staub, strich, einmal } from "../kit.js";
+import { COL, ENDE, GOAL_W, INK, L, TAU, W, at, back, blit, box, clamp, drawBall, drawHead, ell, aus, eo, feld, inside, layer, mix, poly, rng, rohr, shade, shape, smooth, star, staub, strich, einmal } from "../kit.js";
 
 const BUNT = ["#ff3f8e", "#ff8a1f", "#ffd83a", "#27c7e8", "#8a4dff"];
 const HEBT = [0.17, 0.25], WEG = 0.08;            // Abheben von Schütze und Gegner; so lange steigt die echte Figur
 const BAU = 0.5, ABBAU = 1.33, LANDET = 1.5;      // Karussell klappt auf, klappt zu, beide stehen wieder
-const R = 280, TRAUFE = -258, BODEN = -34, KOPF = 62;
+const R = 290, TRAUFE = -258, BODEN = -34, FIRST = 50, KOPF = 62;
 
 // ---------- Wirbel aus Papierbändern; 0,0 = Fuß ----------
 /** Mitte des Trichters in der Höhe q (0 unten, 1 oben) */
@@ -61,9 +61,9 @@ function kreisend(c, o, zahl, vorn) {
   schnipsel(c, l);
 }
 /** Beim Aufklappen fliegt das Papier nach allen Seiten weg; k: Zeit seitdem */
-function wurf(c, k, zahl) {
-  const r = rng(21), l = BUNT.map(() => []);
-  for (let i = 0; i < zahl; i++) { const e = k - r(0, 0.1), vx = r(-2300, 2300), vy = r(-420, 300), g = r(9, 15), d = r(0, 6) + e * r(4, 10), z = (1 - Math.exp(-2.6 * e)) / 2.6; if (e > 0) l[i % 5].push([vx * z, Math.min(-6, -190 + vy * z + 420 * e * e), g, d]); }
+function wurf(c, k, zahl, weg) {
+  const r = rng(58), l = BUNT.map(() => []);
+  for (let i = 0; i < zahl; i++) { const e = k - r(0, 0.1), vx = r(-2300, 2300), vy = r(-420, 300), g = r(9, 15) * weg, liegt = r(-14, 34), d = r(0, 6) + e * r(4, 10), z = (1 - Math.exp(-2.6 * e)) / 2.6; if (e > 0 && g > 4) l[i % 5].push([vx * z, Math.min(liegt, -190 + vy * z + 420 * e * e), g, d]); }
   schnipsel(c, l);
 }
 
@@ -99,19 +99,19 @@ const TIER = {
     schuh(k, -14, -58, col);
   },
   schnecke(k, col) {
-    const leib = q => { q.moveTo(-134, 2); q.quadraticCurveTo(-96, -28, -30, -34); q.lineTo(36, -36); q.quadraticCurveTo(66, -44, 72, -86); q.quadraticCurveTo(78, -122, 106, -116); q.quadraticCurveTo(134, -108, 128, -66); q.quadraticCurveTo(126, -20, 132, -6); q.quadraticCurveTo(130, 4, 112, 4); q.closePath(); };
-    for (const [x, o] of [[88, -10], [112, 10]]) rohr(k, q => { q.moveTo(x, -106); q.quadraticCurveTo(x + o * 0.2, -126, x + o, -140); }, 9, "#a8dc3e");
-    shape(k, leib, "#b9ea4c", null); inside(k, leib, () => { k.fillStyle = "#86bf2e"; k.beginPath(); k.moveTo(-140, -8); k.quadraticCurveTo(20, -26, 90, -14); k.quadraticCurveTo(116, -30, 116, -120); k.lineTo(150, -120); k.lineTo(150, 10); k.lineTo(-140, 10); k.fill(); }); shape(k, leib, null, INK, L + 1);
+    const leib = q => { q.moveTo(-150, 2); q.quadraticCurveTo(-110, -28, -30, -34); q.lineTo(50, -36); q.quadraticCurveTo(80, -44, 86, -88); q.quadraticCurveTo(92, -128, 122, -122); q.quadraticCurveTo(152, -114, 146, -68); q.quadraticCurveTo(144, -20, 150, -6); q.quadraticCurveTo(148, 4, 130, 4); q.closePath(); };
+    for (const [x, o] of [[104, -8], [130, 10]]) rohr(k, q => { q.moveTo(x, -110); q.quadraticCurveTo(x + o * 0.2, -134, x + o, -156); }, 9, "#a8dc3e");
+    shape(k, leib, "#b9ea4c", null); inside(k, leib, () => { k.fillStyle = "#86bf2e"; k.beginPath(); k.moveTo(-160, -8); k.quadraticCurveTo(30, -26, 104, -14); k.quadraticCurveTo(133, -30, 133, -126); k.lineTo(170, -126); k.lineTo(170, 10); k.lineTo(-160, 10); k.fill(); }); shape(k, leib, null, INK, L + 1);
     // müde Augen mit halben Lidern, schiefer Mund
-    for (const x of [78, 122]) { const a = ell(x, -148, 16, 17); shape(k, a, "#fff", null); shape(k, ell(x + 4, -143, 6, 7), INK, null); inside(k, a, () => { k.fillStyle = "#86bf2e"; k.fillRect(x - 20, -170, 40, 21); k.fillStyle = INK; k.fillRect(x - 20, -150, 40, 4); }); shape(k, a, null, INK, L); }
-    shape(k, ell(92, -76, 9, 6), "#ff9dbd", null); k.beginPath(); k.moveTo(100, -84); k.quadraticCurveTo(110, -92, 121, -84); strich(k, 5, INK);
+    for (const x of [95, 141]) { const a = ell(x, -166, 18, 19); shape(k, a, "#fff", null); shape(k, ell(x + 4, -159, 7, 8), INK, null); inside(k, a, () => { k.fillStyle = "#86bf2e"; k.fillRect(x - 20, -190, 40, 23); k.fillStyle = INK; k.fillRect(x - 20, -168, 40, 4); }); shape(k, a, null, INK, L); }
+    shape(k, ell(108, -80, 10, 6), "#ff9dbd", null); k.beginPath(); k.moveTo(118, -84); k.quadraticCurveTo(129, -95, 141, -86); strich(k, 5, INK);
     // Haus mit Spirale
-    const haus = ell(-74, -66, 56, 54); shape(k, haus, "#ff7fb6", null); inside(k, haus, () => { shape(k, ell(-60, -46, 62, 52), "#e04f92", null); shape(k, ell(-78, -72, 47, 42), "#ff7fb6", null); shape(k, ell(-100, -96, 17, 9, -0.7), "#ffd0e4", null); }); shape(k, haus, null, INK, L + 1);
-    k.beginPath(); for (let i = 0; i < 44; i++) { const a = 0.5 + i * 0.3, r = 46 * (1 - i / 46); k[i ? "lineTo" : "moveTo"](-74 + Math.cos(a) * r, -66 + Math.sin(a) * r * 0.96); } strich(k, 7, "#8c1f5c");
+    const haus = ell(-86, -66, 58, 56); shape(k, haus, "#ff7fb6", null); inside(k, haus, () => { shape(k, ell(-72, -46, 64, 54), "#e04f92", null); shape(k, ell(-90, -72, 49, 44), "#ff7fb6", null); shape(k, ell(-113, -97, 17, 9, -0.7), "#ffd0e4", null); }); shape(k, haus, null, INK, L + 1);
+    k.beginPath(); for (let i = 0; i < 44; i++) { const a = 0.5 + i * 0.3, r = 46 * (1 - i / 46); k[i ? "lineTo" : "moveTo"](-86 + Math.cos(a) * r, -66 + Math.sin(a) * r * 0.96); } strich(k, 7, "#8c1f5c");
     schuh(k, 12, -14, col);
   },
 };
-const tier = (c, name, col) => blit(c, layer("to-" + name + col, -165, -260, 165, 20, k => TIER[name](k, col)));
+const tier = (c, name, col) => blit(c, layer("to-" + name + col, -165, -260, 170, 20, k => TIER[name](k, col)));
 
 // ---------- Karussell; auf: 0 zu .. 1 offen, mit Überschwingen ----------
 /** Lampen im Lauflicht: jede dritte ist hell */
@@ -122,7 +122,8 @@ function lampen(c, pts, r, lauf) {
 const bogen = (n, rx, y, ry) => Array.from({ length: n + 1 }, (_, i) => { const w = i / n * Math.PI; return [-Math.cos(w) * rx, y + Math.sin(w) * ry]; });
 function boden(c, s, auf, dreh, lauf) {
   at(c, 0, 0, 0, auf, () => {
-    blit(c, layer("to-boden" + s.col, -300, -78, 300, 40, k => {
+    blit(c, layer("to-boden" + s.col, -310, -78, 310, 48, k => {
+      shape(k, ell(0, 6, R + 14, 38), "rgba(0,20,30,.3)", null);
       const rand = q => { q.ellipse(0, -4, R, 34, 0, 0, Math.PI); q.lineTo(-R, BODEN); q.ellipse(0, BODEN, R, 34, 0, Math.PI, 0, true); q.closePath(); };
       shape(k, rand, s.col, null); inside(k, rand, () => { shape(k, q => { q.ellipse(0, 12, R + 6, 34, 0, 0, Math.PI); q.lineTo(-R - 6, 60); q.lineTo(R + 6, 60); }, shade(s.col, -0.28), null); }); shape(k, rand, null, INK, L + 2);
       shape(k, ell(0, BODEN, R, 34), "#ffedc4", INK, L + 1); k.beginPath(); k.ellipse(0, BODEN, R - 22, 26, 0, 0, TAU); strich(k, 5, "#e8b566");
@@ -131,15 +132,15 @@ function boden(c, s, auf, dreh, lauf) {
     lampen(c, bogen(14, R - 4, -14, 33).slice(1, -1), 8, lauf);
   });
 }
-function dach(c, s, auf, m, y, dreh, lauf) {
-  const e = mix(174, R + 20, auf), ry = 28, hoch = 66 * auf, teil = TAU / 6;
-  const kante = w => [-Math.cos(w) * e, y + Math.sin(w) * ry], naht = ([x, yy]) => [x * 0.36, mix(yy, y - hoch, 0.62)];
-  const zelt = q => { q.moveTo(0, y - hoch); q.quadraticCurveTo(...naht(kante(0)), -e, y); q.ellipse(0, y, e, ry, 0, Math.PI, 0, true); q.quadraticCurveTo(...naht(kante(Math.PI)), 0, y - hoch); q.closePath(); };
+function dach(c, s, { auf, m, y, first }, dreh, lauf) {
+  const e = mix(174, R + 20, auf), ry = 28, teil = TAU / 6;
+  const kante = w => [-Math.cos(w) * e, y + Math.sin(w) * ry], naht = ([x, yy]) => [x * 0.36, mix(yy, y - first, 0.62)];
+  const zelt = q => { q.moveTo(0, y - first); q.quadraticCurveTo(...naht(kante(0)), -e, y); q.ellipse(0, y, e, ry, 0, Math.PI, 0, true); q.quadraticCurveTo(...naht(kante(Math.PI)), 0, y - first); q.closePath(); };
   shape(c, zelt, "#fff4dc", null);
   inside(c, zelt, () => {
     // Bahnen in der Teamfarbe wandern mit der Drehung
-    c.beginPath(); for (let i = -1; i < 3; i++) { const w = i * teil + dreh % teil, a = kante(clamp(w, 0, Math.PI)), b = kante(clamp(w + teil / 2, 0, Math.PI)); c.moveTo(0, y - hoch); c.quadraticCurveTo(...naht(a), ...a); c.lineTo((a[0] + b[0]) / 2, y + 60); c.lineTo(...b); c.quadraticCurveTo(...naht(b), 0, y - hoch); } c.fillStyle = s.col; c.fill();
-    c.beginPath(); c.moveTo(0, y - hoch); c.quadraticCurveTo(66, y - 24, 128, y + 60); c.lineTo(e, y + 60); c.lineTo(e, y - hoch); c.fillStyle = "rgba(60,14,70,.2)"; c.fill();
+    c.beginPath(); for (let i = -1; i < 3; i++) { const w = i * teil + dreh % teil, a = kante(clamp(w, 0, Math.PI)), b = kante(clamp(w + teil / 2, 0, Math.PI)); c.moveTo(0, y - first); c.quadraticCurveTo(...naht(a), ...a); c.lineTo((a[0] + b[0]) / 2, y + 60); c.lineTo(...b); c.quadraticCurveTo(...naht(b), 0, y - first); } c.fillStyle = s.col; c.fill();
+    c.beginPath(); c.moveTo(0, y - first); c.quadraticCurveTo(66, y - 24, 128, y + 60); c.lineTo(e, y + 60); c.lineTo(e, y - first); c.fillStyle = "rgba(60,14,70,.2)"; c.fill();
   });
   shape(c, zelt, null, INK, L + 2);
   // Volant rollt sich von der Kante herunter
@@ -149,44 +150,44 @@ function dach(c, s, auf, m, y, dreh, lauf) {
   lampen(c, bogen(12, e, y + 2, ry), 8 * Math.min(1, auf), lauf);
 }
 const stange = (c, x, y0, y1, w) => { c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y1); strich(c, w + 8, INK); strich(c, w, COL.gold); };
-const sterne = (c, x, y, t) => { for (let j = 0; j < 3; j++) { const a = t * 6 + j * TAU / 3; shape(c, star(x + Math.cos(a) * 58, y + Math.sin(a) * 13, 6, 14, 5, a), COL.gold, INK, 4); } };
+const sterne = (c, x, y, t) => { for (let j = 0; j < 3; j++) { const a = t * 6 + j * TAU / 3; shape(c, star(x + Math.cos(a) * 62, y + Math.sin(a) * 14, 8, 19, 5, a), COL.gold, INK, 4); } };
 
 /** Echte Figur: hebt ab, ist solange in der Szene unterwegs und landet mit einem Hopser; mit: Andenken auf dem Kopf */
-const flug = (ab, mit) => (p, r, k) => {
+const flug = (ab, mood, mit) => (p, r, k) => {
   const auf = k - ab, an = k - LANDET;
   if (auf < 0) return null;
-  if (auf < WEG) return { feet: true, dy: -110 * (auf / WEG) ** 2, rot: p.dir * auf * 3 };
+  if (auf < WEG) return { mood, feet: true, dy: -110 * (auf / WEG) ** 2, rot: p.dir * auf * 3 };
   if (an < 0) return { feet: true, dy: -9999 };
-  return { feet: true, dy: -22 * Math.sin(Math.min(1, an / 0.09) * Math.PI), front: c => { c.lineJoin = "round"; c.translate(p.x, p.y - r); c.scale(r / 54, r / 54); mit(c, k, p); } };
+  return { mood, feet: true, dy: -22 * Math.sin(Math.min(1, an / 0.09) * Math.PI), front: c => { c.lineJoin = "round"; c.translate(p.x, p.y - r); c.scale(r / 54, r / 54); mit(c, k, p); } };
 };
 
 const SZENE = {
-  dur: ENDE, still: 1.14, hoch: 368, ball: true, react: { me: "abflugMe", opp: "abflugOpp" },
+  dur: ENDE, still: 1.14, hoch: 385, ball: true, react: { me: "abflugMe", opp: "abflugOpp" },
   reaktionen: {
-    abflugMe: flug(HEBT[0], (c, k, p) => at(c, p.dir * 16, 4, p.dir * 0.3, 1, () => { const h = poly([[-15, 0], [0, -62], [15, 0]]); shape(c, h, COL.gold, INK, 4); inside(c, h, () => { c.beginPath(); for (let i = 0; i < 4; i++) { c.moveTo(-18, -4 - i * 14); c.lineTo(18, -12 - i * 14); } strich(c, 4, "#e08a00"); }); shape(c, h, null, INK, 4); })),
-    abflugOpp: flug(HEBT[1], (c, k) => sterne(c, 0, -14, k)),
+    abflugMe: flug(HEBT[0], "happy", (c, k, p) => at(c, p.dir * 16, 4, p.dir * 0.3, 1, () => { const h = poly([[-15, 0], [0, -62], [15, 0]]); shape(c, h, COL.gold, INK, 4); inside(c, h, () => { c.beginPath(); for (let i = 0; i < 4; i++) { c.moveTo(-18, -4 - i * 14); c.lineTo(18, -12 - i * 14); } strich(c, 4, "#e08a00"); }); shape(c, h, null, INK, 4); })),
+    abflugOpp: flug(HEBT[1], "sad", (c, k) => sterne(c, 0, -14, k)),
   },
   start(s, a) {
     const o = i => (s.pos[i] - (s.dir > 0 ? GOAL_W : W - GOAL_W)) * s.dir / s.ende;
-    s.X = clamp((o(0) + o(1)) / 2, 390, 720); a.shake(14); staub(s, a, 0, 130, 12);
+    s.X = clamp((o(0) + o(1)) / 2, 390, 640); a.shake(14); staub(s, a, 0, 130, 12);
   },
   /** Alles, was von der Zeit abhängt: x Ort, m 0 Trichter .. 1 Säule, auf Dach und Boden, y Traufe */
   lage(s) {
     const t = s.t, zu = smooth((t - ABBAU) / 0.12), m = smooth((t - BAU) / 0.14) * (1 - zu), fort = Math.max(0, t - 1.41) / 0.19;
-    return { t, m, zu, auf: t < 1 ? back((t - BAU) / 0.24) : 1 - zu, h: mix(286 * eo(t / 0.16), -TRAUFE, m), x: mix(-90, s.X, eo(t / 0.4)) + 1500 * fort ** 2, y: mix(-256, TRAUFE, m), fort };
+    return { t, m, zu, auf: t < 1 ? back((t - BAU) / 0.24) : 1 - zu, first: FIRST * smooth((t - BAU) / 0.36) * (1 - zu), h: mix(286 * eo(t / 0.16), -TRAUFE, m), x: mix(-90, s.X, eo(t / 0.4)) + 1500 * fort ** 2, y: mix(-256, TRAUFE, m), fort };
   },
   /** Kopf eines Reiters: vom Platz in die Kreisbahn, auf das Tier, am Ende im Bogen zurück. sx, sy: Sattel */
   reiter(s, o, i, sx, sy) {
     const t = o.t, x0 = (s.pos[i === 0 ? s.i : 1 - s.i] - (s.dir > 0 ? GOAL_W : W - GOAL_W)) * s.dir / s.gr, y0 = -71 / s.gr, r0 = 54 / s.gr;
-    const w = i * Math.PI + 2.2 - t * 10, an = smooth((t - HEBT[i] - WEG) / 0.15), sitzt = smooth((t - BAU) / 0.13), f = clamp((t - ABBAU) / (LANDET - ABBAU), 0, 1);
+    const w = i * Math.PI + 5 - t * 10, an = smooth((t - HEBT[i] - WEG) / 0.15), sitzt = smooth((t - BAU) / 0.13), f = clamp((t - ABBAU) / (LANDET - ABBAU), 0, 1);
     let x = mix(x0, o.x + Math.cos(w) * 185, an), y = mix(y0 - 110, -165 - i * 26 + Math.sin(w) * 24, an) - Math.sin(an * Math.PI) * 30;
-    x = mix(mix(x, sx, sitzt), x0, f); y = mix(mix(y, sy, sitzt), y0, f) - Math.sin(f * Math.PI) * 110;
+    x = mix(mix(x, sx, sitzt), x0, f); y = mix(mix(y, sy, sitzt), y0, f) - Math.sin(f * Math.PI) * (i ? 30 : 110);
     return { x, y, r: mix(r0, KOPF, sitzt * (1 - f)), rot: (1 - sitzt) * an * Math.sin(t * 13 + i) * 0.5 + (i ? -1 : 1) * TAU * smooth(f), vorn: sitzt > 0.4 || an < 0.6 || Math.sin(w) > 0, da: t > HEBT[i] + WEG && t < LANDET };
   },
   // Strahlenkranz hinter allem, am stärksten im Moment der Verwandlung
   back(c, s, a) {
-    const o = SZENE.lage(s), k = o.m * (1 - 0.5 * smooth((s.t - 0.8) / 0.3)); if (k < 0.02 || !a.hi) return;
-    feld(c, s, () => { c.globalAlpha *= 0.6 * k; c.fillStyle = "#fff3a8"; c.beginPath(); for (let i = 0; i < 11; i++) { const w = i / 11 * TAU + (a.calm ? 0 : s.t * 0.7), r = 470 * Math.min(1, o.auf); c.moveTo(o.x, -150); c.lineTo(o.x + Math.cos(w) * r, -150 + Math.sin(w) * r); c.lineTo(o.x + Math.cos(w + 0.28) * r, -150 + Math.sin(w + 0.28) * r); } c.fill(); });
+    const o = SZENE.lage(s), k = o.m * (a.calm ? 0.5 : 1 - smooth((s.t - 0.8) / 0.35)); if (k < 0.02 || !a.hi) return;
+    feld(c, s, () => { c.globalAlpha *= 0.6 * k; c.fillStyle = "#fff3a8"; c.beginPath(); for (let i = 0; i < 9; i++) { const w = i / 9 * TAU + (a.calm ? 0 : s.t * 0.7), r = 470 * Math.min(1, o.auf); c.moveTo(o.x, -150); c.lineTo(o.x + Math.cos(w) * r, -150 + Math.sin(w) * r); c.lineTo(o.x + Math.cos(w + 0.32) * r, -150 + Math.sin(w + 0.32) * r); } c.fill(); });
   },
   // Alles vor den Spielern: ihre Schatten bleiben unter dem Karussell
   front(c, s, a) {
@@ -194,33 +195,35 @@ const SZENE = {
     einmal(s, "rums", BAU + 0.1, () => { a.shake(22); staub(s, a, s.X, 260, 16, "rgba(255,240,200,.8)"); });
     einmal(s, "ab", LANDET, () => { a.shake(8); });
     // Das Einhorn galoppiert auf und ab, die Schnecke fällt im Schneckentempo zurück
-    const lauf = Math.floor(t * 6), dreh = 0.2 + t * 1.6, zurueck = smooth((t - 0.8) / 0.5) * 34;
-    const ex = o.x + (140 + zurueck * 0.4) * (1 - o.zu), ey = BODEN - 10 - 13 * Math.sin((t - 0.72) * 12), nx = o.x - (128 + zurueck) * (1 - o.zu), ny = BODEN + 14 + 3 * Math.sin(t * 9), gross = back((t - BAU - 0.02) / 0.2) * (1 - o.zu);
-    const ich = SZENE.reiter(s, o, 0, ex - 16, ey - 158), er = SZENE.reiter(s, o, 1, nx + 14, ny - 94);
-    const kopf = (p, ch, mood) => at(c, p.x, p.y, p.rot, 1, () => drawHead(c, ch, 0, 0, p.r, { dir: 1, mood, look: 0, t }));
+    const lauf = Math.floor(t * 6), dreh = 0.2 + t * 1.6, zurueck = smooth((t - 0.8) / 0.5) * 22;
+    const ex = o.x + (156 + zurueck * 0.4) * (1 - o.zu), ey = BODEN - 10 - 13 * Math.sin((t - 0.72) * 12), nx = o.x - (116 + zurueck) * (1 - o.zu), ny = BODEN + 14 + 3 * Math.sin(t * 9), gross = back((t - BAU - 0.02) / 0.2) * (1 - smooth((t - ABBAU) / 0.07));
+    const ich = SZENE.reiter(s, o, 0, ex - 22, ey - 158), er = SZENE.reiter(s, o, 1, nx + 10, ny - 94);
+    er.rot += 0.16 * Math.sin(t * 11) * smooth((t - 1) / 0.12) * (1 - o.zu);   // ihm wird schwindlig
+    // Köpfe blenden nicht mit ein und aus (Weniger Bewegung), sie kommen erst mit dem fast fertigen Bild
+    const kopf = (p, ch, mood) => s.deck > 0.7 && at(c, p.x, p.y, p.rot, 1, () => drawHead(c, ch, 0, 0, p.r, { dir: 1, mood, look: 0, t }));
     const beide = vorn => { if (er.da && er.vorn === vorn) kopf(er, gegner, "sad"); if (ich.da && ich.vorn === vorn) kopf(ich, s.ch, "happy"); };
     feld(c, s, () => {
       const im = fn => at(c, o.x, 0, 0, 1 - 0.45 * clamp(o.fort, 0, 1), fn);
-      if (!a.calm && t > BAU + 0.04) at(c, s.X, 0, 0, 1, () => wurf(c, t - BAU - 0.04, a.n(40)));
+      if (!a.calm && t > BAU + 0.04) at(c, s.X, 0, 0, 1, () => wurf(c, t - BAU - 0.04, a.n(40), aus(s)));
       beide(false);
       im(() => {
-        if (m > 0.02) { boden(c, s, Math.max(0.05, auf), dreh, lauf); for (let i = 0; i < 7; i++) { const w = dreh + i * TAU / 7; if (Math.sin(w) < 0) stange(c, Math.cos(w) * (R - 36) * auf, o.y, BODEN + Math.sin(w) * 22, 7); } }
+        if (m > 0.02) { boden(c, s, Math.max(0.05, auf), dreh, lauf); for (let i = 0; i < 7; i++) { const w = dreh + i * TAU / 7; if (Math.sin(w) < 0 && auf > 0.4) stange(c, Math.cos(w) * (R - 36) * auf, o.y, BODEN + Math.sin(w) * 22, 7); } }
         else kreisend(c, o, a.n(26), false);
         at(c, 0, BODEN * m, 0, 1, () => wirbel(c, { ...o, h: o.h + BODEN * m }));
         if (m < 0.02) kreisend(c, o, a.n(14), true);
-        else dach(c, s, auf, m, o.y, dreh, lauf);
+        else dach(c, s, o, dreh, lauf);
         // Ball: tanzt auf dem Luftstrom und bleibt als Knauf auf der Spitze sitzen
-        const hopp = 26 * Math.sin(clamp((t - BAU) / 0.3, 0, 1) * Math.PI), sp = o.y - 66 * auf;
+        const sp = o.y - o.first;
         if (m > 0.5) shape(c, box(-17, sp - 6, 34, 15, 6), COL.gold, INK, L);
-        drawBall(c, s.skin, mitte(o, 1), mix(-o.h - 6 + Math.sin(t * 20) * 7, sp - 26, m) - hopp, 27, t * mix(9, 2, m));
+        drawBall(c, s.skin, mitte(o, 1), mix(-o.h - 6 + Math.sin(t * 20) * 7, sp - 23, m), 27, t * mix(9, 2, m), s.deck);
       });
       if (gross > 0.03) {
         stange(c, nx, o.y + 40, BODEN + 8, 9); at(c, nx, ny, 0, gross, () => tier(c, "schnecke", COL.p1 === s.col ? COL.p2 : COL.p1)); if (er.da) kopf(er, gegner, "sad");
         stange(c, ex, o.y + 40, BODEN + 8, 9); at(c, ex, ey, Math.sin((t - 0.72) * 12 + 1) * 0.05, gross, () => tier(c, "einhorn", s.col));
         // Rodeo: ein Arm winkt
-        const wink = Math.sin(t * 16) * 14 * m; at(c, ich.x, ich.y, ich.rot, m, () => { rohr(c, q => { q.moveTo(-44, 30); q.quadraticCurveTo(-88, 10, -84 + wink, -54); }, 13, "#fff"); shape(c, ell(-84 + wink, -62, 16), "#fff", INK, L); });
+        const wink = Math.sin(t * 16) * 14 * m; at(c, ich.x, ich.y, ich.rot, m, () => { rohr(c, q => { q.moveTo(-40, 34); q.quadraticCurveTo(-104, 28, -100 + wink, -40); }, 14, "#fff"); shape(c, ell(-100 + wink, -50, 18), "#fff", INK, L); });
         if (ich.da) kopf(ich, s.ch, "happy");
-        if (t > 1.02 && t < ABBAU) sterne(c, er.x, er.y - 74, t);
+        if (t > 1.02 && t < ABBAU) sterne(c, er.x, er.y - 82, t);
       } else beide(true);
     });
   },

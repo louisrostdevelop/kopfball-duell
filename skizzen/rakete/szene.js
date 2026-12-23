@@ -1,62 +1,78 @@
 // „Schlepptau“: Eine Rakete mit dem Torschützen im Bullauge schiebt sich aus dem Tor auf die Rampe, duckt sich, zündet und
 // zischt übers Feld. Das Seil an ihrem Heck strafft sich und reißt den Gegner aus dem Rauch: Er fährt auf dem Ball Wasserski.
+// Beim letzten Schub hebt es ihn waagerecht aus, der Ball springt allein zurück aufs Feld.
 import { reducedMotion } from "/js/ui/render/powerup-art.js";
-import { ENDE, INK, TAU, COL, L, feld, welt, at, mix, eo, einmal, smooth, back, shade, shape, ell, box, poly, star, rohr, strich, inside, layer, blit, clamp, rand, drawHead, drawBall } from "../kit.js";
+import { ENDE, INK, TAU, COL, L, feld, welt, frei, at, mix, eo, einmal, smooth, back, shade, shape, ell, box, poly, star, rohr, strich, inside, layer, blit, clamp, rand, rng, drawHead, drawBall } from "../kit.js";
 
-const ZUENDUNG = 0.38, RUCK = 0.76, SCHUB = 1.24;
+const ZUENDUNG = 0.38, RUCK = 0.72, SCHUB = 1.24;
 const VIOLETT = "#7a4be0", HECK = 262, HAKEN = [-256, 146];
 const flammen = s => [VIOLETT, ...(s.i ? ["#1c9dff", "#5fe4ff", "#f0feff"] : ["#ff5a1c", "#ffb01f", "#fff6c4"])];
 /** abklingendes Wackeln ab der Zeit t0 */
 const nach = (t, t0, tempo, zaeh) => (t < t0 ? 0 : Math.sin((t - t0) * tempo) * Math.exp(-(t - t0) * zaeh));
 
 // ---------- Bewegung ----------
-/** Höhe der Flugbahn: von der Rampe in einem Bogen hinauf */
-const bahnY = x => -166 - 34 * smooth((x - 260) / 420) + 20 * Math.sin((x - 250) / 105) * smooth((x - 200) / 120) * (1 - smooth((x - 480) / 200));
+/** Höhe der Flugbahn: über den Köpfen von der Rampe, dann in einem flachen Schwung übers Feld */
+const bahnY = x => -250 + 30 * smooth((x - 320) / 340) + 16 * Math.sin((x - 300) / 105) * smooth((x - 280) / 100) * (1 - smooth((x - 480) / 200));
 /** Mitte, Neigung, Größe und Schub der Rakete; sie wächst auf den Zuschauer zu */
 function flug(s, a) {
-  const t = s.t, los = clamp((t - ZUENDUNG - 0.04) / 0.36, 0, 1), fahrt = Math.max(0, t - 0.78) / 0.46, ab = Math.max(0, t - SCHUB);
-  const duck = smooth((t - 0.22) / 0.13) * (1 - smooth((t - ZUENDUNG) / 0.07));
-  const x = mix(-330, 236, eo(t / 0.22)) - 46 * duck + 372 * los ** 1.35 - (a.calm ? 0 : 46 * nach(t, RUCK, 15, 7)) + 96 * fahrt + 76 * fahrt ** 2 + 9500 * ab ** 1.7;
-  const bebt = a.calm ? 0 : Math.sin(t * 83) * (4 * smooth((t - 0.26) / 0.1) - 1.5 * smooth((t - 0.6) / 0.1));
-  const steigt = a.calm ? 0 : smooth((t - 0.52) / 0.14) * (1 - smooth((t - RUCK) / 0.1));   // zieht hoch, bis das Seil sie zurückreißt
+  const t = s.t, los = clamp((t - ZUENDUNG - 0.03) / 0.35, 0, 1), fahrt = Math.max(0, t - 0.78) / 0.46, ab = Math.max(0, t - SCHUB), lebt = a.calm ? 0 : 1;
+  const duck = smooth((t - 0.18) / 0.15) * (1 - smooth((t - ZUENDUNG) / 0.06));
+  const x = mix(-330, 300, eo(t / 0.17)) - 74 * duck + 308 * los ** 1.35 - lebt * 46 * nach(t, RUCK, 15, 7) + 96 * fahrt + 76 * fahrt ** 2 + 9500 * ab ** 1.7;
+  const bebt = lebt * Math.sin(t * 83) * (5 * duck + 2 * smooth((t - ZUENDUNG) / 0.1));
+  const steigt = lebt * smooth((t - 0.5) / 0.14) * (1 - smooth((t - RUCK) / 0.1));   // zieht hoch, bis das Seil sie zurückreißt
+  const wiegt = lebt * smooth((t - 0.9) / 0.1) * Math.sin((t - 0.9) * 13);
   const g = 0.68 + 0.27 * smooth((t - 0.42) / 0.42) + 0.05 * fahrt;
-  return { x, y: bahnY(x) - 32 * steigt - 16 * fahrt + bebt, rot: -0.08 - 0.07 * Math.sin(los * Math.PI) - 0.05 * clamp(fahrt, 0, 1.3) - 0.12 * nach(t, RUCK, 15, 7) * !a.calm, g, duck, heck: x - HECK * g, schub: smooth((t - ZUENDUNG) / 0.05) };
+  const rot = -0.08 - 0.13 * duck - 0.07 * Math.sin(los * Math.PI) - 0.05 * clamp(fahrt, 0, 1.3) - lebt * 0.12 * nach(t, RUCK, 15, 7) + 0.035 * wiegt;
+  return { x, y: bahnY(x) - 24 * steigt - 16 * fahrt + 14 * duck + 7 * wiegt + bebt, rot, g, duck, heck: x - HECK * g, schub: smooth((t - ZUENDUNG) / 0.05) };
 }
-/** Ort und Neigung des Gegners samt Ball: erst im Rauch versteckt, dann mit einem Ruck heraus, danach hüpft er am Seil */
+/** Ort und Haltung des Gegners samt Ball: im Rauch versteckt, mit einem Ruck gestreckt heraus, dann wackelt er auf dem Ball.
+    zug 1 = hängt lang gestreckt am Seil, 0 = hockt auf dem Ball */
 function schlepp(s, a, p) {
-  const t = s.t, raus = eo((t - RUCK) / 0.13), frei = Math.max(0, t - RUCK - 0.2), huepf = a.calm ? 0.35 : t < RUCK + 0.2 ? 0 : Math.abs(Math.sin(frei * 13));
-  const satz = a.calm ? 0 : 36 * Math.sin(clamp((t - RUCK) / 0.24, 0, 1) * Math.PI);
-  const x = mix(88, p.heck - 274, raus) + (a.calm ? 0 : 16 * Math.sin(frei * 9)) - 260 * Math.max(0, t - SCHUB);
-  return { x, y: mix(230, -14, raus) - satz - 24 * huepf, rot: a.calm ? -0.16 : mix(0.5, -0.16, raus) + 0.15 * Math.sin(frei * 13 + 0.6) * smooth(frei / 0.1), raus };
+  const t = s.t, raus = eo((t - RUCK) / 0.15), faehrt = Math.max(0, t - RUCK - 0.18), lebt = a.calm ? 0 : smooth(faehrt / 0.08), ab = Math.max(0, t - SCHUB);
+  const satz = a.calm ? 0 : 44 * Math.sin(clamp((t - RUCK) / 0.24, 0, 1) * Math.PI), weg = smooth(ab / 0.1);
+  const zug = Math.max(1 - smooth((t - RUCK - 0.06) / 0.13), weg), kippelt = lebt * Math.sin(faehrt * 15 + 0.5);
+  return {
+    x: mix(110, p.heck - 290, raus) + lebt * 14 * Math.sin(faehrt * 9) - 330 * ab, y: mix(230, -30, raus) - satz - lebt * 13 * Math.abs(Math.sin(faehrt * 13)) - 46 * weg,
+    rot: mix(-0.15 + 0.2 * kippelt, 0.85, zug), zug, kippelt, raus,
+    griff: [mix(112, 84, zug), mix(-104, -168, zug)],
+  };
 }
-const GROSS = 1.12, GRIFF = [92, -60];
-const griff = g => ({ x: g.x + GROSS * (GRIFF[0] * Math.cos(g.rot) - GRIFF[1] * Math.sin(g.rot)), y: g.y + GROSS * (-84 + GRIFF[0] * Math.sin(g.rot) + GRIFF[1] * Math.cos(g.rot)) });
+const GROSS = 1.08;
+/** Seilende an der Hand, im Feld */
+const griff = ({ x, y, rot, griff: [u, v] }) => ({ x: x + GROSS * (u * Math.cos(rot) - v * Math.sin(rot)), y: y + GROSS * (-84 + u * Math.sin(rot) + v * Math.cos(rot)) });
 /** Verschiebung der Rauchbank: rollt bei der Zündung aus dem Tor und wird am Ende von der Rakete mitgerissen */
-const bank = t => -1720 * (1 - eo((t - ZUENDUNG) / 0.34)) + 1900 * smooth((t - SCHUB - 0.02) / 0.3);
+const bank = t => -1880 * (1 - eo((t - ZUENDUNG) / 0.34)) + 2050 * smooth((t - SCHUB - 0.02) / 0.28);
 
 // ---------- Rauch und Feuer ----------
-/** Comic-Rauch: l = [[x, y, r], …] als eine Form mit gemeinsamer Kontur, unten violetter Schatten, oben Licht */
+/** Comic-Rauch: l = [[x, y, r], …] als eine Form mit gemeinsamer Kontur; Licht oben, darunter zusammenhängende Schattenformen */
 function rauch(c, l, [schatten, mitte, licht]) {
-  const pfad = (dx, dy, k) => { c.beginPath(); for (const [x, y, r] of l) { c.moveTo(x + (dx + k) * r, y + dy * r); c.arc(x + dx * r, y + dy * r, r * k, 0, TAU); } };
-  pfad(0, 0, 1); strich(c, 12, INK); c.fillStyle = schatten; c.fill();
-  pfad(-0.03, -0.13, 0.85); c.fillStyle = mitte; c.fill();
-  pfad(-0.16, -0.38, 0.46); c.fillStyle = licht; c.fill();
+  const pfad = (dx, dy) => { c.beginPath(); for (const [x, y, r] of l) { c.moveTo(x + dx * r + r, y + dy * r); c.arc(x + dx * r, y + dy * r, r, 0, TAU); } };
+  c.save(); pfad(0, 0); strich(c, 12, INK); c.fillStyle = licht; c.fill(); c.clip();
+  pfad(0.1, 0.26); c.fillStyle = mitte; c.fill();
+  pfad(0.24, 0.86); c.fillStyle = schatten; c.fill(); c.restore();
 }
-const WEISS = ["#aea3e2", "#ebe8fb", "#ffffff"], FLIEDER = ["#8877cf", "#c6bdf0", "#e9e4ff"];
-/** Rauchspur entlang der Flugbahn; löst sich vom Tor her auf */
+const WEISS = ["#b5aae6", "#e6e1fa", "#ffffff"], FLIEDER = ["#5b48ab", "#7d6bca", "#a394e6"];
+/** Rauchspur entlang der Flugbahn: ein Schweif, der am Ende spitz ausläuft und der Rakete nacheilt */
 function spur(c, s, p) {
-  const l = [];
-  for (let i = 0; i < 22; i++) {
-    const x = -130 + i * 58, weit = p.heck - 30 - x; if (weit < 0 || s.t < ZUENDUNG) continue;
-    const r = (20 + (38 + 13 * Math.sin(i * 2.4)) * smooth(weit / 240)) * (1 - smooth((s.t - 1.26 - i * 0.008) / 0.16));
-    if (r > 9) l.push([x, bahnY(x + HECK * 0.9) + 12 + 16 * Math.sin(i * 1.9), r]);
+  if (s.t < ZUENDUNG) return;
+  const l = [], ende = mix(-560, 1750, clamp((s.t - SCHUB) / 0.27, 0, 1) ** 1.4);
+  for (let i = 0; i < 40; i++) {
+    const x = -130 + i * 46, weit = p.heck - 30 - x; if (weit < 0) break;
+    const r = (22 + (34 + 15 * Math.sin(i * 2.4)) * smooth(weit / 240)) * smooth((x - ende) / 430);
+    if (r > 9) l.push([x, bahnY(x + HECK * 0.9) + 14 + 17 * Math.sin(i * 1.9) * r / 50, r]);
   }
   if (l.length) rauch(c, l, FLIEDER);
+}
+/** Vorfreude: Wölkchen quellen aus der Düse und sinken über die Rampe, bis es knallt */
+function vorrauch(c, s, p) {
+  const l = [];
+  for (let i = 0; i < 7; i++) { const u = (s.t - 0.13 - i * 0.04) / 0.34; if (u > 0 && u < 1) l.push([p.heck - 24 - 96 * eo(u) + 26 * Math.sin(i * 2.2), p.y + 44 + 92 * u + 14 * Math.sin(i * 3.1), (30 + 7 * Math.sin(i * 1.7)) * Math.sin(Math.PI * u ** 0.7) * (1 - smooth((s.t - 0.42) / 0.1))]); }
+  if (l.length) rauch(c, l, WEISS);
 }
 /** Triebwerksflamme nach -x, Wurzel bei 0,0 */
 function flamme(c, len, b, t, farben) {
   const zug = (kl, kb) => {
-    const e = -len * kl * (1 + 0.05 * Math.sin(t * 34)), w = b * kb, u = b * 0.22 * Math.sin(t * 27) * kl;
+    const e = -len * kl, w = b * kb, u = b * 0.3 * Math.sin(t * 25) * kl;
     c.beginPath(); c.moveTo(0, -w); c.bezierCurveTo(e * 0.3, -w * 1.6, e * 0.5, -w, e * 0.86, -w * 0.95 + u); c.quadraticCurveTo(e * 0.7, -w * 0.45, e, u);
     c.quadraticCurveTo(e * 0.7, w * 0.45, e * 0.86, w * 0.95 + u); c.bezierCurveTo(e * 0.5, w, e * 0.3, w * 1.6, 0, w); c.closePath();
   };
@@ -71,6 +87,8 @@ function blitz(c, s, p) {
 }
 
 // ---------- Rakete ----------
+/** Spiegelung im Glas: eine ruhige Sichel am vorderen Rand */
+const glanz = (c, x, y, r, a) => { c.beginPath(); c.arc(x, y, r, -0.75, 1); c.arc(x - r * 0.3, y - r * 0.02, r * 0.98, 0.79, -0.58, true); c.closePath(); c.fillStyle = `rgba(255,255,255,${a})`; c.fill(); };
 /** Seitenansicht, Nase nach +x, Mitte 0,0, Länge 580 */
 function rakete(c, s, rot) {
   const col = s.col, dk = shade(col, -0.32), hell = shade(col, 0.32);
@@ -107,16 +125,19 @@ function rakete(c, s, rot) {
     shape(k, ell(40, 0, 68), "#3a2a86", INK, L); for (const [x, y, r] of [[-4, -36, 9], [88, -30, 7], [86, 34, 6]]) shape(k, star(x, y, r * 0.35, r, 4), "#d9c8ff", null);
   }, 1.4));
   inside(c, ell(40, 0, 66), () => at(c, 40, 14, -rot, 1, () => drawHead(c, s.ch, 0, 0, 55, { dir: 1, mood: "happy", look: 0, t: s.t })));
-  c.beginPath(); c.arc(40, 0, 56, 3.45, 4.25); strich(c, 7, "rgba(255,255,255,.85)");
+  glanz(c, 40, 0, 64, 0.34);
 }
-/** Startrampe vor dem Tor; versinkt nach der Zündung hinter dem Rauch */
+/** Startrampe vor dem Tor, höher als die Spieler; versinkt nach der Zündung hinter dem Rauch */
 function rampe(c, t) {
-  const auf = back(t / 0.18), ab = smooth((t - 0.5) / 0.16); if (ab >= 1) return;
-  at(c, 0, 210 * ab, 0, 1, () => blit(c, layer("rakete-rampe", -150, -120, 350, 10, k => {
-    rohr(k, q => { for (let x = -110; x < 310; x += 70) { q.moveTo(x, 0); q.lineTo(x + 35, -46 - (x + 120) * 0.09); q.lineTo(x + 70, 0); } }, 9, "#8fa0c4");
-    const balken = poly([[-140, -60], [335, -102], [335, -74], [-140, -30]]);
+  const auf = back(t / 0.16), ab = smooth((t - 0.48) / 0.16); if (ab >= 1) return;
+  at(c, 0, 260 * ab, 0, 1, () => blit(c, layer("rakete-rampe", -150, -220, 250, 14, k => {
+    // Gitterturm: zwei Holme, Streben, Fußplatte
+    rohr(k, q => { for (const [y, h] of [[-6, 62], [-68, 60]]) { q.moveTo(-66, y); q.lineTo(62, y - h); q.moveTo(62, y); q.lineTo(-66, y - h); } }, 8, "#7485b0");
+    rohr(k, q => { q.moveTo(-70, 0); q.lineTo(-62, -140); q.moveTo(66, 0); q.lineTo(58, -150); q.moveTo(-66, -68); q.lineTo(62, -68); }, 13, "#a9b7d8");
+    for (const x of [-70, 66]) shape(k, box(x - 26, -8, 52, 16, 6), "#56658a", INK, L);
+    const balken = poly([[-140, -146], [214, -196], [220, -164], [-140, -112]]);
     shape(k, balken, COL.gold, null);
-    inside(k, balken, () => { k.fillStyle = INK; k.beginPath(); for (let x = -160; x < 350; x += 56) { k.moveTo(x, 0); k.lineTo(x + 26, 0); k.lineTo(x + 86, -130); k.lineTo(x + 60, -130); } k.fill(); });
+    inside(k, balken, () => { k.fillStyle = INK; k.beginPath(); for (let x = -190; x < 250; x += 58) { k.moveTo(x, -90); k.lineTo(x + 28, -90); k.lineTo(x + 108, -220); k.lineTo(x + 80, -220); } k.fill(); });
     shape(k, balken, null, INK, L + 1);
   })), auf);
 }
@@ -131,26 +152,56 @@ const helm = s => layer("rakete-helm" + s.gegner + s.i, -90, -100, 90, 84, k => 
     for (const f of [-1, 1]) { shape(k, ell(4 + f * 16, 6, 13.5, 17), "#fff", INK, 3.5); shape(k, ell(8 + f * 15, 7, 4.5), INK, null); }
     shape(k, ell(5, 39, 13, 14), "#7a1f2b", INK, 4); shape(k, ell(5, 47, 8, 5), "#ff7a8a", null);
   });
-  k.beginPath(); k.arc(0, 0, 58, 3.4, 4.3); strich(k, 8, "rgba(255,255,255,.9)"); k.beginPath(); k.arc(0, 0, 58, 0.35, 0.8); strich(k, 5, "rgba(255,255,255,.6)");
+  glanz(k, 0, 0, 69, 0.4);
 }, 1.5);
-/** 0,0 = Ball berührt den Rauch; Fahrtrichtung +x */
+/** 0,0 = tiefster Punkt des Balls; Fahrtrichtung +x. Ein Fuß tänzelt auf dem Ball, das andere Bein und der hintere Arm rudern */
 function wasserski(c, s, a, g) {
-  const t = a.calm ? 0.3 : s.t, col = s.i ? COL.p1 : COL.p2, dk = shade(col, -0.3);
-  drawBall(c, s.skin, 0, -46, 46, t * 15);
+  const t = a.calm ? 0.3 : s.t, col = s.i ? COL.p1 : COL.p2, dk = shade(col, -0.3), hell = "#f9f9ff", fern = "#b9b3e4", z = g.zug, k = g.kippelt;
+  const schuh = (x, y, rot, farbe) => at(c, x, y, rot, 1, () => { shape(c, q => { q.moveTo(-17, 7); q.quadraticCurveTo(-18, -17, 3, -14); q.quadraticCurveTo(31, -11, 30, 7); q.closePath(); }, farbe, INK, L); c.beginPath(); c.moveTo(-13, 3); c.lineTo(26, 3); strich(c, 4, "#fff"); });
+  if (s.t < SCHUB) drawBall(c, s.skin, 0, -46, 46, t * 15);
   at(c, 0, -84, g.rot, 1, () => {
-    // Schal flattert im Fahrtwind
-    const w = u => Math.sin(t * 24 - u * 3.4) * 13 * u;
-    shape(c, q => { q.moveTo(-10, -84); q.bezierCurveTo(-50, -88 + w(0.4), -74, -70 + w(0.7), -126, -84 + w(1)); q.lineTo(-114, -66 + w(1)); q.lineTo(-128, -50 + w(1)); q.bezierCurveTo(-74, -44 + w(0.7), -50, -62 + w(0.4), -10, -60); q.closePath(); }, col, INK, L);
-    // Beine, Anzug, Schuhe
-    rohr(c, q => { q.moveTo(-22, -34); q.lineTo(-2, -26); q.lineTo(-20, -6); q.moveTo(-8, -32); q.lineTo(28, -28); q.lineTo(22, -6); }, 17, "#e2dff7");
-    for (const x of [-18, 25]) shape(c, q => { q.moveTo(x - 14, 5); q.quadraticCurveTo(x - 14, -13, x + 2, -11); q.quadraticCurveTo(x + 24, -8, x + 24, 5); q.closePath(); }, col, INK, 4);
-    at(c, -20, -52, -0.12, 1, () => { shape(c, box(-25, -30, 50, 56, 20), "#f7f8ff", INK, L + 1); inside(c, box(-23, -28, 46, 52, 18), () => { c.fillStyle = "#c5c4ea"; c.fillRect(-26, 4, 60, 30); c.fillStyle = col; c.fillRect(-26, -8, 60, 11); }); });
-    // Arme zum Griff
-    rohr(c, q => { q.moveTo(GRIFF[0], GRIFF[1] - 24); q.lineTo(GRIFF[0], GRIFF[1] + 24); }, 10, COL.gold);
-    rohr(c, q => { q.moveTo(-12, -58); q.quadraticCurveTo(30, -44, GRIFF[0] - 14, GRIFF[1] + 9); }, 15, "#f7f8ff");
-    shape(c, ell(GRIFF[0] - 2, GRIFF[1] + 8, 12), dk, INK, 4); shape(c, ell(GRIFF[0] - 2, GRIFF[1] - 10, 12), col, INK, 4);
-    at(c, -22, -140, 0.1 - g.rot * 0.4, 1, () => blit(c, helm(s)));
+    // Hinterer Arm rudert nach hinten, offene Hand
+    const hx = mix(-124, -96, z), hy = mix(-138 - 34 * k, -30, z);
+    for (const f of [-0.7, 0, 0.7]) rohr(c, q => { const w = Math.atan2(hy + 92, hx + 84) + f; q.moveTo(hx, hy); q.lineTo(hx + 18 * Math.cos(w), hy + 18 * Math.sin(w)); }, 8, dk);
+    rohr(c, q => { q.moveTo(-40, -86); q.quadraticCurveTo(-90, -78, hx, hy); }, 17, fern);
+    shape(c, ell(hx, hy, 14), dk, INK, L);
+    // Schal knattert im Fahrtwind
+    const w = u => Math.sin(t * 21 - u * 4.2) * 27 * u;
+    shape(c, q => { q.moveTo(-20, -100); q.bezierCurveTo(-70, -96 + w(0.35), -104, -66 + w(0.7), -172, -72 + w(1)); q.lineTo(-156, -55 + w(1)); q.lineTo(-176, -36 + w(1)); q.bezierCurveTo(-104, -34 + w(0.7), -70, -64 + w(0.35), -20, -74); q.closePath(); }, col, INK, L);
+    c.beginPath(); c.moveTo(-140, -48 + w(0.9)); c.quadraticCurveTo(-96, -48 + w(0.65), -60, -68 + w(0.3)); strich(c, 7, dk);
+    // Freies Bein strampelt nach vorn, Standbein tief in der Hocke
+    const fx = mix(66, -14, z), fy = mix(-12 - 16 * k, 8, z);
+    rohr(c, q => { q.moveTo(-24, -40); q.lineTo(mix(38, -20, z), mix(-52 - 8 * k, -14, z)); q.lineTo(fx, fy); }, 20, fern);
+    schuh(fx + 4, fy - 1, mix(-0.45 - 0.2 * k, 1.1, z), dk);
+    rohr(c, q => { q.moveTo(-28, -38); q.lineTo(mix(24, -34, z), mix(-37, -10, z)); q.lineTo(mix(-4, -46, z), mix(-8, 14, z)); }, 22, hell);
+    schuh(mix(0, -44, z), mix(-3, 14, z), mix(0, 1.2, z), col);
+    // Rucksack, Rumpf mit Gurt
+    shape(c, box(-76, -104, 34, 56, 11), "#8f86cf", INK, L); shape(c, box(-70, -92, 14, 8, 3), COL.gold, null);
+    const rumpf = q => { q.moveTo(-52, -106); q.quadraticCurveTo(-62, -62, -52, -36); q.quadraticCurveTo(-34, -14, -10, -28); q.quadraticCurveTo(10, -62, 2, -106); q.closePath(); };
+    shape(c, rumpf, hell, null);
+    inside(c, rumpf, () => { c.fillStyle = "#c9c5ec"; c.beginPath(); c.moveTo(-70, -96); c.quadraticCurveTo(-40, -40, 20, -50); c.lineTo(20, 0); c.lineTo(-70, 0); c.fill(); c.fillStyle = col; c.beginPath(); c.moveTo(-70, -62); c.lineTo(20, -66); c.lineTo(20, -51); c.lineTo(-70, -46); c.fill(); });
+    shape(c, rumpf, null, INK, L + 1);
+    at(c, mix(-24, -14, z), -160, 0.1 - g.rot * 0.45, 0.88, () => blit(c, helm(s)));
+    // Vorderer Arm am Griff
+    const [gx, gy] = g.griff;
+    rohr(c, q => { q.moveTo(gx, gy - 27); q.lineTo(gx, gy + 27); }, 11, COL.gold);
+    rohr(c, q => { q.moveTo(-14, -84); q.quadraticCurveTo(mix(34, 48, z), mix(-78, -96, z), gx - 12, gy + 2); }, 19, hell);
+    shape(c, ell(gx - 1, gy, 16), col, INK, L); c.beginPath(); c.moveTo(gx - 3, gy - 5); c.lineTo(gx + 9, gy - 5); c.moveTo(gx - 3, gy + 5); c.lineTo(gx + 9, gy + 5); strich(c, 4, dk);
   });
+}
+/** Gischt: Der Ball pflügt den Rauch und wirft hinter sich eine kleine Heckwelle auf */
+function gischt(c, a, t, g) {
+  const k = smooth((g.raus - 0.9) / 0.1) * (1 - smooth((t - SCHUB) / 0.08)); if (k <= 0) return;
+  const w = i => (a.calm ? 0 : Math.sin(t * 19 - i * 1.3));
+  rauch(c, [[4, 14, 24], [-34, -2, 31], [-76, -22, 28], [-112, -46, 20], [-136, -70, 11], [40, 22, 17]].map(([x, y, r], i) => [g.x + x, -8 + (y + 7 * w(i)) * k, r * k * (1 + 0.12 * w(i + 2))]), WEISS);
+}
+/** Der verlorene Ball hüpft nach dem letzten Schub allein weiter und rollt aus */
+function ballAllein(c, s, a) {
+  const u = s.t - SCHUB; if (u < 0) return;
+  if (!s.absprung) { const g = schlepp({ ...s, t: SCHUB }, a, flug({ ...s, t: SCHUB }, a)); s.absprung = { ...g, weite: frei(s, [260, 180, 340, 100, 420].map(d => g.x + d), 50) - g.x }; }   // rollt in eine Lücke zwischen den Spielern
+  const g = s.absprung;
+  const h = -g.y * Math.max(0, 1 - (u / 0.1) ** 2) + (u > 0.1 ? 90 * Math.abs(Math.sin((u - 0.1) * 15)) * Math.exp(-(u - 0.1) * 5) : 0);
+  at(c, g.x + g.weite * eo(u / 0.5), -h, 0, GROSS, () => drawBall(c, s.skin, 0, -46, 46, SCHUB * 15 + 9 * eo(u / 0.5)));
 }
 /** Seil vom Haken zum Griff: hängt erst durch, strafft sich und schwingt nach dem Ruck */
 function seil(c, a, t, von, bis) {
@@ -160,7 +211,7 @@ function seil(c, a, t, von, bis) {
 }
 
 export default {
-  dur: ENDE, still: 1.0, hoch: 410, ball: true, react: { opp: "rauchweg", me: "rauchweg" },
+  dur: ENDE, still: 1.0, hoch: 412, ball: true, react: { opp: "rauchweg", me: "rauchweg" },
   // Die echten Köpfe verschwinden in der Rauchbank und ploppen wieder auf, wenn die Rakete den Rauch mitnimmt
   // („Weniger Bewegung“: gleich weg, wieder da beim Ausblenden)
   reaktionen: { rauchweg: (p, r, k) => ({ sc: Math.max(0.01, reducedMotion() ? +(k > 1.45) : 1 - smooth((k - 0.46) / 0.09) + back((k - 1.33) / 0.12)) }) },
@@ -171,17 +222,17 @@ export default {
     einmal(s, "schub", SCHUB, () => { a.shake(20); s.knallX = p.heck; });
     feld(c, s, () => {
       rampe(c, t);
-      // Tempolinien neben dem Rumpf
-      const tempo = smooth((t - 0.55) / 0.15) * (1 - smooth((t - 1.4) / 0.1));
-      if (tempo > 0) { c.fillStyle = "rgba(255,255,255,.8)"; c.beginPath(); for (let i = 0; i < 8; i++) { const x = p.x + 460 - ((i * 263 + (a.calm ? 0 : t * 2300)) % 1200), y = -70 - ((i * 97) % 280), l = (170 + (i % 3) * 60) * tempo; c.moveTo(x, y - 5); c.lineTo(x - l, y); c.lineTo(x, y + 5); } c.fill(); }
-      spur(c, s, p);
-      blitz(c, s, p);
-      // Rauchring beim letzten Schub
-      const knall = (t - SCHUB) / 0.2;
-      if (knall > 0 && knall < 0.8) rauch(c, Array.from({ length: 22 }, (_, i) => [s.knallX - 30 + 62 * eo(knall) * Math.cos(i / 22 * TAU), -184 + 112 * eo(knall) * Math.sin(i / 22 * TAU), 40 * (1 - knall ** 3)]), WEISS);
+      // Fahrtwind: fliederfarbene Streifen dicht unter dem Rumpf
+      const tempo = smooth((t - 0.52) / 0.12) * (1 - smooth((t - 1.4) / 0.1));
+      if (tempo > 0) at(c, p.x, p.y, p.rot, p.g, () => { c.fillStyle = "#d9ccff"; c.beginPath(); for (const [i, y] of [114, 138].entries()) { const x = 210 - ((i * 170 + (a.calm ? 0 : t * 1500)) % 380), l = (130 + (i % 3) * 50) * tempo; c.moveTo(x, y); c.quadraticCurveTo(x - l * 0.2, y - 9, x - l, y); c.quadraticCurveTo(x - l * 0.2, y + 9, x, y); } c.fill(); });
+      spur(c, s, p); vorrauch(c, s, p);
+      blitz(c, s, p); ballAllein(c, s, a);
       at(c, p.x, p.y, p.rot, p.g * (1 - 0.13 * p.duck), () => {
-        if (p.schub > 0.05) at(c, -HECK + 2, 0, 0, p.schub, () => flamme(c, 128 + 16 * puls + 90 * smooth((t - SCHUB) / 0.06), 50 + 5 * puls, a.calm ? 0 : t, f));
+        // Beim Ducken züngelt schon ein Flämmchen
+        const feuer = Math.max(p.schub, 0.42 * p.duck);
+        if (feuer > 0.05) at(c, -HECK + 2, 0, 0, feuer, () => flamme(c, 138 + 34 * puls + 90 * smooth((t - SCHUB) / 0.06), 50 + 7 * puls, a.calm ? 0 : t, f));
         rakete(c, s, p.rot);
+        if (feuer > 0.05) { shape(c, ell(-HECK + 3, 0, 9, 54), f[2], INK, 4); shape(c, ell(-HECK + 2, 0, 5, 30), f[3], null); }
       }, p.g * (1 + 0.1 * p.duck));
     });
   },
@@ -190,20 +241,19 @@ export default {
     feld(c, s, () => {
       if (t > ZUENDUNG + 0.06) {
         const w = Math.cos(p.rot) * p.g, q = Math.sin(p.rot) * p.g;
-        const h = griff(g), hand = smooth(g.raus * 2);   // vor dem Ruck steckt das Seilende knapp im Rauch
-        seil(c, a, t, { x: p.x + HAKEN[0] * w - HAKEN[1] * q, y: p.y + HAKEN[0] * q + HAKEN[1] * w }, { x: mix(20, h.x, hand), y: mix(40 - 90 * smooth((t - 0.6) / 0.1), h.y, hand) });
+        const h = griff(g), hand = smooth(g.raus * 2.5), zerrt = a.calm ? 0 : smooth((t - 0.6) / 0.1) * 9 * Math.sin(t * 60);   // vor dem Ruck steckt das Seilende im Rauch und zerrt
+        seil(c, a, t, { x: p.x + HAKEN[0] * w - HAKEN[1] * q, y: p.y + HAKEN[0] * q + HAKEN[1] * w }, { x: mix(150 + zerrt, h.x, hand), y: mix(6, h.y, hand) });
       }
-      if (g.raus > 0) at(c, g.x, g.y, 0, GROSS, () => wasserski(c, s, a, g));
-      // Der Ruck: Rauch spritzt dort hoch, wo der Gegner herausschießt
-      const u = (t - RUCK) / 0.28;
-      if (u > 0 && u < 1) rauch(c, [[-150, 40, 34], [-112, 84, 40], [-62, 66, 46], [0, 30, 50], [62, 72, 46], [112, 96, 40], [156, 44, 32]].map(([x, h, r]) => [130 + x * (0.6 + 0.5 * eo(u)), 56 - (h + 66) * Math.sin(u * Math.PI) * 1.2, r]), WEISS);
-      // Rauchbank vor den Spielern: an beiden Enden hoch, damit sie die Köpfe verdeckt, dazwischen flach
-      if (v > -1700 && v < 1880) blit(c, layer("rakete-bank", -260, -170, 1640, 200, k => {
-        const l = []; for (let i = 0; i < 31; i++) { const x = -160 + i * 56, rand = Math.max(1 - (x + 160) / 230, 1 - (1520 - x) / 230, 0), r = 58 + 16 * Math.sin(i * 2.3) + 9 * Math.sin(i * 5.1) + 18 * rand; l.push([x, 30 - 78 * rand + 10 * Math.sin(i * 1.7), r]); }
-        for (let i = 0; i < 26; i++) l.push([-170 + i * 66, 110, 72], [-170 + i * 66, 185, 72]);
+      if (g.raus > 0) { at(c, g.x, g.y, 0, GROSS, () => wasserski(c, s, a, g)); gischt(c, a, t, g); }
+      // Der Rauch beult sich aus, wo das Seil zerrt, und spritzt beim Ruck auseinander
+      const beule = smooth((t - 0.6) / 0.12), u = clamp((t - RUCK) / 0.22, 0, 1);
+      if (beule > 0 && u < 1) rauch(c, [[-150, 20, 30], [-104, 74, 40], [-54, 60, 46], [4, 40, 54], [66, 74, 44], [116, 84, 36], [158, 34, 26]].map(([x, h, r]) => [140 + x * (0.55 + 0.7 * eo(u)), 60 - 46 * beule * (1 - u) - (h + 60) * Math.sin(u * Math.PI) * 1.2, r * beule]), WEISS);
+      // Rauchbank vor den Spielern: verschieden große Bäusche, beide Enden laufen klein aus
+      if (v > -1870 && v < 2000) blit(c, layer("rakete-bank", -480, -90, 1770, 170, k => {
+        const l = [], z = rng(29), rand = x => clamp((x + 470) / 330, 0.3, 1) * clamp((1750 - x) / 330, 0.3, 1);
+        for (let x = -440, gross = 0; x < 1720; gross ^= 1) { const e = rand(x), r = (gross ? z(56, 88) : z(34, 52)) * e; l.push([x, (gross ? z(44, 60) : 52) + 16 * (1 - e), r]); x += r * (gross ? 0.92 : 1.05); }
+        for (let x = -300; x < 1590; x += 58) l.push([x, z(122, 146), z(66, 84)]);
         rauch(k, l, WEISS);
-        k.fillStyle = WEISS[1]; k.fillRect(-170, 44, 1640, 160);
-        k.beginPath(); for (let i = 0; i < 22; i++) { const x = -60 + i * 70, y = 48 + 30 * Math.sin(i * 2.6), r = 24 + 8 * Math.sin(i * 1.7); k.moveTo(x + r, y); k.arc(x, y, r, 0, 2.2); } strich(k, 8, WEISS[0]);
       }), v + (a.calm ? 0 : 50 * (t - 0.7)));
     });
   },

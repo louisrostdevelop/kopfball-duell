@@ -1,4 +1,0 @@
-import { serve } from "../../tools/serve.mjs"; import { chromium } from "playwright";
-const { server, url } = await serve(0), b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 720 } }); await p.goto(url + "/skizzen/"); await p.waitForFunction(() => window.S);
-const l = process.argv.slice(2); for (const n of l) if (n.endsWith(".js")) await p.evaluate(x => S.laden(x), n);
-console.log(await p.evaluate(l => { const v = l.map(() => []); for (let k = 0; k < 14; k++) l.forEach((x, i) => v[i].push(S.messen(x, { seite: 0, chars: ["kalle", "nala"], pos: [460, 700] }))); return l.map((x, i) => x + " " + v[i].sort((a, b) => a - b)[3].toFixed(2)).join("\n"); }, l)); await b.close(); server.close();

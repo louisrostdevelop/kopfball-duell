@@ -1,10 +1,11 @@
 // Kaugummi-Krake: Fangarme brechen aus dem Rasen, der Krake wirft sich den Ball ins Maul, kaut ihn durch und bläst eine
 // riesige Kaugummiblase mit dem Ball darin. PLOPP: Der Gegner trägt eine Kaugummi-Haube, der Ball landet auf dem Krakenkopf.
 // Feld-Koordinaten wie in goalfx-neu.js, alles relativ zu s.X (Mitte des Kraken).
-import { ENDE, INK, TAU, at, aus, back, blit, box, clamp, drawBall, einmal, ell, eo, feld, frei, inside, layer, mix, poly, rand, rng, shade, shape, smooth, star, staub, strich, welt } from "../kit.js";
+import { ENDE, INK, TAU, at, aus, back, blit, box, clamp, drawBall, einmal, ell, eo, feld, frei, inside, layer, mix, poly, rand, rng, shade, shape, smooth, staub, strich, welt } from "../kit.js";
 import { reducedMotion } from "/js/ui/render/powerup-art.js";
 
-const WURF = 0.24, HAPS = 0.38, PUST = 0.55, PLOPP = 0.97, GRINS = 1.2, WEG = 1.37, STILL = 1.27, SCHWER = 3000;   // SCHWER: Fall der Fetzen
+const WURF = 0.24, HAPS = 0.38, PUST = 0.55, PLOPP = 0.97, GRINS = 1.2, WEG = 1.37, STILL = 1.27, REST = PLOPP + 0.46;   // REST: die Blase des Gegners platzt
+const SCHWER = 4200;   // Fall der Spritzer
 const HAUT = "#8a3ff0", DUNKEL = "#5f1fbd", HELL = "#bb8cff", BAUCH = "#ffd9a0", NAPF = "#ff9a4d";
 const GUM = "#ff9ad6", GUMD = "#ee5fb2", GUMH = "#ffe3f4";
 const BLASE = { x: 112, y: -190, r: 140 };   // Ansatz am Mund, Höhe und Größe der vollen Blase
@@ -17,7 +18,7 @@ const puls = (t, a, b, d) => smooth((t - a) / d) * (1 - smooth((t - b) / d));
 /** Fangarm ab x,y: rot Richtung (0 = nach oben), bieg Biegung im Ganzen, roll Einrollen der Spitze, wip Schlängeln.
  *  Die Saugnäpfe sitzen innen, also auf der Seite, zu der er sich einrollt. Gibt den Ort der Spitze zurück. */
 function arm(c, x, y, { w = 50, l = 220, rot = 0, bieg = 0, roll = 1, wip = 0, ph = 0 }) {
-  const n = 26, m = Math.sign(roll) || 1, q = [];
+  const n = 22, m = Math.sign(roll) || 1, q = [];
   for (let i = 0; i <= n; i++) {
     const u = i / n, a = rot + bieg * u + roll * u ** 3 + wip * u * Math.sin(ph - u * 4);
     q.push({ x, y, nx: Math.cos(a) * m, ny: Math.sin(a) * m, w: mix(w, w * 0.32, u) / 2 }); x += Math.sin(a) * l / n; y -= Math.cos(a) * l / n;
@@ -28,13 +29,13 @@ function arm(c, x, y, { w = 50, l = 220, rot = 0, bieg = 0, roll = 1, wip = 0, p
   c.beginPath(); seite(-1, 0, n); c.arc(e.x, e.y, e.w, w0, w0 + Math.PI, m < 0); seite(1, n, -1);
   strich(c, 11, INK); c.fillStyle = HAUT; c.fill();
   band(-0.72, -0.36, 1, n - 3, HELL); band(0.1, 1, 0, n, DUNKEL); band(0.28, 1, 0, n, BAUCH);
-  c.beginPath();
+  // Saugnäpfe: erst alle dunkel, dann alle hell (billiger als je eine Kontur)
+  const napf = [];
   for (let d = w * 0.4, weg = 0, i = 1; i < n - 1; i++) {
     weg += l / n; if (weg < d) continue;
-    const p = q[i], r = Math.max(3, p.w * 0.4), px = p.x + p.nx * p.w * 0.68, py = p.y + p.ny * p.w * 0.68; d = weg + r * 2.5;
-    c.moveTo(px + r, py); c.arc(px, py, r, 0, TAU);
+    const p = q[i], r = Math.max(3, p.w * 0.4); d = weg + r * 2.5; napf.push([p.x + p.nx * p.w * 0.68, p.y + p.ny * p.w * 0.68, r]);
   }
-  c.fillStyle = NAPF; c.fill(); strich(c, 3, INK);
+  for (const [mehr, col] of [[1.5, INK], [-1.5, NAPF]]) { c.beginPath(); for (const [px, py, r] of napf) { c.moveTo(px + r + mehr, py); c.arc(px, py, r + mehr, 0, TAU); } c.fillStyle = col; c.fill(); }
   return e;
 }
 
@@ -115,12 +116,16 @@ function blase(c, r, deck, innen) {
   })));
   shape(c, ell(0, 0, r), null, INK, 6);
 }
-/** Drei Kaugummifetzen, unregelmäßig mit Zipfeln */
-const FETZEN = [[46, 24, 34, 22, 40, 26, 30], [30, 44, 22, 34, 26, 46, 24, 30], [50, 24, 28, 38, 22, 34]];
-const fetzen = (c, i) => blit(c, layer("krake-fetzen" + i, -50, -50, 50, 50, q => {
-  const f = FETZEN[i], n = f.length, p = k => { const w = k / n * TAU; return [Math.cos(w) * f[k % n], Math.sin(w) * f[k % n]]; }, halb = k => { const [a, b] = p(k), [d, e] = p(k + 1); return [(a + d) / 2, (b + e) / 2]; };
-  shape(q, u => { u.moveTo(...halb(0)); for (let k = 1; k <= n; k++) u.quadraticCurveTo(...p(k), ...halb(k)); u.closePath(); }, GUM, INK, 5);
-  shape(q, ell(-9, -10, 10, 6, -0.6), GUMH, null);
+/** Kaugummispritzer: dicker Tropfen, der seinen Schweif hinter sich herzieht (fliegt nach +x) */
+const spritzer = c => blit(c, layer("krake-spritzer", -84, -34, 36, 34, q => {
+  shape(q, u => { u.moveTo(-78, -6); u.bezierCurveTo(-56, -2, -46, -14, -30, -12); u.bezierCurveTo(-22, -10, -20, -28, 2, -28); u.bezierCurveTo(40, -28, 40, 28, 2, 28); u.bezierCurveTo(-18, 28, -20, 12, -34, 12); u.bezierCurveTo(-50, 12, -56, 4, -78, 0); u.closePath(); }, GUM, INK, 6);
+  shape(q, ell(2, -13, 13, 6, 0.15), GUMH, null);
+}));
+/** Gelandeter Spritzer: flacher Klecks auf dem Rasen */
+const klecks = c => blit(c, layer("krake-klecks", -56, -20, 56, 20, q => {
+  for (const x of [-46, 47]) shape(q, ell(x, 4, 6, 4), GUM, INK, 4);
+  shape(q, u => { u.moveTo(-38, 6); u.bezierCurveTo(-44, -8, -22, -4, -16, -10); u.bezierCurveTo(0, -18, 14, -14, 18, -7); u.bezierCurveTo(30, -8, 44, -4, 38, 7); u.bezierCurveTo(24, 16, -28, 16, -38, 6); u.closePath(); }, GUM, INK, 5);
+  shape(q, ell(-4, -6, 10, 3), GUMH, null);
 }));
 
 /** Radius der Blase: drei Atemstöße, dann hält sie zitternd bis zum Knall */
@@ -144,22 +149,23 @@ function zipfel(c, s, w) {
     shape(c, u => { u.moveTo(-112, y - 12); u.quadraticCurveTo(-150, y - 26 + z, -186, y + (ph ? 26 : -14) + z); u.lineTo(-176, y + (ph ? 50 : 14) + z); u.quadraticCurveTo(-146, y + 4 + z, -112, y + 12); u.closePath(); }, ph ? shade(s.col, -0.3) : s.col, INK, 5);
   }
 }
-function gesicht(c, s, a, kau, kaut, r) {
+/** Augen und Mund je nach Abschnitt: kau -1..1 Kaubewegung, kaut 0..1 dicke Backen, r Radius der Blase */
+function gesicht(c, s, kau, kaut, r) {
   const t = s.t, n = t - PLOPP, blaest = t > PUST && n < 0, bang = smooth((t - 0.82) / 0.05), L = [-48, -196, 40], R = [48, -200, 43];
   c.fillStyle = "rgba(255,140,200,.6)"; for (const x of [-88, 84]) { c.beginPath(); c.ellipse(x, -146, 19, 12, 0, 0, TAU); c.fill(); }
   if (n >= 0) {
-    verklebt(c, s, a, n, L, R);
+    verklebt(c, s, n, L, R);
   } else if (t < HAPS) {
     // schielt zum Ball und reißt das Maul auf
     const auf = smooth((t - 0.12) / 0.12) * (1 - smooth((t - HAPS + 0.02) / 0.03)), b = mix(26, 52, auf), h = mix(9, 47, auf);
     for (const [x, y, g] of [L, R]) auge(c, x - 26 * auf, y - 6 * auf, g, 0.95, mix(-0.6, 0.1, auf));
     mund(c, ell(38, -118 - h * 0.3, b, h), 38, -118 + h * 0.6, b * 0.7);
   } else if (!blaest) {
-    // dicke Backen: der Ball wandert beim Kauen hin und her
+    // dicke Backen: der Ball wandert beim Kauen von einer in die andere
     const lid = 0.38 + Math.abs(kau) * 0.22; auge(c, ...L, kau * 0.4, 0.3, lid); auge(c, ...R, kau * 0.4, 0.3, lid);
-    const x = 20 + kau * 44, dick = 0.5 + 0.5 * kaut;
-    shape(c, ell(20, -122, 88 * dick, 38 * dick), HAUT, INK, 6); shape(c, ell(x, -124, 50 * dick, 45 * dick), HAUT, INK, 6); shape(c, ell(x - 16, -146, 20, 9, -0.3), HELL, null);
-    c.beginPath(); c.moveTo(x - 30, -122); c.bezierCurveTo(x - 14, -108 - kau * 10, x + 12, -108 + kau * 10, x + 30, -124); strich(c, 7, INK);
+    for (const f of [-1, 1]) { const g = (38 + f * kau * 15) * (0.4 + 0.6 * kaut), x = 18 + f * 58; shape(c, ell(x, -124, g * 1.1, g), HAUT, INK, 6); shape(c, ell(x - 8, -124 - g * 0.5, g * 0.4, g * 0.17, -0.2), HELL, null); }
+    shape(c, ell(18, -126, 50, 30), HAUT, null);
+    c.beginPath(); c.moveTo(-14, -120 + kau * 5); c.bezierCurveTo(2, -106, 12, -134, 24, -120); c.quadraticCurveTo(36, -108, 50, -122 - kau * 5); strich(c, 7, INK);
   } else {
     // gelangweilt beim Pusten; kurz vor dem Knall gehen die Augen auf
     const lid = 0.42 * (1 - bang), pup = 1 - 0.4 * bang; auge(c, ...L, 0.95, 0.1, lid, DUNKEL, pup); auge(c, ...R, 0.95, 0.1, lid, DUNKEL, pup);
@@ -168,9 +174,9 @@ function gesicht(c, s, a, kau, kaut, r) {
   }
 }
 /** Nach dem Knall: verdutzt unter Kaugummi, schielt zum Ball auf dem Kopf, grinst und zwinkert dem Schützen zu */
-function verklebt(c, s, a, n, L, R) {
-  const t = s.t, froh = t > GRINS, auf = clamp(1 - (n - 0.05) / 0.04, 0, 1), blinzelt = puls(n, 0.14, 0.15, 0.02), hoch = froh ? 0 : 1;
-  auge(c, ...L, 0.55, mix(0.1, -0.95, hoch), Math.max(auf, blinzelt), GUM, 0.85);
+function verklebt(c, s, n, L, R) {
+  const t = s.t, froh = t > GRINS, auf = clamp(1 - (n - 0.05) / 0.04, 0, 1), blinzelt = puls(n, 0.14, 0.15, 0.02);
+  auge(c, ...L, 0.55, froh ? 0.1 : -0.95, Math.max(auf, blinzelt), GUM, 0.85);
   if (froh) zwinker(c, ...R); else auge(c, ...R, -0.55, -0.95, Math.max(auf, blinzelt), GUM, 0.85);
   if (froh) mund(c, u => { u.moveTo(-34, -146); u.quadraticCurveTo(20, -128, 76, -150); u.quadraticCurveTo(74, -88, 22, -86); u.quadraticCurveTo(-26, -88, -34, -146); u.closePath(); }, 26, -86, 30);
   else mund(c, ell(22, -118, 19, 22), 22, -98, 14);
@@ -197,19 +203,20 @@ function knallstern(c, n) {
   const k = eo(n / 0.08), z = 1.15 * (1 - smooth((n - 0.05) / 0.06)); if (z <= 0) return;
   at(c, 250, BLASE.y, 0, 1, () => { for (const [f, col] of [[1, GUM], [0.72, GUMH], [0.42, "#fff"]]) { const r = rng(23); shape(c, u => { for (let i = 0; i < 26; i++) { const w = (i + r(-0.3, 0.3)) / 26 * TAU, g = (i % 2 ? r(78, 104) : r(140, 205)) * f * mix(0.6, 1, k) * z; u.lineTo(Math.cos(w) * g, Math.sin(w) * g * 0.72); } u.closePath(); }, col, f === 1 ? INK : null, 7); } });
 }
-/** Fetzen fliegen in alle Richtungen, ziehen anfangs Fäden und bleiben als Kleckse auf dem Rasen liegen */
-function fetzenFlug(c, s, a, n) {
-  const r = rng(77), weg = aus(s, 0.2);
-  for (let i = 0; i < a.n(15); i++) {
-    const w = r(0, TAU), v = r(260, 720), g = r(0.55, 1.15), x0 = 250 + Math.cos(w) * 90, y0 = BLASE.y + Math.sin(w) * 90, vy = Math.sin(w) * v * 0.7 - 200, dreh = r(-8, 8), boden = r(4, 26);
-    const fall = (-vy + Math.sqrt(vy * vy + 2 * SCHWER * (boden - y0))) / SCHWER, z = Math.min(n, fall), x = x0 + Math.cos(w) * v * z, y = Math.max(-330, y0 + vy * z + SCHWER / 2 * z * z);
-    if (n < 0.13 && i % 2) { const h = 1 - n / 0.13; c.beginPath(); c.moveTo(250 + Math.cos(w) * 40, BLASE.y + Math.sin(w) * 40); c.quadraticCurveTo(x0, y0 + 24, x, y); strich(c, 15 * h + 4, INK); strich(c, 15 * h, GUM); }
-    const liegt = n >= fall; at(c, x, y, liegt ? 0 : dreh * z, g * weg * (liegt ? 1.2 : 1), () => fetzen(c, i % 3), g * weg * (liegt ? 0.45 : 1));
+/** Spritzer fliegen vom Kraken weg, ziehen anfangs Fäden und bleiben als Kleckse auf dem Rasen liegen */
+function spritzerFlug(c, s, a, n) {
+  const r = rng(77), weg = aus(s, 0.2), anz = a.n(13);
+  for (let i = 0; i < anz; i++) {
+    const w = mix(-2.2, 1.9, i / (anz - 1)) + r(-0.2, 0.2), v = r(150, 1050), g = r(0.45, 1.1), d = r(20, 120), x0 = 250 + Math.cos(w) * d, y0 = BLASE.y + Math.sin(w) * d, vx = Math.cos(w) * v, vy = Math.max(-420, Math.sin(w) * v * 0.5 - 160), boden = r(4, 28);
+    const fall = (-vy + Math.sqrt(vy * vy + 2 * SCHWER * (boden - y0))) / SCHWER, z = Math.min(n, fall), x = x0 + vx * z, y = y0 + vy * z + SCHWER / 2 * z * z;
+    if (n < 0.12 && i % 2) { const h = 1 - n / 0.12; c.beginPath(); c.moveTo(250 + Math.cos(w) * 40, BLASE.y + Math.sin(w) * 40); c.quadraticCurveTo(x0, y0 + 24, x, y); strich(c, 15 * h + 10, INK); strich(c, 15 * h, GUM); }
+    if (n < fall) at(c, x, y, Math.atan2(vy + SCHWER * z, vx), g, () => spritzer(c));
+    else { const platsch = back((n - fall) / 0.1) * weg * g; at(c, x, y, 0, platsch * 1.1, () => klecks(c)); }
   }
 }
 
 export default {
-  dur: ENDE, still: STILL, hoch: 348, ball: true, react: { opp: ["krakeGummi", 0], me: ["krakeLacht", 0] },
+  dur: ENDE, still: STILL, hoch: 362, ball: true, react: { opp: ["krakeGummi", 0], me: ["krakeLacht", 0] },
   // Beide Reaktionen beginnen mit der Szene: k ist die Szenenzeit
   reaktionen: {
     // Gegner: schaut erschrocken zur Blase hoch, dann Kaugummi-Haube und eine kleine Restblase vor der Nase
@@ -220,20 +227,23 @@ export default {
         mood: "sad", rot: -zu * 0.16 * smooth((t - 0.6) / 0.12), dx: Math.sin(t * 60) * 2 * teil(t, 0.8, 0.86),
         face: c => { for (const f of [-1, 1]) { shape(c, ell(x + f * r * 0.29, p.y - r * 0.06, r * 0.27, r * 0.3), "#fff", INK, 3); shape(c, ell(x + f * r * 0.29 + zu * r * 0.08, p.y - r * 0.22, r * 0.1), INK, null); } shape(c, ell(x, p.y + r * 0.5, r * 0.14, r * 0.18), "#5c0f38", INK, 3); },
       };
-      const auf = back(n / 0.16), lauf = 0.45 + 0.55 * smooth(n / 0.35), rest = eo(teil(n, 0.12, 0.3)), blob = n < 0.46;
+      const auf = back(n / 0.16), lauf = 0.45 + 0.55 * smooth(n / 0.35), rest = eo(teil(n, 0.12, 0.3)), peng = teil(t, REST, REST + 0.1);
       return {
         mood: "sad",
         front: c => {
           c.lineJoin = c.lineCap = "round";
           at(c, p.x, p.y - r * 0.5, 0, 1.3 - 0.3 * auf, () => haube(c, 0, 0, r * 1.08, r * 0.78, [0.5, 1.15, 0.35, 0.8, 1.3].map(l => l * r * lauf)), auf);
-          if (rest > 0 && blob) at(c, x + p.dir * r * 0.5 * rest, p.y + r * 0.42, 0, rest * r * 0.56 / 50, () => blase(c, 50, 0.95));
+          if (rest > 0 && peng < 1) at(c, x + p.dir * r * 0.5 * rest, p.y + r * 0.42, 0, rest * r * 0.56 / 50, () => {
+            if (!peng) { blase(c, 50, 0.95); return; }
+            c.beginPath(); for (let i = 0; i < 8; i++) { const w = i / 8 * TAU + 0.2, a = 30 + 40 * peng; c.moveTo(Math.cos(w) * a, Math.sin(w) * a); c.lineTo(Math.cos(w) * (a + 24), Math.sin(w) * (a + 24)); } strich(c, 18 * (1 - peng) + 7, INK); strich(c, 18 * (1 - peng), GUM);
+          });
         },
       };
     },
     // Schütze: lacht und hüpft vor Freude
     krakeLacht: (p, r, k) => ({ mood: "happy", feet: true, dy: reducedMotion() || k < PLOPP ? 0 : -Math.abs(Math.sin((k - PLOPP) * 11)) * r * 0.4 * (1 - teil(k, 1.3, 1.55)) }),
   },
-  start(s, a) { s.X = frei(s, [235, 290, 345], 110); a.shake(16); },
+  start(s, a) { s.X = frei(s, [235, 290, 345], 110); s.hand = [200, -250]; a.shake(16); },
   back(c, s, a) {
     const t = s.t, n = t - PLOPP, w = a.calm ? 0 : t, tief = smooth((t - WEG) / 0.13);
     const auf = back((t - 0.06) / 0.26), kaut = puls(t, HAPS + 0.02, PUST - 0.04, 0.03), kau = kaut * Math.sin((t - HAPS) * 44), r = blasenRadius(t);
@@ -241,6 +251,10 @@ export default {
     einmal(s, "auf", 0.04, () => {
       staub(s, a, s.X, 230, 18);
       for (let i = 0; i < a.n(22); i++) a.P({ type: "rock", ...welt(s, s.X + rand(-240, 240), -4), vx: rand(-420, 420), vy: rand(-800, -300), life: rand(0.5, 0.9), size: rand(8, 15), col: i % 2 ? "#8a5a3c" : "#3fc763", g: 1800, rot: rand(0, TAU), vr: rand(-10, 10) });
+    });
+    einmal(s, "plopp", PLOPP, () => {
+      a.shake(26);
+      for (let i = 0; i < a.n(30); i++) { const w = rand(0, TAU), v = rand(200, 860); a.P({ type: "dot", ...welt(s, s.X + 250 + Math.cos(w) * 100, BLASE.y + Math.sin(w) * 100), vx: Math.cos(w) * v, vy: Math.sin(w) * v - 160, g: 1100, life: rand(0.35, 0.65), size: rand(6, 17), col: i % 3 ? GUM : GUMH }); }
     });
     /** Wie weit ein Fangarm draußen ist, wenn er bei t0 hervorschießt */
     const raus = t0 => back((t - t0) / 0.2) * (1 - tief);
@@ -262,26 +276,19 @@ export default {
         c.save(); c.translate(0, (1 - auf) * 360 + tief * 400);
         const q = kau * 0.05 + knall * 0.125 - puls(t, PLOPP, PLOPP + 0.03, 0.04) * 0.05 + puls(t, HAPS, HAPS + 0.01, 0.04) * 0.08;
         c.scale(1 + q * 0.6, 1 - q); c.rotate(wippe + knall * -0.03);
-        zipfel(c, s, w); kopf(c, s.col); gesicht(c, s, a, kau, kaut, r);
+        zipfel(c, s, w); kopf(c, s.col); gesicht(c, s, kau, kaut, r);
         c.restore();
         ballFlug(c, s, t, n);
         if (t > PUST && n < 0) blaeht(c, s, t, w);
         if (n > 0) knallstern(c, n);
         paar(44, 26, 150, 0.95, 0.5, 3.8, 2);
       });
+      if (n > 0) spritzerFlug(c, s, a, a.calm ? 9 : n);
       // Zum Abschied winkt ein Fangarm aus dem Loch
       const wink = back((t - WEG - 0.06) / 0.08) * (1 - smooth((t - 1.53) / 0.06));
       if (wink > 0.05) ausBoden(c, () => arm(c, 0, 24, { w: 60, l: 235 * wink, rot: Math.sin((t - WEG) * 42) * 0.32, bieg: 0.2, roll: -2.4, wip: 0.2, ph: w * 20 }));
       loch(c, -222, 40, seiten, true); loch(c, 214, 40, seiten, true); loch(c, 0, 132, auf0 * zu, true);
     });
-  },
-  front(c, s, a) {
-    const t = s.t, n = t - PLOPP;
-    einmal(s, "plopp", PLOPP, () => {
-      a.shake(26);
-      for (let i = 0; i < a.n(30); i++) { const w = rand(0, TAU), v = rand(200, 860); a.P({ type: "dot", ...welt(s, s.X + 250 + Math.cos(w) * 100, BLASE.y + Math.sin(w) * 100), vx: Math.cos(w) * v, vy: Math.sin(w) * v - 160, g: 1100, life: rand(0.35, 0.65), size: rand(6, 17), col: i % 3 ? GUM : GUMH }); }
-    });
-    if (n > 0) feld(c, s, () => { c.translate(s.X, 0); fetzenFlug(c, s, a, a.calm ? 9 : n); });
   },
   ton({ osc, noise }) {
     // Rasen bricht auf, Fangarme schnalzen hervor
@@ -295,6 +302,6 @@ export default {
     osc("sine", 1300, 90, 0.12, 0.45, PLOPP); noise(0.1, 0.42, "bandpass", 1500, 1, PLOPP, 400); noise(0.09, 0.2, "lowpass", 900, 2, PLOPP + 0.09, 250);
     osc("sine", 300, 150, 0.1, 0.18, PLOPP + 0.17); osc("sine", 340, 180, 0.08, 0.12, PLOPP + 0.29);
     // Zwinkern, die Restblase des Gegners platzt, der Krake taucht ab
-    osc("triangle", 880, 1320, 0.09, 0.1, GRINS); osc("sine", 1500, 500, 0.05, 0.16, PLOPP + 0.46); noise(0.2, 0.18, "lowpass", 500, 1, WEG, 120); osc("sine", 420, 110, 0.17, 0.12, WEG);
+    osc("triangle", 880, 1320, 0.09, 0.1, GRINS); osc("sine", 1500, 500, 0.05, 0.16, REST); noise(0.2, 0.18, "lowpass", 500, 1, WEG, 120); osc("sine", 420, 110, 0.17, 0.12, WEG);
   },
 };

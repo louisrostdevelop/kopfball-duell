@@ -102,10 +102,10 @@ function himmel(c, s, a) {
   c.save(); c.globalAlpha = s.deck * da * 0.86; c.fillStyle = "#081440"; c.fillRect(-500, -600, W + 1000, 1800); c.restore();
   feld(c, s, () => {
     c.globalAlpha = s.deck * da;
-    blit(c, layer("fw-sterne", -160, -420, 1560, -90, q => {
-      const r = rng(8); q.fillStyle = "#fff"; q.beginPath(); for (let i = 0; i < 60; i++) { const x = r(-150, 1550), y = r(-410, -100), g = r(1.4, 3.4); q.moveTo(x + g, y); q.arc(x, y, g, 0, TAU); } q.fill();
-      for (let i = 0; i < 9; i++) { q.beginPath(); star(r(-100, 1500), r(-400, -130), 3, 12, 4)(q); q.fill(); }
-    }, 0.7));
+    // Sterne als ein Pfad: billiger als eine bildbreite Ebene
+    const r = rng(8); c.fillStyle = "#fff"; c.beginPath(); for (let i = 0; i < 50; i++) { const x = r(-150, 1550), y = r(-410, -100), g = r(1.4, 3.4); c.moveTo(x + g, y); c.arc(x, y, g, 0, TAU); }
+    for (let i = 0; i < 9; i++) star(r(-100, 1500), r(-400, -130), 3, 12, 4)(c);
+    c.fill();
     for (const [x, y, t0, r, col] of FERN) {
       const k = a.calm ? 0.45 : (t - t0) / 0.5; if (k <= 0 || k >= 1) continue;
       c.save(); c.translate(x, y + k * k * 16); c.lineWidth = 6 * (1 - k * 0.6);

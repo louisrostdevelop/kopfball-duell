@@ -4,23 +4,25 @@ import { COL, ENDE, INK, L, TAU, at, aus, back, blit, box, clamp, drawBall, draw
 
 const ROT = "#e8303f", CREME = "#fff4dc", HOLZ = "#b8763a", DUNKEL = "#1a1230";
 // Zeiten: Knall, Hickser (Ball), Treffer, Ball auf dem Helm, Beine knicken, Scheibe rollt los
-const KNALL = 0.47, HICKS = 0.66, TREFFER = 0.85, PLUMPS = 1.05, KNICK = 1.22, ROLLT = 1.29;
+const KNALL = 0.47, HICKS = 0.69, TREFFER = 0.85, PLUMPS = 1.06, KNICK = 1.22, ROLLT = 1.29;
 // Kanone: Achse, Neigung, Größe, Ort der Mündung; Scheibe: Radius, Höhe der Mitte; Kopf darin
-const KX = 122, KY = -104, NEIGUNG = -0.5, KG = 0.88, MX = KX + Math.cos(NEIGUNG) * 250 * KG, MY = KY + Math.sin(NEIGUNG) * 250 * KG;
+const KX = 122, KY = -104, NEIGUNG = -0.43, KG = 0.88, MX = KX + Math.cos(NEIGUNG) * 250 * KG, MY = KY + Math.sin(NEIGUNG) * 250 * KG;
 const R = 140, ZY = -170, KOPF = 62;
 
 /** Kurve über das Feld: k 0..1 von der Mündung nach (x, y), in der Mitte um h angehoben */
 const bogen = (x, y, h, k) => [mix(MX, x, k), mix(MY, y, k) - Math.sin(k * Math.PI) * h];
 /** Flug des Schützen: raus wie der Blitz, oben schwebt er kurz, dann saust er ins Ziel */
-const flug = (s, q) => bogen(s.X, ZY, 82, q + 0.085 * Math.sin(q * TAU));
+const flug = (s, q) => bogen(s.X, ZY, 42, q + 0.05 * Math.sin(q * TAU));
 const abklingen = (e, tempo, dauer) => (e > 0 ? Math.sin(e * tempo) * Math.exp(-e * dauer) : 0);
 
 // ---------- Teile ----------
 /** Kopf mit Artistenhelm, Haare schauen seitlich heraus; tief: Helm rutscht ins Gesicht (Anteil des Radius) */
 function helmkopf(c, s, x, y, r, { rot = 0, mood = "happy", sx = 1, sy = 1, tief = 0 } = {}) {
   at(c, x, y, rot, sx, () => {
-    inside(c, q => q.rect(-2 * r, -0.98 * r, 4 * r, 4 * r), () => drawHead(c, s.ch, 0, 0, r, { dir: 1, mood, look: 0, t: s.t }));
-    c.translate(0, tief * r); c.scale(r / 100, r / 100);
+    c.scale(r / 100, r / 100);
+    const sichtbar = q => { q.rect(-200, -98, 400, 260); for (const x of [-200, 86]) q.rect(x, -160, 114, 62); };
+    blit(c, layer("knz-kopf" + s.ch + mood, -200, -160, 200, 160, q => inside(q, sichtbar, () => drawHead(q, s.ch, 0, 0, 100, { dir: 1, mood, look: 0, t: 0 }))));
+    c.translate(0, tief * 100);
     blit(c, layer("knz-helm" + s.col, -125, -175, 125, 0, q => {
       const schale = u => { u.moveTo(-104, -48); u.bezierCurveTo(-116, -128, -62, -162, 0, -162); u.bezierCurveTo(62, -162, 116, -128, 104, -48); u.quadraticCurveTo(0, -84, -104, -48); u.closePath(); };
       shape(q, schale, "#fff", null);
@@ -39,12 +41,12 @@ function helmkopf(c, s, x, y, r, { rot = 0, mood = "happy", sx = 1, sy = 1, tief
 const hand = (c, x, y, r) => shape(c, ell(x, y, r), "#fff", INK, 4);
 /** Fliegender Artist, Kopf im Ursprung, Flugrichtung +x; r = Kopfradius */
 function flieger(c, s, r) {
-  const t = s.t, dunkel = shade(s.col, -0.3), w = q => Math.sin(q * 7 - t * 34) * 20 * q;
+  const t = s.t, w = q => Math.sin(q * 7 - t * 34) * 20 * q;
   c.save(); c.scale(r / 50, r / 50);
   // Umhang: Welle läuft nach hinten durch
   const oben = [], unten = []; for (let i = 0; i <= 8; i++) { const q = i / 8; oben.push([-14 - q * 176, -30 - Math.sin(q * 2.4) * 22 + w(q)]); unten.unshift([-14 - q * (160 + 14 * Math.sin(t * 30)), 12 + q * 6 + w(q + 0.12)]); }
-  shape(c, poly([...oben, [-164, -14 + w(1)], ...unten]), dunkel, INK, L);
-  c.beginPath(); for (const [o, a] of [[-26, 0.2], [-12, 0.35]]) for (let i = 0; i <= 5; i++) { const q = mix(a, 0.92, i / 5); c[i ? "lineTo" : "moveTo"](-14 - q * 170, o + w(q)); } strich(c, 5, shade(s.col, 0.25));
+  shape(c, poly([...oben, [-164, -14 + w(1)], ...unten]), s.col, INK, L);
+  c.beginPath(); for (const [o, a] of [[-26, 0.2], [-12, 0.35]]) for (let i = 0; i <= 5; i++) { const q = mix(a, 0.92, i / 5); c[i ? "lineTo" : "moveTo"](-14 - q * 170, o + w(q)); } strich(c, 6, CREME);
   // Beine strampeln, Rumpf mit goldenem Gürtel
   const b = Math.sin(t * 36) * 7;
   rohr(c, q => { q.moveTo(-82, 16); q.lineTo(-138, 18 + b); q.moveTo(-82, 28); q.lineTo(-130, 44 - b); }, 18, "#fff");
@@ -100,18 +102,19 @@ function knall(c, x, y, r, e, dreh) {
   const g = Math.min(1, 0.5 + e / 0.08) * (1 - clamp((e - 0.12) / 0.14, 0, 1) ** 2); if (g < 0.04) return;
   [[1, "#ff7a1f", INK], [0.72, COL.gold, null], [0.42, "#fff", null]].forEach(([q, f, l]) => shape(c, star(x, y, r * 0.55 * g * q, r * g * q, 11, dreh), f, l, 8));
 }
-/** Splitter der Scheibe und Konfetti auf festen Wurfbahnen */
+/** Konfetti und Splitter der Scheibe auf festen Wurfbahnen, je Farbe ein Pfad */
 function konfetti(c, s, a, e) {
-  if (e <= 0) return;
-  const r = rng(9), g = clamp((0.74 - e) / 0.16, 0, 1), farben = [COL.gold, "#fff", s.col, "#ff6fb5", "#7ee08a"];
-  if (g < 0.03) return;
-  for (let i = 0; i < a.n(64); i++) {
-    const w = r(0, TAU), v = r(300, 1000), dreh = r(0, 6), gr = r(0.9, 1.5), e2 = (1 - Math.exp(-e * 3)) / 3, holz = i % 8 === 0;
-    at(c, s.X + Math.cos(w) * (60 + v * e2 * 1.5), Math.min(-6, ZY + Math.sin(w) * (60 + v * e2) + 430 * e * e), dreh + e * 7, g * gr, () => {
-      if (holz) return shape(c, poly([[-20, -9], [16, -13], [24, 6], [-12, 14]]), i % 16 ? CREME : ROT, INK, 5);
-      c.fillStyle = INK; c.fillRect(-12, -8, 24, 16); c.fillStyle = farben[i % 5]; c.fillRect(-9, -5, 18, 10);
-    }, g * gr * (holz ? 1 : 0.35 + 0.65 * Math.abs(Math.cos(dreh + e * 9))));
+  const g = clamp((0.7 - e) / 0.14, 0, 1); if (e <= 0 || g < 0.03) return;
+  const r = rng(9), farben = [COL.gold, "#fff", s.col, "#ff6fb5", "#7ee08a", CREME, ROT], pfade = farben.map(() => []), rand = [], e2 = (1 - Math.exp(-e * 3)) / 3;
+  for (let i = 0; i < a.n(72); i++) {
+    const w = r(0, TAU), v = r(300, 1000), dreh = r(0, 6), holz = i % 8 === 0, k = g * r(0.9, 1.5), b = k * (holz ? 20 : 11), h = k * (holz ? 12 : 7 * (0.3 + 0.7 * Math.abs(Math.cos(dreh + e * 9))));
+    const x = s.X + Math.cos(w) * (110 + v * e2 * 1.4), y = Math.min(-6, ZY + Math.sin(w) * (110 + v * e2) + 430 * e * e), cw = Math.cos(dreh + e * 7), sw = Math.sin(dreh + e * 7);
+    const eck = holz ? [[-1, -1], [0.5, -0.6], [1, 0.3], [-0.3, 1]] : [[-1, -1], [1, -1], [1, 1], [-1, 1]], teil = d => poly(eck.map(([u, q]) => [x + u * (b + d) * cw - q * (h + d) * sw, y + u * (b + d) * sw + q * (h + d) * cw]));
+    rand.push(teil(5 * g)); pfade[holz ? 5 + i / 8 % 2 : i % 5].push(teil(0));
   }
+  // Rand als größere Fläche darunter: billiger als eine Kontur je Schnipsel
+  const fuelle = (l, farbe) => { c.beginPath(); l.forEach(f => f(c)); c.fillStyle = farbe; c.fill(); };
+  fuelle(rand, INK); pfade.forEach((l, i) => fuelle(l, farben[i]));
 }
 
 // ---------- Zielscheibe mit dem Schützen ----------
@@ -129,19 +132,24 @@ function zielscheibe(c) {
     for (let i = 0; i < 16; i++) { const w = (i + 0.5) / 16 * TAU; shape(q, ell(Math.cos(w) * R * 0.885, Math.sin(w) * R * 0.885, 7.5), i % 2 ? "#fff" : COL.gold, INK, 4); }
   }));
 }
-/** Risse laufen von der Mitte zum Rand, das Loch reißt auf, darin steckt der Schütze */
+/** Aufgerissenes Loch mit Rissen bis zum Rand, darin die Schultern des Schützen */
+function loch(c, s) {
+  blit(c, layer("knz-loch" + s.col, -R - 5, -R - 5, R + 5, R + 5, q => {
+    const r = rng(5);
+    q.beginPath();
+    for (let i = 0; i < 11; i++) {
+      let w = i / 11 * TAU + r(0, 0.4); q.moveTo(0, 0);
+      for (let k = 1; k <= 4; k++) { w += r(-0.16, 0.16); const d = mix(60, R * (i % 3 ? 0.8 : 0.98), k / 4); q.lineTo(Math.cos(w) * d, Math.sin(w) * d); }
+    }
+    strich(q, 8, INK);
+    shape(q, poly(Array.from({ length: 26 }, (_, i) => { const w = i / 26 * TAU, d = i % 2 ? 64 : r(80, 98); return [Math.cos(w) * d, Math.sin(w) * d]; })), "#fff", INK, L + 1);
+    shape(q, ell(0, 0, 67), DUNKEL, null); inside(q, ell(0, 0, 67), () => shape(q, ell(0, 72, 58, 40), s.col, INK, L)); shape(q, ell(0, 0, 67), null, INK, 4);
+  }));
+}
+/** Der Schütze steckt: erst platt an die Scheibe geklatscht, dann jubelt er, bis ihm der Ball auf den Helm plumpst */
 function treffer(c, s, e) {
-  const auf = eo(e / 0.07), g = mix(0.6, 1, back(e / 0.13)), t = s.t, jubel = smooth((e - 0.07) / 0.1), platt = Math.exp(-e * 13) * Math.cos(e * 24), stups = Math.max(0, abklingen(t - PLUMPS, 13, 5)), r = rng(5);
-  c.beginPath();
-  for (let i = 0; i < 9; i++) {
-    let w = i / 9 * TAU + r(0, 0.4); c.moveTo(0, 0);
-    for (let k = 1; k <= 4; k++) { w += r(-0.16, 0.16); const d = mix(60, R * (i % 3 ? 0.86 : 0.98), k / 4) * auf; c.lineTo(Math.cos(w) * d, Math.sin(w) * d); }
-  }
-  strich(c, 7, INK);
-  const zacken = Array.from({ length: 26 }, (_, i) => { const w = i / 26 * TAU, d = (i % 2 ? 66 : r(88, 108)) * g; return [Math.cos(w) * d, Math.sin(w) * d]; });
-  shape(c, poly(zacken), "#fff", INK, L + 1); shape(c, ell(0, 0, 70 * g), DUNKEL, INK, 4);
-  // Schultern im Loch, Arme erst breit an die Scheibe geklatscht, dann hoch zum Jubeln
-  inside(c, ell(0, 0, 70 * g), () => shape(c, ell(0, 72, 58, 40), s.col, INK, L));
+  const g = mix(0.6, 1, back(e / 0.13)), t = s.t, jubel = smooth((e - 0.06) / 0.08), platt = Math.exp(-e * 13) * Math.cos(e * 24), stups = Math.max(0, abklingen(t - PLUMPS, 13, 5));
+  at(c, 0, 0, 0, g, () => loch(c, s));
   for (const f of [-1, 1]) {
     const wink = Math.sin(t * 17 + f) * 7 * jubel, x = f * mix(116, 98, jubel) * g, y = mix(30, -86 + wink, jubel) * g;
     rohr(c, q => { q.moveTo(f * 50, 48); q.quadraticCurveTo(f * 100, 40, x, y); }, 21, s.col); hand(c, x, y, 20 + 5 * (1 - jubel));
@@ -193,13 +201,13 @@ function kanone(c, s) {
 /** Rauch an der Mündung, Spur unter dem Flug, letztes Wölkchen beim Heimfahren */
 function rauch(c, s) {
   const e = s.t - KNALL, h = s.t - HICKS, z = s.t - 1.27; if (e <= 0) return;
-  for (let i = 10; i >= 1; i--) {
+  for (let i = 8; i >= 1; i--) {
     const q = i / 11, d = e - q * (TREFFER - KNALL); if (d < 0) continue;
     const [x, y] = flug(s, q), r = 34 * Math.min(1, 0.4 + d / 0.09) * (1 - smooth((d - 0.12) / 0.42)); wolke(c, x - 50, y + 16 - d * 26 + (i % 2) * 14, r, i % 3 ? "#ffffff" : shade(s.col, 0.45));
   }
   const g = back(e / 0.13) * (1 - smooth((e - 0.26) / 0.3));
   for (const [dx, dy, r] of [[-46, 40, 58], [34, 44, 64], [-16, -30, 58], [58, -14, 48]]) wolke(c, MX - 20 + dx * (1 + e), MY + 10 + dy * (1 + e) - e * 40, r * g);
-  knall(c, MX, MY + 24, 165, e, 0.1);
+  knall(c, MX - 6, MY + 12, 150, e, 0.1);
   if (h > 0) wolke(c, MX + 12 + h * 60, MY - 10 - h * 70, 40 * back(h / 0.1) * (1 - smooth((h - 0.12) / 0.2)));
   if (z > 0) wolke(c, MX - 20 + z * 40, MY - 20 - z * 190, 44 * back(z / 0.1) * (1 - smooth((z - 0.1) / 0.18)));
 }
@@ -208,8 +216,8 @@ function schuetze(c, s) {
   const [x, y] = flug(s, q), [x2, y2] = flug(s, q + 0.02), w = Math.atan2(y2 - y, x2 - x), nah = Math.sin(q * Math.PI);
   c.fillStyle = "rgba(0,0,20,.25)"; c.beginPath(); c.ellipse(x - 50, 0, 110, 10, 0, 0, TAU); c.fill();
   at(c, x, y, w, 1, () => {
-    // Tempolinien
-    c.beginPath(); for (const [i, v] of [-62, -34, 52, 80].entries()) { const l = 120 + 50 * Math.sin(i * 2 + s.t * 40); c.moveTo(-120 - i % 2 * 50, v); c.lineTo(-120 - i % 2 * 50 - l, v); } strich(c, 12, INK); strich(c, 6, "#fff");
+    // Tempolinien: vorn dick, hinten spitz
+    if (q > 0.2) shape(c, u => { for (const [i, v] of [-30, 58, 84].entries()) { const x0 = -130 - i % 2 * 60, l = 170 + 40 * Math.sin(i * 2 + s.t * 40); u.moveTo(x0, v - 5); u.lineTo(x0 - l, v); u.lineTo(x0, v + 5); u.closePath(); } }, "#fff", null);
     flieger(c, s, 50 + 10 * q + 6 * nah);
   });
 }
@@ -217,16 +225,21 @@ function schuetze(c, s) {
 function ballflug(c, s) {
   const t = s.t, q = (t - HICKS) / (PLUMPS - HICKS), n = t - PLUMPS; if (q <= 0) return;
   const p = lage(s), sitz = 124; let x, y;
-  if (q < 1) [x, y] = bogen(s.X, ZY - sitz, 52, q);
+  if (q < 1) [x, y] = bogen(s.X, ZY - sitz, 40, q);
   else { const h = p.y - mix(sitz, R + 34, smooth((t - KNICK) / 0.12)); x = p.x - Math.sin(p.kipp) * h; y = h - 20 * Math.abs(Math.sin(n * 17)) * Math.exp(-n * 13); }
   const platt = n > 0 ? 0.3 * Math.exp(-n * 22) : 0;
-  if (q < 1) { c.beginPath(); for (let i = 0; i <= 6; i++) c[i ? "lineTo" : "moveTo"](...bogen(s.X, ZY - sitz, 52, Math.max(0, q - 0.05 * i))); strich(c, 26, INK); strich(c, 17, COL.gold); }
-  const g = aus(s, 0.1); at(c, x, y, 0, g * (1 + platt), () => drawBall(c, s.skin, 0, 0, 34, t * (q < 1 ? 12 : 2) - p.rollt * 2), g * (1 - platt));
+  if (q < 1) {
+    // Schweif: vom Ball aus spitz zulaufend
+    const pt = [0, 1, 2, 3, 4].map(i => [...bogen(s.X, ZY - sitz, 40, Math.max(0, q - 0.075 * i)), 22 - i * 5.5]);
+    shape(c, poly([...pt.map(([u, v, w]) => [u, v - w]), ...pt.reverse().map(([u, v, w]) => [u, v + w])]), COL.gold, INK, L);
+  }
+  const g = aus(s, 0.1);
+  at(c, x, y, 0, g * (1 + platt), () => drawBall(c, s.skin, 0, 0, 34, t * (q < 1 ? 12 : 2) - p.rollt * 2), g * (1 - platt));
 }
 
 // ---------- Szene ----------
 export default {
-  dur: ENDE, still: 1.14, hoch: 345, ball: true, react: { opp: ["kanGegner", 0.4], me: ["kanSchuetze", 0.4] },
+  dur: ENDE, still: 1.14, hoch: 366, ball: true, react: { opp: ["kanGegner", 0.4], me: ["kanSchuetze", 0.4] },
   // Uhr der Reaktionen beginnt 0,07 s vor dem Knall; Treffer bei 0,45
   reaktionen: {
     kanGegner: (p, r, k) => ({ mood: "sad", sc: 1 - 0.2 * ducken(k), rot: -p.dir * 0.22 * ducken(k), face: k > 0.08 && k < 0.5 ? c => staunen(c, p, r, k) : null, front: c => clown(c, p, r, k - 0.5) }),
@@ -235,26 +248,26 @@ export default {
   start(s, a) { s.X = frei(s, [775, 730, 820], 120); a.shake(8); staub(s, a, 40, 130, 10); },
 
   back(c, s, a) {
-    const t = s.t, e = t - TREFFER, da = clamp((t - 0.04) / 0.2, 0, 1), auf = back(da) * aus(s, 0.1); if (auf < 0.03) return;
+    const t = s.t, e = t - TREFFER, da = clamp((t - 0.04) / 0.2, 0, 1), auf = back(da) * aus(s, 0.1);
+    einmal(s, "bumm", KNALL, () => { a.shake(30); staub(s, a, 110, 150, 14); });
+    einmal(s, "lande", KNALL + 0.24, () => { a.shake(8); staub(s, a, 60, 130, 8); });
     einmal(s, "treff", TREFFER, () => { a.shake(24); staub(s, a, s.X, 130, 10); });
     einmal(s, "knick", KNICK + 0.05, () => { a.shake(8); staub(s, a, s.X, 150, 10); });
     const p = lage(s), druck = 1 + 0.14 * abklingen(t - 0.24, 26, 11), tief = e > 0 ? 0.16 * Math.exp(-e * 9) * Math.cos(e * 22) : 0;
     feld(c, s, () => {
-      knall(c, s.X, ZY, 225, e, 0.3);
+      kanone(c, s); rauch(c, s); if (auf < 0.03) return;
+      knall(c, s.X, ZY, 225, e, 0.3); konfetti(c, s, a, e);
       // Beine: knicken nach dem Plumps zur Seite weg
       at(c, s.X, -44 * Math.sin(da * Math.PI), p.kipp, auf * druck, () => {
         const w = 108 + 70 * p.ab, h = mix(-150, -22, p.ab);
         rohr(c, q => { for (const f of [-1, 1]) { q.moveTo(f * (12 + 60 * p.ab), h); q.lineTo(f * w, -4); } }, 17, HOLZ);
       }, auf * (2 - druck));
       at(c, p.oben[0], p.oben[1] * auf - 44 * Math.sin(da * Math.PI), p.kipp + p.rollt, auf * druck * (1 - tief), () => { zielscheibe(c); if (e >= 0) treffer(c, s, e); }, auf * (2 - druck) * (1 + tief * 0.3));
-      konfetti(c, s, a, e);
     });
   },
 
-  front(c, s, a) {
-    einmal(s, "bumm", KNALL, () => { a.shake(30); staub(s, a, 110, 150, 14); });
-    einmal(s, "lande", KNALL + 0.24, () => { a.shake(8); staub(s, a, 60, 130, 8); });
-    feld(c, s, () => { kanone(c, s); rauch(c, s); schuetze(c, s); ballflug(c, s); });
+  front(c, s) {
+    feld(c, s, () => { schuetze(c, s); ballflug(c, s); });
   },
 
   ton({ osc, noise }) {
