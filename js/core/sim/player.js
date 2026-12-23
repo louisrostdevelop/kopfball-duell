@@ -1,7 +1,7 @@
 // Spieler: Laufen, Springen, Spieler gegen Spieler
 import { W, G, GOAL_W, BAR_T, arenaById, clamp } from "../../content/config.js";
 import { barY, ev, pr } from "./base.js";
-import { JELLY_JUMP, obsPlayer } from "./obstacles.js";
+import { SPRING_JUMP, obsPlayer } from "./obstacles.js";
 import { gMul, headStats } from "./rules.js";
 import { bombLand, endSlide } from "./tricks.js";
 import { MOVE, PG, PU, bombPow, pv } from "./tuning.js";
@@ -108,9 +108,10 @@ export function movePlayer(st, p, c, dt, frozenPhase) {
   // Springen: halten = voller Sprung, kurz tippen = halber
   const gm0 = gMul(st), jv = -pv(1010) * ch.jmp * (p.wingT > 0 ? PU.wingJump : 1) * Math.min(Math.sqrt(Math.sqrt(gm0)), Math.sqrt(1.5 * gm0)); // weniger Schwerkraft = höhere Sprünge (max. 1,5-fach)
   const jPress = !!c.j && !p.lastJ, tied = p.yarnT > 0;   // eingewickelt (Super Strickmuster): kein Sprung
-  if (!locked && !tied && c.j && (p.onG || p.coy > 0) && !p.bomb && p.vy >= -50) {
+  const rebound = jPress && !p.onG && p.onSpring > 0;   // Trampolin federt nach: Absprung zählt noch
+  if (!locked && !tied && c.j && !p.bomb && (rebound || ((p.onG || p.coy > 0) && p.vy >= -50))) {
     if (p.slide > 0) endSlide(p);
-    p.vy = jv * (p.onJel > 0 ? JELLY_JUMP : 1); p.onG = false; p.coy = 0; p.jHeld = true; p.jRel = false; p.jT = 0;
+    p.vy = jv * (p.onSpring > 0 ? SPRING_JUMP : 1); p.onG = false; p.onSpring = 0; p.coy = 0; p.jHeld = true; p.jRel = false; p.jT = 0;
     ev(st, { t: "jump", i: p.i, x: p.x, y: p.y + footH(p) });
   } else if (!locked && !tied && jPress && !p.onG && p.wingT > 0 && !p.djUsed && !p.bomb) {
     p.vy = jv * 0.85; p.djUsed = true; p.jHeld = true; p.jRel = false; p.jT = 0;

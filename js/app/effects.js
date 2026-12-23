@@ -148,7 +148,8 @@ export function onEvent(e) {
       else if (e.k === "ramp") { snd("grind", e.v / 900); fx.burst("dust", e.x, e.y, { n: 5 }); }
       else { snd("wallhit"); if (e.v > 700) fx.burst("post", e.x, e.y); }
       break;
-    case "vent": snd("puWind"); fx.burst("dust", e.x, e.y, { n: 8, col: "rgba(200,240,255,.6)" }); break;
+    case "vent": if (e.x <= W / 2) snd("puWind");   // zwei Schächte blasen zugleich: ein Klang
+      fx.burst("dust", e.x, e.y, { n: 8, col: "rgba(200,240,255,.6)" }); break;
     case "geyser": snd("geyser"); fx.burst("geyser", e.x, e.y); fx.shake(4); break;
     case "noclip": {
       snd("noclip"); fx.burst("noclip", e.x, e.y); fx.burst("noclip", e.x2, e.y);

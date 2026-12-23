@@ -176,6 +176,8 @@ test("Trampolin: wirft den Ball hoch, Köpfe federn nach und springen von dort h
   Object.assign(b, { x: o.x + 2, y: G - o.h - b.r - 100, vx: 0, vy: 0 }); let out = 0; free(st, 60, () => { out = Math.min(out, b.vy); }); assert.ok(out < -600, out.toFixed(0));
   const s = setup("jahrmarkt", 0), p = s.p[0]; p.x = o.x; p.y = 350; Object.assign(s.b, { x: W - 200, y: 100 }); let hops = 0, up = false;
   for (let k = 0; k < 360; k++) { s.b.x = W - 200; s.b.y = 100; P.step(s, DT, [{}, {}]); if (p.vy < -100 && !up) hops++; up = p.vy < -100; } assert.ok(hops >= 1 && hops <= 3 && p.onG, hops + " mal nachgefedert, steht dann");
+  // wer kurz nach der Landung drückt, springt noch ab
+  Object.assign(p, { x: o.x, y: 350, vy: 0, onG: false }); let t = -1, top = 0; for (let k = 0; k < 200; k++) { s.b.x = W - 200; s.b.y = 100; const was = p.vy; P.step(s, DT, [{ j: t >= 0 && k > t + 14 }, {}]); if (t < 0 && was > 300 && p.vy < 0) t = k; top = Math.min(top, p.vy); } assert.ok(top < -600, "später Druck springt: " + top.toFixed(0));
 });
 
 test("Tassenkarussell: nimmt den Ball mit, wirft ihn wieder heraus, ein Treffer holt ihn früher heraus", () => {
@@ -187,7 +189,7 @@ test("Tassenkarussell: nimmt den Ball mit, wirft ihn wieder heraus, ein Treffer 
     assert.ok(Math.hypot(b.x - o.x, b.y - o.y) > 90 || b.y > 500, "fliegt davon");
   }
   const st = setup("jahrmarkt", 0), o = st.obs.find(x => x.t === "wheel"), b = st.b; Object.assign(b, { x: o.x - 90, y: o.y, vx: 500, vy: 0 }); free(st, 20); assert.ok(b.ride);
-  b.vy -= 900; free(st, 2); assert.ok(!b.ride && b.vy < -500, "herausgeschossen"); free(st, 30); assert.ok(!b.ride, "nicht gleich wieder gefangen");
+  Object.assign(st.p[0], { x: b.x - 10, y: b.y + 74, vy: -500, onG: false }); P.step(st, DT, [{}, {}]); assert.ok(!b.ride && b.vy < 0, "herausgeköpft"); free(st, 30); assert.ok(!b.ride, "nicht gleich wieder gefangen");
   Object.assign(b, { x: o.x - 90, y: o.y, vx: 500, vy: 0, fx: "fire", fxO: 0 }); st.el += 1; free(st, 10); assert.ok(!b.ride, "Super fliegt durch");
 });
 

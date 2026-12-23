@@ -79,7 +79,7 @@ export default {
   "arena.dach.name": "Дах",
   "arena.dach.desc": "Уночі високо над містом. Вентиляція підкидає м’яч і голови в повітря.",
   "arena.jahrmarkt.name": "Ярмарок",
-  "arena.jahrmarkt.desc": "Оглядове колесо, намети й гірлянди. Карусель катає м’яч.",
+  "arena.jahrmarkt.desc": "Карусель катає м’яч, а батут підкидає тебе вгору.",
   "ball.klassik.name": "Класика",
   "ball.retro.name": "Шкіряний",
   "ball.beach.name": "Пляжний",

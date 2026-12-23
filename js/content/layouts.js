@@ -169,6 +169,8 @@ export const windWarn = (o, t) => o.per - (t - Math.floor(t / o.per) * o.per) < 
 
 /** Tassenkarussell: Tassen, Fahrzeit des Balls (s), so schnell rutscht er in die Tasse (s) */
 export const WHEEL = { cups: 5, ride: 0.85, slip: 0.15 };
+/** Auswurf aus dem Karussell: nach außen und zur Feldmitte (vor der Umrechnung auf das Balltempo) */
+export const TOSS_V = { out: 460, mid: 170 };
 const CUP = 2 * Math.PI / WHEEL.cups;
 /** Drehung des Karussells zur Zeit t; das rechte dreht im Uhrzeigersinn, das linke ist sein Spiegelbild */
 export const wheelAng = (o, t) => 2 * Math.PI * (t / o.per);
@@ -178,6 +180,18 @@ export const wheelDir = (o, x, y) => datan2(y - o.y, o.sign * (x - o.x));
 export function nearCup(o, t, a) {
   const rel = a - wheelAng(o, t), cup = CUP * Math.round(rel / CUP);
   return { cup, off: rel - cup };
+}
+
+/** Fahrt ride (cup, off, t) zur Zeit t: Ort gegen die Nabe, Tempo der Tasse, Richtung nach außen; br = Ballradius */
+export function rideAt(o, ride, br, t) {
+  const w = 2 * Math.PI / o.per, a = wheelAng(o, t) + ride.cup + ride.off * Math.max(0, 1 - (t - ride.t) / WHEEL.slip), R = o.r + br;
+  const nx = o.sign * dcos(a), ny = dsin(a);
+  return { x: nx * R, y: ny * R, vx: -o.sign * ny * w * R, vy: dcos(a) * w * R, nx, ny };
+}
+/** Ort und Tempo beim Auswurf; k rechnet auf das Balltempo um (bv) */
+export function rideOut(o, ride, br, t = ride.t + WHEEL.ride, k = v => v) {
+  const q = rideAt(o, ride, br, t);
+  return { x: q.x, y: q.y, vx: q.vx + q.nx * k(TOSS_V.out) - o.sign * k(TOSS_V.mid), vy: q.vy + q.ny * k(TOSS_V.out) };
 }
 
 const SWING_BACK = 0.8;   // so lange schwingt der Stein vor dem Anstoß nach außen

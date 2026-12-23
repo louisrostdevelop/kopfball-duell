@@ -117,7 +117,7 @@ test("Korrektur: Fahrt im Tassenkarussell wird geprüft; ehrliche Stände gehen 
   let own = null, rides = 0;
   for (let f = 0; f < 60 * 60 && st.ph !== "end"; f++) { gameTick(st, [0, 0]); if (!st.b.ride) continue; rides++; assert.equal(why(st, J(st)), "ok"); if (!own && st.ph === "play" && st.el - st.b.ride.t > 0.3) own = J(st); }
   assert.ok(rides > 60 && own, rides + " Takte im Karussell");
-  const bad = { "kein Karussell": q => { q.n = own.obs.findIndex(o => o.t === "tramp"); }, "gibt es nicht": q => { q.n = 99; }, "Zukunft": q => { q.t = own.el + 1; }, "fährt ewig": q => { q.t = own.el - 3; }, "Winkel Text": q => { q.cup = "x"; }, "Rutschweg": q => { q.off = 2; }, "Tempo fehlt": q => { delete q.vx; } };
+  const bad = { "kein Karussell": q => { q.n = own.obs.findIndex(o => o.t === "tramp"); }, "gibt es nicht": q => { q.n = 99; }, "Zukunft": q => { q.t = own.el + 1; }, "fährt ewig": q => { q.t = own.el - 3; }, "Winkel Text": q => { q.cup = "x"; }, "Rutschweg": q => { q.off = 2; } };
   for (const [k, fn] of Object.entries(bad)) { const fx = J(own); fn(fx.b.ride); assert.notEqual(why(own, fx), "ok", k); }
   const fx = J(own); fx.b.ride = null; fx.b.rideCD = own.el + 50; assert.notEqual(why(own, fx), "ok", "Sperre zu lang");
 });

@@ -1,33 +1,35 @@
 // Hindernisse: Plattformen, Blöcke, Bumper, Rampen, Geysire, Blasensäulen und Noclip-Türen gegen Spieler und Ball
 import { W, G, clamp } from "../../content/config.js";
-import { WHEEL, geyserState, nearCup, pendAt, pendSwing, rampY, wheelAng, wheelDir, windAt } from "../../content/layouts.js";
+import { WHEEL, geyserState, nearCup, pendAt, pendSwing, rampY, rideAt, rideOut, wheelDir, windAt } from "../../content/layouts.js";
 import { collideCircle, ev, pr } from "./base.js";
 import { ballG, gMul, maxBall } from "./rules.js";
 import { bombLand, endSlide } from "./tricks.js";
 import { PG, bv, pv } from "./tuning.js";
-import { dcos, dhypot, dsin } from "../../content/dmath.js";
+import { dhypot } from "../../content/dmath.js";
 import { footH } from "./shoe.js";
 
 // Wackelpudding und Trampolin: Rückstoß oben (mal Aufprall, mindestens), an der Seite, Schubs von der Mitte weg, höchster
 // Punkt des Balls danach. Pendelstein: Mindesttempo des getroffenen Balls. Fahrtwind: weicher Übergang in der Höhe
 const SPRING = { jelly: { up: 1.15, min: 600, side: 1, sideMin: 240, off: 70, top: 150, round: 32 }, tramp: { up: 1.15, min: 840, side: 0.7, sideMin: 200, off: 60, top: 150, round: 32 } }, STONE = { ball: 0.45, min: 360, push: 1.6 }, WIND_SOFT = 80;
-// Trampolin: so stark federt ein Kopf nach, der ohne Sprungtaste landet, und ab welchem Tempo
-const REBOUND = { k: 0.6, min: 260, max: 620 };
+// Trampolin: so stark federt ein Kopf nach, der ohne Sprungtaste landet, ab welchem Tempo, und so viele Schritte lang darf er
+// dabei noch abspringen (player.js)
+export const REBOUND = { k: 0.55, min: 260, max: 620, jump: 36 };
 // Lüftungsschacht: höchstes Steigtempo von Ball und Kopf, Schub, Ruck vom Boden weg, Höhe des Kopfs unter der des Balls
 const VENT = { ball: 900, head: 780, acc: 5200, start: 420, below: 60 };
 /** Steigtempo dy Pixel unter der Schwebehöhe: läuft mit der Schwerkraft g genau dort aus */
 const ventV = (dy, max, g) => -Math.min(max, Math.sqrt(2 * g * Math.max(0, dy)));
-// Karussell: Auswurf nach außen, Sperre danach; so viel Tempo holt den Ball vorher heraus (Kopf, Schuss, Portal)
-export const TOSS = { out: 460, lock: 0.7, free: 170, jump: 60 };
+// Karussell: Sperre nach dem Auswurf (er fällt nicht gleich wieder hinein).
+// Gefangen wird am Rand (rim); wer weiter als jump daneben liegt, war im Portal
+export const TOSS = { lock: 1.4, rim: 36, jump: 60 };
 /** So viel höher springt, wer vom Wackelpudding oder Trampolin abspringt (mal Absprungtempo) */
-export const JELLY_JUMP = 1.22;
+export const SPRING_JUMP = 1.22;
 
 // Spieler gegen Plattformen (draufstehen, von unten anstoßen, seitlich abprallen) und Bumper
 export function obsPlayer(st, p, dt, rest) {
   const r = pr(p), foot = footH(p);
   p.bonkT = Math.max(0, p.bonkT - dt);
   p.onRamp = Math.max(0, (p.onRamp || 0) - 1);
-  p.onJel = Math.max(0, (p.onJel || 0) - 1);
+  p.onSpring = Math.max(0, (p.onSpring || 0) - 1);   // gerade auf Pudding oder Trampolin: Schritte
   for (const o of st.obs) {
     if (o.t === "wind" || o.t === "wheel") continue;
     if (o.t === "ramp" || SPRING[o.t]) {
@@ -37,8 +39,8 @@ export function obsPlayer(st, p, dt, rest) {
       const bot = p.y + foot;
       // draufstehen, hochlaufen, und bergab am Boden bleiben (sonst hüpft man die Schräge runter)
       if (p.vy >= -1 && (bot >= ys - 0.5 || (p.onRamp > 0 && ys - bot < 18))) {
-        if (SPRING[o.t]) { if (!p.onG && p.vy > 200) ev(st, { t: "obs", i: p.i, x: p.x, y: ys, v: p.vy, k: o.t }); p.onJel = 2; }
-        if (o.t === "tramp" && !p.onG && !p.bomb && !p.lastJ && p.vy > REBOUND.min) { p.y = ys - foot; p.vy = -Math.min(p.vy * REBOUND.k, REBOUND.max); p.djUsed = false; continue; }
+        if (SPRING[o.t]) { if (!p.onG && p.vy > 200) ev(st, { t: "obs", i: p.i, x: p.x, y: ys, v: p.vy, k: o.t }); p.onSpring = 2; }
+        if (o.t === "tramp" && !p.onG && !p.bomb && !p.lastJ && p.vy > REBOUND.min) { p.y = ys - foot; p.vy = -Math.min(p.vy * REBOUND.k, REBOUND.max); p.djUsed = false; p.onSpring = REBOUND.jump; continue; }
         if (!p.onG && p.bomb) bombLand(st, p);
         else if (!p.onG && p.vy > 500) { ev(st, { t: "land", i: p.i, x: p.x, y: ys, v: p.vy }); p.land = 0.15; }
         p.y = ys - foot; p.vy = 0; p.onG = true; p.djUsed = false; p.jHeld = false; p.bombLock = false; p.slick = false; p.onRamp = 2;
@@ -146,7 +148,8 @@ function hitObs(st, b, dt) {
       if (b.vy > want) b.vy = Math.max(want, b.vy - VENT.acc * dt);
       b.vx *= 1 - 1.5 * dt;
     } else if (o.t === "wheel") {
-      if (b.rideCD > st.el || b.stick || dhypot(b.x - o.x, b.y - o.y) >= o.r + b.r) continue;
+      const d = dhypot(b.x - o.x, b.y - o.y) - o.r - b.r;
+      if (b.rideCD > st.el || b.stick || d >= 0 || d < -TOSS.rim) continue;
       const q = nearCup(o, st.el, wheelDir(o, b.x, b.y));
       b.ride = { n: st.obs.indexOf(o), t: st.el, cup: q.cup, off: q.off }; b.spin = 0;
       ev(st, { t: "obs", x: b.x, y: b.y, v: 300, k: "wheel" });
@@ -198,20 +201,18 @@ function hitObs(st, b, dt) {
   }
 }
 
-/** Tempo des Balls in der Tasse und Weg dorthin zur Zeit t: { x, y, vx, vy, nx, ny } */
-function rideAt(o, b, t) {
-  const { cup, off, t: t0 } = b.ride, w = 2 * Math.PI / o.per, a = wheelAng(o, t) + cup + off * Math.max(0, 1 - (t - t0) / WHEEL.slip);
-  const nx = o.sign * dcos(a), ny = dsin(a), R = o.r + b.r;
-  return { x: o.x + nx * R, y: o.y + ny * R, vx: -o.sign * dsin(a) * w * R, vy: dcos(a) * w * R, nx, ny };
-}
-/** Ball fährt im Karussell mit; true, solange er in der Tasse sitzt oder gerade herausfliegt */
+/**
+ * Ball fährt im Karussell mit; true, solange er in der Tasse sitzt oder gerade herausfliegt. Jede Berührung durch einen
+ * Kopf holt ihn heraus (die Vorausrechnung des Bots kennt keine Köpfe: ohne st.p). Die Zeitblase wirkt auf die Fahrt nicht
+ */
 function rideBall(st, b) {
-  const o = st.obs[b.ride.n], q = rideAt(o, b, st.el), hit = b.ride.on && (dhypot(b.vx - b.ride.vx, b.vy - b.ride.vy) > TOSS.free || dhypot(b.x - q.x, b.y - q.y) > TOSS.jump);
-  if (b.fx || b.stick || hit) { b.ride = null; b.rideCD = st.el + TOSS.lock; return false; }
-  b.x = q.x; b.y = q.y; b.vx = q.vx; b.vy = q.vy;
-  if (st.el - b.ride.t < WHEEL.ride) { b.ride.on = 1; b.ride.vx = b.vx; b.ride.vy = b.vy; return true; }
-  b.vx += q.nx * bv(TOSS.out); b.vy += q.ny * bv(TOSS.out); b.ride = null; b.rideCD = st.el + TOSS.lock;
-  ev(st, { t: "obs", x: b.x, y: b.y, v: TOSS.out, k: "toss" });
+  const o = st.obs[b.ride.n], q = rideAt(o, b.ride, b.r, st.el), hit = !!st.p && b.tch === 0;
+  if (b.fx || b.stick || hit || dhypot(b.x - o.x - q.x, b.y - o.y - q.y) > TOSS.jump) { b.ride = null; b.rideCD = st.el + TOSS.lock; return false; }
+  b.x = o.x + q.x; b.y = o.y + q.y; b.vx = q.vx; b.vy = q.vy;
+  if (st.el - b.ride.t < WHEEL.ride) return true;
+  const z = rideOut(o, b.ride, b.r, st.el, bv);
+  b.vx = z.vx; b.vy = z.vy; b.ride = null; b.rideCD = st.el + TOSS.lock;
+  ev(st, { t: "obs", x: b.x, y: b.y, v: dhypot(b.vx, b.vy), k: "toss" });
   return true;
 }
 

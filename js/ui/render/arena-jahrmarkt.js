@@ -1,7 +1,7 @@
 // Jahrmarkt in der Abenddämmerung: Riesenrad, Zelt, Buden, Lichterketten. Trampolin und Tassenkarussell auf dem Feld. Reine
 // Zeichnung, Aufbau wie arena-welten.js. Bei Toren steigen Luftballons und Feuerwerk auf, das Riesenrad leuchtet.
 import { W, G } from "../../content/config.js";
-import { WHEEL, wheelAng } from "../../content/layouts.js";
+import { WHEEL, rideOut, wheelAng } from "../../content/layouts.js";
 import { JUBEL } from "./arena-plus.js";
 import { FT, mitte, wx } from "./feld.js";
 import { TAU, INK, shade } from "./paint.js";
@@ -169,6 +169,7 @@ function karussell(c, o, q, el, t, s) {
     const a = w + k * TAU / WHEEL.cups, dx = o.sign * Math.cos(a), dy = Math.sin(a), hier = sitzt !== null && dx * Math.cos(sitzt) + dy * Math.sin(sitzt) > 0.9; if (hier) voll = [x + dx * R, y + dy * R];
     c.save(); c.translate(x + dx * R, y + dy * R); c.rotate(Math.atan2(dy, dx) + Math.PI / 2); if (hier) c.scale(1.18, 1.18); blit(c, layer("markt-tasse" + k, -46, -36, 40, 46, z => tasse(z, BUNT[k]))); c.restore();
   }
+  if (s.live && b.ride && s.live.obs[b.ride.n] === o) auswurf(c, o, q, rideOut(o, b.ride, b.r));
   if (voll) glow(c, voll[0], voll[1], 62, "255,240,150", 0.9);
   // Scheibe: Segmente drehen mit, Lämpchen am Rand
   c.save(); c.translate(x, y); c.scale(o.sign, 1); c.rotate(w);
@@ -181,6 +182,11 @@ function karussell(c, o, q, el, t, s) {
   c.strokeStyle = "#fff"; c.lineWidth = 4; c.beginPath(); for (const a of [0, Math.PI]) { const e = a + 1.9, u = r * 0.25; c.moveTo(Math.cos(a) * u, Math.sin(a) * u); c.arc(0, 0, u, a, e); c.lineTo(Math.cos(e - 0.6) * u * 1.55, Math.sin(e - 0.6) * u * 1.55); } c.stroke();
   c.restore();
   const plopp = t - (o.hitT ?? -9); if (plopp >= 0 && plopp < 0.35 && !s.calm) { c.globalAlpha = 1 - plopp / 0.35; c.strokeStyle = "#fff2a8"; c.lineWidth = 6; c.beginPath(); c.arc(x, y, R + 20 + plopp * 90, 0, TAU); c.stroke(); c.globalAlpha = 1; }
+}
+/** Pfeil: dort verlässt der Ball das Karussell, dorthin fliegt er */
+function auswurf(c, o, q, z) {
+  const a = Math.atan2(z.vy, z.vx), x = q.x + z.x, y = q.y + z.y;
+  c.save(); c.translate(x, y); c.rotate(a); const p = poly([[30, -9], [58, -9], [58, -22], [90, 0], [58, 22], [58, 9], [30, 9]]); shape(c, p, "#ffe14d", INK, 5); c.restore();
 }
 /** Tasse, Öffnung nach oben (0, 0 = Mitte des Balls darin) */
 function tasse(b, col) {

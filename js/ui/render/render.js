@@ -9,6 +9,7 @@ import { makeArenaArt } from "./arena-art.js";
 import { JUBEL, makeArenaPlus } from "./arena-plus.js";
 import { makeArenaWelten, WELTEN_STYLE } from "./arena-welten.js";
 import { DACH_STYLE, makeDach } from "./arena-dach.js";
+import { FT, VY } from "./feld.js";
 import { JAHRMARKT_STYLE, makeJahrmarkt } from "./arena-jahrmarkt.js";
 import { BALL_KLEID, drawSuperTrail } from "./super-trails.js";
 import * as MO from "./moments.js";
@@ -21,7 +22,6 @@ import * as PX from "./powerup-fx.js";
 const TAU = Math.PI * 2;
 const INK = COL.ink;
 const TEAM = [COL.p1, COL.p2];
-const FT = 330; // obere (hintere) Kante des Spielfelds
 
 let cv, ctx, cw = 0, ch = 0, dpr = 1, band = 0, safeTop = 0, viewN = 0;
 /** Zählt Größenänderungen: das Standbild hinter den Menüs wird nur dann neu gezeichnet */
@@ -287,7 +287,6 @@ function starShape(x, y, r, rot) {
 let seedN = 1;
 const srand = () => { seedN = (seedN * 16807) % 2147483647; return seedN / 2147483647; };
 const persp = x => W / 2 + (x - W / 2) * 0.82; // x an der hinteren Feldkante
-const VY = G - (G - FT) / 0.18;                  // Fluchtpunkt von Boden, Feldlinien und Toren
 
 /** false: Fenster ohne Fläche (eingeklappt), es gibt nichts zu zeichnen */
 function buildBg(arena) {
@@ -1104,7 +1103,7 @@ function drawObstacles(st, view, t) {
     const q = pos[i] || o, x = q.x, y = q.y;
     ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
     if (o.t === "wind") { ctx.restore(); return; }   // zeigen Windsäcke und Luftstreifen der Kulisse
-    if (PLUS[ar] && PLUS[ar].obs && PLUS[ar].obs(ctx, o, q, t, view.el ?? st.el, { goalT: cheer.t, calm: reducedMotion(), ball: view.b })) { ctx.restore(); return; }
+    if (PLUS[ar] && PLUS[ar].obs && PLUS[ar].obs(ctx, o, q, t, view.el ?? st.el, { goalT: cheer.t, calm: reducedMotion(), ball: view.b, live: view.obsP ? null : st })) { ctx.restore(); return; }
     if (ART.draw(ctx, o, q, t, view.el ?? st.el, ar, quality === "high")) { ctx.restore(); return; }
     if (o.t === "plat" && o.block) {
       const x0 = x - o.w / 2, w = o.w, h = G - y;

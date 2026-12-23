@@ -44,9 +44,9 @@ export const makeDach = ({ pitch, fieldLines, front }) => ({
     tauben(c, s.calm ? 2 : s.t, s.calm ? 9 : g);
   },
   obs(c, o, q, t, el, s) {
-    if (o.t === "vent") { schacht(c, o, q.x, t, el, s.calm); return true; }
+    if (o.t === "vent") { schacht(c, o, q.x, el, s.calm); return true; }
     if (o.t !== "plat") return false;
-    if (o.block) klimakasten(c, q.x - o.w / 2, q.y, o.w, t); else stange(c, q.x - o.w / 2, q.y, o.w, o.h, s.calm ? 2 : t);
+    if (o.block) klimakasten(c, q.x - o.w / 2, q.y, o.w, s.calm ? 2 : t); else stange(c, q.x - o.w / 2, q.y, o.w, o.h, s.calm ? 2 : t);
     return true;
   },
   air(c, s) { // Glühwürmchen der Stadt: warme Lichtpunkte steigen auf
@@ -186,8 +186,13 @@ function tauben(c, t, g) {
 }
 
 // ---------- Hindernisse ----------
+/** Winkel des Ventilators zur Zeit el: schnell beim Blasen, dann gemächlich, vor dem nächsten Mal läuft er an */
+function fluegel(o, el) {
+  const T = (el + o.ph) / o.per, n = Math.floor(T), p = (T - n) * o.per, w = o.per - 1.2, bis = x => 13 * Math.min(x, o.on) + 0.8 * clamp(x - o.on, 0, w - o.on) + (x > w ? 3 * (x - w) + 3.3 * (x - w) ** 2 : 0);
+  return n * bis(o.per) + bis(p);
+}
 /** Lüftungsschacht: Gitter mit Ventilator im Boden. Vorher: Lampen blinken, Pfeile steigen auf. Dann: Luftsäule bis zur Schwebehöhe */
-function schacht(c, o, x, t, el, calm) {
+function schacht(c, o, x, el, calm) {
   const { active, warn, ph } = geyserState(o, el), hw = o.w / 2, y = G + 6, bis = o.per - ph, an = active ? Math.min(1, ph / 0.12, (o.on - ph) / 0.25) : 0, vor = warn ? 1 - bis / 1.2 : 0, top = o.top - 26;
   if (active) {
     // Säule: oben breiter, läuft weich aus
@@ -207,7 +212,7 @@ function schacht(c, o, x, t, el, calm) {
     inside(b, r, () => { b.fillStyle = "#1c2a35"; for (let k = -hw - 20; k < hw + 20; k += 30) { b.beginPath(); b.moveTo(k, 24); b.lineTo(k + 14, -24); b.lineTo(k + 28, -24); b.lineTo(k + 14, 24); b.fill(); } });
     shape(b, ell(0, 0, hw - 4, 14), "#150f35", INK, 3.5);
   }), x, y);
-  const dreh = calm ? 0 : t * (active ? 13 : warn ? 3 + vor * 8 : 0.8);
+  const dreh = calm ? 0 : fluegel(o, el);
   c.fillStyle = active ? "#bdf3ff" : "#8d86c9"; for (let k = 0; k < 4; k++) { const a = dreh + k * TAU / 4; c.beginPath(); c.moveTo(x, y); c.ellipse(x, y, hw - 12, 11, 0, a, a + 0.75); c.fill(); }
   c.strokeStyle = "rgba(225,230,250,.85)"; c.lineWidth = 3; c.beginPath(); for (let k = -3; k <= 3; k++) { const u = k / 3.6, h = 13 * Math.sqrt(1 - u * u); c.moveTo(x + u * (hw - 6), y - h); c.lineTo(x + u * (hw - 6), y + h); } c.stroke();
   // Lampen links und rechts: aus, gelb blinkend (höchstens 2,5-mal je Sekunde), an

@@ -8,7 +8,7 @@ import { WHEEL } from "../content/layouts.js";
 import { LIE } from "./sim/ball.js";
 import { maxBall } from "./sim/rules.js";
 import { LATCH_MAX } from "./sim/match.js";
-import { TOSS } from "./sim/obstacles.js";
+import { REBOUND, TOSS } from "./sim/obstacles.js";
 import { GLIDE } from "./sim/player.js";
 import { PU } from "./sim/tuning.js";
 
@@ -19,7 +19,7 @@ const PT_MAX = { cd: 3, ko: 1, goal: 3.7 };
 // (POWERUPS[k].dur) und PU, damit eine neue Dauer nicht als Betrug gilt
 const D = k => POWERUPS[k].dur;
 const P_MAX = { frz: Math.max(1.5, D("ice")) + 0.1, frzS: 1.1, stun: 1, knock: 0.45, pushCD: 0.6, slideCD: 0.6, slide: 0.31, tripCD: 1.25, bombRec: 0.11, stompImm: 2.1, sc2: 0.8,
-  bigT: D("head"), miniT: D("mini"), fireT: D("fire"), bootT: D("boot"), spinT: D("spin"), spinN: PU.spinN, wingT: D("wings"), magT: D("magnet"), shieldT: D("bubble"), confT: 3.5, sadT: 1.5, charmT: 0.6, yarnT: 1.3, armed: 4, emoT: 2.2, land: 0.3, hc: 0.12, bonkT: 0.3, coy: 0.08,
+  bigT: D("head"), miniT: D("mini"), fireT: D("fire"), bootT: D("boot"), spinT: D("spin"), spinN: PU.spinN, wingT: D("wings"), magT: D("magnet"), shieldT: D("bubble"), confT: 3.5, sadT: 1.5, charmT: 0.6, yarnT: 1.3, armed: 4, emoT: 2.2, land: 0.3, hc: 0.12, bonkT: 0.3, coy: 0.08, onSpring: REBOUND.jump,
   dBuf: 0.16, meter: 100, sc: 2.5 };
 const B_MAX = { ghost: 0.3, held: 0.05, nhT: 0.22, grow: 2, fxT: 4, r: 130, alpha: 1, spin: 1, magCD: PU.magLock, tch: 1 };
 const S_MAX = { hs: 0.15, slow: 0.9, puT: 11, jam: 2, lie: LIE.t + 1, floatT: D("float") };
@@ -44,7 +44,7 @@ const json = v => JSON.stringify(v === undefined ? null : v);
 // Hindernisse: alles bis auf die Lage (die folgt aus der Spielzeit), das Aufleuchten und die Merker im Takt. Der Schwung des
 // Pendelsteins (SWING) kann bei einem Resync abweichen, ihn prüfen swingRange und swingOk
 const SWING = { hold: 0, a0: 0, tk: 0, t0: 0, sg: 0 };
-const obsKey = o => json(o && typeof o === "object" ? { ...o, x: 0, y: 0, vx: 0, vy: 0, hitT: 0, ...SWING } : o);
+const obsKey = o => json(o && typeof o === "object" ? { ...o, x: 0, y: 0, vx: 0, vy: 0, hitT: 0, was: 0, ...SWING } : o);
 
 // Teile des Zustands, die sich im Spiel nie ändern
 const FIXED = ["arena", "mod", "dur", "golden", "fair", "train", "pus", "obsIdx", "rules", "lv"];
@@ -87,13 +87,12 @@ function swingOk(own, fix, o, q, dt) {
 }
 
 /** Fahrt im Tassenkarussell für sich genommen möglich (obstacles.js rideBall)? */
-function rideRange({ b, obs, el }) {
+function rideRange({ b, obs, el, ph }) {
   if (b.rideCD !== undefined && !(num(b.rideCD) && b.rideCD <= el + TOSS.lock + 1e-9)) return false;
   const q = b.ride;
   if (q === null || q === undefined) return true;
   const o = typeof q === "object" && Array.isArray(obs) ? obs[q.n] : null;
-  return !!o && o.t === "wheel" && num(q.t) && q.t <= el + 1e-9 && el - q.t <= WHEEL.ride + 0.1 && num(q.cup) && num(q.off) && Math.abs(q.off) <= Math.PI / WHEEL.cups + 1e-9
-    && (q.on === undefined || (q.on === 1 && num(q.vx) && num(q.vy)));
+  return !!o && o.t === "wheel" && num(q.t) && q.t <= el + 1e-9 && (ph === "end" || el - q.t <= WHEEL.ride + 0.1) && num(q.cup) && num(q.off) && Math.abs(q.off) <= Math.PI / WHEEL.cups + 1e-9;
 }
 
 /** Werte im Rahmen dessen, was das Spiel erzeugt (Zeiten, Größen, Lage im Feld)? */

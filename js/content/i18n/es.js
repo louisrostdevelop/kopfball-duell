@@ -78,7 +78,7 @@ export default {
   "arena.dach.name": "Azotea",
   "arena.dach.desc": "De noche, muy por encima de la ciudad. La ventilación lanza el balón y las cabezas al aire.",
   "arena.jahrmarkt.name": "Feria",
-  "arena.jahrmarkt.desc": "Noria, casetas y luces. El carrusel se lleva el balón de paseo.",
+  "arena.jahrmarkt.desc": "El carrusel se lleva el balón de paseo y la cama elástica te lanza al aire.",
   "ball.klassik.name": "Clásico",
   "ball.retro.name": "Cuero",
   "ball.beach.name": "Pelota de playa",

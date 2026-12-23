@@ -78,7 +78,7 @@ export default {
   "arena.dach.name": "Rooftop",
   "arena.dach.desc": "High above the city at night. The vents blow the ball and heads into the air.",
   "arena.jahrmarkt.name": "Funfair",
-  "arena.jahrmarkt.desc": "Ferris wheel, stalls and fairy lights. The carousel takes the ball for a ride.",
+  "arena.jahrmarkt.desc": "The carousel takes the ball for a ride, the trampoline sends you flying.",
   "ball.klassik.name": "Classic",
   "ball.retro.name": "Leather",
   "ball.beach.name": "Beach Ball",
