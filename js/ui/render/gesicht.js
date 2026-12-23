@@ -163,7 +163,7 @@ function starrBild(K, H) {
   let b = bilder.get(key); if (b) bilder.delete(key);
   else {
     b = document.createElement("canvas"); b.width = b.height = Math.ceil(R * WEIT * 2);
-    const c = b.getContext("2d"); c.translate(b.width / 2, b.height / 2); c.scale(R * -K.li, R); c.lineJoin = c.lineCap = "round"; starr({ ...K, c }, H);
+    const c = b.getContext("2d"); c.translate(b.width / 2, b.height / 2); c.scale(R, R); c.lineJoin = c.lineCap = "round"; starr({ ...K, c }, H);
   }
   bilder.set(key, b);
   if (bilder.size > VORRAT) { const [k, alt] = bilder.entries().next().value; bilder.delete(k); alt.width = alt.height = 0; }
@@ -178,6 +178,15 @@ function starr(K, H) {
   if (wange) for (const s of [-1, 1]) flaeche(c, oval(0.15 + s * (e.x + e.rx * 0.95) - (s > 0 ? 0.04 : 0), e.y + e.ry + 0.06, 0.13, 0.085), wange);
   linie(c, F, w);
   H.vorn?.(K);
+}
+let eisBild;
+/** Eis über der ganzen Silhouette samt Haaren und Hut: erst deckend auf ein Zwischenbild, sonst wären Überlappungen doppelt vereist */
+function eis(K, teile) {
+  const { c, w, px } = K, weit = 2.1, b = eisBild ||= document.createElement("canvas"); b.width = b.height = Math.ceil(px * weit * 2);
+  const x = b.getContext("2d"); x.scale(b.width / 2 / weit, b.width / 2 / weit); x.translate(weit, weit); x.lineJoin = x.lineCap = "round";
+  for (const p of teile) { if (!p[1]) flaeche(x, p[0] || p, "#afebff"); linie(x, p[0] || p, (p[1] || 0) + w, "#afebff"); }
+  c.save(); c.globalAlpha *= 0.55; c.drawImage(b, -weit, -weit, weit * 2, weit * 2); c.restore();
+  linie(c, svgPfad("M-.62 -.5 L-.3 -.78 M-.5 -.3 L-.02 -.72"), w, "rgba(255,255,255,.9)");
 }
 /**
  * Kopf nach Beschreibung H zeichnen (kopf in bild.js):
@@ -204,7 +213,7 @@ export function drawKopf(ctx, C, H, x, y, r, o = {}) {
     if (G.mund) G.mund(K); else mund(K, K.gx + (H.mund.x || 0), H.mund.y, H.mund);
     H.ueber?.(K);
     if (G.brauen) G.brauen(K); else brauen(K, H.braue);
-    if (o.frozen) { const F = svgPfad(H.form); drin(c, F, () => { flaeche(c, F, "rgba(175,235,255,.55)"); linie(c, svgPfad("M-.62 -.5 L-.3 -.78 M-.5 -.3 L-.02 -.72"), K.w, "rgba(255,255,255,.9)"); }); }
+    if (o.frozen) eis(K, [svgPfad(H.form), ...(H.umriss?.() || []), ...(B?.rand || [])]);
     zugabe(K, o, H.augen);
   });
 }

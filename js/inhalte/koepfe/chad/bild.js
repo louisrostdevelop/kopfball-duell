@@ -3,10 +3,11 @@
 import { augenpaar, clamp, drin, flaeche, flamme, herz, INK, kern, kopfAuge, linie, mund, shade, shape, stuecke, svgPfad, TAU, teil } from "../../zeichnen.js";
 
 const FORM = "M0 -.95 Q.78 -.95 .82 -.3 L.86 .04 L1.07 .34 L1.05 .6 L.74 .96 L-.62 .96 L-.98 .6 L-1.01 .34 L-.85 .04 L-.82 -.3 Q-.78 -.95 0 -.95 Z";
-const HAAR = "M-.84 .06 Q-1 -.5 -.86 -.82 Q-.62 -1.1 .1 -1.1 Q.7 -1.12 .9 -.78 Q.9 -.66 .8 -.56 Q.4 -.76 -.06 -.64 Q-.48 -.58 -.6 -.34 Q-.62 -.1 -.67 .06 Z";
-const TOLLE = "M-.62 .34 Q-.92 .24 -.86 -.04 Q-.6 -.34 -.1 -.44 Q.44 -.64 .9 -.5 Q1.24 -.34 1.1 .02 Q1 .3 .74 .32 Q.86 .12 .66 .08 Q.24 .06 -.06 .22 Q-.34 .38 -.62 .34 Z", WURZEL = [-0.02, -1];
+const HAAR = "M-.84 .06 Q-1 -.5 -.86 -.82 Q-.62 -1.1 .1 -1.1 Q.7 -1.12 .9 -.78 Q.92 -.68 .82 -.58 Q.44 -.84 -.06 -.76 Q-.5 -.7 -.6 -.4 Q-.62 -.1 -.67 .06 Z";
+// Tolle um ihren Ansatz am Hinterkopf (WURZEL): vorn mit Kontur und Spitze, hinten läuft sie offen in die Haare
+const TOLLE = "M0 0 Q.08 -.34 .58 -.48 Q1.1 -.62 1.5 -.5 Q1.76 -.42 1.98 -.6 Q2.1 -.14 1.8 .1 Q1.56 .26 1.34 .14 Q.94 .02 .5 .26", UNTEN = "M2 -.5 Q2.1 -.14 1.8 .1 Q1.56 .26 1.34 .14 Q1 .04 .66 .16", WURZEL = [-0.78, -0.94];
 const BALLEN = "M-.36 -.02 Q-.34 -.2 -.12 -.18 Q.02 -.17 .04 -.08 Q.06 -.17 .22 -.18 Q.44 -.2 .46 -.02 Q.46 .2 .24 .2 Q.08 .2 .04 .12 Q0 .2 -.14 .2 Q-.36 .2 -.36 -.02 Z";
-const BART = "#76563d", DUNKEL = "#573c2a", HELL = "#93704f", KURZ = "#5d4630", STERN = "M0 -.2 Q.03 -.03 .2 0 Q.03 .03 0 .2 Q-.03 .03 -.2 0 Q-.03 -.03 0 -.2 Z", E = { x: 0.28, y: -0.13, rx: 0.215, ry: 0.23 };
+const BART = "#81604a", DUNKEL = "#573c2a", HELL = "#9c7857", KURZ = "#5d4630", STERN = "M0 -.2 Q.03 -.03 .2 0 Q.03 .03 0 .2 Q-.03 .03 -.2 0 Q-.03 -.03 0 -.2 Z", E = { x: 0.28, y: -0.13, rx: 0.215, ry: 0.23 };
 
 /** Kinn als offener Bogen: hängt fest am Kiefer, die Unterkante liegt bei (x, y) */
 function kinnbogen(x, y) {
@@ -29,15 +30,17 @@ export default {
     mienen: {
       ruhe: { oben: 0.18, lidT: 0.15, s: 0.75, schief: 0.5, o: 0.5, z: 1, w: 1.15, bt: 0.2, ba: 0.6 },
       gespannt: { s: 0.85, o: 0.6, z: 1, ba: 0.5 },
-      angst: { w: 1.05 },
+      angst: { w: 1.5, v: 1.3 },
       jubel: { z: 1, w: 1.6, o: 0.95, hoch: 0.3, ba: 0.8 },
       traurig: { o: 0.3, traene: 0, w: 1.1, z: 0 },
-      pfosten: { hoch: 0.6, o: 1.1 },
+      pfosten: { hoch: 0.6, o: 1.1, bh: 0.2 },
       erleichtert: { z: 0 },
       kampf: { w: 1.5, o: 0.72 },
-      schreck: { hoch: 0.6, o: 1 },
+      anstrengung: { w: 1.5 },
+      schreck: { hoch: 0.6, o: 1, bh: 0.4 },
+      benommen: { w: 1.4 },
     },
-    augen: E, mund: { y: 0.42, b: 0.31, h: 0.42, unten: 1.02 }, braue: { x: 0.3, y: -0.45, l: 0.31, h: 0.16, col: "#2c1f14" },
+    augen: E, mund: { y: 0.42, b: 0.31, h: 0.42, unten: 1.02 }, braue: { x: 0.3, y: -0.45, l: 0.31, h: 0.16, col: "#2c1f14", kante: "#f6d3ae" },
     umriss: () => [svgPfad(HAAR)],
     vorn(K) {
       const { c, w } = K;
@@ -46,15 +49,18 @@ export default {
         flaeche(c, svgPfad(K.li < 0 ? "M1.1 0 Q.98 .7 .5 1.1 L1.1 1.1 Z" : "M-1.1 0 Q-.98 .7 -.4 1.1 L-1.1 1.1 Z"), DUNKEL);
       });
       linie(c, svgPfad(FORM), w); teil(K, svgPfad(HAAR), KURZ, 1, 0.1, 0.3);
+      // Deckhaar, läuft in Fransen in die kurzen Seiten aus
+      drin(c, svgPfad(HAAR), () => flaeche(c, svgPfad("M-1.2 -.62 L-.86 -.5 L-.84 -.64 L-.68 -.46 L-.62 -.62 L-.44 -.5 L1.2 -.5 L1.2 -1.3 L-1.2 -1.3 Z"), K.C.hair)); linie(c, svgPfad(HAAR), w * (K.klein ? 0.62 : 1));
       if (!K.klein) for (const d of ["M-.76 -.5 Q-.7 -.3 -.74 -.12", "M.5 .0 Q.6 .08 .74 .04"]) linie(c, svgPfad(d), 0.05, d[1] === "-" ? HELL : shade(K.C.skin, -0.25));
     },
     bewegt(K) {
-      const { c } = K, L = lage(K.M), zeit = K.ruhig ? 0 : K.t, dreh = L.welle + Math.sin(zeit * 2.4) * 0.018;
+      const { c } = K, L = lage(K.M), zeit = K.ruhig ? 0 : K.t, dreh = L.welle * 0.7 + Math.sin(zeit * 2.4) * 0.014;
       const wo = new DOMMatrix().translate(...WURZEL).rotate(dreh * 57.3), kx = 0.06 + L.vor * 0.1 + Math.sin(zeit * 26) * 0.022 * L.bibber, ky = 0.88 + L.kinn * 0.14, tolle = new Path2D(), kinn = kinnbogen(kx, ky);
       tolle.addPath(svgPfad(TOLLE), wo);
       return { rand: [tolle, kinn], malen() {
-        teil(K, tolle, K.C.hair, 1, 0.12, 0.3);
-        c.save(); c.transform(wo.a, wo.b, wo.c, wo.d, wo.e, wo.f); if (!K.klein) for (const d of ["M-.66 .02 Q-.3 -.22 .16 -.3 Q.64 -.42 .92 -.26", "M-.5 .18 Q-.1 -.08 .4 -.12 Q.7 -.14 .9 -.04"]) linie(c, svgPfad(d), 0.055, HELL); c.restore();
+        flaeche(c, tolle, K.C.hair);
+        if (!K.klein) drin(c, tolle, () => { c.transform(wo.a, wo.b, wo.c, wo.d, wo.e, wo.f); linie(c, svgPfad(UNTEN), 0.2, shade(K.C.hair, -0.35)); for (const d of ["M.16 -.04 Q.4 -.28 .9 -.36 Q1.4 -.44 1.74 -.28", "M.3 .1 Q.7 -.14 1.2 -.16 Q1.5 -.17 1.7 -.08"]) linie(c, svgPfad(d), 0.055, HELL); });
+        linie(c, tolle, K.w * (K.klein ? 0.62 : 1));
         const voll = new Path2D(kinn); voll.lineTo(0.66, 0.78); voll.lineTo(-0.55, 0.78); flaeche(c, voll, BART); linie(c, kinn, K.w);
         c.save(); c.translate(kx, ky);
         if (!K.klein) flaeche(c, svgPfad(BALLEN), HELL); linie(c, svgPfad("M.04 -.06 Q.02 .02 .04 .13"), K.w * 0.95); c.restore();

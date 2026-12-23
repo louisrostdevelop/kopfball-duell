@@ -1,11 +1,12 @@
 // Crypto Bro: Föhnwelle, lila Verlaufsbrille, Goldkette mit Pfeil. Sein Gesicht ist der Börsenkurs: Die Linie in den Gläsern und der
 // Anhänger zeigen nach oben oder unten, die Föhnwelle steigt und fällt mit. Erschrickt er, rutscht die Brille und die Augen schauen
 // darüber; beim Super glühen die Gläser.
-import { augenpaar, ballScheibe, box, brauen, clamp, flaeche, gedreht, INK, kern, linie, oval, poly, shape, stuecke, svgPfad, TAU, teil } from "../../zeichnen.js";
+import { augenpaar, ballScheibe, box, brauen, clamp, drin, flaeche, gedreht, INK, kern, linie, oval, poly, shade, shape, stuecke, svgPfad, TAU, teil } from "../../zeichnen.js";
 
 const FORM = "M0 -.95 Q.93 -.95 .93 -.1 Q.94 .4 .66 .7 Q.4 .97 .08 .97 Q-.3 .97 -.62 .74 Q-.96 .42 -.93 -.1 Q-.93 -.95 0 -.95 Z";
 const HAAR = "M-.95 -.02 Q-1.16 -.62 -.8 -.94 Q-.5 -1.18 -.06 -1.12 Q.5 -1.16 .84 -.9 Q1.02 -.72 .94 -.46 Q.78 -.66 .5 -.62 Q.1 -.48 -.34 -.58 Q-.74 -.52 -.95 -.02 Z";
-const WELLE = "M-.62 .12 Q-.5 -.3 -.08 -.36 Q.36 -.44 .66 -.2 Q.8 -.06 .98 -.12 Q.94 .14 .62 .16 Q.5 .16 .44 .1 Q.3 .3 0 .28 Q-.4 .34 -.62 .12 Z", WURZEL = [0.1, -1.08];
+// Föhnwelle um ihren Ansatz am Hinterkopf (WURZEL): vorn mit Kontur, hinten läuft sie offen in die Haare
+const WELLE = "M0 0 Q.22 -.3 .68 -.32 Q1.12 -.34 1.34 -.12 Q1.5 .02 1.7 -.06 Q1.64 .24 1.32 .28 Q1.18 .28 1.1 .2 Q.92 .4 .6 .4", UNTEN = "M1.7 -.06 Q1.64 .24 1.32 .28 Q1.18 .28 1.1 .2 Q.92 .4 .7 .4", WURZEL = [-0.58, -1.06];
 const KETTE = "M-.7 .74 Q0 1.34 .74 .74", GOLD = "#ffd43b", E = { x: 0.29, y: -0.12, rx: 0.2, ry: 0.23 };
 const GLAS = s => svgPfad(s < 0 ? "M-.6 -.2 L-.05 -.2 Q-.02 .22 -.3 .23 Q-.62 .22 -.6 -.2 Z" : "M.05 -.2 L.56 -.2 Q.58 .22 .3 .23 Q.02 .22 .05 -.2 Z");
 const TIEF = "#2a2350", LILA = "#8b4cf0", RAUF = "#4dff9e", RUNTER = "#ff5a7a", GLUT = "#ff3b4e", BRAUE = { x: 0.31, y: -0.36, l: 0.26, h: 0.11, col: "#b8892b" };
@@ -45,19 +46,20 @@ export default {
     umriss: () => [svgPfad(HAAR), [svgPfad(KETTE), 0.11]],
     vorn(K) {
       const { c, w } = K, k = svgPfad(KETTE);
-      linie(c, k, 0.11 + w * 1.5); linie(c, k, 0.11, "#f2b01e"); if (!K.klein) linie(c, svgPfad(K.li < 0 ? "M-.62 .79 Q-.4 .95 -.18 1" : "M.66 .79 Q.44 .95 .22 1"), 0.05, "#fff3a8");
+      linie(c, k, 0.11 + w * 1.5); linie(c, k, 0.11, "#f2b01e"); if (!K.klein) linie(c, svgPfad(K.li < 0 ? "M-.5 .86 Q-.34 .97 -.14 1.01" : "M.66 .79 Q.44 .95 .22 1"), 0.05, "#fff3a8");
       teil(K, svgPfad(HAAR), K.C.hair, 1, 0.13);
-      if (!K.klein) for (const d of ["M-.78 -.66 Q-.58 -.84 -.3 -.84", "M-.7 -.5 Q-.5 -.7 -.16 -.7"]) linie(c, svgPfad(d), 0.05, "#fff0b4");
+      if (!K.klein) for (const d of ["M-.78 -.66 Q-.58 -.84 -.3 -.84", "M-.7 -.5 Q-.5 -.7 -.2 -.7"]) linie(c, svgPfad(d), 0.05, "#fff0b4");
     },
     bewegt(K) {
-      const { c } = K, L = lage(K.M), zeit = K.ruhig ? 0 : K.t, wo = new DOMMatrix().translate(...WURZEL).rotate((L.welle + Math.sin(zeit * 2.6) * 0.025) * 57.3), an = new DOMMatrix().translate(0.05 + Math.sin(zeit * 2.2) * 0.02, 1.08);
-      const welle = new Path2D(), muenze = new Path2D(); welle.addPath(svgPfad(WELLE), wo); muenze.addPath(oval(0, 0, 0.18), an);
+      const { c } = K, L = lage(K.M), zeit = K.ruhig ? 0 : K.t, wo = new DOMMatrix().translate(...WURZEL).rotate((L.welle * 0.5 + Math.sin(zeit * 2.6) * 0.018) * 57.3), an = new DOMMatrix().translate(-0.76 + Math.sin(zeit * 2.2) * 0.02, 0.84);
+      const welle = new Path2D(), muenze = new Path2D(); welle.addPath(svgPfad(WELLE), wo); muenze.addPath(oval(0, 0, 0.21), an);
       return { rand: [welle, muenze], malen() {
-        teil(K, welle, K.C.hair, 1, 0.12);
-        if (!K.klein) { c.save(); c.transform(wo.a, wo.b, wo.c, wo.d, wo.e, wo.f); linie(c, svgPfad("M-.42 0 Q-.1 -.24 .3 -.2 Q.48 -.18 .62 -.06"), 0.055, "#fff0b4"); c.restore(); }
-        // Anhänger: der Pfeil dreht sich mit dem Kurs
+        flaeche(c, welle, K.C.hair);
+        if (!K.klein) { drin(c, welle, () => { c.transform(wo.a, wo.b, wo.c, wo.d, wo.e, wo.f); linie(c, svgPfad(UNTEN), 0.2, shade(K.C.hair, -0.24)); linie(c, svgPfad("M.2 -.06 Q.5 -.22 .88 -.16 Q1.1 -.12 1.24 0"), 0.055, "#fff0b4"); }); }
+        linie(c, welle, K.w * (K.klein ? 0.62 : 1));
+        // Anhänger, zur Seite gerutscht, damit ihn der Schuh nicht verdeckt: der Pfeil dreht sich mit dem Kurs
         teil(K, muenze, GOLD, 0.9, 0.05); c.save(); c.translate(an.e, an.f); c.rotate(Math.min(1, Math.max(0, 0.4 - L.kurs)) * Math.PI);
-        linie(c, svgPfad("M0 .09 L0 -.08 M-.08 0 L0 -.09 L.08 0"), K.w * 0.8, "#9a5200"); c.restore();
+        linie(c, svgPfad("M0 .11 L0 -.1 M-.09 0 L0 -.11 L.09 0"), K.w * 0.8, "#9a5200"); c.restore();
       } };
     },
     gesicht: {
