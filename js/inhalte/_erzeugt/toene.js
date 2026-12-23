@@ -23,6 +23,7 @@ import tore_maulwurf from "../tore/maulwurf/ton.js";
 import tore_oma from "../tore/oma/ton.js";
 import tore_pinguine from "../tore/pinguine/ton.js";
 import tore_popcorn from "../tore/popcorn/ton.js";
+import tore_tauben from "../tore/tauben/ton.js";
 import tore_tresor from "../tore/tresor/ton.js";
 import tore_ufo from "../tore/ufo/ton.js";
 import tore_waschmaschine from "../tore/waschmaschine/ton.js";
@@ -58,6 +59,7 @@ export const TOENE = {
     "oma": tore_oma,
     "pinguine": tore_pinguine,
     "popcorn": tore_popcorn,
+    "tauben": tore_tauben,
     "tresor": tore_tresor,
     "ufo": tore_ufo,
     "waschmaschine": tore_waschmaschine,

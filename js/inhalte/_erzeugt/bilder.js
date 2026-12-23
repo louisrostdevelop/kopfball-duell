@@ -59,6 +59,7 @@ import tore_maulwurf from "../tore/maulwurf/bild.js";
 import tore_oma from "../tore/oma/bild.js";
 import tore_pinguine from "../tore/pinguine/bild.js";
 import tore_popcorn from "../tore/popcorn/bild.js";
+import tore_tauben from "../tore/tauben/bild.js";
 import tore_tresor from "../tore/tresor/bild.js";
 import tore_ufo from "../tore/ufo/bild.js";
 import tore_waschmaschine from "../tore/waschmaschine/bild.js";
@@ -175,6 +176,7 @@ export const BILDER = {
     "oma": tore_oma,
     "pinguine": tore_pinguine,
     "popcorn": tore_popcorn,
+    "tauben": tore_tauben,
     "tresor": tore_tresor,
     "ufo": tore_ufo,
     "waschmaschine": tore_waschmaschine,

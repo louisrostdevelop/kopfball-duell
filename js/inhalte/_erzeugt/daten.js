@@ -66,6 +66,7 @@ export const DATEN = {
     { id: "oma", status: "vorrat", rarity: "legend", col: "#9b5de0", ic: "🧶" },
     { id: "pinguine", status: "vorrat", rarity: "selten", col: "#4fb4ff", ic: "🐧" },
     { id: "popcorn", status: "vorrat", rarity: "selten", col: "#ffd76a", ic: "🍿" },
+    { id: "tauben", status: "vorrat", rarity: "episch", col: "#7f93b8", ic: "🐦" },
     { id: "tresor", status: "vorrat", rarity: "episch", col: "#7fd17f", ic: "💰" },
     { id: "ufo", status: "vorrat", rarity: "legend", col: "#ff9bd2", ic: "🛸" },
     { id: "waschmaschine", status: "vorrat", rarity: "episch", col: "#8a5cf0", ic: "🫧" },
