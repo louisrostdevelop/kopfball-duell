@@ -259,6 +259,9 @@ export const TEXTE = {
     "emote.unbothered": "Unbothered",
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
+    "modus.brauserausch.name": "Brause-Rausch",
+    "modus.brauserausch.desc": "Deine Flasche füllt sich von allein. Schäumt sie über, wird dein nächster Schuss ein Super!",
+    "modus.brauserausch.konter": "KONTER!",
   },
   en: {
     "arena.stadion.name": "Floodlight",
@@ -518,6 +521,9 @@ export const TEXTE = {
     "emote.unbothered": "Unbothered",
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
+    "modus.brauserausch.name": "Fizz Frenzy",
+    "modus.brauserausch.desc": "Your bottle fills up by itself. When it bubbles over, your next shot is a Super!",
+    "modus.brauserausch.konter": "COUNTER!",
   },
   es: {
     "arena.stadion.name": "Reflectores",
@@ -777,6 +783,9 @@ export const TEXTE = {
     "emote.unbothered": "Ni me inmuta",
     "emote.mog": "Te opaqué",
     "emote.aura": "Aura +1000",
+    "modus.brauserausch.name": "Fiebre de burbujas",
+    "modus.brauserausch.desc": "Tu botella se llena sola. Cuando rebosa, ¡tu próximo tiro es un súper!",
+    "modus.brauserausch.konter": "¡CONTRA!",
   },
   pt: {
     "arena.stadion.name": "Holofotes",
@@ -1036,6 +1045,9 @@ export const TEXTE = {
     "emote.unbothered": "Nem aí",
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
+    "modus.brauserausch.name": "Febre das Bolhas",
+    "modus.brauserausch.desc": "Sua garrafa enche sozinha. Quando ela transborda, seu próximo chute é um Super!",
+    "modus.brauserausch.konter": "CONTRA-ATAQUE!",
   },
   uk: {
     "arena.stadion.name": "Прожектори",
@@ -1295,6 +1307,9 @@ export const TEXTE = {
     "emote.unbothered": "Unbothered",
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
+    "modus.brauserausch.name": "Шипуча буря",
+    "modus.brauserausch.desc": "Твоя пляшка наповнюється сама. Щойно піна полізе через край, твій наступний удар стане супером!",
+    "modus.brauserausch.konter": "КОНТРУДАР!",
   },
   ru: {
     "arena.stadion.name": "Прожекторы",
@@ -1554,5 +1569,8 @@ export const TEXTE = {
     "emote.unbothered": "Unbothered",
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
+    "modus.brauserausch.name": "Шипучая буря",
+    "modus.brauserausch.desc": "Твоя бутылка наполняется сама. Как только пена польётся через край, твой следующий удар станет супером!",
+    "modus.brauserausch.konter": "КОНТРУДАР!",
   },
 };

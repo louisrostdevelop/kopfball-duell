@@ -41,6 +41,7 @@ import tore_tornado from "../tore/tornado/ton.js";
 import tore_torte from "../tore/torte/ton.js";
 import tore_vulkan from "../tore/vulkan/ton.js";
 import tore_waschmaschine from "../tore/waschmaschine/ton.js";
+import modi_brauserausch from "../modi/brauserausch/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
 /** Klang je Art und id, nur für js/adapters/audio */
 export const TOENE = {
@@ -103,6 +104,7 @@ export const TOENE = {
   emojis: {
   },
   modi: {
+    "brauserausch": modi_brauserausch,
   },
   toene: {
     "stadion": toene_stadion,

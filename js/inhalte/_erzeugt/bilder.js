@@ -125,6 +125,7 @@ import emotes_bait from "../emotes/bait/bild.js";
 import emotes_unbothered from "../emotes/unbothered/bild.js";
 import emotes_mog from "../emotes/mog/bild.js";
 import emotes_aura from "../emotes/aura/bild.js";
+import modi_brauserausch from "../modi/brauserausch/bild.js";
 /** Zeichnung je Art und id, nur für js/ui */
 export const BILDER = {
   arenen: {
@@ -270,6 +271,7 @@ export const BILDER = {
   emojis: {
   },
   modi: {
+    "brauserausch": modi_brauserausch,
   },
   toene: {
   },
