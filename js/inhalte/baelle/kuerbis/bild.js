@@ -104,8 +104,8 @@ export default {
   },
   trail(c, pts, r, t) { // züngelndes Feuerband in drei Farben, dazu Laub
     c.lineJoin = c.lineCap = "round";
-    for (const [breit, lang, farbe] of [[1.25, 1, "#ff7a1c"], [0.8, 0.8, "#ffb92e"], [0.4, 0.55, "#fff3a8"]]) {
-      ballBand(c, pts, (u, p) => r * breit * p.k * Math.max(0, 1 - u / lang) ** 0.7 * (1 + 0.25 * Math.sin(p.id * 1.1 + t * 9)), () => farbe);
+    for (const [breit, lang, farbe] of [[0.95, 1, "#ff7a1c"], [0.6, 0.8, "#ffb92e"], [0.3, 0.55, "#fff3a8"]]) {
+      ballBand(c, pts, (u, p) => r * breit * p.k * Math.max(0, 1 - u / lang) * (1 + 0.25 * Math.sin(p.id * 1.1 + t * 9)), () => farbe);
     }
     ballPunkte(pts, 7, (p, u) => {
       const i = p.id / 7, gr = p.k * Math.min(1, u * 6, (1 - u) * 2.5), y = p.y + (i % 2 ? 0.7 : -0.65) * r + u * r * 0.5;
