@@ -34,9 +34,10 @@ export function startFirst() {
 /** Seite geht zu: nach dem Neuladen beginnt das erste Spiel von vorn */
 export const firstHide = () => { if (mine && !S.tutorial) mark(0); };
 
+const LESSONS = ["cpu", "career", "cup", "endless", "daily"];   // Spiele, in denen offene Hinweise und Neues kommen
 const NEW_LEVEL = 3, NEW_GAMES = 10;   // danach kennt man Uhr und Power-ups
 function news() {
-  if (App.cfg.first || App.mode !== "cpu" || S.level > NEW_LEVEL || S.stats.games >= NEW_GAMES) return [];
+  if (App.cfg.first || !LESSONS.includes(App.mode) || S.level > NEW_LEVEL || S.stats.games >= NEW_GAMES) return [];
   const has = { clock: !App.st.rules.win, orb: App.st.pus };
   return NEWS.filter(k => has[k] && !(S.news && S.news[k]));
 }
@@ -47,7 +48,7 @@ export function startCoach() {
   hints = !S.tutorial && App.mode !== "local" && (!App.mm || App.mode === "warm");
   hideCoach();
   // was im kurzen ersten Spiel nicht mehr drankam, folgt im nächsten
-  const steps = hints ? STEPS : ["cpu", "career", "cup", "endless", "daily"].includes(App.mode) && S.level <= NEW_LEVEL && Array.isArray(S.todo) ? S.todo : [];
+  const steps = hints ? STEPS : LESSONS.includes(App.mode) && S.level <= NEW_LEVEL && Array.isArray(S.todo) ? S.todo : [];
   coach = first || steps.length || fresh.length ? newCoach(steps, fresh) : null;
   help = first ? newHelp() : null;
   if (first) openFirst(App.st);
