@@ -2,6 +2,7 @@
 import arenen_kinderzimmer from "../arenen/kinderzimmer/mechanik.js";
 import arenen_winterdorf from "../arenen/winterdorf/mechanik.js";
 import arenen_wolkenreich from "../arenen/wolkenreich/mechanik.js";
+import arenen_zauberlabor from "../arenen/zauberlabor/mechanik.js";
 import koepfe_kalle from "../koepfe/kalle/mechanik.js";
 import koepfe_yuki from "../koepfe/yuki/mechanik.js";
 import koepfe_bolt from "../koepfe/bolt/mechanik.js";
@@ -32,6 +33,7 @@ export const MECHANIK = {
     "kinderzimmer": arenen_kinderzimmer,
     "winterdorf": arenen_winterdorf,
     "wolkenreich": arenen_wolkenreich,
+    "zauberlabor": arenen_zauberlabor,
   },
   koepfe: {
     "kalle": koepfe_kalle,
