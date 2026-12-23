@@ -27,6 +27,8 @@ test("Inhalte: alle freigegebenen Gegenstände, IDs eindeutig, Kisten-Chancen g�
   assert.ok(gx.every(c => GFX[c.fx] && GFX[c.fx].dur > 0 && c.ic) && new Set(gx.map(c => c.fx)).size === gx.length);
   for (const g of Object.values(GFX)) for (const k of Object.values(g.react || {}).map(r => [r].flat()[0])) assert.ok(typeof k === "function" || REACT[k], k);
   for (const [k, g] of Object.entries(GFX)) assert.ok(g.back || g.front, k);
+  // Ausschnitt in der Ausrüstung: beide Spieler (430 und 730) ganz im Bild, nicht über das Feld hinaus
+  for (const [k, { vorschau: v }] of Object.entries(GFX)) if (v) assert.ok(v.length === 2 && v[0] >= 0 && v[0] <= 430 - C.HR && v[1] >= 730 + C.HR && v[1] <= C.W, k + ": vorschau");
   // Ids sind gekauft und auf dem Server: Platz, Zeichnung und Seltenheit bleiben für immer
   assert.deepEqual(gx.slice(0, 18).map(c => `${c.id} ${c.fx} ${c.rarity}`), ["67 selten", "crash selten", "peak selten", "brainrot episch", "dank episch", "ko episch", "aura legend", "glitch legend", "ente selten", "katze selten", "netz selten", "achterbahn episch", "welle episch", "drache legend", "choreo selten", "tresor episch", "denkmal episch", "ufo legend"].map((x, i) => `goalfx:${i + 1} ${x}`));
   // Meisterschaft: jeder Kopf hat eine eigene Torexplosion

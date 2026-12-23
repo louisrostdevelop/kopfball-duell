@@ -90,12 +90,14 @@ Nichts blitzt öfter als 3-mal je Sekunde; bei `s.calm` („Weniger Bewegung“)
   fehlen). `face`: `{ eye: std|side|dot|socket|shades|slim, brow: std|heavy|dots|flat|none, eyeS, eyeGap, eyeY, lid, under, mouth }`.
   `spur` hinter dem Ball (`o.B` Bahn, `o.an` läuft noch, `o.dir`, `o.hi`), `dazu` direkt am Ball (Fadenkreuz, Warnung), `kleid`
   Kostüm um (0, 0), `wirkung` am Getroffenen, `feld(c, { z, p, i, t, el, calm, hi })` für Dinge des Kopfs auf dem Feld (sein `zustand`). Kein `Math.random`: die Wiederholung zeigt dasselbe.
-- **Tor** `{ dur: 1.6, hoch, still, ball, react, start(s, a), back(c, s, a), front(c, s, a), screen(c, s, a) }`: kleine Szene mit Pointe, nach
+- **Tor** `{ dur: 1.6, hoch, still, vorschau, ball, react, start(s, a), back(c, s, a), front(c, s, a), screen(c, s, a) }`: kleine Szene mit Pointe, nach
   1,6 s beginnt die Wiederholung. `s`: `x y` Tor, `dir` ins Feld, `i` Schütze, `col`, `t`, `gr` Größe, `ch` und `gegner`; Eigenes darf an `s`.
   `a`: `P(teilchen)`, `n(anzahl)`, `shake`, `flash`, `calm`. `hoch` = Höhe der Zeichnung (passt sich unter das Text-Band ein), `ball: true` =
   Szene zeichnet den Ball selbst, `react: { opp: "russ", me: [fn, 0.8] }`: Reaktion am Kopf des Gegners oder
   Schützen, ein Name aus `REACT` (`goalfx.js`) oder eine eigene Funktion `(p, r, k, e, s)` wie beim Emote, auf Wunsch mit Verzögerung. `feld(c, s, fn)` legt 0,0 an den Fuß der Torlinie, x ins Feld; `frei(s, [x, …],
   halbeBreite)` sucht den Platz neben den Spielern, `welt(s, x, y)` rechnet für Teilchen um. `still`: Zeitpunkt des Standbilds bei „Weniger Bewegung“.
+  `vorschau: [von, bis]`: sichtbarer Teil des Felds in der Ausrüstung, wenn die Pointe nicht in die üblichen `[0, 860]` passt; so eng
+  wie möglich, beide Spieler (430 und 730) müssen im Bild sein, das Tor nicht.
 - **Schuh** `{ outline(s) => [() => pfad, …], draw(s, t, lw), spur(c, pts, r, t) }`: Schuhradius 1, Spitze bei +x, Sohle unten 0,85. `s.c` ist der Kontext,
   fertige Formen: `s.low()`, `s.high()`, `s.boot()`, `s.sole(oben, unten)`, `s.studs(y, [x, …], h)`. `t` fehlt im Standbild.
   `umfang: [x0, y0, x1, y1]` (freiwillig, wie beim Ball): so weit reicht die Zeichnung samt weißem Rand; sonst schneiden Karten hohe und lange ab.

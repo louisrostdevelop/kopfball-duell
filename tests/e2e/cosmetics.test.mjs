@@ -278,6 +278,18 @@ test("Torexplosion je Kopf: für alle oder nur für einen, Vorschau läuft, gilt
   }
 });
 
+test("Vorschau der Torexplosion: eigener Ausschnitt einer Szene, danach wieder genau das übliche Bild", async () => {
+  const { page, errors } = await openPage(env, VIEW.desktop);
+  const r = await page.evaluate(async () => {
+    const { goalPreview } = await import("/js/ui/render/goalfx-preview.js"), { GFX } = await import("/js/ui/render/goalfx.js");
+    const bild = async (p, id) => { p.zeige([id], "kalle", null); document.body.append(p.cv); for (let i = 0; i < 4; i++) await new Promise(ok => { requestAnimationFrame(ok); }); return p.cv.toDataURL(); };
+    const p = goalPreview(260, 168), sonst = await bild(p, "goalfx:14"), ohne = await bild(p, "goalfx:9"); GFX.ente.vorschau = [340, 1400];
+    const q = goalPreview(260, 168), mit = await bild(q, "goalfx:9"), wieder = await bild(q, "goalfx:14"); p.cv.remove(); q.cv.remove();
+    return { ente: (await import("/js/content/cosmetics.js")).cosById("goalfx:9").fx, anders: mit !== ohne, gleich: wieder === sonst };
+  });
+  assert.deepEqual(r, { ente: "ente", anders: true, gleich: true }); assert.deepEqual(errors, []);
+});
+
 test("Jedes Tor eine andere: zweites Tor zeigt eine andere als das erste", async () => {
   const { page, errors } = await openPage(env, VIEW.desktop, { save: { emoteTip: true, cos: ["goalfx:1", "goalfx:3"], equip: { goalfx: "goalfx:random" } } });
   const da = await page.evaluate(async () => {
