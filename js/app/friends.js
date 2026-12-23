@@ -87,7 +87,7 @@ function take(r) {
   F.on = r.on || 0; F.req = r.req || 0;
   F.inv = (r.inv || []).map(x => ({ ...x, until: now + x.left * 1000 }));
   if (r.friends) {
-    keepNew(r.friends);
+    r.friends = r.friends.filter(Boolean); keepNew(r.friends);
     const asked = F.asked, first = !F.loaded, had = new Set(F.friends.map(x => x.id));
     sig = r.sig;
     const rows = l => (l || []).filter(Boolean);

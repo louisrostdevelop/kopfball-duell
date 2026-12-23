@@ -996,7 +996,8 @@ body[data-scr="end"] #toasts { top: calc(8px + var(--st)); }
 .homeside.compact .hd-ic { width: 38px; height: 38px; } .homeside.compact .hd-av { width: 48px; height: 48px; } .homeside.compact .hd-txt b { font-size: 18px; }
 .homeside.compact .hs-tasks { gap: 3px; padding: 6px 12px 8px; }
 .homeside.compact .ht-head b { font-size: 17px; line-height: 1.2; } .homeside.compact .ht-head em { font-size: 14px; padding: 0 8px; } .homeside.compact .ht-head svg { width: 18px; height: 18px; }
-.homeside.compact .ht-list { gap: 3px; } .homeside.compact .ht-row { gap: 1px 10px; line-height: 1.2; } .homeside.compact .ht-row .pb { height: 6px; }
+.homeside.compact .ht-list { gap: 3px; } .homeside.compact .ht-row { grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; line-height: 1.2; } .homeside.compact .ht-row .pb { height: 6px; }
+.homeside.compact .ht-row > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* lange Aufgabe: eine Zeile, sonst fiele die ganze Karte weg */
 .homeside.tight .hs-tasks { display: none; }
 
 @media (max-height: 340px) and (orientation: landscape) {

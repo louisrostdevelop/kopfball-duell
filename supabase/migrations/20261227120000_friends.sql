@@ -453,4 +453,4 @@ grant execute on function api.friend_ask(text, text), api.friend_request(text), 
 
 -- ---------- Bestand ----------
 -- Freundschaften und Anfragen von vorher: beide Seiten brauchen eine Kennung, sonst fehlen sie in den Listen
-select game.social_of(x.id) from (select player_id as id from game.friends union select friend_id from game.friends) x;
+do $$ begin perform game.social_of(x.id) from (select player_id as id from game.friends union select friend_id from game.friends) x; end $$;
