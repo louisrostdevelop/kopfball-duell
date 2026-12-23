@@ -20,12 +20,12 @@ function umriss(c, s) {
 function glasur(c, s) {
   c.moveTo(-1.5, -1.5); c.lineTo(1.5, -1.5); c.lineTo(0.92, -0.39); c.quadraticCurveTo(0.9, -0.08, 0.6, -0.1);
   c.lineTo(-0.6, -0.1); c.quadraticCurveTo(-0.9, -0.08, -0.92, -0.39); c.closePath();
-  const w = wippe(s), welle = i => { const a = i / 14 * TAU + s.a, d = i % 2 ? 0.72 - w * 0.03 : 0.84 + w * 0.03; return [Math.cos(a) * d, Math.sin(a) * d]; };
+  const w = wippe(s), welle = i => { const a = i / 14 * TAU + s.a, d = i % 2 ? 0.74 - w * 0.03 : 0.85 + w * 0.03; return [Math.cos(a) * d, Math.sin(a) * d]; };
   for (let i = 0; i <= 14; i++) {
     const [x, y] = welle(i), [x2, y2] = welle(i + 1), mitte = [(x + x2) / 2, (y + y2) / 2];
     if (i) c.quadraticCurveTo(x, y, ...mitte); else c.moveTo(...mitte);
   }
-  for (const [a, d] of [[s.a + 1.2, 0.79 + w * 0.05], [s.a + 2.55, 0.75 + w * 0.05]]) ovalPfad(c, Math.cos(a) * d, Math.sin(a) * d, 0.17, 0.1, a);
+  for (const [a, d] of [[s.a + 1.2, 0.8 + w * 0.05], [s.a + 2.55, 0.77 + w * 0.05]]) ovalPfad(c, Math.cos(a) * d, Math.sin(a) * d, 0.17, 0.1, a);
 }
 /** Bögen um die Ballmitte: [Abstand, von, bis, Breite, Farbe] */
 const boegen = (c, ...liste) => { for (const [d, von, bis, breite, farbe] of liste) { c.beginPath(); c.arc(0, 0, d, von, bis); strich(c, breite, farbe); } };
@@ -65,15 +65,15 @@ export default {
         const [x, y] = ohr(s, d)[3]; shape(c, poly([[x * 0.98, y + 0.2], [d * 0.82, -0.66], [d * 0.6, -0.84]]), INNENOHR, INNENOHR, 0.07);
       }
       boegen(c, [0.86, 4.5, 4.85, 0.07, "#fff"], [0.86, 5.05, 5.06, 0.07, "#fff"]);
-      for (let i = 0; i < 6; i++) {
-        const w = (i + 0.25 * hash(i)) / 6 * TAU + s.a, d = 0.72 + wippe(s) * (i % 2 ? 0.04 : -0.04);
-        streusel(c, Math.cos(w) * d, Math.sin(w) * d, w + 0.9 + hash(i + 4) * 1.4 + wippe(s), 0.21, BUNT[i % 5], BEERE);
+      for (let i = 0; i < 4; i++) {
+        const w = (i + 0.25 * hash(i)) / 4 * TAU + s.a, d = 0.75 + wippe(s) * (i % 2 ? 0.04 : -0.04);
+        streusel(c, Math.cos(w) * d, Math.sin(w) * d, w + 0.9 + hash(i + 4) * 1.4 + wippe(s), 0.24, BUNT[i % 5], BEERE);
       }
       const k = (1 + 0.16 * trefferFeder(s, 38, 7, 0.6)) ** 0.75; // gleicht das Wabbeln des Balls zum größten Teil aus, damit das Gesicht nicht schmal wird
       bei(c, 0, 0, 0, 1 / k, () => {
-        circ(c, 0, 0, 0.6); fuellen(c, TEIG, 0); strich(c, 0.05, BEERE);
-        boegen(c, [0.53, 0.2, 2.2, 0.06, TEIG_HELL], [0.53, 3.5, 5.2, 0.06, TEIG_DUNKEL]);
-        circ(c, 0, 0, 0.46); fuellen(c, CREME, 0); strich(c, 0.05, INK); gesicht(c, s);
+        circ(c, 0, 0, 0.64); fuellen(c, TEIG, 0); strich(c, 0.05, BEERE);
+        boegen(c, [0.59, 0.2, 2.2, 0.06, TEIG_HELL], [0.59, 3.5, 5.2, 0.06, TEIG_DUNKEL]);
+        circ(c, 0, 0, 0.54); fuellen(c, CREME, 0); strich(c, 0.06, INK); bei(c, 0, 0, 0, 1.17, () => gesicht(c, s));
       }, k);
       shape(c, p => umriss(p, s), null, INK, 0.09);
     });
@@ -87,7 +87,7 @@ export default {
     });
   },
   trail(c, pts, r) { // Band aus Glasur, darauf im Wechsel Streusel und Pfotenabdrücke
-    for (const [farbe, breite] of [[BEERE, 1.3], [ROSA, 1.08], [CREME, 0.34]]) ballBand(c, pts, (u, p) => breite * r * p.k * (1 - u) ** 0.7, () => farbe);
+    for (const [farbe, breite] of [[BEERE, 1], [ROSA, 0.8], [CREME, 0.26]]) ballBand(c, pts, (u, p) => breite * r * p.k * (1 - u), () => farbe);
     ballPunkte(pts, 4, (p, u) => mitDeckkraft(c, p.k * (0.8 - u) * 3, () => {
       const q = r * 0.34 * (1 - u * 0.7);
       if (p.id % 8 === 0) { pfote(c, p.x, p.y, q); return; }
