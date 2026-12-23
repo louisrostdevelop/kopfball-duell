@@ -7,8 +7,9 @@
 // bruch  was beim Pfostentreffer abfällt: [Form (FORMEN in brocken.js), Farben]
 // boden  krone: Form, die der Boden beim Aufreißen macht (KRONEN in boden.js) · hoch, dauer: Faktoren dazu
 //        hell, dunkel, tusche: Flächen und Kontur der Krone
-//        teil, farben, n: Brocken · flug: wie hoch sie fliegen · g: wie schnell sie fallen (negativ: sie steigen)
-// schatten  Farbe als "r,g,b" · rand: heller Rand am Schatten des Balls und an Abdrücken
+//        teil, farben, n: Brocken · gross: von bis (sonst GROSS in boden.js) · flug: wie hoch sie fliegen · g: wie schnell sie fallen (negativ: sie steigen)
+// schatten  Farbe als "r,g,b" · rand: heller Rand am Schatten des Balls und an Abdrücken · licht: dunkler Boden, der Schatten
+//           des Balls liegt in einem hellen Hof
 export const STOFF = {
   stadion: {   // Aluminium, Rasen
     tor: { farbe: "#eef2fb", dunkel: "#a9b5d2", hell: "#ffffff", muster: "band", ton: "team" },
@@ -19,19 +20,19 @@ export const STOFF = {
   strand: {   // Bambus, Sand
     tor: { farbe: "#e0b04e", dunkel: "#a86e2a", hell: "#ffe49a", muster: "knoten", ton: "#8a5420" },
     netz: ["karo", "#fff0cc", 2.4], bruch: ["blatt", ["#7cc45a", "#4f9a48", "#e0b04e"]],
-    boden: { krone: "zacken", hoch: 1.05, dauer: 1.1, hell: "#fff0c4", dunkel: "#e09c50", tusche: "#6b3320", teil: "korn", farben: ["#ffe2a0", "#e8a85e", "#c98645"], n: 14, flug: 1.1, g: 1600 },
+    boden: { krone: "welle", hoch: 1.05, dauer: 1.15, hell: "#fff6da", dunkel: "#d98a42", tusche: "#5a2413", teil: "korn", farben: ["#ffe2a0", "#e8a85e", "#c98645"], n: 14, flug: 1.1, g: 1600 },
     schatten: "92,36,40", rand: "#fff6da",
   },
   neon: {   // Leuchtrohr, Lichtkacheln
     tor: { farbe: "#ff6fe0", dunkel: "#a2229a", hell: "#ffe3fb", muster: "schelle", ton: "#3a1470", saum: "#ff9bee" },
     netz: ["wabe", "#7fe9ff", 1.5], bruch: ["wabe", ["#ff6fe0", "#22d3ee", "#ffe14d"]],
-    boden: { krone: "zacken", hoch: 0.95, dauer: 0.9, hell: "#c9b0ff", dunkel: "#7a45e8", tusche: "#160733", teil: "wabe", farben: ["#ff4fd8", "#22d3ee", "#ffe14d"], n: 8, flug: 1, g: 700 },
-    schatten: "2,0,14", rand: "#b79bff",
+    boden: { krone: "scherben", hoch: 0.95, dauer: 0.9, hell: "#c9b0ff", dunkel: "#7a45e8", tusche: "#160733", teil: "wabe", farben: ["#ff4fd8", "#22d3ee", "#ffe14d"], n: 8, flug: 1, g: 700 },
+    schatten: "2,0,14", rand: "#c9b4ff", licht: true,
   },
   eis: {   // Eis mit Zapfen
     tor: { farbe: "#aee6fb", dunkel: "#5fb0dc", hell: "#ffffff", muster: "zapfen", ton: "#ffffff" },
     netz: ["raute", "#ffffff", 1.8], bruch: ["zapfen", ["#ffffff", "#c9f0ff", "#8ed4f4"]],
-    boden: { krone: "zacken", hoch: 1.05, dauer: 0.9, hell: "#ffffff", dunkel: "#7cc8ee", tusche: "#1c4f86", teil: "splitter", farben: ["#ffffff", "#c9f0ff", "#6fbfe8"], n: 11, flug: 1.05, g: 1400 },
+    boden: { krone: "scherben", hoch: 1.1, dauer: 0.95, hell: "#ffffff", dunkel: "#58b0e4", tusche: "#123a6b", teil: "splitter", farben: ["#ffffff", "#c9f0ff", "#6fbfe8"], n: 11, flug: 1.05, g: 1400 },
     schatten: "20,62,120", rand: "#ffffff",
   },
   mond: {   // Goldfolie über Streben, Mondstaub
@@ -43,8 +44,8 @@ export const STOFF = {
   vulkan: {   // Basalt mit Glutrissen, Kruste über Glut
     tor: { farbe: "#8a6c78", dunkel: "#4e3844", hell: "#cba9b3", muster: "riss", ton: "#ff5a1e", ton2: "#ffd86a", saum: "#e8783c" },
     netz: ["karo", "#ffb35a", 2], bruch: ["kiesel", ["#ff9a3a", "#6d5560", "#ffd04a"]],
-    boden: { krone: "zacken", hoch: 1, dauer: 1, hell: "#ffb03a", dunkel: "#c2401c", tusche: "#1d0a0e", teil: "kiesel", farben: ["#ffd04a", "#7c5560", "#ff8a2e"], n: 10, flug: 1.1, g: 1300 },
-    schatten: "14,0,4", rand: "#ff9d57",
+    boden: { krone: "tropfen", hoch: 1.05, dauer: 1.05, hell: "#ffc640", dunkel: "#e0481a", tusche: "#1d0a0e", teil: "kiesel", farben: ["#ffd04a", "#7c5560", "#ff8a2e"], n: 10, flug: 1.1, g: 1300 },
+    schatten: "14,0,4", rand: "#ffab6b", licht: true,
   },
   skate: {   // gelbes Warnrohr, Beton
     tor: { farbe: "#ffcf3d", dunkel: "#c2861a", hell: "#fff2ae", muster: "warn", ton: "#2b2b3a" },
@@ -55,19 +56,19 @@ export const STOFF = {
   tiefsee: {   // Koralle, Sandwolke und Blasen
     tor: { farbe: "#ff8d7a", dunkel: "#bf4f58", hell: "#ffd0b8", muster: "pocken", ton: "#ffe6cf", ton2: "#bf4f58" },
     netz: ["karo", "#bff0cf", 2.4], bruch: ["blase", ["#e6ffff", "#a6ecf5"]],
-    boden: { krone: "wolke", hoch: 1, dauer: 2.2, hell: "#fff3cf", dunkel: "#c79f60", tusche: "#4a3420", teil: "blase", farben: ["#f2ffff", "#bdf4fb", "#8fe4f2"], n: 9, flug: 1.2, g: -120 },
+    boden: { krone: "wolke", hoch: 1, dauer: 2.2, hell: "#fff3cf", dunkel: "#bd8f4c", tusche: "#4a2f18", teil: "blase", farben: ["#f2ffff", "#bdf4fb", "#8fe4f2"], n: 4, gross: [4, 13], flug: 1.5, g: -120 },
     schatten: "0,30,66", rand: "#e2fff4",
   },
   backrooms: {   // Leuchtstoffröhren, Teppich
     tor: { farbe: "#f4fbff", dunkel: "#9fb4c4", hell: "#ffffff", muster: "schelle", ton: "#5c6672", saum: "#fffdd8" },
     netz: ["karo", "#fffbe6", 1.6], bruch: ["splitter", ["#ffffff", "#d3e4ee"]],
-    boden: { krone: "saum", hoch: 0.6, dauer: 1.3, hell: "#fff2b0", dunkel: "#c39a3c", tusche: "#4a3510", teil: "fluse", farben: ["#fff6cf", "#e8c65c", "#8a6a24"], n: 10, flug: 0.75, g: 300 },
+    boden: { krone: "saum", hoch: 0.6, dauer: 1.3, hell: "#fffbe2", dunkel: "#b5822a", tusche: "#3c2808", teil: "fluse", farben: ["#fff6cf", "#e8c65c", "#8a6a24"], n: 10, flug: 0.75, g: 300 },
     schatten: "50,36,2", rand: "#fff8cc",
   },
   zug: {   // Stahlträger mit Nieten, Holzboden
     tor: { farbe: "#d2553a", dunkel: "#86301f", hell: "#ff9a78", muster: "nieten", ton: "#ffd27a" },
     netz: ["raute", "#ffe8c4", 2], bruch: ["niete", ["#ffd27a", "#d2553a"]],
-    boden: { krone: "zacken", hoch: 0.8, dauer: 0.9, hell: "#ffdca0", dunkel: "#c07a3e", tusche: "#42200f", teil: "splitter", farben: ["#f0b468", "#9a6238", "#ffdf9c"], n: 8, flug: 0.95, g: 1600 },
+    boden: { krone: "scherben", hoch: 0.8, dauer: 0.9, hell: "#ffdca0", dunkel: "#c07a3e", tusche: "#42200f", teil: "splitter", farben: ["#f0b468", "#9a6238", "#ffdf9c"], n: 8, flug: 0.95, g: 1600 },
     schatten: "6,26,40", rand: "#ffeccb",
   },
   tisch: {   // Zuckerstange, Krümel

@@ -10,6 +10,7 @@ const FLUG = 66;        // so hoch fliegen Brocken einer vollen Landung
 const SCHRITT = 74;     // Weg zwischen zwei Tritten beim Laufen
 const RUTSCH = 46;      // Weg zwischen zwei Fahnen beim Rutschen
 const LAUF = 170;       // ab diesem Tempo stiebt es
+const GROSS = [5, 8.5]; // Größe der Brocken
 const flug = wurf(120), kronen = [], abdruecke = [];
 const weg = [{ x: 0, d: 0 }, { x: 0, d: 0 }];
 let S = stoff("stadion"), ruhig = false, viel = true;
@@ -43,10 +44,11 @@ const ARTEN = {
 export function staub(x, y, { art = "landung", kraft = 0.5, dir = 1 } = {}) {
   const B = S.boden, A = ARTEN[art], k = Math.max(0, Math.min(1, kraft)), von = ([a, b]) => a + (b - a) * k;
   const menge = (viel ? 1 : 0.5) * (ruhig ? 0.5 : 1), h = von(A.hoch) * KRONE * B.hoch * (ruhig ? 0.7 : 1), ab = von(A.ab), breit = von(A.breit);
+  const wuchs = art === "fahne" ? zufall(0.65, 1.3) : 1;   // jede Wolke der Rutschspur anders
   for (const s of A.hinten ? [-dir] : [-1, 1]) {
-    kronen.push({ x: x + s * ab, y, b: breit, h, neig: s * A.neig, dur: (0.24 + 0.16 * von(A.hoch)) * B.dauer, t: 0, saat: zufall(0, 9) });
-    for (let i = 0, n = Math.max(1, Math.round(B.n * von(A.brocken) * menge)); i < n; i++) {
-      flug.neu({ x: x + s * (ab + zufall(-breit, breit) * 0.6), y: y - 4, y1: y + zufall(0, 8), weit: s * A.weit * zufall(0.25, 1), hoch: FLUG * B.flug * Math.max(0.3, von(A.hoch)) * zufall(0.45, 1), g: B.g, form: B.teil, col: B.farben[i % B.farben.length], tusche: B.tusche, s: zufall(5, 8.5) });
+    kronen.push({ x: x + s * ab, y, b: breit * wuchs, h: h * wuchs, neig: s * A.neig, spitz: !!A.hinten, dur: (0.24 + 0.16 * von(A.hoch)) * B.dauer, t: 0, saat: zufall(0, 9) });
+    for (let i = 0, n = Math.floor(B.n * von(A.brocken) * menge + zufall(0, 1)); i < n; i++) {
+      flug.neu({ x: x + s * (ab + zufall(-breit, breit) * 0.6), y: y - 4, y1: y + zufall(0, 8), weit: s * A.weit * zufall(0.25, 1), hoch: FLUG * B.flug * Math.max(0.3, von(A.hoch)) * zufall(0.45, 1), g: B.g, form: B.teil, col: B.farben[i % B.farben.length], tusche: B.tusche, s: zufall(...B.gross || GROSS) });
     }
   }
   if (abdruecke.length > 20) abdruecke.shift();
@@ -56,29 +58,67 @@ export function staub(x, y, { art = "landung", kraft = 0.5, dir = 1 } = {}) {
 export function aufreissen(x, dir, kraft) {
   const B = S.boden;
   for (let i = 0, n = Math.round(B.n * (0.3 + 0.6 * kraft) * (viel && !ruhig ? 1 : 0.5)); i < n; i++) {
-    flug.neu({ x: x + zufall(-14, 14), y: G - 4, y1: G + zufall(0, 8), weit: dir * zufall(30, 80 + 70 * kraft), hoch: FLUG * B.flug * zufall(0.3, 0.9), g: B.g, form: B.teil, col: B.farben[i % B.farben.length], tusche: B.tusche, s: zufall(5, 9) });
+    flug.neu({ x: x + zufall(-14, 14), y: G - 4, y1: G + zufall(0, 8), weit: dir * zufall(30, 80 + 70 * kraft), hoch: FLUG * B.flug * zufall(0.3, 0.9), g: B.g, form: B.teil, col: B.farben[i % B.farben.length], tusche: B.tusche, s: zufall(...B.gross || GROSS) });
   }
 }
 
 // ---------- Kronen: Formen des aufgerissenen Bodens ----------
+/** Höhe im Lauf der Zeit: schnell hoch, langsam zusammen */
+const hoehe = (k, q) => k.h * Math.sin(Math.min(1, 0.3 + q * 0.7) * Math.PI) ** 0.8 + 2;
+/** Höhe an der Stelle u (-1..1): zu den Seiten flacher; Fahnen laufen nach hinten spitz aus */
+const lauf = (k, u) => (k.spitz ? Math.max(0.06, 0.62 - 0.5 * u * Math.sign(k.neig)) : 1 - u * u * 0.5);
 /** Kontur zuerst, dann dunkle Fläche, dann Licht; form(b, h) legt den Pfad an */
 function flaeche(c, B, form, b, h) {
   c.lineJoin = "round"; c.beginPath(); form(b, h); c.lineWidth = 5; c.strokeStyle = B.tusche; c.stroke(); c.fillStyle = B.dunkel; c.fill();
   c.beginPath(); form(b * 0.8, h * 0.64); c.fillStyle = B.hell; c.fill();
 }
 const KRONEN = {
-  /** Spitze Fetzen: Rasen, Sand, Eis, Kruste */
+  /** Grasbüschel: spitze Halme, nach hinten kleiner */
   zacken(c, k, B, q) {
-    const h = k.h * Math.sin(Math.min(1, 0.3 + q * 0.7) * Math.PI) ** 0.8 + 2, n = k.b > 30 ? 5 : 3;
+    const n = k.b > 30 ? 5 : 3;
     flaeche(c, B, (b, hh) => {
       c.moveTo(k.x - b, k.y + 4);
       for (let i = 0; i < n; i++) {
-        const u = i / (n - 1) * 2 - 1, sp = hh * (1 - u * u * 0.5) * (0.6 + 0.4 * Math.abs(Math.sin(i * 2.3 + k.saat))), x = k.x + u * b * 0.86;
+        const u = i / (n - 1) * 2 - 1, sp = hh * lauf(k, u) * (0.6 + 0.4 * Math.abs(Math.sin(i * 2.3 + k.saat))), x = k.x + u * b * 0.86;
         c.quadraticCurveTo(x - b * 0.06, k.y - sp * 0.35, x + (u * 0.5 + k.neig) * sp * 0.8, k.y - sp);
         c.quadraticCurveTo(x + b * 0.1, k.y - sp * 0.3, x + b * 0.15, k.y - sp * 0.18);
       }
       c.lineTo(k.x + b, k.y + 4); c.quadraticCurveTo(k.x, k.y + 10, k.x - b, k.y + 4); c.closePath();
-    }, k.b, h);
+    }, k.b, hoehe(k, q));
+  },
+  /** Runde Wellen, die sich nach außen überschlagen: Sand */
+  welle(c, k, B, q) {
+    const s = Math.sign(k.neig);
+    flaeche(c, B, (b, hh) => {
+      const X = u => k.x + s * u * b, Y = v => k.y - v * hh;
+      c.moveTo(X(-1), k.y + 4); c.bezierCurveTo(X(-0.55), Y(0.1), X(-0.4), Y(1), X(0.12), Y(1));
+      c.bezierCurveTo(X(0.5), Y(1), X(0.62), Y(0.62), X(0.4), Y(0.5)); c.bezierCurveTo(X(0.3), Y(0.72), X(0.02), Y(0.5), X(0.3), Y(0.2));   // Kamm mit Rolle
+      c.bezierCurveTo(X(0.5), Y(0.5), X(0.86), Y(0.5), X(0.8), Y(0.16)); c.quadraticCurveTo(X(0.95), Y(0.05), X(1.12), k.y + 4); c.quadraticCurveTo(k.x, k.y + 10, X(-1), k.y + 4); c.closePath();
+    }, k.b, hoehe(k, q));
+  },
+  /** Kantige Scherben, jede mit heller und dunkler Seite: Eis, Lichtkacheln, Holz */
+  scherben(c, k, B, q) {
+    const h = hoehe(k, q), n = k.b > 30 ? 4 : 3;
+    c.lineJoin = "round"; c.lineWidth = 5; c.strokeStyle = B.tusche;
+    for (const i of n > 3 ? [0, 3, 1, 2] : [0, 2, 1]) {
+      const u = i / (n - 1) * 2 - 1, sp = h * lauf(k, u) * (0.7 + 0.45 * Math.abs(Math.sin(i * 2.1 + k.saat))), x = k.x + u * k.b * 0.7, w = k.b * 0.2 + sp * 0.12, kipp = (u * 0.45 + k.neig * 0.5) * sp, y = k.y + 5;
+      const kante = (a, z) => { c.beginPath(); c.moveTo(x + a * w, y); c.lineTo(x + a * w * 1.1 + kipp * 0.6, k.y - sp * 0.62); c.lineTo(x + kipp, k.y - sp); c.lineTo(x + z * w * 0.9 + kipp * 0.6, k.y - sp * 0.5); c.lineTo(x + z * w, y); c.closePath(); };
+      kante(-1, 1); c.stroke(); c.fillStyle = B.hell; c.fill(); kante(0.1, 1); c.fillStyle = B.dunkel; c.fill();
+    }
+  },
+  /** Zähe Zungen mit runden Köpfen, aus denen Tropfen springen: Lava */
+  tropfen(c, k, B, q) {
+    const n = k.b > 30 ? 4 : 3;
+    flaeche(c, B, (b, hh) => {
+      const t = b * 1.5 / n, f = hh / hoehe(k, q);
+      c.moveTo(k.x - b, k.y + 4);
+      for (let i = 0; i < n; i++) {
+        const u = i / (n - 1) * 2 - 1, sp = hh * lauf(k, u) * (0.45 + 0.55 * Math.abs(Math.sin(i * 1.9 + k.saat))), x = k.x + u * b * 0.72, r = Math.min(t * 0.42, 3 + sp * 0.2), kx = x + (u * 0.4 + k.neig * 0.5) * sp;
+        c.quadraticCurveTo(x - r * 0.5, k.y, kx - r, k.y - sp + r); c.arc(kx, k.y - sp + r, r, Math.PI, 0); c.quadraticCurveTo(x + r * 0.5, k.y, x + t / 2, k.y);
+      }
+      c.lineTo(k.x + b, k.y + 4); c.quadraticCurveTo(k.x, k.y + 10, k.x - b, k.y + 4); c.closePath();
+      for (let i = 0; i < 2; i++) { const u = i * 1.1 - 0.5, r = (6.5 - i * 1.5) * (1 - q) * f + 0.1, x = k.x + (u + k.neig * 0.3 * (i + 1)) * b, y = k.y - k.h * (1.15 + 0.5 * q - i * 0.2) * lauf(k, u); c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); }
+    }, k.b, hoehe(k, q));
   },
   /** Staub, der als eine Wolke aufquillt, davonzieht und zusammenschrumpft: Beton, Mond, Meeresgrund */
   wolke(c, k, B, q) {
@@ -87,10 +127,10 @@ const KRONEN = {
       c.beginPath();
       for (let i = 0; i < n; i++) {
         // zur Figur hin hoch, nach außen flach auslaufend
-        const u = i / (n - 1) * 2 - 1, hoch = 1.1 - 0.17 * (u * zug + 1) - 0.17 * ((i * 7) % 3), gr = (0.75 + 0.25 * auf) * zu * f;
+        const u = i / (n - 1) * 2 - 1, aus = u * zug, hoch = 1.1 - (k.spitz ? 0.34 : 0.17) * (aus + 1) - 0.17 * ((i * 7) % 3), gr = (0.75 + 0.25 * auf) * zu * f * (k.spitz ? 1.05 - 0.25 * aus : 1);
         const rx = k.b * (0.3 + 0.08 * ((i * 5) % 3)) * gr + plus, ry = k.h * 0.62 * hoch * gr + plus;
         if (ry < 1.5) continue;
-        const x = k.x + u * k.b * 0.62 + k.neig * k.h * 0.6 * auf, y = k.y + 3 - k.h * 0.52 * hoch * (0.6 + 0.4 * auf) - hebt;
+        const x = k.x + u * k.b * (k.spitz ? 0.52 : 0.62) + k.neig * k.h * 0.6 * auf, y = k.y + 3 - k.h * 0.52 * hoch * (0.6 + 0.4 * auf) - hebt;
         c.moveTo(x + rx, y); c.ellipse(x, y, rx, ry, 0, 0, TAU);
       }
       c.fill();
@@ -131,6 +171,8 @@ export function schattenSpieler(c, x, r, h, team) {
 }
 export function schattenBall(c, x, r, h, alpha) {
   const k = 1 - 0.42 * Math.min(1, h / 420);
-  ellipse(c, x, r * 1.25 * k, 9 * k); c.fillStyle = `rgba(${S.schatten},${0.78 * alpha})`; c.fill();
-  c.globalAlpha = alpha * Math.min(1, h / 40) * 0.9; c.lineWidth = 2; c.strokeStyle = S.rand; c.stroke(); c.globalAlpha = 1;
+  const luft = Math.min(1, h / 40);
+  if (S.licht) { ellipse(c, x, r * 1.25 * k + 9, 9 * k + 5); c.globalAlpha = 0.5 * alpha * luft; c.fillStyle = S.rand; c.fill(); c.globalAlpha = 1; }
+  ellipse(c, x, r * 1.25 * k, 9 * k); c.fillStyle = `rgba(${S.schatten},${(S.licht ? 0.95 : 0.78) * alpha})`; c.fill();
+  c.globalAlpha = alpha * luft * 0.9; c.lineWidth = S.licht ? 3 : 2; c.strokeStyle = S.rand; c.stroke(); c.globalAlpha = 1;
 }

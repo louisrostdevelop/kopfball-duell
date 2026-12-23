@@ -49,15 +49,16 @@ export function onEvent(e) {
       fx.burst("kick", e.x, e.y, { pow: juice, dir, ang, hammer }); snd(e.kind === "lob" ? "chip" : hammer ? "hammer" : "kick", juice);
       fx.shake(e.kind === "lob" ? 2 : 2 + 6 * sv);
       fx.ballHit(ang, 0.6 + sv * 0.5);
-      if (kp) fx.swoosh(e.x - dir * 20, e.y, dir, juice);
+      if (kp) fx.swoosh(kp.x, kp.y, dir, juice);
       if (sv > 0.5) fx.punch(0.008 + 0.014 * sv);
       if (hammer) fx.flash("#fff", 0.12 + 0.12 * clamp((spd - 1750) / 900, 0, 1));
-      const T = (text, col, size, dy = 42) => fx.burst("text", e.x, e.y - dy, { text, col, size });
-      if (spd > 2300) T(t("fx.hammer"), COL.gold, 34, 46);
-      else if (e.c > 0.85 && e.q > 0.75 && e.kind !== "lob") T(t("fx.bullseye"), COL.gold, 30, 46);
-      else if (e.kind === "lob") T(t("fx.lob"), "#bfe9ff", 22, 40);
-      else if (e.kind === "volley" && spd > 1500) T(t("fx.volley"), COL.gold, 26, 40);
-      else if (hammer) T(t("fx.wham"), COL.gold, 28, 40);
+      // frei über dem Kopf des Schützen, neben Knall und Flugbahn
+      const T = (text, col, size) => fx.burst("text", (kp || e).x - dir * 24, (kp || e).y - 104, { text, col, size });
+      if (spd > 2300) T(t("fx.hammer"), "#fff", 46);
+      else if (e.c > 0.85 && e.q > 0.75 && e.kind !== "lob") T(t("fx.bullseye"), "#fff", 40);
+      else if (e.kind === "lob") T(t("fx.lob"), "#bfe9ff", 28);
+      else if (e.kind === "volley" && spd > 1500) T(t("fx.volley"), "#fff", 34);
+      else if (hammer) T(t("fx.wham"), "#fff", 42);
       if (isHuman(e.i)) I.vibrate(hammer ? [20, 20, 40] : juice > 1.4 ? 30 : 16);
       break;
     }
@@ -69,7 +70,13 @@ export function onEvent(e) {
       break;
     }
     case "bounce": App.jug.n = 0; if (e.v > 300) fx.ballHit(Math.PI / 2, e.v / 1400); if (e.v > 400) fx.burst("dust", e.x, e.y, { art: "ball", kraft: (e.v - 400) / 900 }); snd("bounce", e.v); break;
-    case "post": fx.bar(e.x < W / 2 ? 0 : 1); fx.burst("post", e.x, e.y, { tor: true }); snd("post"); snd("ohh"); fx.shake(7); fx.burst("text", e.x, e.y - 30, { text: t("fx.bar"), col: "#fff", size: 28 }); fx.hype(0.6); break;
+    case "post": {
+      const links = e.x < W / 2, raus = links ? 1 : -1;   // raus: vom Tor ins Feld
+      fx.bar(links ? 0 : 1); fx.burst("post", e.x, e.y, { tor: true }); snd("post"); snd("ohh"); fx.shake(7); fx.hype(0.6);
+      // Wort über dem Tor, auf der Seite, zu der der Ball nicht wegspringt
+      fx.burst("text", (links ? GOAL_W : W - GOAL_W) + raus * (st.b.vx * raus > 0 ? -50 : 130), e.y - 104, { text: t("fx.bar"), col: "#fff", size: 38 });
+      break;
+    }
     case "goal": onGoal(e); break;
     case "super": {
       const sc = SUPERS[e.k].col;

@@ -19,6 +19,7 @@ function flaeche() {
 }
 const lage = { by: 400, d: 1, gl: 112, xb: 8, fGlT: [180, 354], fGlB: [180, 594], fXbT: [80, 354], fXbB: [80, 594] };
 const blick = (arena, o = {}) => ({ arena, team: "#ff6b1a", wob: 9, druck: null, calm: false, ...o });
+const bahn = Array.from({ length: 12 }, (_, i) => ({ x: 600 - i * 15, y: 440 + i * 3, r: 24, age: i / 60 }));   // Weg des Balls, neueste zuerst
 const vorn = o => { const { c, log } = flaeche(); torVorn(c, lage, o); return log; };
 
 test("jede Arena hat ihren Stoff", () => assert.deepEqual(Object.keys(STOFF).sort(), ARENAS.map(a => a.id).sort()));
@@ -31,7 +32,7 @@ for (const { id } of ARENAS) test(`${id}: Tor, Boden und Kontakt lassen sich zei
   schuss(500, 600, 0.3, 1, true); schwingen(480, 600, 1, 1); kopfstoss(500, 300, -1, 0.1); abpraller(130, 400, true);
   for (let i = 0; i < 40; i++) {
     malAbdruecke(c); schattenSpieler(c, 500, 54, 90, "#ff6b1a"); schattenBall(c, 600, 24, 200, 1);
-    malKronen(c); malKontakt(c, { x: 600, y: 440, vx: 900, vy: -200, r: 24 }); malBrocken(c);
+    malKronen(c); malKontakt(c, bahn); malBrocken(c);
     bodenTick(1 / 30, id, null, false, true); kontaktTick(1 / 30, id, false);
   }
   assert.ok(log.length > 500);

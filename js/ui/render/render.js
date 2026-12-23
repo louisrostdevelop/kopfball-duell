@@ -14,7 +14,7 @@ import { REPLAY_START, barY, shoePos, shoeGeo, pr, shownAt, superTarget, SHOE } 
 import { displayFont, lang, t as trn } from "../../content/i18n.js";
 import { drawBadge, reducedMotion } from "./powerup-art.js";
 import * as PX from "./powerup-fx.js";
-import { WACKELN, torHinten, torVorn } from "./tor.js";
+import { WACKELN, ballAmPfosten, pfostenWeicht, torHinten, torVorn } from "./tor.js";
 import { abpraller, kontaktLeer, kontaktTick, kopfstoss, malKontakt, schuss, schwingen } from "./kontakt.js";
 import { aufreissen, bodenLeer, bodenTick, malAbdruecke, malBrocken, malKronen, schattenBall, schattenSpieler, staub } from "./boden.js";
 
@@ -255,7 +255,13 @@ function drawParts(addPass) {
       case "glyph": ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(p.size / 50, p.size / 50); blit(ctx, ebene(`gl-${p.text}${p.col}`, -40, -40, 40, 40, c => { c.font = `50px ${displayFont()}`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = 8; c.strokeStyle = INK; c.strokeText(p.text, 0, 0); c.fillStyle = p.col; c.fillText(p.text, 0, 0); })); ctx.restore(); break;
       case "emoji": ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); drawEmoji(ctx, p.text, p.size); ctx.restore(); break;
       case "pix": ctx.fillStyle = p.col; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); break;
-      case "text": ctx.font = `${p.size}px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeText(p.text, p.x, p.y); ctx.fillStyle = p.col; ctx.fillText(p.text, p.x, p.y); break;
+      case "text": {   // springt kurz auf; bleibt ganz im Feld
+        const auf = reducedMotion() ? 1 : 1 + 0.35 * Math.max(0, 1 - (p.max - p.life) / 0.12);
+        ctx.font = `${p.size}px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round";
+        const halb = ctx.measureText(p.text).width / 2 * auf + 18;
+        ctx.save(); ctx.translate(clamp(p.x, halb, W - halb), p.y); ctx.scale(auf, auf);
+        ctx.lineWidth = Math.max(6, p.size * 0.28); ctx.strokeStyle = INK; ctx.strokeText(p.text, 0, 0); ctx.fillStyle = p.col; ctx.fillText(p.text, 0, 0); ctx.restore(); break;
+      }
     }
   }
   ctx.globalAlpha = 1;
@@ -542,7 +548,7 @@ const far = (x, y) => [W / 2 + (x - W / 2) * GK, y - GZ];
 function netDruck(st, side) {
   const nh = netHit[side], b = st.b, innen = b.y > barY(st, side) ? clamp((side ? b.x - W + GOAL_W : GOAL_W - b.x) / 40, 0, 1) : 0;
   const stoss = nh.t < 1.4 ? Math.max(0, Math.sin(nh.t * 16 + 0.6) * Math.exp(-nh.t * 3.5)) * nh.p * 0.5 : 0, k = innen * 0.4 + stoss;
-  return k > 0.01 ? { x: innen ? b.x : side ? W - GOAL_W / 2 : GOAL_W / 2, y: innen ? b.y : nh.y, k, d: side ? -1 : 1 } : null;
+  return k > 0.01 ? { x: innen ? b.x : side ? W - GOAL_W / 2 : GOAL_W / 2, y: innen ? b.y : nh.y, r: innen ? b.r + 2 : 0, k, d: side ? -1 : 1 } : null;
 }
 function goalGeom(side, by) {
   const d = side ? -1 : 1, gl = side ? W - GOAL_W : GOAL_W, xb = side ? W - 8 : 8;
@@ -563,7 +569,7 @@ function goalBackDraw(st, side, t, g, druck) {
   ctx.fillStyle = "rgba(0,0,20,.28)";
   ctx.beginPath(); ctx.moveTo(gl, G); ctx.lineTo(xb, G); ctx.lineTo(...g.fXbB); ctx.lineTo(...g.fGlB); ctx.closePath(); ctx.fill();
   const inner = ctx.createLinearGradient(gl, 0, xb, 0); inner.addColorStop(0, "rgba(0,0,20,.16)"); inner.addColorStop(1, "rgba(0,0,20,.4)");
-  ctx.fillStyle = inner; ctx.beginPath(); ctx.moveTo(...g.fGlT); ctx.lineTo(...g.fXbT); ctx.lineTo(...g.fXbB); ctx.lineTo(...g.fGlB); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = inner; ctx.beginPath(); ctx.moveTo(...g.fGlT); ctx.lineTo(...g.fXbT); ctx.quadraticCurveTo(g.fXbT[0] + 2 * pfostenWeicht(druck), (g.fXbT[1] + g.fXbB[1]) / 2, ...g.fXbB); ctx.lineTo(...g.fGlB); ctx.closePath(); ctx.fill();
   PX.drawBigGoal(ctx, st, side, g, t);   // Riesentor: Leuchten auf der Netzfläche, die Netzlinien liegen darüber
   torHinten(ctx, g, goalLook(st, side, druck));
   ctx.restore();
@@ -572,6 +578,7 @@ function goalFront(st, side, t) {
   const g = goalAt(st, side), druck = netDruck(st, side), big = st.bigGoal[side] > 0;
   // ruhig (Rahmen steht, Netz hängt still, kein Riesentor): aus dem Zwischenbild; die Torwand kommt danach
   if (!goalSprite(1, side, st.arena, g.by, barWob[side] >= WACKELN && !druck && !big, () => goalFrontDraw(st, side, t, g, null, false))) goalFrontDraw(st, side, t, g, druck, big);
+  ballAmPfosten(ctx, g, st.b);
   PX.drawWall(ctx, st, side, g.by, t);
 }
 function goalFrontDraw(st, side, t, g, druck, big) {
@@ -1411,8 +1418,8 @@ export function render(st, t, opts) {
   view.p.forEach(drawPlayerBase);
   const ballWeg = scenes.some(q => q.def.ball);   // die Szene zeichnet ihn selbst
   if (!ballWeg) drawBallShadow(view.b);
-  malKronen(ctx); if (!rep) malKontakt(ctx, view.b); malBrocken(ctx);
   const path = ballPath(view.b, t, rep);
+  malKronen(ctx); if (!rep) malKontakt(ctx, path); malBrocken(ctx);
   if (!ballWeg) drawSuperTrail(ctx, view.b, path, t, quality === "high", reducedMotion());
   const labels = opts.labels || [];
   view.p.forEach(drawBubble);
