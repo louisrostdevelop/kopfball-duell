@@ -9,7 +9,7 @@ export default {
     name: "Ovillo",
   },
   pt: {
-    name: "Novelo de lã",
+    name: "Novelo de Lã",
   },
   uk: {
     name: "Клубок",

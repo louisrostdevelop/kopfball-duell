@@ -9,7 +9,7 @@ export default {
     name: "Patín disco",
   },
   pt: {
-    name: "Patins disco",
+    name: "Patins Disco",
   },
   uk: {
     name: "Диско-ролики",

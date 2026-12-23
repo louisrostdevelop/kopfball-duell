@@ -6,10 +6,10 @@ export default {
     name: "Snow Globe",
   },
   es: {
-    name: "Bola de nieve",
+    name: "Esfera de nieve",
   },
   pt: {
-    name: "Globo de neve",
+    name: "Globo de Neve",
   },
   uk: {
     name: "Снігова куля",

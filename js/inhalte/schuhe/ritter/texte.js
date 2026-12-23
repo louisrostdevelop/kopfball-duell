@@ -9,7 +9,7 @@ export default {
     name: "Bota de caballero",
   },
   pt: {
-    name: "Bota de cavaleiro",
+    name: "Bota de Cavaleiro",
   },
   uk: {
     name: "Лицарський чобіт",

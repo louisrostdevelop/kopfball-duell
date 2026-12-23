@@ -9,7 +9,7 @@ export default {
     name: "Aleta chapoteo",
   },
   pt: {
-    name: "Nadadeira splash",
+    name: "Nadadeira Splash",
   },
   uk: {
     name: "Ласта-хлюп",

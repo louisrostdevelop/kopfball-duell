@@ -9,7 +9,7 @@ export default {
     name: "Planeta con anillos",
   },
   pt: {
-    name: "Planeta com anéis",
+    name: "Planeta com Anéis",
   },
   uk: {
     name: "Планета з кільцями",
