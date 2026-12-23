@@ -171,6 +171,7 @@ import emojis_cool from "../emojis/cool/bild.js";
 import emojis_lachen from "../emojis/lachen/bild.js";
 import emojis_muede from "../emojis/muede/bild.js";
 import emojis_schmelzen from "../emojis/schmelzen/bild.js";
+import emojis_schwindel from "../emojis/schwindel/bild.js";
 import emojis_staunen from "../emojis/staunen/bild.js";
 import emojis_weinen from "../emojis/weinen/bild.js";
 import emojis_wut from "../emojis/wut/bild.js";
@@ -363,6 +364,7 @@ export const BILDER = {
     "lachen": emojis_lachen,
     "muede": emojis_muede,
     "schmelzen": emojis_schmelzen,
+    "schwindel": emojis_schwindel,
     "staunen": emojis_staunen,
     "weinen": emojis_weinen,
     "wut": emojis_wut,
