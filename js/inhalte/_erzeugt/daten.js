@@ -122,6 +122,7 @@ export const DATEN = {
     { id: "orakel", status: "aktiv", platz: 20, rarity: "legend" },
     { id: "donut", status: "vorrat", rarity: "selten" },
     { id: "drachenei", status: "vorrat", rarity: "legend" },
+    { id: "hamster", status: "vorrat", rarity: "episch" },
     { id: "kokos", status: "vorrat", rarity: "selten" },
     { id: "kugelfisch", status: "vorrat", rarity: "episch" },
     { id: "melone", status: "vorrat", rarity: "selten" },
