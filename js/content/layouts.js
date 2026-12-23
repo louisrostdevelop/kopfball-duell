@@ -96,9 +96,9 @@ export const LAYOUTS = {
     { items: [{ t: "vent", dx: 150, w: 110, top: 300, per: 5, on: 1.1, ph: 1.5 }, { t: "plat", dx: 440, y: 300, w: 120 }] },
   ],
   jahrmarkt: [
-    { items: [{ t: "tramp", dx: 0, w: 180, h: 42 }, { t: "wheel", dx: 300, y: 345, r: 52, per: 3.4 }] },
-    { items: [{ t: "tramp", dx: 180, w: 150, h: 42 }, { t: "wheel", dx: 430, y: 330, r: 48, per: 3.4 }] },
-    { items: [{ t: "tramp", dx: 0, w: 150, h: 42 }, { t: "wheel", dx: 215, y: 425, r: 46, per: 3 }, { t: "plat", dx: 440, y: 300, w: 120 }] },
+    { items: [{ t: "tramp", dx: 0, w: 180, h: 42 }, { t: "wheel", dx: 310, y: 335, r: 42, per: 2.8 }] },
+    { items: [{ t: "tramp", dx: 180, w: 150, h: 42 }, { t: "wheel", dx: 430, y: 330, r: 40, per: 2.8 }] },
+    { items: [{ t: "tramp", dx: 0, w: 150, h: 42 }, { t: "wheel", dx: 215, y: 425, r: 42, per: 2.8 }, { t: "plat", dx: 440, y: 300, w: 120 }] },
   ],
   backrooms: [
     { items: [{ t: "portal", dx: 240, y: 520, h: 120, w: 46 }] },
@@ -168,7 +168,7 @@ export function windAt(o, t) {
 export const windWarn = (o, t) => o.per - (t - Math.floor(t / o.per) * o.per) < 2;
 
 /** Tassenkarussell: Tassen, Fahrzeit des Balls (s), so schnell rutscht er in die Tasse (s) */
-export const WHEEL = { cups: 5, ride: 0.85, slip: 0.15 };
+export const WHEEL = { cups: 5, ride: 0.7, slip: 0.15 };
 /** Auswurf aus dem Karussell: nach außen und zur Feldmitte (vor der Umrechnung auf das Balltempo) */
 export const TOSS_V = { out: 460, mid: 170 };
 const CUP = 2 * Math.PI / WHEEL.cups;
