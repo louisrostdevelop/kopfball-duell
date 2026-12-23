@@ -177,6 +177,7 @@ export const DATEN = {
     { id: "orbit", status: "vorrat", rarity: "legend", src: "pass", col: "#6a4be8" },
     { id: "regenbogen", status: "vorrat", rarity: "episch", src: "pass", col: "#a76bff" },
     { id: "steuerrad", status: "vorrat", rarity: "selten", src: "pass", col: "#d9853a" },
+    { id: "zahnrad", status: "vorrat", rarity: "selten", src: "pass", col: "#ffc933" },
     { id: "zauber", status: "vorrat", rarity: "legend", src: "pass", col: "#6a2be0" },
   ],
   emotes: [
