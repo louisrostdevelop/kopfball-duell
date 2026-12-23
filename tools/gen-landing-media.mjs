@@ -198,8 +198,8 @@ function encode(raw) {
   if (has("heads-group.png")) img("heads-group.png", "heads-group", SIZES.heads);
   for (const f of readdirSync(raw)) {
     let m;
-    if ((m = f.match(/^head-(\w+)\.png$/))) img(f, "head-" + m[1], [256]);
-    else if ((m = f.match(/^arena-(\w+)\.png$/))) img(f, "arena-" + m[1], SIZES.arena);
+    if ((m = f.match(/^head-([\w-]+)\.png$/))) img(f, "head-" + m[1], [256]);
+    else if ((m = f.match(/^arena-([\w-]+)\.png$/))) img(f, "arena-" + m[1], SIZES.arena);
     else if ((m = f.match(/^mode-(\w+)\.png$/))) img(f, "mode-" + m[1], SIZES.mode);
     else if ((m = f.match(/^step-([a-z]{2})-(\d)\.png$/))) img(f, `step-${m[1]}-${m[2]}`, SIZES.step);
   }
