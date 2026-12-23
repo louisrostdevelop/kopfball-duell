@@ -110,6 +110,7 @@ import baelle_iceout from "../baelle/iceout/bild.js";
 import baelle_rgb from "../baelle/rgb/bild.js";
 import baelle_orakel from "../baelle/orakel/bild.js";
 import baelle_melone from "../baelle/melone/bild.js";
+import baelle_schneekugel from "../baelle/schneekugel/bild.js";
 import rahmen_medal_bronze from "../rahmen/medal-bronze/bild.js";
 import rahmen_pass_flood from "../rahmen/pass-flood/bild.js";
 import rahmen_pass_neon from "../rahmen/pass-neon/bild.js";
@@ -248,6 +249,7 @@ export const BILDER = {
     "rgb": baelle_rgb,
     "orakel": baelle_orakel,
     "melone": baelle_melone,
+    "schneekugel": baelle_schneekugel,
   },
   rahmen: {
     "medal-bronze": rahmen_medal_bronze,
