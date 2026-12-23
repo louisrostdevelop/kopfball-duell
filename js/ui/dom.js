@@ -92,8 +92,8 @@ export function modal(o) {
   const { title, icon, body, btn = t("ui.next"), onOk, onShow, cancel, onCancel, danger = false, ribbon = "gold", cls = "", sticky = false, dismiss = false } = o;
   const m = $("modal"), c = $("modalCard");
   if (!$("chestOpen").hidden || (!m.hidden && (held || !sticky))) { waiting.push(o); return; }
-  if (!m.hidden && shownOpts) { waiting.unshift(shownOpts); row--; }
-  held = sticky; shownOpts = o; row++;
+  if (!m.hidden && shownOpts) waiting.unshift({ ...shownOpts, again: true });
+  held = sticky; shownOpts = o; if (!o.again) row++;
   c.className = "modalcard" + (cls ? " " + cls : "");
   c.innerHTML = `<div class="ribbon ${ribbon}${longTitle(title)}">${esc(title)}</div>` + (icon ? `<svg class="bigic"><use href="#${icon}"/></svg>` : "") + body + `<button class="btn yellow big" id="modalOk">${btn}</button>` + (cancel ? `<button class="btn ghost small${danger ? " danger" : ""}" id="modalCancel">${cancel}</button>` : "");
   m.hidden = false; lockBehind();
@@ -106,7 +106,7 @@ export function modal(o) {
 /** Dialog schließen (auch per Taste/Controller); ein wartender Dialog kommt danach */
 export function closeModal() {
   $("modal").hidden = true; held = false; shownOpts = null; lockBehind();
-  if (row >= MAX_ROW) home.push(...waiting.splice(0));   // nicht mitten im nächsten Spiel nachholen
+  if (row >= MAX_ROW && !(waiting[0] && waiting[0].again)) home.push(...waiting.splice(0));   // nicht mitten im nächsten Spiel nachholen
   if (!waiting.length) { row = 0; return; }
   pump();
 }
