@@ -2,7 +2,7 @@
 // lichtermeer: Stromausfall, und alle halten ihr Handy hoch.
 import { TAU, shade } from "../paint.js";
 import { blit, box, glow, layer, lin, rng } from "../layers.js";
-import { FT, TEAM, TEAM_RGB, at, ente, glanz, hell, hopser, jubel, mitte, ort, regen, ringe, schein, schirm } from "./teile.js";
+import { FT, TEAM, TEAM_RGB, at, ente, glanz, hell, hopser, jubel, mitte, ort, pfuetze, regen, ringe, schein, schirm, spiegelung } from "./teile.js";
 
 const MASTEN = [-690, -400, 400, 690];               // Flutlichter unter dem Dach
 /** Frei bleiben: Anzeigetafel und die vier Schwenkfahnen */
@@ -54,12 +54,18 @@ function verfolger(c, s, t) {
 export const stadion = {
   regen: {
     karte: { ton: ["#6a7fc6", "#8fa4de", "#8fb0b4"], feld: ["215,235,255", 0.55], lampen: [[0, 80, 260, "255,255,255", 0.6], ...MASTEN.map(x => [x, -120, 230, "210,225,255", 0.5]), [-560, 200, 420, "255,235,215", 0.22, 0.4], [560, 200, 420, "215,240,255", 0.22, 0.4]] },
-    boden: (b, R) => glanz(b, R, [[-690, 90, "205,225,255", 0.34], [-400, 100, "255,170,110", 0.3], [0, 120, "205,225,255", 0.2], [400, 100, "110,215,255", 0.3], [690, 90, "205,225,255", 0.34]]),
+    // Nasser Rasen: Flutlichter, Tafel und Teamfarben spiegeln sich, in den Senken stehen Pfützen
+    boden(b, R) {
+      b.fillStyle = lin(b, FT, FT + 60, [[0, "rgba(24,44,120,.6)"], [1, "rgba(24,44,120,0)"]]); b.fillRect(R.x0, FT, R.x1 - R.x0, 60);
+      glanz(b, R, [[-690, 80, "205,225,255", 0.22], [690, 80, "205,225,255", 0.22]]);
+      [[-690, 78, "225,238,255", 0.62], [-545, 40, "255,150,80", 0.5], [-400, 84, "225,238,255", 0.62], [-250, 38, "255,150,80", 0.45], [0, 60, "190,215,255", 0.4], [250, 38, "90,215,250", 0.45], [400, 84, "225,238,255", 0.62], [545, 40, "90,215,250", 0.5], [690, 78, "225,238,255", 0.62]].forEach(([x, w, rgb, a], i) => spiegelung(b, ort(x), FT + 6, FT + 290, w, rgb, a, 40 + i));
+      for (const [x, y, w, u, rgb] of [[-560, 432, 124, 0.3, "255,150,80"], [-190, 396, 84, -0.2, "225,238,255"], [330, 418, 118, 0.1, "225,238,255"], [640, 486, 132, -0.3, "90,215,250"], [-60, 508, 110, 0.2, "225,238,255"]]) pfuetze(b, ort(x), y, w, ["#4a7fbe", "#235f86"], [[u, rgb]], Math.round(y));
+    },
     mal(c, s, t) {
       schirme(c, s, t);
-      regen(c, s, t, { n: 110, a: 0.42, bis: FT + 30 }); ringe(c, s, t, 14, "225,240,255", 0.4);
-      // Die Ente im Regenhut watschelt an der Bande entlang und schimpft beim Tor
-      const w = t * 0.09, tor = s.goalT < 3; ente(c, ort(-470 + Math.sin(w) * 130), FT + 26 - hopser(s, 0, 16), 0.92, Math.cos(w) > 0 ? 1 : -1, { schritt: s.calm ? 0 : Math.sin(t * 7), hut: "#3f7fe0", schrei: tor });
+      regen(c, s, t, { n: 130, a: 0.5, bis: FT + 20, q: 0.85 }); regen(c, s, t + 5.1, { n: 56, rgb: "232,242,255", a: 0.72, bis: FT + 70, q: 1.6 }); ringe(c, s, t, 26, "235,246,255", 0.75);
+      // Die Ente im Regenhut watschelt vor der Bande durch die Pfützen und schimpft beim Tor
+      const w = t * 0.09, tor = s.goalT < 3; ente(c, ort(-450 + Math.sin(w) * 110), FT + 62 - hopser(s, 0, 16), 0.92, Math.cos(w) > 0 ? 1 : -1, { schritt: s.calm ? 0 : Math.sin(t * 7), hut: "#3f7fe0", schrei: tor });
     },
   },
   lichtermeer: {

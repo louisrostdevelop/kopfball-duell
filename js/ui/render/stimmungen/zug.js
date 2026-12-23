@@ -1,20 +1,25 @@
 // Stimmungen auf dem Güterzug. sandsturm: Abends rollt der Sandsturm an. nachtzug: Nachtfahrt unter Sternen, in den Wagen brennt Licht.
 // bluete: Es hat geregnet, und die Wüste blüht. Was weht, folgt dem Wind des Spiels (fahrt), sonst zeigte es in die falsche Richtung.
 import { W } from "../../../content/config.js";
-import { TAU } from "../paint.js";
+import { TAU, shade } from "../paint.js";
 import { fahrt } from "../arena-welten.js";
-import { blit, ell, glow, layer, rng, shape, streu, tile } from "../layers.js";
-import { FT, JUBEL, TEAM_RGB, glanz, hell, hopser, jubel, lauf, milchstrasse, mitte, ort, quer, regenbogen, schein, schnuppe, sterne, verlauf } from "./teile.js";
+import { blit, ell, glow, layer, lin, rng, shape, streu, tile } from "../layers.js";
+import { FT, JUBEL, TEAM, TEAM_RGB, glanz, hell, hopser, imBild, jubel, lauf, milchstrasse, mitte, ort, quer, regenbogen, schatten, schein, schnuppe, sterne, verlauf } from "./teile.js";
 
 const sonneX = () => W * 0.74;                           // dort steht die Sonne dieser Kulisse
 
 // ---------- Sandsturm ----------
-/** Sandschleier: zieht mit dem Fahrtwind */
-function schleier(c, s, off, y, h, deck, k) {
-  c.globalAlpha = deck; tile(c, layer("stimm-schleier" + k, 0, y - h, 1500, y + h, b => {
-    const r = rng(61 + k); for (let i = 0; i < 24; i++) for (const o of [-1500, 0, 1500]) { const q = rng(100 + i * 7 + k); glow(b, q(0, 1500) + o, y + q(-0.5, 0.5) * h, q(120, 240), "255,206,134", 0.34, 0.26); }
-    for (let i = 0; i < 26; i++) { const x = r(60, 1300), w = r(60, 170); b.strokeStyle = `rgba(255,236,190,${r(0.16, 0.42)})`; b.lineWidth = r(1.5, 4); const Y = y + r(-0.6, 0.6) * h; b.beginPath(); b.moveTo(x, Y); b.quadraticCurveTo(x + w / 2, Y - 8, x + w, Y); b.stroke(); }
-  }, 0.6), off, s.x0, s.x1); c.globalAlpha = 1;
+/** Staubwolken am Boden: klare, gebauschte Formen mit hellem Rücken und langen Windstrichen; ziehen mit dem Fahrtwind */
+function staub(c, s, off, y, q, deck, k) {
+  c.globalAlpha = deck; tile(c, layer("stimm-staub" + k, 0, y - 120 * q, 1500, y + 24, b => {
+    const r = rng(61 + k); for (const x of [190, 640, 1130]) {
+      const w = r(130, 190) * q, X = x + r(-50, 50), ball = [-0.9, -0.5, -0.1, 0.34, 0.72, 1].map((u, i) => [X + u * w, y - r(4, 16) * q, w * [0.2, 0.3, 0.4, 0.34, 0.25, 0.14][i]]);
+      const p = (dx, dy, m) => z => { for (const [u, v, a] of ball) { z.moveTo(u + a * m + dx, v + dy); z.ellipse(u + dx, v + dy, a * m, a * m * 0.72, 0, 0, TAU); } };
+      shape(b, p(0, 0, 1), lin(b, y - 60 * q, y + 20, [[0, "#f6c98a"], [1, "#d98f4e"]]), null); shape(b, p(-8 * q, -7 * q, 0.62), "#ffe2ae", null);
+      b.strokeStyle = "#c97d42"; b.lineWidth = 3.5 * q; b.beginPath(); for (const [u, v, a] of [ball[1], ball[3]]) { b.moveTo(u + a * 0.5, v + 2); b.arc(u, v, a * 0.5, 0.1, 2.2); } b.stroke();
+    }
+    b.lineCap = "round"; b.strokeStyle = "rgba(255,232,186,.8)"; for (let i = 0; i < 12; i++) { const x = r(60, 1240), w = r(70, 190), Y = y - r(10, 110) * q; b.lineWidth = r(2, 4.5); b.beginPath(); b.moveTo(x, Y); b.quadraticCurveTo(x + w / 2, Y - 9, x + w, Y); b.stroke(); }
+  }), off, s.x0, s.x1); c.globalAlpha = 1;
 }
 function steppenlaeufer(c, s, weg) {
   for (const [i, q, v] of [[0, 1, 700], [1, 0.72, 620]]) {
@@ -23,11 +28,20 @@ function steppenlaeufer(c, s, weg) {
     blit(c, layer("stimm-laeufer", -30, -30, 30, 30, b => { const r = rng(5); shape(b, ell(0, 0, 24), "#b98044", "#5a3320", 3.5); b.lineWidth = 2.6; for (let k = 0; k < 13; k++) { b.strokeStyle = k % 2 ? "#5a3320" : "#e8b878"; b.beginPath(); b.ellipse(r(-6, 6), r(-6, 6), r(8, 19), r(5, 15), r(0, 3), r(0, 2), r(3, 6)); b.stroke(); } })); c.restore();
   }
 }
-/** Sandteufel: kleine Windhose zwischen den Windsäcken; dreht beim Tor auf und nimmt die Farbe des Schützen an */
+/** Sandteufel: Windhose aus gestapelten Wirbeln zwischen den Windsäcken; dreht beim Tor auf und nimmt die Farbe des Schützen an */
 function sandteufel(c, s, t) {
-  const g = jubel(s), h = 190 + g * 60, x = ort(-330 + Math.sin(t * 0.23) * 50), rgb = g > 0.2 ? TEAM_RGB[s.goalI] : "255,222,160", kreis = k => { const u = k / 13; return [x + Math.sin(t * 2.2 - u * 4) * 12 * u, FT - 6 - u * h, 9 + u * u * 66 + g * u * 18]; };
-  for (let k = 0; k < 14; k += 1) { const [X, y, w] = kreis(k); c.fillStyle = `rgba(${rgb},${0.34 - k * 0.012})`; c.beginPath(); c.ellipse(X, y, w, w * 0.2 + 7, 0, 0, TAU); c.fill(); }
-  for (let k = 0; k < 14; k += 1) { const [X, y, w] = kreis(k), a = -(s.calm ? 1 : t * 5) + k * 1.3; c.strokeStyle = `rgba(255,246,218,${0.8 - k * 0.04})`; c.lineWidth = 4; c.beginPath(); c.ellipse(X, y, w, w * 0.2, 0, a, a + 2.1); c.stroke(); }
+  const g = jubel(s), n = 8, h = 200 + g * 60, x = ort(-330 + Math.sin(t * 0.23) * 50), ton = g > 0.2 ? TEAM[s.goalI] : "#dc9c5a", tief = shade(ton, -0.25);
+  const ring = k => { const u = k / (n - 1); return [x + Math.sin((s.calm ? 1 : t * 2.2) - u * 3.4) * 15 * u, FT - 8 - u * h, 13 + u ** 1.6 * 74 + g * u * 16, 8 + u * 13]; };
+  schatten(c, x, FT + 2, 54, 0.3);
+  // Durchgehender Trichter, die Wirbel liegen darauf
+  shape(c, z => { for (let k = 0; k < n; k++) { const [X, y, w] = ring(k); z[k ? "lineTo" : "moveTo"](X - w * 0.9, y); } for (let k = n - 1; k >= 0; k--) { const [X, y, w] = ring(k); z.lineTo(X + w * 0.9, y); } z.closePath(); }, ton, tief, 3.5);
+  for (let k = 0; k < n; k++) {
+    const [X, y, w, d] = ring(k), a = (s.calm ? 1 : -t * 5) + k * 1.3; shape(c, ell(X, y, w, d), shade(ton, k % 2 ? 0.4 : 0.22), tief, 3.5);
+    c.strokeStyle = "#fff0cc"; c.lineWidth = 4; c.beginPath(); c.ellipse(X, y, w * 0.74, d * 0.55, 0, a, a + 2); c.stroke();
+  }
+  // Was sie gerade herumwirbelt: Steinchen und ein Hut
+  c.fillStyle = tief; c.beginPath(); for (let i = 0; i < 6; i++) { const a = (s.calm ? 0 : t * 3) + i * 1.05, u = 0.25 + (i % 3) * 0.3, X = x + Math.cos(a) * (40 + u * 78), y = FT - u * h + Math.sin(a) * 12; c.moveTo(X + 4.5, y); c.arc(X, y, 4.5, 0, TAU); } c.fill();
+  const a = s.calm ? 0.6 : t * 2.1, X = x + Math.cos(a) * 92, y = FT - h * 0.86 + Math.sin(a) * 16; c.save(); c.translate(X, y); c.rotate(Math.sin(a * 1.3) * 0.5); shape(c, ell(0, 0, 25, 7), "#a8653f", "#4a2418", 3.5); shape(c, z => { z.moveTo(-13, -1); z.lineTo(-10, -18); z.quadraticCurveTo(0, -11, 10, -18); z.lineTo(13, -1); z.closePath(); }, "#a8653f", "#4a2418", 3.5); c.restore();
 }
 // ---------- Nachtzug ----------
 function laternen(c, s, weg) {
@@ -48,6 +62,7 @@ function schmetterling(c, s, t, i) {
 
 export const zug = {
   sandsturm: {
+    ohne: ["wolken"],
     himmel(b, R) {
       verlauf(b, R, FT, [[0, "#c8703c"], [0.4, "#ec9a4e"], [0.75, "#ffc878"], [1, "#ffdc9c"]]); const x = sonneX(); glow(b, x, 70, 380, "255,236,180", 0.8); b.fillStyle = "#fff3cf"; b.beginPath(); b.arc(x, 70, 56, 0, TAU); b.fill();
       // Die Sandwand rollt hinter den Tafelbergen heran
@@ -57,17 +72,17 @@ export const zug = {
     karte: { ton: ["#ffdcb0", "#ffd2a0", "#e6c4a4"], feld: ["255,240,214", 0.5] },
     mal(c, s, t) {
       const { weg } = fahrt(s), o = weg * 620 + t * 8;
-      schleier(c, s, o * 0.35, Math.max(40, s.y0 + 160), 80, 1, 0); sandteufel(c, s, t); steppenlaeufer(c, s, weg); schleier(c, s, o, 262, 70, 0.95, 1);
+      staub(c, s, o * 0.4, 268, 0.72, 0.85, 0); sandteufel(c, s, t); staub(c, s, o, FT - 6, 0.6, 0.95, 1); steppenlaeufer(c, s, weg);
       const L = s.x1 - s.x0; c.fillStyle = "rgba(255,240,200,.9)"; c.beginPath(); for (let i = 0; i < (s.hi ? 44 : 20); i++) { const [a, d] = streu(i + 1), x = s.x0 + lauf(a - weg * (700 + (i % 4) * 160) / L) * L, y = s.y0 + 80 + d * (FT - s.y0 - 60) + Math.sin(t * 2 + i) * 8, q = 1.4 + (i % 3) * 0.8; c.moveTo(x + q * 3, y); c.ellipse(x, y, q * 3, q, 0, 0, TAU); } c.fill();
     },
   },
   nachtzug: {
     himmel(b, R) {
       verlauf(b, R, FT, [[0, "#1b2478"], [0.45, "#3a4cb8"], [0.75, "#7a70d4"], [1, "#d898cc"]]); sterne(b, R, 150, 190, 12); milchstrasse(b, R, 33);
-      const x = ort(-330), y = -50; glow(b, x, y, 260, "220,225,255", 0.7); shape(b, z => { z.arc(x, y, 52, 0.5, 4.9); z.arc(x + 25, y - 14, 44, 4.55, 0.95, true); z.closePath(); }, "#fff2c8", "#fffbe6", 3);
+      const x = ort(-405), y = imBild(R, -50, 52); glow(b, x, y, 260, "220,225,255", 0.7); shape(b, z => { z.arc(x, y, 52, 0.5, 4.9); z.arc(x + 25, y - 14, 44, 4.55, 0.95, true); z.closePath(); }, "#fff2c8", "#fffbe6", 3);
     },
     ton: [["color", [[FT, "rgba(50,80,170,0)"], [FT + 8, "rgba(44,74,170,.5)"]]]],
-    karte: { ton: ["#8f98e0", "#7c84c8", "#7d92c0"], feld: ["200,225,255", 0.62], lampen: [[-330, -50, 190, "255,255,240", 0.6], [-60, 262, 420, "255,205,140", 0.35, 0.35]] },
+    karte: { ton: ["#8f98e0", "#7c84c8", "#7d92c0"], feld: ["200,225,255", 0.62], lampen: [[-405, -50, 190, "255,255,240", 0.6], [-60, 262, 420, "255,205,140", 0.35, 0.35]] },
     boden: (b, R) => glanz(b, R, [[430, 140, "200,215,255", 0.24], [-300, 160, "255,205,130", 0.16]]),
     mal(c, s, t) {
       const { weg } = fahrt(s), m = mitte(), g = jubel(s), rgb = g > 0.2 ? TEAM_RGB[s.goalI] : "255,206,110";
@@ -80,7 +95,7 @@ export const zug = {
     },
   },
   bluete: {
-    himmel(b, R) { verlauf(b, R, FT, [[0, "#4f9be4"], [0.45, "#9ad4f0"], [0.8, "#e6f3e0"], [1, "#fff0c8"]]); const x = sonneX(); glow(b, x, 40, 420, "255,250,210", 0.85); b.fillStyle = "#fffbe0"; b.beginPath(); b.arc(x, 40, 52, 0, TAU); b.fill(); b.save(); b.beginPath(); b.rect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0); b.clip(); regenbogen(b, ort(-420), 330, 430, 13, 0.5); b.restore(); },
+    himmel(b, R) { verlauf(b, R, FT, [[0, "#4f9be4"], [0.45, "#9ad4f0"], [0.8, "#e6f3e0"], [1, "#fff0c8"]]); const x = sonneX(); glow(b, x, 40, 420, "255,250,210", 0.85); b.fillStyle = "#fffbe0"; b.beginPath(); b.arc(x, 40, 52, 0, TAU); b.fill(); b.save(); b.beginPath(); b.rect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0); b.clip(); regenbogen(b, ort(-440), imBild(R, 330, 430), 430, 13, 0.5); b.restore(); },
     ton: [["soft-light", [[230, "rgba(120,190,90,0)"], [FT, "rgba(120,200,110,.4)"], [FT + 8, "rgba(255,240,200,.35)"]]]],
     boden: (b, R) => glanz(b, R, [[430, 180, "255,250,210", 0.28], [-360, 150, "190,235,255", 0.2]]),
     mal(c, s, t) {

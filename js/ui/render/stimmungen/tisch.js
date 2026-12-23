@@ -3,20 +3,20 @@
 import { W, W0 } from "../../../content/config.js";
 import { TAU } from "../paint.js";
 import { blit, box, ell, glow, layer, lin, shape, star, streu } from "../layers.js";
-import { FT, TEAM_RGB, glanz, hell, hopser, jubel, lauf, mitte, mond, ort, schein, schneemann, sterne, verlauf } from "./teile.js";
+import { FT, TEAM_RGB, glanz, hell, hopser, imBild, jubel, lauf, mitte, mond, ort, schatten, schein, schneemann, sterne, verlauf } from "./teile.js";
 
 const L = "#3b2f63";                                 // Kontur auf dem Tisch
 /** Fensterscheiben oben links, oben rechts, unten rechts; davor steht nichts außer Milch und Toaster */
 const FX = () => W / 2 - 90, FY = -232, SCHEIBEN = [[0, 0, 271, 196], [289, 0, 271, 196], [0, 212, 98, 150], [289, 212, 271, 112]];
 function aufScheiben(c, fn) { c.save(); c.beginPath(); for (const [x, y, w, h] of SCHEIBEN) c.rect(FX() + x + 2, FY + y + 2, w - 4, h - 4); c.clip(); fn(FX(), FY); c.restore(); }
-const huegel = (b, R, farben) => { for (const [i, [x, y, r]] of [[60, 420, 150], [300, 460, 190], [540, 440, 150]].entries()) { b.fillStyle = farben[i]; b.beginPath(); b.arc(R.x0 + x, R.y0 + y, r, 0, TAU); b.fill(); } };
+const huegel = (b, R, farben, kante) => { for (const [i, [x, y, r]] of [[60, 420, 150], [300, 460, 190], [540, 440, 150]].entries()) { b.fillStyle = farben[i]; b.beginPath(); b.arc(R.x0 + x, R.y0 + y, r, 0, TAU); b.fill(); if (kante) { b.strokeStyle = kante; b.lineWidth = 4; b.stroke(); } } };
 
 // ---------- Regentag ----------
 /** Hängelampe über dem Tisch; pendelt beim Tor */
 function lampe(c, s, t) {
-  const x = ort(-300), y = Math.max(-66, s.y0 + 150), g = jubel(s), a = s.calm ? 0 : Math.sin(t * 0.8) * 0.02 + Math.sin(s.goalT * 5) * 0.16 * g;
+  const x = ort(-385), y = imBild(s, -66, 48), g = jubel(s), a = s.calm ? 0 : Math.sin(t * 0.8) * 0.02 + Math.sin(s.goalT * 5) * 0.16 * g;
   c.save(); c.translate(x, s.y0 - 20); c.rotate(a); c.translate(0, y - s.y0 + 20);
-  hell(c, () => { blit(c, layer("stimm-kegel", -260, 0, 260, 400, b => { for (let k = 0; k < 8; k++) { const q = (k + 1) / 8; b.fillStyle = lin(b, 0, 400, [[0, "rgba(255,216,140,.045)"], [1, "rgba(255,222,150,0)"]]); b.beginPath(); b.moveTo(-50 * q, 0); b.lineTo(50 * q, 0); b.lineTo(250 * q, 400); b.lineTo(-250 * q, 400); b.fill(); } }, 0.4)); schein(c, 0, 10, 150, g > 0.2 ? TEAM_RGB[s.goalI] : "255,214,130", 0.5); });
+  hell(c, () => { blit(c, layer("stimm-kegel", -200, 0, 200, 230, b => { for (let k = 0; k < 8; k++) { const q = (k + 1) / 8; b.fillStyle = lin(b, 0, 230, [[0, "rgba(255,170,70,.05)"], [1, "rgba(255,170,70,0)"]]); b.beginPath(); b.moveTo(-54 * q, 0); b.lineTo(54 * q, 0); b.lineTo(190 * q, 230); b.lineTo(-190 * q, 230); b.fill(); } }, 0.4)); schein(c, 0, 10, 110, g > 0.2 ? TEAM_RGB[s.goalI] : "255,180,90", 0.55); });
   c.strokeStyle = L; c.lineWidth = 6; c.beginPath(); c.moveTo(0, -34); c.lineTo(0, -900); c.stroke();
   blit(c, layer("stimm-lampe", -74, -46, 74, 26, b => { shape(b, ell(0, 4, 15), "#fff6cf", L, 4); shape(b, z => { z.moveTo(-66, 4); z.quadraticCurveTo(-54, -36, -16, -38); z.lineTo(16, -38); z.quadraticCurveTo(54, -36, 66, 4); z.closePath(); }, lin(b, -38, 4, [[0, "#ffb347"], [1, "#e86a3f"]]), L, 5); b.fillStyle = "rgba(255,255,255,.4)"; b.beginPath(); b.ellipse(-30, -18, 9, 14, 0.7, 0, TAU); b.fill(); })); c.restore();
 }
@@ -30,7 +30,8 @@ function tropfen(c, s, t) {
 // ---------- Schneetag ----------
 function draussenSchnee(c, s, t) {
   aufScheiben(c, (x, y) => {
-    const m = s.ball ? Math.sign(s.ball.x - (x + 372)) : 0; schneemann(c, x + 372, y + 336, 0.98, { schal: "#ff5a4a", blick: m, hut: hopser(s, 0, 40) });
+    // Er steht auf der Kuppe im Garten, ganz im unteren Fensterfeld
+    const m = s.ball ? Math.sign(s.ball.x - (x + 430)) : 0; schneemann(c, x + 430, y + 306, 0.68, { schal: "#ff5a4a", blick: m, hut: hopser(s, 0, 40) });
     for (const q of [0, 1]) { c.fillStyle = q ? "#fff" : "rgba(255,255,255,.75)"; c.beginPath(); for (let i = q; i < 44; i += 2) { const [a, d] = streu(i + 1), X = x + lauf(a + Math.sin(t * 0.5 + i) * 0.03) * 560, Y = y + lauf(d + t * (0.06 + (i % 5) * 0.012)) * 430, r = 2.2 + q * 2; c.moveTo(X + r, Y); c.arc(X, Y, r, 0, TAU); } c.fill(); }
   });
   // Eisblumen in den Ecken der Scheiben, Schnee auf dem Rahmen
@@ -40,6 +41,8 @@ function draussenSchnee(c, s, t) {
   }));
 }
 // ---------- Mitternacht ----------
+/** Rechts neben der Anzeige; auf flachen Bildschirmen steht der Mond schon tiefer, im unteren Fensterfeld */
+const MOND = R => [R.x0 + 455, R.y0 + (R.oben > R.y0 + 40 ? 268 : 100)];
 /** Der offene Kühlschrank am linken Rand: Tür, Fächer, kalt-warmes Licht über den Tisch */
 function kuehlschrank(c, s) {
   const x = ort(-895) + 58, g = jubel(s), rgb = g > 0.2 ? TEAM_RGB[s.goalI] : "255,240,196";
@@ -56,19 +59,27 @@ function kuehlschrank(c, s) {
 export const tisch = {
   regentag: {
     himmel(b, R) { verlauf(b, R, R.y1, [[0, "#6f86ae"], [0.6, "#a9bdd4"], [1, "#cfdbe2"]]); huegel(b, R, ["#6f9f86", "#5f8f7c", "#548574"]); b.fillStyle = "rgba(90,106,146,.75)"; for (const [x, y, q] of [[70, 20, 70], [180, 8, 90], [320, 22, 80], [440, 6, 96], [550, 24, 70]]) { b.beginPath(); b.ellipse(R.x0 + x, R.y0 + y, q, q * 0.5, 0, 0, TAU); b.fill(); } },
-    karte: { ton: ["#94a2cc", "#a0acd2", "#b0b2dc"], feld: ["255,248,230", 0.35], lampen: [[-300, 90, 440, "255,206,140", 0.5, 0.9], [-300, FT + 60, 480, "255,226,170", 0.5, 0.35]] },
-    boden: (b, R) => glanz(b, R, [[-300, 230, "255,214,140", 0.24], [180, 130, "190,215,255", 0.18]]),
+    karte: { ton: ["#94a2cc", "#a0acd2", "#b0b2dc"], feld: ["255,248,230", 0.35], lampen: [[-385, 60, 330, "255,206,140", 0.55, 0.9], [-385, FT + 60, 480, "255,226,170", 0.5, 0.35]] },
+    boden: (b, R) => glanz(b, R, [[-385, 230, "255,214,140", 0.24], [180, 130, "190,215,255", 0.18]]),
     mal(c, s, t) { tropfen(c, s, t); lampe(c, s, t); },
   },
   schneetag: {
-    himmel(b, R) { verlauf(b, R, R.y1, [[0, "#a8cdf4"], [0.6, "#e2f1ff"], [1, "#fff6ec"]]); huegel(b, R, ["#e4effc", "#ffffff", "#d4e4f8"]); for (const [x, y, q] of [[46, 296, 1], [120, 318, 0.7]]) for (const [w, k] of [[40, 0], [32, 26], [22, 50]]) shape(b, z => { z.moveTo(R.x0 + x - w * q, R.y0 + y - k * q); z.lineTo(R.x0 + x, R.y0 + y - (k + 44) * q); z.lineTo(R.x0 + x + w * q, R.y0 + y - k * q); z.closePath(); }, "#6fae9a", "#3f6f74", 3); },
+    himmel(b, R) {
+      verlauf(b, R, R.y1, [[0, "#7fb2ec"], [0.55, "#bfe0fb"], [1, "#fff0dc"]]); huegel(b, R, ["#dbe9fb", "#f6faff", "#e6f0fd"], "#9dbbe2");
+      for (const [x, y, q] of [[40, 300, 1.05], [92, 322, 0.72]]) {
+        const X = R.x0 + x, Y = R.y0 + y; schatten(b, X + 8, Y + 9, 40 * q, 0.22); shape(b, box(X - 5 * q, Y - 4, 10 * q, 14 * q, 2), "#8a5a44", "#3f4f74", 3);
+        for (const [w, k] of [[40, 0], [32, 26], [22, 50]]) shape(b, z => { z.moveTo(X - w * q, Y - k * q); z.lineTo(X, Y - (k + 44) * q); z.lineTo(X + w * q, Y - k * q); z.closePath(); }, "#4f9a86", "#2f5f68", 3.4);
+        shape(b, z => { z.moveTo(X - 11 * q, Y - 76 * q); z.lineTo(X, Y - 95 * q); z.lineTo(X + 11 * q, Y - 76 * q); z.quadraticCurveTo(X, Y - 68 * q, X - 11 * q, Y - 76 * q); z.closePath(); }, "#fff", null);
+      }
+      b.fillStyle = "#fff"; b.beginPath(); b.ellipse(R.x0 + 430, R.y0 + 314, 58, 13, 0, 0, TAU); b.fill(); b.strokeStyle = "#9dbbe2"; b.lineWidth = 3; b.beginPath(); b.ellipse(R.x0 + 430, R.y0 + 314, 58, 13, 0, Math.PI, TAU); b.stroke();
+    },
     ton: [["soft-light", "rgba(210,232,255,.55)"]],
     boden: (b, R) => glanz(b, R, [[190, 300, "235,245,255", 0.2]]),
     mal(c, s, t) { draussenSchnee(c, s, t); if (jubel(s) > 0) hell(c, () => schein(c, FX() + 280, -20, 420, TEAM_RGB[s.goalI], 0.35 * jubel(s))); },
   },
   mitternacht: {
-    himmel(b, R) { verlauf(b, R, R.y1, [[0, "#1c2a78"], [0.7, "#4a62b8"], [1, "#8a9ae0"]]); sterne(b, R, R.y0 + 260, 60, 4); const x = R.x0 + 420, y = R.y0 + 100; glow(b, x, y, 200, "210,225,255", 0.7); mond(b, x, y, 54); huegel(b, R, ["#33508f", "#2c4680", "#273f76"]); },
-    karte: { ton: ["#5a62ac", "#656bb4", "#7d79c4"], feld: ["225,230,255", 0.5], lampen: [[190, -40, 330, "235,240,255", 0.75, 0.9], [-880, 90, 480, "255,240,200", 0.95, 0.9], [-620, FT + 30, 620, "255,232,180", 0.6, 0.35], [-425, 226, 130, "255,255,255", 0.75, 0.8], [555, 250, 170, "255,190,170", 0.35, 0.8]] },
+    himmel(b, R) { verlauf(b, R, R.y1, [[0, "#1c2a78"], [0.7, "#4a62b8"], [1, "#8a9ae0"]]); sterne(b, R, R.y0 + 260, 60, 4); const [x, y] = MOND(R); glow(b, x, y, 200, "210,225,255", 0.7); mond(b, x, y, 48); huegel(b, R, ["#33508f", "#2c4680", "#273f76"]); },
+    karte: { ton: ["#5a62ac", "#656bb4", "#7d79c4"], feld: ["225,230,255", 0.5], lampen: [[340, -40, 330, "235,240,255", 0.75, 0.9], [-880, 90, 480, "255,240,200", 0.95, 0.9], [-620, FT + 30, 620, "255,232,180", 0.6, 0.35], [-425, 226, 130, "255,255,255", 0.75, 0.8], [555, 250, 170, "255,190,170", 0.35, 0.8]] },
     boden(b, R) { hell(b, () => { for (let k = 0; k < 6; k++) { const q = (k + 1) / 6, x = ort(-850); b.fillStyle = `rgba(255,232,170,${0.05})`; b.beginPath(); b.moveTo(x, FT); b.lineTo(x + 120, FT); b.lineTo(x + 560 * W / W0 + 170 * q, R.y1); b.lineTo(x + 560 * W / W0 - 330 * q, R.y1); b.fill(); } }); glanz(b, R, [[190, 190, "190,210,255", 0.26]]); },
     mal(c, s, t) {
       kuehlschrank(c, s); const g = jubel(s);

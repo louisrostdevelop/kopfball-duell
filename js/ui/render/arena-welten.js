@@ -59,7 +59,7 @@ const zug = ({ pitch, fieldLines, front }) => ({
     frisch();
     const { x0, x1, calm } = s, t = calm ? 2 : s.t, { w, weg } = fahrt(s), v = -w;  // v > 0: Zug fährt nach rechts, die Landschaft zieht nach links
     // Wolken, ferne Tafelberge, Felsnadeln, Büsche: je näher, desto schneller
-    tile(c, layer("zug-wolken", 0, -230, 1500, -20, b => { for (const [x, y, k] of [[210, -120, 1.2], [760, -60, 0.9], [1190, -150, 1.4]]) wolke(b, x, y, k); }), t * 9 + weg * 14, x0, x1);
+    if (!s.ohne.includes("wolken")) tile(c, layer("zug-wolken", 0, -230, 1500, -20, b => { for (const [x, y, k] of [[210, -120, 1.2], [760, -60, 0.9], [1190, -150, 1.4]]) wolke(b, x, y, k); }), t * 9 + weg * 14, x0, x1);
     tile(c, layer("zug-fern", 0, 20, 1600, 262, b => { tafel(b, 260, 250, 300, 130, "#d98b6a", "#c97459"); tafel(b, 720, 250, 190, 80, "#dd9673", "#cd7e60"); tafel(b, 1210, 250, 380, 158, "#d58463", "#c46d53"); }), weg * 46, x0, x1);
     tile(c, layer("zug-mitte", 0, -20, 1900, 302, b => {
       tafel(b, 330, 296, 240, 214, "#c2553a", "#9c3d2d", true); bogen(b, 940, 296); tafel(b, 1480, 296, 330, 168, "#bd5038", "#97392b", true);
@@ -193,7 +193,7 @@ const tisch = ({ pitch, fieldLines, front }) => ({
     const fx = M - 90, fy = -232, fw = 560, fh = 424;
     glow(b, fx + fw / 2, fy + 230, 560, "255,244,196", 0.75);
     shape(b, box(fx - 22, fy - 22, fw + 44, fh + 44, 12), "#fff8e8", "#3f7f74", 5);
-    inside(b, box(fx, fy, fw, fh, 6), () => himmel(b, { x0: fx, x1: fx + fw, y0: fy, y1: fy + fh }));
+    inside(b, box(fx, fy, fw, fh, 6), () => himmel(b, { ...R, x0: fx, x1: fx + fw, y0: fy, y1: fy + fh }));
     b.fillStyle = "#fff8e8"; b.fillRect(fx + fw / 2 - 9, fy, 18, fh); b.fillRect(fx, fy + 196, fw, 16); b.strokeStyle = "rgba(63,127,116,.55)"; b.lineWidth = 3; b.strokeRect(fx, fy, fw / 2 - 9, 196); b.strokeRect(fx + fw / 2 + 9, fy, fw / 2 - 9, 196);
     // Vorhänge
     for (const d of [-1, 1]) { const x = d < 0 ? fx - 66 : fx + fw + 66; const p = c => { c.moveTo(x - d * 74, fy - 50); c.lineTo(x + d * 96, fy - 50); c.quadraticCurveTo(x + d * 74, fy + 190, x + d * 18, fy + 300); c.quadraticCurveTo(x + d * 74, fy + 420, x + d * 66, fy + 468); c.lineTo(x - d * 34, fy + 468); c.quadraticCurveTo(x - d * 6, fy + 330, x - d * 6, fy + 296); c.quadraticCurveTo(x - d * 70, fy + 160, x - d * 74, fy - 50); c.closePath(); }; shape(b, p, "#ff8f7a", "#a8443f", 5); inside(b, p, () => { b.fillStyle = "rgba(160,50,60,.2)"; for (let k = 0; k < 6; k++) b.fillRect(x - 90 + k * 36, fy - 60, 13, 600); }); }
@@ -202,7 +202,7 @@ const tisch = ({ pitch, fieldLines, front }) => ({
     for (const [x, col] of [[70, "#ff8f7a"], [170, "#ffd45e"], [270, "#7cb8ff"]]) { shape(b, box(x - 34, -82, 68, 72, 14), col, "#3b3a5c", 5); shape(b, ell(x + 44, -46, 16, 20), null, "#3b3a5c", 9); shape(b, ell(x + 44, -46, 16, 20), null, col, 4); b.fillStyle = "rgba(255,255,255,.45)"; b.beginPath(); rr(b, x - 24, -72, 10, 48, 5); b.fill(); }
     // Rückwand unten im Schatten der Tischkante
     b.fillStyle = lin(b, 180, FT, [[0, "rgba(40,100,110,0)"], [1, "rgba(40,100,110,.42)"]]); b.fillRect(R.x0, 180, w, FT - 180);
-    tischdecke(b, R, { pitch, fieldLines, front });
+    tischdecke(b, R, { pitch, fieldLines, front }, himmel === garten);
   },
   mid(c, s) {
     frisch();
@@ -238,7 +238,7 @@ const tisch = ({ pitch, fieldLines, front }) => ({
   },
 });
 const GELEE = ["#d6ff7a", "#86dd3c", "#3fa52c"];
-function tischdecke(b, R, L) {
+function tischdecke(b, R, L, sonnig) {
   b.fillStyle = "#8f7fdb"; b.fillRect(R.x0, FT, R.x1 - R.x0, R.y1 - FT); L.pitch(b, R, "#8f7fdb", "#8f7fdb", null);
   // Karo: Längsstreifen in Perspektive, Querstreifen werden nach hinten schmaler
   b.save(); b.beginPath(); b.rect(R.x0, FT, R.x1 - R.x0, R.y1 - FT); b.clip();
@@ -248,7 +248,7 @@ function tischdecke(b, R, L) {
   b.restore();
   b.fillStyle = lin(b, FT, FT + 130, [[0, "rgba(40,24,110,.42)"], [1, "rgba(40,24,110,0)"]]); b.fillRect(R.x0, FT, R.x1 - R.x0, 130);
   // Fensterlicht: vier warme Felder auf dem Tisch
-  b.fillStyle = "rgba(255,240,170,.24)"; for (const [y0, y1, s0, s1] of [[362, 452, 0, 0.42], [468, 640, 0.5, 1.28]]) for (const k of [0, 1]) { const xa = wx(720) + k * 250, q = s => -s * 250; b.beginPath(); b.moveTo(xa + q(s0), y0); b.lineTo(xa + 225 + q(s0), y0); b.lineTo(xa + 225 + q(s1), y1); b.lineTo(xa + q(s1), y1); b.fill(); }
+  if (sonnig) { b.fillStyle = "rgba(255,240,170,.24)"; for (const [y0, y1, s0, s1] of [[362, 452, 0, 0.42], [468, 640, 0.5, 1.28]]) for (const k of [0, 1]) { const xa = wx(720) + k * 250, q = s => -s * 250; b.beginPath(); b.moveTo(xa + q(s0), y0); b.lineTo(xa + 225 + q(s0), y0); b.lineTo(xa + 225 + q(s1), y1); b.lineTo(xa + q(s1), y1); b.fill(); } }
   L.fieldLines(b, "rgba(255,255,255,.88)", R);
   const r = rng(31); // Krümel
   for (let i = 0; i < 46; i++) { const x = r(R.x0, R.x1), y = r(FT + 30, R.y1), k = r(1.6, 4); b.fillStyle = "rgba(40,24,100,.3)"; b.beginPath(); b.ellipse(x + 1, y + 2, k * 1.3, k * 0.7, 0, 0, TAU); b.fill(); b.fillStyle = "#f0c27a"; b.beginPath(); b.ellipse(x, y, k * 1.2, k * 0.8, 0, 0, TAU); b.fill(); }

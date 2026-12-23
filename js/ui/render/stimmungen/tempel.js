@@ -2,7 +2,7 @@
 // sonnenaufgang: An einem Morgen im Jahr geht die Sonne genau hinter dem Tempel auf. monsun: Froschwetter.
 import { INK, TAU } from "../paint.js";
 import { blit, ell, glow, layer, lin, poly, shape } from "../layers.js";
-import { FT, TEAM_RGB, augen, dunst, glanz, hell, hopser, jubel, lauf, mitte, ort, regen, ringe, schatten, schein, verlauf, wolkenbank } from "./teile.js";
+import { FT, TEAM_RGB, augen, dunst, glanz, hell, hopser, jubel, lauf, mitte, ort, pfuetze, regen, ringe, schatten, schein, spiegelung, verlauf, wolkenbank } from "./teile.js";
 
 // ---------- Leuchtnacht ----------
 const PILZ = [["70,225,255", "#2fb9ee"], ["215,120,255", "#a45bf0"], ["120,255,190", "#35cf92"]];
@@ -28,7 +28,7 @@ function feuerschale(c, s, t, x, y, q, k) {
 // ---------- Sonnenaufgang ----------
 function sonnenbahn(b, R) {
   const m = mitte(); hell(b, () => {
-    for (let k = 0; k < 7; k++) { const q = (k + 1) / 7; b.fillStyle = lin(b, FT, R.y1, [[0, "rgba(255,214,120,.13)"], [0.6, "rgba(255,200,110,.07)"], [1, "rgba(255,190,100,.02)"]]); b.beginPath(); b.moveTo(m - 84 * q, FT); b.lineTo(m + 84 * q, FT); b.lineTo(m + 330 * q, R.y1); b.lineTo(m - 330 * q, R.y1); b.fill(); }
+    for (let k = 0; k < 7; k++) { const q = (k + 1) / 7; b.fillStyle = lin(b, FT, R.y1, [[0, "rgba(255,210,120,.075)"], [0.6, "rgba(255,200,110,.036)"], [1, "rgba(255,190,100,.02)"]]); b.beginPath(); b.moveTo(m - 84 * q, FT); b.lineTo(m + 84 * q, FT); b.lineTo(m + 330 * q, R.y1); b.lineTo(m - 330 * q, R.y1); b.fill(); }
   });
   // Schatten der Pyramide: weich und hell, nur ein Hauch
   for (const d of [-1, 1]) glow(b, m + d * 330, FT + 10, 330, "120,70,120", 0.2, 0.42);
@@ -68,7 +68,7 @@ export const tempel = {
   },
   sonnenaufgang: {
     himmel(b, R) {
-      const m = mitte(), y = -4; verlauf(b, R, FT, [[0, "#6f58b8"], [0.26, "#d878a8"], [0.48, "#ff9f78"], [0.7, "#ffd078"], [1, "#fff4c4"]]);
+      const m = mitte(), y = Math.max(-4, R.tafel + 52); verlauf(b, R, FT, [[0, "#6f58b8"], [0.26, "#d878a8"], [0.48, "#ff9f78"], [0.7, "#ffd078"], [1, "#fff4c4"]]);
       b.save(); b.beginPath(); b.rect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0); b.clip(); b.fillStyle = "rgba(255,244,180,.2)"; for (let k = 0; k < 20; k++) { const a = 0.08 + k / 20 * TAU; b.beginPath(); b.moveTo(m, y); b.lineTo(m + Math.cos(a - 0.07) * 1500, y + Math.sin(a - 0.07) * 1500); b.lineTo(m + Math.cos(a + 0.07) * 1500, y + Math.sin(a + 0.07) * 1500); b.fill(); } b.restore();
       glow(b, m, y, 560, "255,238,160", 0.95); shape(b, ell(m, y, 176), "#ffe27e", "#fff7cc", 8); shape(b, ell(m, y, 142), "#fff5bc", null);
       b.fillStyle = "rgba(255,226,206,.75)"; for (const [x, w, q] of [[-640, -50, 1.3], [-400, -140, 0.8], [430, -110, 1], [660, -20, 1.4]]) { b.beginPath(); b.ellipse(ort(x), w, 170 * q, 11 * q, 0, 0, TAU); b.ellipse(ort(x) + 60, w - 16, 96 * q, 9 * q, 0, 0, TAU); b.fill(); }
@@ -77,7 +77,7 @@ export const tempel = {
     boden: sonnenbahn,
     mal(c, s, t) {
       const m = mitte(), g = jubel(s); hell(c, () => {
-        blit(c, layer("stimm-treppe", m - 260, -60, m + 260, FT, b => { b.fillStyle = lin(b, 42, FT, [[0, "rgba(255,226,130,.75)"], [1, "rgba(255,200,100,.42)"]]); b.beginPath(); b.moveTo(m - 32, 44); b.lineTo(m + 32, 44); b.lineTo(m + 60, FT); b.lineTo(m - 60, FT); b.fill(); glow(b, m, 16, 230, "255,220,130", 0.45, 0.32); }, 0.5));
+        blit(c, layer("stimm-treppe", m - 260, -60, m + 260, FT, b => { b.fillStyle = lin(b, 42, FT, [[0, "rgba(255,220,130,.66)"], [1, "rgba(255,196,100,.3)"]]); b.beginPath(); b.moveTo(m - 32, 44); b.lineTo(m + 32, 44); b.lineTo(m + 60, FT); b.lineTo(m - 60, FT); b.fill(); glow(b, m, 16, 230, "255,220,130", 0.45, 0.32); }, 0.5));
         if (g > 0) schein(c, m, 0, 480, TEAM_RGB[s.goalI], 0.5 * g);
       });
       dunst(c, s, t, 246, 120, "255,226,180", 0.7, 12); voegel(c, s, t);
@@ -85,11 +85,14 @@ export const tempel = {
   },
   monsun: {
     karte: { ton: ["#7fa9b4", "#a6cbc6", "#a5c9c0"], feld: ["235,255,245", 0.4], lampen: [[0, 120, 420, "240,255,230", 0.45, 0.8]] },
-    grund: (b, R) => wolkenbank(b, R, Math.max(-110, R.y0 + 180), ["#3b7480", "#4d8a92", "#659fa2"], 11, "#a9e0d2"),
-    boden: (b, R) => glanz(b, R, [[-560, 90, "190,240,245", 0.4], [560, 90, "190,240,245", 0.4], [0, 130, "235,255,205", 0.32]]),
+    grund: (b, R) => wolkenbank(b, R, Math.max(-96, R.oben + 84), ["#3b7480", "#4d8a92", "#659fa2"], 11, "190,240,226"),
+    boden(b, R) {
+      glanz(b, R, [[-560, 90, "190,240,245", 0.3], [560, 90, "190,240,245", 0.3], [0, 130, "235,255,205", 0.24]]); [[-560, 80, "215,250,250"], [0, 70, "235,255,215"], [560, 80, "215,250,250"]].forEach(([x, w, rgb], i) => spiegelung(b, ort(x), FT + 8, FT + 250, w, rgb, i === 1 ? 0.24 : 0.4, 60 + i));
+      for (const [x, y, w] of [[-330, 430, 130], [350, 404, 100], [560, 500, 120]]) pfuetze(b, ort(x), y, w, ["#79b9b4", "#3f7f86"], [[0.1, "235,255,240"]], y);
+    },
     mal(c, s, t) {
       dunst(c, s, t, 96, 120, "220,245,236", 0.55, 16); dunst(c, s, t, 236, 120, "220,245,236", 0.7, -22);
-      regen(c, s, t, { n: 120, rgb: "228,255,248", a: 0.6, wind: -0.07 }); ringe(c, s, t, 16, "235,255,248", 0.45);
+      regen(c, s, t, { n: 120, rgb: "228,255,248", a: 0.6, wind: -0.07 }); ringe(c, s, t, 22, "235,255,248", 0.6);
       frosch(c, s, t, ort(-396), FT + 22, 0.92, "#86dc5c", 0); frosch(c, s, t, ort(404), FT + 24, 0.74, "#ffc04a", 1.7);
     },
   },

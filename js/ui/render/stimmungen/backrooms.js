@@ -1,15 +1,25 @@
-// Stimmungen in den Backrooms. rohrbruch: Drinnen regnet es, und die Ente freut sich. leuchtsterne: Licht aus, Leuchtsterne an.
+// Stimmungen in den Backrooms. rohrbruch: Das Rohr leckt, vier Eimer stehen bereit, und die Ente freut sich. leuchtsterne: Licht aus, Leuchtsterne an.
 import { INK, TAU } from "../paint.js";
-import { blit, box, ell, glow, layer, linX, rng, shape, star, streu } from "../layers.js";
-import { FT, JUBEL, TEAM_RGB, at, ente, glanz, hell, hopser, jubel, lauf, ort, quer, ringe, schatten, schein } from "./teile.js";
+import { blit, box, ell, glow, layer, lin, linX, rng, shape, star, streu } from "../layers.js";
+import { FT, JUBEL, TEAM_RGB, at, ente, glanz, hell, hopser, imBild, jubel, lauf, ort, pfuetze, ringe, schatten, schein } from "./teile.js";
 
 // ---------- Rohrbruch ----------
 const EIMER = [[-640, "#e8573f", 1], [-380, "#3f9fe0", 0.86], [390, "#56b85a", 0.9], [650, "#f0b429", 1.04]];
+/** Höhe des Rohrs an der Wand */
+const rohrY = R => imBild(R, -150, 26);
+/** Rohrleitung quer über die Wand: über jedem Eimer eine undichte Muffe, darunter ein nasser Fleck */
+function rohr(b, s) {
+  const y = rohrY(s), L = "#3a3a2c";
+  for (const [x, , q] of EIMER) { const X = ort(x); b.fillStyle = lin(b, y, y + 260, [[0, "rgba(96,84,40,.6)"], [1, "rgba(96,84,40,0)"]]); b.beginPath(); b.moveTo(X - 44 * q, y); b.lineTo(X + 44 * q, y); b.quadraticCurveTo(X + 34, y + 90, X + 20, y + 120); b.quadraticCurveTo(X + 15, y + 230, X + 6, y + 260); b.quadraticCurveTo(X - 4, y + 180, X - 16, y + 170); b.quadraticCurveTo(X - 22, y + 90, X - 44 * q, y); b.fill(); }
+  shape(b, box(s.x0 - 20, y - 13, s.x1 - s.x0 + 40, 26, 2), lin(b, y - 13, y + 13, [[0, "#8fb0b4"], [0.25, "#e4f3f2"], [0.6, "#7f9ea6"], [1, "#4f6b78"]]), L, 4.5);
+  for (const x of [-820, -510, 0, 510, 820]) shape(b, box(ort(x) - 6, y - 22, 12, 44, 3), "#8a7a44", L, 3.5);
+  for (const [x] of EIMER) { shape(b, box(ort(x) - 25, y - 19, 50, 38, 6), lin(b, y - 19, y + 19, [[0, "#d98a5a"], [0.3, "#ffd0a0"], [1, "#9c5434"]]), L, 4.5); b.strokeStyle = L; b.lineWidth = 3; b.beginPath(); b.moveTo(ort(x) - 5, y + 2); b.lineTo(ort(x) + 3, y + 9); b.lineTo(ort(x) - 2, y + 18); b.stroke(); }
+}
 /** Eimer fängt die Tropfen; beim Tor schießt eine Fontäne heraus */
 function eimer(c, s, t, [x, f, q], k) {
   const X = ort(x), y = FT + 20, oben = y - 50 * q, g = !s.calm && s.goalT < JUBEL && (k > 1 ? 1 : 0) === s.goalI ? jubel(s) : 0;
   schatten(c, X, y, 36 * q, 0.3);
-  c.fillStyle = "#d8f6ff"; c.beginPath(); for (let j = 0; j < 3; j++) { const u = lauf(t * 0.62 + j / 3 + k * 0.27), v = u * u, Y = s.y0 + v * (oben - s.y0); c.moveTo(X, Y - 15); c.quadraticCurveTo(X + 6.5, Y - 2, X, Y + 5); c.quadraticCurveTo(X - 6.5, Y - 2, X, Y - 15); } c.fill(); c.strokeStyle = "rgba(40,90,120,.7)"; c.lineWidth = 2; c.stroke();
+  const von = rohrY(s) + 20; c.fillStyle = "#bfeeff"; c.beginPath(); for (let j = 0; j < 3; j++) { const u = lauf(t * 0.62 + j / 3 + k * 0.27), Y = von + u * u * (oben - von), r = Math.min(1, u * 8); c.moveTo(X, Y - 20 * r); c.quadraticCurveTo(X + 10 * r, Y - 3, X, Y + 7 * r); c.quadraticCurveTo(X - 10 * r, Y - 3, X, Y - 20 * r); } c.fill(); c.strokeStyle = "#1f6f9a"; c.lineWidth = 3; c.stroke();
   const p = lauf(t * 1.86 + k * 0.81); if (p < 0.5) { c.strokeStyle = `rgba(225,248,255,${1 - p * 2})`; c.lineWidth = 3.5; c.beginPath(); for (const d of [-1, 1]) { c.moveTo(X + d * 7, oben - 2); c.quadraticCurveTo(X + d * (12 + p * 22), oben - 18 - p * 14, X + d * (17 + p * 30), oben - 4); } c.stroke(); }
   if (g > 0) { const h = 95 * g; for (const [w, col] of [[22, "rgba(60,150,190,.55)"], [14, "#d8f6ff"]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (const d of [-1, 1]) { c.moveTo(X, oben); c.quadraticCurveTo(X + d * 6, oben - h * 1.5, X + d * 38, oben - h * 0.45); } c.stroke(); } }
   c.save(); c.translate(X, y); c.scale(q, q); blit(c, layer("stimm-eimer" + f, -38, -84, 38, 4, b => {
@@ -25,11 +35,16 @@ const kleber = rgb => b => {
   const mx = ort(-560); an(mx, -20, 46, () => shape(b, z => { z.arc(mx, -20, 44, 0.7, 4.7); z.arc(mx + 21, -33, 36, 4.25, 1.15, true); z.closePath(); }, f, "rgba(60,110,60,.8)", 3.5)); b.fillStyle = "rgba(60,110,60,.9)"; b.beginPath(); b.arc(mx - 24, -28, 3.4, 0, TAU); b.fill(); b.strokeStyle = "rgba(60,110,60,.9)"; b.lineWidth = 3; b.beginPath(); b.arc(mx - 20, -14, 8, 0.5, 2.2); b.stroke();
   const px = ort(560); an(px, -10, 46, () => { shape(b, ell(px, -10, 32), f, "rgba(60,110,60,.8)", 3.5); b.lineCap = "round"; for (const [w, col] of [[11, "rgba(60,110,60,.85)"], [6, f]]) { b.strokeStyle = col; b.lineWidth = w; b.beginPath(); b.ellipse(px, -10, 58, 15, -0.28, -0.35, Math.PI + 0.35); b.stroke(); } });
 };
-/** Nachtlicht in der Steckdose: kleiner Mond mit Schlafmütze */
+/** Nachtlicht: Pilzlampe an der Steckdose, das Licht fällt unter dem Schirm auf Wand und Boden */
 function nachtlicht(c, s, t, x, k) {
-  const X = ort(x), y = FT - 44, g = jubel(s), rgb = g > 0.2 ? TEAM_RGB[s.goalI] : "255,196,120";
-  hell(c, () => { schein(c, X, y, 190 * (1 + 0.3 * g), rgb, 0.66 + (s.calm ? 0 : 0.06 * Math.sin(t * 0.9 + k))); schein(c, X, FT + 24, 210, rgb, 0.5, 0.22); });
-  blit(c, layer("stimm-nachtlicht", -52, -70, 60, 52, b => { b.scale(1.5, 1.5); shape(b, box(-9, 14, 18, 16, 4), "#f4f0e0", INK, 3.5); shape(b, ell(0, 0, 21), "#ffe9a8", INK, 4); shape(b, z => { z.moveTo(-20, -8); z.quadraticCurveTo(-6, -44, 28, -26); z.quadraticCurveTo(16, -22, 20, -8); z.quadraticCurveTo(0, -18, -20, -8); z.closePath(); }, "#5f86e8", INK, 3.5); shape(b, ell(29, -24, 6), "#fff", INK, 3); b.strokeStyle = INK; b.lineWidth = 3; b.beginPath(); for (const e of [-8, 8]) { b.moveTo(e - 4, 0); b.quadraticCurveTo(e, 4, e + 4, 0); } b.moveTo(-5, 9); b.quadraticCurveTo(0, 13, 5, 9); b.stroke(); }), X, y);
+  const X = ort(x), y = FT - 70, g = jubel(s), rgb = g > 0.2 ? TEAM_RGB[s.goalI] : "255,190,110";
+  hell(c, () => { schein(c, X, y + 8, 190 * (1 + 0.3 * g), rgb, 0.7 + (s.calm ? 0 : 0.06 * Math.sin(t * 0.9 + k))); schein(c, X, FT + 24, 210, rgb, 0.5, 0.22); });
+  blit(c, layer("stimm-nachtlicht", -52, -50, 52, 66, b => {
+    shape(b, box(-23, 14, 46, 48, 8), "#f6f3e6", INK, 4); b.fillStyle = "#8d8a78"; b.beginPath(); b.arc(-7, 50, 3, 0, TAU); b.arc(7, 50, 3, 0, TAU); b.fill(); shape(b, box(-11, 24, 22, 15, 4), "#d9d3bd", INK, 3.5);
+    shape(b, z => { z.moveTo(-13, 0); z.quadraticCurveTo(-10, 14, -13, 27); z.lineTo(13, 27); z.quadraticCurveTo(10, 14, 13, 0); z.closePath(); }, lin(b, 0, 27, [[0, "#fffdf0"], [1, "#ffdf9a"]]), INK, 4);
+    shape(b, z => { z.moveTo(-42, 3); z.quadraticCurveTo(-38, -42, 0, -43); z.quadraticCurveTo(38, -42, 42, 3); z.quadraticCurveTo(0, 13, -42, 3); z.closePath(); }, lin(b, -43, 8, [[0, "#ff8a4a"], [0.6, "#ffb45e"], [1, "#fff0b4"]]), INK, 4.5);
+    b.fillStyle = "#fff6d4"; for (const [u, v, q] of [[-20, -16, 6], [2, -30, 7], [21, -13, 7], [-2, -8, 4.5]]) { b.beginPath(); b.ellipse(u, v, q, q * 0.82, 0, 0, TAU); b.fill(); }
+  }), X, y);
 }
 
 export const backrooms = {
@@ -37,13 +52,16 @@ export const backrooms = {
     ton: [["soft-light", "rgba(255,252,236,.5)"], ["screen", [[FT, "rgba(24,50,66,0)"], [FT + 60, "rgba(24,50,66,.8)"]]]],
     boden(b, R) {
       glanz(b, R, [[-640, 80, "235,255,255", 0.34], [-380, 70, "235,255,255", 0.26], [60, 160, "255,250,205", 0.24], [390, 70, "235,255,255", 0.26], [650, 80, "235,255,255", 0.34]]);
-      // flaches Wasser an der hinteren Feldkante, dort schwimmt die Ente
-      const x = ort(40); b.fillStyle = "rgba(150,220,240,.6)"; b.beginPath(); b.ellipse(x, FT + 20, at(250), 17, 0, 0, TAU); b.fill(); b.strokeStyle = "rgba(255,255,255,.55)"; b.lineWidth = 2.5; b.beginPath(); b.ellipse(x, FT + 19, at(236), 14, 0, 3.3, 6.1); b.stroke();
+      // Hinten steht das Wasser, dort schwimmt die Ente; vorn kleinere Pfützen
+      pfuetze(b, ort(40), FT + 30, at(270), ["#a6e2ee", "#5fb4cc"], [[-0.62, "255,252,220"], [-0.1, "255,252,220"], [0.55, "255,252,220"]], 4);
+      for (const [x, y, w, u] of [[-560, 420, 116, 0.2], [500, 408, 104, -0.2], [-250, 486, 90, 0]]) pfuetze(b, ort(x), y, w, ["#a6e2ee", "#6fbccd"], [[u, "255,252,220"]], y);
     },
     mal(c, s, t) {
-      c.fillStyle = "rgba(225,248,255,.8)"; c.beginPath(); for (let i = 0; i < (s.hi ? 34 : 16); i++) { const [a, d] = streu(i + 1), u = lauf(t * 0.5 + d), y = s.y0 + u * u * (FT + 10 - s.y0), x = quer(s, a); c.moveTo(x + 1.8, y); c.ellipse(x, y, 1.8, 7, 0, 0, TAU); } c.fill();
+      blit(c, layer("stimm-rohr", s.x0, rohrY(s) - 30, s.x1, rohrY(s) + 264, b => rohr(b, s)));
       ringe(c, s, t, 14, "245,255,255", 0.55); EIMER.forEach((e, k) => eimer(c, s, t, e, k));
-      const w = t * 0.16; ente(c, ort(40 + Math.sin(w) * 130), FT + 25 - hopser(s, 0, 20) + (s.calm ? 0 : Math.sin(t * 1.8) * 2), 1, Math.cos(w) > 0 ? 1 : -1, { schwimmt: true, schrei: s.goalT < 3 });
+      const w = t * 0.16, x = ort(40 + Math.sin(w) * 130), y = FT + 27 - hopser(s, 0, 20) + (s.calm ? 0 : Math.sin(t * 1.8) * 2), dir = Math.cos(w) > 0 ? 1 : -1;
+      c.save(); c.globalAlpha = 0.3; c.translate(0, 2 * (FT + 27)); c.scale(1, -1); c.beginPath(); c.rect(x - 60, FT - 2, 120, 30); c.clip(); ente(c, x, FT + 28, 1, dir, { schwimmt: true }); c.restore();   // Spiegelbild
+      ente(c, x, y, 1, dir, { schwimmt: true, schrei: s.goalT < 3 });
     },
   },
   leuchtsterne: {

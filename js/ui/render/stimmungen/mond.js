@@ -1,7 +1,8 @@
 // Stimmungen auf dem Mond. meteore: Meteorschauer, ein kleiner Außerirdischer schaut zu. sonnenaufgang: Die Sonne geht über dem Krater auf.
+import { W } from "../../../content/config.js";
 import { TAU } from "../paint.js";
-import { blit, box, ell, glow, layer, lin, shape, streu } from "../layers.js";
-import { FT, JUBEL, TEAM_RGB, augen, glanz, hell, hopser, jubel, ort, quer, schatten, schein, sonne } from "./teile.js";
+import { blit, box, ell, glow, layer, shape, streu } from "../layers.js";
+import { FT, JUBEL, TEAM_RGB, augen, glanz, hell, hopser, imBild, jubel, milchstrasse, ort, quer, schatten, schein, sterne, verlauf } from "./teile.js";
 
 const FARBEN = ["255,214,120", "130,220,255", "255,150,210"];
 /** Meteor mit langem Schweif, Kopf bei (0, 0), fliegt nach links unten */
@@ -19,14 +20,21 @@ function ausserirdischer(c, s, t) {
   shape(c, box(-16, -38, 32, 38, 12), "#7a6cf0", L, 4); shape(c, ell(0, -54, 27, 22), "#8be36a", L, 4); c.beginPath(); c.arc(0, -48, 9, 0.3, Math.PI - 0.3); c.stroke(); c.restore(); augen(c, x, y - 86 - hop, 10, 7.5, s.ball, L);
 }
 
+const SONNE = () => [W / 2 - 446, 214];
+
 export const mond = {
   meteore: {
+    himmel(b, R) { verlauf(b, R, FT, [[0, "#10164e"], [0.45, "#26307e"], [0.75, "#54489c"], [1, "#8f6cb4"]]); sterne(b, R, 240, 220, 7); milchstrasse(b, R, 12); },
     karte: { ton: ["#b8c4ff", "#a3b4f0", "#a2b0e2"], feld: ["225,232,255", 0.6], lampen: [[0, 60, 900, "255,255,255", 0.7, 0.5]] },
-    boden: (b, R) => glanz(b, R, [[-420, 150, "255,214,120", 0.14], [260, 170, "130,200,255", 0.18]]),
+    boden: (b, R) => glanz(b, R, [[-420, 190, "255,214,120", 0.2], [260, 210, "130,200,255", 0.24], [700, 150, "255,150,210", 0.18]]),
     mal(c, s, t) {
       hell(c, () => {
-        if (s.calm) [[-180, -90, 0.9], [240, -170, 0.66], [560, -60, 1], [-560, -150, 0.5], [820, -150, 0.6]].forEach(([x, y, q], i) => meteor(c, ort(x), Math.max(s.y0 + 70, y), 0.3, q, FARBEN[i % 3]));
-        else for (let i = 0; i < 8; i++) { const v = 0.24 + (i % 3) * 0.05, u = t * v + i * 0.37, [a, d] = streu(Math.floor(u) * 8 + i + 1), q = 0.42 + (i % 4) * 0.2; meteor(c, quer(s, 0.16 + a * 0.95), s.y0 + 60 + d * 130, (u % 1) * 1.5, q, FARBEN[i % 3]); }
+        // Große Bahnen von oben bis zum Horizont; wo einer verglüht, leuchtet der Boden auf
+        if (s.calm) [[-330, -30, 1.3], [40, 40, 1.05], [470, -90, 1.2], [-640, 90, 0.8], [840, 10, 1.1]].forEach(([x, y, q], i) => meteor(c, ort(x), imBild(s, y, 60), 0.3, q, FARBEN[i % 3]));
+        else for (let i = 0; i < 9; i++) {
+          const v = 0.17 + (i % 3) * 0.045, u = t * v + i * 0.37, [a, d] = streu(Math.floor(u) * 9 + i + 1), q = 0.7 + (i % 4) * 0.26, ph = (u % 1) * 1.35, x = quer(s, 0.2 + a * 0.98), y = s.oben + d * 150, rgb = FARBEN[i % 3];
+          meteor(c, x, y, ph, q, rgb); const nah = 1 - Math.abs(ph - 0.92) / 0.22; if (nah > 0) schein(c, x - 515 * q, FT + 16, 330 * q, rgb, 0.5 * nah, 0.16);
+        }
         if (s.goalT < JUBEL && !s.calm) for (let i = 0; i < 9; i++) meteor(c, quer(s, 0.2 + (i * 0.618) % 0.85), s.y0 + 50 + (i % 4) * 44, (s.goalT - i * 0.16) / 1.7, 0.95, TEAM_RGB[s.goalI]);
         if (jubel(s) > 0) schein(c, ort(-40), 300, 700, TEAM_RGB[s.goalI], 0.4 * jubel(s), 0.18);
       });
@@ -34,15 +42,17 @@ export const mond = {
     },
   },
   sonnenaufgang: {
-    karte: { art: "screen", ton: ["#0c0c30", "#3c2c3e", "#36281c"], sonne: [-470, 146, 640, "255,210,140", 0.75], lampen: [[-470, 146, 480, "255,176,96", 0.7, 0.8], [-470, 146, 1000, "255,214,150", 0.5, 0.05], [-470, FT + 40, 700, "255,160,80", 0.26, 0.4]] },
-    boden(b, R) {
-      // Lange Lichtbahnen vom Kraterrand quer über den Staub
-      const x = ort(-470); hell(b, () => { for (const [a, w, k] of [[-0.9, 0.12, 0.16], [-0.35, 0.1, 0.13], [0.2, 0.13, 0.17], [0.75, 0.1, 0.14], [1.15, 0.08, 0.12]]) for (const q of [1, 0.6]) { const f = u => x + Math.tan(a + u * q) * (R.y1 - 190); b.fillStyle = lin(b, FT, R.y1, [[0, `rgba(255,204,130,${k})`], [1, "rgba(255,190,110,.02)"]]); b.beginPath(); b.moveTo(x + Math.tan(a) * 140 - 12, FT); b.lineTo(x + Math.tan(a) * 140 + 12, FT); b.lineTo(f(w), R.y1); b.lineTo(f(-w), R.y1); b.fill(); } });
-      glanz(b, R, [[-470, 230, "255,200,120", 0.24]]);
+    himmel(b, R) {
+      verlauf(b, R, FT, [[0, "#0b0c2c"], [0.4, "#1d1b4e"], [0.7, "#5c3c66"], [0.88, "#c27a68"], [1, "#ffc888"]]); hell(b, () => sterne(b, R, 120, 150, 9));
+      // Die Sonne im Sattel zwischen zwei Hügeln, darum ein feiner Lichthof
+      const [x, y] = SONNE(); glow(b, x, y, 520, "255,176,110", 0.7); glow(b, x, y, 900, "255,206,150", 0.55, 0.12); glow(b, x, y, 210, "255,232,180", 0.95); shape(b, ell(x, y, 62), "#fffbe4", null);
+      for (const [q, a, w] of [[132, 0.3, 5], [142, 0.14, 12]]) { b.strokeStyle = `rgba(255,226,190,${a})`; b.lineWidth = w; b.beginPath(); b.arc(x, y, q, 0, TAU); b.stroke(); }
     },
+    ton: [["screen", [[190, "rgba(70,44,50,0)"], [FT - 1, "rgba(80,46,40,.8)"], [FT, "#30241c"]]], ["soft-light", [[FT - 1, "rgba(255,180,110,0)"], [FT, "rgba(255,186,116,.55)"]]]],
+    // Ein einziger weicher Lichtteppich läuft flach über den Staub, nach vorn klingt er aus
+    boden: b => hell(b, () => { const [x] = SONNE(); glow(b, x, FT + 6, 620, "255,190,120", 0.5, 0.22); glow(b, x + 60, FT + 60, 420, "255,206,150", 0.24, 0.4); }),
     mal(c, s, t) {
-      const x = ort(-470), g = jubel(s); sonne(c, t, x, 146, 58, "255,204,128", "#fffbe4");
-      if (g > 0) hell(c, () => schein(c, x, 146, 420, TEAM_RGB[s.goalI], 0.4 * g));
+      const [x, y] = SONNE(), g = jubel(s); hell(c, () => { schein(c, x, y, 170 + Math.sin(t * 0.7) * 8, "255,204,128", 0.4); if (g > 0) schein(c, x, y, 420, TEAM_RGB[s.goalI], 0.5 * g); });
       // Staubkörner tanzen im Licht
       c.fillStyle = "rgba(255,232,180,.85)"; c.beginPath(); for (let i = 0; i < 30; i++) { const [a, d] = streu(i + 1), X = quer(s, a * 0.62) + Math.sin(t * 0.4 + i) * 20, Y = 160 + ((d * 170 - t * 6) % 170 + 170) % 170, q = 1.4 + (i % 3) * 0.7; c.moveTo(X + q, Y); c.arc(X, Y, q, 0, TAU); } c.fill();
       ausserirdischer(c, s, t);

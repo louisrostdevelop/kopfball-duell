@@ -16,10 +16,10 @@ function laterne(b, rgb, papier) {
   shape(b, ell(0, 27, 15, 4), "#ff8a3c", "#6b2648", 3);
 }
 const PAPIER = [["255,160,70", "#ff9a4a"], ["255,130,110", "#ff7a86"], ["255,196,90", "#ffc25a"]];
-/** Flugbahn: vom Strand rechts in einem Bogen nach links oben, nah und groß, fern und klein */
-function bahn(s, u, d) { const h = 178 - s.y0; return [ort(640 - u * 1330 + Math.sin(u * 5) * 50 + (d - 0.5) * (210 + 120 * u)), 168 - (u ** 0.72) * (h - 60) + (d - 0.5) * 210 * Math.sin(0.35 + u * 2.4), 0.94 * (1 - u) ** 1.35 + 0.17]; }
+/** Flugbahn: von oberhalb der Sonnenschirme rechts (nie dahinter, sonst schienen sie hindurch) in einem Bogen nach links oben, nah und groß, fern und klein */
+function bahn(s, u, d) { const h = 96 - s.oben; return [ort(640 - u * 1330 + Math.sin(u * 5) * 50 + (d - 0.5) * (210 + 120 * u)), 44 - (u ** 0.72) * (h - 40) + (d - 0.5) * Math.min(170, h) * Math.sin(0.2 + u * 2.5), 0.94 * (1 - u) ** 1.35 + 0.17]; }
 function laternen(c, s, t) {
-  const zeige = (u, d, i, a) => { const [x, y, q] = bahn(s, u, d); if (Math.abs(x - mitte()) < 330 && y < (s.top ?? -999) + 40) return; c.save(); c.globalAlpha = a * Math.min(1, u * 12, (1 - u) * 8); c.translate(x, y); c.rotate(Math.sin(t * 0.7 + i) * 0.07); c.scale(q, q); blit(c, layer("stimm-lat" + (i % 3), -57, -57, 57, 57, b => laterne(b, ...PAPIER[i % 3]))); c.restore(); };
+  const zeige = (u, d, i, a) => { const [x, y, q] = bahn(s, u, d); if (Math.abs(x - mitte()) < 330 && y < (s.top ?? -999) + 40) return; c.save(); c.globalAlpha = a * Math.min(1, u * 30, (1 - u) * 8); c.translate(x, y); c.rotate(Math.sin(t * 0.7 + i) * 0.07); c.scale(q, q); blit(c, layer("stimm-lat" + (i % 3), -57, -57, 57, 57, b => laterne(b, ...PAPIER[i % 3]))); c.restore(); };
   for (let i = 17; i >= 0; i--) zeige(lauf(i / 18 + t * 0.011), streu(i + 1)[1], i, 1);
   // Beim Tor steigt von der Seite des Schützen ein Schwung in Teamfarbe auf
   if (s.goalT < JUBEL) for (let i = 0; i < 7; i++) {
@@ -72,22 +72,22 @@ export const strand = {
   laternen: {
     himmel(b, R) {
       verlauf(b, R, HOR, [[0, "#2c2068"], [0.3, "#5a2f8e"], [0.58, "#a8428f"], [0.82, "#f0706c"], [1, "#ffbe6e"]]); sterne(b, R, -30, 70, 5);
-      const m = mitte(); glow(b, m, HOR, 520, "255,170,90", 0.75); b.fillStyle = "#ffdf8c"; b.beginPath(); b.arc(m, HOR + 62, 104, Math.PI, TAU); b.fill();   // der letzte Rest Sonne
+      const m = mitte(); glow(b, m, HOR, 520, "255,170,90", 0.75); b.fillStyle = "#ffe9a4"; b.beginPath(); b.arc(m, HOR + 62, 104, Math.PI, TAU); b.fill();   // der letzte Rest Sonne
       b.fillStyle = "rgba(120,50,130,.55)"; for (const [x, y, w, h] of [[-420, 84, 210, 9], [-330, 98, 150, 7], [330, 60, 240, 9], [420, 74, 160, 7]]) { b.beginPath(); b.ellipse(ort(x), y, w, h, 0, 0, TAU); b.fill(); }
     },
     ton: [["soft-light", [[FT - 20, "rgba(255,120,90,0)"], [FT, "rgba(214,84,110,.55)"]]]],
-    karte: { ton: ["#8f80c8", "#8d74b4", "#9c7596"], feld: ["255,196,140", 0.75], lampen: [[0, 60, 700, "255,215,190", 0.5, 0.45], [-465, 235, 260, "255,200,120", 0.6, 0.8], [-196, FT + 10, 330, "255,180,100", 0.5, 0.5], [500, 250, 300, "255,190,150", 0.3, 0.7]] },
+    karte: { ton: ["#8f80c8", "#8d74b4", "#9c7596"], feld: ["255,196,140", 0.75], lampen: [[0, HOR - 14, 170, "255,240,215", 0.95, 0.7], [0, 60, 700, "255,215,190", 0.5, 0.45], [-465, 235, 260, "255,200,120", 0.6, 0.8], [-196, FT + 10, 330, "255,180,100", 0.5, 0.5], [500, 250, 300, "255,190,150", 0.3, 0.7]] },
     boden: (b, R) => glanz(b, R, [[-196, 130, "255,170,90", 0.3]]),
     mal(c, s, t) { boote(c, s, t); laternen(c, s, t); lagerfeuer(c, s, t); },
   },
   sterne: {
-    nachts: true,
+    ohne: ["moewen"],
     himmel(b, R) { verlauf(b, R, HOR, [[0, "#0a1048"], [0.45, "#1b2c86"], [0.8, "#3a5cc0"], [1, "#77a8ee"]]); sterne(b, R, HOR - 26, 230, 21); milchstrasse(b, R, 21); glow(b, mitte(), 96, 430, "170,205,255", 0.7); },
     ton: [["color", [[30, "rgba(40,80,200,0)"], [110, "rgba(40,90,210,.72)"], [FT, "rgba(40,84,200,.7)"], [FT + 200, "rgba(48,92,205,.62)"]]], ["soft-light", [[FT - 2, "rgba(20,50,160,0)"], [FT, "rgba(24,60,190,.6)"]]]],
-    karte: { ton: ["#c6ccf4", "#7f90d6", "#7690d8"], feld: ["170,200,255", 0.5], lampen: [[0, -40, 760, "255,255,255", 0.8, 0.5], [0, 96, 190, "255,255,255", 1], [-465, 236, 250, "255,196,110", 0.95, 0.85], [-465, 390, 380, "255,180,90", 0.55, 0.3]] },
+    karte: { ton: ["#c6ccf4", "#7f90d6", "#7690d8"], feld: ["170,200,255", 0.5], lampen: [[0, -40, 760, "255,255,255", 0.8, 0.5], [0, 96, 170, "255,250,235", 0.8], [-465, 236, 250, "255,196,110", 0.95, 0.85], [-465, 390, 380, "255,180,90", 0.55, 0.3]] },
     boden: (b, R) => { glanz(b, R, [[0, 120, "180,210,255", 0.26]]); hell(b, () => glow(b, ort(-465), FT + 30, 330, "255,176,90", 0.42, 0.3)); },
     mal(c, s, t) {
-      const m = mitte(); blit(c, layer("stimm-mond", m - 90, 6, m + 90, 186, b => mond(b, m, 96, 80)));
+      const m = mitte(); blit(c, layer("stimm-mond", m - 74, 22, m + 74, 170, b => mond(b, m, 96, 64)));
       hell(c, () => schein(c, ort(-465), 236, 190, "255,190,100", 0.4));
       leuchtbrandung(c, s, t);
       // eine Sternschnuppe alle 9 s, beim Tor ein ganzer Schwung
@@ -97,7 +97,7 @@ export const strand = {
   regenbogen: {
     himmel(b, R) {
       const m = mitte(); verlauf(b, R, HOR, [[0, "#3f6fc4"], [0.35, "#7f9ce0"], [0.62, "#f0a6b8"], [0.85, "#ffc98a"], [1, "#fff0b4"]]); glow(b, m, HOR, 700, "255,240,170", 0.9);
-      b.save(); b.beginPath(); b.rect(R.x0, R.y0, R.x1 - R.x0, HOR - R.y0); b.clip(); regenbogen(b, m, HOR + 30, at(400), 15, 0.62); regenbogen(b, m, HOR + 30, at(520), 7, 0.2); b.restore();
+      b.save(); b.beginPath(); b.rect(R.x0, R.y0, R.x1 - R.x0, HOR - R.y0); b.clip(); const r = at(400), ry = Math.max(HOR + 30, R.tafel + 16 + r); regenbogen(b, m, ry, r, 15, 0.62); regenbogen(b, m, ry, at(520), 7, 0.2); b.restore();   // immer unter der Anzeige
       b.fillStyle = lin(b, HOR - 120, HOR, [[0, "#fffbe0"], [1, "#ffd45e"]]); b.beginPath(); b.arc(m, HOR, 118, Math.PI, TAU); b.fill();
       // Der Schauer zieht nach rechts ab, links ist es schon klar
       b.save(); b.transform(1, 0, -0.22, 1, 0, 0); for (const [x, w] of [[560, 130], [720, 200]]) { b.fillStyle = lin(b, -170, HOR, [[0, "rgba(96,104,170,.55)"], [1, "rgba(150,130,180,0)"]]); b.fillRect(ort(x), -170, w, HOR + 170); } b.restore();

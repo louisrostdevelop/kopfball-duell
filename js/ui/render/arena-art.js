@@ -23,11 +23,15 @@ export function makeArenaArt({ srand, FT, front, pitch }) {
   const persp = x => W / 2 + (x - W / 2) * 0.82;
 
   // ---------- Vulkan ----------
-  function vulkan(b, R) {
-    const cx = W / 2, rim = 168;
+  // Der Himmel steht für sich: bg nimmt auch einen anderen (stimmung.js)
+  function gluthimmel(b, R) {
     b.fillStyle = lin(b, R.y0, FT, [[0, "#0a0210"], [0.4, "#250616"], [0.72, "#5e1216"], [1, "#b23a1a"]]); b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0);
     // Sterne ganz oben, kaum zu sehen
     for (let i = 0; i < 40; i++) { b.fillStyle = `rgba(255,200,180,${0.1 + srand() * 0.25})`; b.fillRect(R.x0 + srand() * (R.x1 - R.x0), R.y0 + srand() * 90, 2, 2); }
+  }
+  function vulkan(b, R, himmel = gluthimmel) {
+    const cx = W / 2, rim = 168;
+    himmel(b, R);
     // Rauchsäule aus dem Krater
     for (let k = 11; k >= 0; k--) { const y = rim - 16 - k * 26, x = cx + Math.sin(k * 0.8) * k * 7, r = 46 + k * 15; glow(b, x, y, r, `rgba(${40 + k * 3},16,22,.9)`, 0.75); }
     glow(b, cx, rim - 10, 230, "rgba(255,110,40,.55)");
@@ -74,10 +78,13 @@ export function makeArenaArt({ srand, FT, front, pitch }) {
     b.fillRect(x - 60 * s, y + 4 * s, 140 * s, 24 * s);
     b.fillStyle = "rgba(160,200,235,.45)"; b.fillRect(x - 60 * s, y + 20 * s, 140 * s, 8 * s);
   }
-  function skate(b, R) {
+  function sommerhimmel(b, R) {
     b.fillStyle = lin(b, R.y0, FT, [[0, "#3d9ff0"], [0.55, "#86ccff"], [1, "#dff3ff"]]); b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0);
     glow(b, W * 0.14, 20, 160, "rgba(255,250,215,.8)"); b.fillStyle = "#fffbe6"; b.beginPath(); b.arc(W * 0.14, 20, 40, 0, TAU); b.fill();
     [[W * 0.36, 30, 0.9], [W * 0.7, 6, 1.1], [W * 0.93, 70, 0.7], [W * 0.02, 92, 0.75]].forEach(([x, y, s]) => cloud(b, x, y, s));
+  }
+  function skate(b, R, himmel = sommerhimmel) {
+    himmel(b, R);
     // Stadt: zwei Ebenen, hinten blasser
     const city = (base, col, win, seed) => {
       let x = R.x0 - 20, k = seed;

@@ -1,18 +1,20 @@
 // Stimmungen in Neon City. gewitter: Sommerregen, die Wolken leuchten von innen. morgen: Die Stadt wacht auf.
 import { INK, TAU } from "../paint.js";
-import { blit, box, ell, glow, layer, lin, linX, shape } from "../layers.js";
-import { FT, TEAM_RGB, at, augen, dunst, glanz, hell, hopser, jubel, lauf, ort, quer, regen, ringe, schatten, schein, schirm, sonne, wetterleuchten, wolkenbank } from "./teile.js";
+import { blit, box, ell, glow, inside, layer, lin, linX, shape } from "../layers.js";
+import { FT, TEAM_RGB, at, augen, dunst, glanz, hell, hopser, imBild, jubel, lauf, ort, pfuetze, quer, regen, ringe, schatten, schein, schirm, spiegelung, verlauf, wetterleuchten, wolkenbank } from "./teile.js";
 
-/** Kleiner Putzroboter mit Schirm; schaut dem Ball nach */
+/** Putzroboter auf dünnen Beinen, mit Schirm; schaut dem Ball nach und leuchtet beim Tor in Teamfarbe */
 function roboter(c, s, t) {
-  const x = ort(-540 + Math.sin(t * 0.2) * 70), y = FT + 22 - hopser(s, 0, 18), rgb = jubel(s) > 0.2 ? TEAM_RGB[s.goalI] : "120,255,220";
-  schatten(c, x, FT + 24, 34, 0.5); schirm(c, x + 30, y - 78, 0.86, "#ff5fd2", 0.1, true);
-  blit(c, layer("stimm-roboter", -34, -70, 40, 6, b => { for (const d of [-14, 14]) shape(b, ell(d, -4, 8), "#2b2350", INK, 4); b.strokeStyle = INK; b.lineWidth = 8; b.beginPath(); b.moveTo(20, -24); b.lineTo(31, -44); b.stroke(); shape(b, box(-24, -32, 48, 26, 9), linX(b, -24, 24, [[0, "#cfd6ff"], [1, "#8d86d8"]]), INK, 4); shape(b, box(-21, -62, 42, 30, 10), "#efeaff", INK, 4); shape(b, box(-16, -56, 32, 18, 6), "#2b2350", INK, 3); }), x, y);
-  c.fillStyle = `rgb(${rgb})`; c.fillRect(x - 12, y - 24, 24, 5); augen(c, x, y - 47, 8, 5, s.ball, "#2b2350");
+  const x = ort(-500 + Math.sin(t * 0.2) * 60), y = FT + 30 - hopser(s, 0, 22), g = jubel(s) > 0.2, rgb = g ? TEAM_RGB[s.goalI] : "120,255,220", schritt = s.calm ? 0 : Math.sin(t * 5) * 5;
+  hell(c, () => { schein(c, x + 8, y - 70, 150, "150,90,255", 0.7, 0.9); schein(c, x, FT + 34, 90, rgb, 0.6, 0.24); }); schatten(c, x, FT + 34, 44, 0.5);
+  for (const d of [-1, 1]) { c.strokeStyle = INK; c.lineWidth = 10; c.beginPath(); c.moveTo(x + d * 14, y - 32); c.lineTo(x + d * (16 + schritt), y - 4); c.stroke(); c.strokeStyle = "#b9b4f4"; c.lineWidth = 4.5; c.stroke(); shape(c, box(x + d * (16 + schritt) - 11, y - 9, 24, 11, 5), "#ff5fd2", INK, 4); }
+  schirm(c, x + 44, y - 122, 1.22, "#ff5fd2", 0.1, true);
+  blit(c, layer("stimm-roboter", -50, -116, 60, -20, b => { b.lineWidth = 11; b.strokeStyle = INK; b.beginPath(); b.moveTo(28, -50); b.lineTo(44, -78); b.moveTo(-28, -50); b.lineTo(-41, -38); b.stroke(); b.lineWidth = 5; b.strokeStyle = "#cfd6ff"; b.stroke(); shape(b, box(-30, -64, 60, 38, 11), linX(b, -30, 30, [[0, "#eef0ff"], [1, "#8d86d8"]]), INK, 4.5); b.strokeStyle = INK; b.lineWidth = 4; b.beginPath(); b.moveTo(-14, -104); b.lineTo(-18, -114); b.stroke(); shape(b, box(-28, -106, 56, 40, 13), "#f6f3ff", INK, 4.5); shape(b, box(-21, -98, 42, 24, 8), "#2b2350", INK, 3.5); }), x, y);
+  c.fillStyle = `rgb(${rgb})`; c.beginPath(); c.arc(x, y - 45, 6.5, 0, TAU); c.arc(x - 18, y - 116, 4.5, 0, TAU); c.fill(); augen(c, x, y - 86, 10, 6.6, s.ball, "#2b2350");
 }
 /** Zeppelin mit Leuchtband, zieht langsam über die Dächer */
 function zeppelin(c, s, t) {
-  const x = s.x0 - 220 + lauf(t * 0.012 + 0.2) * (s.x1 - s.x0 + 440), y = -10 + Math.sin(t * 0.6) * 6, g = jubel(s);
+  const x = s.x0 - 220 + lauf(t * 0.012 + 0.66) * (s.x1 - s.x0 + 440), y = imBild(s, -84, 52) + Math.sin(t * 0.6) * 6, g = jubel(s);
   blit(c, layer("stimm-zeppelin", -120, -50, 120, 60, b => {
     for (const d of [-1, 1]) shape(b, z => { z.moveTo(-80, d * 6); z.lineTo(-114, d * 34); z.lineTo(-104, d * 2); z.closePath(); }, "#d9548f", "#5a2a5e", 4);
     shape(b, box(-26, 26, 56, 18, 8), "#7a3f86", "#5a2a5e", 4); shape(b, ell(0, 0, 104, 33), lin(b, -33, 33, [[0, "#fff1d6"], [0.5, "#ffc2a4"], [1, "#d9738f"]]), "#5a2a5e", 4.5); b.strokeStyle = "rgba(90,42,94,.35)"; b.lineWidth = 3; b.beginPath(); b.ellipse(0, 0, 104, 14, 0, 0, TAU); b.stroke();
@@ -21,28 +23,42 @@ function zeppelin(c, s, t) {
   if (g > 0) hell(c, () => schein(c, x, y, 150, TEAM_RGB[s.goalI], 0.9 * g, 0.5));
 }
 
+/** Riesige Morgensonne hinter der Stadt, von Dunststreifen durchzogen; tief zwischen den Häusern liegt noch Schatten */
+const sonneOrt = R => [ort(-440), imBild(R, -34, 104)];
+function morgenhimmel(b, R) {
+  verlauf(b, R, FT, [[0, "#47308f"], [0.3, "#9a4aa6"], [0.55, "#f0708c"], [0.75, "#ffa86a"], [1, "#ffdc8c"]]);
+  const [x, y] = sonneOrt(R), q = 104; glow(b, x, y, 480, "255,214,130", 0.85); shape(b, ell(x, y, q), lin(b, y - q, y + q, [[0, "#fff6c4"], [0.55, "#ffd47a"], [1, "#ff8f78"]]), null);
+  inside(b, ell(x, y, q), () => { b.fillStyle = "rgba(240,112,140,.55)"; for (const [v, h] of [[-34, 4], [-8, 7], [20, 10], [50, 13]]) b.fillRect(x - q, y + v, q * 2, h); });
+  for (const [u, v, w, h, rgb] of [[-700, -96, 190, 9, "255,196,176"], [-560, -60, 230, 7, "255,226,170"], [-300, -10, 180, 8, "255,206,160"], [420, -110, 260, 10, "255,176,190"], [560, -84, 170, 7, "255,206,180"], [700, -30, 240, 9, "255,196,160"]]) { b.fillStyle = `rgba(${rgb},.7)`; b.beginPath(); b.ellipse(ort(u), imBild(R, v, 20), w, h, 0, 0, TAU); b.fill(); }
+  b.fillStyle = lin(b, 30, 150, [[0, "rgba(98,40,104,0)"], [1, "#62286a"]]); b.fillRect(R.x0, 30, R.x1 - R.x0, FT - 30);
+}
+
 export const neon = {
   gewitter: {
     grund(b, R) {
-      const y = Math.max(-60, R.y0 + 210); wolkenbank(b, R, y, ["#3a1f6e", "#4a2a86", "#5a3699"], 17, "#b04ad0");
-      hell(b, () => { for (const [x, rgb] of [[-640, "34,211,238"], [-150, "255,79,216"], [330, "34,211,238"], [700, "255,79,216"]]) glow(b, ort(x), y - 70, 240, rgb, 0.26, 0.4); });
+      const y = Math.max(-40, R.y0 + 220); wolkenbank(b, R, y, ["#3b2070", "#4b2c88", "#5d3c9e"], 17, "214,110,255");
+      hell(b, () => { for (const [x, rgb] of [[-640, "34,211,238"], [-150, "255,79,216"], [330, "34,211,238"], [700, "255,79,216"]]) glow(b, ort(x), y - 60, 260, rgb, 0.22, 0.4); });
     },
-    boden: (b, R) => glanz(b, R, [[-600, 60, "34,211,238", 0.34], [-330, 90, "255,79,216", 0.3], [-60, 50, "150,120,255", 0.3], [260, 90, "34,211,238", 0.26], [520, 70, "255,79,216", 0.36], [760, 50, "255,190,110", 0.24]]),
+    boden(b, R) {
+      [[-690, 60, "34,211,238"], [-420, 74, "255,79,216"], [-150, 46, "150,120,255"], [240, 70, "34,211,238"], [500, 70, "255,79,216"], [740, 50, "255,190,110"]].forEach(([x, w, rgb], i) => spiegelung(b, ort(x), FT + 6, R.y1 - 40, w, rgb, 0.42, 21 + i));
+      for (const [x, y, w] of [[-330, 404, 120], [430, 440, 150]]) pfuetze(b, ort(x), y, w, ["#4a2a86", "#23124e"], [[-0.3, "255,79,216"], [0.35, "34,211,238"]], 5);
+    },
     mal(c, s, t) {
-      const y = Math.max(-60, s.y0 + 210), blitz = wetterleuchten(t, s.calm), g = jubel(s);
+      const y = Math.max(-40, s.y0 + 220), blitz = wetterleuchten(t, s.calm), g = jubel(s);
       hell(c, () => { for (const [x, q] of [[-520, 1], [120, 0.7], [610, 0.9]]) schein(c, ort(x), y - 60, 340, "200,170,255", 0.55 * blitz * q, 0.42); if (g > 0) for (const x of [-600, 0, 600]) schein(c, ort(x), y - 40, 380, TEAM_RGB[s.goalI], 0.6 * g, 0.4); });
-      regen(c, s, t, { n: 120, rgb: "150,225,255", a: 0.5 }); regen(c, s, t + 7.3, { n: 60, rgb: "255,150,230", a: 0.5 }); ringe(c, s, t, 20, "190,220,255", 0.55); roboter(c, s, t);
+      regen(c, s, t, { n: 110, rgb: "160,228,255", a: 0.55 }); regen(c, s, t + 7.3, { n: 40, rgb: "255,170,235", a: 0.7, q: 1.35 }); ringe(c, s, t, 20, "190,220,255", 0.6); roboter(c, s, t);
     },
   },
   morgen: {
-    ton: [["color", [[FT - 1, "rgba(150,90,160,0)"], [FT, "rgba(120,84,170,.35)"]]]],
-    karte: { art: "screen", ton: ["#4c62c4", "#b8626c", "#382a5c"], feld: ["110,60,90", 0.4], lampen: [[-420, 160, 460, "255,170,100", 0.6, 0.8]], sonne: [-420, 150, 640, "255,206,150", 0.6] },
-    boden: (b, R) => glanz(b, R, [[-420, 200, "255,170,120", 0.3]]),
+    himmel: morgenhimmel,
+    // Die Häuser stehen als pflaumenblaue Silhouette davor, unten im Dunst etwas wärmer
+    ton: [["screen", [[-60, "rgba(60,30,110,0)"], [110, "rgba(66,34,112,.7)"], [FT - 1, "rgba(150,70,110,.8)"], [FT, "#33265c"]]], ["color", [[FT - 1, "rgba(150,90,160,0)"], [FT, "rgba(132,84,168,.35)"]]]],
+    boden: (b, R) => { spiegelung(b, ort(-440), FT + 8, R.y1 - 60, 130, "255,196,130", 0.34, 9); glanz(b, R, [[-440, 210, "255,170,120", 0.24]]); },
     mal(c, s, t) {
-      const x = ort(-420), g = jubel(s); sonne(c, t, x, 150, 50, "255,206,140", "#fff0c0");
-      if (g > 0) hell(c, () => schein(c, x, 150, 420, TEAM_RGB[s.goalI], 0.3 * g));
-      zeppelin(c, s, t); dunst(c, s, t, 250, 110, "255,206,190", 0.75, 10);
-      c.strokeStyle = "#5a2a5e"; c.lineWidth = 4; c.beginPath(); for (let i = 0; i < 6; i++) { const X = quer(s, lauf(t * 0.02 + i * 0.05 + 0.55)), Y = 60 + (i % 3) * 22 - i * 5, f = s.calm ? 0 : Math.sin(t * 6 + i) * 6; c.moveTo(X - at(13), Y - 5 - f); c.quadraticCurveTo(X - 4, Y - 4, X, Y); c.quadraticCurveTo(X + 4, Y - 4, X + at(13), Y - 5 - f); } c.stroke();
+      const [x, y] = sonneOrt(s), g = jubel(s);
+      if (g > 0) hell(c, () => schein(c, x, y, 420, TEAM_RGB[s.goalI], 0.4 * g));
+      dunst(c, s, t, 292, 96, "255,190,170", 0.75, 10); zeppelin(c, s, t);
+      c.strokeStyle = "#3f1f5c"; c.lineWidth = 4; c.beginPath(); for (let i = 0; i < 6; i++) { const X = quer(s, lauf(t * 0.02 + i * 0.05 + 0.3)), Y = imBild(s, -96, 40) + (i % 3) * 22 - i * 5, f = s.calm ? 0 : Math.sin(t * 6 + i) * 6; c.moveTo(X - at(13), Y - 5 - f); c.quadraticCurveTo(X - 4, Y - 4, X, Y); c.quadraticCurveTo(X + 4, Y - 4, X + at(13), Y - 5 - f); } c.stroke();
     },
   },
 };

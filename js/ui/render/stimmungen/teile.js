@@ -2,7 +2,7 @@
 // Lichtorte sind grobe Bereiche (Himmel, Rand links/rechts, Horizont, Feldkante), keine Einzelheiten einer Kulisse.
 import { W, W0, COL } from "../../../content/config.js";
 import { INK, TAU, shade } from "../paint.js";
-import { blit, box, clamp, ell, glow, layer, lin, rng, shape, star, streu } from "../layers.js";
+import { blit, box, clamp, ell, glow, inside, layer, lin, rng, shape, star, streu } from "../layers.js";
 
 export const FT = 330, HOR = 196, REF = W0;          // hintere Feldkante, Horizont am Strand, übliche Feldbreite
 export const JUBEL = 3.4;                            // so lange feiert die Kulisse (wie arena-plus.js)
@@ -21,6 +21,10 @@ export const lauf = u => ((u % 1) + 1) % 1;
 /** Sichtbares Band von x0 bis x1, a 0..1 */
 export const quer = (s, a) => s.x0 + a * (s.x1 - s.x0);
 
+/** Höhe eines Himmelsmotivs mit Radius r: auf flachen Bildschirmen so weit herab, dass es ganz im Bild steht. R: Fläche oder s.
+ *  Unter der Anzeige (etwa 310 beidseits der Mitte) gilt ihre Unterkante */
+export const imBild = (R, y, r, mittig = false) => Math.max(y, (mittig ? R.tafel : R.oben) + r + 12);
+
 // ---------- Licht ----------
 /** Vorgezeichneter Lichtfleck; der Aufrufer setzt „lighter“ (hell) */
 export function schein(c, x, y, r, rgb, a, sy = 1) {
@@ -29,15 +33,6 @@ export function schein(c, x, y, r, rgb, a, sy = 1) {
   c.globalAlpha = Math.min(1, a); c.drawImage(l.cv, x - r, y - r * sy, r * 2, r * 2 * sy); c.globalAlpha = 1;
 }
 export function hell(c, fn) { c.save(); c.globalCompositeOperation = "lighter"; fn(); c.restore(); }
-/** Weich auslaufende Strahlen über der Feldkante, fest in der Lichtkarte (stimmung.js) */
-export function strahlen(c, x, y, r, rgb, a) {
-  c.save(); c.beginPath(); c.rect(x - r, y - r, 2 * r, FT - 12 - y + r); c.clip();
-  const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.5, `rgba(${rgb},${a * 0.42})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g;
-  for (let k = 0; k < 16; k++) { const w = (k + 0.3) / 16 * TAU, q = k % 2 ? 0.055 : 0.1; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, w - q, w + q); c.fill(); }
-  c.restore();
-}
-/** Sonnenscheibe mit atmendem Schein */
-export function sonne(c, t, x, y, r, rgb, scheibe) { hell(c, () => schein(c, x, y, r * (3 + Math.sin(t * 0.7) * 0.15), rgb, 0.75)); shape(c, ell(x, y, r), scheibe, null); }
 /** Bodenglanz: weiche senkrechte Lichtstreifen [x ab Mitte, halbe Breite, rgb, Stärke] */
 export const glanz = (b, R, streifen) => hell(b, () => { for (const [x, w, rgb, a] of streifen) glow(b, ort(x), FT + 110, w * 1.7, rgb, a, 250 / (w * 1.7)); });
 /** Sanftes Wetterleuchten 0..1: alle 7 s zwei weiche Wellen von je 0,9 s, also gut 1 je s; ruhig: keines */
@@ -45,6 +40,18 @@ export function wetterleuchten(t, calm) {
   if (calm) return 0;
   const u = t % 7, w = (a, h) => (u > a && u < a + 0.9 ? h * Math.sin((u - a) / 0.9 * Math.PI) ** 2 : 0);
   return Math.max(w(2, 0.7), w(2.95, 1));
+}
+
+/** Spiegelung eines Lichts auf nassem Boden: Stapel kurzer, versetzter Lichtstriche, nach vorn breiter und schwächer */
+export function spiegelung(b, x, y0, y1, w, rgb, a, seed) {
+  const r = rng(seed); hell(b, () => { for (let y = y0; y < y1;) { const u = (y - y0) / (y1 - y0), h = 2.5 + u * 5; b.fillStyle = `rgba(${rgb},${a * (1 - u) ** 0.8 * r(0.6, 1)})`; b.beginPath(); b.ellipse(x + r(-0.16, 0.16) * w * (1 + u), y, w * (0.5 + u * 0.55) * r(0.45, 1), h, 0, 0, TAU); b.fill(); y += h * 1.75; } });
+}
+/** Pfütze in der Perspektive des Bodens: unregelmäßiger Rand, spiegelt den Himmel (farben oben, unten) und Lichter [Versatz, rgb] */
+export function pfuetze(b, x, y, w, farben, lichter, seed) {
+  const r = rng(seed), h = w * 0.13, teile = [[0, 0, 0.72, 1], [-0.55, r(-0.3, 0.3), 0.42, 0.62], [0.5, r(-0.4, 0.2), 0.46, 0.66], [r(-0.3, 0.3), 0.5, 0.4, 0.6]];
+  const p = d => c => { for (const [u, v, a, q] of teile) { c.moveTo(x + (u + a) * w + d, y + v * h); c.ellipse(x + u * w, y + v * h, a * w + d, q * h + d * 0.6, 0, 0, TAU); } };
+  shape(b, p(3), "rgba(10,22,50,.3)", null); shape(b, p(0), lin(b, y - h, y + h * 1.3, [[0, farben[0]], [1, farben[1]]]), null);
+  inside(b, p(0), () => { for (const [u, rgb] of lichter) spiegelung(b, x + u * w, y - h, y + h * 1.8, w * 0.16, rgb, 0.85, seed + 3); b.strokeStyle = "rgba(255,255,255,.6)"; b.lineWidth = 2.4; b.beginPath(); b.ellipse(x, y + 1, w * 0.68, h * 0.86, 0, Math.PI * 1.12, Math.PI * 1.55); b.stroke(); });
 }
 
 // ---------- Himmel ----------
@@ -60,7 +67,7 @@ export function milchstrasse(b, R, seed) {
 }
 /** Freundlicher Vollmond */
 export function mond(b, x, y, r) {
-  shape(b, ell(x, y, r), "#fbeec4", "#fffbe6", r * 0.05);
+  shape(b, ell(x, y, r), "#f4e2ae", "#fff6d8", r * 0.05);
   b.save(); b.beginPath(); b.arc(x, y, r * 0.97, 0, TAU); b.clip();
   b.fillStyle = "rgba(206,178,140,.45)"; for (const [u, w, q] of [[-0.37, -0.28, 0.23], [0.33, 0.24, 0.29], [-0.28, 0.43, 0.14], [0.41, -0.46, 0.13], [-0.67, 0.15, 0.11]]) { b.beginPath(); b.ellipse(x + u * r, y + w * r, q * r, q * r * 0.88, 0, 0, TAU); b.fill(); }
   b.fillStyle = "rgba(120,110,190,.25)"; b.beginPath(); b.arc(x, y, r, 0, TAU); b.arc(x - r * 0.24, y - r * 0.13, r, 0, TAU, true); b.fill("evenodd"); b.restore();
@@ -74,15 +81,18 @@ export function schnuppe(c, x, y, ph, q, rgb = "255,255,255") {
   });
   c.save(); c.globalAlpha = a; c.translate(X, Y); c.scale(q, q); blit(c, l); c.restore();
 }
-/** Wolkenbank am oberen Bildrand mit knubbeliger Unterkante; farben von unten nach oben */
-export function wolkenbank(b, R, y, farben, seed, rand) {
-  const r = rng(seed);
-  farben.forEach((f, k) => {
-    const yy = y - k * 44, ball = []; for (let x = R.x0 - 60; x < R.x1 + 90;) { const q = r(38, 96); ball.push([x, yy - q * 0.55 + r(-8, 12), q]); x += q * r(1.05, 1.5); }
-    const zug = (dy, dq, farbe) => { b.fillStyle = farbe; b.beginPath(); b.rect(R.x0 - 50, R.y0 - 20, R.x1 - R.x0 + 100, Math.max(0, yy - 14 - R.y0)); for (const [x, u, q] of ball) { b.moveTo(x + q * 1.25 + dq, u + dy); b.ellipse(x, u + dy, q * 1.25 + dq, q * 0.72 + dq, 0, 0, TAU); } b.fill(); };
-    if (!k && rand) zug(0, 5, rand);
-    zug(0, 0, f); zug(-16, -8, shade(f, 0.09));
-  });
+/** Wolkendecke aus einzelnen Haufen: verschieden breit, tief und dicht, dazwischen schaut die hellere Lage heraus. Unten bei
+ *  etwa y; farben von vorn nach hinten, licht: Schimmer an den Unterseiten */
+export function wolkenbank(b, R, y, farben, seed, licht) {
+  const r = rng(seed), n = farben.length;
+  b.fillStyle = lin(b, R.y0, y - 20, [[0, farben[n - 1]], [0.6, farben[n - 1]], [1, farben[n - 1] + "00"]]); b.fillRect(R.x0, R.y0, R.x1 - R.x0, y - 20 - R.y0);
+  for (let k = n - 1; k >= 0; k--) for (let x = R.x0 - 60 + r(0, 200); x < R.x1 + 160;) {
+    const w = r(130, 330), tief = y - k * 46 - r(0, 78), ball = [[0, -w * 0.3, w * 0.8, w * 0.32]];
+    for (let i = 0; i < 7; i++) { const u = (i / 6) * 2 - 1, q = w * r(0.15, 0.34) * (1 - u * u * 0.45); ball.push([u * w * 0.8 + r(-0.05, 0.05) * w, -q * 0.7 - Math.abs(u) ** 1.6 * w * r(0.12, 0.34), q * 1.15, q * 0.74]); }
+    const zug = dy => { b.beginPath(); for (const [u, v, a, h] of ball) { b.moveTo(x + u + a, tief + v + dy); b.ellipse(x + u, tief + v + dy, a, h, 0, 0, TAU); } b.fill(); };
+    b.fillStyle = `rgba(${licht},${0.5 - k * 0.12})`; zug(4); b.fillStyle = lin(b, tief - w * 0.5, tief, [[0, shade(farben[k], 0.12)], [0.55, farben[k]], [1, shade(farben[k], -0.12)]]); zug(0);
+    x += w * r(0.75, 1.5);
+  }
 }
 export function wolke(b, x, y, q, oben, unten) { b.save(); b.translate(x, y); b.scale(q, q); b.fillStyle = lin(b, -60, 20, [[0, oben], [1, unten]]); b.beginPath(); for (const [u, w, r] of [[-70, 0, 24], [-34, -16, 34], [10, -24, 40], [52, -10, 30], [82, 2, 20]]) { b.moveTo(u + r, w); b.arc(u, w, r, 0, TAU); } b.rect(-78, 0, 166, 20); b.fill(); b.restore(); }
 export function regenbogen(b, x, y, r, dick, a) {
@@ -96,10 +106,10 @@ export function dunst(c, s, t, y, h, rgb, deck, tempo) {
 
 // ---------- Niederschlag ----------
 /** Regen hinter den Spielern: endet am Boden (bis); wind: waagerechter Anteil */
-export function regen(c, s, t, { n = 100, rgb = "205,225,255", a = 0.5, wind = -0.14, bis = FT + 60, q = 1 } = {}) {
+export function regen(c, s, t, { n = 100, rgb = "205,225,255", a = 0.5, wind = -0.14, bis = FT + 60, q = 1, tempo = 1 } = {}) {
   const oben = s.y0 - 40, h = bis - oben, w = s.x1 - s.x0 + 200, l = 40 * q;
   c.lineWidth = 2.4 * q; c.strokeStyle = `rgba(${rgb},${a})`; c.beginPath();
-  for (let i = 0; i < (s.hi ? n : n * 0.5); i++) { const [u, d] = streu(i + 3), y = (d * h + t * (900 + (i % 5) * 90)) % h, x = s.x0 - 100 + lauf(u + y * wind / w) * w; c.moveTo(x, oben + y); c.lineTo(x - l * wind, oben + y - l); }
+  for (let i = 0; i < (s.hi ? n : n * 0.5); i++) { const [u, d] = streu(i + 3), y = (d * h + t * tempo * (900 + (i % 5) * 90)) % h, x = s.x0 - 100 + lauf(u + y * wind / w) * w; c.moveTo(x, oben + y); c.lineTo(x - l * wind, oben + y - l); }
   c.stroke();
 }
 /** Wenige Tropfenringe auf nassem Boden */
@@ -140,6 +150,14 @@ export function schirm(b, x, y, q, col, neig = 0, zier = false) {
 export function schneewehe(b, r0, r1, h, seed, oben = "#ffffff", unten = "#b9d2f2") {
   const r = rng(seed), a = ort(r0), e = ort(r1), y = FT + 12, n = 7;
   shape(b, c => { c.moveTo(a, y); for (let i = 0; i < n; i++) { const x0 = a + (e - a) * i / n, x1 = a + (e - a) * (i + 1) / n, k = Math.sin((i + 0.5) / n * Math.PI); c.quadraticCurveTo((x0 + x1) / 2, y - h * k * r(1.1, 1.9), x1, y - (i === n - 1 ? 0 : h * k * 0.5)); } c.quadraticCurveTo((a + e) / 2, y + 14, a, y); c.closePath(); }, lin(b, y - h * 1.3, y + 8, [[0, oben], [1, unten]]), "#4a6796", 3.5);
+}
+/** Liegengebliebener Schnee auf dem Boden: Flecken an den Seiten und hinten, die Mitte bleibt frei */
+export function schneeflecken(b, R, seed, farbe) {
+  const r = rng(seed); for (let i = 0; i < 16; i++) {
+    const d = i % 2 ? 1 : -1, tief = r(), y = FT + 20 + tief * 330, x = ort(d * r(tief < 0.25 ? 330 : 660, 960)), w = r(26, 66) * (0.7 + tief);
+    const p = dy => c => { for (const [u, v, q] of [[0, 0, 1], [-0.7, 0.2, 0.55], [0.72, -0.12, 0.6], [0.3, 0.4, 0.6]]) { c.moveTo(x + (u + q) * w, y + v * w * 0.2 + dy); c.ellipse(x + u * w, y + v * w * 0.2 + dy, q * w, q * w * 0.2, 0, 0, TAU); } };
+    shape(b, p(4), "rgba(30,34,84,.35)", null); shape(b, p(0), farbe, null);
+  }
 }
 /** Schneemann, Fuß bei (0, 0), etwa 120 hoch; hut: Höhe, um die der Hut gerade fliegt */
 export function schneemann(c, x, y, q, { schal = "#ff5a4a", hut = 0, brille = false, schmilzt = 0, blick = 0 } = {}) {

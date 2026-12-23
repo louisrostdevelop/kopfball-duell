@@ -1,6 +1,6 @@
 // Stadion und Strand: viel Tiefe, Licht und Leben hinter dem Feld, dazu eine Antwort auf Tore. Reine Zeichnung.
 //   bg(b, R)    einmal je Größe in den Hintergrund
-//   mid(c, s)   je Bild zwischen Hintergrund und Toren; s: { st, t, x0, x1, goalT, goalI, calm, warm (Aufwärmen, ohne Spielstand), nachts (Stimmung: Tiere schlafen), top (Unterkante der Anzeige) }
+//   mid(c, s)   je Bild zwischen Hintergrund und Toren; s: { st, t, x0, x1, goalT, goalI, calm, warm (Aufwärmen, ohne Spielstand), ohne (Namen, die eine Stimmung weglässt: moewen, wolken), top (Unterkante der Anzeige) }
 //   lite(c, s)  sparsame Fassung (Grafik „Schnell“): mid liegt einmal ruhend im Hintergrund, bewegt wird nur beim Tor
 // Alle Orte sind auf die normale Feldbreite REF gesetzt und wandern mit der Feldgröße mit (at).
 import { W, W0, G, COL } from "../../content/config.js";
@@ -352,7 +352,7 @@ const strand = ({ fieldLines, front }) => ({
       c.save(); c.translate(x, y + Math.sin(t * 1.5 + k) * 3); c.rotate(Math.sin(t * 1.2 + k) * 0.04); c.scale(q, q); blit(c, layer("sa-boot" + k, -62, -112, 70, 24, b => boot(b, col))); c.restore();
     }
     if (on) feuerwerk(c, s);
-    if (!s.nachts) moewen(c, t, x0, x1, on && !calm ? g : 9);
+    if (!s.ohne.includes("moewen")) moewen(c, t, x0, x1, on && !calm ? g : 9);
     // Brandung an der Wasserkante
     const br = Math.sin(t * 1.1) * 7, kante = q => { c.beginPath(); c.moveTo(x0, FT - 40); for (let x = x0; x < x1 + 40; x += 40) c.lineTo(x, FT - 9 + br + Math.sin(x * 0.013 + t * 0.7) * 6 + q); c.lineTo(x1, FT - 40); c.closePath(); };
     for (const [q, col] of [[13, "rgba(150,84,64,.4)"], [4, "#fff"], [-5, "#58b4d6"]]) { kante(q); c.fillStyle = col; c.fill(); }
