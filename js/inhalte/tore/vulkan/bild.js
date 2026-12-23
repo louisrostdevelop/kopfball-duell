@@ -296,7 +296,7 @@ function verrusst(p, r, k, e, s) {
       for (const [f, o] of [[-1, 0], [1, 0.3], [-1, 0.5], [1, 0.8]]) {
         const d = (h * 1.7 + o) % 1; qualm(c, x + f * r * (1.12 + 0.3 * d), y - r * (0.62 + 1.05 * d), r * 0.55 * Math.min(1, h * 20) * Math.sin(d * Math.PI) ** 0.6);
       }
-      const hust = clamp((k - HUSTET) / 0.34, 0, 1);
+      const hust = s.calm ? 0 : clamp((k - HUSTET) / 0.34, 0, 1);
       qualm(c, x + dir * r * (0.7 + 1.15 * eo(hust)), y + r * (0.5 - 0.45 * hust), r * 0.52 * Math.sin(hust * Math.PI) ** 0.6, RUSS);
     },
   };
