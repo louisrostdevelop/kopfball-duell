@@ -16,15 +16,26 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url)), at = f => join(ROOT,
 const [befehl, art, id] = process.argv.slice(2).filter(a => a !== "--");
 const ende = text => { console.error(text); process.exit(1); };
 
+const PLATZ = /platz: (\d+)/, daten = x => at(x.pfad + "/daten.js"), platzVon = x => +(PLATZ.exec(readFileSync(daten(x), "utf8")) || [0, 0])[1];
+/** Zwei Zweige haben unabhängig freigegeben und denselben Platz vergeben: der alphabetisch zweite rückt ans Ende */
+function entzerre() {
+  for (const a of Object.keys(ARTEN)) {
+    const l = inhalte().filter(x => x.art === a && x.status === "aktiv"), belegt = new Set();
+    for (const x of l) { const p = platzVon(x); if (!belegt.has(p)) { belegt.add(p); continue; } const neu = Math.max(...l.map(platzVon)) + 1; writeFileSync(daten(x), readFileSync(daten(x), "utf8").replace(PLATZ, `platz: ${neu}`)); belegt.add(neu); console.log(`${a}/${x.id}: platz ${p} war doppelt vergeben, jetzt ${neu}`); }
+  }
+}
+
 if (befehl === "neu") { const { neu } = await import("./inhalte/vorlage.mjs"); neu(art, id); }
 if (befehl === "aktiv" || befehl === "vorrat") {
   const x = inhalte().find(q => q.art === art && q.id === id); if (!x) ende(`Gibt es nicht: ${art}/${id}`);
-  const f = at(x.pfad + "/daten.js"), s = readFileSync(f, "utf8").replace(/status: "(?:aktiv|vorrat)"(?:, platz: \d+)?/, () => {
+  const f = at(x.pfad + "/daten.js"), vorher = readFileSync(f, "utf8"), s = vorher.replace(/status: "(?:aktiv|vorrat)"(?:, platz: \d+)?/, () => {
     if (befehl === "vorrat") return 'status: "vorrat"';
-    const platz = inhalte().filter(q => q.art === art && q.id !== id).map(q => +(/platz: (\d+)/.exec(readFileSync(at(q.pfad + "/daten.js"), "utf8")) || [0, 0])[1]);
+    const platz = inhalte().filter(q => q.art === art && q.id !== id).map(platzVon);
     return `status: "aktiv", platz: ${Math.max(0, ...platz) + 1}`;
   });
-  writeFileSync(f, s); console.log(`${art}/${id}: ${befehl}`);
+  writeFileSync(f, s);
+  const maengel = await pruefe(); if (maengel.length) { writeFileSync(f, vorher); ende(`${art}/${id} bleibt, wie es war:\n  ` + maengel.join("\n  ")); }
+  console.log(`${art}/${id}: ${befehl}`);
 }
 if (befehl && !["neu", "aktiv", "vorrat", "vorschau", "--pruefen"].includes(befehl)) ende(`Unbekannt: ${befehl}\nArten: ${Object.keys(ARTEN).join(", ")}`);
 
@@ -32,6 +43,7 @@ if (befehl === "vorschau") { const { vorschau } = await import("./inhalte/vorsch
 
 // Was von den Listen abhängt, läuft in eigenen Prozessen: sie sollen die frisch geschriebenen Dateien lesen
 const folge = (prog, ...args) => { const r = spawnSync(process.execPath, [at(prog), ...args], { stdio: "inherit" }); if (r.status) process.exit(r.status); };
+if (befehl !== "--pruefen") entzerre();
 const fehler = await pruefe();
 if (fehler.length) ende("Inhalte nicht in Ordnung:\n  " + fehler.join("\n  "));
 const soll = await listen(), alt = Object.entries(soll).filter(([f, s]) => !existsSync(at(f)) || readFileSync(at(f), "utf8") !== s).map(([f]) => f);

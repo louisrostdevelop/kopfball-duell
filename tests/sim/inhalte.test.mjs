@@ -17,6 +17,7 @@ const { jeder, imSpiel } = await import("../../js/content/bestand.js");
 const C = await import("../../js/content/config.js"), K = await import("../../js/content/cosmetics.js"), L = await import("../../js/content/layouts.js");
 
 const I18N = await import("../../js/content/i18n.js"), { TOENE } = await import("../../js/inhalte/_erzeugt/toene.js");
+if (process.env.KD_INHALT && !inhalte().some(x => `${x.art}/${x.id}` === process.env.KD_INHALT)) throw new Error("KD_INHALT gibt es nicht: " + process.env.KD_INHALT);
 const NUR = process.env.KD_INHALT || "", dran = (art, id) => !NUR || NUR === `${art}/${id}`;
 const J = o => JSON.parse(JSON.stringify(o)), NIX = [{}, {}];
 const endlich = o => (typeof o === "number" ? Number.isFinite(o) : o === null || typeof o !== "object" || Object.values(o).every(endlich));

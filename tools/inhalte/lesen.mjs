@@ -29,6 +29,7 @@ export function inhalte() {
       const pfad = `${ORDNER}/${art}/${id}`, dateien = readdirSync(join(ROOT, pfad)).sort();
       if (!dateien.includes("daten.js")) throw new Error(`${pfad}/daten.js fehlt`);
       const m = /^\s*(?:id: *"[^"]*", *)?status: *"(aktiv|vorrat)"/m.exec(readFileSync(join(ROOT, pfad, "daten.js"), "utf8"));
+      if (dateien.some(f => /\.js$/.test(f) && /^(<{7}|>{7}) /m.test(readFileSync(join(ROOT, pfad, f), "utf8")))) throw new Error(`Ungelöster Konflikt in ${pfad}: erst von Hand lösen, dann npm run inhalte`);
       if (!m) throw new Error(`${pfad}/daten.js: status: "aktiv" oder status: "vorrat" fehlt (in der ersten Zeile, hinter id)`);
       out.push({ art, id, pfad, dateien, status: m[1] });
     }

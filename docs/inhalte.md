@@ -19,9 +19,10 @@ anfangen. Echte Vorbilder stehen daneben, z. B. `koepfe/oma`, `arenen/zug`, `tor
 
 **Regeln für alle.** `id` = Ordnername (a-z, 0-9, Bindestrich) und bleibt für immer. `status: "vorrat"` heißt: im Labor und in
 der Testfassung (`/?inhalte=alle` lokal, `npm run build:site -- --test`) voll spielbar, auf der normalen Seite unsichtbar.
-Freigeben: `npm run inhalte -- aktiv <art> <id>`. `daten.js` und `texte.js` enthalten nur Werte. Jede Datei hat genau ein
-`export default`. Eigene Tests: `<name>.test.mjs` im selben Ordner. Beim Zusammenführen zweier Zweige nur `npm run inhalte`
-laufen lassen, die Dateien in `_erzeugt/` nie von Hand lösen. Nicht anfassen: `VERSION`, Katalog, Migrationen, andere Inhalte.
+Freigeben: `npm run inhalte -- aktiv <art> <id>` (vergibt `platz`, nie selbst eintragen; `nr` haben nur alte Inhalte); danach
+bringt, wer ausliefert, Katalog und `VERSION` nach. `daten.js` und `texte.js` enthalten nur Werte. Jede Datei hat genau ein
+`export default`. Eigene Tests: `<name>.test.mjs` im selben Ordner. Nach dem Zusammenführen zweier Zweige `npm run inhalte`
+laufen lassen (vorher ist der Lint rot), die Dateien in `_erzeugt/` nie von Hand lösen. Nicht anfassen: `VERSION`, Katalog, Migrationen, andere Inhalte.
 
 | Art | Dateien | Pflicht in `daten.js` (dazu `id`, `status`) |
 |---|---|---|
@@ -29,7 +30,7 @@ laufen lassen, die Dateien in `_erzeugt/` nie von Hand lösen. Nicht anfassen: `
 | `koepfe` | daten, texte, bild, mechanik, (ton) | `name price rarity skin hair acc spd jmp pow superCol jubel torfx` |
 | `tore` | daten, texte, bild, (ton) | `rarity col ic` |
 | `schuhe` / `baelle` | daten, texte, bild | `rarity col` / `rarity` |
-| `rahmen` | daten, texte, (bild) | `rarity src col`; ohne `bild.js`: `style: "<id>"` nimmt die Zeichnung eines anderen |
+| `rahmen` | daten, texte, (bild) | `rarity src col`; ohne `bild.js`: `style: "<id>"` nimmt die Zeichnung eines anderen. `src`: `pass` (dazu in eine Saison-Stufe), `league`, `ach` |
 | `emotes` / `emojis` | daten, texte, bild, (ton) / nur daten | `rarity col ic label` / `rarity col glyph` |
 | `toene` | daten, ton | keine; eine Arena wählt sie mit `ton: "<id>"` |
 
@@ -72,7 +73,7 @@ Regeln: nichts über y 230, Torraum (`dx` über 520), Anstoßpunkt und Startplä
 
 ## Zeichnung (`bild.js`)
 
-Importiert nur aus `../../zeichnen.js` (dort steht alles mit Kommentar): `shape(c, pfad, füllung, kontur, breite)` mit `box`, `ell`,
+Importiert nur aus `../../zeichnen.js` (Übersicht; Parameter stehen in `js/ui/render/layers.js` und `<art>-werkzeug.js` daneben): `shape(c, pfad, füllung, kontur, breite)` mit `box`, `ell`,
 `poly`, `star`; `lin`, `glow`; `layer(name, x0, y0, x1, y1, malen)` + `blit` für alles, was sich nicht jedes Bild ändert (Namen mit der id
 beginnen); `rng(zahl)` statt `Math.random`. Feld: `W` breit (ändert sich, nie beim Laden ausrechnen), Boden bei `G` = 640.
 Nichts blitzt öfter als 3-mal je Sekunde; bei `s.calm` („Weniger Bewegung“) stehen große Bewegungen still.
@@ -92,20 +93,22 @@ Nichts blitzt öfter als 3-mal je Sekunde; bei `s.calm` („Weniger Bewegung“)
 - **Tor** `{ dur: 1.6, hoch, still, ball, react, start(s, a), back(c, s, a), front(c, s, a), screen(c, s, a) }`: kleine Szene mit Pointe, nach
   1,6 s beginnt die Wiederholung. `s`: `x y` Tor, `dir` ins Feld, `i` Schütze, `col`, `t`, `gr` Größe, `ch` und `gegner`; Eigenes darf an `s`.
   `a`: `P(teilchen)`, `n(anzahl)`, `shake`, `flash`, `calm`. `hoch` = Höhe der Zeichnung (passt sich unter das Text-Band ein), `ball: true` =
-  Szene zeichnet den Ball selbst, `react: { opp: "russ" }`. `feld(c, s, fn)` legt 0,0 an den Fuß der Torlinie, x ins Feld.
+  Szene zeichnet den Ball selbst, `react: { opp: "russ" }`. `feld(c, s, fn)` legt 0,0 an den Fuß der Torlinie, x ins Feld; `frei(s, [x, …],
+  halbeBreite)` sucht den Platz neben den Spielern, `welt(s, x, y)` rechnet für Teilchen um. `still`: Zeitpunkt des Standbilds bei „Weniger Bewegung“.
 - **Schuh** `{ outline(s) => [() => pfad, …], draw(s, t, lw) }`: Schuhradius 1, Spitze bei +x, Sohle unten 0,85. `s.c` ist der Kontext,
   fertige Formen: `s.low()`, `s.high()`, `s.boot()`, `s.sole(oben, unten)`, `s.studs(y, [x, …], h)`. `t` fehlt im Standbild.
 - **Ball** `{ draw(c, r, s), trail(c, pts, r, t), shade, wobble, glass, path, under, over }` um (0, 0); `s` = `{ t, a, vx, vy, hit }`.
   Durchsichtiges als `c.globalAlpha = ballDeckkraft * wert`, danach zurück auf `ballDeckkraft`.
 - **Rahmen** `(c, f, x, y, r, t, lw, ebene) => …`: `ebene` "back" hinter, "front" vor dem Kopf, `r` Radius des Avatars.
 - **Emote** `(c, p, r, k, e, t) => ({ dx, dy, rot, sc, dir, mood, feet, back(c), face(c), front(c) })`: `k` Sekunden seit Beginn (bis 2,2),
-  `e` ein- und ausgeblendet 0 bis 1, alle Felder freiwillig.
+  `e` ein- und ausgeblendet 0 bis 1, alle Felder freiwillig. `mood`: `happy sad angry`, `feet`: der Schuh geht mit `dy` mit. Kopfmitte `p.x`, `p.y`;
+  vorn über dem Kopf sitzt die Blase mit `label` (wird nicht übersetzt: kurz und überall verständlich).
 
 ## Ton (`ton.js`)
 
-Importiert nichts. Eine Funktion `(K, v) => …` oder `{ laut: dB, spiel(K, v) }`; `K.tone(wann, { type, f0, f1, glide, d, vol, pan })`,
+Importiert nichts, Zeiten wie im Bild (Tor 1,6 s, Emote 2,2 s), im Labor anhören. Eine Funktion `(K, v) => …` oder `{ laut: dB, spiel(K, v) }`; `K.tone(wann, { type, f0, f1, glide, d, vol, pan })`,
 `K.hiss(wann, { type, f0, f1, vol, d })`, `K.fm`, `K.osc(type, f0, f1, dauer, vol, wann)`, `K.noise(dauer, vol, type, freq, q, wann, f1)`.
-Kopf: `{ super, treffer, meister }`. Arena: `{ "<bauteil>": … }`. Umgebung (`toene`): `{ laut, publikum: 0 bis 1, dauer: Sekunden, takt(K, n) }`. Anhören im Labor.
+Kopf: `{ super, treffer, meister }`. Arena: `{ "<bauteil>": … }`. Umgebung (`toene`): `{ laut, publikum: 0 bis 1, dauer: Sekunden, takt(K, n) }`.
 
 ## Fertig, wenn
 

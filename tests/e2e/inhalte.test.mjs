@@ -8,6 +8,7 @@ import { buehne, messen } from "../../tools/labor.mjs";
 import { ARTEN, inhalte } from "../../tools/inhalte/lesen.mjs";
 
 const NUR = process.env.KD_INHALT || "", ALLE = inhalte().filter(x => !NUR || NUR === `${x.art}/${x.id}`);
+if (!ALLE.length) throw new Error("KD_INHALT gibt es nicht: " + NUR);
 let env; before(async () => { env = await start(); }); after(() => env.close());
 const oeffne = o => buehne({ ...o, url: env.url, browser: env.browser });
 
@@ -23,6 +24,8 @@ const PROBE = ([art, id, hoch, alle]) => {
       if (c.globalAlpha !== 1 || c.globalCompositeOperation !== "source-over" || c.filter !== "none" || c.getLineDash().length) out.push(`${s.name}: lässt globalAlpha, Mischmodus, Filter oder Strichelung verstellt zurück`);
     } catch (e) { out.push(`${s.name}: ${e.message} ${(e.stack || "").split("\n")[1]}`); }
   }
+  // Stehende Bilder in Karten und Listen kommen ohne Zeit
+  try { L.standbild(art, id); } catch (e) { out.push(`Standbild ohne t: ${e.message}`); }
   return out;
 };
 /**
@@ -59,13 +62,13 @@ for (const [art] of Object.entries(ARTEN)) {
 
 test("nichts blitzt öfter als dreimal in der Sekunde", async () => {
   const b = await oeffne({ breit: 640, hoch: 360 }), zu = [];
-  for (const x of ALLE.filter(q => ["arenen", "koepfe", "tore"].includes(q.art) && (NUR || q.status === "vorrat" || q.art === "tore"))) { const r = await b.page.evaluate(BLITZE, [x.art, x.id]); if (r.schlimm > 3) zu.push(`${x.art}/${x.id}, ${r.wo}: ${r.schlimm} in einer Sekunde`); }
+  for (const x of ALLE.filter(q => q.art !== "toene" && (NUR || q.status === "vorrat" || q.art === "tore"))) { const r = await b.page.evaluate(BLITZE, [x.art, x.id]); if (r.schlimm > 3) zu.push(`${x.art}/${x.id}, ${r.wo}: ${r.schlimm} in einer Sekunde`); }
   await b.close(); assert.deepEqual(zu, []);
 });
 
 test("neue Inhalte kosten höchstens das Anderthalbfache vergleichbarer vorhandener", async () => {
   const b = await oeffne({ breit: 844, hoch: 390 }), zu = [];
-  for (const art of ["arenen", "koepfe", "tore", "baelle", "schuhe", "emotes"]) {
+  for (const art of Object.keys(ARTEN).filter(a => a !== "toene")) {
     const ids = ALLE.filter(x => x.art === art && (NUR || x.status === "vorrat")).map(x => x.id); if (!ids.length) continue;
     let r = await messen(b.page, art, ids, 3); const lang = r.werte.filter(w => w.verhaeltnis > 1.5).map(w => w.id);
     if (lang.length) { r = await messen(b.page, art, lang, 7); zu.push(...r.werte.filter(w => w.verhaeltnis > 1.5).map(w => `${art}/${w.id}: ${w.verhaeltnis.toFixed(2)}-mal so lang (${w.ms.toFixed(1)} ms)`)); }   // Ausreißer nachmessen

@@ -39,6 +39,7 @@ export async function pruefe() {
     }
   }
   if (out.length) return out;
+  const rahmen = new Set(inhalte().filter(x => x.art === "rahmen" && x.dateien.includes("bild.js")).map(x => x.id)), glyphen = new Map();
   const toene = new Set(inhalte().filter(x => x.art === "toene").map(x => x.id));
   for (const x of await geladen()) {
     const d = x.daten, no = t => out.push(`${x.pfad}: ${t}`);
@@ -48,7 +49,12 @@ export async function pruefe() {
     if (x.status === "aktiv") {
       if (!Number.isInteger(d.platz)) no("daten.js: aktive Inhalte brauchen platz (npm run inhalte -- aktiv <art> <id>)");
       const p = `${x.art} ${d.platz}`; if (plaetze.has(p)) no(`daten.js: platz ${d.platz} hat schon ${plaetze.get(p)}`); plaetze.set(p, x.id);
-    } else if (d.platz !== undefined || d.nr !== undefined) no("daten.js: Vorrat hat keinen platz und keine nr");
+    } else if (d.platz !== undefined) no("daten.js: Vorrat hat keinen platz (den vergibt npm run inhalte -- aktiv)");
+    if (x.art === "rahmen") {
+      if (!["pass", "league", "ach"].includes(d.src)) no("daten.js: src ist pass, league oder ach");
+      if (!x.dateien.includes("bild.js") && !rahmen.has(d.style)) no("bild.js fehlt (oder in daten.js style: \"<id>\" eines Rahmens mit eigener Zeichnung)");
+    }
+    if (x.art === "emojis") { if ([...new Intl.Segmenter("de").segment(d.glyph)].length !== 1) no("daten.js: glyph ist genau ein Zeichen"); if (glyphen.has(d.glyph)) no(`daten.js: ${d.glyph} hat schon ${glyphen.get(d.glyph)}`); glyphen.set(d.glyph, x.id); }
     if (x.art === "arenen") {
       if (d.ton !== undefined && !toene.has(d.ton)) no(`daten.js: ton „${d.ton}“ gibt es nicht in js/inhalte/toene`);
       if (d.himmel !== undefined && !["aussen", "innen", "weltraum"].includes(d.himmel)) no("daten.js: himmel ist aussen, innen oder weltraum");

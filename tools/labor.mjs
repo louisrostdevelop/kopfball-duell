@@ -74,7 +74,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2).filter(a => a !== "--"), hat = f => { const i = args.indexOf(f); if (i < 0) return false; args.splice(i, 1); return true; };
   const g = args.indexOf("--groesse"), [breit, hoehe] = (g < 0 ? "1280x720" : args.splice(g, 2)[1]).split("x").map(Number);
   const ruhig = hat("--ruhig"), hoch = !hat("--schnell"), [befehl, ...r] = args;
-  if (befehl === "balance") { const { balance } = await import("./inhalte/balance.mjs"), [{ art, id }] = waehle(r[0] || ""); await balance(art, id, +(r[1] || 6)); process.exit(0); }
+  if (befehl === "balance") { const { balance } = await import("./inhalte/balance.mjs"), [{ art, id }] = waehle(r[0] || ""); if (!["koepfe", "arenen"].includes(art)) { console.error("Balance gibt es für koepfe und arenen"); process.exit(1); } await balance(art, id, +(r[1] || 6)); process.exit(0); }
   if (!befehl) { const { url } = await serve(8765).catch(() => serve(0)); console.log(`Labor: ${url.replace("127.0.0.1", "localhost")}/tools/labor/`); }
   else {
     if (["bilder", "bogen", "film", "messen"].includes(befehl) && r.some(x => x.startsWith("toene"))) { console.error("Töne haben keine Bilder: im Labor unter „Töne“ anhören"); process.exit(1); }
