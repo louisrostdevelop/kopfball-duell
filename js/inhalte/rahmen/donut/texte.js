@@ -6,7 +6,7 @@ export default {
     name: "Donut",
   },
   es: {
-    name: "Dónut",
+    name: "Rosquilla",
   },
   pt: {
     name: "Donut",

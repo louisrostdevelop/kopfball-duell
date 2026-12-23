@@ -3,7 +3,7 @@ export default {
     name: "Nickerchen",
   },
   en: {
-    name: "Nap time",
+    name: "Nap Time",
   },
   es: {
     name: "Siesta",
