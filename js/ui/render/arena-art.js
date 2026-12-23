@@ -1,5 +1,5 @@
-// Die vier neuen Arenen: Hintergründe, Hindernisse im Stil der Arena und Umgebung (Glut, Blasen, Flackern).
-// Vulkan (Geysire), Skatepark (Rampen), Tiefsee (Blasensäulen, Quallen), Backrooms (Noclip-Türen, Leuchtstoffröhren).
+// Drei Arenen: Hintergründe, Hindernisse im Stil der Arena und Umgebung (Glut, Blasen, Flackern).
+// Vulkan (Geysire), Tiefsee (Blasensäulen, Quallen), Backrooms (Noclip-Türen, Leuchtstoffröhren).
 // Aufbau wie die alten Arenen: Himmel/Raum in mehreren Ebenen (hinten dunstig, vorne kräftig), Boden in Perspektive mit
 // denselben Feldlinien (pitch aus render.js), feste Platzierung statt Zufallsgekritzel, Licht aus einer Richtung.
 import { W, G, COL } from "../../content/config.js";
@@ -65,60 +65,6 @@ export function makeArenaArt({ srand, FT, front, pitch }) {
     for (let i = -6; i <= 22; i += 2) { const xa = i * W / 16; b.beginPath(); b.moveTo(persp(xa), FT); b.lineTo(xa, G); b.stroke(); }
     b.save(); b.globalCompositeOperation = "lighter"; glow(b, W / 2, G + 10, 700, "rgba(255,80,20,.12)"); b.restore();
     front(b, R, "#2b1410", "#160709", "rgba(255,106,26,.6)", true);
-  }
-
-  // ---------- Skatepark ----------
-  function cloud(b, x, y, s) {
-    const puffs = [[-50, 6, 26], [-22, -10, 34], [14, -16, 40], [48, -2, 30], [72, 8, 20]];
-    b.fillStyle = "#ffffff"; puffs.forEach(([dx, dy, r]) => { b.beginPath(); b.arc(x + dx * s, y + dy * s, r * s, 0, TAU); b.fill(); });
-    b.fillRect(x - 60 * s, y + 4 * s, 140 * s, 24 * s);
-    b.fillStyle = "rgba(160,200,235,.45)"; b.fillRect(x - 60 * s, y + 20 * s, 140 * s, 8 * s);
-  }
-  function skate(b, R) {
-    b.fillStyle = lin(b, R.y0, FT, [[0, "#3d9ff0"], [0.55, "#86ccff"], [1, "#dff3ff"]]); b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0);
-    glow(b, W * 0.14, 20, 160, "rgba(255,250,215,.8)"); b.fillStyle = "#fffbe6"; b.beginPath(); b.arc(W * 0.14, 20, 40, 0, TAU); b.fill();
-    [[W * 0.36, 30, 0.9], [W * 0.7, 6, 1.1], [W * 0.93, 70, 0.7], [W * 0.02, 92, 0.75]].forEach(([x, y, s]) => cloud(b, x, y, s));
-    // Stadt: zwei Ebenen, hinten blasser
-    const city = (base, col, win, seed) => {
-      let x = R.x0 - 20, k = seed;
-      while (x < R.x1 + 20) { k = (k * 16807) % 2147483647; const w = 70 + (k % 60), h = 80 + ((k >> 3) % 120);
-        b.fillStyle = col; b.fillRect(x, base - h, w, h + 2);
-        if (win) { b.fillStyle = win; for (let yy = base - h + 12; yy < base - 14; yy += 18) for (let xx = x + 10; xx < x + w - 12; xx += 16) b.fillRect(xx, yy, 7, 9); }
-        x += w + 6; }
-    };
-    city(FT - 170, "#b4cde2", "rgba(255,255,255,.35)", 11);
-    city(FT - 130, "#90b1cd", "rgba(255,255,255,.3)", 29);
-    // Maschendrahtzaun über der Mauer
-    const fy = FT - 190;
-    b.strokeStyle = "rgba(90,100,115,.35)"; b.lineWidth = 1.5;
-    for (let x = Math.floor(R.x0 / 18) * 18; x < R.x1 + 80; x += 18) { b.beginPath(); b.moveTo(x, fy); b.lineTo(x - 70, fy + 70); b.moveTo(x - 70, fy); b.lineTo(x, fy + 70); b.stroke(); }
-    b.fillStyle = "#6c7684"; b.fillRect(R.x0, fy - 4, R.x1 - R.x0, 5);
-    for (let x = Math.floor(R.x0 / 190) * 190; x < R.x1; x += 190) b.fillRect(x - 3, fy - 6, 6, 80);
-    // Mauer mit Feldern, jedes zweite mit einem Graffiti-Stück
-    const wy = FT - 120;
-    b.fillStyle = lin(b, wy, FT, [[0, "#a9afb8"], [1, "#868c96"]]); b.fillRect(R.x0, wy, R.x1 - R.x0, 120);
-    b.fillStyle = "#737a85"; b.fillRect(R.x0, wy - 8, R.x1 - R.x0, 10);
-    const cols = [["#ff4fd8", "#ffd02b"], ["#22d3ee", "#ff6a3d"], ["#3ddc84", "#8b5cf6"], ["#ffd02b", "#22d3ee"], ["#ff6a3d", "#3ddc84"]];
-    let n = 0;
-    for (let px = Math.floor(R.x0 / 190) * 190; px < R.x1; px += 190, n++) {
-      b.fillStyle = "rgba(0,0,0,.16)"; b.fillRect(px - 1, wy, 3, 120);
-      if (n % 2) continue;
-      const [c1, c2] = cols[(n / 2) % cols.length], mx = px + 95, my = wy + 60;
-      // Bubble-Schriftzug ohne Buchstaben: vier runde Blöcke mit Schatten, Kontur, Glanz, Farbverlauf und Nasen
-      const blobs = [[[-54, 4, 24], [-20, -4, 28], [16, 2, 26], [50, -2, 24]], [[-46, -6, 30], [-6, 6, 22], [30, -4, 30], [60, 8, 16]], [[-58, 8, 18], [-30, -2, 26], [4, -8, 30], [42, 4, 26]]][(n / 2) % 3];
-      b.fillStyle = "rgba(0,0,0,.25)"; blobs.forEach(([dx, dy, r]) => { b.beginPath(); b.arc(mx + dx + 5, my + dy + 6, r + 5, 0, TAU); b.fill(); });
-      b.fillStyle = INK; blobs.forEach(([dx, dy, r]) => { b.beginPath(); b.arc(mx + dx, my + dy, r + 5, 0, TAU); b.fill(); });
-      const g = b.createLinearGradient(0, my - 30, 0, my + 30); g.addColorStop(0, c1); g.addColorStop(1, c2);
-      b.fillStyle = g; blobs.forEach(([dx, dy, r]) => { b.beginPath(); b.arc(mx + dx, my + dy, r, 0, TAU); b.fill(); });
-      b.fillStyle = "rgba(255,255,255,.6)"; blobs.forEach(([dx, dy, r]) => { b.beginPath(); b.ellipse(mx + dx - r * 0.3, my + dy - r * 0.45, r * 0.38, r * 0.15, -0.35, 0, TAU); b.fill(); });
-      b.strokeStyle = c2; b.lineWidth = 4; b.lineCap = "round"; [[-20, 14], [16, 22], [50, 10]].forEach(([dx, l]) => { b.beginPath(); b.moveTo(mx + dx, my + 26); b.lineTo(mx + dx, my + 26 + l); b.stroke(); });
-      b.fillStyle = "#fff"; b.beginPath(); const sx = mx + 72, sy = my - 26; b.moveTo(sx, sy - 9); b.lineTo(sx + 3, sy - 3); b.lineTo(sx + 9, sy); b.lineTo(sx + 3, sy + 3); b.lineTo(sx, sy + 9); b.lineTo(sx - 3, sy + 3); b.lineTo(sx - 9, sy); b.lineTo(sx - 3, sy - 3); b.closePath(); b.fill();
-    }
-    b.fillStyle = "#5f6670"; b.fillRect(R.x0, FT - 12, R.x1 - R.x0, 12);
-    // Beton in Perspektive, gelbe Feldlinien
-    pitch(b, R, "#bcc1c9", "#b4b9c2", "rgba(255,200,40,.9)");
-    for (let i = 0; i < 260; i++) { b.fillStyle = srand() > 0.5 ? "rgba(60,64,72,.08)" : "rgba(255,255,255,.12)"; b.fillRect(R.x0 + srand() * (R.x1 - R.x0), FT + srand() * (R.y1 - FT), 2, 2); }
-    front(b, R, "#a4aab3", "#2b2f36", "rgba(255,199,43,.55)", true);
   }
 
   // ---------- Tiefsee ----------
@@ -243,7 +189,6 @@ export function makeArenaArt({ srand, FT, front, pitch }) {
   // ---------- Hindernisse ----------
   const STYLE = {
     vulkan: { plat: "#3a2420", edge: "#ff8a3d", block: "#3b2420", bump: "#ff6a1a" },
-    skate: { plat: "#5b6370", edge: "#e8ecf2", block: "#8d939d", bump: "#ffc72b" },
     tiefsee: { plat: "#ff8fab", edge: "#ffd6e0", block: "#3f5b74", bump: "#ff7ad9" },
     backrooms: { plat: "#fffbe8", edge: "#fffbe8", block: "#cdb85c", bump: "#e8d982" },
   };
@@ -251,27 +196,6 @@ export function makeArenaArt({ srand, FT, front, pitch }) {
   /** Zeichnet ein Hindernis der neuen Arten oder im Stil einer neuen Arena; false = render.js macht es */
   function draw(c, o, q, t, el, ar, hi) {
     const x = q.x, y = q.y;
-    if (o.t === "ramp") {
-      const a = x - o.top / 2, b2 = x + o.top / 2, x0 = a - o.L, x1 = b2 + o.R, yt = G - o.h;
-      const outline = () => { c.beginPath(); c.moveTo(x0 - 3, G + 2); c.lineTo(a, yt); c.lineTo(b2, yt); c.lineTo(x1 + 3, G + 2); c.closePath(); };
-      // Seitenwand aus Holz mit Maserung
-      outline(); c.fillStyle = lin(c, yt, G, [[0, "#e2bd84"], [1, "#b98a52"]]); c.fill();
-      c.save(); outline(); c.clip(); c.strokeStyle = "rgba(120,80,30,.28)"; c.lineWidth = 2;
-      for (let k = 1; k < 5; k++) { const yy = yt + (G - yt) * k / 5; c.beginPath(); c.moveTo(x0 - 4, yy); c.quadraticCurveTo(x, yy + 3, x1 + 4, yy - 2); c.stroke(); }
-      c.fillStyle = "rgba(0,0,0,.18)"; c.fillRect(x0 - 4, G - 8, x1 - x0 + 8, 10);
-      c.restore();
-      outline(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
-      // Fahrbelag: dunkles Band auf Schrägen und Oberseite
-      c.lineJoin = "round"; c.lineCap = "round";
-      c.beginPath(); c.moveTo(x0, G - 1); c.lineTo(a, yt + 4); c.lineTo(b2, yt + 4); c.lineTo(x1, G - 1);
-      c.strokeStyle = "#4b525c"; c.lineWidth = 8; c.stroke();
-      c.strokeStyle = "rgba(255,255,255,.22)"; c.lineWidth = 2; c.stroke();
-      // Stahlkante (Coping) an den oberen Ecken
-      c.strokeStyle = INK; c.lineWidth = 9; c.beginPath(); c.moveTo(a - 1, yt + 1); c.lineTo(b2 + 1, yt + 1); c.stroke();
-      c.strokeStyle = "#e9edf3"; c.lineWidth = 5; c.stroke();
-      c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(a, yt - 0.5); c.lineTo(b2, yt - 0.5); c.stroke();
-      return true;
-    }
     if (o.t === "geyser") {
       const s = geyserState(o, el), w = o.w;
       // Krater: Steinring im Boden, innen glühend
@@ -338,7 +262,7 @@ export function makeArenaArt({ srand, FT, front, pitch }) {
         c.fillStyle = S.plat; rr(c, x0, y, w, h + 2, 9); c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
         c.fillStyle = "#ffd6e0"; for (let k = 0; k < Math.floor(w / 18); k++) { c.beginPath(); c.arc(x0 + 10 + k * 18, y + 6 + (k % 2) * 4, 3, 0, TAU); c.fill(); }
         c.strokeStyle = "#ff6f91"; c.lineWidth = 5; c.lineCap = "round"; for (let k = 0; k < 3; k++) { const bx = x0 + w * (0.25 + k * 0.25); c.beginPath(); c.moveTo(bx, y); c.lineTo(bx + (k - 1) * 6, y - 12 - k * 3); c.stroke(); }
-      } else { // Basaltplatte / Betonkante
+      } else { // Basaltplatte
         c.fillStyle = S.plat; rr(c, x0, y, w, h, 5); c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
         c.fillStyle = S.edge; c.globalAlpha = 0.85; rr(c, x0 + 4, y + h - 5, w - 8, 3, 2); c.fill(); c.globalAlpha = 1;
       }
@@ -355,7 +279,7 @@ export function makeArenaArt({ srand, FT, front, pitch }) {
         c.beginPath(); c.moveTo(x0 - 6, G + 2); c.quadraticCurveTo(x0 - 4, y + 6, x0 + w * 0.3, y); c.quadraticCurveTo(x0 + w * 0.6, y - 6, x0 + w * 0.85, y + 4); c.quadraticCurveTo(x0 + w + 6, y + 14, x0 + w + 6, G + 2); c.closePath(); c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
         c.fillStyle = "rgba(255,255,255,.14)"; c.beginPath(); c.ellipse(x0 + w * 0.35, y + 14, w * 0.18, 5, -0.2, 0, TAU); c.fill();
         c.strokeStyle = "#3ddc84"; c.lineWidth = 4; c.lineCap = "round"; for (let k = 0; k < 3; k++) { const bx = x0 + w * (0.2 + k * 0.3); c.beginPath(); c.moveTo(bx, y + 4); c.quadraticCurveTo(bx + Math.sin(t * 1.5 + k) * 10, y - 14, bx + Math.sin(t * 1.5 + k + 1) * 6, y - 30); c.stroke(); }
-      } else if (ar === "vulkan") { // Lavafels: kantig, mit glühenden Adern
+      } else { // Lavafels: kantig, mit glühenden Adern
         const rock = () => { c.beginPath(); c.moveTo(x0 - 6, G + 2); c.lineTo(x0 + 2, y + 10); c.lineTo(x0 + w * 0.28, y - 2); c.lineTo(x0 + w * 0.62, y + 3); c.lineTo(x0 + w - 2, y + 8); c.lineTo(x0 + w + 6, G + 2); c.closePath(); };
         rock(); c.fillStyle = lin(c, y, G, [[0, "#5a3a32"], [1, "#2a1612"]]); c.fill();
         c.save(); rock(); c.clip();
@@ -364,9 +288,6 @@ export function makeArenaArt({ srand, FT, front, pitch }) {
         c.beginPath(); c.moveTo(x0 + w * 0.3, y + 2); c.lineTo(x0 + w * 0.42, y + h * 0.35); c.lineTo(x0 + w * 0.34, y + h * 0.7); c.lineTo(x0 + w * 0.46, G + 2); c.moveTo(x0 + w * 0.42, y + h * 0.35); c.lineTo(x0 + w * 0.7, y + h * 0.5); c.stroke();
         c.shadowBlur = 0; c.restore();
         rock(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
-      } else {
-        c.fillStyle = lin(c, y, G, [[0, "#b3b9c2"], [1, S.block]]); rr(c, x0, y, w, h + 6, 10); c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
-        if (ar === "skate") { c.strokeStyle = "#f2f5fa"; c.lineWidth = 5; c.beginPath(); c.moveTo(x0 + 4, y + 2); c.lineTo(x0 + w - 4, y + 2); c.stroke(); }
       }
       return true;
     }
@@ -416,5 +337,5 @@ export function makeArenaArt({ srand, FT, front, pitch }) {
     return false;
   }
 
-  return { bg: { vulkan, skate, tiefsee, backrooms }, style: STYLE, draw, weather };
+  return { bg: { vulkan, tiefsee, backrooms }, style: STYLE, draw, weather };
 }
