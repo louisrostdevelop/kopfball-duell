@@ -51,6 +51,7 @@ import tore_welle from "../tore/welle/bild.js";
 import tore_drache from "../tore/drache/bild.js";
 import tore_choreo from "../tore/choreo/bild.js";
 import tore_denkmal from "../tore/denkmal/bild.js";
+import tore_hamster from "../tore/hamster/bild.js";
 import tore_tresor from "../tore/tresor/bild.js";
 import tore_ufo from "../tore/ufo/bild.js";
 import schuhe_klassiker from "../schuhe/klassiker/bild.js";
@@ -158,6 +159,7 @@ export const BILDER = {
     "drache": tore_drache,
     "choreo": tore_choreo,
     "denkmal": tore_denkmal,
+    "hamster": tore_hamster,
     "tresor": tore_tresor,
     "ufo": tore_ufo,
   },
