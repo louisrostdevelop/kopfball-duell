@@ -237,14 +237,11 @@ export function bodenriss(c, x0, x1, a) {
 }
 /** Zeitblase: Bogen als Zifferblatt mit Sanduhr am Scheitel; von, bis: Winkel des Bogens */
 export function zeitbogen(c, cx, rx, ry, von, bis, t, a) {
-  c.save(); c.globalAlpha *= a; c.translate(cx, G);
-  blit(c, layer(["puzeit", rx, ry, von, bis].join(), -rx - 8, -ry - 8, rx + 8, 6, q => {
-    q.beginPath(); q.ellipse(0, 0, rx, ry, 0, von, bis); q.lineWidth = 11; q.strokeStyle = "rgba(21,17,46,.55)"; q.stroke(); q.lineWidth = 6; q.strokeStyle = "#8fdcff"; q.stroke();
-    q.beginPath();
-    for (let i = 1; i < 12; i++) { const w = Math.PI + i * Math.PI / 12; if (w < von || w > bis || i === 6) continue; const k = i % 3 ? 16 : 28, m = Math.cos(w), n = Math.sin(w); q.moveTo(m * (rx - 10), n * (ry - 10)); q.lineTo(m * (rx - 10 - k), n * (ry - 10 - k)); }
-    q.lineWidth = 5; q.strokeStyle = "rgba(220,245,255,.8)"; q.stroke();
-  }));
-  c.translate(0, 6 - ry); c.rotate(Math.sin(t * 1.2) * 0.22); blit(c, layer("pusand", -36, -40, 36, 40, q => gestanzt(q, z => { z.scale(23, 23); sanduhr(z); }, { weiss: 3, tinte: 3 }))); c.restore();
+  c.save(); c.globalAlpha *= a; c.lineCap = "round"; c.beginPath(); c.ellipse(cx, G, rx, ry, 0, von, bis);
+  c.lineWidth = 11; c.strokeStyle = "rgba(21,17,46,.55)"; c.stroke(); c.lineWidth = 6; c.strokeStyle = "#8fdcff"; c.stroke();
+  c.beginPath(); for (let i = 1; i < 12; i++) { const w = Math.PI + i * Math.PI / 12; if (w < von || w > bis || i === 6) continue; const k = i % 3 ? 16 : 28, m = Math.cos(w), n = Math.sin(w); c.moveTo(cx + m * (rx - 10), G + n * (ry - 10)); c.lineTo(cx + m * (rx - 10 - k), G + n * (ry - 10 - k)); }
+  c.lineWidth = 5; c.strokeStyle = "rgba(220,245,255,.8)"; c.stroke();
+  c.translate(cx, G - ry + 6); c.rotate(Math.sin(t * 1.2) * 0.22); blit(c, layer("pusand", -36, -40, 36, 40, q => gestanzt(q, z => { z.scale(23, 23); sanduhr(z); }, { weiss: 3, tinte: 3 }))); c.restore();
 }
 
 // ---------- Riesentor ----------
