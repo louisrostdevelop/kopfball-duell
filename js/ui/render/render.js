@@ -1306,7 +1306,7 @@ export function arenaThumb(arena, w, h) {
   stillLife(b, arena, R, { s: [0, 0], p: [{ ch: "kalle" }, { ch: "nala" }] });
   // Tore wie im Spiel, vereinfacht: vorderer und hinterer Rahmen
   b.lineCap = "round"; b.lineJoin = "round";
-  for (const side of [0, 1]) {
+  for (const side of arenaById(arena).ohneTore ? [] : [0, 1]) {
     const gl = side ? W - GOAL_W : GOAL_W, xb = side ? W - 8 : 8, by = G - GOAL_H, fa = far(gl, by), fb = far(gl, G), fq = far(xb, by);
     b.fillStyle = "rgba(0,0,20,.25)"; b.beginPath(); b.moveTo(...fa); b.lineTo(...fq); b.lineTo(fq[0], fb[1]); b.lineTo(...fb); b.closePath(); b.fill();
     b.strokeStyle = "#cfd8e8"; b.lineWidth = 6; b.beginPath(); b.moveTo(...fb); b.lineTo(...fa); b.lineTo(...fq); b.stroke();

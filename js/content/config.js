@@ -16,6 +16,8 @@ export const H = 720, G = 640;
 export const GOAL_W = 112, GOAL_H = Math.round(GOAL_REF * STD_GOAL), BAR_T = 12;
 export const HR = 54, BR = 24, SR = 16, FOOT = 55;
 export const STEP = 1 / 120;
+/** x und y einer Figur, die nicht mitspielt (parke in core/modi.js) */
+export const PARKPLATZ = -4000;
 
 export const COL = {
   night: "#0d1b3e", ink: "#0a1230", chalk: "#f7f5ef", p1: "#ff6b1a", p2: "#22d3ee", gold: "#ffe14d", turf: "#1fa84f",

@@ -1,0 +1,1 @@
+export default { "hatschi-ha": () => {} };
