@@ -76,13 +76,14 @@ export function resize() {
   const extra = Math.max(0, band - (H - G) * s0); // unter dem Feld zusätzlich Platz für Buttons
   // Abstand oben wie Pause- und Emote-Knopf (8 px unter dem sicheren Bereich, z. B. Notch)
   safeTop = insetTop();
-  // Bühne mit Decke: Decke und Boden passen immer zwischen Anzeige (56 hoch, dazu 20 Luft) und Knöpfe, mittig in diesem Platz
-  const nah = decke === null ? Infinity : (vh - band - safeTop - 18) / (G - decke + 76);
+  // Bühne mit Decke: Decke und Boden passen immer zwischen Anzeige (56 hoch, dazu 20 Luft) und Knöpfe, mittig in diesem Platz;
+  // ohne Knöpfe bleibt unter den Füßen etwas Boden im Bild
+  const fuss = band ? 0 : 36, nah = decke === null ? Infinity : (vh - band - safeTop - 18) / (G - decke + 76 + fuss);
   const s = Math.min(vw / W, (vh - extra) / (H * 0.6), nah);
   base.s = s;
   base.ox = (vw - W * s) / 2;
   base.oy = vh - extra - H * s;
-  if (decke !== null) { const oben = safeTop + Math.max(8, 31 - 28 * s) + 76 * s; base.oy = (oben + vh - band) / 2 - (G + decke) / 2 * s; }
+  if (decke !== null) { const oben = safeTop + Math.max(8, 31 - 28 * s) + 76 * s; base.oy = (oben + vh - band - fuss * s) / 2 - (G + decke) / 2 * s; }
   viewN++;
   bgKey = "";
 }
