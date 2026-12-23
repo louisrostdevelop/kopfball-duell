@@ -14,6 +14,7 @@ export const DATEN = {
     { id: "zug", status: "aktiv", platz: 10, price: 2500, rarity: "episch", season: 5, g: 1, bounce: 0.7, grip: 1, roll: 0.97, spd: 1.02, maxB: 1.03, ballDrag: 0.12, farben: { plat: "#c8472f", edge: "#f2b21c", block: "#338791", bump: "#f2b21c" }, ton: "stadion", layouts: [{ items: [{ t: "wind", dx: 0, top: 400, acc: 620, per: 12 }] }, { items: [{ t: "wind", dx: 0, top: 400, acc: 620, per: 12 }, { t: "plat", dx: 180, y: 575, w: 100 }] }, { items: [{ t: "wind", dx: 0, top: 400, acc: 700, per: 7 }, { t: "plat", dx: 440, y: 300, w: 120 }] }] },
     { id: "tisch", status: "aktiv", platz: 11, price: 2500, rarity: "episch", season: 6, g: 1, bounce: 0.64, grip: 1, roll: 0.95, spd: 1, maxB: 1, ballDrag: 0.12, farben: { plat: "#d58d52", edge: "#fff3d6", block: "#ff8f7a", bump: "#86dd3c" }, ton: "stadion", layouts: [{ items: [{ t: "jelly", dx: 205, w: 132, h: 70 }] }, { items: [{ t: "jelly", dx: 0, w: 190, h: 84 }] }, { items: [{ t: "jelly", dx: 130, w: 112, h: 56 }, { t: "plat", dx: 440, y: 300, w: 120 }] }] },
     { id: "tempel", status: "aktiv", platz: 12, price: 2500, rarity: "episch", season: 7, g: 1, bounce: 0.66, grip: 1, roll: 0.96, spd: 1, maxB: 1.02, ballDrag: 0.11, farben: { plat: "#8b8a6c", edge: "#5fa562", block: "#9aa07a", bump: "#d9cfa6" }, ton: "stadion", layouts: [{ items: [{ t: "pend", dx: 0, y: 388, r: 52, len: 800, amp: 0.5, per: 5 }] }, { items: [{ t: "pend", dx: 0, y: 380, r: 52, len: 800, amp: 0.5, per: 5.6 }, { t: "plat", dx: 180, y: 580, w: 100 }] }, { items: [{ t: "pend", dx: 270, y: 380, r: 38, len: 600, amp: 0.24, per: 4 }] }] },
+    { id: "winterdorf", status: "vorrat", price: 2500, rarity: "episch", g: 1, bounce: 0.66, grip: 0.8, roll: 0.98, spd: 1.02, maxB: 1.02, ballDrag: 0.1, farben: { plat: "#8fc7e8", edge: "#ffffff", block: "#b9d9ea", bump: "#e2483d" }, himmel: "aussen", ton: "winterdorf", labor: [{ name: "winkt", nach: 3.4 }, { name: "faengt", nach: 4.25 }, { name: "schneeberg", nach: 4.25, layout: 1 }, { name: "beide-haende", nach: 5.5, layout: 2 }], layouts: [{ items: [{ t: "winterdorf-hand", dx: 0, hoehe: 292, r: 58 }, { t: "winterdorf-haufen", dx: 200, w: 170, hoch: 66 }] }, { items: [{ t: "winterdorf-hand", dx: 0, hoehe: 292, r: 58 }, { t: "winterdorf-haufen", dx: 0, w: 230, hoch: 84 }] }, { items: [{ t: "winterdorf-hand", dx: 190, hoehe: 296, r: 56 }, { t: "winterdorf-haufen", dx: 440, w: 140, hoch: 60 }] }] },
   ],
   koepfe: [
     { id: "kalle", status: "aktiv", platz: 1, name: "Kalle", price: 0, rarity: "basis", skin: "#f2c79b", hair: "#2b1a12", acc: "#ff3b30", spd: 1.07, jmp: 1.06, pow: 1.05, super: "fire", superCol: "#ff5a1f", jubel: "🔥", torfx: { mode: "burst", hero: "🔥", items: ["🔥"], col: "#ff5a1f", flame: true } },
@@ -138,5 +139,6 @@ export const DATEN = {
   ],
   toene: [
     { id: "stadion", status: "aktiv", platz: 1 },
+    { id: "winterdorf", status: "vorrat" },
   ],
 };

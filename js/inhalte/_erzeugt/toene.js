@@ -1,4 +1,5 @@
 // ERZEUGT von tools/inhalte.mjs. Nicht von Hand ändern: npm run inhalte
+import arenen_winterdorf from "../arenen/winterdorf/ton.js";
 import tore_67 from "../tore/67/ton.js";
 import tore_crash from "../tore/crash/ton.js";
 import tore_peak from "../tore/peak/ton.js";
@@ -18,9 +19,11 @@ import tore_denkmal from "../tore/denkmal/ton.js";
 import tore_tresor from "../tore/tresor/ton.js";
 import tore_ufo from "../tore/ufo/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
+import toene_winterdorf from "../toene/winterdorf/ton.js";
 /** Klang je Art und id, nur für js/adapters/audio */
 export const TOENE = {
   arenen: {
+    "winterdorf": arenen_winterdorf,
   },
   koepfe: {
   },
@@ -56,5 +59,6 @@ export const TOENE = {
   },
   toene: {
     "stadion": toene_stadion,
+    "winterdorf": toene_winterdorf,
   },
 };
