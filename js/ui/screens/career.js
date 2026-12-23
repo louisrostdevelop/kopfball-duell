@@ -1,8 +1,9 @@
 // Karriere: Ligen als Reiter, fünf Gegner pro Liga mit Sternen, Anpfiff für das gewählte Spiel
 import { arenaById, charById, CHALLENGE_SETS, DIFFS } from "../../content/config.js";
 import { CAREER } from "../../content/career.js";
-import { gameOpen, gameRules, leagueDone, leagueOpen, leagueStars, MAX_STARS, nextGame, starsOf, totalStars } from "../../core/career.js";
+import { careerKey, gameOpen, gameRules, leagueDone, leagueOpen, leagueStars, MAX_STARS, nextGame, starsOf, totalStars } from "../../core/career.js";
 import { matchLen } from "../../core/physics.js";
+import { bossVon } from "../../core/modi.js";
 import { S } from "../../app/profile.js";
 import { App } from "../../app/state.js";
 import { startDemo, updateBand } from "../../app/game.js";
@@ -50,12 +51,12 @@ function render() {
   const lg = CAREER[tab], grid = $("careerGrid"); grid.innerHTML = "";
   grid.style.setProperty("--c1", lg.c1); grid.style.setProperty("--c2", lg.c2);
   lg.games.forEach((g, gi) => {
-    const open = gameOpen(prog, tab, gi), st = starsOf(prog, tab, gi), rules = gameRules(tab, gi), set = g.set && CHALLENGE_SETS.find(s => s.id === g.set);
-    const d = document.createElement("button"); d.className = "round cstage" + (st ? " won" : "") + (open ? "" : " locked") + (sel && sel.li === tab && sel.gi === gi ? " now" : "");
+    const open = gameOpen(prog, tab, gi), st = starsOf(prog, tab, gi), boss = bossVon(careerKey(tab, gi)), rules = boss ? boss.regeln : gameRules(tab, gi), set = !boss && g.set && CHALLENGE_SETS.find(s => s.id === g.set);
+    const d = document.createElement("button"); d.className = "round cstage" + (st ? " won" : "") + (open ? "" : " locked") + (sel && sel.li === tab && sel.gi === gi ? " now" : "") + (boss ? " boss" : "");
     d.disabled = !open;
-    d.innerHTML = `<small>${t("career.game", { n: gi + 1 })}</small>`;
+    d.innerHTML = `<small>${boss ? t("modus.boss") : t("career.game", { n: gi + 1 })}</small>`;
     d.append(open ? avatarCanvas(g.ch, 70, { dir: -1, mood: st ? "sad" : "" }) : Object.assign(document.createElement("div"), { className: "cslock", innerHTML: svg("i-lock") }));
-    d.insertAdjacentHTML("beforeend", `<b>${charById(g.ch).name}</b><em>${DIFFS[g.diff].name} · ${arenaById(g.arena).name}</em><em>${set ? set.name + " · " : ""}${lenText(rules)}</em>${starRow(st)}`);
+    d.insertAdjacentHTML("beforeend", `<b>${charById(g.ch).name}</b><em>${DIFFS[g.diff].name} · ${boss ? boss.name : arenaById(g.arena).name}</em><em>${set ? set.name + " · " : ""}${lenText(rules)}</em>${starRow(st)}`);
     d.onclick = () => { A.sfx("click"); sel = { li: tab, gi }; render(); };
     grid.append(d);
   });

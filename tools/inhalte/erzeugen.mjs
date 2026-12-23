@@ -15,6 +15,7 @@ export const lade = async (x, datei) => (x.dateien.includes(datei) ? (await impo
 export function schluessel(x, daten, kurz) {
   if (x.art === "arenen") return kurz.startsWith("layout.") ? `layout.${x.id}.${kurz.slice(7)}` : `arena.${x.id}.${kurz}`;
   if (x.art === "koepfe") return kurz.startsWith("super.") ? `super.${daten.super || x.id}.${kurz.slice(6)}` : `kopf.${x.id}.${kurz}`;
+  if (x.art === "modi") return `modus.${x.id}.${kurz}`;
   const [vor, id] = { tore: ["goalfx", x.id], schuhe: ["shoe", x.id], baelle: ["ball", x.id], rahmen: ["frame", x.id], emotes: ["emote", x.id] }[x.art] || [x.art, x.id];
   return kurz === "name" ? (x.art === "baelle" ? `ball.${id}.name` : `${vor}.${id}`) : `${vor}.${id}.${kurz}`;
 }

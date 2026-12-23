@@ -1,5 +1,5 @@
 // Darstellung: Kamera, Arenen, Spieler, Ball, Partikel, HUD, Wiederholung
-import { W, H, G, GOAL_W, GOAL_H, SR, FOOT, COL, SUPERS, POWERUPS, charById, clamp, rand } from "../../content/config.js";
+import { W, H, G, GOAL_W, GOAL_H, SR, FOOT, COL, SUPERS, POWERUPS, arenaById, charById, clamp, rand } from "../../content/config.js";
 import { drawHead, drawWornShoe, drawBall, shade } from "./art.js";
 import { TRAIL, drawBallTrail } from "./balls.js";
 import { cosById } from "../../content/cosmetics.js";
@@ -103,6 +103,8 @@ export const fx = {
   /** Power-up-Ereignis (powerup-fx.js): Einsammeln, Zerplatzen, Risse, Splitter …; o.tint: Rand in Familienfarbe */
   pu(e, st, o) { PX.puEvent(e, st, o); },
   burst(type, x, y, o = {}) { burst(type, x, y, o); },
+  /** Eigenes Ereignis der Bühne (bild.js: ereignis): Teilchen, Wackeln, Rufe */
+  buehne(e, st) { arenaBild(st.arena).ereignis?.(e, fx, { st, z: st.ix?.arena, calm: reducedMotion(), fein: quality === "high" }); },
   /** Torexplosion nach dem Namen ihrer Zeichnung (tools/goal-lab); false: gibt es nicht. o wie bei burst("goal") */
   scene(name, x, y, o = {}) { return startScene(name, x, y, k => (quality === "high" ? k : Math.ceil(k / 2)), o); },
 };
@@ -248,7 +250,7 @@ function tickParts(dt) {
   for (let i = 0; i < 2; i++) { headSq[i] = Math.max(0, headSq[i] - dt); barWob[i] += dt; netHit[i].t += dt; }
   ballSq.t += dt;
 }
-function drawParts(addPass) {
+function drawParts(addPass, kopf = false) {
   for (const p of parts) {
     if (!!p.add !== addPass) continue;
     const a = clamp(p.max ? p.life / p.max : p.life, 0, 1);
@@ -269,7 +271,7 @@ function drawParts(addPass) {
       case "glyph": ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(p.size / 50, p.size / 50); blit(ctx, ebene(`gl-${p.text}${p.col}`, -40, -40, 40, 40, c => { c.font = `50px ${displayFont()}`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = 8; c.strokeStyle = INK; c.strokeText(p.text, 0, 0); c.fillStyle = p.col; c.fillText(p.text, 0, 0); })); ctx.restore(); break;
       case "emoji": ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); drawEmoji(ctx, p.text, p.size); ctx.restore(); break;
       case "pix": ctx.fillStyle = p.col; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); break;
-      case "text": ctx.font = `${p.size}px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeText(p.text, p.x, p.y); ctx.fillStyle = p.col; ctx.fillText(p.text, p.x, p.y); break;
+      case "text": ctx.save(); ctx.translate(p.x, p.y); if (kopf) ctx.scale(1, -1); ctx.font = `${p.size}px ${displayFont()}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeText(p.text, 0, 0); ctx.fillStyle = p.col; ctx.fillText(p.text, 0, 0); ctx.restore(); break;
     }
   }
   ctx.globalAlpha = 1;
@@ -415,9 +417,21 @@ function front(b, R, turfCol, boardCol, glow, open = false) {
 }
 /** Zeichenhilfen für die Arenen in js/inhalte: Boden mit Mähstreifen, Feldlinien, vordere Kante, fester Zufall, Oberkante des Felds */
 const KIT = { pitch, fieldLines, front, srand, FT };
-const ARENEN = Object.fromEntries(Object.entries(bilder("arenen")).map(([id, f]) => [id, f(KIT)]));
+const ARENEN = Object.fromEntries(Object.entries({ ...bilder("arenen"), ...bilder("modi") }).map(([id, f]) => [id, f(KIT)]));
 /** Zeichnung der Arena: { bg, mid, lite, obs, air, publikum }, alles außer bg darf fehlen; unbekannte Arena: Stadion */
 const arenaBild = id => ARENEN[id] || ARENEN.stadion;
+/**
+ * Zusätzliche Zeichnung eines Spielmodus (js/inhalte/modi/<id>/bild.js): amSpieler, ball, amBall, vorn, anzeige. szene ist für
+ * alle gleich: { st laufendes Spiel, view gezeichneter Stand, z Zustand der Bühne darin, t, el, x0, x1, y0, oben, calm, fein,
+ * goalT, goalI, wdh Wiederholung }. true: der Haken ersetzt die übliche Zeichnung
+ */
+let szene = null;
+function haken(name, ...was) {
+  const f = arenaBild(szene.st.arena)[name]; if (!f) return false;
+  ctx.save(); const statt = f(ctx, ...was, szene); ctx.restore(); return statt === true;
+}
+
+export const buehnenBild = arenaBild;
 
 function drawCrowd(cr, t, dt) {
   if (!crowdCanvas) return;
@@ -447,7 +461,7 @@ function scenery(st, view, t, dt, x0, x1, y0, warm) {
   if (a.publikum) drawCrowd(a.publikum, t, dt);
   if (!a[teil]) return;
   ctx.save();
-  a[teil](ctx, { st, view, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 });
+  a[teil](ctx, { ...szene, st, view, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 });
   ctx.restore();
 }
 
@@ -863,12 +877,12 @@ function drawBallFx(st, b, t, skin, replay, path) {
     const k = Math.sin((ballSq.t / 0.12) * Math.PI);
     stretch = { ang: ballSq.ang, k: 1 - 0.32 * ballSq.p * k };
   } else if (sp > 800) stretch = { ang: Math.atan2(b.vy, b.vx), k: 1 + Math.min(0.22, (sp - 800) / 3500) };
-  drawBall(ctx, skin, b.x, b.y, b.r, b.a, b.alpha ?? 1, stretch, lage);
+  if (!haken("ball", b)) drawBall(ctx, skin, b.x, b.y, b.r, b.a, b.alpha ?? 1, stretch, lage);
   // Kleid statt des Ball-Skins (Stein, Münze, Wollknäuel): über den Ball gelegt, um seine Mitte
   if (eigen?.kleid) { ctx.save(); ctx.globalAlpha = b.alpha ?? 1; ctx.translate(b.x, b.y); eigen.kleid(ctx, b.r, b, t); ctx.restore(); }
 }
 // ---------- Hindernisse (Stil passend zur Arena) ----------
-const OBS_STYLE = Object.fromEntries(jeder("arenen").map(a => [a.id, a.farben]));   // daten.js der Arena
+const OBS_STYLE = Object.fromEntries([...jeder("arenen"), ...jeder("modi")].map(a => [a.id, a.farben]));   // daten.js der Arena
 function drawObstacles(st, view, t) {
   const obs = st.obs; if (!obs || !obs.length) return;
   const kulisse = arenaBild(st.arena), pos = view.obsP || obs, el = view.el ?? st.el;
@@ -1065,7 +1079,7 @@ function vsIntro(st, names, e) {
 /** Teilchen der Arena vor den Spielern (nur bei hoher Grafikstufe) */
 function weather(st, live, t, x0, x1) {
   const a = arenaBild(st.arena); if (quality !== "high" || !a.air) return;
-  ctx.save(); a.air(ctx, { st: live, el: st.el ?? live.el, t, x0, x1, calm: reducedMotion() }); ctx.restore();
+  ctx.save(); a.air(ctx, { ...szene, st: live, el: st.el ?? live.el, t, x0, x1, calm: reducedMotion() }); ctx.restore();
 }
 
 // ---------- Vignette ----------
@@ -1187,6 +1201,8 @@ export function render(st, t, opts) {
   camRest = !rep && Math.abs(z - 1) < 1e-5 && !cam.sx && !cam.sy;
   camLive = !rep;   // Wiederholung (lange und nah): Tore scharf und direkt
   if (camA !== dpr * base.s || camE !== dpr * base.ox || camF !== dpr * base.oy || camW !== W) { camA = dpr * base.s; camE = dpr * base.ox; camF = dpr * base.oy; camW = W; camKey = camA + "|" + camE + "|" + camF + "|" + W; }
+  szene = { st, view, z: view.ix?.arena, t, el: view.el ?? st.el, x0: X1a, x1: X1b, y0: Y1a, oben: hudY() + 56, calm: reducedMotion(), fein: quality === "high", goalT: cheer.t, goalI: cheer.i, wdh: !!rep };
+  const buehne = arenaById(st.arena), kopfueber = !opts.still && !!arenaBild(st.arena).spiegel?.(szene);
   scenery(st, view, t, dt, X1a, X1b, Y1a, opts.warm);
   if (!opts.still) PX.drawPuSky(ctx, view, t, { x0: X1a, x1: X1b, y0: Y1a }, FT);
   // Aufwärmen: statt des Spielstands steht dort die Tafel mit der Suche (ui/warmhud.js), alle Einblendungen rücken darunter
@@ -1199,37 +1215,43 @@ export function render(st, t, opts) {
     const m = Math.min(cw / 1280, ch / 600), y = bandMitte(under);
     for (const q of scenes) { q.schrift = { x: (cw * (0.5 - 0.27 * q.dir) - ox) / s, y: (y + 140 * m - oy) / s, k: m / s }; q.gr = sceneSize(q.def, oy, s, under); }
   }
-  goalBack(view, 0, t); goalBack(view, 1, t);
+  // Spielmodus auf dem Kopf (spiegel in bild.js): Tore, Spieler, Ball und Teilchen an der Feldmitte (y 400) gespiegelt
+  ctx.save(); if (kopfueber) { ctx.translate(0, 800); ctx.scale(1, -1); camRest = camLive = false; }
+  if (!buehne.ohneTore) { goalBack(view, 0, t); goalBack(view, 1, t); }
   drawObstacles(st, view, t);
-  if (opts.still) { goalFront(view, 0, t); goalFront(view, 1, t); setBaked(!!opts.blur && bakeBlur()); return; }
+  if (opts.still) { if (!buehne.ohneTore) { goalFront(view, 0, t); goalFront(view, 1, t); } ctx.restore(); setBaked(!!opts.blur && bakeBlur()); return; }
   PX.drawPuOrbs(ctx, view, t);
   drawScenes("back");
   PX.drawPuFieldBack(ctx, view, t);
   view.p.forEach(p => drawPlayerBase(p));
-  const ballWeg = scenes.some(q => q.def.ball);   // die Szene zeichnet ihn selbst
+  const ballWeg = buehne.ohneBall || scenes.some(q => q.def.ball);   // die Szene zeichnet ihn selbst
   if (!ballWeg) drawBallShadow(view.b);
   const path = ballPath(view.b, t, rep);
   if (!ballWeg) drawSuperTrail(ctx, view.b, path, t, quality === "high", reducedMotion());
   const labels = opts.labels || [];
   view.p.forEach(drawBubble);
-  view.p.forEach(p => { const lb = rep ? null : labels[p.i]; drawPlayer(view, p, t, lb && lb.mark ? null : lb); if (lb && lb.mark) startMark(p, lb.t, t); });
-  drawParts(false);
+  view.p.forEach(p => { const lb = rep ? null : labels[p.i]; drawPlayer(view, p, t, lb && lb.mark ? null : lb); if (lb && lb.mark) startMark(p, lb.t, t); haken("amSpieler", p); });
+  drawParts(false, kopfueber);
   weather(view, st, t, X1a, X1b);
   if (!ballWeg) drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep, path);
+  if (!ballWeg) haken("amBall", view.b);
   if (!rep) drawSwooshes();
   PX.drawPuFieldFront(ctx, view, t);
-  goalFront(view, 0, t); goalFront(view, 1, t);
+  if (!buehne.ohneTore) { goalFront(view, 0, t); goalFront(view, 1, t); }
+  haken("vorn");
   PX.drawPuWorldTop(ctx, view, t);
-  ctx.globalCompositeOperation = "lighter"; drawParts(true); ctx.globalCompositeOperation = "source-over";
+  ctx.globalCompositeOperation = "lighter"; drawParts(true, kopfueber); ctx.globalCompositeOperation = "source-over";
+  ctx.restore();
   if (ms) MO.momentFront(ctx, ms);
   drawScenes("front");
   // Overlays in Basiskoordinaten
   ctx.setTransform(dpr * base.s, 0, 0, dpr * base.s, dpr * base.ox, dpr * base.oy);
-  if (!opts.noHud && !rep) {
-    if (opts.warm) { ctx.save(); ctx.textBaseline = "middle"; st.p.forEach((p, i) => badges(st, p, i, t, below(opts.warm.bar) + 21, 5)); ctx.restore(); } else hud(st, t, opts.names || ["", ""], opts);
+  if (opts.auftritt !== undefined) { szene.k = opts.auftritt; haken("auftritt"); }
+  else if (!opts.noHud && !rep) {
+    if (opts.warm) { ctx.save(); ctx.textBaseline = "middle"; st.p.forEach((p, i) => badges(st, p, i, t, below(opts.warm.bar) + 21, 5)); ctx.restore(); } else if (!haken("anzeige")) hud(st, t, opts.names || ["", ""], opts);
     PX.drawPuBanner(ctx, hudY() + 56 + 44 + under);
   }
-  if ((st.ph === "cd" || st.ph === "ko") && !opts.noHud && !opts.warm) {
+  if ((st.ph === "cd" || st.ph === "ko") && !opts.noHud && !opts.warm && opts.auftritt === undefined) {
     // am Spielbeginn stehen erst die Namen da (vsIntro), dann zählt es ab 2
     const intro = st.ph === "cd" && !st.gold && st.s[0] + st.s[1] === 0, n = st.ph === "ko" ? "" : intro && st.pt > 1.9 ? "" : st.pt > 2 ? "3" : st.pt > 1 ? "2" : st.pt > 0.25 ? "1" : "";
     const lab = st.ph === "ko" ? (st.s[0] + st.s[1] ? trn("hud.go") : "") : st.gold && st.pt > 0.25 ? trn("hud.golden") : n;
@@ -1244,7 +1266,7 @@ export function render(st, t, opts) {
     }
   }
   if (!rep) drawCallouts(dt, under);
-  if (st.ph === "cd" && !st.gold && st.s[0] + st.s[1] === 0 && st.pt > 1.9 && !opts.noHud) vsIntro(st, opts.names || ["", ""], 3 - st.pt);
+  if (st.ph === "cd" && !st.gold && st.s[0] + st.s[1] === 0 && st.pt > 1.9 && !opts.noHud && !st.train && opts.auftritt === undefined) vsIntro(st, opts.names || ["", ""], 3 - st.pt);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (rep) {
     const bar = Math.min(cw, ch) * 0.07;

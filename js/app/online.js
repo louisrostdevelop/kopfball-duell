@@ -16,6 +16,7 @@ import { t } from "../content/i18n.js";
 import { awayMs, hidden, whenVisible } from "./presence.js";
 import { clearSession, markClosing, saveSession, sessionRole, touchSession } from "./session.js";
 import { settlePending } from "./results.js";
+import { fremdeSerie, holeSerie, lobbySpiel, meineModi, sauberModi } from "./modi.js";
 import { friendOf, nameOf, peerId, peerSaid, roomReady } from "./friends.js";
 import { matchEnded, netFailed, netOpened, track } from "./track.js";
 import { REWIND_MAX, fixBudget, netState, pickDelay, rbBestState, rbEndedStart, rbMessage, rbRemoteDone, rbRun, rbSave, rbStateAt, rbSync, restoreRb, startRb, stopRb } from "./rbnet.js";
@@ -56,6 +57,7 @@ function hostHandlers(created = false) {
     onReady: code => {
       App.roomCode = code;
       if (created) { created = false; track("lobby", { action: "created" }); }
+      holeSerie(code);
       if (!liveOnline()) saveSession("host", { phase: "lobby", code, netCfg: App.netCfg, st: null });   // nach Neustart im Spiel: Sitzung bleibt „Spiel“
       const link = platform.publicUrl() + "?join=" + code.toUpperCase();
       $("lobbyCode").textContent = code.toUpperCase(); $("lobbyLink").textContent = link;
@@ -170,7 +172,7 @@ export function tagOpp() {
 let joinToast = null;   // „… ist da!“: kommt vor der Kennung
 /** Die eigene Figur: auf jedem Gerät der eigene Name oder „Du“ */
 const myName = () => S.name || t("ui.you");
-export function hello(extra = {}) { return { t: "hello", name: S.name, ch: S.char, lv: headLevel(S.char), cos: myCos(), v: VERSION, tok: token(), ...extra }; }
+export function hello(extra = {}) { return { t: "hello", name: S.name, ch: S.char, lv: headLevel(S.char), cos: myCos(), v: VERSION, tok: token(), modi: meineModi(), ...(App.serie ? { serie: App.serie } : {}), ...extra }; }
 export function netDropped(lost) {
   if (App.netWait) return;
   if (App.netBye) { App.netBye = false; byeSaid = true; try { lost(); } finally { byeSaid = false; } return; }   // hat sich verabschiedet: nicht warten
@@ -587,8 +589,9 @@ export function hostData(d) {
         break;
       }
       if (!App.mm) netOpened("friends");   // Gegnersuche: matchmaking.js
-      joinToast = null; meet(d, t("ui.guest"), { lv: d.lv, tok: String(d.tok || "") });
-      Net.send({ t: "welcome", name: S.name, ch: S.char, cos: myCos(), cfg: App.netCfg, v: VERSION });
+      joinToast = null; meet(d, t("ui.guest"), { lv: d.lv, tok: String(d.tok || ""), modi: sauberModi(d.modi) });
+      if (!App.mm) fremdeSerie(d.serie, false);
+      Net.send({ t: "welcome", name: S.name, ch: S.char, cos: myCos(), cfg: App.netCfg, v: VERSION, ...(App.serie ? { serie: App.serie } : {}) });
       Net.send({ t: "ping", c: performance.now() });   // Laufzeit schon vor dem Anpfiff kennen (Eingabeverzögerung beim Rollback)
       lobbyUI("host"); A.sfx("coin");
       if (!App.mm) joinToast = toast(t("lobby.joined", { name: App.opp.name }), "i-users");   // Gegnersuche: steht auf der Gegnerkarte
@@ -613,22 +616,23 @@ export function hostData(d) {
 export function hostStart() {
   if (!App.opp) return;
   const c = App.netCfg;
+  const key = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);   // eindeutig je Spiel (auch über Neustarts)
   // Kopf-Level: Gegnersuche vom Server (zum Spielbeginn festgehalten), unter Freunden das, was jeder mitbringt
   const sv = App.mm && App.mm.heads, lv = sv && sv.p1 ? [sv.p1.level || 1, (sv.p2 && sv.p2.level) || 1] : [headLevel(S.char), Math.max(1, Math.min(HEAD_MAX_LEVEL, App.opp.lv | 0 || 1))];
   // Kosmetik: bei der Gegnersuche vom Server geprüft, unter Freunden was jeder mitbringt
   const cos = sv && sv.p1 ? [cleanCos(sv.p1.cos), cleanCos(sv.p2 && sv.p2.cos)] : [myCos(), App.opp.cos || {}];
-  const cfg = { mode: "host", levels: lv, cos, chars: [S.char, App.opp.ch], arena: c.arena, dur: matchLen(c.rules).dur, rules: c.rules, mod: null, fair: !!(App.mm && App.mm.mode === "ranked"), golden: true, names: [myName(), App.opp.name], labels: [t("hud.you"), null], ball: S.ball };
+  const cfg = { mode: "host", levels: lv, cos, chars: [S.char, App.opp.ch], arena: c.arena, dur: matchLen(c.rules).dur, rules: c.rules, mod: null, fair: !!(App.mm && App.mm.mode === "ranked"), golden: true, ...(App.mm ? null : lobbySpiel(c, key)), names: [myName(), App.opp.name], labels: [t("hud.you"), null], ball: S.ball };
   // Gegnersuche: Zufall aus der Spiel-ID (der Gast baut den Start damit nach, mmStart); sonst frei
   if (App.mm && App.mm.match) cfg.seed = seedFrom(App.mm.match);
   App.mid++;
-  App.matchKey = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);   // eindeutig je Spiel (auch über Neustarts)
+  App.matchKey = key;
   const fixed = resolveObs(cfg);
   App.guestCfg = { ...fixed, mode: "guest", names: [S.name || t("ui.host"), App.opp.name], labels: [null, t("hud.you")] };
   beginMatch(fixed); App.dropTried = false; App.rbSaves = [];
   if (!App.mm) track("lobby", { action: "started" });
   // Rollback: beide rechnen ab genau diesem Startzustand (der Gast bekommt ihn mit)
   const rb = rbStart(App.st, pickDelay(medianPing()));
-  Net.send({ t: "start", mid: App.mid, key: App.matchKey, cfg: App.guestCfg, rb });
+  Net.send({ t: "start", mid: App.mid, key: App.matchKey, cfg: App.guestCfg, rb, ...(App.guestCfg.serie ? { serie: App.serie } : {}) });
   App.lastRx = performance.now(); App.lagWarn = false;
   if (!App.mm) App.netLost = hostLost;
   saveSession("host", { phase: "play", gone: 0, code: App.roomCode, mid: App.mid, key: App.matchKey, cfg: fixed, guestCfg: App.guestCfg, opp: App.opp, netCfg: App.netCfg, mm: mmInfo(), t0: App.t0, st: App.st, saves: keepSave() });
@@ -685,7 +689,7 @@ export function guestData(d) {
       }
       App.netWait = null; App.resumePending = false;   // nach einem Neustart: wieder in der Lobby
       meet(d, t("ui.host")); App.netCfg = d.cfg; lobbyUI("guest");
-      if (!App.mm) joinDone();
+      if (!App.mm) { holeSerie(App.roomCode); fremdeSerie(d.serie, true); joinDone(); }
       if (joinFresh && !App.mm) { joinFresh = false; track("lobby", { action: "joined" }); netOpened("friends"); }
       if (!App.mm) saveSession("guest", { phase: "lobby", code: App.roomCode, tok: token(), opp: App.opp });
       if (!App.mm) { if (App.mode === "guest") backToLobby(); else showScreen("lobby"); }   // Gegnersuche: keine Lobby, der Host pfeift gleich an
@@ -724,6 +728,7 @@ export function guestData(d) {
       }
       const cfg = ok.cfg;
       if (App.mm) App.mm.kicked = true;
+      if (!App.mm) fremdeSerie(d.serie, true);
       if (!d.resume) App.rbSaves = [];   // neues Spiel: alte Sicherungen gelten nicht
       App.matchKey = typeof d.key === "string" ? d.key.slice(0, 24) : "";
       const mine = { ...cfg, mode: "guest", names: guestNames(), labels: [null, t("hud.you")] };

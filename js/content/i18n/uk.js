@@ -1057,4 +1057,20 @@ export default {
   "week.supers": p => `Забий супером ${pl(p.n, "раз", "рази", "разів")}`,
   "week.title": "Цього тижня",
   "week.wins": p => `Виграй ${pl(p.n, "матч", "матчі", "матчів")}`,
+
+  // ---------- Spielmodi, Minispiele, Bosse, Freunde-Serie ----------
+  "modus.titel": "Режим гри",
+  "modus.normal": "Звичайний",
+  "modus.frei": "Вільне тренування",
+  "modus.woche": "Цього тижня",
+  "modus.dieseWoche": "Цього тижня: {name}",
+  "modus.rekord": "Рекорд {n}",
+  "modus.neuerRekord": "Новий рекорд!",
+  "modus.andere": "Інша вправа",
+  "modus.boss": "Бос",
+  "serie.titel": "Серія",
+  "serie.einzeln": "Один матч",
+  "serie.bis": "До 5 перемог",
+  "serie.stand": "Серія {a}:{b}",
+  "serie.neu": "Нова серія",
 };

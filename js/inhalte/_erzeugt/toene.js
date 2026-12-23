@@ -54,6 +54,8 @@ export const TOENE = {
   },
   emojis: {
   },
+  modi: {
+  },
   toene: {
     "stadion": toene_stadion,
   },

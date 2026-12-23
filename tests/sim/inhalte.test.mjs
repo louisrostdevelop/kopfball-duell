@@ -29,6 +29,7 @@ test("im Spiel sind nur aktive Inhalte, der Vorrat lässt sich nachschlagen", ()
   }
   for (const c of jeder("koepfe")) assert.equal(C.charById(c.id).id, c.id);
   for (const a of jeder("arenen")) { assert.equal(C.arenaById(a.id).id, a.id); assert.equal(L.layoutsFor(a.id).length, 3); }
+  for (const m of jeder("modi")) { assert.equal(C.arenaById(m.id).id, m.id); assert.ok(!C.ARENAS.some(a => a.id === m.id), "Bühne eines Modus ist keine wählbare Arena"); }
   for (const list of [C.CHARS, C.ARENAS, C.BALLS, K.COSMETICS, K.FRAMES]) assert.equal(new Set(list.map(x => x.id)).size, list.length);
 });
 
@@ -83,6 +84,7 @@ for (const d of jeder("koepfe")) if (dran("koepfe", d.id)) test(`Kopf ${d.id}: S
 const FAELLE = [
   ...jeder("koepfe").filter(d => dran("koepfe", d.id)).map(d => ({ name: `Kopf ${d.id}`, eigen: MECHANIK.koepfe[d.id], chars: [d.id, "kalle"], arena: "stadion", rules: {}, mod: "superfast" })),
   ...jeder("arenen").filter(d => dran("arenen", d.id)).flatMap(d => [0, 1, 2].map(i => ({ name: `Arena ${d.id}, Layout ${i + 1}`, eigen: MECHANIK.arenen[d.id], chars: ["tank", "bolt"], arena: d.id, rules: { obs: i } }))),
+  ...jeder("modi").filter(d => dran("modi", d.id)).map(d => ({ name: `Modus ${d.id}`, eigen: MECHANIK.modi[d.id], chars: ["tank", "bolt"], arena: d.id, rules: d.regeln, train: d.typ === "mini" })),
 ];
 for (const c of FAELLE) {
   test(`${c.name}: zwei Rechnungen und ein Umweg über JSON ergeben dasselbe Spiel, der Zustand bleibt im Rahmen`, () => {
@@ -94,13 +96,13 @@ for (const c of FAELLE) {
 }
 const grund = st => { const w = []; fixOk(st, J(st), [], { why: w }); return w.join(); };
 
-for (const [art, mods] of [["koepfe", MECHANIK.koepfe], ["arenen", MECHANIK.arenen]]) for (const [id, m] of Object.entries(mods)) {
+for (const [art, mods] of [["koepfe", MECHANIK.koepfe], ["arenen", MECHANIK.arenen], ["modi", MECHANIK.modi]]) for (const [id, m] of Object.entries(mods)) {
   if (!dran(art, id) || !(m.zustand || m.ball || m.hindernisse)) continue;
   test(`${art}/${id}: eigener Zustand steht in grenzen, ball() ändert nur den Ball, Fremdes in der Korrektur fällt auf`, () => {
     assert.ok(!m.zustand || m.grenzen, "zustand braucht grenzen");
-    const chars = art === "koepfe" ? [id, id] : ["kalle", "yuki"], arena = art === "arenen" ? id : "stadion";
-    for (const obs of ["off", 0, 1, 2]) {
-      const st = P.newMatch({ chars, arena, dur: 60, seed: 9, rules: { obs }, bots: [2, 2] });
+    const chars = art === "koepfe" ? [id, id] : ["kalle", "yuki"], arena = art === "koepfe" ? "stadion" : id;
+    for (const obs of art === "modi" ? ["off"] : ["off", 0, 1, 2]) {
+      const st = P.newMatch({ chars, arena, dur: 60, seed: 9, rules: { ...(art === "modi" && jeder(art).find(d => d.id === id).regeln), obs }, bots: [2, 2] });
       for (let f = 0; f < 420; f++) gameTick(st, [0, 0]);
       const vor = J(st), b = { ...st.b };
       eigenBall(st, b, 1 / 120); obsBall({ ...st, ev: [] }, b, 1 / 120); ballPath(ballEnv(st), { ...st.b }, 1.5);

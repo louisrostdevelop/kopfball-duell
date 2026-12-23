@@ -17,6 +17,8 @@ import { audio as A, input as I } from "./services.js";
 import { t } from "../content/i18n.js";
 import { warmFrame } from "../ui/warmhud.js";
 import { coachFrame } from "./first.js";
+import { auftrittLaeuft } from "./modi.js";
+import { karteWeg } from "../ui/screens/modi.js";
 
 export let lastT = performance.now(), simT = 0;
 export const perf = { t: 0, n: 0, slow: 0 };
@@ -52,6 +54,7 @@ function frame(now) {
   // Rollback: beide rechnen. Echte Zeit (bis 0,25 s): nach einem Hänger holt diese Seite auf, statt dauerhaft hinterherzulaufen
   else if (App.mode === "host" || App.mode === "guest") { if (App.rb) { rbFrame(Math.min(0.25, raw)); pingTick(dt); st = App.st; } }   // ohne Sitzung: wartet auf den Gast bzw. den Anpfiff
   else if (App.mode === "demo") { /* Menü: kein Spiel im Hintergrund, nur ein Standbild der Arena */ }
+  else if (!App.paused && !rotated && App.auftritt) { if (!auftrittLaeuft(dt)) karteWeg(); }
   else if (!App.paused && !rotated) App.acc = advance(st, dt, gatherInputs(), App.acc, App.mode === "warm" ? undefined : s => recordStep(App.rec, s));   // Wiederholung aufnehmen (Rollback: rbnet.js), beim Aufwärmen gibt es keine
   if (PH) PH.simEnd();
   pingHud(dt); menuHud();
@@ -80,7 +83,7 @@ function frame(now) {
     const blur = !["", "end", "pause"].includes(document.body.dataset.scr || "");
     const key = viewStamp() + ":" + st.arena + ":" + (document.fonts ? document.fonts.status : "") + ":" + blur;   // Schrift nachgeladen: neu zeichnen
     if (App.stillKey !== key) { App.stillKey = key; render(st, simT, { dt, still: true, noHud: true, blur }); }
-  } else render(App.rb ? rbView(st) : st, simT, { dt, frozen: !!(App.paused || rotated || netWait), names: App.names, labels, ballSkin: App.ball, replay, replayFrac: frac, noHud: App.mode === "demo", canSkip: App.mode !== "guest", series: seriesText(), warm: warm && warmFrame(st), modName: st.mod ? (MODS.find(m => m.id === st.mod) || {}).name : "" });
+  } else render(App.rb ? rbView(st) : st, simT, { dt, frozen: !!(App.paused || rotated || netWait), names: App.names, labels, ballSkin: App.ball, replay, replayFrac: frac, noHud: App.mode === "demo", canSkip: App.mode !== "guest", series: seriesText(), auftritt: App.auftritt ? App.auftritt.t : undefined, warm: warm && warmFrame(st), modName: st.mod ? (MODS.find(m => m.id === st.mod) || {}).name : "" });
   if (PH) PH.drawEnd($("cv"));
   if (App.mode !== "demo") I.touchHud(st);
   tickEmotes();

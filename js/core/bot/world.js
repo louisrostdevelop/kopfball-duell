@@ -3,7 +3,7 @@
 // Deterministisch: nur dmath, keine Uhr, kein Zufall; liest den Spielzustand, schreibt nie hinein.
 import { W, G, GOAL_W, BAR_T, HR, POWERUPS, STEP, arenaById, charById, clamp } from "../../content/config.js";
 import { barY, collideCircle, collideRect, pr } from "../sim/base.js";
-import { ballVsPlayer } from "../sim/ball.js";
+import { ballVsPlayer, deckeFuer, tief } from "../sim/ball.js";
 import { eigenAmBall } from "../sim/eigen.js";
 import { obsBall } from "../sim/obstacles.js";
 import { gMul, headStats, maxBall, wgt } from "../sim/rules.js";
@@ -21,7 +21,7 @@ const OFF = { on: false, fl: 0, s: [0, 0], wd: 0, bg: [0, 0], wl: [0, 0], wh: [0
 export function ballEnv(st) {
   const ar = arenaById(st.arena), w = wgt(st), ice = st.rules.floor === "ice";
   return {
-    st, g: BG() * gMul(st) * w.grav, wind: st.wind ? st.wind.dir * PU.wind : 0,
+    st, ar, g: BG() * gMul(st) * w.grav, wind: st.wind ? st.wind.dir * PU.wind : 0,
     drag: ar.ballDrag * w.drag, ice, vDrag: ar.vDrag ? ar.vDrag * w.drag : 0,
     bounce: clamp((ar.bounce + w.bounce) * (st.rules.bounce || 1), 0.2, 0.95), roll: ice ? 0.995 : ar.roll,
     wb: clamp(0.7 * (st.rules.bounce || 1), 0.45, 0.95), lim: maxBall(st),
@@ -51,7 +51,7 @@ function phasedStep(E, b, dt, t, f) {
   // goesIn, S.run) genau gerechnet. Der Bot schätzt sie vorsichtiger, darauf sind Stufen und Köpfe eingestellt
   const M = superMech(b.fx), exact = S.run || M.phasen;
   if (S.run && !M.phasen && M.haelt.length) return gs;
-  const floor = b.y + b.r >= G - 1e-6, top = b.y - b.r <= -260 + 1e-6;   // (die Decke beendet keinen Super)
+  const floor = b.y + b.r >= G - 1e-6, top = b.y - b.r <= deckeFuer(E.ar, b) + 1e-6;   // (die Decke beendet keinen Super)
   if (floor) { if (!(exact && M.boden && M.boden(S, b))) endFx(S); }
   else if (!top && (Math.abs(b.vx - vx) > 40 || Math.abs(b.vy - vy) > 60) && !atPost(E, b) && !(exact && fxHaelt(b, "wand") && fxHaelt(b, "latte"))) endFx(S);   // abgeprallt
   return gs;
@@ -173,7 +173,8 @@ function ballMove(E, b, dt, t, f) {
     if (Math.abs(b.vy) < 70) b.vy = 0;
   }
   if (E.obs) { E.obs.el = E.st.el + t; obsBall(E.obs, b, dt, bdt); E.obs.ev.length = 0; }
-  if (b.y - b.r < -260) { b.y = -260 + b.r; b.vy = Math.abs(b.vy) * E.wb; b.spin = 0; }
+  const decke = deckeFuer(E.ar, b);
+  if (b.y - b.r < decke) { b.y = decke + b.r; b.vy = Math.abs(b.vy) * E.wb; b.spin = 0; }
   if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx) * E.wb; b.spin = 0; }
   if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * E.wb; b.spin = 0; }
   let by0 = 0, by1 = 0;
@@ -223,8 +224,8 @@ function ballMove(E, b, dt, t, f) {
   const sp = dhypot(b.vx, b.vy), lim = b.fx ? 2300 : E.lim;
   if (sp > lim) { b.vx *= lim / sp; b.vy *= lim / sp; }
   if (f.on) fieldTick(f, dt);
-  if (b.x + b.r * 0.6 < GOAL_W && b.y - b.r * 0.3 > by0 + BAR_T / 2) return 1;
-  if (b.x - b.r * 0.6 > W - GOAL_W && b.y - b.r * 0.3 > by1 + BAR_T / 2) return 0;
+  if (b.x + tief(b.r) < GOAL_W && b.y - b.r * 0.3 > by0 + BAR_T / 2) return 1;
+  if (b.x - tief(b.r) > W - GOAL_W && b.y - b.r * 0.3 > by1 + BAR_T / 2) return 0;
   return -1;
 }
 
@@ -254,7 +255,8 @@ function plainStep(E, b, dt, t) {
     if (Math.abs(vy) < 70) vy = 0;
   }
   if (E.obs) { b.x = x; b.y = y; b.vx = vx; b.vy = vy; E.obs.el = E.st.el + t; obsBall(E.obs, b, dt); E.obs.ev.length = 0; x = b.x; y = b.y; vx = b.vx; vy = b.vy; }
-  if (y - r < -260) { y = -260 + r; vy = Math.abs(vy) * E.wb; }
+  const decke = deckeFuer(E.ar, b);
+  if (y - r < decke) { y = decke + r; vy = Math.abs(vy) * E.wb; }
   if (x - r < 0) { x = r; vx = Math.abs(vx) * E.wb; }
   if (x + r > W) { x = W - r; vx = -Math.abs(vx) * E.wb; }
   for (let side = 0; side < 2; side++) {
@@ -271,8 +273,8 @@ function plainStep(E, b, dt, t) {
   const sp = dhypot(vx, vy), lim = b.fx ? 2300 : E.lim;
   if (sp > lim) { vx *= lim / sp; vy *= lim / sp; }
   b.x = x; b.y = y; b.vx = vx; b.vy = vy;
-  if (x + r * 0.6 < GOAL_W && y - r * 0.3 > E.bar[0] + BAR_T / 2) return 1;
-  if (x - r * 0.6 > W - GOAL_W && y - r * 0.3 > E.bar[1] + BAR_T / 2) return 0;
+  if (x + tief(r) < GOAL_W && y - r * 0.3 > E.bar[0] + BAR_T / 2) return 1;
+  if (x - tief(r) > W - GOAL_W && y - r * 0.3 > E.bar[1] + BAR_T / 2) return 0;
   return -1;
 }
 

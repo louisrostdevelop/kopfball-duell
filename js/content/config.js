@@ -44,11 +44,13 @@ export const CELEB = Object.fromEntries(jeder("koepfe").map(d => [d.id, d.jubel]
 // nach oben/unten (Wasser). Freischalten: level = kostenlos ab Spieler-Level; season = neue Arena, die in der n-ten Saison
 // im Pass steckt und danach im Shop zu kaufen ist (price, Level-Sperre nach rarity). Ohne beides: von Anfang an da.
 const ALLE_ARENEN = jeder("arenen").map(d => ohne(d, "layouts"));
+/** Spielmodi, Minispiele und Bosse (js/inhalte/modi): jeder ist zugleich eine Bühne, arenaById kennt sie wie eine Arena */
+export const MODUS_BUEHNEN = jeder("modi").map(d => ohne(d));
 const imArena = new Set(imSpiel("arenen").map(d => d.id));
 export const ARENAS = ALLE_ARENEN.filter(a => imArena.has(a.id));
 /** Arena ist frei: von Anfang an oder ab dem Spieler-Level */
 export const arenaFree = (a, level) => !a.season && (!a.level || level >= a.level);
-const ARENA = new Map(ALLE_ARENEN.map(a => [a.id, a]));
+const ARENA = new Map([...MODUS_BUEHNEN, ...ALLE_ARENEN].map(a => [a.id, a]));
 export const arenaById = id => ARENA.get(id) || ARENAS[0];
 /** Kennt diese Fassung die Arena oder den Kopf (auch auf Vorrat)? */
 export const kennt = (art, id) => (art === "arenen" ? ARENA : KOPF).has(id);
@@ -216,6 +218,7 @@ export const CHALLENGE_SETS = [
 // ---------- Texte: kommen aus js/content/i18n/<sprache>.js (Schlüssel = Präfix.id.Feld) ----------
 localize(Object.entries(SUPERS).map(([id, o]) => Object.assign(o, { id })), "super", ["name", "desc"]);
 localize(ALLE_ARENEN, "arena", ["name", "desc"]);
+localize(MODUS_BUEHNEN, "modus", ["name", "desc"]);
 // Köpfe heißen überall gleich (name in daten.js), außer ihre Texte bringen je Sprache einen Namen mit
 localize(KOEPFE.filter(c => has(`kopf.${c.id}.name`)), "kopf", ["name"]);
 localize(BALLS, "ball", ["name"]);

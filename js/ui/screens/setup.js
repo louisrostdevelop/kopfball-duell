@@ -13,6 +13,9 @@ import { refreshTop } from "./home.js";
 import { rulesSummary, rulesScreen } from "./rules.js";
 import { audio as A } from "../../app/services.js";
 import { t } from "../../content/i18n.js";
+import { modusReihe } from "./modi.js";
+import { startMini, startRegelsatz } from "../../app/modi.js";
+import { modusSpiel } from "../../core/modi.js";
 
 export let setupCtx = null;
 
@@ -46,6 +49,7 @@ export function renderObs() {
 
 export function refreshSetup() {
   if (!setupCtx) return;
+  modusReihe(setupCtx, refreshSetup);
   renderArenas();
   renderObs();
   seg($("segDiff"), DIFFS.map(d => ({ v: d.id, t: d.name })), S.diff, v => { S.diff = v; save(); });
@@ -75,8 +79,10 @@ export function renderArenas() {
 
 export function kickoffFromSetup() {
   A.sfx("click");
-  if (setupCtx.mode === "cpu") { quickMatch(); return; }
-  const base = { arena: S.arena, dur: matchLen(S.rules).dur, rules: { ...S.rules }, golden: true, ball: S.ball };
+  const { modus } = setupCtx;
+  if (setupCtx.mode === "cpu") { if (modus) startRegelsatz(modus); else quickMatch(); return; }
+  if (setupCtx.mode === "train" && modus) { startMini(modus); return; }
+  const base = { arena: S.arena, dur: matchLen(S.rules).dur, rules: { ...S.rules }, golden: true, ...(modus && { ...modusSpiel(modus), auftritt: true }), ball: S.ball };
   if (setupCtx.mode === "local") {
     beginMatch({ ...base, mode: "local", chars: [App.local2[0], App.local2[1]], diff: 1, names: [t("local.p1"), t("local.p2")], labels: ["P1", "P2"] });
   } else if (setupCtx.mode === "train") {

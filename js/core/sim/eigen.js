@@ -1,11 +1,11 @@
-// Eigene Mechanik von Arenen und Köpfen aus js/inhalte/<art>/<id>/mechanik.js (Vertrag: docs/inhalte.md). Der Zustand
+// Eigene Mechanik von Arenen, Spielmodi und Köpfen aus js/inhalte/<art>/<id>/mechanik.js (Vertrag: docs/inhalte.md). Der Zustand
 // eines Moduls liegt im Spielzustand (st.ix.arena, st.ix.k0, st.ix.k1): so reist er in Kopie, Prüfsumme und Korrektur mit.
 // Wer keine eigene Mechanik hat, lässt den Spielzustand unverändert (kein Feld ix).
 import { MECHANIK } from "../../inhalte/_erzeugt/mechanik.js";
 
 const KEIN = {};
 /** Mechanik der Arena bzw. des Kopfs (leer, wenn es keine gibt) */
-const arenaM = st => MECHANIK.arenen[st.arena] || KEIN;
+const arenaM = st => MECHANIK.arenen[st.arena] || MECHANIK.modi[st.arena] || KEIN;
 const kopfM = (st, i) => MECHANIK.koepfe[st.p[i].ch] || KEIN;
 /** fn(Mechanik, Schlüssel in st.ix, Seite) für Arena und beide Köpfe */
 function jede(st, fn) { fn(arenaM(st), "arena", -1); fn(kopfM(st, 0), "k0", 0); fn(kopfM(st, 1), "k1", 1); }
@@ -20,6 +20,15 @@ export function eigenStart(st, neu) {
 }
 /** Einmal je Physikschritt im laufenden Spiel */
 export function eigenSchritt(st, dt) { jede(st, (m, key, i) => { if (m.schritt) m.schritt(st, z(st, key), dt, i); }); }
+// Nur für die Bühne (Arena oder Spielmodus):
+/** Ganz am Anfang jedes Physikschritts, in jeder Phase */
+export function eigenVorher(st, dt) { const m = arenaM(st); if (m.vorher) m.vorher(st, z(st, "arena"), dt); }
+/** Spieler p hat den Ball gerade berührt (womit: st.b.ltk); neu: kein Nachschritt derselben Berührung */
+export function eigenBeruehrt(st, p, b, neu) { const m = arenaM(st); if (m.beruehrt) m.beruehrt(st, z(st, "arena"), p, b, neu); }
+/** Faktor für die Ballgröße */
+export const eigenGroesse = st => { const m = arenaM(st); return m.groesse ? m.groesse(st, z(st, "arena")) : 1; };
+/** Nach einem Torjubel: ist das Spiel damit aus? */
+export const eigenSchluss = st => { const m = arenaM(st); return !!(m.schluss && m.schluss(st, z(st, "arena"))); };
 /** Nach der Bewegung eines Spielers (nicht in der Vorausrechnung des Bots: dort ist st.obs null) */
 export function eigenSpieler(st, p, dt) { if (st.obs) jede(st, (m, key, i) => { if (m.spieler) m.spieler(st, z(st, key), p, dt, i); }); }
 /** Wirkt ein Modul auf den Ball? */
@@ -39,7 +48,7 @@ export function eigenBot(st, p, ziel) {
 
 let typen = null;
 /** Eigene Bauteile der Arenen (hindernisse in mechanik.js), nach dem Namen des Bauteils */
-export const bauteil = t => { if (!typen) typen = new Map(Object.values(MECHANIK.arenen).flatMap(m => Object.entries(m.hindernisse || {}))); return typen.get(t); };
+export const bauteil = t => { if (!typen) typen = new Map([...Object.values(MECHANIK.arenen), ...Object.values(MECHANIK.modi)].flatMap(m => Object.entries(m.hindernisse || {}))); return typen.get(t); };
 
 /**
  * Liegt ein Zustand im Rahmen? g beschreibt ihn: [min, max] = Zahl, true = Ja/Nein oder 0/1, { … } = Objekt mit genau

@@ -1057,4 +1057,20 @@ export default {
   "week.supers": p => `Забей суперударом ${pl(p.n, "раз", "раза", "раз")}`,
   "week.title": "Эта неделя",
   "week.wins": p => `Выиграй ${pl(p.n, "матч", "матча", "матчей")}`,
+
+  // ---------- Spielmodi, Minispiele, Bosse, Freunde-Serie ----------
+  "modus.titel": "Режим игры",
+  "modus.normal": "Обычный",
+  "modus.frei": "Свободная тренировка",
+  "modus.woche": "На этой неделе",
+  "modus.dieseWoche": "На этой неделе: {name}",
+  "modus.rekord": "Рекорд {n}",
+  "modus.neuerRekord": "Новый рекорд!",
+  "modus.andere": "Другое упражнение",
+  "modus.boss": "Босс",
+  "serie.titel": "Серия",
+  "serie.einzeln": "Один матч",
+  "serie.bis": "До 5 побед",
+  "serie.stand": "Серия {a}:{b}",
+  "serie.neu": "Новая серия",
 };

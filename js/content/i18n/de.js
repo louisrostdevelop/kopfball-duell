@@ -1057,4 +1057,20 @@ export default {
   "week.supers": "Triff {n}-mal mit dem Super",
   "week.title": "Diese Woche",
   "week.wins": "Gewinne {n} Spiele",
+
+  // ---------- Spielmodi, Minispiele, Bosse, Freunde-Serie ----------
+  "modus.titel": "Spielmodus",
+  "modus.normal": "Normal",
+  "modus.frei": "Freies Training",
+  "modus.woche": "Diese Woche",
+  "modus.dieseWoche": "Diese Woche: {name}",
+  "modus.rekord": "Rekord {n}",
+  "modus.neuerRekord": "Neuer Rekord!",
+  "modus.andere": "Andere Übung",
+  "modus.boss": "Boss",
+  "serie.titel": "Serie",
+  "serie.einzeln": "Einzelspiel",
+  "serie.bis": "Bis 5 Siege",
+  "serie.stand": "Serie {a}:{b}",
+  "serie.neu": "Neue Serie",
 };

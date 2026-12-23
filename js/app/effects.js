@@ -144,6 +144,7 @@ export function onEvent(e) {
         const own = (st.obs || []).filter(o => o.t === e.k); if (own.length) own.reduce((m, o) => (Math.abs(o.x - e.x) < Math.abs(m.x - e.x) ? o : m)).hitT = simT;
       } else { snd("wallhit"); if (e.v > 700) fx.burst("post", e.x, e.y); }
       break;
+    case "modus": snd("obs-" + e.k, e.v ?? 1); fx.buehne(e, st); break;   // Ereignis eines Spielmodus (js/inhalte/modi)
     case "geyser": snd("geyser"); fx.burst("geyser", e.x, e.y); fx.shake(4); break;
     case "noclip": {
       snd("noclip"); fx.burst("noclip", e.x, e.y); fx.burst("noclip", e.x2, e.y);

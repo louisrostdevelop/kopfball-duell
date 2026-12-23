@@ -11,14 +11,17 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const SELTEN = ["basis", "selten", "episch", "legend"], farbe = v => typeof v === "string" && /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v);
 const zahl = (a, b) => v => typeof v === "number" && v >= a && v <= b, text = v => typeof v === "string" && !!v.trim();
 const selten = v => SELTEN.includes(v), farben = v => v && ["plat", "edge", "block", "bump"].every(k => farbe(v[k]));
+/** Spielmodi. regeln: Regelsatz (Computer und Freunde), mini: Minispiel im Training, boss: Karriere-Spiel (stufe), serie: Bühne der Freunde-Serie */
+const TYPEN = ["regeln", "mini", "boss", "serie"];
 /** Pflichtfelder je Art mit dem, was erlaubt ist */
 const FELDER = {
   arenen: { price: zahl(0, 9999), g: zahl(0.4, 1.5), bounce: zahl(0.3, 0.95), grip: zahl(0.1, 1.5), roll: zahl(0.85, 1), spd: zahl(0.8, 1.2), maxB: zahl(0.8, 1.2), ballDrag: zahl(0, 0.6), farben, layouts: v => Array.isArray(v) && v.length === 3 && v.every(l => Array.isArray(l.items)) },
   koepfe: { name: text, price: zahl(0, 9999), rarity: selten, skin: farbe, hair: farbe, acc: farbe, spd: zahl(0.9, 1.15), jmp: zahl(0.9, 1.15), pow: zahl(0.85, 1.25), superCol: farbe, jubel: text, torfx: v => v && text(v.mode) && text(v.hero) && Array.isArray(v.items) && farbe(v.col) },
   tore: { rarity: selten, col: farbe, ic: text }, schuhe: { rarity: selten, col: farbe }, baelle: { rarity: selten },
   rahmen: { rarity: selten, src: text, col: farbe }, emotes: { rarity: selten, col: farbe, ic: text, label: text }, emojis: { rarity: selten, col: farbe, glyph: text }, toene: {},
+  modi: { typ: v => TYPEN.includes(v), g: zahl(0.4, 1.5), bounce: zahl(0.3, 0.95), grip: zahl(0.1, 1.5), roll: zahl(0.85, 1), spd: zahl(0.8, 1.2), maxB: zahl(0.8, 1.2), ballDrag: zahl(0, 0.6), farben, c1: farbe, c2: farbe, regeln: v => !!v && typeof v === "object" },
 };
-const TEXTE = { arenen: d => ["name", "desc", ...d.layouts.flatMap((_, i) => [`layout.${i}.name`, `layout.${i}.desc`])], koepfe: () => ["super.name", "super.desc"] };
+const TEXTE = { arenen: d => ["name", "desc", ...d.layouts.flatMap((_, i) => [`layout.${i}.name`, `layout.${i}.desc`])], koepfe: () => ["super.name", "super.desc"], modi: () => ["name", "desc"] };
 const platzhalter = v => [...v.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join();
 
 /** Verstöße als Liste von Sätzen (leer: alles gut) */

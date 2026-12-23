@@ -2,7 +2,7 @@
 import { W, G, GOAL_W, BAR_T, HR, SR, STEP, arenaById, clamp } from "../../content/config.js";
 import { addMeter, barY, collideCircle, collideRect, ev, pr, shoePos, unstick } from "./base.js";
 import { goal } from "./goal.js";
-import { eigenAmBall } from "./eigen.js";
+import { eigenAmBall, eigenBeruehrt } from "./eigen.js";
 import { obsBall } from "./obstacles.js";
 import { baseBR, gMul, maxBall, wgt } from "./rules.js";
 import { endFx, fxGravity, fxHaelt, superMech, superStep, touch } from "./supers.js";
@@ -15,6 +15,13 @@ import { dexp, dhypot, rnd, rrange } from "../../content/dmath.js";
 
 /** So lange darf der Ball am selben Fleck (r px) liegen, dann springt er von selbst hoch */
 export const LIE = { t: 8, r: 40 };
+
+/** Oberkante des Felds für den Ball (daten.js der Bühne: decke) */
+const DECKE = -260;
+/** Supers, die von oben kommen, dürfen immer bis ganz hinauf */
+export const deckeFuer = (ar, b) => (ar.decke === undefined || (b.fx && superMech(b.fx).verdeckt) ? DECKE : ar.decke);
+/** So weit (px) liegt die Ballmitte hinter der Torlinie, wenn es ein Tor ist. Ein sehr großer Ball kommt wegen der Wand nicht tiefer hinein */
+export const tief = r => Math.min(r * 0.6, GOAL_W - 2 - r);
 
 // Ball klemmt zwischen beiden Spielern: nach kurzer Zeit springt er fair nach oben raus. Ebenso, wenn er lange liegt und
 // keiner drankommt (z. B. in der Lücke zwischen einem Block und einem Gegner, der nur dasteht); nicht im Training
@@ -94,11 +101,12 @@ export function ballPhysics(st, dt, postGoal) {
   if ((st.obs && st.obs.length) || eigenAmBall(st)) obsBall(st, b, dt, bdt);
   // Decke & Wände (Effet: jede Berührung löscht ihn)
   const wb = clamp(0.7 * (st.rules.bounce || 1), 0.45, 0.95);
-  if (b.y - b.r < -260) { b.y = -260 + b.r; b.vy = Math.abs(b.vy) * wb; b.spin = 0; }
+  const decke = deckeFuer(ar, b);
+  if (b.y - b.r < decke) { b.y = decke + b.r; b.vy = Math.abs(b.vy) * wb; b.spin = 0; }
   if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx) * wb; b.spin = 0; if (b.fx && !fxHaelt(b, "wand")) endFx(st); }
   if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * wb; b.spin = 0; if (b.fx && !fxHaelt(b, "wand")) endFx(st); }
   // Latten
-  for (let side = 0; side < 2; side++) {
+  for (let side = 0; side < 2 && !ar.ohneTore; side++) {
     const by = barY(st, side);
     const x0 = side ? W - GOAL_W : 0, x1 = side ? W : GOAL_W;
     if (collideRect(b, x0, x1, by - BAR_T / 2, by + BAR_T / 2, 1.6)) {
@@ -144,9 +152,9 @@ export function ballPhysics(st, dt, postGoal) {
   const sp = dhypot(b.vx, b.vy), lim = b.fx ? 2300 : maxBall(st);
   if (sp > lim) { b.vx *= lim / sp; b.vy *= lim / sp; }
   // Tor?
-  if (!postGoal && st.ph === "play") {
-    if (b.x + b.r * 0.6 < GOAL_W && b.y - b.r * 0.3 > barY(st, 0) + BAR_T / 2) goal(st, 1);
-    else if (b.x - b.r * 0.6 > W - GOAL_W && b.y - b.r * 0.3 > barY(st, 1) + BAR_T / 2) goal(st, 0);
+  if (!postGoal && st.ph === "play" && !ar.ohneTore) {
+    if (b.x + tief(b.r) < GOAL_W && b.y - b.r * 0.3 > barY(st, 0) + BAR_T / 2) goal(st, 1);
+    else if (b.x - tief(b.r) > W - GOAL_W && b.y - b.r * 0.3 > barY(st, 1) + BAR_T / 2) goal(st, 0);
   }
 }
 
@@ -199,6 +207,7 @@ export function ballVsPlayer(st, b, p, dt) {
   b.tch = 0;
   if (held) unstick(st);
   if (st.s && b.lt === p.i && !(same && !b.fx && !b.stick)) { b.shk = shot && !b.fx && !b.stick && goesIn(st, shot.b, 1 - p.i) ? shot.k : ""; b.shx = b.shk ? shot.x : 0; }
+  if (st.s) eigenBeruehrt(st, p, b, !same);
 }
 
 /** Berührungen mit kleinerem Abstand (s) gelten als ein Kontakt */

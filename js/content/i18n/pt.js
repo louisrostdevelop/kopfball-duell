@@ -1056,4 +1056,20 @@ export default {
   "week.supers": "Marque {n} vezes com seu super",
   "week.title": "Esta semana",
   "week.wins": "Vença {n} partidas",
+
+  // ---------- Spielmodi, Minispiele, Bosse, Freunde-Serie ----------
+  "modus.titel": "Modo de jogo",
+  "modus.normal": "Normal",
+  "modus.frei": "Treino livre",
+  "modus.woche": "Esta semana",
+  "modus.dieseWoche": "Esta semana: {name}",
+  "modus.rekord": "Recorde {n}",
+  "modus.neuerRekord": "Novo recorde!",
+  "modus.andere": "Outro treino",
+  "modus.boss": "Chefe",
+  "serie.titel": "Série",
+  "serie.einzeln": "Jogo único",
+  "serie.bis": "Até 5 vitórias",
+  "serie.stand": "Série {a}:{b}",
+  "serie.neu": "Nova série",
 };

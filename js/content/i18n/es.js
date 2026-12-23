@@ -1056,4 +1056,20 @@ export default {
   "week.supers": "Mete {n} goles con tu súper",
   "week.title": "Esta semana",
   "week.wins": "Gana {n} partidos",
+
+  // ---------- Spielmodi, Minispiele, Bosse, Freunde-Serie ----------
+  "modus.titel": "Modo de juego",
+  "modus.normal": "Normal",
+  "modus.frei": "Entrenamiento libre",
+  "modus.woche": "Esta semana",
+  "modus.dieseWoche": "Esta semana: {name}",
+  "modus.rekord": "Récord {n}",
+  "modus.neuerRekord": "¡Nuevo récord!",
+  "modus.andere": "Otro ejercicio",
+  "modus.boss": "Jefe",
+  "serie.titel": "Serie",
+  "serie.einzeln": "Partido único",
+  "serie.bis": "A 5 victorias",
+  "serie.stand": "Serie {a}:{b}",
+  "serie.neu": "Nueva serie",
 };

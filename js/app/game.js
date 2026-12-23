@@ -19,6 +19,8 @@ import { audio as A, input as I, net as Net } from "./services.js";
 import { t } from "../content/i18n.js";
 import { matchEnded, matchStarted } from "./track.js";
 import { coachOver, startCoach } from "./first.js";
+import { beginneAuftritt } from "./modi.js";
+import { karteWeg, modusKarte } from "../ui/screens/modi.js";
 import { FIRST } from "../core/bot/levels.js";
 
 export function startDemo() {
@@ -54,7 +56,7 @@ export function beginMatch(cfg, { resume = false } = {}) {
   App.netBye = false;   // ein „bye“ der vorigen Verbindung gilt nicht für dieses Spiel
   const orig = cfg; cfg = resolveObs(cfg);
   // Computer-Gegner: rechnet im Physikschritt (im Training als Torwart)
-  if (CPU_MODES.includes(cfg.mode)) cfg = { ...cfg, bots: [null, cfg.keeper ? { level: cfg.diff ?? 1, keeper: true } : cfg.first ? FIRST : cfg.diff ?? 1] };
+  if (CPU_MODES.includes(cfg.mode) && !cfg.mini) cfg = { ...cfg, bots: [null, cfg.keeper ? { level: cfg.diff ?? 1, keeper: true } : cfg.first ? FIRST : cfg.diff ?? 1] };
   // Gegen den Computer zählt nur das eigene Level, zu zweit beide; online bringt der Host die Level mit
   if (!cfg.levels && cfg.mode !== "guest" && cfg.mode !== "host") cfg = { ...cfg, levels: [headLevel(cfg.chars[0]), cfg.mode === "local" ? headLevel(cfg.chars[1]) : 1] };
   // Kosmetik: eigene aus der Ausrüstung, online bringt der Host beide mit, der Computer trägt nichts
@@ -80,7 +82,9 @@ export function beginMatch(cfg, { resume = false } = {}) {
   $("btnEmote").hidden = cfg.mode === "local";
   document.body.classList.add("ingame");
   A.umgebung(arenaById(cfg.arena).ton); A.crowd(0.3); A.prepareMatch();
-  if (cfg.mode !== "warm" && !cfg.first) A.sfx("count");   // beide ohne Countdown
+  const karte = !resume && beginneAuftritt(cfg);
+  if (!karte && cfg.mode !== "warm" && !cfg.first) A.sfx("count");   // beide ohne Countdown
+  if (!resume) modusKarte(cfg);
   if (I.isTouch) goFullscreen();
   startCoach();
   if (!S.tutorial && cfg.mode === "local") tutorial();
@@ -135,7 +139,7 @@ export function updateBand() {
 export function skipGoal() { if (App.rb) rbSkip(); else skipCelebration(App.st); }
 
 /** Spiel verlassen (Menü, Karriere, Pokal-Übersicht): schon abgepfiffen noch werten, sonst als abgebrochen melden */
-export function matchLeft() { settlePending(); coachOver(false); matchEnded(false); }
+export function matchLeft() { App.auftritt = null; karteWeg(); settlePending(); coachOver(false); matchEnded(false); }
 
 export function quitToMenu() {
   matchLeft();

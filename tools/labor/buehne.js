@@ -4,10 +4,12 @@ import { COL, G, GOAL_W, SUPERS, W, charById } from "/js/content/config.js";
 import { cosById } from "/js/content/cosmetics.js";
 import { jeder } from "/js/content/bestand.js";
 import { setLang } from "/js/content/i18n.js";
+import { modusById } from "/js/core/modi.js";
 import { emote, fireSuper, newMatch, tick } from "/js/core/physics.js";
 import { drawFrame } from "/js/ui/render/frames.js";
 import { drawHead } from "/js/ui/render/art.js";
 import { fx, initRender, render, resize, setMatchCos, setQuality, viewInfo } from "/js/ui/render/render.js";
+import { bild } from "/js/ui/render/inhalt-bilder.js";
 import { layerPixels } from "/js/ui/render/layers.js";
 
 const TEAM = [COL.p1, COL.p2], NIX = [{}, {}], cv = document.getElementById("cv");
@@ -19,18 +21,22 @@ function offen(w = {}) {
   B.w = { arena: "stadion", layout: "off", koepfe: ["kalle", "nala"], ball: "klassik", schuhe: null, tor: null, emote: null, hoch: true, bots: null, ...w };
   window.labSaat?.(7); fx.clear(); B.t = 0; B.letzte = []; window.labUhr = 1e6;
   const s = B.w.schuhe && cosId("schuhe", B.w.schuhe); setMatchCos([{ shoes: s }, { shoes: s }]);
-  B.st = newMatch({ chars: B.w.koepfe, arena: B.w.arena, dur: 90, pus: false, seed: 7, golden: false, rules: { obs: B.w.layout }, bots: B.w.bots });
+  const m = modusById(B.w.arena);
+  B.st = newMatch({ chars: B.w.koepfe, arena: B.w.arena, dur: 90, pus: false, seed: 7, golden: false, rules: { obs: B.w.layout, ...m?.regeln, ...B.w.regeln }, train: m?.typ === "mini", bots: B.w.bots });
   Object.assign(B.st, { ph: "play", pt: 0 }); setQuality(B.w.hoch ? "high" : "low"); resize();
   // Kamera, Jubel und Effekte der vorigen Szene ausklingen lassen
   for (let i = 0; i < 4; i++) render(B.st, 0, { dt: 2.5, noHud: true, still: true });
   fx.clear(); zeichne(0);
 }
+/** Szenen, die ein Modus selbst mitbringt */
+const szenenVon = id => bild("modi", id)({}).szenen || [];
 /** Ereignisse der Physik, soweit man sie sieht (Ton und Texte macht im Spiel js/app/effects.js) */
 function ereignis(e) {
   B.letzte.push(e.t + (e.k ? ":" + e.k : "")); if (B.letzte.length > 200) B.letzte.shift();
   if (e.t === "super") { fx.burst("super", e.x, e.y, { col: SUPERS[e.k].col }); fx.shake(18); fx.super({ i: e.i, k: e.k, x: e.x, y: e.y }); }
   if (e.t === "zap" || e.t === "quake") fx.burst(e.t, e.x, e.y);
   if (e.t === "goal") tor(e.i, e);
+  if (e.t === "modus") fx.buehne(e, B.st);
   if (e.t === "obs") { fx.burst("head", e.x, e.y); const own = B.st.obs.filter(o => o.t === e.k || (e.k === "stone" && o.t === "pend")); if (own.length) own.reduce((m, o) => (Math.abs(o.x - e.x) < Math.abs(m.x - e.x) ? o : m)).hitT = B.t; }
 }
 function zeichne(dt = 1 / 60) { window.labUhr = 1e6 + B.t * 1000; render(B.st, B.t, { dt: dt || 1 / 60, names: ["Du", "Gegner"], labels: [], ballSkin: B.w.ball, replay: null, noHud: !!B.w.ohneHud }); }
@@ -69,6 +75,12 @@ const SZENEN = {
     { name: "frei", w: { arena: id, layout: "off" }, bild: 150, takte: 240 },
     ...[0, 1, 2].map(l => ({ name: "layout" + (l + 1), w: { arena: id, layout: l, koepfe: ["tank", "bolt"], bots: [2, 2] }, bild: 200, takte: 300 })),
     ...[0, 1].map(i => ({ name: "tor-" + (i ? "rechts" : "links"), w: { arena: id, layout: i }, los: () => tor(i), bild: 60, takte: 150 })),
+  ],
+  // eigene Szenen eines Modus: szenen in bild.js [{ name, w, stelle(st, W), bild, takte }]
+  modi: id => [
+    { name: "spiel", w: { arena: id, koepfe: ["tank", "bolt"], bots: modusById(id).typ === "mini" ? null : [2, 2] }, bild: 300, takte: 600 },
+    ...szenenVon(id).map(s => ({ takte: 240, ...s, w: { arena: id, ...s.w }, los: () => s.stelle?.(B.st, W) })),
+    ...(modusById(id).ohneTore ? [] : [0, 1]).map(i => ({ name: "tor-" + (i ? "rechts" : "links"), w: { arena: id }, los: () => tor(i), bild: 60, takte: 150 })),
   ],
   koepfe: id => [
     { name: "stand", w: { koepfe: [id, id] }, los: () => { stelle({ a: { x: W * 0.38 }, b: { x: W * 0.62 }, ball: { x: W / 2, y: 300, vy: -300 } }); B.st.p[0].mood = "happy"; B.st.p[0].moodT = 9; }, bild: 20, takte: 90 },

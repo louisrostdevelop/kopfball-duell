@@ -1056,4 +1056,20 @@ export default {
   "week.supers": "Score {n} times with your super",
   "week.title": "This week",
   "week.wins": "Win {n} matches",
+
+  // ---------- Spielmodi, Minispiele, Bosse, Freunde-Serie ----------
+  "modus.titel": "Game mode",
+  "modus.normal": "Normal",
+  "modus.frei": "Free practice",
+  "modus.woche": "This week",
+  "modus.dieseWoche": "This week: {name}",
+  "modus.rekord": "Best {n}",
+  "modus.neuerRekord": "New record!",
+  "modus.andere": "Other drill",
+  "modus.boss": "Boss",
+  "serie.titel": "Series",
+  "serie.einzeln": "Single match",
+  "serie.bis": "First to 5 wins",
+  "serie.stand": "Series {a}:{b}",
+  "serie.neu": "New series",
 };

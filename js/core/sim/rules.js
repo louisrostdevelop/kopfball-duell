@@ -1,6 +1,7 @@
 // Spielregeln: Standardwerte, Spiellänge und abgeleitete Faktoren (Gewicht, Schusskraft, Schwerkraft, Tempo-Limit)
 import { BR, arenaById, charById, leveledStats } from "../../content/config.js";
 import { BG, KICK } from "./tuning.js";
+import { eigenGroesse } from "./eigen.js";
 
 // Eigene Regeln (für Spiele gegen Freunde). Alle Werte optional.
 export const DEFAULT_RULES = { kick: 1, bounce: 1, ball: 1, goal: 1, speed: 1, len: 90, field: 1, obs: "off", grav: 1, floor: "normal", pu: "normal", supers: true, weight: "normal", head: 1, win: 0 };
@@ -16,7 +17,7 @@ export const kickMul = st => wgt(st).kick * (st.rules.kick || 1);
 
 export const ballG = st => BG() * gMul(st);
 
-export const baseBR = st => BR * st.rules.ball * (st.mod === "bigball" ? 1.55 : 1);
+export const baseBR = st => BR * st.rules.ball * (st.mod === "bigball" ? 1.55 : 1) * eigenGroesse(st);
 
 export const gMul = st => arenaById(st.arena).g * (st.mod === "lowgrav" ? 0.55 : 1) * st.rules.grav;
 

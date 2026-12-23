@@ -152,7 +152,7 @@ export function movePlayer(st, p, c, dt, frozenPhase) {
   }
   p.x = clamp(p.x, r, W - r);
   // Latte: von unten Kopf stoßen, von oben drauf landen
-  for (let side = 0; side < 2; side++) {
+  for (let side = 0; side < 2 && !ar.ohneTore; side++) {
     const by = barY(st, side), x0 = side ? W - GOAL_W - 6 : 0, x1 = side ? W : GOAL_W + 6;
     if (p.x + r * 0.7 < x0 || p.x - r * 0.7 > x1) continue;
     const foot = p.y + footH(p);
@@ -169,7 +169,7 @@ export function movePlayer(st, p, c, dt, frozenPhase) {
 export function onBar(st, p) {
   const foot = p.y + footH(p), r = pr(p);
   if (st.obs) for (const o of st.obs) if (o.t === "plat" && p.x + r * 0.8 > o.x - o.w / 2 && p.x - r * 0.8 < o.x + o.w / 2 && Math.abs(foot - o.y) < 4) return true;
-  for (let side = 0; side < 2; side++) {
+  for (let side = 0; side < 2 && !arenaById(st.arena).ohneTore; side++) {
     const by = barY(st, side), x0 = side ? W - GOAL_W - 6 : 0, x1 = side ? W : GOAL_W + 6;
     if (p.x + r * 0.7 >= x0 && p.x - r * 0.7 <= x1 && Math.abs(foot - (by - BAR_T / 2)) < 3) return true;
   }

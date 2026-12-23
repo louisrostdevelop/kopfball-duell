@@ -15,10 +15,11 @@ import { modeLock, needAccount } from "../ui/screens/modes.js";
 import { toast } from "../ui/dom.js";
 import { t } from "../content/i18n.js";
 import { CAREER } from "../content/career.js";
-import { gameRules } from "../core/career.js";
+import { careerKey, gameRules } from "../core/career.js";
 import { matchLen } from "../core/physics.js";
 import { careerScreen } from "../ui/screens/career.js";
 import { firstDue, startFirst } from "./first.js";
+import { bossSpiel } from "./modi.js";
 
 // Gegnersuche direkt aus der Modus-Auswahl
 function startSearch(id) {
@@ -57,7 +58,7 @@ export function startCareer(li, gi) {
   const g = CAREER[li].games[gi], rules = gameRules(li, gi);
   const ch = g.ch !== S.char ? g.ch : CHARS[(CHARS.findIndex(x => x.id === g.ch) + 1) % CHARS.length].id;
   App.career = { li, gi };
-  beginMatch({ mode: "career", chars: [S.char, ch], arena: g.arena, dur: matchLen(rules).dur, rules, golden: true, diff: g.diff, names: cpuNames(ch), labels: [t("hud.you"), null], ball: S.ball });
+  beginMatch({ mode: "career", chars: [S.char, ch], arena: g.arena, dur: matchLen(rules).dur, rules, golden: true, ...bossSpiel(careerKey(li, gi)), diff: g.diff, names: cpuNames(ch), labels: [t("hud.you"), null], ball: S.ball });
 }
 
 // Cup
