@@ -2,8 +2,8 @@
 import { INK, TAU, aufkleber, back, bei, blit, box, clamp, figurKopf, fuellen, huegel, layer, linienLagen, shade, smooth, star, zeitkurve } from "../../zeichnen.js";
 
 const KLATSCH = 0.6, KLAPS = 1.42;          // Zeitpunkte der beiden Treffer
-const TREFF_X = 0.52, TREFF_Y = -0.43;       // Mitte des Klatschens, in Kopfradien neben und über der Kopfmitte
-const HAND_R = 0.72, KOPF_R = 0.6, KOPF_X = -0.54;
+const TREFF_X = 0.66, TREFF_Y = -0.43;       // Mitte des Klatschens, in Kopfradien neben und über der Kopfmitte
+const HAND_R = 0.72, KOPF_R = 0.76, KOPF_X = -0.52;
 const ROT = { name: "rot", hand: "#ff5a4f", bund: "#ffd23b", arm: "#d93636" }, BLAU = { name: "blau", hand: "#25b9ee", bund: "#ffffff", arm: "#3553d8" };
 
 /** Finger als Kapsel vom Fuß (x, y) aus, um a geneigt; dick = halbe Breite */
@@ -13,10 +13,10 @@ const kapsel = (x, y, lang, a, dick) => c => {
 };
 const FINGER = [[-0.27, 0.3], [-0.09, 0.4], [0.09, 0.38], [0.27, 0.25]];   // Fuß und Länge je Finger
 const HANDFLAECHE = box(-0.38, -0.68, 0.76, 0.72, [0.1, 0.1, 0.26, 0.26]), BUND = box(-0.34, -0.03, 0.68, 0.2, 0.08);
-const ARM = box(-0.27, 0.1, 0.54, 0.42, [0, 0, 0.16, 0.16]);
+const ARM = box(-0.27, 0.1, 0.54, 0.62, [0, 0, 0.2, 0.2]);
 
 /** Hand mit Bund und kurzem Ärmel, Handgelenk bei (0, 0), Daumen links; spreiz = wie weit die Finger auseinander stehen */
-const hand = (farben, spreiz) => layer(`highfive-${farben.name}-${spreiz}`, -1, -1.35, 0.8, 0.75, c => {
+const hand = (farben, spreiz) => layer(`highfive-${farben.name}-${spreiz}`, -1, -1.35, 0.8, 0.95, c => {
   const finger = FINGER.map(([x, lang]) => kapsel(x, -0.58, lang, x * spreiz, 0.1)), daumen = kapsel(-0.24, -0.2, 0.42, -0.9 - 0.2 * spreiz, 0.125);
   aufkleber(c, [[ARM, farben.arm], [BUND, farben.bund]], 0.085);
   linienLagen(c, q => [daumen, ...finger, HANDFLAECHE].forEach(teil => teil(q)), [0.27, "#fff"], [0.17, INK]);
