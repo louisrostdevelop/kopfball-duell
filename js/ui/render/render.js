@@ -4,6 +4,8 @@ import { drawHead, drawWornShoe, drawBall, shade } from "./art.js";
 import { TRAIL, drawBallTrail } from "./balls.js";
 import { cosById } from "../../content/cosmetics.js";
 import { jeder } from "../../content/bestand.js";
+import { BAUTEILE } from "../../content/layouts.js";
+import { bauteil } from "../../core/sim/eigen.js";
 import { bild, bilder } from "./inhalt-bilder.js";
 import { GFX, REACT, REACT_DUR, drawEmoji } from "./goalfx.js";
 import { BAUTEIL_BILD, FLUCHT_Y as VY, FT, HAUT, JUBEL, hintenX } from "./arena-werkzeug.js";
@@ -447,7 +449,7 @@ function scenery(st, view, t, dt, x0, x1, y0, warm) {
   if (a.publikum) drawCrowd(a.publikum, t, dt);
   if (!a[teil]) return;
   ctx.save();
-  a[teil](ctx, { st, view, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 });
+  a[teil](ctx, { st, view, z: view.ix?.arena, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 });
   ctx.restore();
 }
 
@@ -872,14 +874,14 @@ const OBS_STYLE = Object.fromEntries(jeder("arenen").map(a => [a.id, a.farben]))
 function drawObstacles(st, view, t) {
   const obs = st.obs; if (!obs || !obs.length) return;
   const kulisse = arenaBild(st.arena), pos = view.obsP || obs, el = view.el ?? st.el;
-  const s = { farben: OBS_STYLE[st.arena] || OBS_STYLE.stadion, goalT: cheer.t, calm: reducedMotion(), hi: quality === "high" };
+  const s = { farben: OBS_STYLE[st.arena] || OBS_STYLE.stadion, goalT: cheer.t, calm: reducedMotion(), hi: quality === "high", z: view.ix?.arena };
   // Schatten auf dem Boden
   ctx.fillStyle = "rgba(0,0,0,.16)";
   obs.forEach((o, i) => { const q = pos[i] || o; if (o.block || (o.t !== "plat" && o.t !== "bump")) return; const w = o.t === "plat" ? o.w * 0.5 : o.r; const a = clamp(1 - (G - q.y) / 600, 0.25, 0.9); ctx.globalAlpha = a; ctx.beginPath(); ctx.ellipse(q.x, G - 3, w, 6, 0, 0, TAU); ctx.fill(); });
   ctx.globalAlpha = 1;
   obs.forEach((o, i) => {
     if (o.t === "wind") return;   // zeigt die Kulisse der Arena
-    const q = pos[i] || o;
+    const q = pos[i] || o; if (q.z && q !== o) o = { ...o, z: q.z };   // Wiederholung: Zustand des Bauteils von damals
     ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
     if (!kulisse.obs?.(ctx, o, q, t, el, s)) (BAUTEIL_BILD[o.t] || BAUTEIL_BILD.bump)(ctx, o, q, t, el, s);
     ctx.restore();
@@ -896,6 +898,12 @@ export function layoutPreview(arena, obsList, w, h) {
   x.strokeStyle = "#fff"; x.lineWidth = 2; x.strokeRect(1, oy + (G - GOAL_H) * k, GOAL_W * k, GOAL_H * k); x.strokeRect(w - 1 - GOAL_W * k, oy + (G - GOAL_H) * k, GOAL_W * k, GOAL_H * k);
   x.beginPath(); x.moveTo(w / 2, oy + 520 * k); x.lineTo(w / 2, h); x.stroke();
   for (const o of obsList) {
+    if (!BAUTEILE.has(o.t)) {   // eigenes Bauteil: Zeichnung der Arena, verkleinert
+      const q = { ...o }; bauteil(o.t)?.start?.({ obs: obsList, el: 0, rng: 1 }, q);
+      x.save(); x.translate(0, oy); x.scale(k, k); x.lineJoin = x.lineCap = "round";
+      if (!arenaBild(arena).obs?.(x, q, q, 0, 0, { farben: S, goalT: 9, calm: true, hi: true })) BAUTEIL_BILD.bump(x, q, q, 0, 0, { farben: S, goalT: 9, calm: true, hi: true });
+      x.restore(); continue;
+    }
     if (o.t === "ramp") { x.fillStyle = "#d9b37a"; x.strokeStyle = INK; x.lineWidth = 1.5; x.beginPath(); x.moveTo((o.x - o.top / 2 - o.L) * k, oy + G * k); x.lineTo((o.x - o.top / 2) * k, oy + (G - o.h) * k); x.lineTo((o.x + o.top / 2) * k, oy + (G - o.h) * k); x.lineTo((o.x + o.top / 2 + o.R) * k, oy + G * k); x.closePath(); x.fill(); x.stroke(); continue; }
     if (o.t === "geyser" || o.t === "bubbles") { x.fillStyle = o.t === "geyser" ? "rgba(255,120,40,.7)" : "rgba(170,235,255,.7)"; x.fillRect((o.x - o.w / 2) * k, oy + o.top * k, o.w * k, (G - o.top) * k); continue; }
     if (o.t === "wind") { // Pfeile in beide Richtungen
@@ -1065,7 +1073,7 @@ function vsIntro(st, names, e) {
 /** Teilchen der Arena vor den Spielern (nur bei hoher Grafikstufe) */
 function weather(st, live, t, x0, x1) {
   const a = arenaBild(st.arena); if (quality !== "high" || !a.air) return;
-  ctx.save(); a.air(ctx, { st: live, el: st.el ?? live.el, t, x0, x1, calm: reducedMotion() }); ctx.restore();
+  ctx.save(); a.air(ctx, { st: live, z: st.ix?.arena, el: st.el ?? live.el, t, x0, x1, calm: reducedMotion() }); ctx.restore();
 }
 
 // ---------- Vignette ----------
@@ -1205,6 +1213,8 @@ export function render(st, t, opts) {
   PX.drawPuOrbs(ctx, view, t);
   drawScenes("back");
   PX.drawPuFieldBack(ctx, view, t);
+  // Eigenes der Köpfe auf dem Feld (zustand in mechanik.js), hinter den Spielern
+  if (view.ix) view.p.forEach((p, i) => { const f = bild("koepfe", p.ch)?.feld, eigen = view.ix["k" + i]; if (f && eigen) { ctx.save(); f(ctx, { z: eigen, p, i, t, el: view.el ?? st.el, calm: reducedMotion(), hi: quality === "high" }); ctx.restore(); } });
   view.p.forEach(p => drawPlayerBase(p));
   const ballWeg = scenes.some(q => q.def.ball);   // die Szene zeichnet ihn selbst
   if (!ballWeg) drawBallShadow(view.b);

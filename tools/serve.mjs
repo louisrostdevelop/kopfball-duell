@@ -7,14 +7,16 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".ogg": "audio/ogg", ".m4a": "audio/mp4", ".wav": "audio/wav" };
 
-export function serve(port = 0) {
+/** gebaut: Dateien, die in der Auslieferung anders sind (gebündelte Inhalte, tools/files.mjs), so liefern: für alles rund um den Service Worker */
+export async function serve(port = 0, { gebaut = false } = {}) {
+  const anders = gebaut ? await (await import("./files.mjs")).ausgeliefert() : {};
   const server = createServer(async (req, res) => {
     try {
       let path = decodeURIComponent(new URL(req.url, "http://x").pathname);
       if (path.endsWith("/")) path += "index.html";
       const file = normalize(join(ROOT, path));
       if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
-      const body = await readFile(file);
+      const body = anders[path.slice(1)] ?? await readFile(file);
       res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" }).end(body);
     } catch {
       // wie GitHub Pages: unbekannte Adresse bekommt 404.html mit Status 404

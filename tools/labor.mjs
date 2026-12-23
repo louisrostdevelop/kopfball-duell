@@ -1,6 +1,7 @@
 // Labor für Inhalte (docs/inhalte.md):
 //   npm run labor                                Seite zum Ansehen und Spielen, http://localhost:8765/tools/labor/
-//   npm run labor -- bilder <art>/<id> <ziel>    je Szene ein Bild in 1280x720 und 844x390, dazu film.mp4 und uebersicht.jpg
+//   npm run labor -- bilder <art>/<id> <ziel>    je Szene ein Bild in 1280x720, 844x390 und 568x320 (oder nur --groesse), dazu
+//                                                film.mp4 und uebersicht.jpg
 //   npm run labor -- bogen <ziel.jpg> <art>[/<id>] …   Kontaktbogen mit Nummer und Name (Art = alle ihrer Inhalte)
 //   npm run labor -- film <art>/<id> <ziel.mp4>  nur das Video
 //   npm run labor -- balance koepfe/<id> | arenen/<id>  Siegquote, Treffer des Supers, Tore und Kontakte je Layout
@@ -76,11 +77,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (befehl === "balance") { const { balance } = await import("./inhalte/balance.mjs"), [{ art, id }] = waehle(r[0] || ""); await balance(art, id, +(r[1] || 6)); process.exit(0); }
   if (!befehl) { const { url } = await serve(8765).catch(() => serve(0)); console.log(`Labor: ${url.replace("127.0.0.1", "localhost")}/tools/labor/`); }
   else {
+    if (["bilder", "bogen", "film", "messen"].includes(befehl) && r.some(x => x.startsWith("toene"))) { console.error("Töne haben keine Bilder: im Labor unter „Töne“ anhören"); process.exit(1); }
     const b = await buehne({ breit, hoch: hoehe, ruhig }), { page } = b;
     try {
       if (befehl === "bilder") {
         const [{ art, id }] = waehle(r[0]), ziel = r[1] || `labor-${id}`; mkdirSync(ziel, { recursive: true }); const bogen = [];
-        for (const [w, h] of [[1280, 720], [844, 390]]) { await page.setViewportSize({ width: w, height: h }); for (const [k, s] of (await szenen(page, art, id)).entries()) { const bild = await jpeg(page, FOTO, { art, id, k, hoch }); writeFileSync(join(ziel, `${s.name}-${w}x${h}.jpg`), bild); bogen.push({ name: `${s.name} ${w}x${h}`, bild }); } }
+        for (const [w, h] of g < 0 ? [[1280, 720], [844, 390], [568, 320]] : [[breit, hoehe]]) { await page.setViewportSize({ width: w, height: h }); for (const [k, s] of (await szenen(page, art, id)).entries()) { const bild = await jpeg(page, FOTO, { art, id, k, hoch }); writeFileSync(join(ziel, `${s.name}-${w}x${h}.jpg`), bild); bogen.push({ name: `${s.name} ${w}x${h}`, bild }); } }
         await kontaktbogen(page, bogen, join(ziel, "uebersicht.jpg")); await page.setViewportSize({ width: 1280, height: 720 }); await film(page, art, id, join(ziel, "film.mp4"), hoch); console.log(`${ziel}: ${bogen.length} Bilder, uebersicht.jpg, film.mp4`);
       } else if (befehl === "bogen") {
         const [ziel, ...muster] = r; mkdirSync(dirname(ziel), { recursive: true }); const l = [];

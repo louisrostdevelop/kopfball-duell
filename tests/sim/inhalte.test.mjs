@@ -16,6 +16,7 @@ const { MECHANIK } = await import("../../js/inhalte/_erzeugt/mechanik.js");
 const { jeder, imSpiel } = await import("../../js/content/bestand.js");
 const C = await import("../../js/content/config.js"), K = await import("../../js/content/cosmetics.js"), L = await import("../../js/content/layouts.js");
 
+const I18N = await import("../../js/content/i18n.js"), { TOENE } = await import("../../js/inhalte/_erzeugt/toene.js");
 const NUR = process.env.KD_INHALT || "", dran = (art, id) => !NUR || NUR === `${art}/${id}`;
 const J = o => JSON.parse(JSON.stringify(o)), NIX = [{}, {}];
 const endlich = o => (typeof o === "number" ? Number.isFinite(o) : o === null || typeof o !== "object" || Object.values(o).every(endlich));
@@ -76,7 +77,11 @@ for (const d of jeder("koepfe")) if (dran("koepfe", d.id)) test(`Kopf ${d.id}: S
     for (let n = 0; n < 240 && st.ph === "play"; n++) { P.tick(st, NIX); assert.ok(endlich(J(st))); }
     assert.ok(!st.b.fx || st.ph !== "play", "nach der Berührung kommt der Super zum Ende");
   }
-  if (M.wirkung) { assert.ok(M.wirkung.dauer > 0 && M.wirkung.dauer <= 2, "wirkung: höchstens 2 s"); assert.ok((M.wirkung.tempo ?? 1) >= 0.3, "wirkung: nie ganz festhalten"); }
+  // Spiegelbild: derselbe Schuss von rechts ist bis auf Rundung derselbe von links
+  const [l, r] = [0, 1].map(i => { const q = P.newMatch({ chars: [d.id, d.id], arena: "stadion", dur: 90, seed: 11, pus: false }); Object.assign(q, { ph: "play", pt: 0 }); q.p[i].x = i ? C.W - 500 : 500; q.p[1 - i].x = i ? 60 : C.W - 60; Object.assign(q.b, { x: i ? C.W - 590 : 590, y: 540, vx: 0, vy: 0 }); fireSuper(q, q.p[i], kind); return q; });
+  for (let n = 0; n < 200 && l.b.fx && r.b.fx && l.ph === "play" && r.ph === "play"; n++) { P.tick(l, NIX); P.tick(r, NIX); assert.ok(Math.abs(l.b.x - (C.W - r.b.x)) < 0.5 && Math.abs(l.b.y - r.b.y) < 0.5, `nicht spiegelbildlich nach ${n + 1} Takten: links ${l.b.x.toFixed(1)}, rechts ${(C.W - r.b.x).toFixed(1)}`); }
+  if (M.wirkung) {
+    assert.ok(I18N.has(`super.${kind}.treffer`), "wirkung braucht den Text super.treffer"); assert.ok(M.wirkung.dauer > 0 && M.wirkung.dauer <= 2, "wirkung: höchstens 2 s"); assert.ok((M.wirkung.tempo ?? 1) >= 0.3, "wirkung: nie ganz festhalten"); }
 });
 
 // Köpfe und Arenen mit eigener Mechanik (Zustand, Bauteile, Haken) und alle Supers: Bot-Spiele, Rollback, Korrektur
@@ -92,6 +97,7 @@ for (const c of FAELLE) {
   });
   test(`${c.name}: Rollback mit späten Eingaben ergibt dasselbe Spiel`, () => { const r = rolle(c, 900, 31); assert.ok(r.rollbacks > 20, "Rückspulen kam vor"); assert.equal(r.a, r.soll); assert.equal(r.b, r.soll); });
 }
+const fz = o => { if (o && typeof o === "object") { Object.values(o).forEach(fz); Object.freeze(o); } return o; };
 const grund = st => { const w = []; fixOk(st, J(st), [], { why: w }); return w.join(); };
 
 for (const [art, mods] of [["koepfe", MECHANIK.koepfe], ["arenen", MECHANIK.arenen]]) for (const [id, m] of Object.entries(mods)) {
@@ -101,10 +107,12 @@ for (const [art, mods] of [["koepfe", MECHANIK.koepfe], ["arenen", MECHANIK.aren
     const chars = art === "koepfe" ? [id, id] : ["kalle", "yuki"], arena = art === "arenen" ? id : "stadion";
     for (const obs of ["off", 0, 1, 2]) {
       const st = P.newMatch({ chars, arena, dur: 60, seed: 9, rules: { obs }, bots: [2, 2] });
-      for (let f = 0; f < 420; f++) gameTick(st, [0, 0]);
-      const vor = J(st), b = { ...st.b };
-      eigenBall(st, b, 1 / 120); obsBall({ ...st, ev: [] }, b, 1 / 120); ballPath(ballEnv(st), { ...st.b }, 1.5);
-      assert.deepEqual(J({ ...st, ev: [] }), { ...vor, ev: [] }, "Vorausrechnung verändert den Spielstand");
+      for (let k = 0; k < 10; k++) {   // zehnmal in 50 s, jedes Mal quer über das Feld
+        for (let f = 0; f < 300; f++) gameTick(st, [0, 0]);
+        const fest = fz(J(st)), umfeld = { ...fest, ev: [] };   // eingefroren: wer in ball() etwas anderes als den Ball ändert, fällt auf
+        for (let x = 60; x < C.W; x += 90) for (const y of [200, 420, 600]) { const b = { ...st.b, x, y, vx: 300, vy: 200, fx: "" }; eigenBall(umfeld, b, 1 / 120); obsBall(umfeld, b, 1 / 120); assert.ok(endlich(b)); }
+        const vor = J({ ...st, ev: [] }); ballPath(ballEnv(st), { ...st.b }, 1.5); assert.deepEqual(J({ ...st, ev: [] }), vor, "Vorausrechnung verändert den Spielstand");
+      }
       for (const pfad of [["ix"], ["obs"]]) {
         const f = J(st), q = pfad[0] === "ix" ? f.ix && Object.values(f.ix)[0] : (f.obs.find(o => o.z) || {}).z; if (!q || typeof q !== "object") continue;
         const zahl = Object.keys(q).find(k => typeof q[k] === "number"); if (zahl) { q[zahl] = 1e5; assert.ok(!fixOk(J(st), f), `${pfad}.${zahl} = 1e5 muss auffallen`); }
@@ -113,3 +121,32 @@ for (const [art, mods] of [["koepfe", MECHANIK.koepfe], ["arenen", MECHANIK.aren
     }
   });
 }
+
+for (const d of jeder("arenen")) if (dran("arenen", d.id)) test(`Arena ${d.id}: Bauteile bekannt, eigene Mechanik für beide Seiten gleich`, () => {
+  const m = MECHANIK.arenen[d.id] || {}, eigene = Object.keys(m.hindernisse || {});
+  for (const t of eigene) assert.ok(!L.BAUTEILE.has(t) && t.startsWith(d.id), `eigenes Bauteil „${t}“ muss mit der id beginnen`);
+  for (const l of d.layouts) for (const it of l.items) assert.ok(L.BAUTEILE.has(it.t) || eigene.includes(it.t), `Bauteil „${it.t}“ gibt es nicht`);
+  if (!m.zustand && !m.ball && !eigene.length) return;
+  for (const obs of ["off", 0, 1, 2]) for (const [x, y, vx] of [[0.3, 260, 380], [0.42, 420, -260], [0.2, 560, 700]]) {
+    const [l, r] = [0, 1].map(i => { const st = P.newMatch({ chars: ["kalle", "kalle"], arena: d.id, dur: 90, seed: 4, pus: false, rules: { obs } }); Object.assign(st, { ph: "play", pt: 0 }); st.p[0].x = 60; st.p[1].x = C.W - 60; Object.assign(st.b, { x: i ? C.W * (1 - x) : C.W * x, y, vx: i ? -vx : vx, vy: 0 }); return st; }), rng = l.rng;
+    for (let n = 0; n < 1200 && l.ph === "play" && r.ph === "play"; n++) {
+      P.tick(l, NIX); P.tick(r, NIX); if (l.rng !== rng || r.rng !== rng) break;   // ab hier entscheidet der Zufall
+      if (Math.abs(l.b.x - (C.W - r.b.x)) > 1 || Math.abs(l.b.y - r.b.y) > 1) assert.fail(`Hindernisse ${obs}: nicht spiegelbildlich nach ${(n / 60).toFixed(1)} s (links ${l.b.x.toFixed(0)}, rechts ${(C.W - r.b.x).toFixed(0)}). Wechselt die Seite mit Absicht, dann über rnd(st)`);
+    }
+  }
+});
+
+test("jeder Klang lässt sich spielen: bekannte Werkzeuge, endliche Werte", () => {
+  let n = 0; const wert = a => a.forEach(v => { if (v && typeof v === "object") wert(Object.values(v)); else if (typeof v === "number") assert.ok(Number.isFinite(v)); else assert.ok(["string", "undefined"].includes(typeof v)); });
+  const kasten = Object.fromEntries(["osc", "noise", "tone", "fm", "hiss"].map(k => [k, (...a) => { n++; wert(a); }]));
+  const spiel = (f, wo) => { const g = typeof f === "function" ? f : f && f.spiel; assert.equal(typeof g, "function", wo); n = 0; g(kasten, 1); assert.ok(n > 0, wo + ": kein Ton"); };
+  for (const [art, mods] of Object.entries(TOENE)) for (const [id, m] of Object.entries(mods)) {
+    if (!dran(art, id)) continue; const wo = `${art}/${id}/ton.js`;
+    if (art === "toene") {
+      assert.ok(m.publikum === undefined || (m.publikum >= 0 && m.publikum <= 1), wo + ": publikum 0 bis 1");
+      if (m.takt) { assert.ok(m.dauer >= 0.5, wo + ": dauer (Sekunden) fehlt"); for (let k = 0; k < 8; k++) m.takt(kasten, k); }
+    } else if (art === "koepfe") for (const k of Object.keys(m)) { assert.ok(["super", "treffer", "meister"].includes(k), `${wo}: ${k} gibt es nicht`); spiel(m[k], `${wo}: ${k}`); }
+    else if (art === "arenen") for (const k of Object.keys(m)) { assert.ok(k in (MECHANIK.arenen[id]?.hindernisse || {}), `${wo}: ${k} ist kein eigenes Bauteil`); spiel(m[k], `${wo}: ${k}`); }
+    else spiel(m, wo);
+  }
+});

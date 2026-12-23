@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { seedRandom } from "../lib/rng.mjs";
 seedRandom(99);
 const P = await import("../../js/core/physics.js");
+const { jeder } = await import("../../js/content/bestand.js");
 const C = await import("../../js/content/config.js");
 const LY = await import("../../js/content/layouts.js");
 const A = await import("../../tools/balance/arenas.mjs");
@@ -20,7 +21,7 @@ function setup(arena, obs, o = {}) {
 
 test("jede Arena hat 3 Layouts, alle halten die Design-Regeln ein (sichtbar auf dem Handy, Torraum, Anstoß, Startplätze)", () => {
   const bad = [];
-  for (const a of C.ARENAS) {
+  for (const a of jeder("arenen")) {   // auch auf Vorrat
     assert.equal(LY.layoutsFor(a.id).length, 3, a.id);
     LY.layoutsFor(a.id).forEach((_, i) => bad.push(...A.violations(a.id, i)));
   }

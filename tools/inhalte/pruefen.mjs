@@ -39,6 +39,7 @@ export async function pruefe() {
     }
   }
   if (out.length) return out;
+  const toene = new Set(inhalte().filter(x => x.art === "toene").map(x => x.id));
   for (const x of await geladen()) {
     const d = x.daten, no = t => out.push(`${x.pfad}: ${t}`);
     if (d.id !== x.id) no(`daten.js: id ist „${d.id}“, der Ordner heißt „${x.id}“`);
@@ -48,7 +49,12 @@ export async function pruefe() {
       if (!Number.isInteger(d.platz)) no("daten.js: aktive Inhalte brauchen platz (npm run inhalte -- aktiv <art> <id>)");
       const p = `${x.art} ${d.platz}`; if (plaetze.has(p)) no(`daten.js: platz ${d.platz} hat schon ${plaetze.get(p)}`); plaetze.set(p, x.id);
     } else if (d.platz !== undefined || d.nr !== undefined) no("daten.js: Vorrat hat keinen platz und keine nr");
-    if (x.art === "koepfe") { const s = d.super || d.id; if (supers.has(s)) no(`daten.js: den Super „${s}“ hat schon ${supers.get(s)}`); supers.set(s, x.id); }
+    if (x.art === "arenen") {
+      if (d.ton !== undefined && !toene.has(d.ton)) no(`daten.js: ton „${d.ton}“ gibt es nicht in js/inhalte/toene`);
+      if (d.himmel !== undefined && !["aussen", "innen", "weltraum"].includes(d.himmel)) no("daten.js: himmel ist aussen, innen oder weltraum");
+    }
+    if (x.art === "koepfe") {
+      const summe = d.spd + d.jmp + d.pow; if (summe < 2.95 || summe > 3.3) no(`daten.js: spd + jmp + pow = ${summe.toFixed(2)}, erlaubt sind 3,0 bis 3,25`); const s = d.super || d.id; if (supers.has(s)) no(`daten.js: den Super „${s}“ hat schon ${supers.get(s)}`); supers.set(s, x.id); }
     if (x.texte) for (const l of SPRACHEN) {
       const t = x.texte[l]; if (!t) { no(`texte.js: ${l} fehlt`); continue; }
       const soll = new Set([...(TEXTE[x.art]?.(d) || ["name"]), ...Object.keys(x.texte.de || {})]);

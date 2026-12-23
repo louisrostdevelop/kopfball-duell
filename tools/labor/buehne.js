@@ -4,6 +4,7 @@ import { COL, G, GOAL_W, SUPERS, W, charById } from "/js/content/config.js";
 import { cosById } from "/js/content/cosmetics.js";
 import { jeder } from "/js/content/bestand.js";
 import { setLang } from "/js/content/i18n.js";
+import { superMech } from "/js/core/sim/supers.js";
 import { emote, fireSuper, newMatch, tick } from "/js/core/physics.js";
 import { drawFrame } from "/js/ui/render/frames.js";
 import { drawHead } from "/js/ui/render/art.js";
@@ -73,6 +74,7 @@ const SZENEN = {
   koepfe: id => [
     { name: "stand", w: { koepfe: [id, id] }, los: () => { stelle({ a: { x: W * 0.38 }, b: { x: W * 0.62 }, ball: { x: W / 2, y: 300, vy: -300 } }); B.st.p[0].mood = "happy"; B.st.p[0].moodT = 9; }, bild: 20, takte: 90 },
     flug(id, 0, false), flug(id, 1, false), flug(id, 0, true),
+    ...(superMech(jeder("koepfe").find(d => d.id === id).super || id).wirkung ? [{ name: "wirkung", w: { koepfe: ["kalle", "nala"] }, los: () => { const k = charById(id).super; B.st.p.forEach((p, i) => { p.x = W * (0.4 + 0.2 * i); p.wk = { k, t: superMech(k).wirkung.dauer }; }); }, bild: 20, takte: 80 }] : []),
     { name: "meister-tor", w: { koepfe: [id, "kalle"] }, los: () => tor(0, null, true), bild: 50, takte: 150 },
   ],
   tore: id => [0, 1].map(i => ({ name: "tor-" + (i ? "rechts" : "links"), w: { tor: id }, los: () => tor(i), bild: i ? 66 : 44, takte: 150 })),
@@ -83,7 +85,10 @@ const SZENEN = {
   emojis: id => [{ name: "blase", w: { emote: id }, los: () => { stelle({ a: { x: W * 0.4 } }); jubeln(0); }, bild: 30, takte: 120 }],
   toene: () => [],
 };
-const szenen = (art, id) => SZENEN[art](id);
+/** Szenen eines Inhalts, dazu die eigenen aus daten.js: labor: [{ name, nach (Sekunden), layout }] */
+const szenen = (art, id) => [...SZENEN[art](id), ...(jeder(art).find(d => d.id === id)?.labor || []).map(l => ({
+  name: l.name, bild: 24, takte: 150, w: { ...(art === "arenen" ? { arena: id, layout: l.layout ?? 0 } : art === "koepfe" ? { koepfe: [id, id] } : {}) },
+  los: () => { for (let k = 0; k < l.nach * 60; k++) { Object.assign(B.st.b, { x: W / 2, y: 300, vx: 0, vy: 0 }); tick(B.st, NIX); B.st.ev.splice(0); B.t += 1 / 60; } } }))];
 /** Szene öffnen (hoch, ... überschreibt w) und starten */
 function beginne(s, mehr = {}) { offen({ ...s.w, ...mehr }); s.los?.(); }
 /** n Takte weiter; mit statt zeichnet die Szene selbst */
