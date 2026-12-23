@@ -34,7 +34,7 @@ function zaehne(c, y, breite, hoch, auf) {
   const maul = box(-breite, y - hoch, breite * 2, hoch * 2, hoch * 0.75);
   gesichtFlaeche(c, maul, "#fff");
   gesichtInnen(c, maul, () => {
-    gesichtLinie(c, k => { for (const x of [-0.5, 0, 0.5]) { k.moveTo(x * breite, y - hoch); k.lineTo(x * breite, y + hoch); } }, 0.04);
+    gesichtLinie(c, k => { for (const x of [-0.4, 0.4]) { k.moveTo(x * breite, y - hoch); k.lineTo(x * breite, y + hoch); } }, 0.04);
     gesichtLinie(c, k => { k.moveTo(-breite, y); k.lineTo(breite, y); }, 0.045 + auf, "#5a1838");
   });
   gesichtLinie(c, maul, 0.07);
@@ -58,20 +58,17 @@ export default (c, r, t = 0) => {
   gesichtTeil(c, kirsche, KIRSCHE, null, 0.03, 0.04); gesichtFlaeche(c, ell(x - 0.05, y - 0.06, 0.045, 0.032, -0.6), "#fff");
 
   gesichtTeil(c, leib, LILA, () => {
-    gesichtLinie(c, k => {
-      for (const q of [-0.4, -0.2, 0, 0.2, 0.4]) { k.moveTo(...biege(q * 0.8, -0.4)); k.quadraticCurveTo(...biege(q * 0.88, 0.1), ...biege(q, 0.62)); }
-    }, 0.065, "#8f4fe8");
     gesichtForm(c, verbogen(biege, GUSS), "#ff5a9e", 0.055);
     gesichtLinie(c, k => { k.moveTo(...biege(-0.33, -0.46)); k.quadraticCurveTo(...biege(-0.22, -0.515), ...biege(-0.06, -0.51)); }, 0.07, "#fff");
   });
 
-  bei(c, bug(0.42), lageY(0.46) - 0.072, (bug(0.65) - bug(0.25)) * 0.8, 1, () => {
+  bei(c, bug(0.42), lageY(0.46) - 0.13, (bug(0.65) - bug(0.25)) * 0.8, 1, () => {
     const blick = 0.36 * (smooth(sin(w) * 2 + 0.9) * 2 - 1) + sin(w * 7) * 0.13;   // Seitenblick springt, Pupillen zittern
     for (const d of [-1, 1]) {
-      gesichtAuge(c, d * 0.2, 0.05, 0.19, blick, 0.06 + cos(w * 7) * 0.08, 0.44);
-      gesichtLinie(c, k => { k.moveTo(d * 0.38, -0.13); k.quadraticCurveTo(d * 0.29, -0.19, d * 0.14, -0.25); }, 0.08, INK);
+      gesichtAuge(c, d * 0.24, 0.02, 0.26, blick, 0.06 + cos(w * 7) * 0.08, 0.44);
+      gesichtLinie(c, k => { k.moveTo(d * 0.46, -0.2); k.quadraticCurveTo(d * 0.34, -0.28, d * 0.16, -0.34); }, 0.08, INK);
     }
-    zaehne(c, 0.365, 0.33, 0.115 + 0.025 * klappern, 0.07 * klappern);
+    zaehne(c, 0.42, 0.38, 0.14 + 0.025 * klappern, 0.07 * klappern);
   });
   c.restore();
 };
