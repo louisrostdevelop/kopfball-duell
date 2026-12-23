@@ -51,10 +51,10 @@ export function drawEmojiBild(ctx, cos, r, t) {
   ctx.save(); ctx.lineJoin = ctx.lineCap = "round"; male(ctx, r, t); ctx.restore();
   return true;
 }
-/** Gezeichnetes Emoji als kleines Bild für Karten und Leiste, null ohne Zeichnung */
+/** Gezeichnetes Emoji als Bild für Karten (Größe gibt .cosic vor, px nur die Schärfe), null ohne Zeichnung */
 export function emojiCanvas(cos, px) {
   const c = document.createElement("canvas"), n = Math.round(px * Math.min(2, window.devicePixelRatio || 1)), x = c.getContext("2d");
-  c.width = c.height = n; c.style.width = c.style.height = px + "px"; x.translate(n / 2, n / 2);
+  c.width = c.height = n; x.translate(n / 2, n / 2);
   return drawEmojiBild(x, cos, n * 0.47) ? c : null;
 }
 
