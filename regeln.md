@@ -20,7 +20,7 @@
 **Prüfen:** Lint, Unit-Tests, passende Browser-Tests, am Ende die ganze Suite. Danach zwei Spieler ohne Vorwissen (Agenten mit Modell sonnet, nur Produktsatz und Ziel, kein Code, Browser über ein kleines Playwright-Werkzeug mit Bildern): Verstehen sie es ohne Erklärung? Was ist ihr Liebling, was langweilt sie? Funde beheben.
 
 **Abliefern:**
-- Code auf den Branch aus dem Auftrag, mindestens alle 45 min hochladen, je Inhalt ein Commit, deutsch und sachlich. Letzter Commit beginnt mit „fertig:“, sobald alles steht.
+- Code auf den Branch aus dem Auftrag, mindestens alle 15 min committen und hochladen (auch Zwischenstände, jeder Unteragent auf `<branch>-<inhalt>`), am Ende je Inhalt ein sauberer Commit, deutsch und sachlich. Letzter Commit beginnt mit „fertig:“, sobald alles steht.
 - Bilder und Videos in den Bilder-Branch aus dem Auftrag, ohne Vorgeschichte (`git checkout --orphan`): `uebersicht.jpg` (Kontaktbogen mit Nummer und Name), je Inhalt Einzelbilder in 1280x720 und 844x390, ein Video (mp4, höchstens 60 s). Alles selbst ansehen, Bewegung als Bildfolge.
 - Nie auf main, kein Pull Request, keine Workflows, nichts veröffentlichen, verbundene Dienste (Mail, Datenbank, Ablage) nie benutzen. Das Repo ist öffentlich: keine internen Zahlen, Geschäftsideen oder Schwachstellen.
 - Letzter Text (höchstens 40 Zeilen): je Inhalt Nummer, Name, ein Satz zur Idee, Mess- und Testwerte, Rangliste nach Wirkung, was nicht fertig wurde. Niemand beantwortet Rückfragen; triff gute Entscheidungen. Reicht das Limit nicht, rechtzeitig sichern und ehrlich berichten.
