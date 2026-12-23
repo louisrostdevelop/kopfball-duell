@@ -1,0 +1,5 @@
+# Lauf nacht2-welten (Code: claude/nacht2-welten, Bilder: claude/bilder-nacht2-welten)
+1. **Spielmodi, Minispiele, Freunde-Serie, Bosse** aus `claude/inhalt-modi` und `claude/inhalt-modi-*`. Zuerst `-rahmen` (Gerüst), dann Modus für Modus, danach Serie und die drei Bosse. Belohnungen nur über Wege, die der Server schon prüft. Die Karriere muss ohne freigeschaltete Bosse unverändert bleiben.
+2. **Arenen** aus `claude/inhalt-arenen-a` (vier) und `claude/inhalt-arenen-b` (Winterdorf, Kinderzimmer, Wolkenreich, Zauberlabor): Es sind Zwischenstände. Erst sichten, dann die am weitesten gediehenen zuerst fertig bauen. Kein Seitenvorteil (48 bis 52 %), Ball bleibt nie liegen, Bot kommt zurecht, Rollback-Zufallsprüfung je Arena.
+3. **Köpfe** aus `claude/inhalt-koepfe-b`: ebenso Zwischenstände. Erst sichten, einzeln fertig bauen, 47 bis 53 % Siege bei mindestens 600 Spielen je Kopf, Bot kann den Super einsetzen und abwehren. Köpfe, von denen nur Skizzen bestehen, nicht neu bauen.
+Bilder: `uebersicht.jpg` je Art mit Nummer und Name, je Inhalt Einzelbilder in 1280x720 und 844x390.
