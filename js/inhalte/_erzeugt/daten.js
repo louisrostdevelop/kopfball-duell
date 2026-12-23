@@ -105,6 +105,7 @@ export const DATEN = {
     { id: "rakete", status: "vorrat", rarity: "legend", col: "#ff655a" },
     { id: "ritter", status: "vorrat", rarity: "legend", col: "#8fa6dc" },
     { id: "rollschuh", status: "vorrat", rarity: "selten", col: "#ff5fa8" },
+    { id: "torte", status: "vorrat", rarity: "episch", col: "#ff8cc2" },
     { id: "wolke", status: "vorrat", rarity: "episch", col: "#8a78f5" },
   ],
   baelle: [
