@@ -47,7 +47,7 @@ export default {
   "super.brezel.name": "Looping Pretzel",
   "super.brezel.desc": "Da un looping y entra ardiendo a la portería.",
   "super.wool.name": "Punto y gol",
-  "super.wool.desc": "El ovillo teje dos puntos y sale disparado a la portería. Quien lo para no puede saltar un momento.",
+  "super.wool.desc": "Teje dos puntos y va a puerta. Quien lo para no puede saltar un momento.",
   "super.spike.name": "Bola de púas",
   "super.spike.desc": "Se clava frente a la portería y luego sale disparada. Quien la para se pincha.",
   "arena.unlocked": "Nueva arena desbloqueada: {name}",

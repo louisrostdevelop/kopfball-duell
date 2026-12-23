@@ -47,7 +47,7 @@ export default {
   "super.brezel.name": "Pretzel Loop",
   "super.brezel.desc": "Flies a loop, then burns into the goal.",
   "super.wool.name": "Knitting Pattern",
-  "super.wool.desc": "The ball of yarn knits two stitches, then zooms into the goal. Block it and you can't jump for a moment.",
+  "super.wool.desc": "Knits two stitches, then zooms in. Block it and you can't jump for a moment.",
   "super.spike.name": "Spike Ball",
   "super.spike.desc": "Gets stuck in front of the goal, then shoots off. Block it and you get pricked.",
   "arena.unlocked": "New arena unlocked: {name}",

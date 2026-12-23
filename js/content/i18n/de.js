@@ -48,7 +48,7 @@ export default {
   "super.brezel.name": "Brezel-Looping",
   "super.brezel.desc": "Fliegt einen Looping und brennt dann ins Tor.",
   "super.wool.name": "Strickmuster",
-  "super.wool.desc": "Das Wollknäuel strickt zwei Maschen und saust ins Tor. Wer abwehrt, kann kurz nicht springen.",
+  "super.wool.desc": "Strickt zwei Maschen, dann ab ins Tor. Wer abwehrt, kann kurz nicht springen.",
   "super.spike.name": "Stachelkugel",
   "super.spike.desc": "Bleibt vor dem Tor stecken und schießt dann los. Wer abwehrt, wird gepikst.",
   "arena.unlocked": "Neue Arena frei: {name}",

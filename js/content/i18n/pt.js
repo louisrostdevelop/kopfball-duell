@@ -47,7 +47,7 @@ export default {
   "super.brezel.name": "Laço de Pretzel",
   "super.brezel.desc": "Dá um looping e depois entra queimando no gol.",
   "super.wool.name": "Ponto de Tricô",
-  "super.wool.desc": "O novelo faz dois pontos e dispara para o gol. Quem defende fica um instante sem pular.",
+  "super.wool.desc": "Faz dois pontos e vai ao gol. Quem defende fica um instante sem pular.",
   "super.spike.name": "Bola de Espinhos",
   "super.spike.desc": "Fica presa na frente do gol e depois dispara. Quem defende leva uma espetada.",
   "arena.unlocked": "Nova arena liberada: {name}",
