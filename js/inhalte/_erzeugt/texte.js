@@ -289,6 +289,7 @@ export const TEXTE = {
     "emote.unbothered": "Unbothered",
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
+    "emote.popcorn": "Popcorn",
   },
   en: {
     "arena.stadion.name": "Floodlight",
@@ -578,6 +579,7 @@ export const TEXTE = {
     "emote.unbothered": "Unbothered",
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
+    "emote.popcorn": "Popcorn",
   },
   es: {
     "arena.stadion.name": "Reflectores",
@@ -867,6 +869,7 @@ export const TEXTE = {
     "emote.unbothered": "Ni me inmuta",
     "emote.mog": "Te opaqué",
     "emote.aura": "Aura +1000",
+    "emote.popcorn": "Palomitas",
   },
   pt: {
     "arena.stadion.name": "Holofotes",
@@ -1156,6 +1159,7 @@ export const TEXTE = {
     "emote.unbothered": "Nem aí",
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
+    "emote.popcorn": "Pipoca",
   },
   uk: {
     "arena.stadion.name": "Прожектори",
@@ -1445,6 +1449,7 @@ export const TEXTE = {
     "emote.unbothered": "Unbothered",
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
+    "emote.popcorn": "Попкорн",
   },
   ru: {
     "arena.stadion.name": "Прожекторы",
@@ -1734,5 +1739,6 @@ export const TEXTE = {
     "emote.unbothered": "Unbothered",
     "emote.mog": "Mog",
     "emote.aura": "Aura +1000",
+    "emote.popcorn": "Попкорн",
   },
 };

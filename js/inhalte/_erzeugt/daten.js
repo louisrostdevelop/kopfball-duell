@@ -177,6 +177,7 @@ export const DATEN = {
     { id: "unbothered", status: "aktiv", platz: 6, nr: 6, rarity: "episch", col: "#ff9bd2", ic: "🕶️", label: "…" },
     { id: "mog", status: "aktiv", platz: 7, nr: 7, rarity: "episch", col: "#ff9f40", ic: "📏", label: "MOG" },
     { id: "aura", status: "aktiv", platz: 8, nr: 8, rarity: "legend", col: "#ffffff", ic: "✨", label: "+1000 AURA" },
+    { id: "popcorn", status: "vorrat", rarity: "selten", col: "#ff3b45", ic: "🍿" },
   ],
   emojis: [
     { id: "heulen", status: "aktiv", platz: 1, nr: 1, rarity: "selten", col: "#ff5a4f", glyph: "😭" },
