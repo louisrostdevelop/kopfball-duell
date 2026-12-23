@@ -149,6 +149,7 @@ import rahmen_pass_pixel from "../rahmen/pass-pixel/bild.js";
 import rahmen_league_bronze from "../rahmen/league-bronze/bild.js";
 import rahmen_bauklotz from "../rahmen/bauklotz/bild.js";
 import rahmen_donut from "../rahmen/donut/bild.js";
+import rahmen_lichter from "../rahmen/lichter/bild.js";
 import rahmen_orbit from "../rahmen/orbit/bild.js";
 import rahmen_steuerrad from "../rahmen/steuerrad/bild.js";
 import emotes_67 from "../emotes/67/bild.js";
@@ -346,6 +347,7 @@ export const BILDER = {
     "league-bronze": rahmen_league_bronze,
     "bauklotz": rahmen_bauklotz,
     "donut": rahmen_donut,
+    "lichter": rahmen_lichter,
     "orbit": rahmen_orbit,
     "steuerrad": rahmen_steuerrad,
   },
