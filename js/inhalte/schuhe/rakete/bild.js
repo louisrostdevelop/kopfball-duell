@@ -1,5 +1,5 @@
 // Rakete: Turnschuh als liegende Rakete, Spitze voraus, Feuerstoß an der Ferse
-import { INK, TAU, bei, blit, ell, hash, layer, mix, schuhBallen, schuhBogen, schuhFarben, schuhForm, schuhJeder, schuhRand, schuhTeilInnen, shape, smooth, star } from "../../zeichnen.js";
+import { INK, TAU, bei, blit, ell, hash, mix, schuhBallen, schuhBogen, schuhEbene, schuhFarben, schuhForm, schuhJeder, schuhRand, schuhTeilInnen, shape, smooth, star } from "../../zeichnen.js";
 
 const ROT = ["#ff655a", "#d3202f"], GELB = "#ffe14d";
 const RUMPF = schuhForm([-0.36, 0.7], [-0.62, 0.1, -0.46, -0.9], [0.54, -0.8], [0.7, -0.7, 0.9, -0.74], [1.56, -0.7, 2.14, 0.04], [1.88, 0.42, 1.4, 0.7]);
@@ -30,12 +30,6 @@ function flamme(c, t, kraft, lw) {
   });
 }
 
-/** Unbewegtes vorgezeichnet, so fein wie der Schuh auf dem Bildschirm erscheint; in Stufen, damit Wachsen nicht jedes Bild neu malt */
-function ebene(c, name, lw, [x0, y0, x1, y1], malen) {
-  const m = c.getTransform(), fein = 2 ** (Math.ceil(Math.log2(Math.hypot(m.a, m.b)) * 2) / 2), mass = layer("rakete-mass", 0, 0, 1, 1, () => {}).sc;
-  return layer(`${name}-${fein}-${lw.toFixed(2)}`, x0, y0, x1, y1, malen, fein / mass);
-}
-
 function schuh(c, lw) {
   schuhTeilInnen(c, RUMPF, schuhFarben(c, -0.8, 0.5, "#fff", "#b9c4d8"), lw, () => {
     shape(c, NASE, schuhFarben(c, -0.5, 0.5, ...ROT), INK, lw * 0.8);
@@ -59,7 +53,7 @@ export default {
   draw(s, zeit, lw) {
     const c = s.c, t = zeit ?? 0.3, kraft = schub(t),
       strecken = zeit === undefined ? 0 : (kraft - 0.45) * 0.2, lauf = 0.62 + Math.sin(t * 2.6) * 0.08,
-      fest = ebene(c, "rakete-schuh", lw, [-1.35, -1.45, 2.25, 1], e => schuh(e, lw));
+      fest = schuhEbene(c, "rakete-schuh", lw, [-1.35, -1.45, 2.25, 1], e => schuh(e, lw));
     c.save(); c.translate(0.8, 0.9); c.transform(1 + strecken * 0.7, 0, -strecken * 0.5, 1 - strecken, 0, 0); c.translate(-0.8, -0.9);
     schuhRand(c, lw, RUMPF, EINSTIEG, KRAGEN, SOHLE, FLOSSE);
     flamme(c, t, kraft, lw);

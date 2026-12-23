@@ -77,7 +77,7 @@ export default {
     for (const ganz of stuecke.filter(l => l.length > 1)) {
       const stueck = ganz.filter((p, i) => i % 4 === 0 || i === ganz.length - 1);   // weniger Ecken, die Bahn bleibt glatt
       const y = (p, u) => p.y - r * (0.1 + 0.85 * u * Math.sqrt(1 - p.age / 0.5) * p.k);
-      const band = u => poly([...stueck.map(p => [p.x, y(p, u)]), ...stueck.toReversed().map(p => [p.x, y(p, 0)])]);
+      const band = u => poly([...stueck.map(p => [p.x, y(p, u)]), ...[...stueck].reverse().map(p => [p.x, y(p, 0)])]);
       shape(c, band(1.1), "#fff", null); BUNT.forEach((farbe, i) => shape(c, band(1 - i / 4), farbe, null));
     }
     c.restore();

@@ -1,5 +1,5 @@
 // Pirat: Stulpenstiefel reitet eine Welle, auf dem Rist sitzt ein Papagei
-import { INK, bei, blit, box, ell, hash, layer, schuhBogen, schuhFarben, schuhForm, schuhJeder, schuhRand, schuhStrich, schuhTeilInnen, shape, star } from "../../zeichnen.js";
+import { INK, bei, blit, box, ell, hash, schuhBogen, schuhEbene, schuhFarben, schuhForm, schuhJeder, schuhRand, schuhStrich, schuhTeilInnen, shape, star } from "../../zeichnen.js";
 
 const LEDER = schuhForm([-0.7, -0.9], [0.2, -0.9], [0.14, -0.36, 0.5, -0.28], [0.86, -0.22, 1.1, -0.3], [1.88, -0.5, 1.92, 0.3], [1.92, 0.74], [-1.0, 0.74],
   [-1.04, 0.2, -0.82, -0.1], [-0.68, -0.4, -0.7, -0.9]);
@@ -23,12 +23,6 @@ const welle = (oben, h) => schuhForm([-0.98, 0.94], [-1.32, 0.94, -1.16, 0.62], 
 
 const papageiRaum = (c, t, schlag, fn) => bei(c, 1.05, -0.27 - schlag * 0.24, Math.sin(t * 3.1) * 0.06 - schlag * 0.12, 0.92, fn);
 
-/** Unbewegtes vorgezeichnet, so fein wie der Schuh auf dem Bildschirm erscheint; in Stufen, damit Wachsen nicht jedes Bild neu malt */
-function ebene(c, name, lw, [x0, y0, x1, y1], malen) {
-  const m = c.getTransform(), fein = 2 ** (Math.ceil(Math.log2(Math.hypot(m.a, m.b)) * 2) / 2), mass = layer("pirat-mass", 0, 0, 1, 1, () => {}).sc;
-  return layer(`${name}-${fein}-${lw.toFixed(2)}`, x0, y0, x1, y1, malen, fein / mass);
-}
-
 function vogel(c, lw) {
   shape(c, VOGEL, "#3ddc5c", INK, lw * 0.8);
   shape(c, ell(0.2, -0.16, 0.12, 0.17, 0.3), "#b8f26a", null);
@@ -39,7 +33,7 @@ function vogel(c, lw) {
 }
 
 function papagei(c, t, schlag, lw) {
-  const fest = ebene(c, "pirat-vogel", lw, [-0.5, -1.1, 0.8, 0.3], e => vogel(e, lw));
+  const fest = schuhEbene(c, "pirat-vogel", lw, [-0.5, -1.1, 0.8, 0.3], e => vogel(e, lw));
   papageiRaum(c, t, schlag, () => {
     blit(c, fest);
     if (t % 1.9 > 1.78) schuhBogen(c, INK, 0.07, -0.07, -0.66, 0.07, -0.59, 0.21, -0.66);
@@ -83,7 +77,7 @@ export default {
       h = hub(t), oben = kante(t), wasser = welle(oben, h);
     schuhRand(c, lw, wasser);
     papageiRaum(c, t, schlag, () => schuhRand(c, lw, VOGEL, SCHNABEL));
-    blit(c, ebene(c, "pirat-stiefel", lw, [-1.35, -1.75, 2, 0.85], e => stiefel(e, lw)));
+    blit(c, schuhEbene(c, "pirat-stiefel", lw, [-1.35, -1.75, 2, 0.85], e => stiefel(e, lw)));
     papagei(c, t, schlag, lw);
     shape(c, wasser, schuhFarben(c, 0.3, 0.94, "#4cc9ff", "#2a86ea"), null);
     schuhStrich(c, "#fff", 0.13, () => { for (const [x, y, x1, y1] of oben.slice(1, -1)) c.quadraticCurveTo(x, y + 0.09, x1, y1 + 0.09); });

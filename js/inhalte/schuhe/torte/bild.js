@@ -1,5 +1,5 @@
 // Torte: Förmchen als Sohle, Schuh aus Zuckerguss, Sahne quillt aus dem Schaft, obenauf federt eine Kirsche
-import { INK, bei, blit, ell, hash, layer, schuhBogen, schuhFarben, schuhForm, schuhJeder, schuhRand, schuhStrich, shape } from "../../zeichnen.js";
+import { INK, bei, blit, ell, hash, schuhBogen, schuhEbene, schuhFarben, schuhForm, schuhJeder, schuhRand, schuhStrich, shape } from "../../zeichnen.js";
 
 const BUNT = ["#ffd23f", "#35b8ff", "#3ddc84", "#fff06a", "#a66bff"], LILA = "#c9a2f2", ROSA = ["#ff8cc2", "#f0468f"];
 const FALTEN = [0, 1, 2, 3, 4, 5].map(i => -0.94 + i * 0.45);
@@ -25,12 +25,6 @@ function kirsche(c, u, lw) {
     shape(c, frucht, schuhFarben(c, -r * 2, 0, "#ff4a5e", "#c80f35"), INK, lw * 0.9);
     shape(c, ell(-r * 0.36, -r * 1.1, r * 0.3, r * 0.2, -0.7), "#fff", null);
   });
-}
-
-/** Unbewegtes vorgezeichnet, so fein wie der Schuh auf dem Bildschirm erscheint; in Stufen, damit Wachsen nicht jedes Bild neu malt */
-function ebene(c, name, lw, [x0, y0, x1, y1], malen) {
-  const m = c.getTransform(), fein = 2 ** (Math.ceil(Math.log2(Math.hypot(m.a, m.b)) * 2) / 2), mass = layer("torte-mass", 0, 0, 1, 1, () => {}).sc;
-  return layer(`${name}-${fein}-${lw.toFixed(2)}`, x0, y0, x1, y1, malen, fein / mass);
 }
 
 function sahne(c, stufe, lw) {
@@ -61,7 +55,7 @@ export default {
     schuhRand(c, lw, wulst(oben));
     kirsche(c, u, lw);
     sahne(c, oben, lw);
-    blit(c, ebene(c, "torte-schuh", lw, [-1.45, -1, 2.2, 1.05], e => toertchen(e, lw)));
+    blit(c, schuhEbene(c, "torte-schuh", lw, [-1.45, -1, 2.2, 1.05], e => toertchen(e, lw)));
     schuhStrich(c, INK, lw * 0.8, vorn);
     shape(c, k => { vorn(k); k.lineTo(1.22, 0.05); k.lineTo(1.56, 0.05); }, schuhFarben(c, -0.6, 0.5, ...ROSA), null);
   },

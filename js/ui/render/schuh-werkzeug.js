@@ -1,5 +1,5 @@
 // Werkzeug für Schuhe (js/inhalte/schuhe/*/bild.js, angeboten über js/inhalte/zeichnen.js). Maße in Einheiten des Schuh-Radius
-import { back } from "./layers.js";
+import { layer } from "./layers.js";
 import { TAU, stroke } from "./paint.js";
 
 /** Form füllen und mit dunkler Kontur nachziehen; build legt den Pfad an */
@@ -44,5 +44,9 @@ export function schuhJeder(c, pts, n, rest, fn) {
     c.save(); c.translate(p.x, p.y); c.lineJoin = c.lineCap = "round"; fn(p.age / 0.5, g, p); c.restore();
   }
 }
-/** Laufspur: Größe zum Alter p.age in Sekunden; springt mit Überschwung auf, schrumpft ab 0,3 s, ab 0,5 s 0 */
-export const schuhPop = age => (age >= 0.5 ? 0 : Math.max(0, back(age / 0.14) * Math.min(1, (0.5 - age) / 0.2)));
+/** Unbewegtes vorgezeichnet (mit blit aufkopieren), so fein wie der Schuh gerade erscheint; in Stufen, damit Wachsen nicht jedes Bild neu malt.
+ *  name beginnt mit der id, feld = [x0, y0, x1, y1] */
+export function schuhEbene(c, name, lw, [x0, y0, x1, y1], malen) {
+  const m = c.getTransform(), fein = 2 ** (Math.ceil(Math.log2(Math.hypot(m.a, m.b)) * 2) / 2), mass = layer("schuh-mass", 0, 0, 1, 1, () => {}).sc;
+  return layer(`${name}-${fein}-${lw.toFixed(2)}`, x0, y0, x1, y1, malen, fein / mass);
+}

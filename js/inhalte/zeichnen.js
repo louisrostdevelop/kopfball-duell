@@ -28,8 +28,8 @@ export { SPUR_DAUER, ballBand, ballLinien, ballPunkte } from "../ui/render/ball-
 export { FUSSBALL, KUGEL_LICHT, cross3, dot3, flaechenPfad, kugelBild, kugelDrehung, kugelPunkt, kugelUmkehr, lerp3, nrm3 } from "../ui/render/ball-werkzeug.js";
 // Schuhe: Teil mit Kontur, Striche, Maske, Verläufe
 export { schuhLinien, schuhMaske, schuhTeil, schuhVerlauf, schuhVerlaufQuer } from "../ui/render/schuh-werkzeug.js";
-// Schuhe: Form aus Punkten, Kreise als eine Form, Teil mit Innenbemalung, weißer Rand für Bewegtes, Strich, Bogen, Verlauf aus Farben; Laufspur (schuhJeder, schuhPop)
-export { schuhBallen, schuhBogen, schuhFarben, schuhForm, schuhJeder, schuhPop, schuhRand, schuhStrich, schuhTeilInnen } from "../ui/render/schuh-werkzeug.js";
+// Schuhe: Form aus Punkten, Kreise als eine Form, Teil mit Innenbemalung, weißer Rand für Bewegtes, Strich, Bogen, Verlauf aus Farben, Unbewegtes vorgezeichnet (schuhEbene); Laufspur (schuhJeder)
+export { schuhBallen, schuhBogen, schuhEbene, schuhFarben, schuhForm, schuhJeder, schuhRand, schuhStrich, schuhTeilInnen } from "../ui/render/schuh-werkzeug.js";
 // Rahmen: Metallring, Glanz, Strahlen, Leuchten, Stern, Funkeln, Edelstein, Flügel, Flammen, Metallfarben
 export { RAHMEN_METALL, rahmenEdelstein, rahmenFlammen, rahmenFluegel, rahmenFunkeln, rahmenGlanzlauf, rahmenLeuchten, rahmenMetallring, rahmenPfad, rahmenStern, rahmenStrahlen } from "../ui/render/rahmen-werkzeug.js";
 // Rahmen, gezeichnete Szenen in Avatar-Radien (r = 1): Zeichenraum, Füllen und Linie (auch Path2D), Sticker-Rand für Gruppen, Teile, Schattenkante, nur außen, Verlauf, Punkt am Ring, Path2D bei Bedarf
