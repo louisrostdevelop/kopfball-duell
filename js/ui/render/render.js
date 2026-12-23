@@ -423,7 +423,7 @@ const ARENEN = Object.fromEntries(Object.entries({ ...bilder("arenen"), ...bilde
 /** Zeichnung der Arena: { bg, mid, lite, obs, air, publikum }, alles außer bg darf fehlen; unbekannte Arena: Stadion */
 const arenaBild = id => ARENEN[id] || ARENEN.stadion;
 /**
- * Zusätzliche Zeichnung eines Spielmodus (js/inhalte/modi/<id>/bild.js): amSpieler, ball, amBall, vorn, anzeige. szene ist für
+ * Zusätzliche Zeichnung eines Spielmodus (js/inhalte/modi/<id>/bild.js): amSpieler, ball, ballHinten, amBall, vorn, anzeige. szene ist für
  * alle gleich: { st laufendes Spiel, view gezeichneter Stand, z Zustand der Bühne darin, t, el, x0, x1, y0, oben, calm, fein,
  * goalT, goalI, wdh Wiederholung, stauch Dehnung des Balls { ang, k } }. true: der Haken ersetzt die übliche Zeichnung
  */
@@ -480,31 +480,34 @@ function netOffset(side, x, y) {
   const d = Math.abs(y - nh.y);
   return Math.max(0, Math.sin(nh.t * 16 + 0.6) * Math.exp(-nh.t * 3.5)) * 26 * nh.p * Math.exp(-(d * d) / 9000) * x;
 }
-/** Tore: Farbe des Rohrs, dazu wahlweise schräge Streifen; eine Bühne ändert beides mit farben.tor in daten.js */
+/** Tore: Farbe des Rohrs, dazu wahlweise schräge Streifen und Stärke (über 1: dickere Rohre mit weißem Rand, kräftigeres
+ *  Netz, hellerer Innenraum); eine Bühne ändert das mit farben.tor in daten.js */
 const ROHR = ["#e8eef8"];
 let torFarbe = null;
+const torDick = () => torFarbe?.[2] || 1;
 /** Rohr mit Kontur, Grundfarbe, Glanz- und Schattenkante */
 function tube(x1, y1, x2, y2, w, dim = 0) {
+  w *= dim > 0.1 ? (1 + torDick()) / 2 : torDick();   // der hintere Rahmen wächst nur halb so stark mit
   const len = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
   ctx.lineCap = "round";
   ctx.strokeStyle = INK; ctx.lineWidth = w + 3.5; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
   const [rohr, streifen] = torFarbe || ROHR;
   ctx.strokeStyle = dim ? shade(rohr, -dim) : rohr; ctx.lineWidth = w; ctx.stroke();
   if (streifen) {   // schräge Streifen in gleichem Abstand
-    const tx = (x2 - x1) / len, ty = (y2 - y1) / len, h = w * 0.5, n = Math.max(1, Math.round(len / (w * 2.2)));
-    ctx.save(); ctx.lineCap = "butt"; ctx.strokeStyle = dim ? shade(streifen, -dim) : streifen; ctx.lineWidth = w; ctx.beginPath();
-    for (let k = 0; k < n; k++) { const m = (k + 0.5) * len / n; ctx.moveTo(x1 + tx * (m - h * 0.7) + nx * h, y1 + ty * (m - h * 0.7) + ny * h); ctx.lineTo(x1 + tx * (m + h * 0.7) - nx * h, y1 + ty * (m + h * 0.7) - ny * h); }
-    ctx.stroke(); ctx.restore();
+    const tx = (x2 - x1) / len, ty = (y2 - y1) / len, n = Math.max(1, Math.round(len / (w * 1.7)));
+    ctx.fillStyle = dim ? shade(streifen, -dim) : streifen; ctx.beginPath();
+    for (let k = 0; k < n; k++) for (const [a, q] of [[-0.8, 0.5], [0, 0.5], [0.8, -0.5], [0, -0.5]]) { const m = (k + 0.5) * len / n + a * w, x = x1 + tx * m + nx * q * w, y = y1 + ty * m + ny * q * w; if (q > 0 && a < 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+    ctx.fill();
   }
   const o = w * 0.22;
   ctx.strokeStyle = "rgba(20,30,70,.22)"; ctx.lineWidth = w * 0.3; ctx.beginPath(); ctx.moveTo(x1 - nx * o, y1 - ny * o); ctx.lineTo(x2 - nx * o, y2 - ny * o); ctx.stroke();
-  ctx.strokeStyle = dim ? "rgba(255,255,255,.55)" : "#fff"; ctx.lineWidth = w * 0.28; ctx.beginPath(); ctx.moveTo(x1 + nx * o, y1 + ny * o); ctx.lineTo(x2 + nx * o, y2 + ny * o); ctx.stroke();
+  ctx.strokeStyle = dim || streifen ? "rgba(255,255,255,.55)" : "#fff"; ctx.lineWidth = w * (streifen ? 0.18 : 0.28); ctx.beginPath(); ctx.moveTo(x1 + nx * o, y1 + ny * o); ctx.lineTo(x2 + nx * o, y2 + ny * o); ctx.stroke();
 }
 /** Rautennetz über einem Viereck (a oben vorn, b oben hinten, c unten hinten, e unten vorn); bulge(u, y) verschiebt waagerecht.
  *  Alle Linien einer Richtung in einem Pfad (zwei Striche je Fläche statt einer je Linie): Linien einer Richtung kreuzen
  *  sich nicht, die Kreuzungen der beiden Richtungen bleiben doppelt so hell */
 function netQuad(A, B, Cc, E, n, alpha, bulge) {
-  ctx.strokeStyle = `rgba(255,255,255,${alpha})`; ctx.lineWidth = 1.3;
+  ctx.strokeStyle = `rgba(255,255,255,${Math.min(1, alpha * torDick())})`; ctx.lineWidth = 1.3 * Math.sqrt(torDick());
   const m = n * 2, steps = 14;
   for (const dir of NET_DIRS) {
     ctx.beginPath();
@@ -538,7 +541,7 @@ function goalBackDraw(st, side, t, g) {
   // Schatten des Tors auf dem Boden und dunkler Innenraum
   ctx.fillStyle = "rgba(0,0,20,.28)";
   ctx.beginPath(); ctx.moveTo(gl, G); ctx.lineTo(xb, G); ctx.lineTo(...g.fXbB); ctx.lineTo(...g.fGlB); ctx.closePath(); ctx.fill();
-  const inner = ctx.createLinearGradient(gl, 0, xb, 0); inner.addColorStop(0, "rgba(0,0,20,.10)"); inner.addColorStop(1, "rgba(0,0,20,.32)");
+  const inner = ctx.createLinearGradient(gl, 0, xb, 0); inner.addColorStop(0, `rgba(0,0,20,${0.1 / torDick()})`); inner.addColorStop(1, `rgba(0,0,20,${0.32 / torDick()})`);
   ctx.fillStyle = inner; ctx.beginPath(); ctx.moveTo(...g.fGlT); ctx.lineTo(...g.fXbT); ctx.lineTo(...g.fXbB); ctx.lineTo(...g.fGlB); ctx.closePath(); ctx.fill();
   PX.drawBigGoal(ctx, st, side, g, t);   // Riesentor: Leuchten auf der Netzfläche, die Netzlinien liegen darüber
   const bul = (u, y) => -d * netOffset(side, u, y);
@@ -564,6 +567,7 @@ function goalFrontDraw(st, side, t, g, big) {
   ctx.save(); ctx.lineJoin = "round";
   // vorderes Seitennetz: fein, der Ball dahinter bleibt gut zu sehen
   netQuad([gl, by + w], [xb, by], [xb, G], [gl, G], 6, 0.26, (u, y) => -d * netOffset(side, u, y) * 0.6);
+  if (torDick() > 1) { ctx.lineCap = "round"; ctx.lineWidth = 10 * torDick() + 11; ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.moveTo(gl, G); ctx.lineTo(gl, by + w); ctx.lineTo(xb, by); ctx.stroke(); }
   // Querlatte (von vorn nach hinten), hintere Stütze vorn, Bodenstange vorn
   tube(gl, by + w, g.fGlT[0], g.fGlT[1], 8, 0.04);
   tube(xb, by, xb, G, 5, 0.06);
@@ -584,7 +588,7 @@ let camRest = false, camLive = false, camA = 1, camE = 0, camF = 0, camW = 0, ca
 const goalCache = [null, null, null, null];
 function goalSprite(layer, side, by, still, draw) {
   if (!still || (!camRest && !camLive)) return false;
-  const x0 = side ? W - GOAL_W - 44 : -14, x1 = side ? W + 14 : GOAL_W + 44, y0 = by - 74, y1 = G + 14;
+  const x0 = side ? W - GOAL_W - 44 : -14, x1 = side ? W + 14 : GOAL_W + 44, y0 = by - 74, y1 = G + 20;
   const key = by + "|" + camKey + "|" + (torFarbe || "");
   let c = goalCache[layer * 2 + side];
   // Wackeln und Kamerafahrt im Spiel: dasselbe Bild in Weltkoordinaten (fährt und wackelt mit, spart zwei Drittel der Striche)
@@ -1251,12 +1255,14 @@ export function render(st, t, opts) {
   const path = ballPath(view.b, t, rep);
   if (!ballWeg) drawSuperTrail(ctx, view.b, path, t, quality === "high", reducedMotion());
   const labels = opts.labels || [];
+  // ein Modus mit großem Ball legt ihn hinter die Spieler, damit er kein Gesicht verdeckt
+  const zeichneBall = () => { drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep, path); haken("amBall", view.b); }, dahinter = !ballWeg && haken("ballHinten", view.b);
+  if (dahinter) zeichneBall();
   view.p.forEach(drawBubble);
   view.p.forEach(p => { const lb = rep ? null : labels[p.i]; drawPlayer(view, p, t, lb && lb.mark ? null : lb); if (lb && lb.mark) startMark(p, lb.t, t); haken("amSpieler", p); });
   drawParts(false, kopfueber);
   weather(view, st, t, X1a, X1b);
-  if (!ballWeg) drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep, path);
-  if (!ballWeg) haken("amBall", view.b);
+  if (!ballWeg && !dahinter) zeichneBall();
   if (!rep) drawSwooshes();
   PX.drawPuFieldFront(ctx, view, t);
   if (!buehne.ohneTore) { goalFront(view, 0, t); goalFront(view, 1, t); }
@@ -1332,8 +1338,10 @@ export function arenaThumb(arena, w, h) {
     const gl = side ? W - GOAL_W : GOAL_W, xb = side ? W - 8 : 8, by = G - GOAL_H, fa = far(gl, by), fb = far(gl, G), fq = far(xb, by);
     b.fillStyle = "rgba(0,0,20,.25)"; b.beginPath(); b.moveTo(...fa); b.lineTo(...fq); b.lineTo(fq[0], fb[1]); b.lineTo(...fb); b.closePath(); b.fill();
     b.strokeStyle = "#cfd8e8"; b.lineWidth = 6; b.beginPath(); b.moveTo(...fb); b.lineTo(...fa); b.lineTo(...fq); b.stroke();
-    b.strokeStyle = "#fff"; b.lineWidth = 10; b.beginPath(); b.moveTo(gl, G); b.lineTo(gl, by); b.lineTo(xb, by); b.moveTo(gl, by); b.lineTo(...fa); b.stroke();
-    const streifen = OBS_STYLE[arena]?.tor?.[1]; if (streifen) { b.strokeStyle = streifen; b.lineCap = "butt"; b.setLineDash([12, 13]); b.stroke(); b.setLineDash([]); b.lineCap = "round"; }
+    const [, streifen, dick = 1] = OBS_STYLE[arena]?.tor || [], rahmen = () => { b.beginPath(); b.moveTo(gl, G); b.lineTo(gl, by); b.lineTo(xb, by); b.moveTo(gl, by); b.lineTo(...fa); b.stroke(); };
+    if (dick > 1) { b.strokeStyle = INK; b.lineWidth = 10 * dick + 5; rahmen(); }
+    b.strokeStyle = "#fff"; b.lineWidth = 10 * dick; rahmen();
+    if (streifen) { b.strokeStyle = streifen; b.lineCap = "butt"; b.setLineDash([12, 13]); b.stroke(); b.setLineDash([]); b.lineCap = "round"; }
   }
   thumbCache.set(k, c);
   return copy(c);

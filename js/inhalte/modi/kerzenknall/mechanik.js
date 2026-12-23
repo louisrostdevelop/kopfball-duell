@@ -1,6 +1,6 @@
 // Kerzenknall: Jede neue Ballberührung zündet eine Kerze an und macht den Ball dicker. Die achte lässt ihn platzen: Der
 // kleine Ball springt für den, der ihn berührt hat, nach vorn oben, ein naher Gegner rutscht weg.
-import { BR, bv, dhypot, ev, pr, shielded, unstick } from "../../werkzeug.js";
+import { BR, GOAL_W, W, bv, dhypot, ev, pr, shielded, unstick } from "../../werkzeug.js";
 
 const KERZEN = 8, KLEIN = 30, JE = 9, GROSS = 94;          // Radius: Anfang, je Kerze, Obergrenze (passt noch unter jede Latte)
 const PAUSE = 0.25, LOS = 0.1;                             // Abstand zweier Zählungen; so lange muss der Ball frei gewesen sein
@@ -22,6 +22,12 @@ function knall(st, z) {
   ev(st, { t: "modus", k: "kerzenknall-knall", v: 1, x: b.x, y: b.y });
 }
 
+/** Ein dicker Ball bleibt während des Jubels im Tor stecken, statt vom Netz zurückzuprallen */
+function klemme(b) {
+  const d = Math.min(b.x, W - b.x);
+  if (b.r > GOAL_W / 2 && d < GOAL_W) { b.vx = 0; b.vy *= 0.9; b.x = b.x < W / 2 ? Math.max(b.r, b.x - 4) : Math.min(W - b.r, b.x + 4); }
+}
+
 export default {
   // n brennende Kerzen, cd Sperre bis zur nächsten Zählung, frei Zeit ohne Berührung, by wer den Knall ausgelöst hat, wer die
   // letzte Kerze angezündet hat, seit Zeit seitdem; k Zeit seit dem Auspusten, m wie viele da brannten (8 = Knall), kx ky wo
@@ -32,6 +38,7 @@ export default {
     z.seit = Math.min(ZEIT, z.seit + dt); z.k = Math.min(ZEIT, z.k + dt);
     // nach dem Torjubel sind die Kerzen aus; der Anstoß beginnt immer mit dem kleinen Ball
     if (z.n && (st.ph === "goal" ? st.pt <= 0.3 : st.ph !== "play" && st.ph !== "end")) { aus(z, z.n); if (st.ph !== "goal") st.b.r = KLEIN; }
+    if (st.ph === "goal") klemme(st.b);
     if (st.ph !== "play") { z.by = -1; z.cd = 0; z.frei = LOS; }
   },
   schritt(st, z, dt) {
