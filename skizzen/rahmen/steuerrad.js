@@ -32,35 +32,31 @@ function rad(c, l, rot) {
   c.lineCap = "round";
 }
 
-// ---------- Wasser: das Rad steht im Meer. Zwei Lagen spitzer Kämme, die zur Seite des Umschlags hochschwappen ----------
-const BREIT = 1.1;
-/** Oberfläche als Punkte [x, y, Kammhöhe 0..1]; tief = Wasserlinie, kipp = Schräglage, vor = Lauf der Kämme */
+// ---------- Wasser: steht wie in einer runden Schale, kippt zur Seite des Umschlags und trägt spitze Kämme in zwei Lagen ----------
+const SCHALE = 1.5;
+/** Oberfläche als Punkte [x, y, Kammhöhe 0..1]; tief = Wasserlinie, kipp = Schräglage, vor = Lauf der Kämme, takt = Abstand */
 const flaeche = (tief, hoch, kipp, vor, takt) => {
-  const pts = [], n = BREIT * TAU / takt + 1.5;
-  for (let i = -90; i <= 90; i++) {
-    const w = i / 90 * n, q = w + vor, k = ((1 - Math.cos(q)) / 2) ** 2, x = takt * (w + 0.8 * Math.sin(q)) / TAU + 0.05 * k; if (Math.abs(x) > BREIT) continue; // Trochoide: oben spitz, unten rund
-    const seit = x / BREIT, mitte = Math.min(1, 0.25 + Math.abs(x) * 1.3);
-    pts.push([x, tief + 0.2 * seit ** 6 - kipp * seit * Math.abs(seit) - hoch * k * mitte * (1 + 1.8 * kipp * seit), k * mitte]);
+  const pts = [], n = 1.4 * TAU / takt;
+  for (let i = -110; i <= 110; i++) {
+    const w = i / 110 * n, q = w + vor, k = ((1 - Math.cos(q)) / 2) ** 2, x = takt * (w + 0.75 * Math.sin(q)) / TAU + 0.06 * k; // Trochoide: oben spitz, unten rund
+    const h = k * Math.min(1, 0.2 + Math.abs(x) * 1.4) * Math.min(1, Math.max(0, (1.32 - Math.abs(x)) * 3)), y = tief - kipp * x * Math.min(1, Math.abs(x) * 1.2) - hoch * h * (1 + 1.6 * kipp * x);
+    if (Math.hypot(x, y) < SCHALE) pts.push([x, y, h]);
   }
   return pts;
 };
-const koerper = pts => c => { const E = Math.acos(BREIT / 1.5); c.beginPath(); for (const [X, Y] of pts) c.lineTo(X, Y); c.arc(0, 0, 1.5, E, Math.PI - E); c.closePath(); };
+const koerper = pts => c => { const [p, q] = [pts[pts.length - 1], pts[0]].map(([X, Y]) => Math.atan2(Y, X)); c.beginPath(); for (const [X, Y] of pts) c.lineTo(X, Y); c.arc(0, 0, SCHALE, p, q < 0 ? q + TAU : q); c.closePath(); };
 function lage(c, l, pts, farbe) {
   const form = koerper(pts); malen(c, form, farbe); c.save(); c.clip();
   c.beginPath(); for (const [X, Y] of pts) c.lineTo(X, Y - 0.1); // Schaum: an den Spitzen dicke Kappe, im Tal schmal
-  for (const [X, Y, k] of [...pts].reverse()) c.lineTo(X, Y + 0.04 + k * 0.13); c.closePath(); c.fillStyle = "#fff"; c.fill(); c.restore(); form(c); linie(c, l, INK);
+  for (const [X, Y, k] of [...pts].reverse()) c.lineTo(X, Y + 0.065 + k * 0.14); c.closePath(); c.fillStyle = "#fff"; c.fill(); c.restore(); form(c); linie(c, l, INK);
 }
 function meer(c, l, z, { seite, s }) {
-  const e = Math.max(0, s - 0.9), schwapp = seite * (0.05 + 0.25 * Math.sin(Math.min(1, s / 0.9) * Math.PI) - 0.07 * Math.sin(e * 4) * Math.exp(-2 * e));
-  const hinten = flaeche(1.02, 0.25, schwapp, 1.9 - z * 1.3, 0.72), vorn = flaeche(1.24, 0.17, schwapp * 0.7, 3.4 - z * 2.2, 0.56);
-  // Schaumballen an beiden Enden, auf der Seite des Schwapps größer und höher
-  const schaum = [-1, 1].flatMap(v => [[1.13, 1.0, 0.1], [0.86, 1.27, 0.1], [1.03, 1.14, 0.15]].map(([X, Y, d], i) => { const q = 1 + 0.9 * Math.max(-0.2, schwapp * v) + 0.06 * Math.sin(z * 3 + i * 2 + v); return [v * X, Y - schwapp * v * (i === 1 ? 0.2 : 0.7), d * q]; }));
-  const ballen = c => { c.beginPath(); for (const [X, Y, d] of schaum) { c.moveTo(X + d, Y); c.arc(X, Y, d, 0, TAU); } };
-  rand(c, l, [koerper(hinten), ballen]); lage(c, l, hinten, "#6fd8ff"); c.save(); koerper(hinten)(c); c.clip(); lage(c, l, vorn, "#1f74ea"); c.restore();
-  ballen(c); linie(c, l * 2, INK); malen(c, ballen, "#a9dcfa"); c.save(); c.clip(); for (const [X, Y, d] of schaum) { circ(c, X - d * 0.18, Y - d * 0.22, d * 0.86); c.fillStyle = "#fff"; c.fill(); } c.restore();
+  const e = Math.max(0, s - 0.9), schwapp = seite * (0.04 + 0.27 * Math.sin(Math.min(1, s / 0.9) * Math.PI) - 0.08 * Math.sin(e * 4) * Math.exp(-2 * e));
+  const hinten = flaeche(1.04, 0.24, schwapp, 1.2 - z * 1.3, 0.62), vorn = flaeche(1.25, 0.16, schwapp * 0.55, 3.4 - z * 2.2, 0.5);
+  rand(c, l, [koerper(hinten)]); lage(c, l, hinten, "#62d2ff"); lage(c, l, vorn, "#1f74ea");
 }
 /** Tropfen verschiedener Größe fliegen auf der Seite, an der es hochschwappt */
-const TROPFEN = [[0.92, -0.05, 0.5, 0.1], [1.05, 0.12, 0.62, 0.065], [1.1, 0.26, 0.4, 0.085], [0.98, 0.3, 0.72, 0.05]];
+const TROPFEN = [[0.98, -0.12, 0.46, 0.105], [1.1, 0.16, 0.66, 0.06], [1.2, 0.2, 0.3, 0.085], [1.0, 0.02, 0.8, 0.045]];
 function gischt(c, l, { seite, s }) {
   const u = (s - 0.2) / 0.85; if (u <= 0 || u >= 1) return;
   const teile = TROPFEN.map(([X, vx, h, d]) => { // Spitze zeigt gegen die Flugrichtung

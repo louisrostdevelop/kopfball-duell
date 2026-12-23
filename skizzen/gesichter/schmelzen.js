@@ -23,43 +23,38 @@ const auge = (c, x, y, s, lx = 0, ly = 0) => {
   form(c, p, "#fff", 0.06); fuell(c, oval(px, py, s * 0.54), INK); fuell(c, oval(px - s * 0.17, py - s * 0.2, s * 0.2), "#fff"); fuell(c, oval(px + s * 0.2, py + s * 0.2, s * 0.1), "#fff");
 };
 
-/** Kugel, deren Unterkante in Laufnasen [x, Breite, Laenge] ausläuft (von rechts nach links) */
-const kugel = (q, nasen) => P(`M${-0.52 - q} .4C-.62 .02 -.48 ${-0.42 - q} 0 ${-0.42 - q}C.48 ${-0.42 - q} .62 .02 ${0.52 + q} .4${nasen.map(([x, b, h]) => `Q${x + b} .44 ${x + b} ${0.44 + h}A${b} ${b} 0 0 1 ${x - b} ${0.44 + h}Q${x - b} .47 ${x - b * 1.5} .47`).join("")}Z`);
-const lache = q => P(`M-.5 .42C-.66 .42 -.68 .52 -.76 .53C${-0.88 - q} .56 ${-0.84 - q} .7 -.68 .69C-.54 .68 -.52 .8 -.34 .81C-.16 .82 -.14 .74 0 .75C.14 .76 .16 .85 .32 .83C.46 .81 .42 .72 .56 .72C.7 .73 ${0.82 + q} .7 ${0.82 + q} .58C${0.82 + q} .48 .64 .52 .5 .42Z`);
-const TUETE = "M-.33 .02L-.05 -.44Q0 -.5 .05 -.44L.33 .02L.24 -.02L.17 .05L.07 0L-.02 .07L-.11 .01L-.2 .05L-.26 -.01Z";
-const REST = "M-.34 -.02Q-.42 .08 -.3 .09Q-.24 .16 -.15 .1Q-.06 .17 .03 .1Q.12 .18 .2 .09Q.38 .12 .34 -.02Z";
-const schoko = (c, x, y, w) => bei(c, x, y, w, () => { form(c, P("M-.08 -.05H.08V.05H-.08Z"), "#6b3218", 0.05); zug(c, P("M-.05 -.025H.03"), 0.03, "#b8693a"); });
-
-/** Tapfer zusammengebissene Zaehne, z = Zittern */
-function grinsen(c, x, y, z) {
-  const p = P(`M${x - 0.27} ${y - 0.1 + z}Q${x} ${y - 0.02 - z} ${x + 0.27} ${y - 0.1 - z}Q${x + 0.3} ${y + 0.13} ${x} ${y + 0.13}Q${x - 0.3} ${y + 0.13} ${x - 0.27} ${y - 0.1 + z}Z`);
-  fuell(c, p, "#fff"); drin(c, p, () => zug(c, P(`M${x - 0.3} ${y + 0.035 + z}Q${x} ${y + 0.07} ${x + 0.3} ${y + 0.035 - z}M${x - 0.13} ${y - 0.2}V${y + 0.2}M${x} ${y - 0.2}V${y + 0.2}M${x + 0.13} ${y - 0.2}V${y + 0.2}`), 0.035)); zug(c, p, 0.07);
-}
+/** Runde Kugel, die unten offen in ihre Pfuetze zerlaeuft; s = wie weit sie eingesunken ist, q = Wabern */
+const eis = (s, q) => P(`M0 ${-0.5 + s}C.34 ${-0.5 + s} .56 ${-0.26 + s} .56 ${0.02 + s}C.56 .26 .4 .34 .44 .45C.48 .54 .84 .44 ${0.84 + q} .6C${0.84 + q} .74 .64 .68 .52 .74C.4 .82 .3 .84 .16 .8C.04 .77 -.1 .8 -.2 .82C-.36 .85 -.44 .74 -.56 .74C-.7 .74 ${-0.84 - q} .72 ${-0.84 - q} .59C-.82 .46 -.56 .54 -.45 .44C-.4 .34 -.56 .26 -.56 ${0.02 + s}C-.56 ${-0.26 + s} -.34 ${-0.5 + s} 0 ${-0.5 + s}Z`);
+const TUETE = "M-.33 .02L-.05 -.42Q0 -.48 .05 -.42L.33 .02Q0 .12 -.33 .02Z";
+const streusel = (c, x, y, w, col) => bei(c, x, y, w, () => { zug(c, P("M-.055 0H.055"), 0.13); zug(c, P("M-.055 0H.055"), 0.07, col); });
 
 export const varianten = [
-  { idee: "Eiskugel zerläuft unter ihrer Waffel und beißt die Zähne zusammen",
+  { idee: "Eiskugel zerläuft unter ihrer Waffel, lächelt tapfer und reißt sich wieder zusammen",
     draw(c, r, t) {
-      const u = mod1(t / 2 + 0.3), v = mod1(u + 0.5), w = Math.sin(t * TAU / 2), q = 0.015 * w, z = 0.012 * Math.sin(t * TAU * 4);
-      const rutscht = weich(0, 0.75, u) * (1 - weich(0.8, 0.92, u)), wachs = k => 0.09 * weich(0, 0.7, k) * (1 - weich(0.75, 1, k)), hx = 0.12 + 0.07 * rutscht, hy = -0.42 + 0.03 * rutscht, hw = 0.24 + 0.2 * rutscht;
-      c.save(); c.scale(r * 0.98, r * 0.98); c.lineJoin = c.lineCap = "round"; c.translate(0, 0.01);
-      const see = lache(q), k = kugel(q, [[0.39, 0.09, 0.08 + wachs(u)], [-0.03, 0.08, 0.13 + wachs(v) / 2], [-0.37, 0.11, 0.06 + wachs(v)]]), tuete = P(TUETE), rest = P(REST);
-      const f = weich(0.05, 0.2, v) * (1 - weich(0.72, 0.8, v)), fall = tropfen(0.56 + 0.16 * weich(0, 0.45, v), -0.14 + 0.98 * v * v, 0.068 * f);
-      zug(c, fall, 0.28 * f, "#fff"); zug(c, fall, 0.14 * f); rand(c, see, k, setz(tuete, hx, hy, hw), setz(rest, hx, hy, hw));
-      fuell(c, see, "#b9fbf4");
-      drin(c, see, () => { c.save(); c.translate(0.05, 0.05); fuell(c, k, "#45c9cc"); c.restore(); zug(c, P("M-.72 .6Q-.66 .57 -.6 .6M.62 .6Q.7 .58 .73 .62M-.3 .74Q-.24 .76 -.18 .75"), 0.055, "#fff"); });
-      schoko(c, -0.62, 0.64 + q, 0.3 + w * 0.1); schoko(c, 0.22, 0.76 - q, -0.2 - w * 0.1);
-      form(c, k, lauf(c, -0.4, -0.35, 0.45, 0.6, "#c8fff6", "#4fe0d4", "#12a3ad"));
-      zug(c, P("M-.46 .3Q-.49 .12 -.45 -.02"), 0.08, "rgba(255,255,255,.9)");
-      auge(c, -0.22, 0.07, 0.19, 0.08, -0.1); auge(c, 0.2, 0.07, 0.19, -0.08, -0.1);
-      zug(c, P(`M-.42 ${-0.11 + z}Q-.3 -.16 -.2 -.24M.4 ${-0.11 - z}Q.28 -.16 .18 -.23`), 0.075); grinsen(c, -0.01, 0.4, z);
-      bei(c, hx, hy, hw, () => {
-        form(c, rest, lauf(c, 0, -0.05, 0, 0.2, "#e6fffb", "#7deee4"));
-        fuell(c, tuete, lauf(c, -0.3, 0, 0.3, 0, "#ffd07a", "#f09a35", "#b9601a"));
-        drin(c, tuete, () => zug(c, P("M-.36 -.1L-.1 .16M-.3 -.3L.16 .16M-.2 -.46L.4 .14M.36 -.1L.1 .16M.3 -.3L-.16 .16M.2 -.46L-.4 .14"), 0.045, "#a04f16")); zug(c, tuete);
+      const u = mod1(t / 2 + 0.15), w = Math.sin(t * TAU / 2), sinkt = weich(0, 0.78, u) * (1 - weich(0.82, 0.92, u)), ruck = weich(0.82, 0.9, u) * (1 - weich(0.9, 1, u));
+      const s = 0.17 * sinkt - 0.04 * ruck, z = 0.01 * Math.sin(t * TAU * 4) * sinkt, y = s * 0.9;
+      c.save(); c.scale(r * 0.98, r * 0.98); c.lineJoin = c.lineCap = "round"; c.translate(0, 0.02);
+      const k = eis(s, 0.02 * w), tuete = P(TUETE), hx = 0.1 + 0.08 * sinkt, hy = -0.4 + s, hw = 0.18 + 0.24 * sinkt;
+      rand(c, k, setz(tuete, hx, hy, hw));
+      fuell(c, k, lauf(c, -0.3, -0.4, 0.3, 0.8, "#d2fff8", "#5fe6da", "#2cc4c4"));
+      drin(c, k, () => {
+        // Schatten der Kugel und helle Bahnen, die ohne Kontur in die Pfuetze laufen
+        fuell(c, P("M.62 -.3C.5 .2 .3 .42 -.3 .5C.1 .6 .3 .54 .52 .5Z"), "rgba(0,110,130,.28)");
+        for (const [x, b, v] of [[-0.36, 0.12, 0], [0.34, 0.1, 0.5]]) { const h = 0.52 + 0.17 * weich(0, 0.8, mod1(u + v)) * (1 - weich(0.8, 1, mod1(u + v))); zug(c, P(`M${x} .3V${h}`), b, "#b4fbf1"); }
+        zug(c, P("M-.7 .59Q-.6 .56 -.52 .6M.6 .58Q.68 .56 .74 .59M-.12 .7Q0 .67 .12 .7"), 0.055, "#fff");
       });
-      const s = 0.085 * weich(0, 0.2, u) * (1 - weich(0.75, 0.9, u)); if (s > 0.03) form(c, tropfen(-0.5, 0 + 0.24 * u, s), "#8fdcff", 0.05);
-      zug(c, fall, 0.12 * f); fuell(c, fall, "#4fe0d4");
-      if (v > 0.74) { c.globalAlpha = (1 - v) / 0.26; zug(c, oval(0.67, 0.59, 0.05 + 0.4 * (v - 0.74), 0.02 + 0.15 * (v - 0.74)), 0.04, "#fff"); }
+      zug(c, P(`M-.44 ${0.14 + y}Q-.47 ${-0.06 + y} -.36 ${-0.21 + y}`), 0.085, "#fff");
+      streusel(c, -0.2, -0.31 + y, -0.5, "#ff5fa2"); streusel(c, 0.45, -0.03 + y, 1.2, "#ffd62e"); streusel(c, -0.62 - 0.02 * w, 0.64, 0.4, "#ffd62e"); streusel(c, 0.34 + 0.02 * w, 0.72, -0.3, "#ff5fa2");
+      auge(c, -0.21, 0.02 + y, 0.185, 0.1, -0.1); auge(c, 0.18, 0.02 + y, 0.185, -0.04, -0.1);
+      // Tapferes Laecheln mit drei grossen Zaehnen
+      const my = 0.31 + y * 0.75, mund = P(`M-.26 ${my - 0.04 + z}Q0 ${my + 0.03 - z} .24 ${my - 0.04 - z}Q.22 ${my + 0.17} 0 ${my + 0.17}Q-.23 ${my + 0.17} -.26 ${my - 0.04 + z}Z`);
+      fuell(c, mund, "#fff"); drin(c, mund, () => zug(c, P(`M-.09 ${my - 0.1}V${my + 0.2}M.08 ${my - 0.1}V${my + 0.2}`), 0.035)); zug(c, mund, 0.065);
+      bei(c, hx, hy, hw, () => {
+        fuell(c, tuete, lauf(c, -0.3, 0, 0.3, 0, "#ffd07a", "#f09a35", "#b9601a"));
+        drin(c, tuete, () => zug(c, P("M-.4 -.18L0 .2M-.26 -.42L.3 .14M.4 -.18L0 .2M.26 -.42L-.3 .14"), 0.045, "#a04f16")); zug(c, tuete);
+      });
+      // Schweisstropfen rinnt an der Schlaefe ueber die Kugel
+      const q = 0.09 * weich(0.05, 0.25, u) * (1 - weich(0.72, 0.8, u)); if (q > 0.055) form(c, tropfen(-0.5, -0.12 + 0.34 * u, q), "#a8d8ff", 0.045);
       c.restore();
     } },
 ];

@@ -1,5 +1,6 @@
-// Verbeugung: Vorhang auf, Scheinwerfer, tiefe Verbeugung, Rosen fliegen, eine landet im Haar
+// Verbeugung: Vorhang auf, Scheinwerfer, tiefe Verbeugung nach vorn, Rosen fliegen, eine fängt er mit den Zähnen
 import { INK, TAU, circ } from "/js/ui/render/paint.js";
+import { drawHead, drawWornShoe } from "/js/ui/render/art.js";
 const LW = 0.07, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), glatt = u => { u = cl(u); return u * u * (3 - 2 * u); };
 const auf = u => { u = cl(u); const q = u - 1; return 1 + 2.7 * q * q * q + 1.7 * q * q; };
 /** weich zwischen Stützpunkten [zeit, wert] */
@@ -16,10 +17,6 @@ function kleb(c, teile, lw = LW) {
 }
 /** Einheit r, Ursprung am Boden unter dem Kopf, y nach oben negativ */
 const boden = (c, p, r, fn) => { c.save(); c.translate(p.x, p.y + r); c.scale(r, r); c.lineJoin = c.lineCap = "round"; fn(c); c.restore(); };
-/** front wird mit dx/dy verschoben: hier zurück auf den Boden */
-const fest = (c, a, p, r, fn) => { c.save(); c.translate(-a.dx, -a.dy); boden(c, p, r, fn); c.restore(); };
-/** Kopfmitte soll bei X / M über dem Boden liegen (Einheit r), auch gedreht und verkleinert */
-const lage = (r, X, M, rot, s) => ({ dx: r * (X - s * Math.sin(rot)), dy: r * (-M + s * Math.cos(rot)), rot });
 const ROT = "#e8283f", TIEF = "#a3122f", HELL = "#ff6a6f", GOLD = "#ffc93a", ROSE = ["#f2264b", "#ff6f86"], PINK = ["#ff6fae", "#ffb3d4"], GELB = ["#ffb81f", "#ffe066"];
 /** Bühne klappt wie im Klappbuch aus dem Boden hoch, am Ende wieder hinein */
 const buehne = (c, k) => { const s = Math.max(0.001, k < 1 ? auf(k / 0.3) : 1 - glatt((k - 1.98) / 0.2)); c.scale(0.75 + 0.25 * Math.min(1, s), s); c.globalAlpha = cl(s * 8); };
@@ -50,13 +47,26 @@ function giebel(c, k) {
   c.strokeStyle = HELL; c.lineWidth = 0.06; c.beginPath(); c.moveTo(-1.5, -2.12); c.bezierCurveTo(-0.96, -2.08, -0.66, -2.27, -0.45, -2.45); c.stroke(); c.restore();
   c.beginPath(); form(c); c.strokeStyle = INK; c.lineWidth = LW; c.stroke(); kleb(c, [[stern(0, -2.4, 0.28 + 0.02 * Math.sin(k * 6)), GOLD]], 0.06); c.fillStyle = "#fff3bd"; circ(c, -0.05, -2.45, 0.055); c.fill();
 }
-function rueckwand(c, d, licht) {
-  c.save(); kleb(c, [[q => q.rect(-1.42, -2.1, 2.84, 2.1), "#ffa869"]]); c.beginPath(); c.rect(-1.4, -2.1, 2.8, 2.1); c.clip();
-  c.fillStyle = "#ffbd80"; for (let i = -2; i < 3; i++) c.fillRect(i * 0.56 - 0.14, -2.1, 0.28, 1.8); c.fillStyle = "#c9703a"; c.fillRect(-1.42, -0.36, 2.84, 0.4); c.fillStyle = INK; c.fillRect(-1.42, -0.39, 2.84, 0.055);
-  if (licht > 0) { // Kegel mit sauberer Kante, heller Bodenfleck
-    c.globalAlpha *= licht; const x = -0.08 * d; c.fillStyle = "#ffe766"; c.beginPath(); c.moveTo(-d * 0.75 - 0.16, -2.12); c.lineTo(-d * 0.75 + 0.16, -2.12); c.lineTo(x + 1.02, -0.24); c.lineTo(x - 1.02, -0.24); c.closePath(); c.fill();
-    c.beginPath(); c.ellipse(x, -0.24, 1.02, 0.12, 0, 0, TAU); c.fill(); c.fillStyle = "#fffbd2"; c.beginPath(); c.ellipse(x, -0.24, 0.8, 0.08, 0, 0, TAU); c.fill(); circ(c, x, -1.05, 0.98); c.globalAlpha *= 0.6; c.fill();
-  } c.restore();
+/** Dunkle Bühne, darin ein klarer Lichtkegel von oben mit Lichtkreis auf den Dielen */
+function rueckwand(c, licht) {
+  kleb(c, [[q => q.rect(-1.42, -2.1, 2.84, 2.1), "#4b2a8c"]]); c.save(); c.beginPath(); c.rect(-1.42, -2.1, 2.84, 2.1); c.clip();
+  c.fillStyle = "#5c37a6"; for (let i = -2; i < 3; i++) c.fillRect(i * 0.56 - 0.14, -2.1, 0.28, 1.7); c.fillStyle = "#b8602f"; c.fillRect(-1.42, -0.5, 2.84, 0.5); c.fillStyle = INK; c.fillRect(-1.42, -0.53, 2.84, 0.06);
+  c.globalAlpha *= licht; c.fillStyle = "#ffe05c"; c.beginPath(); c.moveTo(-0.3, -2.1); c.lineTo(0.3, -2.1); c.lineTo(0.98, -0.3); c.ellipse(0, -0.3, 0.98, 0.15, 0, 0, Math.PI); c.closePath(); c.fill();
+  c.fillStyle = "#fff6b8"; c.beginPath(); c.moveTo(-0.15, -2.1); c.lineTo(0.15, -2.1); c.lineTo(0.72, -0.3); c.lineTo(-0.72, -0.3); c.closePath(); c.fill(); c.beginPath(); c.ellipse(0, -0.3, 0.8, 0.11, 0, 0, TAU); c.fill(); c.restore();
+}
+/** Kopf nickt um b (Bogenmaß) nach vorn: einmal malen, dann in Streifen wie auf einer Kugel nach unten rollen */
+let blatt; const Q = 130, N = 5; // Pixel je Einheit, Kantenlänge in Einheiten
+function nicken(c, p, b, o) {
+  if (b < 0.02) { c.save(); c.scale(1 / Q, 1 / Q); drawHead(c, p.ch, 0, 0, Q, o); c.restore(); return; }
+  blatt ??= Object.assign(document.createElement("canvas"), { width: Q * N, height: Q * N }); const g = blatt.getContext("2d");
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, Q * N, Q * N); g.translate(Q * N / 2, Q * N / 2); drawHead(g, p.ch, 0, 0, Q, o);
+  const rolle = y => y < -1 ? y * Math.cos(b) : -Math.sin(Math.max(-Math.PI / 2, Math.asin(-y) - b)), H = 0.04;
+  circ(c, 0, 0, 1.12); c.fillStyle = "#fff"; c.fill(); circ(c, 0, 0, 1); c.fillStyle = INK; c.fill();
+  for (let y = -N / 2; y < Math.sin(Math.PI / 2 - b); y += H) {
+    const a = rolle(y), z = rolle(Math.min(1, y + H)), m = Math.min(0.999, Math.abs(y + H / 2)), n = Math.min(0.999, Math.abs((a + z) / 2)), w = y < -1 ? 1 : cl(Math.sqrt((1 - n * n) / (1 - m * m)), 0, 1.08);
+    c.drawImage(blatt, 0, (y + N / 2) * Q, Q * N, H * Q + 3, -N / 2 * w, a, N * w, (z - a) * (1 + 3 / H / Q));
+  }
+  c.strokeStyle = INK; c.lineWidth = 0.09; c.beginPath(); c.arc(0, 0, 0.955, 0.25, Math.PI - 0.25); c.stroke();
 }
 /** Bühnenkante mit goldenen Lampen, gehen von links nach rechts an */
 function rampe(c, k) {
@@ -72,30 +82,34 @@ function rose(c, s, w, f, hell) {
   c.beginPath(); blatt(c); for (const [l, g] of [[0.9, "#fff"], [0.48, INK]]) { c.strokeStyle = g; c.lineWidth = l; c.stroke(); } c.fillStyle = f; c.fill();
   circ(c, 0, 0, 0.62); c.fillStyle = hell; c.fill(); c.strokeStyle = INK; c.lineWidth = 0.17; c.beginPath(); c.arc(0, 0, 0.62, 0.5, 5.2); c.stroke(); c.beginPath(); c.arc(0.06, 0.02, 0.27, -2.2, 2.2); c.stroke(); c.restore();
 }
-/** Rose fliegt im hohen Bogen von x0/y0 nach x1/y1 (t0 bis t0 + 0.5), hüpft einmal und bleibt liegen */
+/** Rose fliegt im hohen Bogen von x0/y0 nach x1/y1 (ab t0, 0.45 s) und dreht sich dabei auf w1 */
 function wurf(c, k, t0, x0, y0, x1, y1, h, w1, [f, hell], dreh) {
-  const v = cl((k - t0) / 0.5); if (v <= 0) return;
-  c.save(); c.translate(x0 + (x1 - x0) * v, y0 + (y1 - y0) * v - 4 * h * v * (1 - v) - 0.12 * puls(k, t0 + 0.5, t0 + 0.72)); rose(c, 0.215 * cl(v * 6) * rest(k), w1 - (1 - v) * dreh, f, hell); c.restore();
+  const v = cl((k - t0) / 0.45); if (v <= 0) return;
+  c.save(); c.translate(x0 + (x1 - x0) * v, y0 + (y1 - y0) * v - 4 * h * v * (1 - v) - 0.1 * puls(k, t0 + 0.45, t0 + 0.65)); rose(c, 0.24 * cl(v * 6) * rest(k), w1 - (1 - v) * dreh, f, hell); c.restore();
 }
 export const varianten = [{
-  idee: "Vorhang auf, Scheinwerfer an, tiefe Verbeugung, Rosen",
-  fx(c0, p, r, k) {
-    const d = p.dir, offen = bahn(k, [[0.34, 0], [0.68, 1]]), vorn = k < 0.7, licht = cl((k - 0.5) * 5) * cl((2.02 - k) * 8), TR = 1.84;
-    const s = bahn(k, [[0, 1], [0.24, 0.55], [0.6, 0.55], [0.82, 0.73], [2.0, 0.73], [2.19, 1]]), bow = bahn(k, [[0.88, 0], [0.99, -0.16], [1.2, 1], [1.42, 1], [1.6, -0.1], [1.72, 0]]), tief = Math.max(0, bow);
-    const da = bahn(k, [[0.1, 0], [0.8, 1], [2.0, 1], [2.19, 0]]), hops = puls(k, 0.66, 0.86) * 0.12 + puls(k, 1.5, 1.74) * 0.2, sy = 1 - 0.2 * tief + 0.1 * puls(k, 1.46, 1.66) - 0.08 * puls(k, 1.72, 1.86);
-    const a = {
-      ...lage(r, d * (-0.12 * da + 0.36 * tief), s * sy + 0.42 * da - 0.04 * tief + hops, d * 1.02 * bow, s * sy), sc: s, sy, sx: 1 + (1 - sy) * 0.6, mood: tief > 0.3 ? "" : "happy", blink: tief > 0.3,
-      back: c => boden(c, p, r, () => { buehne(c, k); rueckwand(c, d, licht); if (!vorn) vorhang(c); rampe(c, k); }),
-      // im Haar gelandete Rose geht mit dem Kopf
-      face: c => boden(c, p, r, () => { if (k >= TR) { c.translate(-d * 0.62, -1.84); rose(c, 0.28 * rest(k), d * 1.35, ...ROSE); } }),
-      front: c => fest(c, a, p, r, () => {
-        if (vorn) { c.save(); buehne(c, k); vorhang(c); c.restore(); }
-        wurf(c, k, 1.0, 1.25 * d, -1.0, 1.16 * d, -0.16, 0.95, d * 1.25, PINK, -d * 8); wurf(c, k, 1.12, -1.25 * d, -1.0, -1.02 * d, -0.1, 0.95, -d * 1.3, GELB, d * 8);
-        if (k < TR) wurf(c, k, TR - 0.5, 1.2 * d, -1.0, -0.57 * d, -1.65, 0.75, d * 1.35, ROSE, -d * 7);
+  idee: "Vorhang auf, Scheinwerfer an, tiefe Verbeugung, Rose zwischen den Zähnen",
+  fx(c0, p, r, k, e, t) {
+    const d = p.dir, offen = bahn(k, [[0.3, 0], [0.62, 1]]), vorn = k < 0.64, licht = cl((k - 0.45) * 6) * cl((2.02 - k) * 8), FANG = 1.72;
+    const bow = bahn(k, [[0.74, 0], [0.98, 1], [1.26, 1], [1.46, 0]]), h = bahn(k, [[0, 0], [0.24, 1], [2.0, 1], [2.19, 0]]), hops = 0.14 * puls(k, 1.44, 1.66), biss = puls(k, FANG, FANG + 0.16);
+    const s = 1 - 0.36 * h, sy = 1 + 0.08 * puls(k, 0.64, 0.8) - 0.1 * bow + 0.56 * hops - 0.1 * biss, X = -0.1 * d * h, M = s + h * (0.5 - 0.26 * bow) + hops, sw = Math.sin(k * 9) * 0.04 * (1 - offen) + 0.14 * puls(k, 0.32, 0.68) + 0.015 * Math.sin(k * 5);
+    const vorhang = c => { for (const q of [-1, 1]) tuch(c, q, -0.03 + 1.09 * offen, 0.8 * glatt((k - 0.54) / 0.12), q * sw * (1 - 0.6 * offen)); giebel(c, k); };
+    const kopf = c => {
+      // Schuh: beim Verbeugen gleitet er zur Seite, Spitze hoch
+      const schuh = r * 18 / 46 * (1 - 0.34 * h); c.save(); c.translate(X + d * (0.26 + 0.12 * h + 0.48 * bow), -0.26 - 0.13 * h - hops * 0.7); c.scale(1 / r, 1 / r); drawWornShoe(c, p.shoes, 0, 0, schuh, d, p.i ? "#22d3ee" : "#ff6b1a", -d * 0.3 * bow, t); c.restore();
+      c.save(); c.translate(X, -M); c.rotate(d * (0.2 * bow - 0.7 * hops)); c.scale(s * (1.5 - 0.5 * sy), s * sy); nicken(c, p, 0.6 * bow, { dir: d, look: d > 0 ? 0 : Math.PI, mood: "happy", t });
+      if (k >= FANG) { c.translate(d * 0.98, 0.5); rose(c, 0.32 * rest(k), d * 1.62, ...ROSE); } c.restore();
+    };
+    return {
+      weg: true,
+      back: c => boden(c, p, r, () => {
+        c.save(); buehne(c, k); rueckwand(c, licht); if (!vorn) vorhang(c); rampe(c, k); c.restore(); kopf(c);
+        if (vorn) { buehne(c, k); vorhang(c); }
+      }),
+      front: c => boden(c, p, r, () => {
+        wurf(c, k, 0.56, -1.3 * d, -0.9, -1.12 * d, -0.22, 0.8, -d * 1.45, PINK, d * 6); wurf(c, k, 1.1, 1.3 * d, -0.9, 1.12 * d, -0.2, 0.8, d * 1.45, GELB, -d * 6);
+        if (k < FANG) wurf(c, k, FANG - 0.45, 1.3 * d, -0.8, X + d * 0.63, -0.82, 0.6, d * 1.62, ROSE, -d * 6.3);
       }),
     };
-    /** liegt beim Öffnen vor dem Kopf, danach tritt er davor */
-    function vorhang(c) { const sw = Math.sin(k * 9) * 0.04 * (1 - offen) + 0.16 * puls(k, 0.36, 0.72) - 0.07 * puls(k, 0.72, 0.95) + 0.015 * Math.sin(k * 5); for (const s of [-1, 1]) tuch(c, s, -0.03 + 0.93 * offen, glatt((k - 0.58) / 0.12), s * sw); giebel(c, k); }
-    return a;
   },
 }];

@@ -25,7 +25,7 @@ const GOLD = ["#fff6a8", "#ffce2e", "#f08a12"];
 const setz = (c, x, y, s, w, f) => { c.save(); c.translate(x, y); c.rotate(w); c.scale(s, s); f(c); c.restore(); };
 /** Sternauge mit wanderndem Funkeln */
 const sternauge = (c, x, y, s, w, f) => {
-  setz(c, x, y, s, w, c => { AUGE(c); c.lineWidth = 0.1 / s; c.strokeStyle = INK; c.stroke(); c.fillStyle = "#ff2f86"; c.fill(); });
+  setz(c, x, y, s, w, c => { AUGE(c); c.lineWidth = 0.075 / s; c.strokeStyle = INK; c.stroke(); c.fillStyle = "#ff2f86"; c.fill(); });
   setz(c, x - s * 0.2, y - s * 0.12, s * (0.4 + 0.1 * f), f * 0.6, c => { FUNKE(c); c.fillStyle = "#fff"; c.fill(); }); punkt(c, x + s * 0.28, y + s * 0.26, s * 0.11, "#ffc2dc");
 };
 /** Großer Lachmund mit Zahnreihe und Zunge */
@@ -33,25 +33,28 @@ function lachen(c, y, b, h) {
   const p = c => { c.beginPath(); c.moveTo(-b, y); c.quadraticCurveTo(0, y + h * 0.16, b, y); c.bezierCurveTo(b * 0.95, y + h * 1.25, -b * 0.95, y + h * 1.25, -b, y); c.closePath(); };
   p(c); c.fillStyle = "#7a1f3b"; c.fill(); c.save(); c.clip(); oval(c, 0, y + h * 0.98, b * 0.62, h * 0.42, 0, "#ff6f91"); c.fillStyle = "#fff"; c.fillRect(-b, y - 0.05, b * 2, 0.05 + h * 0.3); c.restore(); p(c); stroke(c, 0.07);
 }
-const SCHWEIF = [["#5fe0ff", -0.25, 0.92], ["#ff7ab8", 0.25, 0.92], ["#fff27a", 0, 1.08]], FLUG = [["#5fe0ff", -0.62, -0.5, 0], ["#ff7ab8", 0.58, 0.54, 0.5]]; // Farbe, Versatz, Länge; Farbe, Ziel, Phase
+const SCHWEIF = ["#5fe0ff", "#fff6a0", "#ff7ab8"], FUNKEN = [["#5fe0ff", -0.64, -0.5, 0], ["#ff7ab8", 0.5, 0.7, 0.5]]; // Bänder; Farbe, Platz, Phase
+/** Stück des Schweifs zwischen den Querlagen a und b (-1..1): Bogen nach unten links, läuft spitz aus, Wellen wandern nach hinten */
+const schweif = (a, b, w) => c => {
+  const n = 18, p = (i, q) => { const s = i / n, v = q * 0.4 * (1 - s) ** 0.75 + Math.sin(s * 5 - w * 2) * 0.075 * s; return [0.22 - 1.02 * s + v * 0.75, -0.16 + 0.28 * s + 0.62 * s * s + v * 0.75]; };
+  c.beginPath(); for (let i = 0; i <= n; i++) c.lineTo(...p(i, a)); for (let i = n; i >= 0; i--) c.lineTo(...p(i, b)); c.closePath();
+};
 
-const jubel = { idee: "Sternschnuppe saust mit hochgerissenen Zacken los, bunter Schweif flattert hinterher", draw(c, r, t = 0) {
-  const T = 1.3, w = t / T * TAU, h = 0.5 + 0.5 * Math.cos(w), wackel = Math.sin(w * 2) * 0.05; // h: 1 = vorn im Schuss, 0 = holt aus
+const jubel = { idee: "Sternschnuppe saust mit Sternaugen und langem bunten Schweif durchs Bild", draw(c, r, t = 0) {
+  const T = 1.3, w = t / T * TAU, h = 0.5 + 0.5 * Math.cos(w); // h: 1 = Schub nach vorn
   c.save(); c.scale(r * 0.96, r * 0.96); c.lineJoin = c.lineCap = "round";
-  for (const [col, x, y, p] of FLUG) { // zwei Sternchen fliegen aus dem Stern in die freien Ecken und schrumpfen dort
-    const u = (t / T + 0.45 + p) % 1, s = 0.19 * glatt((1 - u) * 3.5), weg = 1 - (1 - u) ** 3;
-    if (s > 0.05) setz(c, 0.1 + (x - 0.1) * weg, y * weg, s, u * 2.5, c => { AUGE(c); c.strokeStyle = "#fff"; c.lineWidth = 0.18 / s; c.stroke(); stroke(c, 0.1 / s); c.fillStyle = col; c.fill(); });
+  for (const [col, x, y, p] of FUNKEN) { // zwei Sternchen ploppen frei neben der Figur auf
+    const u = (t / T + 0.35 + p) % 1, s = 0.17 * glatt(u * 5) * glatt((0.85 - u) * 5);
+    if (s > 0.03) setz(c, x, y, s, u * 1.6 - 0.5, c => { AUGE(c); c.strokeStyle = "#fff"; c.lineWidth = 0.18 / s; c.stroke(); stroke(c, 0.09 / s); c.fillStyle = col; c.fill(); });
   }
-  c.translate(0.13 + 0.07 * h, -0.1 - 0.08 * h);
-  c.save(); c.rotate(0.72); // Schweif nach unten links, Bänder schlagen Wellen
-  const band = (lw, i, col) => { const [f, x, l] = SCHWEIF[i], lang = l * (0.8 + 0.2 * h), v = Math.sin(w * 2 - i * 1.3) * 0.07; c.beginPath(); c.moveTo(x, 0.1); c.bezierCurveTo(x, lang * 0.5, x * 0.8 + v, lang * 0.6, x * 0.82 - v, lang); c.lineWidth = lw; c.strokeStyle = col || f; c.stroke(); };
-  for (const [lw, col] of [[0.4, "#fff"], [0.29, INK], [0.15]]) for (const i of [0, 1, 2]) band(lw, i, col);
-  c.restore();
-  c.rotate(0.24 + wackel); c.scale(0.86 - h * 0.04, 0.8 + h * 0.05);
-  const arm = 1.4 - h * 0.34, bein = 2.52; // Seitenzacken als Arme: unten waagrecht, vorn hoch gerissen
-  const k = stern([[0, 0.8], [0.5, 0.5], [arm, 0.92], [1.95, 0.52], [bein, 0.8], [Math.PI, 0.54], [-bein, 0.8], [-1.95, 0.52], [-arm, 0.92], [-0.5, 0.5]], 0.16);
-  rand(c, k); teil(c, k, GOLD); glanz(c, -0.05, -0.5, -1.1);
-  for (const d of [-1, 1]) sternauge(c, d * 0.27, -0.07, 0.245 + 0.02 * h, d * 0.12, Math.sin(w * 2 + d));
-  lachen(c, 0.19, 0.27, 0.23 + 0.09 * h); c.restore();
+  c.translate(0.03 * h, -0.03 * h);
+  const ganz = schweif(-1, 1, w); rand(c, ganz); ganz(c); stroke(c, L);
+  SCHWEIF.forEach((col, i) => { schweif(i * 2 / 3 - 1, i * 2 / 3 - 1 / 3, w)(c); c.fillStyle = col; c.fill(); });
+  c.translate(0.24, -0.2); c.rotate(0.3 + Math.sin(w * 2) * 0.05); c.scale(0.79 - h * 0.02, 0.77 + h * 0.03);
+  const arm = 1.3 - h * 0.16, bein = 2.52; // Seitenzacken als Arme reißen beim Schub hoch
+  const k = stern([[0, 0.86], [0.55, 0.57], [arm, 0.95], [1.95, 0.58], [bein, 0.84], [Math.PI, 0.6], [-bein, 0.84], [-1.95, 0.58], [-arm, 0.95], [-0.55, 0.57]], 0.17);
+  rand(c, k); teil(c, k, GOLD); glanz(c, -0.05, -0.55, -1.1);
+  for (const d of [-1, 1]) sternauge(c, d * 0.31, -0.1, 0.25 + 0.02 * h, d * 0.12, Math.sin(w * 2 + d));
+  lachen(c, 0.2, 0.32, 0.3 + 0.06 * h); c.restore();
 } };
 export const varianten = [jubel];

@@ -1,7 +1,7 @@
 import { INK, TAU, shade } from "/js/ui/render/paint.js";
 
 // ---------- Hilfen: Einheit ist r, die Kontur L liegt aussen um die Form, der weisse Rand W noch darum ----------
-const { sin, cos, PI, min, max, abs } = Math;
+const { sin, cos, PI, min, max } = Math;
 const linie = r => max(0.052, 1.05 / r), saum = r => max(0.05, 0.8 / r);
 const pfad = bau => { const p = new Path2D(); bau(p); return p; };
 const oval = (x, y, a, b = a, rot = 0) => pfad(p => p.ellipse(x, y, max(0, a), max(0, b), rot, 0, TAU));
@@ -19,51 +19,49 @@ function koerper(c, p, col, L, x, y, R) {
   g.addColorStop(0, shade(col, 0.34)); g.addColorStop(0.55, col); g.addColorStop(1, shade(col, -0.16)); form(c, p, g, L);
   innen(c, p, () => { const s = pfad(q => { q.rect(x - 3, y - 3, 6, 6); q.ellipse(x - R * 0.13, y - R * 0.16, R * 1.03, R * 1.03, 0, 0, TAU); }); c.globalAlpha = 0.2; c.fillStyle = shade(col, -0.75); c.fill(s, "evenodd"); });
 }
-const lage = (x, y, rot = 0, sx = 1, sy = sx) => new DOMMatrix([cos(rot) * sx, sin(rot) * sx, -sin(rot) * sy, cos(rot) * sy, x, y]);
-const setz = (p, m) => { const q = new Path2D(); q.addPath(p, m); return q; };
 
-// ---------- Feste Formen: Schale um den Boden 0/0, Deckel um sein Scharnier 0/0 ----------
-const GELB = "#ffb71a", ROT = "#ef4636";
-const SCHALE = pfad(p => { p.moveTo(-0.6, -0.56); p.bezierCurveTo(-0.62, -0.2, -0.36, 0, 0, 0); p.bezierCurveTo(0.36, 0, 0.62, -0.2, 0.6, -0.56); p.quadraticCurveTo(0, -0.48, -0.6, -0.56); p.closePath(); });
-const DECKEL = pfad(p => { p.moveTo(-1.2, 0); p.bezierCurveTo(-1.22, -0.42, -0.94, -0.64, -0.6, -0.64); p.bezierCurveTo(-0.24, -0.64, 0.02, -0.42, 0, 0); p.quadraticCurveTo(-0.6, 0.07, -1.2, 0); p.closePath(); });
-const FUSS = pfad(p => { p.moveTo(-0.13, 0.09); p.bezierCurveTo(-0.17, -0.16, 0.03, -0.16, 0.08, -0.05); p.bezierCurveTo(0.24, -0.06, 0.28, 0.09, 0.18, 0.09); p.closePath(); });
-const TRAENE = pfad(p => { p.moveTo(-2, 0); p.quadraticCurveTo(-0.95, -0.35, -0.45, -0.89); p.arc(0, 0, 1, -2.04, 2.04); p.quadraticCurveTo(-0.95, 0.35, -2, 0); p.closePath(); });
-const zaehne = (x, y, n, b, h) => pfad(p => { for (let i = 0; i < n; i++) p.roundRect(x + i * b, y, b, h, b * 0.3); });
+// ---------- Muschel: die Mundwinkel (+-EX, 0) sind die Scharniere, darunter klappt die untere Schale um g auf ----------
+const ROSA = "#ff4f9a", HELL = "#ffa3cd", EX = 0.62, KANTE = 0.09;
+// Faecherbogen bei f 0..1 (links nach rechts), q = Abstand von der Mitte
+const OBEN = (f, q = 1) => [-cos(PI * f) * 0.72 * q, -0.07 - sin(PI * f) * 0.7 * q], UNTEN = g => f => [-cos(PI * f) * (EX - 0.02), 0.05 + sin(PI * f) * (g + 0.24)];
+const lappen = (p, n, ort, dick) => { for (let i = 0; i < n; i++) { const m = ort((i + 0.5) / n), e = ort((i + 1) / n); p.quadraticCurveTo(m[0] * dick, m[1] * dick, e[0], e[1]); } };
+const DECKEL = pfad(p => { p.moveTo(-EX, 0); p.quadraticCurveTo(-0.74, 0.04, ...OBEN(0)); lappen(p, 5, OBEN, 1.36); p.quadraticCurveTo(0.74, 0.04, EX, 0); p.quadraticCurveTo(0, -KANTE * 2, -EX, 0); p.closePath(); });
+// Jeder zweite Lappen ist heller: Streifen strahlen vom Mund aus
+const STREIFEN = pfad(p => [1, 3].forEach(i => { p.moveTo(0, 0.1); [i / 5, (i + 1) / 5].forEach(f => p.lineTo(...OBEN(f, 1.5))); p.closePath(); }));
+const lippe = (p, g) => p.bezierCurveTo(-EX * 0.8, g * 1.33, EX * 0.8, g * 1.33, EX, 0);
+const schale = g => pfad(p => { p.moveTo(-EX, 0); lappen(p, 5, UNTEN(g), 1.1); p.lineTo(EX, 0); p.bezierCurveTo(EX * 0.8, g * 1.33, -EX * 0.8, g * 1.33, -EX, 0); p.closePath(); });
+const rachen = g => pfad(p => { p.moveTo(-EX, 0); lippe(p, g); p.quadraticCurveTo(0, -KANTE * 2, -EX, 0); p.closePath(); });
+const TROPFEN = pfad(p => { p.moveTo(-2, 0); p.quadraticCurveTo(-0.95, -0.35, -0.45, -0.89); p.arc(0, 0, 1, -2.04, 2.04); p.quadraticCurveTo(-0.95, 0.35, -2, 0); p.closePath(); });
 
-// Lachtraene: schiesst bei u = 0 aus dem Augenwinkel, fliegt im Bogen und vergeht
-function traene(q, u, vx, vy, s) {
-  const k = min(1, 0.35 + u * 4, (1 - u) * 5);
-  return { k, p: setz(TRAENE, lage(q.x + vx * u, q.y + vy * u + 2.1 * u * u, Math.atan2(vy + 4.2 * u, vx), s * k)) };
+// Lachtraene: schiesst bei v = 0 aus dem Augenwinkel nach aussen, faellt im Bogen und vergeht
+function traene(s, v) {
+  const k = min(1, 0.3 + v * 3, (1 - v) * 5), p = new Path2D();
+  p.addPath(TROPFEN, new DOMMatrix().translate(s * (0.48 + 0.38 * v ** 0.5), -0.36 - 0.75 * v + 1.6 * v * v).scale(s, 1).rotate(Math.atan2(3.2 * v - 0.75, 0.5) * 180 / PI).scale(0.13 * k));
+  return { p, k };
 }
-// Lachendes Auge: Bogen, auf dem Hoehepunkt zugekniffen (> <)
-const auge = (x, y, s, kneif) => pfad(p => {
-  if (kneif) { p.moveTo(x - s * kneif, y - s * 0.72); p.lineTo(x + s * kneif * 0.8, y); p.lineTo(x - s * kneif, y + s * 0.72); } else p.arc(x, y + s * 0.45, s, PI * 1.06, PI * 1.94);
-});
 
 const lachen = {
-  idee: "Klappt vor Lachen auf: der Deckel hüpft, zwei dicke Lachtränen spritzen",
+  idee: "Muschel klappt vor Lachen auf, die Perle hüpft auf der Zunge, Tränen spritzen",
   draw(c, r, t) {
-    // Drei Lacher je Runde, der letzte ist der groesste
-    const L = linie(r), W = saum(r), T = 1.5, u = t / T % 1, w = u * TAU, ha = abs(cos(w * 1.5)), gross = u > 0.5 && u < 0.84, kraft = gross ? 1 : 0.72;
-    const auf = 0.33 + ha * 0.33 * kraft, kip = sin(w) * 0.1, hop = ha * 0.05 * kraft, st = (1 - ha) * 0.07;
-    c.save(); c.scale(r * 0.9, r * 0.9); c.translate(-0.08, 0.03); boden(c, 0.86, 0.7 - hop);
-    const n = lage(kip * 0.3, 0.8 - hop, kip, 1 + st, 1 - st), m = n.multiply(lage(0.6, -0.57, auf));
-    const schale = setz(SCHALE, n), deckel = setz(DECKEL, m), oben = setz(zaehne(-1.12, -0.08, 4, 0.225, 0.27), m), unten = setz(zaehne(-0.42, -0.7, 3, 0.24, 0.24), n);
-    const vorn = lage(0.6, -0.57, auf).transformPoint(new DOMPoint(-1.17, -0.02));
-    const rachen = setz(pfad(p => { p.moveTo(vorn.x, vorn.y); p.lineTo(0.56, -0.6); p.lineTo(0.5, -0.4); p.lineTo(-0.5, -0.4); p.quadraticCurveTo(-0.5, -0.6, vorn.x, vorn.y); p.closePath(); }), n);
-    const fuesse = [-1, 1].map(s => { const heb = max(0, -s * kip) * 1.3; return setz(FUSS, lage(s * 0.32 + kip * 0.3, 0.8 - heb, -s * heb * 1.5, s * 1.1, 1.1)); });
-    const ecke = x => m.transformPoint(new DOMPoint(x, -0.27)), flug = o => (t / 0.75 + o) % 1;
-    const tr = [traene(ecke(-1.2), flug(0.3), -0.4, -1.1, 0.14), traene(ecke(0.02), flug(0.75), 0.2, -1.3, 0.14)].filter(q => q.k > 0.3);
+    // Drei Lacher je Runde, der letzte ist der groesste: Augen zugekniffen
+    const L = linie(r), W = saum(r), T = 1.5, u = t / T % 1, w = u * TAU, ha = 0.5 + 0.5 * cos(w * 3), gross = u > 0.52 && u < 0.84, rand = 2 * (L + W);
+    const g = 0.33 + ha * (gross ? 0.22 : 0.16), kip = sin(w) * 0.13, st = (1 - ha) * 0.05, S = schale(g), M = rachen(g);
+    c.save(); c.scale(r * 0.865, r * 0.865); boden(c, 0.89, 0.66); c.translate(0, 0.83); c.rotate(kip); c.scale(1 + st, 1 - st); c.translate(0, -g - 0.32);
+    const tr = [-1, 1].flatMap(s => [0.38, 0.88].map(o => traene(s, (t / 0.75 + o) % 1))).filter(q => q.k > 0.62);
+    [DECKEL, S, M].forEach(p => zieh(c, p, "#fff", rand)); tr.forEach(q => zieh(c, q.p, "#fff", rand * q.k));
 
-    [schale, deckel, rachen, ...fuesse].forEach(p => zieh(c, p, "#fff", 2 * (L + W))); tr.forEach(q => zieh(c, q.p, "#fff", 2 * (L + W) * q.k));
-    fuesse.forEach(p => form(c, p, ROT, L)); form(c, rachen, "#6d1230", L);
-    innen(c, rachen, () => { const z = 0.13 + ha * 0.17 * kraft, zu = setz(pfad(p => { p.moveTo(-0.5, -0.4); p.bezierCurveTo(-0.52, -0.6 - z, -0.2, -0.62 - z, -0.02, -0.56 - z * 0.5); p.bezierCurveTo(0.2, -0.6 - z * 0.7, 0.46, -0.6, 0.44, -0.4); p.closePath(); }), n); form(c, zu, "#ff6f8d", L * 0.7); });
-    [oben, unten].forEach(p => form(c, p, "#fff", L * 0.75)); koerper(c, schale, GELB, L, 0, 0.42, 0.66); koerper(c, deckel, GELB, L, 0.02, -0.12, 0.66);
-
-    c.save(); c.transform(n.a, n.b, n.c, n.d, n.e, n.f); [-0.4, 0.4].forEach(x => fuell(c, oval(x, -0.33, 0.12, 0.085), "#ff4a3d", 0.6)); c.restore();
-    c.save(); c.transform(m.a, m.b, m.c, m.d, m.e, m.f);
-    [[-0.86, 1], [-0.36, -1]].forEach(([x, s]) => zieh(c, auge(x, -0.29, 0.165, gross && s), INK, L * 2.4));
-    fuell(c, oval(-0.88, -0.52, 0.11, 0.045, -0.5), "#fff", 0.85); c.restore();
+    koerper(c, S, ROSA, L, 0, g * 0.5, 0.72); innen(c, S, () => zieh(c, M, "#ffd0e2", 2 * L + 0.09)); form(c, M, "#5a0f35", L);
+    innen(c, M, () => {
+      form(c, oval(0, g * 0.72 + 0.2, 0.4, 0.27), "#ff7d6b", L * 0.8); // Zunge, darauf die Perle
+      const py = g * 0.72 - 0.02 - ha * 0.04; if (r > 13) { form(c, oval(0.14, py, 0.085), "#fff", L * 0.7); fuell(c, oval(0.16, py + 0.025, 0.05), "#cfe0ff"); }
+      c.translate(0, 0.12); form(c, DECKEL, "#fff", L * 0.7); // Zahnband folgt der Deckelkante
+    });
+    koerper(c, DECKEL, ROSA, L, 0, -0.3, 0.86); innen(c, DECKEL, () => fuell(c, STREIFEN, HELL));
+    [-1, 1].forEach(s => {
+      zieh(c, pfad(p => { if (gross) { p.moveTo(s * 0.43, -0.53); p.lineTo(s * 0.15, -0.4); p.lineTo(s * 0.43, -0.28); } else p.arc(s * 0.27, -0.33, 0.165, PI * 1.05, PI * 1.95); }), INK, L * 2.4);
+      fuell(c, oval(s * 0.52, -0.2, 0.1, 0.065), "#ff2d6f", 0.55);
+    });
+    fuell(c, oval(-0.36, -0.7, 0.1, 0.045, -0.6), "#fff", 0.9);
     tr.forEach(({ p, k }) => { form(c, p, "#5fd0ff", L * k); if (r > 13) innen(c, p, () => { c.translate(-0.03, -0.035); fuell(c, p, "#d3f6ff"); }); });
     c.restore();
   },

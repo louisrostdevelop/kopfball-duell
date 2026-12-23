@@ -10,7 +10,7 @@ const verlauf = (c, x0, y0, x1, y1, ...f) => { const g = c.createLinearGradient(
 const RM = 1.1, RB = 0.42;
 function ring(c, w) {
   const band = (R, a, b, d, f) => { c.beginPath(); c.arc(0, 0, R, a, b); linie(c, d, f); }, h = PI / 8;
-  band(RM, 0, TAU, RB + w * 3.6, "#fff"); band(RM, 0, TAU, RB + w * 1.9); band(RM, 0, TAU, RB, "#fff"); c.lineCap = "butt";
+  band(RM, 0, TAU, RB + w * 3.6, "#fff"); band(RM, 0, TAU, RB + w * 1.9); band(RM, 0, TAU, RB, "#dfeaff"); c.lineCap = "butt";
   for (let k = 0; k < 4; k++) { const a = PI / 4 + k * PI / 2; band(RM, a - h - w * 0.45, a + h + w * 0.45, RB); band(RM, a - h, a + h, RB, ROT); }
   band(1.25, -0.5, PI * 0.8, 0.09, "rgba(40,50,150,.2)"); c.lineCap = "round"; band(1.2, PI * 1.02, PI * 1.45, 0.055, "rgba(255,255,255,.8)");
 }
@@ -35,13 +35,13 @@ function malen(c, w, klein, s, a) {
   c.restore();
 }
 /** Langer Arm: läuft außen am Ring hoch (Bogen um die Mitte) und rollt sich ab u = roll zum Kringel ein */
-const griff = (weit, wink) => arm(0.2, 1.3, 0.05, weit, 0.135, u => { const roll = 1 - 0.86 / weit; return u < roll ? -weit / 1.33 + (u > roll - 0.3 ? wink / 0.3 : 0) : -weit * (3.4 + 9 * (u - roll) / (1 - roll)); });
-const locke = d => arm(0.12, 1.28, 0.95, 0.72, 0.1, u => (u < 0.25 ? -2 : -8.2 - d));
+const griff = (weit, wink) => arm(0.2, 1.28, 0.05, weit, 0.125, u => { const roll = 1 - 0.86 / weit; return u < roll ? -weit / 1.17 + (u > roll - 0.3 ? wink / 0.3 : 0) : -weit * (3.4 + 9 * (u - roll) / (1 - roll)); });
+const locke = d => arm(0.2, 1.39, 0.02, 0.78, 0.078, u => (u < 0.45 ? -0.4 : -9.5 - d));
 
 // ---------- Krake ----------
 const KOPF = "M0-.42C.3-.42.47-.24.45-.02C.43.14.3.18.29.32Q.29.42 0 .42T-.29.32C-.3.18-.43.14-.45-.02C-.47-.24-.3-.42 0-.42Z"; let kopfP;
 function kopf(c, w, tief, blick, zu, klein) {
-  c.save(); c.translate(0, 1.47); c.scale(1 + tief * 0.6, 1 - tief); c.translate(0, -0.31);
+  c.save(); c.translate(0, 1.48); c.scale(0.92 + tief * 0.6, 0.92 - tief); c.translate(0, -0.42);
   const p = kopfP ??= new Path2D(KOPF); linie(c, w * 3.6, "#fff", p); linie(c, w * 1.9, INK, p); fuell(c, verlauf(c, -0.25, -0.4, 0.25, 0.4, "#d9b5ff", LILA, DUNKEL), p);
   c.beginPath(); c.ellipse(-0.25, -0.26, 0.1, 0.045, -0.65, 0, TAU); fuell(c, "rgba(255,255,255,.9)");
   if (!klein) for (const [a, b, d] of [[0.2, -0.31, 0.04], [0.31, -0.22, 0.028]]) { circ(c, a, b, d); fuell(c, DUNKEL); }
@@ -58,11 +58,11 @@ export const varianten = [
   { idee: "Krake taucht unten am Rettungsring auf, hält ihn mit langen Armen fest und winkt",
     draw(ctx, f, x, y, r, t, lw, layer) {
       const c = ctx, z = t ?? 0.4, w = min(0.085, lw / r), klein = r < 26, q = z % 3.2; // erst abtauchen, dann winken
-      const tief = q > 2.3 ? sin((q - 2.3) / 0.9 * PI) * 0.3 : 0.025 * sin(q / 2.3 * TAU * 2), an = q < 2.3 ? sin(q / 2.3 * PI) : 0, wink = an * sin(q / 2.3 * TAU * 3) * 0.28;
+      const tief = q > 2.3 ? sin((q - 2.3) / 0.9 * PI) * 0.3 : 0.025 * sin(q / 2.3 * TAU * 2), an = q < 2.3 ? sin(q / 2.3 * PI) : 0, wink = an * sin(q / 2.3 * TAU * 3) * 0.55;
       c.save(); c.translate(x, y); c.scale(r, r); c.lineJoin = c.lineCap = "round";
       if (layer === "back") ring(c, w);
       else {
-        malen(c, w, klein, -1, griff(2.25, 0)); malen(c, w, klein, 1, griff(3.05, 0.1 + wink));
+        malen(c, w, klein, -1, griff(2.05, 0)); malen(c, w, klein, 1, griff(2.72, wink - 0.1));
         for (const s of [-1, 1]) malen(c, w, klein, s, locke(1.4 * sin(z * TAU / 1.6 + s)));
         kopf(c, w, tief, 0.04 * sin(z * TAU / 3.2), q > 2.45 && q < 2.95, klein);
       }

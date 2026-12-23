@@ -54,25 +54,25 @@ const T = 1.02, RAUF = 0.4, DA = 0.66, S = 0.82, KS = 0.6; // Licht an, Birne w�
 export const varianten = [{
   idee: "Grübelt, die Birne aus der Denkblase stülpt sich über ihn, er zieht an der Kette und strahlt",
   fx(c0, p, r, k, e, t) {
-    const d = p.dir, u = k - T, licht = u > 0, weg = k > 0.03 && k < 2.16, sitzt = k > DA, aus = cl((2.1 - k) * 8), hops = licht ? Math.abs(Math.sin(u * 7.6)) * aus : 0, nach = licht ? Math.exp(-u * 4) * Math.sin(u * 24) : 0;
+    const d = p.dir, u = k - T, licht = u > 0, weg = k > 0.03 && k < 2.16, sitzt = k > DA && k < 2.08, aus = cl((2.1 - k) * 8), hops = licht ? Math.abs(Math.sin(u * 7.6)) * aus : 0, nach = licht ? Math.exp(-u * 4) * Math.sin(u * 24) : 0;
     const zug = bahn(k, [[0.82, 0], [0.9, -0.15], [T - 0.02, 1], [T + 0.1, 0]]), stau = 0.11 * huegel((k - DA) / 0.13) - 0.06 * huegel((k - DA - 0.13) / 0.12) + 0.05 * zug * !licht - 0.1 * huegel(u / 0.16), kippt = -d * 0.08 * zug * !licht + nach * 0.05 + (licht ? Math.sin(u * 7.6) * 0.05 * aus : 0);
     // Birne: klein in der Denkblase, wächst über dem Kopf, fällt; x/y = Fußpunkt, g = Größe
     const g = bahn(k, [[RAUF, 0.36], [0.53, S * 0.86], [DA, S], [2.08, S], [2.15, 0.05]]) * (k < RAUF ? auf((k - 0.2) / 0.14) : 1), bx = d * bahn(k, [[RAUF, 1.02], [0.54, 0]]), by = bahn(k, [[RAUF, -0.72], [0.5, -0.3]]) + 1.3 * cl((k - 0.51) / (DA - 0.51)) ** 1.5 - hops * 0.06, fass = k < DA ? cl((RAUF + 0.06 - k) * 12) : auf((k - DA) / 0.14);
-    const s = bahn(k, [[0, 1], [0.14, 0.76], [0.5, 0.72], [DA, KS * S], [2.06, KS * S], [2.16, 1]]), mood = licht ? "happy" : k > 0.8 ? "angry" : "", blick = { mood, t, ...(k < 0.8 && { look: -Math.PI / 2 + d * 0.55 }), blink: sitzt && k < DA + 0.1 }, neig = d * (Math.sin(k * 9) * 0.05 - 0.08) * cl((0.54 - k) * 8);
+    const s = bahn(k, [[0, 1], [0.14, 0.76], [0.5, 0.72], [DA, KS * S], [2.06, KS * S], [2.16, 1]]), mood = licht ? "happy" : k > 0.8 ? "angry" : "", blick = { mood, t, ...(k < 0.8 && { look: -Math.PI / 2 + d * 0.55 }), blink: sitzt && k < DA + 0.1 }, ky = 1 - s - 0.6 * glatt((2.16 - k) / 0.08) * (k > 2), neig = d * (Math.sin(k * 9) * 0.05 - 0.08) * cl((0.54 - k) * 8);
     return {
       weg, ...blick, sc: s,
       front: c => {
         c.translate(p.x, p.y); c.scale(r, r); if (!weg) return;
-        if (!sitzt) kopf(c, p, 0, 1 - s, s, neig, 1, 1, blick);
+        if (!sitzt) kopf(c, p, 0, ky, s, neig, 1, 1, blick);
         const kinn = auf((k - 0.03) / 0.12) * cl((0.5 - k) * 12); if (kinn > 0.05) an(c, d * 0.32, 0.84, 0, d * kinn * 0.85, kinn * 0.85, () => { c.translate(0, Math.sin(k * 24) * 0.03); kleb(c, [[zeige, "#fff"]], 0.055, 4); faust(c); kleb(c, [[zeige, "#fff"]], 0.055, 0); });
         // zwei Denkblasen führen vom Kopf zur kleinen Birne
         [[0.62, -0.5, 0.09], [0.8, -0.69, 0.12]].forEach(([x, y, h], i) => { const v = auf((k - 0.08 - i * 0.07) / 0.12) * cl((RAUF + 0.06 - k) * 14) * h; if (v > 0.02) kleb(c, [[q => q.arc(d * x, y, v, 0, TAU), "#cfe0ff"]], 0.055); });
         if (g > 0.03) an(c, bx, by, kippt + (k < RAUF ? d * 0.14 : 0), g * (1 + stau), g * (1 - stau), () => {
           c.translate(0, -1); if (licht) { schein(c, 1.45 + 0.35 * huegel((u + 0.04) / 0.26), 0.95 * aus); strahlen(c, auf(u / 0.16) * aus + 0.35 * huegel(u / 0.24), u); }
-          const zieh = auf((k - 0.74) / 0.1) * cl((T + 0.2 - k) * 9), hoch = auf((u - 0.2) / 0.16) * aus * (u > 0.2), kx = -d * 1.02;
-          if (sitzt) kette(c, kx, zug, nach); arm(c, kx * 1.02, 0.46 + 0.22 * zug, zieh); arm(c, d * 1.12, 0.42 - hops * 0.08, hoch, 1);
+          const zieh = auf((k - 0.74) / 0.1) * cl((T + 0.2 - k) * 9), hoch = auf((u - 0.2) / 0.16) * aus * (u > 0.2), kx = -d * 1.08;
+          if (sitzt) kette(c, kx, zug, nach); arm(c, kx * 1.02, 0.64 + 0.2 * zug, zieh); arm(c, d * 1.12, 0.42 - hops * 0.08, hoch, 1);
           // beim Überstülpen steht der Kopf noch auf dem Boden: Glasraum zurückrechnen
-          birne(c, licht, fass, () => { if (sitzt) kopf(c, p, d * 0.1, -0.33, KS, 0, 1, 1, blick); else if (k > RAUF) { c.translate(-bx / g, 1 - by / g); kopf(c, p, 0, (1 - s) / g, s / g, neig, 1, 1, blick); } });
+          birne(c, licht, fass, () => { if (sitzt) kopf(c, p, d * 0.1, -0.33, KS, 0, 1, 1, blick); else if (k > RAUF) { c.translate(-bx / g, 1 - by / g); kopf(c, p, 0, ky / g, s / g, neig, 1, 1, blick); } });
         });
       },
     };

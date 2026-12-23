@@ -58,11 +58,11 @@ export const varianten = [{
         c.translate(p.x - dx * r, p.y - dy * r); c.scale(d * r, r);
         const q = cl((k - LAND) / 0.34); if (akk && q < 0.7) for (const v of [-1, 1]) kleb(c, [[0.98, 0.86, 0.22], [0.76, 0.93, 0.15]].map(([x, y, R]) => [oval(0.1 + v * (x + q * 0.4), y - q * 0.1, R * (1 - q * 0.8), R * 0.8 * (1 - q * 0.8)), "#f3e6cf"]), 0.05);
         // Schlussakkord: ein großer Blitz fährt aus der Gitarre
-        if (akk) an(c, 1.6, -0.9 + stoss * 0.3, 0.86 * auf((k - LAND) / 0.13) * cl((2.12 - k) * 10), 0.12 + Math.sin(k * 13) * 0.05, () => kleb(c, [[BLITZ, "#ffe23e"]], 0.105));
+        if (akk) an(c, 1.6, -0.9 + stoss * 0.3, 0.86 * auf((k - LAND) / 0.13) * cl((2.18 - k) * 10), 0.12 + Math.sin(k * 13) * 0.05, () => kleb(c, [[BLITZ, "#ffe23e"]], 0.105));
         const schlag = akk ? 0.8 : luft ? mix(-1, 0.8, glatt((k - LAND + 0.1) / 0.1)) : Math.sin(k * TAKT * 2) * e;
         an(c, gx, gy, g, w, () => gitarre(c, k, akk ? 1.2 * Math.exp(-(k - LAND) * 3) : 0.35 + 0.65 * Math.abs(b), schlag, mix(0.86 + 0.16 * b, 0.78, reck)));
         // auf jeden Taktschlag eine Note vom Kopfstück, immer derselbe Bogen
-        for (let j = 0; j < 3; j++) { const z = (k - (j + 0.5) * SCHLAG) / 0.46; if (z <= 0 || z >= 1) continue; const v = 1 - (1 - z) * (1 - z); an(c, mix(1.4, 1.62, v), mix(-1.0, -1.75, v), 0.42 * auf(z * 4) * cl((1 - z) * 6), Math.sin(z * 7) * 0.22, () => kleb(c, NOTE, 0.17)); }
+        for (let j = 0; j < 3; j++) { const z = (k - (j + 0.5) * SCHLAG) / 0.36; if (z <= 0 || z >= 1) continue; const v = 1 - (1 - z) * (1 - z); an(c, mix(1.4, 1.62, v), mix(-1.0, -1.75, v), 0.42 * auf(z * 4) * cl((1 - z) * 6), Math.sin(z * 7) * 0.22, () => kleb(c, NOTE, 0.17)); }
       },
     };
   },

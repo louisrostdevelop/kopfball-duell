@@ -13,8 +13,8 @@ const kopf = (c, p, x, y, s, w, sx, sy, o) => an(c, x, y, w, s * sx / 46, s * sy
 const kapsel = (x, y, l, a, h) => q => { const s = Math.sin(a), k = Math.cos(a); q.moveTo(x - h * k, y - h * s); q.lineTo(x - h * k + s * l, y - h * s - k * l); q.arc(x + s * l, y - k * l, h, Math.PI + a, TAU + a); q.lineTo(x + h * k, y + h * s); q.closePath(); };
 /** Arm mit Hand im Profil, links der Berührungslinie x = 0: Handgelenk bei y = 0, Finger nach oben; sp = gespreizt, w = Wackeln je Finger */
 function armteile(sp, w) {
-  const finger = [0, 1, 2].map(i => [-0.15 - i * 0.2, -0.55, [0.6, 0.56, 0.42][i], -i * (0.1 + 0.2 * sp) - Math.abs(w(i)) * (i ? 1 : 0), 0.145]);
-  return { finger, hand: [kapsel(-0.42, -0.2, 0.52, -0.78 - 0.2 * sp - w(3), 0.145), ...finger.map(f => kapsel(...f)), q => q.roundRect(-0.68, -0.76, 0.67, 0.86, [0.1, 0.06, 0.2, 0.26])], bund: q => { q.moveTo(-0.72, -0.05); q.lineTo(-0.14, 0.2); q.lineTo(-0.26, 0.44); q.lineTo(-0.84, 0.19); q.closePath(); }, arm: q => { q.moveTo(-0.7, 0.16); q.lineTo(-1.02, 0.66); q.lineTo(-0.62, 0.9); q.lineTo(-0.28, 0.36); q.closePath(); } };
+  const finger = [0, 1, 2].map(i => [-0.15 - i * 0.19, -0.42, [0.72, 0.72, 0.6][i], -i * (0.16 + 0.24 * sp) - Math.abs(w(i)) * (i ? 0.8 : 0), 0.135]);
+  return { finger, hand: [kapsel(-0.42, -0.06, 0.52, -1.1 - 0.25 * sp - w(3), 0.13), ...finger.map(f => kapsel(...f)), q => q.roundRect(-0.64, -0.56, 0.625, 0.68, [0.16, 0.06, 0.2, 0.26])], bund: q => { q.moveTo(-0.72, -0.05); q.lineTo(-0.14, 0.2); q.lineTo(-0.26, 0.44); q.lineTo(-0.84, 0.19); q.closePath(); }, arm: q => { q.moveTo(-0.7, 0.16); q.lineTo(-1.02, 0.66); q.lineTo(-0.62, 0.9); q.lineTo(-0.28, 0.36); q.closePath(); } };
 }
 const pfad = (c, p, f, l) => { c.beginPath(); for (const q of [p].flat()) q(c); if (l) { c.strokeStyle = f; c.lineWidth = l; c.stroke(); } else { c.fillStyle = f; c.fill(); } };
 function maleArm(c, a, [f, bund, arm], rand) {
@@ -22,11 +22,11 @@ function maleArm(c, a, [f, bund, arm], rand) {
   for (const [p, g] of [[a.arm, arm], [a.hand, f], [a.bund, bund]]) {
     pfad(c, p, INK, 0.16); pfad(c, p, shade(g, -0.24));
     c.save(); c.beginPath(); for (const q of [p].flat()) q(c); c.clip(); c.translate(-0.07, -0.05); pfad(c, p, g); c.restore();
-    if (p !== a.hand) continue; pfad(c, q => { q.moveTo(-0.5, -0.46); q.quadraticCurveTo(-0.3, -0.36, -0.36, -0.08); }, INK, 0.06);
+    if (p !== a.hand) continue; pfad(c, q => { q.moveTo(-0.44, -0.3); q.quadraticCurveTo(-0.24, -0.22, -0.3, 0.02); }, INK, 0.06);
     pfad(c, q => { for (const [x, y, l, w] of a.finger) { const m = Math.sin(w), n = Math.cos(w); q.moveTo(x - 0.04 + m * l * 0.55, y - n * l * 0.55); q.lineTo(x - 0.04 + m * l, y - n * l); } }, "rgba(255,255,255,.8)", 0.065);
   }
 }
-const T = 0.78, X = 0.62, Y = -0.32; // Treffer: Zeit, Berührungslinie, Höhe der Handgelenke
+const T = 0.78, X = 0.62, Y = -0.24; // Treffer: Zeit, Berührungslinie, Höhe der Handgelenke
 const ROT = ["#ff5a4f", "#ffd23b", "#ff5a4f"], BLAU = ["#25b9ee", "#fff", "#3553d8"];
 export const varianten = [{
   idee: "Eine zweite Hand kommt von außen, beide klatschen ab, Druckwelle, die Finger wackeln",
@@ -46,11 +46,11 @@ export const varianten = [{
       front: c => {
         c.translate(p.x, p.y); c.scale(r, r); c.lineCap = c.lineJoin = "round"; if (!weg) return;
         c.save(); c.scale(d, 1);
-        // Druckwelle: ein Ring läuft vom Berührungspunkt nach außen und wird dünn
-        const q = cl(u / 0.34); if (q > 0 && q < 1) { const g = 0.45 + 0.5 * (1 - (1 - q) ** 2), ring = z => z.ellipse(X, Y - 0.62, g, g * 0.82, 0, 0, TAU); c.globalAlpha = cl((1 - q) * 3); pfad(c, ring, "#fff", 0.34 * (1 - q * 0.7)); pfad(c, ring, "#ffd91f", 0.18 * (1 - q * 0.7)); c.globalAlpha = 1; }
         for (const rand of [1, 0]) { arm(c, 1, ROT, rand); arm(c, -1, BLAU, rand); }
+        // Druckwelle: ein Ring läuft vom Berührungspunkt über die Hände nach außen und wird dünn
+        const q = cl(u / 0.3); if (q > 0 && q < 1) { const g = 0.2 + 0.75 * (1 - (1 - q) ** 2), ring = z => z.ellipse(X, Y - 0.4, g, g * 0.95, 0, 0, TAU); c.globalAlpha = cl((1 - q) * 3); pfad(c, ring, "#fff", 0.24 * (1 - q * 0.7)); pfad(c, ring, "#ffd91f", 0.12 * (1 - q * 0.7)); c.globalAlpha = 1; }
         // Knallstriche über den Fingern, klopfen im Takt der wackelnden Hände nach
-        const kn = lach ? auf((u + 0.02) / 0.14) * geh * (0.85 + 0.15 * Math.cos(u * 14)) : 0; if (kn > 0.05) { const st = z => { for (const i of [-1, 0, 1]) { const w = i * 0.34, a = 1.0 + (i ? 0.05 : 0), l = (i ? 0.2 : 0.24) * kn; z.moveTo(X + Math.sin(w) * a, Y - 0.34 - Math.cos(w) * a - hops * 0.05); z.lineTo(X + Math.sin(w) * (a + l), Y - 0.34 - Math.cos(w) * (a + l) - hops * 0.05); } }; for (const [f, l] of [["#fff", 0.3], [INK, 0.22], ["#ffd91f", 0.1]]) pfad(c, st, f, l); }
+        const kn = lach ? auf((u + 0.02) / 0.14) * cl((2.04 - k) * 9) * (0.85 + 0.15 * Math.cos(u * 14)) : 0; if (kn > 0.05) { const st = z => { for (const i of [-1, 0, 1]) { const w = i * 0.34, a = 1.08, l = (i ? 0.2 : 0.24) * kn; z.moveTo(X + Math.sin(w) * a, Y - 0.34 - Math.cos(w) * a - hops * 0.05); z.lineTo(X + Math.sin(w) * (a + l), Y - 0.34 - Math.cos(w) * (a + l) - hops * 0.05); } }; for (const [f, l] of [["#fff", 0.3], [INK, 0.22], ["#ffd91f", 0.1]]) pfad(c, st, f, l); }
         c.restore();
         kopf(c, p, d * px, y, s, d * (lach ? Math.sin(u * 7) * 0.06 * geh : -0.12 * offen), 2 - sy, sy, { mood, t, look: Math.PI * (d > 0 ? -0.2 : -0.8) });
       },
