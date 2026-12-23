@@ -43,6 +43,7 @@ import tore_vulkan from "../tore/vulkan/ton.js";
 import tore_waschmaschine from "../tore/waschmaschine/ton.js";
 import modi_brauserausch from "../modi/brauserausch/ton.js";
 import modi_kerzenknall from "../modi/kerzenknall/ton.js";
+import modi_tresorknacker from "../modi/tresorknacker/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
 /** Klang je Art und id, nur für js/adapters/audio */
 export const TOENE = {
@@ -107,6 +108,7 @@ export const TOENE = {
   modi: {
     "brauserausch": modi_brauserausch,
     "kerzenknall": modi_kerzenknall,
+    "tresorknacker": modi_tresorknacker,
   },
   toene: {
     "stadion": toene_stadion,

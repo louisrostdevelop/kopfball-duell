@@ -165,6 +165,7 @@ export const DATEN = {
   modi: [
     { id: "brauserausch", status: "vorrat", typ: "regeln", c1: "#ffd21f", c2: "#12b5cb", g: 1, bounce: 0.7, grip: 1, roll: 0.97, spd: 1, maxB: 1, ballDrag: 0.12, farben: { plat: "#ff4f7b", edge: "#ffffff", block: "#12879a", bump: "#ffd21f" }, himmel: "aussen", ton: "strand", eigeneLeiste: true, jubel: 1.5, regeln: { len: 60, pu: "off" } },
     { id: "kerzenknall", status: "vorrat", typ: "regeln", c1: "#ff9cc8", c2: "#b3266e", g: 1, bounce: 0.7, grip: 1, roll: 0.97, spd: 1, maxB: 1, ballDrag: 0.12, farben: { tor: ["#fff4f0", "#e0143c", 1.8], plat: "#6b3a24", edge: "#fff6e8", block: "#8a4a2c", bump: "#ff6fae" }, himmel: "innen", ton: "stadion", regeln: { len: 90 } },
+    { id: "tresorknacker", status: "vorrat", typ: "regeln", c1: "#ffc933", c2: "#176b78", g: 1, bounce: 0.7, grip: 1, roll: 0.97, spd: 1, maxB: 1, ballDrag: 0.12, farben: { plat: "#176b78", edge: "#ffc933", block: "#5e7f8c", bump: "#f29a1f" }, himmel: "innen", ton: "stadion", golden: false, ohnePu: ["wall", "goal"], regeln: { len: "w1" } },
   ],
   toene: [
     { id: "stadion", status: "aktiv", platz: 1 },
