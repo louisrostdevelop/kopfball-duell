@@ -1,7 +1,7 @@
 // Wecker: schläft mit Zipfelmütze und Schnarchblase, beim Rollen rasen die Zeiger; Treffer: er schreckt auf und klingelt; Spur aus Glöckchen
 import { INK, ballForm, ballPunkte, ballPupille, bei, ell, gedreht, hash, lin, mitDeckkraft, ovalPfad, smooth, strich, stroke } from "../../zeichnen.js";
 
-const { PI } = Math, MASS = 0.87, GOLD = "#ffc42e", GLANZ = "#fff3b8", EISBLAU = "#e3f2ff", ZEIGER = "#7f96ee", KLINGELN = 0.5;
+const { PI } = Math, MASS = 0.87, GOLD = "#ffc42e", GLANZ = "#fff3b8", EISBLAU = "#e3f2ff", ZEIGER = "#c9d2f0", KLINGELN = 0.5;
 /** Klingeln rüttelt 0,5 s lang und klingt aus */
 const klang = s => (s.hit >= 0 && s.hit < KLINGELN ? 1 - s.hit / KLINGELN : 0);
 const ruettel = (s, i = 0) => Math.sin(s.hit * 50 + i * PI) * klang(s);
@@ -19,7 +19,7 @@ const fluegel = (c, s, z = 1) => {
 };
 /** Mütze schräg zwischen den Glocken, der Zipfel schwingt nach; beim Treffer hüpft sie hoch */
 const anMuetze = (c, s, fn) => {
-  const u = klang(s) ? Math.sin(PI * smooth(s.hit / KLINGELN)) : 0; gedreht(c, -0.03, -0.93 - 0.14 * u, -0.14 - 0.3 * u, fn);
+  const u = klang(s) ? Math.sin(PI * smooth(s.hit / KLINGELN)) : 0; bei(c, -0.03, -0.84 - 0.14 * u, -0.14 - 0.3 * u, 1.45, fn);
 };
 const bommelOrt = s => { const z = 0.17 * Math.sin(s.t * 2.6) + 0.12 * ruettel(s); return [0.3 + z, -0.4 + 0.5 * Math.max(0, z) - 0.1 * Math.min(0, z)]; };
 const zipfel = (c, s) => {
@@ -53,7 +53,7 @@ function gesicht(c, s) {
   const u = (s.t / 2.6 + 0.2) % 1, platz = Math.max(0, (u - 0.88) / 0.12), schnarcht = wach <= 0.3 && roll < 0.5;
   for (const d of [-1, 1]) ballForm(c, ell(d * 0.49, 0.25, 0.12, 0.085), "#ffb3a6", 0);
   const lauf = Math.atan2(Math.sin(s.a * 2), Math.cos(s.a * 2)) * roll * (1 - wach), zuck = 0.12 * ruettel(s);
-  zeiger(c, -PI / 2 - 0.55 * wach + zuck, 0.42, 0.11); zeiger(c, wach * 2.12 + lauf + zuck, 0.62, 0.075);
+  zeiger(c, -PI / 2 - 0.55 * wach + zuck, 0.36, 0.09); zeiger(c, wach * 2.12 + lauf + zuck, 0.56, 0.065);
   for (const d of [-1, 1]) auge(c, d, wach, Math.max(roll * 0.55, platz && schnarcht ? 0.5 : 0));
   if (wach > 0.3) ballForm(c, ell(0, 0.42, 0.17, 0.14), "#8c1230", 0.045);
   else if (!platz || !schnarcht) { c.beginPath(); c.arc(-0.08, 0.36, 0.1, 0.2, PI - 0.2); stroke(c, 0.08); }
