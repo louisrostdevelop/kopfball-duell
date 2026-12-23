@@ -1,4 +1,4 @@
-// Wirbelkreisel: Der Brummkreisel saust los, eiert immer wilder, kippt um, sieht Sterne und springt wieder auf (Schleife 2 s)
+// Wirbelkreisel: Der Brummkreisel saust los, eiert immer wilder, bleibt schief stehen, sieht Sterne und springt wieder auf (Schleife 2 s)
 import { TAU, bei, ell, gesichtFlaeche, gesichtForm, gesichtInnen, gesichtLinie, gesichtPfad, gesichtRand, huegel, rahmenVerlauf, star, zeitkurve } from "../../zeichnen.js";
 
 const GRIFF = gesichtPfad("M-.09 -.5V-.89Q-.09 -.98 0 -.98T.09 -.89V-.5Z");
@@ -19,31 +19,31 @@ function rundum(anzahl, drehung, form) {
   return gesichtPfad(pfad);
 }
 function spirale(c, x, w, sinn) {
-  const s = 0.29, y = -0.2;
+  const s = 0.32, y = -0.2;
   gesichtForm(c, ell(x, y, s), "#fff", 0.06);
   gesichtLinie(c, gesichtPfad(p => {
-    for (let i = 0; i <= 18; i++) { const a = sinn * (i / 18 * 1.3 * TAU - w), q = s * 0.66 * i / 18; p.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
-  }), s * 0.27);
+    for (let i = 0; i <= 18; i++) { const a = sinn * (i / 18 * 1.15 * TAU - w), q = s * 0.64 * i / 18; p.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+  }), s * 0.36);
 }
 function kreisel(c, drehung, augenwinkel, zunge) {
   gesichtRand(c, TEILE, 0.24, 0.12);
-  gesichtForm(c, GRIFF, rahmenVerlauf(c, -0.07, 0, 0.07, 0, "#ffe98a", "#f59a1c"));
+  gesichtForm(c, GRIFF, rahmenVerlauf(c, -0.07, 0, 0.07, 0, "#ff9a8a", "#e8443a"));
   gesichtForm(c, SPITZE, rahmenVerlauf(c, -0.13, 0, 0.13, 0, "#f4f8ff", "#b4c2dc", "#6f7fa3"));
-  gesichtFlaeche(c, KOERPER, rahmenVerlauf(c, -0.5, -0.5, 0.6, 0.4, "#ff6f9f", "#ff4080", "#d9266a"));
+  gesichtFlaeche(c, KOERPER, rahmenVerlauf(c, -0.5, -0.5, 0.6, 0.4, "#fff08a", "#ffd22e", "#f5a51c"));
   // Spiralstreifen: laufen vom Griff schräg um den Körper zur Spitze
   const streifen = rundum(2, drehung, (a, b) => `M0 -.62Q${a * 0.5} -.4 ${a * 0.85} .1Q${a * 0.8 + 0.1} .5 .1 .7L${b * 0.85} .1Q${b * 0.9} -.4 0 -.62Z`);
-  gesichtInnen(c, KOERPER, () => gesichtFlaeche(c, streifen, "#ffa9c9"));
+  gesichtInnen(c, KOERPER, () => gesichtFlaeche(c, streifen, "#ff9f2e"));
   gesichtLinie(c, KOERPER);
-  gesichtFlaeche(c, RING, rahmenVerlauf(c, 0, 0.06, 0, 0.55, "#fff0a0", "#ffc52e", "#f59a1c"));
+  gesichtFlaeche(c, RING, rahmenVerlauf(c, 0, 0.06, 0, 0.55, "#6fc0ff", "#2f8bff", "#1c62d8"));
   const felder = rundum(2, drehung, (a, b) => {
     const y = x => 0.1 + 0.2 * (1 - x * x);
     return `M${a * 0.95} ${y(a)}L${b * 0.95} ${y(b)}V${y(b) + 0.24}L${a * 0.95} ${y(a) + 0.24}Z`;
   });
-  gesichtInnen(c, RING, () => gesichtFlaeche(c, felder, "#25cdf0"));
+  gesichtInnen(c, RING, () => gesichtFlaeche(c, felder, "#eaf6ff"));
   gesichtLinie(c, RING);
   if (zunge > 0.1) bei(c, 0, 0.15 * (1 - zunge), 0, 1, () => gesichtForm(c, ZUNGE, "#ffd0dc", 0.05), zunge);
   gesichtLinie(c, MUND, 0.085);
-  spirale(c, -0.31, augenwinkel, 1); spirale(c, 0.31, augenwinkel, -1);
+  spirale(c, -0.33, augenwinkel, 1); spirale(c, 0.33, augenwinkel, -1);
 }
 /** Schwungbögen links und rechts neben Griff und Spitze, stark = 0..1 */
 function schwung(c, stark) {
@@ -54,20 +54,20 @@ function schwung(c, stark) {
 }
 function sterne(c, u, da) {
   for (const i of [0, 1]) {
-    const a = u * TAU * 2 + i * TAU / 2, p = gesichtPfad(star(-0.42 + Math.cos(a) * 0.32, -0.68 + Math.sin(a) * 0.1, 0.09 * da, 0.18 * da, 5, a));
+    const a = u * TAU * 2 + i * TAU / 2, p = gesichtPfad(star(0.32 + Math.cos(a) * 0.42, -0.74 + Math.sin(a) * 0.12, 0.1 * da, 0.2 * da, 5, a));
     gesichtRand(c, [p], 0.2, 0.12); gesichtFlaeche(c, p, "#ffd92e");
   }
 }
 
 export default (c, r, t = 0.1) => {
   const u = t / 2 % 1, liegt = zeitkurve(u, [[0.54, 0], [0.62, 1], [0.66, 0.93], [0.7, 1], [0.86, 1], [0.95, 0]]);
-  const wild = zeitkurve(u, [[0.12, 0.04], [0.5, 0.62], [0.58, 0], [0.94, 0], [1, 0.04]]), neigung = wild * Math.sin(u * TAU * 5) + 1.32 * liegt;
+  const wild = zeitkurve(u, [[0.12, 0.04], [0.5, 0.4], [0.58, 0], [0.94, 0], [1, 0.04]]), neigung = wild * Math.sin(u * TAU * 5) + 0.42 * liegt;
   // Saust anfangs, wird bis zum Umfallen langsamer, liegt still und holt beim Aufspringen wieder Schwung: volle Runden schließen die Schleife
   const drehung = 5 * (1 - (1 - Math.min(u / 0.6, 1)) ** 1.7) + Math.max(0, (u - 0.86) / 0.14) ** 2, sprung = huegel(u, 0.86, 0.98),
     da = zeitkurve(u, [[0.6, 0], [0.67, 1], [0.84, 1], [0.88, 0]]), stark = zeitkurve(u, [[0.14, 1], [0.34, 0], [0.92, 0], [1, 1]]);
   c.save(); c.scale(r * 0.93, r * 0.93); c.lineJoin = c.lineCap = "round";
   if (stark > 0.05) schwung(c, stark);
-  bei(c, 0.02 * liegt, 0.16 * liegt - 0.04 * sprung, neigung, 1 - 0.1 * liegt - 0.12 * Math.min(1, wild * 1.6), () => kreisel(c, drehung, u * TAU * 3, liegt));
+  bei(c, 0, 0.06 * liegt - 0.04 * sprung, neigung, 1 - 0.1 * liegt - 0.12 * Math.min(1, wild * 1.6), () => kreisel(c, drehung, u * TAU * 3, liegt));
   if (da > 0.1) sterne(c, u, da);
   c.restore();
 };
