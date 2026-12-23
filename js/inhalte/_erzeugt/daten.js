@@ -103,6 +103,7 @@ export const DATEN = {
     { id: "gummi", status: "vorrat", rarity: "selten", col: "#ee2b36" },
     { id: "ritter", status: "vorrat", rarity: "legend", col: "#8fa6dc" },
     { id: "rollschuh", status: "vorrat", rarity: "selten", col: "#ff5fa8" },
+    { id: "wolke", status: "vorrat", rarity: "episch", col: "#8a78f5" },
   ],
   baelle: [
     { id: "klassik", status: "aktiv", platz: 1, rarity: "basis" },

@@ -94,6 +94,7 @@ import schuhe_flossen from "../schuhe/flossen/bild.js";
 import schuhe_gummi from "../schuhe/gummi/bild.js";
 import schuhe_ritter from "../schuhe/ritter/bild.js";
 import schuhe_rollschuh from "../schuhe/rollschuh/bild.js";
+import schuhe_wolke from "../schuhe/wolke/bild.js";
 import baelle_klassik from "../baelle/klassik/bild.js";
 import baelle_retro from "../baelle/retro/bild.js";
 import baelle_beach from "../baelle/beach/bild.js";
@@ -248,6 +249,7 @@ export const BILDER = {
     "gummi": schuhe_gummi,
     "ritter": schuhe_ritter,
     "rollschuh": schuhe_rollschuh,
+    "wolke": schuhe_wolke,
   },
   baelle: {
     "klassik": baelle_klassik,
