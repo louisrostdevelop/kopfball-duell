@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ROOT, gameFiles, siteFiles } from "./files.mjs";
+import { auslieferung } from "./inhalte/lesen.mjs";
 
 const REST = ["vendor/peerjs.min.js", "vendor/qrcode.js", "icons/icon-192.png", "icons/wordmark.webp", "manifest.webmanifest", "css/style.css", "index.html"];
 export function coreFiles() {
@@ -23,12 +24,12 @@ export function renderList(files) {
   lines.push(cur.replace(/, $/, ""));
   return "const CORE = [\n" + lines.join("\n") + "\n];";
 }
-/** Alle Module, die js/main.js fest importiert (auch über andere), sortiert, ohne main.js selbst */
+/** Alle Module, die js/main.js fest importiert (auch über andere), sortiert, ohne main.js selbst und ohne die Ordner der Inhalte (ausgeliefert stecken sie in den Listen) */
 export function moduleFiles(start = "js/main.js") {
   const seen = new Set([start]);
   for (const f of seen) {
     const text = readFileSync(join(ROOT, f), "utf8");
-    for (const m of text.matchAll(/^(?:import|export)\b[^;"']*?from\s*"(\.[^"]+)"|^import\s*"(\.[^"]+)"/gm)) seen.add(posix.join(posix.dirname(f), m[1] || m[2]));
+    for (const m of text.matchAll(/^(?:import|export)\b[^;"']*?from\s*"(\.[^"]+)"|^import\s*"(\.[^"]+)"/gm)) { const p = posix.join(posix.dirname(f), m[1] || m[2]); if (auslieferung(p)) seen.add(p); }
   }
   seen.delete(start);
   return [...seen].sort();
@@ -38,10 +39,9 @@ export const PRELOAD = /<!-- Module vorab[\s\S]*?<!-- \/Module vorab -->\n/;
 export const renderPreload = files => "<!-- Module vorab laden (node tools/sw-files.mjs) -->\n" + files.map(f => `<link rel="modulepreload" href="${f}">\n`).join("") + "<!-- /Module vorab -->\n";
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const p = join(ROOT, "sw.js"), s = readFileSync(p, "utf8");
-  writeFileSync(p, s.replace(/const CORE = \[[\s\S]*?\];/, renderList(coreFiles())));
-  const h = join(ROOT, "index.html"), html = readFileSync(h, "utf8");
+  const p = join(ROOT, "sw.js"), h = join(ROOT, "index.html"), sw = readFileSync(p, "utf8"), html = readFileSync(h, "utf8");
   if (!PRELOAD.test(html)) throw new Error("index.html: Block „Module vorab“ fehlt");
-  writeFileSync(h, html.replace(PRELOAD, renderPreload(moduleFiles())));
-  console.log("sw.js und index.html aktualisiert");
+  const neu = [[p, sw, sw.replace(/const CORE = \[[\s\S]*?\];/, renderList(coreFiles()))], [h, html, html.replace(PRELOAD, renderPreload(moduleFiles()))]].filter(([, a, b]) => a !== b);
+  if (process.argv.includes("--pruefen")) { if (neu.length) { console.error("Nicht aktuell (npm run inhalte): Dateilisten in sw.js und index.html"); process.exit(1); } }
+  else { for (const [f, , b] of neu) writeFileSync(f, b); console.log(neu.length ? "sw.js und index.html aktualisiert" : "sw.js und index.html waren aktuell"); }
 }

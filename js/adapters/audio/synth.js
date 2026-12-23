@@ -115,6 +115,8 @@ export function play(kind, v = 1, out = bus) {
   level = Math.pow(10, (TRIM[kind] || 0) / 20); bus = out;
   try { return recipe(kind, v); } finally { level = 1; bus = own; }
 }
+/** fn mit eigenem Ausgang für tone, fm und hiss (Klänge der Inhalte, webaudio.js) */
+export function mitBus(out, fn) { const own = bus; bus = out; try { fn(); } finally { bus = own; } }
 function recipe(kind, v) {
   const k = Math.max(0.3, Math.min(1.6, v)), pan = rnd(-0.12, 0.12), sp = spread(0.04);
   switch (kind) {

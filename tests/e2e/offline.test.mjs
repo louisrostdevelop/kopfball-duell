@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { start, openPage, click, VIEW, closeAll } from "./lib.mjs";
 
 let env;
-before(async () => { env = await start(); });
+before(async () => { env = await start({ gebaut: true }); });
 afterEach(t => closeAll(env, t));
 after(async () => { await env.close(); });
 

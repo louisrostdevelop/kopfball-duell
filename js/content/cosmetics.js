@@ -1,7 +1,8 @@
 // Kosmetik und Kisten.
-// Schuhe sind echte Skins (SHOES, gezeichnet in js/ui/render/shoes.js), Emotes und Torexplosionen nach Meme-Trends
+// Schuhe sind echte Skins (SHOES, gezeichnet in js/inhalte/schuhe/<id>/bild.js), Emotes und Torexplosionen nach Meme-Trends
 // (EMOTE_DEFS, GOALFX_DEFS). Rahmen und Meisterschafts-Inhalte sind schlicht gezeichnet; andere Inhalte ersetzen nur
 // die Listen (gleiche Felder). Kisten-Tabellen gelten auch auf dem Server (supabase/catalog.sql).
+import { imSpiel, jeder, TESTFASSUNG } from "./bestand.js";
 import { t } from "./i18n.js";
 import { CHARS, SUPERS } from "./config.js";
 
@@ -9,90 +10,37 @@ import { CHARS, SUPERS } from "./config.js";
 export const COS_KINDS = ["shoes", "goalfx", "emote", "emoji"];
 export const OWN_KINDS = [...COS_KINDS, "title", "frame"];
 
-// Platzhalter-Farben und -Zeichen
-const PAL = ["#ff5a4f", "#ffd84a", "#4fd1ff", "#7fd17f", "#c8a2ff", "#ff9bd2", "#ff9f40", "#ffffff", "#3b3b58", "#2fd6b0", "#e8c170", "#9aa7ff"];
-// Emoji (die freien 😂 🔥 😤 😎 🤡 GG hat jeder schon): 6 selten, 4 episch, 2 legendär
-const EMOJI = ["😭", "💀", "👀", "🫠", "🤯", "🙃", "🧢", "💅", "🤫", "🫡", "🗿", "🐐"];
-// Figur-Emotes nach internationalen Meme-Trends 2025/26 (Animation: render.js EMOTE_FX). fx = Animation, label = Text in der Sprechblase,
-// ic = Symbol in der Sammlung. Reihenfolge: 4 selten, 3 episch, 1 legendär
-export const EMOTE_DEFS = [
-  { fx: "67", label: "6-7", ic: "6-7" },
-  { fx: "crash", label: "CRASH OUT", ic: "💢" },
-  { fx: "lockin", label: "LOCKED IN", ic: "🔒" },
-  { fx: "peak", label: "PEAK", ic: "⛰️" },
-  { fx: "bait", label: "RAGEBAIT", ic: "🎣" },
-  { fx: "unbothered", label: "…", ic: "🕶️" },
-  { fx: "mog", label: "MOG", ic: "📏" },
-  { fx: "aura", label: "+1000 AURA", ic: "✨" },
-];
-// Torexplosionen (Animation: js/ui/render/goalfx.js). Der Platz in der Liste ist die id ("goalfx:<Platz>", gleich auf dem
-// Server und bei gekauften): Neues nur hinten anhängen, nie umsortieren
-export const GOALFX_DEFS = [
-  { fx: "67", ic: "6-7", rarity: "selten" },
-  { fx: "crash", ic: "💢", rarity: "selten" },
-  { fx: "peak", ic: "⛰️", rarity: "selten" },
-  { fx: "brainrot", ic: "🦈", rarity: "episch" },
-  { fx: "dank", ic: "🕶️", rarity: "episch" },
-  { fx: "ko", ic: "🥊", rarity: "episch" },
-  { fx: "aura", ic: "✨", rarity: "legend" },
-  { fx: "glitch", ic: "👾", rarity: "legend" },
-  { fx: "ente", ic: "🦆", rarity: "selten" },
-  { fx: "katze", ic: "🐈", rarity: "selten" },
-  { fx: "netz", ic: "🔥", rarity: "selten" },
-  { fx: "achterbahn", ic: "🎢", rarity: "episch" },
-  { fx: "welle", ic: "🌊", rarity: "episch" },
-  { fx: "drache", ic: "🐉", rarity: "legend" },
-  { fx: "choreo", ic: "📣", rarity: "selten" },
-  { fx: "tresor", ic: "💰", rarity: "episch" },
-  { fx: "denkmal", ic: "🥇", rarity: "episch" },
-  { fx: "ufo", ic: "🛸", rarity: "legend" },
-];
+// Alles kommt aus js/inhalte/<art>/<id>/daten.js (Anleitung: docs/inhalte.md). id auf dem Server und bei gekauften:
+// "art:<nr>" bei den ersten Gegenständen (nr ändert sich nie), "art:<id>" bei allen späteren
+const ART = { shoes: "schuhe", goalfx: "tore", emote: "emotes", emoji: "emojis" };
+const TEXT = { shoes: "shoe", goalfx: "goalfx", emote: "emote" };
+/** Figur-Emotes: fx = Animation, label = Text in der Sprechblase, ic = Symbol in der Sammlung */
+export const EMOTE_DEFS = imSpiel("emotes").map(d => ({ fx: d.id, label: d.label, ic: d.ic }));
+/** Torexplosionen (Szene: bild.js in js/inhalte/tore/<id>) */
+export const GOALFX_DEFS = imSpiel("tore").map(d => ({ fx: d.id, ic: d.ic, rarity: d.rarity }));
 /** Statt einer id wählbar: jedes Tor eine andere (aus allen eigenen), oder keine (nur je Kopf: trotz gemeinsamer Wahl) */
 export const GOALFX_RANDOM = "goalfx:random", GOALFX_NONE = "goalfx:none";
-/** Schriftzüge der Torexplosionen: Meme-Wörter, in allen Sprachen gleich */
-export const GOALFX_TEXT = { crash: "CRASH OUT", peak: "PEAK", ko: "K.O.", aura: "AURA", dank: ["wow", "such goal", "very dank"], glitch: ["GOAOOL", "GOOAL", "G0AL", "GOAAAOL", "GAOL", "GOAOOL"] };
-// Seltenheit je Art: so viele Selten / Episch / Legendär (Schuhe: aus SHOES, Torexplosionen: aus GOALFX_DEFS)
-const MIX = { emote: [4, 3, 1], emoji: [6, 4, 2] };
-/** Schuh-Skins in fester Reihenfolge: id bleibt "shoes:<Platz>" (gleich auf dem Server). skin = Zeichnung, col = Kartenfarbe */
-export const SHOES = [
-  { skin: "klassiker", rarity: "selten", col: "#f4f5f7" },
-  { skin: "stollen",   rarity: "selten", col: "#2b2f3d" },
-  { skin: "chunky",    rarity: "selten", col: "#c7ccd6" },
-  { skin: "canvas",    rarity: "selten", col: "#e63946" },
-  { skin: "latschen",  rarity: "selten", col: "#3557c7" },
-  { skin: "neon",      rarity: "episch", col: "#ff7a1a" },
-  { skin: "clog",      rarity: "episch", col: "#6ccc45" },
-  { skin: "blink",     rarity: "episch", col: "#2f6fe0" },
-  { skin: "zehen",     rarity: "episch", col: "#3ddc84" },
-  { skin: "gold",      rarity: "legend", col: "#ffd23f" },
-];
+/** Schuh-Skins: skin = Zeichnung, col = Kartenfarbe */
+export const SHOES = imSpiel("schuhe").map(d => ({ skin: d.id, rarity: d.rarity, col: d.col }));
 // Preise im Shop (Münzen / Juwelen), Freischalt-Level im Shop
 export const COS_PRICE = { selten: { coins: 150, gems: 60 }, episch: { coins: 400, gems: 150 }, legend: { coins: 900, gems: 350 } };
 
-function makeShoes() {
-  return SHOES.map((sh, i) => {
-    const o = { id: `shoes:${i + 1}`, kind: "shoes", n: i + 1, rarity: sh.rarity, col: sh.col, v: i, skin: sh.skin };
-    Object.defineProperty(o, "name", { get: () => t("shoe." + sh.skin), enumerable: true });
-    return o;
-  });
-}
-
 function make(kind) {
-  if (kind === "shoes") return makeShoes();
-  const [s, e, l] = MIX[kind] || [], rar = kind === "goalfx" ? GOALFX_DEFS.map(d => d.rarity) : [...Array(s).fill("selten"), ...Array(e).fill("episch"), ...Array(l).fill("legend")];
-  return rar.map((rarity, i) => {
-    const o = { id: `${kind}:${i + 1}`, kind, n: i + 1, rarity, col: PAL[i % PAL.length], v: i };
-    if (kind === "emoji") o.glyph = EMOJI[i % EMOJI.length];
-    if (kind === "emote") Object.assign(o, EMOTE_DEFS[i % EMOTE_DEFS.length]);
-    if (kind === "goalfx") Object.assign(o, GOALFX_DEFS[i]);
-    const name = () => (kind === "emote" ? t("emote." + o.fx) : kind === "goalfx" ? t("goalfx." + o.fx) : kind === "emoji" ? t("cos.kind.emoji") + " " + o.glyph : t("cos.name", { kind: t("cos.kind." + kind), n: i + 1 }));
-    Object.defineProperty(o, "name", { get: name, enumerable: true });
+  return jeder(ART[kind]).map((d, i) => {
+    const n = d.nr ?? d.platz ?? i + 1, o = { id: `${kind}:${d.nr ?? d.id}`, kind, n, rarity: d.rarity, col: d.col, v: i };
+    if (kind === "emoji") o.glyph = d.glyph;
+    if (kind === "shoes") o.skin = d.id;
+    if (kind === "emote") Object.assign(o, { fx: d.id, label: d.label, ic: d.ic });
+    if (kind === "goalfx") Object.assign(o, { fx: d.id, ic: d.ic });
+    if (d.status === "vorrat") o.vorrat = true;
+    Object.defineProperty(o, "name", { get: () => (kind === "emoji" ? t("cos.kind.emoji") + " " + o.glyph : t(`${TEXT[kind]}.${d.id}`)), enumerable: true });
     return o;
   });
 }
+const ALLE_COS = COS_KINDS.flatMap(make);
 
-/** Alle Kosmetik-Gegenstände aus Kisten und Herstellen. id = "art:nummer" (gleich auf dem Server) */
-export const COSMETICS = COS_KINDS.flatMap(make);
+/** Alle Kosmetik-Gegenstände aus Kisten und Herstellen. id gleich auf dem Server */
+export const COSMETICS = ALLE_COS.filter(c => TESTFASSUNG || !c.vorrat);
 
 // ---------- Meisterschaft pro Kopf: 5 Stufen, Belohnungen nur hier (nicht aus Kisten, nicht herstellbar) ----------
 // need: Spiele / Siege / Tore / Super-Tore / Siege mit diesem Kopf. Belohnung: Gegenstand und/oder Kiste.
@@ -118,28 +66,17 @@ export const MASTERY_ITEMS = CHARS.flatMap((c, hi) => MASTERY.map((m, si) => {
 export const masteryReward = (head, stage) => masteryId(MASTERY[stage - 1].item, head);
 
 // ---------- Rahmen aus Erfolgen, Pass und Liga: nicht aus Kisten, nicht herstellbar ----------
-// style = Zeichnung in js/ui/render/frames.js. src: ach = Siege-Erfolge (ACHIEVEMENTS.item), pass = Pass-Stufe
+// style = Rahmen, dessen bild.js gilt (js/inhalte/rahmen, ohne Angabe der eigene). src: ach = Siege-Erfolge (ACHIEVEMENTS.item), pass = Pass-Stufe
 // (game.new_season), league = Ranked-Saisonende nach Liga (game.maintenance)
 export const LEAGUE_IDS = ["bronze", "silver", "gold", "platinum", "diamond", "legend"];
-const LEAGUE_COL = ["#c47a3f", "#c9d2e3", "#ffcb2b", "#9ef0ea", "#8cc2ff", "#b98cff"];
-export const FRAMES = [
-  { id: "frame:medal-bronze", style: "medal", metal: "bronze", rarity: "selten", src: "ach", col: "#c47a3f" },
-  { id: "frame:medal-silver", style: "medal", metal: "silver", rarity: "episch", src: "ach", col: "#c9d2e3" },
-  { id: "frame:medal-gold",   style: "medal", metal: "gold",   rarity: "legend", src: "ach", col: "#ffcb2b" },
-  { id: "frame:pass-flood",   style: "flood", rarity: "episch", src: "pass", col: "#3a4470" },
-  { id: "frame:pass-neon",    style: "neon",  rarity: "episch", src: "pass", col: "#ff4fd8" },
-  { id: "frame:pass-turf",    style: "turf",  rarity: "episch", src: "pass", col: "#2fc463" },
-  { id: "frame:pass-net",     style: "net",   rarity: "episch", src: "pass", col: "#e9eef8" },
-  { id: "frame:pass-flame",   style: "flame", rarity: "legend", src: "pass", col: "#ff8a1c" },
-  { id: "frame:pass-pixel",   style: "pixel", rarity: "legend", src: "pass", col: "#22d3ee" },
-  ...LEAGUE_IDS.map((l, i) => ({ id: `frame:league-${l}`, style: "league", league: l, rarity: i < 3 ? "episch" : "legend", src: "league", col: LEAGUE_COL[i] })),
-].map(f => {
-  const o = { ...f, kind: "frame" };
-  Object.defineProperty(o, "name", { get: () => t("frame." + f.id.slice(6)), enumerable: true });
+const ALLE_RAHMEN = jeder("rahmen").map(d => {
+  const o = { ...Object.fromEntries(Object.entries(d).filter(([k]) => !["status", "platz", "nr"].includes(k))), id: "frame:" + d.id, style: d.style || d.id, kind: "frame", ...(d.status === "vorrat" ? { vorrat: true } : {}) };
+  Object.defineProperty(o, "name", { get: () => t("frame." + d.id), enumerable: true });
   return o;
 });
-const ALL = [...COSMETICS, ...MASTERY_ITEMS, ...FRAMES];
-export const cosById = id => ALL.find(c => c.id === id);
+export const FRAMES = ALLE_RAHMEN.filter(f => TESTFASSUNG || !f.vorrat);
+const ALL = new Map([...ALLE_COS, ...MASTERY_ITEMS, ...ALLE_RAHMEN].map(c => [c.id, c]));
+export const cosById = id => ALL.get(id);
 
 // ---------- Kisten ----------
 // coins: [von, bis]; cos: Chance auf einen Kosmetik-Gegenstand und Verteilung der Seltenheit;

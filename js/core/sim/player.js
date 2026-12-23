@@ -7,6 +7,8 @@ import { bombLand, endSlide } from "./tricks.js";
 import { MOVE, PG, PU, bombPow, pv } from "./tuning.js";
 import { footH, legCancel } from "./shoe.js";
 import { iceTaps, magRun, puTimers } from "./powerups.js";
+import { eigenSpieler } from "./eigen.js";
+import { superMech } from "./supers.js";
 import { dhypot } from "../../content/dmath.js";
 
 export function tickCosmetics(st, dt) {
@@ -39,6 +41,11 @@ export function shownAt(st) {
   return { ...st, p: st.p.map(p => ({ ...p, x: p.x + p.jx, y: p.y + p.jy })), b: h ? { ...st.b, x: st.b.x + h.jx, y: st.b.y + h.jy } : st.b };
 }
 
+/** Nachwirkung, die gerade auf p liegt: { dauer, tempo, sprung, umkehr } oder null */
+export const wirkungVon = p => (p.wk && superMech(p.wk.k)?.wirkung) || null;
+/** Kann p gerade nicht springen (eingewickelt oder Nachwirkung mit sprung: 0)? */
+export const sprunglos = p => p.yarnT > 0 || wirkungVon(p)?.sprung === 0;
+
 export function movePlayer(st, p, c, dt, frozenPhase) {
   const ar = arenaById(st.arena), ch = headStats(st, p);
   // Timer
@@ -50,6 +57,9 @@ export function movePlayer(st, p, c, dt, frozenPhase) {
   if (p.frzS > 0) p.frzS = Math.max(0, p.frzS - dt);
   if (!(p.frz > 0)) p.iceB = false;
   if (p.stun > 0) p.stun = Math.max(0, p.stun - dt);
+  // Nachwirkung eines abgewehrten Supers (wirkung in js/inhalte/koepfe/*/mechanik.js)
+  if (p.wk) { p.wk.t -= dt; if (p.wk.t <= 0) delete p.wk; }
+  const wk = wirkungVon(p);
   if (p.armed > 0) { p.armed -= dt; if (p.armed <= 0) { p.armed = 0; p.meter = 60; ev(st, { t: "disarm", i: p.i }); } }
   let tsc = p.bigT > 0 ? PU.headSize : p.miniT > 0 ? 0.7 : 1;
   if (st.mod === "minihead") tsc *= 0.78;
@@ -58,9 +68,9 @@ export function movePlayer(st, p, c, dt, frozenPhase) {
   const r = pr(p);
   const locked = frozenPhase || p.frz > 0 || p.stun > 0;
   const turbo = (st.mod === "turbo" ? 1.22 : 1) * st.rules.speed;
-  const sp = MOVE.run * ch.spd * ar.spd * turbo * (p.wingT > 0 ? PU.wingRun : 1) * (p.miniT > 0 ? PU.miniRun : 1) * (p.sadT > 0 ? 0.55 : 1) * magRun(st, p);
+  const sp = MOVE.run * ch.spd * ar.spd * turbo * (p.wingT > 0 ? PU.wingRun : 1) * (p.miniT > 0 ? PU.miniRun : 1) * (p.sadT > 0 ? 0.55 : 1) * magRun(st, p) * (wk && wk.tempo !== undefined ? wk.tempo : 1);
   // verwirrt (Meme-Super Flex): links/rechts vertauscht; verliebt (Rizz-Ball): läuft dem Ball hinterher, egal was gedrückt wird
-  const dirIn = p.charmT > 0 ? Math.sign(st.b.x - p.x) : ((c.r ? 1 : 0) - (c.l ? 1 : 0)) * (p.confT > 0 ? -1 : 1);
+  const dirIn = p.charmT > 0 ? Math.sign(st.b.x - p.x) : ((c.r ? 1 : 0) - (c.l ? 1 : 0)) * (p.confT > 0 || (wk && wk.umkehr) ? -1 : 1);
   const grip = ar.grip * (st.rules.floor === "ice" ? 0.16 : 1) * (p.onG && p.slick ? 0.2 : 1);
   const rest = G - footH(p);   // Kopf steht auf dem Boden
   // Unten wird kurz gepuffert: direkt nach einem Schuss oder kurz nach dem Absprung geht der Druck nicht verloren.
@@ -107,11 +117,11 @@ export function movePlayer(st, p, c, dt, frozenPhase) {
   }
   // Springen: halten = voller Sprung, kurz tippen = halber
   const gm0 = gMul(st), jv = -pv(1010) * ch.jmp * (p.wingT > 0 ? PU.wingJump : 1) * Math.min(Math.sqrt(Math.sqrt(gm0)), Math.sqrt(1.5 * gm0)); // weniger Schwerkraft = höhere Sprünge (max. 1,5-fach)
-  const jPress = !!c.j && !p.lastJ, tied = p.yarnT > 0;   // eingewickelt (Super Strickmuster): kein Sprung
+  const jPress = !!c.j && !p.lastJ, tied = sprunglos(p);   // eingewickelt (Super Strickmuster): kein Sprung
   const rebound = jPress && !p.onG && p.onSpring > 0;   // Trampolin federt nach: Absprung zählt noch
   if (!locked && !tied && c.j && !p.bomb && (rebound || ((p.onG || p.coy > 0) && p.vy >= -50))) {
     if (p.slide > 0) endSlide(p);
-    p.vy = jv * (p.onSpring > 0 ? SPRING_JUMP : 1); p.onG = false; p.onSpring = 0; p.coy = 0; p.jHeld = true; p.jRel = false; p.jT = 0;
+    p.vy = jv * (p.onSpring > 0 ? SPRING_JUMP : 1) * (wk && wk.sprung ? wk.sprung : 1); p.onG = false; p.onSpring = 0; p.coy = 0; p.jHeld = true; p.jRel = false; p.jT = 0;
     ev(st, { t: "jump", i: p.i, x: p.x, y: p.y + footH(p) });
   } else if (!locked && !tied && jPress && !p.onG && p.wingT > 0 && !p.djUsed && !p.bomb) {
     p.vy = jv * 0.85; p.djUsed = true; p.jHeld = true; p.jRel = false; p.jT = 0;
@@ -154,6 +164,7 @@ export function movePlayer(st, p, c, dt, frozenPhase) {
     if (p.y - r < by + BAR_T / 2 && p.y > by) { p.y = by + BAR_T / 2 + r; if (p.vy < 0) p.vy = 0; }
   }
   if (st.obs && st.obs.length) obsPlayer(st, p, dt, rest);
+  if (!frozenPhase) eigenSpieler(st, p, dt);
 }
 
 export function onBar(st, p) {

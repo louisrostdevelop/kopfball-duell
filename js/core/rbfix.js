@@ -11,6 +11,8 @@ import { LATCH_MAX } from "./sim/match.js";
 import { REBOUND, TOSS } from "./sim/obstacles.js";
 import { GLIDE } from "./sim/player.js";
 import { PU } from "./sim/tuning.js";
+import { eigenOk } from "./sim/eigen.js";
+import { superMech } from "./sim/supers.js";
 
 /** so weit dürfen Restzeit und Phasen-Zeit abweichen (die Rechnung läuft höchstens gut eine Sekunde auseinander) */
 export const FIX_DT = 2.5;
@@ -44,7 +46,7 @@ const json = v => JSON.stringify(v === undefined ? null : v);
 // Hindernisse: alles bis auf die Lage (die folgt aus der Spielzeit), das Aufleuchten und die Merker im Takt. Der Schwung des
 // Pendelsteins (SWING) kann bei einem Resync abweichen, ihn prüfen swingRange und swingOk
 const SWING = { hold: 0, a0: 0, tk: 0, t0: 0, sg: 0 };
-const obsKey = o => json(o && typeof o === "object" ? { ...o, x: 0, y: 0, vx: 0, vy: 0, hitT: 0, was: 0, ...SWING } : o);
+const obsKey = o => json(o && typeof o === "object" ? { ...o, x: 0, y: 0, vx: 0, vy: 0, hitT: 0, was: 0, z: 0, ...SWING } : o);
 
 // Teile des Zustands, die sich im Spiel nie ändern
 const FIXED = ["arena", "mod", "dur", "golden", "fair", "train", "pus", "obsIdx", "rules", "lv"];
@@ -99,6 +101,8 @@ function rideRange({ b, obs, el, ph }) {
 function inRange(f) {
   if (!f.p.every(q => Object.keys(P_MAX).every(k => q[k] === undefined || within(q[k], P_MAX[k])) && within(q.x, W) && num(q.y) && q.y > -900 && q.y <= G
     && [q.jx, q.jy].every(v => num(v) && Math.abs(v) <= GLIDE.max) && num(q.vx) && Math.abs(q.vx) <= P_V.x && num(q.vy) && Math.abs(q.vy) <= P_V.y)) return false;
+  // Nachwirkung eines Supers (wirkung in mechanik.js): bekannter Super, Restzeit höchstens seine Dauer
+  if (!f.p.every(q => { if (q.wk === undefined) return true; const w = q.wk && typeof q.wk === "object" && superMech(q.wk.k)?.wirkung; return !!w && Object.keys(q.wk).length === 2 && within(q.wk.t, w.dauer); })) return false;
   const b = f.b, bv = ballV(f);
   if (!num(b.vx) || !num(b.vy) || Math.abs(b.vx) > bv || Math.abs(b.vy) > bv) return false;
   if (!Object.keys(B_MAX).every(k => b[k] === undefined || within(b[k], B_MAX[k])) || !num(b.x) || b.x < -60 || b.x > W + 60 || !num(b.y) || b.y < -600 || b.y > G + 20) return false;
@@ -173,6 +177,7 @@ export function fixOk(own, fix, recent = [], o = {}) {
   const oo = own.obs || [], fo = fix.obs || [];
   if (!Array.isArray(fo) || fo.length !== oo.length || !fo.every((x, i) => obsKey(x) === obsKey(oo[i]))) return no("hindernisse");
   if (!fo.every((x, i) => swingOk(own, fix, oo[i], x, o.el ?? FIX_DT))) return no("pendel");
+  if (!eigenOk(own, fix)) return no("eigen");
   // Spielstand: höchstens ein Tor anders, nie auf beiden Seiten. Dazu: nur bei einem Tor in den letzten Takten
   // (Gast hatte es, Host nicht) bzw. mit dem Ball am oder hinter der Torlinie (Host hatte es, Gast nicht)
   const ds = [0, 1].map(i => fix.s[i] - own.s[i]);

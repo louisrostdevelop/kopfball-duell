@@ -31,81 +31,12 @@
 //   - Spielspaß (Computer gegen Computer, Vergleich mit freiem Feld): Zufallstore möglichst unter 25 %, Ballkontakte
 //     nicht unter 85 %
 import { BR, W, FIELD_REF, G, GOAL_W } from "./config.js";
+import { jeder } from "./bestand.js";
 import { t as tr } from "./i18n.js";
 import { datan2, dcos, dsin } from "./dmath.js";
 
-export const LAYOUTS = {
-  stadion: [
-    { items: [{ t: "plat", dx: 300, y: 340, w: 170 }] },
-    { items: [{ t: "plat", dx: 440, y: 300, w: 120 }] },
-    { items: [{ t: "plat", dx: 0, y: 575, w: 170 }] },
-  ],
-  strand: [
-    { items: [{ t: "plat", dx: 300, y: 340, w: 200, mv: { ay: 30, per: 6, ph: 0 } }] },
-    { items: [{ t: "plat", dx: 260, y: 310, w: 160, mv: { ax: 90, per: 6, ph: 0 } }] },
-    { items: [{ t: "bump", dx: 280, y: 340, r: 34, k: 1 }, { t: "bump", dx: 120, y: 290, r: 26, k: 0.9 }] },
-  ],
-  neon: [
-    { items: [{ t: "bump", dx: 230, y: 330, r: 30, k: 1.18 }, { t: "bump", dx: 430, y: 290, r: 26, k: 1.1 }] },
-    { items: [{ t: "plat", dx: 360, y: 298, w: 150 }] },
-    { items: [{ t: "plat", dx: 320, y: 330, w: 140, mv: { ay: 40, per: 5, ph: 0 } }] },
-  ],
-  eis: [
-    { items: [{ t: "plat", dx: 300, y: 300, w: 160, slick: true }] },
-    { items: [{ t: "plat", dx: 250, y: 290, w: 120, icicle: true }] },
-    { items: [{ t: "plat", dx: 0, y: 570, w: 220, slick: true }] },
-  ],
-  mond: [
-    { items: [{ t: "bump", dx: 300, y: 380, r: 32, k: 0.8 }] },
-    { items: [{ t: "plat", dx: 170, y: 560, w: 120 }] },
-    { items: [{ t: "bump", dx: 300, y: 340, r: 26, k: 0.9, mv: { orbit: 80, per: 8, ph: 0 } }] },
-  ],
-  vulkan: [
-    { items: [{ t: "geyser", dx: 200, w: 70, top: 260, per: 6, on: 0.8, ph: 3 }] },
-    { items: [{ t: "plat", dx: 180, y: 575, w: 100 }, { t: "geyser", dx: 430, w: 60, top: 280, per: 7, on: 0.8, ph: 1.5 }] },
-    { items: [{ t: "bump", dx: 320, y: 360, r: 28, k: 0.95 }, { t: "geyser", dx: 0, w: 80, top: 240, per: 8, on: 0.9, ph: 4 }] },
-  ],
-  skate: [
-    { items: [{ t: "ramp", dx: 0, h: 60, top: 140, inR: 80, outR: 80 }] },
-    { items: [{ t: "ramp", dx: 200, h: 60, top: 0, inR: 120, outR: 60 }] },
-    { items: [{ t: "ramp", dx: 150, h: 40, top: 40, inR: 50, outR: 50 }, { t: "ramp", dx: 450, h: 50, top: 0, inR: 60, outR: 60 }] },
-  ],
-  tiefsee: [
-    { items: [{ t: "bubbles", dx: 250, w: 90, top: 250, per: 4.5, on: 2.6, ph: 0 }] },
-    { items: [{ t: "bump", dx: 280, y: 360, r: 28, k: 0.7, mv: { ay: 35, per: 6, ph: 0 } }] },
-    { items: [{ t: "plat", dx: 160, y: 560, w: 110 }, { t: "bubbles", dx: 420, w: 80, top: 280, per: 5, on: 2.8, ph: 2 }] },
-  ],
-  zug: [
-    { items: [{ t: "wind", dx: 0, top: 400, acc: 620, per: 12 }] },
-    { items: [{ t: "wind", dx: 0, top: 400, acc: 620, per: 12 }, { t: "plat", dx: 180, y: 575, w: 100 }] },
-    { items: [{ t: "wind", dx: 0, top: 400, acc: 700, per: 7 }, { t: "plat", dx: 440, y: 300, w: 120 }] },
-  ],
-  tisch: [
-    { items: [{ t: "jelly", dx: 205, w: 132, h: 70 }] },
-    { items: [{ t: "jelly", dx: 0, w: 190, h: 84 }] },
-    { items: [{ t: "jelly", dx: 130, w: 112, h: 56 }, { t: "plat", dx: 440, y: 300, w: 120 }] },
-  ],
-  tempel: [
-    { items: [{ t: "pend", dx: 0, y: 388, r: 52, len: 800, amp: 0.5, per: 5 }] },
-    { items: [{ t: "pend", dx: 0, y: 380, r: 52, len: 800, amp: 0.5, per: 5.6 }, { t: "plat", dx: 180, y: 580, w: 100 }] },
-    { items: [{ t: "pend", dx: 270, y: 380, r: 38, len: 600, amp: 0.24, per: 4 }] },
-  ],
-  dach: [
-    { items: [{ t: "vent", dx: 215, w: 120, top: 285, per: 6, on: 1.2, ph: 2.5 }] },
-    { items: [{ t: "vent", dx: 0, w: 170, top: 270, per: 7, on: 1.3, ph: 2 }, { t: "plat", dx: 190, y: 580, w: 100 }] },
-    { items: [{ t: "vent", dx: 150, w: 110, top: 300, per: 5, on: 1.1, ph: 1.5 }, { t: "plat", dx: 440, y: 300, w: 120 }] },
-  ],
-  jahrmarkt: [
-    { items: [{ t: "tramp", dx: 0, w: 180, h: 42 }, { t: "wheel", dx: 310, y: 330, r: 40, per: 2.8 }] },
-    { items: [{ t: "tramp", dx: 180, w: 150, h: 42 }, { t: "wheel", dx: 370, y: 315, r: 38, per: 2.8 }] },
-    { items: [{ t: "tramp", dx: 0, w: 150, h: 42 }, { t: "wheel", dx: 215, y: 400, r: 38, per: 2.8 }, { t: "plat", dx: 440, y: 300, w: 120 }] },
-  ],
-  backrooms: [
-    { items: [{ t: "portal", dx: 240, y: 520, h: 120, w: 46 }] },
-    { items: [{ t: "plat", dx: 300, y: 300, w: 170 }] },
-    { items: [{ t: "portal", dx: 420, y: 300, h: 110, w: 46 }, { t: "plat", dx: 220, y: 330, w: 130 }] },
-  ],
-};
+/** Hindernis-Layouts je Arena, aus js/inhalte/arenen/<id>/daten.js */
+export const LAYOUTS = Object.fromEntries(jeder("arenen").map(a => [a.id, a.layouts.map(l => ({ items: l.items }))]));
 // Namen und Beschreibungen aus den Sprachdateien (layout.<arena>.<nr>.name/desc)
 for (const [ar, list] of Object.entries(LAYOUTS)) list.forEach((l, i) => {
   for (const f of ["name", "desc"]) Object.defineProperty(l, f, { enumerable: true, get: () => tr(`layout.${ar}.${i}.${f}`) });
@@ -116,6 +47,8 @@ const ALWAYS = new Set(["zug", "tisch", "tempel", "dach", "jahrmarkt"]);
 /** Layout, das bei der Regel „Hindernisse: aus“ gilt, oder -1 (freies Feld) */
 export const baseLayout = arena => (ALWAYS.has(arena) ? 0 : -1);
 
+/** Gemeinsame Bauteile (Beschreibung oben). Arenen können in ihrer mechanik.js eigene mitbringen */
+export const BAUTEILE = new Set(["plat", "bump", "ramp", "geyser", "bubbles", "wind", "jelly", "pend", "portal", "vent", "tramp", "wheel"]);
 // Baut die Hindernisse für ein Spiel (Weltkoordinaten), passend zur aktuellen Feldbreite.
 export function buildObstacles(arena, idx) {
   const list = layoutsFor(arena)[idx];
@@ -132,6 +65,7 @@ export function buildObstacles(arena, idx) {
     if (it.t === "jelly" || it.t === "tramp") { o.h = it.h; o.top = it.w * 0.5; o.L = o.R = it.w * 0.25; o.cy = G - it.h; }
     if (it.t === "pend") { o.len = it.len; o.low = it.y; o.amp = it.amp * sx; o.per = it.per; o.solo = !it.dx; o.sg = sign; o.hold = 1; o.a0 = sign * o.amp; o.tk = -1; o.t0 = 0; }
     if (it.mv) o.mv = { ...it.mv, ax: (it.mv.ax || 0) * sign * sx, orbit: (it.mv.orbit || 0) * sx };
+    if (!BAUTEILE.has(it.t)) for (const [k, v] of Object.entries(it)) if (!(k in o)) o[k] = v;   // eigenes Bauteil einer Arena: alle Angaben mitnehmen
     o.x = o.cx; o.y = o.cy; o.vx = 0; o.vy = 0;
     out.push(o);
   };

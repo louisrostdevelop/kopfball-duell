@@ -2,19 +2,17 @@
 // Datei im Spiel zu ändern: Der Quelltext wird beim Laden ergänzt. Passt eine Stelle nicht mehr, bricht das Labor laut ab.
 const HOST = location.origin;
 
-/** Einhängepunkte. Liefert ein Entwurf true, entfällt an der Stelle das Zeichnen des Spiels. */
-export const hooks = { mid: () => false, obs: () => false, weather: () => false, back() {}, near() {} };
+/** Einhängepunkte, die der Vertrag der Arenen nicht hat: hinter den Spielern (back) und ganz vorn (near) */
+export const hooks = { back() {}, near() {} };
 globalThis.__labHooks = hooks;
 
 const PATCH = [
-  ["  scenery(st, view, t, X1a, X1b, Y1a, opts.warm);\n", "  if (!__labHooks.mid(ctx, st, t, dt)) scenery(st, view, t, X1a, X1b, Y1a, opts.warm);\n"],
-  ["if (ART.draw(ctx, o,", "if (__labHooks.obs(ctx, o, q, t, st) || ART.draw(ctx, o,"],
-  ["if (ART.weather(ctx, st.arena, t)) return;", "if (__labHooks.weather(ctx, st, t) || ART.weather(ctx, st.arena, t)) return;"],
-  ["  drawScenes(\"back\");", "  drawScenes(\"back\"); __labHooks.back(ctx, view, t, dt);"],
-  ["  PX.drawPuWorldTop(ctx, view, t);", "  PX.drawPuWorldTop(ctx, view, t); __labHooks.near(ctx, view, t, dt);"],
+  ["  drawScenes(\"back\");", "  drawScenes(\"back\"); __labHooks.back(ctx, view, t);"],
+  ["  PX.drawPuWorldTop(ctx, view, t);", "  PX.drawPuWorldTop(ctx, view, t); __labHooks.near(ctx, view, t);"],
 ];
+// ARENEN: id -> Zeichnung (js/inhalte/arenen/<id>/bild.js); Entwürfe tragen sich dort ein
 const EXPORTS = `
-export const LAB = { ARENA_BG, VY, pitch, fieldLines, front, cam: () => cam,
+export const LAB = { ARENEN, VY, pitch, fieldLines, front, cam: () => cam,
   scale: () => base.s * dpr,
   view: () => ({ x0: -base.ox / base.s, x1: (cw - base.ox) / base.s, y0: -base.oy / base.s, y1: (ch - base.oy) / base.s }) };`;
 

@@ -2,14 +2,14 @@
 // Eingaben. Hier die Anbindung an die App: Eingaben sammeln, Ereignisse (Ton, Effekte, Wiederholung) verteilen,
 // Korrekturen weich zeichnen, Spielende aus dem endgültigen Stand. Der Host schickt beim Anpfiff den Startzustand
 // (Nachricht „start“ mit rb).
-import { clamp, EMOTES, setFieldW, W0 } from "../content/config.js";
+import { CELEB, clamp, EMOTES, setFieldW, W0 } from "../content/config.js";
 import { advance } from "../core/physics.js";
 import { cleanInput, gameTick } from "../core/rbgame.js";
 import { fixOk } from "../core/rbfix.js";
 import { sameMoment } from "../core/rbstart.js";
 import { createPeer } from "../core/rbpeer.js";
 import { BITS, clone, hashState, packInput } from "../core/rollback.js";
-import { CELEB, onEvent } from "./effects.js";
+import { onEvent } from "./effects.js";
 import { validEmote } from "./cosmetics.js";
 import { recordFrame } from "./recorder.js";
 import { App } from "./state.js";

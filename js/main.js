@@ -56,6 +56,7 @@ import { supabaseServer } from "./adapters/server/supabase.js";
 import { webPlatform } from "./adapters/platform/web.js";
 import { extensionPlatform } from "./adapters/platform/extension.js";
 import { BACKEND } from "./content/backend.js";
+import { TESTFASSUNG } from "./content/bestand.js";
 import { backendConfig } from "./adapters/server/config.js";
 import { awaitPurchase, claimDaily, initAccount, onSync, online as serverOn, syncOnStart } from "./app/account.js";
 import { ensureRelay } from "./app/relay.js";
@@ -99,7 +100,7 @@ async function boot() {
   // Plattform: Chrome-Erweiterung oder Webseite (auch als installierte App)
   const platform = location.protocol === "chrome-extension:" ? extensionPlatform() : webPlatform();
   setSiteBase(platform.siteBase());
-  const be = backendConfig(location, BACKEND);
+  const be = TESTFASSUNG ? null : backendConfig(location, BACKEND);   // Testfassung: Inhalte, die der Server nicht kennt, also ohne ihn
   // Captcha: Kästchen zum Anklicken nie mitten im Spiel. Lädt es gar nicht (Werbeblocker), erklärt das
   // erst app/online-gate.js, wenn man etwas antippt, das online braucht
   const captcha = be && be.captchaSiteKey ? platform.captcha(be.captchaSiteKey, { allowInteraction: () => { holdWarmup(); return !inGame(); } }) : null;

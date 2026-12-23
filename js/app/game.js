@@ -1,5 +1,5 @@
 // Spiel starten, pausieren und beenden; Demo im Hintergrund
-import { ARENAS, CHARS } from "../content/config.js";
+import { arenaById, ARENAS, CHARS } from "../content/config.js";
 import { layoutsFor } from "../content/layouts.js";
 import { emote, newMatch, skipCelebration } from "../core/physics.js";
 import { rbEmote, rbSkip, stopRb } from "./rbnet.js";
@@ -79,7 +79,7 @@ export function beginMatch(cfg, { resume = false } = {}) {
   $("gameBtns").hidden = false;
   $("btnEmote").hidden = cfg.mode === "local";
   document.body.classList.add("ingame");
-  A.crowd(0.3); A.prepareMatch();
+  A.umgebung(arenaById(cfg.arena).ton); A.crowd(0.3); A.prepareMatch();
   if (cfg.mode !== "warm" && !cfg.first) A.sfx("count");   // beide ohne Countdown
   if (I.isTouch) goFullscreen();
   startCoach();
