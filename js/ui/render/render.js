@@ -81,6 +81,8 @@ function insetTop() {
 }
 export function viewInfo() { return { cw, ch, s: base.s, ox: base.ox, oy: base.oy }; }
 const visTop = () => Math.max(-40, -base.oy / base.s);
+/** Was die Kulisse vom Bild wissen muss: Oberkante des Bilds und Unterkante der Anzeige, in Basiskoordinaten */
+const sicht = () => ({ oben: -base.oy / base.s, tafel: hudY() + 56 });
 
 // ---------- Effekte-API ----------
 export const fx = {
@@ -301,7 +303,7 @@ function buildBg(arena) {
   // löscht deshalb nicht erst, das Bild deckt die Fläche samt Wackeln immer ab)
   const b = bgCanvas.getContext("2d", { alpha: false });
   b.setTransform(dpr * base.s, 0, 0, dpr * base.s, (base.ox + pad) * dpr, (base.oy + pad) * dpr);
-  const R = { x0: (-base.ox - pad) / base.s, x1: (cw - base.ox + pad) / base.s, y0: (-base.oy - pad) / base.s, y1: (ch - base.oy + pad) / base.s };
+  const R = { x0: (-base.ox - pad) / base.s, x1: (cw - base.ox + pad) / base.s, y0: (-base.oy - pad) / base.s, y1: (ch - base.oy + pad) / base.s, ...sicht() };
   seedN = 12345;
   setLayerScale(dpr * base.s); freeLayers();   // Zwischenbilder der vorigen Arena oder Größe sofort freigeben
   ARENA_BG[arena](b, R);
@@ -323,7 +325,7 @@ function buildBg(arena) {
 
 /** Kulisse der Arenen mit eigenem Leben (PLUS) ruhend mit in den Hintergrund (Grafik „Schnell“, Vorschaubilder) */
 function stillLife(b, arena, R, st = null) {
-  if (PLUS[arena]) paintDirect(() => { b.save(); PLUS[arena].mid(b, { st, el: 0, t: 2, x0: R.x0, x1: R.x1, y0: R.y0, goalT: 9, goalI: 0, calm: true, still: true }); b.restore(); });
+  if (PLUS[arena]) paintDirect(() => { b.save(); PLUS[arena].mid(b, { st, el: 0, t: 2, x0: R.x0, x1: R.x1, y0: R.y0, oben: R.oben, tafel: R.tafel, goalT: 9, goalI: 0, calm: true, still: true }); b.restore(); });
 }
 
 function paintCrowd(b, R, cr) {
@@ -543,7 +545,7 @@ function scenery(st, view, t, dt, x0, x1, y0, warm) {
   const plus = PLUS[st.arena];
   if (!plus) { drawCrowd(st.arena, t, dt); boards(st, t); lights(st, t); return; }
   ctx.save();
-  plus[quality === "high" ? "mid" : "lite"](ctx, { st, view, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 });
+  plus[quality === "high" ? "mid" : "lite"](ctx, { st, view, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, ...sicht(), goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 });
   ctx.restore();
 }
 
