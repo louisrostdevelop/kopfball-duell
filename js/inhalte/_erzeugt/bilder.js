@@ -169,6 +169,7 @@ import emotes_trampolin from "../emotes/trampolin/bild.js";
 import emotes_vorhang from "../emotes/vorhang/bild.js";
 import emojis_cool from "../emojis/cool/bild.js";
 import emojis_fair from "../emojis/fair/bild.js";
+import emojis_frech from "../emojis/frech/bild.js";
 import emojis_lachen from "../emojis/lachen/bild.js";
 import emojis_muede from "../emojis/muede/bild.js";
 import emojis_schmelzen from "../emojis/schmelzen/bild.js";
@@ -363,6 +364,7 @@ export const BILDER = {
   emojis: {
     "cool": emojis_cool,
     "fair": emojis_fair,
+    "frech": emojis_frech,
     "lachen": emojis_lachen,
     "muede": emojis_muede,
     "schmelzen": emojis_schmelzen,

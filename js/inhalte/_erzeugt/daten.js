@@ -205,6 +205,7 @@ export const DATEN = {
     { id: "ziege", status: "aktiv", platz: 12, nr: 12, rarity: "legend", col: "#9aa7ff", glyph: "🐐" },
     { id: "cool", status: "vorrat", rarity: "selten", col: "#5bc0f8", glyph: "🧊", gezeichnet: true },
     { id: "fair", status: "vorrat", rarity: "selten", col: "#ff4766", glyph: "🤝", gezeichnet: true },
+    { id: "frech", status: "vorrat", rarity: "selten", col: "#74dc30", glyph: "😜", gezeichnet: true },
     { id: "lachen", status: "vorrat", rarity: "selten", col: "#ff4f9a", glyph: "🤣", gezeichnet: true },
     { id: "muede", status: "vorrat", rarity: "selten", col: "#ffe795", glyph: "😴", gezeichnet: true },
     { id: "schmelzen", status: "vorrat", rarity: "episch", col: "#5fe6da", glyph: "🍦", gezeichnet: true },
