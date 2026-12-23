@@ -10,7 +10,7 @@ import { rolle, spiele } from "../lib/inhalte.mjs";
 const P = await import("../../js/core/physics.js"), RB = await import("../../js/core/rollback.js");
 const { fixOk } = await import("../../js/core/rbfix.js"), { gameTick } = await import("../../js/core/rbgame.js");
 const { fireSuper, superMech } = await import("../../js/core/sim/supers.js");
-const { eigenBall } = await import("../../js/core/sim/eigen.js"), { obsBall } = await import("../../js/core/sim/obstacles.js");
+const { eigenBall, eigenOk } = await import("../../js/core/sim/eigen.js"), { obsBall } = await import("../../js/core/sim/obstacles.js");
 const { ballEnv, ballPath } = await import("../../js/core/bot/world.js");
 const { MECHANIK } = await import("../../js/inhalte/_erzeugt/mechanik.js");
 const { jeder, imSpiel } = await import("../../js/content/bestand.js");
@@ -88,7 +88,7 @@ const FAELLE = [
 ];
 for (const c of FAELLE) {
   test(`${c.name}: zwei Rechnungen und ein Umweg über JSON ergeben dasselbe Spiel, der Zustand bleibt im Rahmen`, () => {
-    const a = spiele(c, 1200, 77, { pruefe: st => assert.ok(fixOk(st, J(st), [], {}), "eigener Stand gilt als Korrektur: " + grund(st)) });
+    const a = spiele(c, 1200, 77, { pruefe: st => (c.train ? assert.ok(eigenOk(st, J(st)), "Zustand außerhalb von grenzen: " + JSON.stringify(st.ix)) : assert.ok(fixOk(st, J(st), [], {}), "eigener Stand gilt als Korrektur: " + grund(st))) });
     const b = spiele(c, 1200, 77, { json: true });
     assert.equal(a.hash, b.hash); assert.ok(endlich(a.st));
   });
