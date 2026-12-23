@@ -206,6 +206,7 @@ export const DATEN = {
     { id: "lachen", status: "vorrat", rarity: "selten", col: "#ff4f9a", glyph: "🤣", gezeichnet: true },
     { id: "staunen", status: "vorrat", rarity: "episch", col: "#4cc94a", glyph: "😲", gezeichnet: true },
     { id: "weinen", status: "vorrat", rarity: "selten", col: "#4fc0ff", glyph: "😢", gezeichnet: true },
+    { id: "wut", status: "vorrat", rarity: "episch", col: "#f04a35", glyph: "🌋", gezeichnet: true },
   ],
   toene: [
     { id: "stadion", status: "aktiv", platz: 1 },

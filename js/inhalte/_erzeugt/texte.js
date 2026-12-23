@@ -304,6 +304,7 @@ export const TEXTE = {
     "emojis.lachen": "Lachmuschel",
     "emojis.staunen": "Glotzfrosch",
     "emojis.weinen": "Heultropfen",
+    "emojis.wut": "Wutvulkan",
   },
   en: {
     "arena.stadion.name": "Floodlight",
@@ -608,6 +609,7 @@ export const TEXTE = {
     "emojis.lachen": "Giggle Shell",
     "emojis.staunen": "Pop-Eyed Frog",
     "emojis.weinen": "Crybaby Drop",
+    "emojis.wut": "Angry Volcano",
   },
   es: {
     "arena.stadion.name": "Reflectores",
@@ -912,6 +914,7 @@ export const TEXTE = {
     "emojis.lachen": "Ostra risueña",
     "emojis.staunen": "Rana alucinada",
     "emojis.weinen": "Gota llorona",
+    "emojis.wut": "Volcán furioso",
   },
   pt: {
     "arena.stadion.name": "Holofotes",
@@ -1216,6 +1219,7 @@ export const TEXTE = {
     "emojis.lachen": "Concha risonha",
     "emojis.staunen": "Sapo de queixo caído",
     "emojis.weinen": "Gota chorona",
+    "emojis.wut": "Vulcão furioso",
   },
   uk: {
     "arena.stadion.name": "Прожектори",
@@ -1520,6 +1524,7 @@ export const TEXTE = {
     "emojis.lachen": "Мушля-реготушка",
     "emojis.staunen": "Жаба-роззява",
     "emojis.weinen": "Крапля-плакса",
+    "emojis.wut": "Лютий вулкан",
   },
   ru: {
     "arena.stadion.name": "Прожекторы",
@@ -1824,5 +1829,6 @@ export const TEXTE = {
     "emojis.lachen": "Ракушка-хохотушка",
     "emojis.staunen": "Лягушка в шоке",
     "emojis.weinen": "Капля-плакса",
+    "emojis.wut": "Злой вулкан",
   },
 };
