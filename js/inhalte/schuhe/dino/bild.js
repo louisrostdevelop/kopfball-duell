@@ -76,7 +76,6 @@ export default {
     shape(c, () => SPRENKEL.forEach(f => ovalPfad(c, ...f)), TUPFEN, null); schuhStrich(c, INK, 0.07, RISS);
   },
   spur(c, pts, r) {
-    // Ungerade Teiler: die Nummern zweier Spieler wechseln sich ab, sonst bekäme einer nur Schalen
     for (const { id, x, y, age, k, dir } of [...pts].reverse()) {
       const u = age / 0.5; if (u >= 1 || (id % 11 && id % 11 !== 5)) continue;
       const rest = Math.min(1, (1 - u) * 3);
