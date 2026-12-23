@@ -84,13 +84,13 @@ export default {
   },
   trail(c, pts, r) {
     // Rot doppelt: sonst scheint an den Fugen zwischen den Vierecken der helle Rand durch
-    for (const [breit, farbe] of [[1.72, INK], [1.56, "#2fa53c"], [1.26, RAND], [1.06, ROT], [1.06, ROT]]) {
-      ballBand(c, pts, (u, p) => r * breit * (1 - u) ** 0.8 * p.k, () => farbe);
+    for (const [breit, farbe] of [[1.1, INK], [0.98, "#2fa53c"], [0.78, RAND], [0.64, ROT], [0.64, ROT]]) {
+      ballBand(c, pts, (u, p) => r * breit * (1 - u) * p.k, () => farbe);
     }
     ballPunkte(pts, 4, (p, u) => {
-      if (u < 0.8) tropfen(c, p.x, p.y + (p.id % 8 ? 1 : -1) * r * 0.2 * (1 - u) * p.k, r * 0.23 * (1 - u * 0.8) * p.k, 1.9);
+      if (u < 0.8) tropfen(c, p.x, p.y + (p.id % 8 ? 1 : -1) * r * 0.12 * (1 - u) * p.k, r * 0.2 * (1 - u * 0.8) * p.k, 1.9);
     });
     // Saft tropft unter der Spalte ab
-    ballPunkte(pts, 9, (p, u) => { if (u > 0.12 && u < 0.95) tropfen(c, p.x, p.y + r * (0.75 + 0.7 * u * u), r * 0.32 * (1 - u * 0.6) * p.k, 0, SAFT); });
+    ballPunkte(pts, 9, (p, u) => { if (u > 0.12 && u < 0.95) tropfen(c, p.x, p.y + r * (0.55 + 0.7 * u * u), r * 0.32 * (1 - u * 0.6) * p.k, 0, SAFT); });
   },
 };
