@@ -98,6 +98,7 @@ export const DATEN = {
     { id: "blink", status: "aktiv", platz: 8, nr: 8, rarity: "episch", col: "#2f6fe0" },
     { id: "zehen", status: "aktiv", platz: 9, nr: 9, rarity: "episch", col: "#3ddc84" },
     { id: "gold", status: "aktiv", platz: 10, nr: 10, rarity: "legend", col: "#ffd23f" },
+    { id: "flossen", status: "vorrat", rarity: "selten", col: "#12b3bf" },
   ],
   baelle: [
     { id: "klassik", status: "aktiv", platz: 1, rarity: "basis" },
