@@ -458,7 +458,7 @@ const arenaBild = id => ARENEN[id] || ARENEN.stadion;
 /**
  * Zusätzliche Zeichnung eines Spielmodus (js/inhalte/modi/<id>/bild.js): hinten, figur, amSpieler, ball, amBall, vorn, anzeige. szene ist
  * für alle gleich: { st laufendes Spiel, view gezeichneter Stand, z Zustand der Bühne darin, t, el, x0, x1, y0, oben, calm, fein,
- * goalT, goalI, wdh Wiederholung, k Sekunden im Auftritt, namen, abzeichen(i, y, max) }. true: der Haken ersetzt die übliche
+ * goalT, goalI, wdh Wiederholung, stauch Dehnung des Balls { ang, k }, k Sekunden im Auftritt, namen, abzeichen(i, y, max) }. true: der Haken ersetzt die übliche
  * Zeichnung
  */
 let szene = null;
@@ -514,12 +514,22 @@ function netOffset(side, x, y) {
   const d = Math.abs(y - nh.y);
   return Math.max(0, Math.sin(nh.t * 16 + 0.6) * Math.exp(-nh.t * 3.5)) * 26 * nh.p * Math.exp(-(d * d) / 9000) * x;
 }
+/** Tore: Farbe des Rohrs, dazu wahlweise schräge Streifen; eine Bühne ändert beides mit farben.tor in daten.js */
+const ROHR = ["#e8eef8"];
+let torFarbe = null;
 /** Rohr mit Kontur, Grundfarbe, Glanz- und Schattenkante */
 function tube(x1, y1, x2, y2, w, dim = 0) {
   const len = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
   ctx.lineCap = "round";
   ctx.strokeStyle = INK; ctx.lineWidth = w + 3.5; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-  ctx.strokeStyle = dim ? shade("#e8eef8", -dim) : "#e8eef8"; ctx.lineWidth = w; ctx.stroke();
+  const [rohr, streifen] = torFarbe || ROHR;
+  ctx.strokeStyle = dim ? shade(rohr, -dim) : rohr; ctx.lineWidth = w; ctx.stroke();
+  if (streifen) {   // schräge Streifen in gleichem Abstand
+    const tx = (x2 - x1) / len, ty = (y2 - y1) / len, h = w * 0.5, n = Math.max(1, Math.round(len / (w * 2.2)));
+    ctx.save(); ctx.lineCap = "butt"; ctx.strokeStyle = dim ? shade(streifen, -dim) : streifen; ctx.lineWidth = w; ctx.beginPath();
+    for (let k = 0; k < n; k++) { const m = (k + 0.5) * len / n; ctx.moveTo(x1 + tx * (m - h * 0.7) + nx * h, y1 + ty * (m - h * 0.7) + ny * h); ctx.lineTo(x1 + tx * (m + h * 0.7) - nx * h, y1 + ty * (m + h * 0.7) - ny * h); }
+    ctx.stroke(); ctx.restore();
+  }
   const o = w * 0.22;
   ctx.strokeStyle = "rgba(20,30,70,.22)"; ctx.lineWidth = w * 0.3; ctx.beginPath(); ctx.moveTo(x1 - nx * o, y1 - ny * o); ctx.lineTo(x2 - nx * o, y2 - ny * o); ctx.stroke();
   ctx.strokeStyle = dim ? "rgba(255,255,255,.55)" : "#fff"; ctx.lineWidth = w * 0.28; ctx.beginPath(); ctx.moveTo(x1 + nx * o, y1 + ny * o); ctx.lineTo(x2 + nx * o, y2 + ny * o); ctx.stroke();
@@ -615,7 +625,7 @@ const goalCache = [null, null, null, null];
 function goalSprite(layer, side, by, still, draw) {
   if (!still || (!camRest && !camLive)) return false;
   const x0 = side ? W - GOAL_W - 44 : -14, x1 = side ? W + 14 : GOAL_W + 44, y0 = by - 74, y1 = G + 14;
-  const key = by + "|" + camKey;
+  const key = by + "|" + camKey + "|" + (torFarbe || "");
   let c = goalCache[layer * 2 + side];
   // Wackeln und Kamerafahrt im Spiel: dasselbe Bild in Weltkoordinaten (fährt und wackelt mit, spart zwei Drittel der Striche)
   if (!camRest) {
@@ -924,6 +934,7 @@ function drawBallFx(st, b, t, skin, replay, path) {
     const k = Math.sin((ballSq.t / 0.12) * Math.PI);
     stretch = { ang: ballSq.ang, k: 1 - 0.32 * ballSq.p * k };
   } else if (sp > 800) stretch = { ang: Math.atan2(b.vy, b.vx), k: 1 + Math.min(0.22, (sp - 800) / 3500) };
+  szene.stauch = stretch;
   if (!haken("ball", b)) drawBall(ctx, skin, b.x, b.y, b.r, b.a, b.alpha ?? 1, stretch, lage);
   // Kleid statt des Ball-Skins (Stein, Münze, Wollknäuel): über den Ball gelegt, um seine Mitte
   if (eigen?.kleid) { ctx.save(); ctx.globalAlpha = b.alpha ?? 1; ctx.translate(b.x, b.y); eigen.kleid(ctx, b.r, b, t); ctx.restore(); }
@@ -1261,6 +1272,7 @@ export function render(st, t, opts) {
   if (camA !== dpr * base.s || camE !== dpr * base.ox || camF !== dpr * base.oy || camW !== W) { camA = dpr * base.s; camE = dpr * base.ox; camF = dpr * base.oy; camW = W; camKey = camA + "|" + camE + "|" + camF + "|" + W; }
   szene = { st, view, z: view.ix?.arena, t, el: view.el ?? st.el, x0: X1a, x1: X1b, y0: Y1a, oben: hudY() + 56, calm: reducedMotion(), fein: quality === "high", goalT: cheer.t, goalI: cheer.i, wdh: !!rep,
     k: opts.auftritt, namen: opts.names || ["", ""], abzeichen: (i, y, max) => badges(st, st.p[i], i, t, y, max) };
+  torFarbe = OBS_STYLE[st.arena]?.tor || null;
   const buehne = arenaById(st.arena);
   scenery(st, view, t, dt, X1a, X1b, Y1a, opts.warm);
   if (!opts.still) PX.drawPuSky(ctx, view, t, { x0: X1a, x1: X1b, y0: Y1a }, FT);
@@ -1372,6 +1384,7 @@ export function arenaThumb(arena, w, h) {
     b.fillStyle = "rgba(0,0,20,.25)"; b.beginPath(); b.moveTo(...fa); b.lineTo(...fq); b.lineTo(fq[0], fb[1]); b.lineTo(...fb); b.closePath(); b.fill();
     b.strokeStyle = "#cfd8e8"; b.lineWidth = 6; b.beginPath(); b.moveTo(...fb); b.lineTo(...fa); b.lineTo(...fq); b.stroke();
     b.strokeStyle = "#fff"; b.lineWidth = 10; b.beginPath(); b.moveTo(gl, G); b.lineTo(gl, by); b.lineTo(xb, by); b.moveTo(gl, by); b.lineTo(...fa); b.stroke();
+    const streifen = OBS_STYLE[arena]?.tor?.[1]; if (streifen) { b.strokeStyle = streifen; b.lineCap = "butt"; b.setLineDash([12, 13]); b.stroke(); b.setLineDash([]); b.lineCap = "round"; }
   }
   thumbCache.set(k, c);
   return copy(c);
