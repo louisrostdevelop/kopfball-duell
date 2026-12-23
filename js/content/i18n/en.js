@@ -1065,6 +1065,8 @@ export default {
   "modus.dieseWoche": "This week: {name}",
   "modus.rekord": "Best {n}",
   "modus.neuerRekord": "New record!",
+  "modus.bisher": "Before: {n}",
+  "modus.gastFehlt": "{name} doesn’t have this yet. Reload the page there, or you’ll play a normal match.",
   "modus.andere": "Other drill",
   "modus.boss": "Boss",
   "serie.titel": "Series",
@@ -1072,4 +1074,6 @@ export default {
   "serie.bis": "First to 5 wins",
   "serie.stand": "Series {a}:{b}",
   "serie.neu": "New series",
+  "serie.gastNeu": "Series over! The next kick-off starts a new one.",
+  "serie.remis": "A draw doesn’t count for the series.",
 };

@@ -6,7 +6,7 @@ import { matchLen } from "../../core/physics.js";
 import { bossVon } from "../../core/modi.js";
 import { S } from "../../app/profile.js";
 import { App } from "../../app/state.js";
-import { startDemo, updateBand } from "../../app/game.js";
+import { offPitch } from "../../app/game.js";
 import { startCareer } from "../../app/modes.js";
 import { online as serverOn } from "../../app/account.js";
 import { audio as A } from "../../app/services.js";
@@ -29,10 +29,7 @@ export function careerScreen() {
   const nx = nextGame(S.career);
   if (App.career || !sel) { sel = nx || { li: CAREER.length - 1, gi: CAREER[CAREER.length - 1].games.length - 1 }; tab = sel.li; }
   App.career = null;
-  if (App.mode !== "demo") {
-    document.body.classList.remove("ingame"); $("gameBtns").hidden = true;
-    startDemo(); updateBand(); A.crowdOff();
-  }
+  if (App.mode !== "demo") offPitch();
   App.stack = []; showScreen("career"); App.stack = ["home"];
 }
 

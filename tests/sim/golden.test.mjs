@@ -29,6 +29,10 @@ for (const mod of ["lowgrav", "bigball", "superfast"]) CASES.push({ arena: "stad
 // Torwart-Training wie in setup.js: Bot als Torwart (Stufe Mittel), Bot (Schwer) als Schütze
 CASES.push({ arena: "stadion", chars: ["kalle", "tank"], diffs: [2, 1], rules: { win: 0 }, mod: "superfast", keeper: true });
 
+// Sehr großer Ball (Regel 1,8, dazu ein Super, der ihn vergrößert): Die Wand hält ihn vor der Torlinie auf, tief() in ball.js zählt
+// ihn trotzdem als Tor
+CASES.push({ arena: "stadion", chars: ["tank", "nala"], diffs: [3, 1], rules: { ball: 1.8 } });
+
 // kleine, stabile Prüfsumme
 function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, "0"); }
 const r = v => (Math.round(v * 1000) / 1000).toString();

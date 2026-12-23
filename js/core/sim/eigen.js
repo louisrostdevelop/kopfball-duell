@@ -25,8 +25,8 @@ export function eigenSchritt(st, dt) { jede(st, (m, key, i) => { if (m.schritt) 
 export function eigenVorher(st, dt) { const m = arenaM(st); if (m.vorher) m.vorher(st, z(st, "arena"), dt); }
 /** Spieler p hat den Ball gerade berührt (womit: st.b.ltk); neu: kein Nachschritt derselben Berührung */
 export function eigenBeruehrt(st, p, b, neu) { const m = arenaM(st); if (m.beruehrt) m.beruehrt(st, z(st, "arena"), p, b, neu); }
-/** Faktor für die Ballgröße */
-export const eigenGroesse = st => { const m = arenaM(st); return m.groesse ? m.groesse(st, z(st, "arena")) : 1; };
+/** Faktor für die Ballgröße (1, solange die Bühne noch keinen Zustand hat) */
+export const eigenGroesse = st => { const m = arenaM(st), v = z(st, "arena"); return m.groesse && (v || !m.zustand) ? m.groesse(st, v) : 1; };
 /** Nach einem Torjubel: ist das Spiel damit aus? */
 export const eigenSchluss = st => { const m = arenaM(st); return !!(m.schluss && m.schluss(st, z(st, "arena"))); };
 /** Nach der Bewegung eines Spielers (nicht in der Vorausrechnung des Bots: dort ist st.obs null) */

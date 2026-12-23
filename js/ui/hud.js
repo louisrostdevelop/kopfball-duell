@@ -1,6 +1,6 @@
 // Knöpfe im Spiel: Pause, Fortsetzen, Neustart, Aufgeben, Vollbild, Emotes, Jubel überspringen
 import { REPLAY_START } from "../core/physics.js";
-import { autoPause, beginMatch, canFullscreen, fullscreenElement, matchLeft, pause, quitToMenu, skipGoal, toggleFullscreen } from "../app/game.js";
+import { autoPause, canFullscreen, fullscreenElement, matchLeft, pause, playAgain, quitToMenu, skipGoal, toggleFullscreen } from "../app/game.js";
 import { leaveMatch, matchOver } from "../app/online.js";
 import { App, inGame } from "../app/state.js";
 import { $, modal, onTap } from "./dom.js";
@@ -8,6 +8,7 @@ import { initEmotes } from "./emotes.js";
 import { standalone } from "./install.js";
 import { runScreen } from "./screens/run.js";
 import { careerScreen } from "./screens/career.js";
+import { ueberspringeAuftritt } from "./screens/modi.js";
 import { leaveWarmup } from "./screens/search.js";
 import { audio as A } from "../app/services.js";
 import { t } from "../content/i18n.js";
@@ -22,7 +23,7 @@ function askLeave() {
 export function initHud() {
   onTap($("btnPause"), () => { A.sfx("click"); pause(true); });
   $("btnResume").onclick = () => { A.sfx("click"); pause(false); };
-  $("btnRestart").onclick = () => { A.sfx("click"); $("scr-pause").hidden = true; beginMatch({ ...App.lastCfg }); };
+  $("btnRestart").onclick = () => { A.sfx("click"); $("scr-pause").hidden = true; playAgain(); };
   $("btnQuit").onclick = () => {
     A.sfx("click");
     if (App.mode === "host" || App.mode === "guest") { askLeave(); return; }
@@ -39,6 +40,7 @@ export function initHud() {
   document.addEventListener("fullscreenchange", fsIcon); document.addEventListener("webkitfullscreenchange", fsIcon);
   initEmotes();
   onTap($("netPing"), () => $("netPing").classList.toggle("ms"));
+  for (const id of ["cv", "touch"]) $(id).addEventListener("pointerdown", ueberspringeAuftritt);
   $("cv").addEventListener("pointerdown", () => { if (inGame() && App.st.ph === "goal" && App.mode !== "guest" && App.st.pt < REPLAY_START) skipGoal(); });
   $("touch").addEventListener("pointerdown", () => { if (inGame() && App.st.ph === "goal" && App.mode !== "guest" && App.st.pt < REPLAY_START - 0.3) skipGoal(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) autoPause(); });

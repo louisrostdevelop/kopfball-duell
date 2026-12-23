@@ -112,7 +112,8 @@ Arena wählbar. `typ`: `regeln` (Schnelles Spiel, Zu zweit, mit Freunden; je Woc
 Rekord, keine Münzen), `boss` (übernimmt das Karriere-Spiel `stufe: "regional.4"`; Kopf und Stärke bleiben, weil der Server sie
 prüft), `serie` (Bühne für „Bis 5 Siege“). `regeln`: Abweichungen von `DEFAULT_RULES` (js/core/sim/rules.js), `len` = Sekunden oder "w5".
 
-**Weitere Felder in `daten.js`** (freiwillig): `golden: false`; `decke` (Oberkante für den Ball, sonst -260); `ohneTore`, `ohneBall`;
+**Weitere Felder in `daten.js`** (freiwillig): `golden: false`; `decke` (Oberkante für den Ball, sonst -260; das Bild
+wird dann so gelegt, dass Decke und Boden zwischen Anzeige und Knöpfe passen); `ohneTore`, `ohneBall`;
 `jubel` (Mindestdauer des Torjubels in Sekunden, bevor man ihn überspringen kann); `auftritt` (Sekunden vor dem Anpfiff, Boss).
 **Weitere Haken in `mechanik.js`:** `vorher(st, z, dt)` ganz am Anfang jedes Schritts, in jeder Phase; `beruehrt(st, z, p, b, neu)` nach
 jeder Ballberührung (`b.ltk`: head, kick, …; `neu`: kein Nachschritt derselben Berührung); `groesse(st, z)` Faktor für den Ball;
@@ -121,7 +122,10 @@ jeder Ballberührung (`b.ltk`: head, kick, …; `neu`: kein Nachschritt derselbe
 Minispiel: `z.punkte` ist das Ergebnis, `st.rules.rekord` der bisherige Rekord, die Uhr läuft in `z`.
 **Weitere Teile in `bild.js`:** `amSpieler(c, p, s)`, `amBall(c, b, s)`, `vorn(c, s)` vor Spielern und Ball; `ball(c, b, s)` und `anzeige(c, s)`
 ersetzen Ball bzw. Anzeigeleiste, wenn sie `true` liefern (`s.oben` = Unterkante der Leiste); `auftritt(c, s)` mit `s.k` Sekunden;
-`spiegel(s)` → `true` zeichnet Tore, Spieler und Ball auf dem Kopf (y → 800 - y); `ereignis(e, fx, s)`; `karte(c, w, h, o)` (nur Serie).
+`spiegel(s)` → `true` zeichnet Tore, Spieler, Ball, Teilchen und Torexplosionen auf dem Kopf (y → 800 - y), auch `amSpieler`, `amBall`
+und `vorn`; Schrift bleibt lesbar, `mid` bleibt ungespiegelt, `s` enthält hier nur `st`, `view`, `z` (Vorbild `modi/kopfueber`).
+`figur(c, p, s)` dreht oder staucht vor dem Zeichnen die ganze Figur, `tor(c, seite, s)` ebenso ein Tor (`true`, solange es sich bewegt).
+`ereignis(e, fx, s)` (`fx.burst("brocken", x, y, { n, cols, vy })`: Stücke in eigenen Farben); `karte(c, w, h, o)` (nur Serie).
 `s.z` ist der Zustand aus `mechanik.js`, auch in der Wiederholung, und fehlt im Vorschaubild. `s.fein` = hohe Grafik.
 `szenen: [{ name, stelle(st, W), w, bild, takte }]` zeigt eigene Momente im Labor. `amSpieler` kommt nach dem Kopf, der Körper bleibt, wie er ist.
 **Server:** ein Spiel wird nur gewertet, wenn es 15 bis 900 s dauert, höchstens 30 Tore je Seite hat, Tore ≤ Dauer/3 + 1, Supers ≤ Dauer/8 + 3.

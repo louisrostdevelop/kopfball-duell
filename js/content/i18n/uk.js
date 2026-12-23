@@ -1066,6 +1066,8 @@ export default {
   "modus.dieseWoche": "Цього тижня: {name}",
   "modus.rekord": "Рекорд {n}",
   "modus.neuerRekord": "Новий рекорд!",
+  "modus.bisher": "Було: {n}",
+  "modus.gastFehlt": "{name} ще не має цього. Хай оновить сторінку, інакше буде звичайна гра.",
   "modus.andere": "Інша вправа",
   "modus.boss": "Бос",
   "serie.titel": "Серія",
@@ -1073,4 +1075,6 @@ export default {
   "serie.bis": "До 5 перемог",
   "serie.stand": "Серія {a}:{b}",
   "serie.neu": "Нова серія",
+  "serie.gastNeu": "Серію завершено! Наступна гра почне нову.",
+  "serie.remis": "Нічия не зараховується до серії.",
 };

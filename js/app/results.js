@@ -5,7 +5,7 @@ import { cosById, levelCoins } from "../content/cosmetics.js";
 import { gainedSince, snapshot } from "./receipt.js";
 
 import { fx } from "../ui/render/render.js";
-import { beginMatch, quitToMenu } from "./game.js";
+import { playAgain, quitToMenu } from "./game.js";
 import { endlessOpp, quickMatch } from "./modes.js";
 import { coachOver } from "./first.js";
 import { backToLobby, hostStart, netEnded } from "./online.js";
@@ -88,7 +88,7 @@ export function seriesKey() {
 }
 
 export function seriesText() {
-  if (App.cfg.serie && App.serie) { const [a, b] = siege(App.serie); return t("serie.stand", { a, b }); }
+  if (App.cfg.serie && App.serie) { const [a, b] = siege(App.serie.stand); return t("serie.stand", { a, b }); }
   const k = seriesKey(); if (!k || !App.series[k]) return "";
   const s = App.series[k]; if (s[0] + s[1] === 0) return "";
   return t("end.series", { a: s[0], b: s[1] });
@@ -122,7 +122,7 @@ export function matchEnd(key = App.matchKey) {
   coachOver(true);
   matchEnded(true);
   if (App.mode === "host" || App.mode === "guest") friendGameOver(key, st.s[me], st.s[op]);
-  if (App.cfg.mini) { zeigeMini(miniErgebnis()); return; }
+  if (App.cfg.mini && App.mode === "train") { zeigeMini(miniErgebnis()); return; }
   const serie = (App.mode === "host" || App.mode === "guest") && serieWerten(key);
   const [a, b] = st.s, k = seriesKey();
   if (k) { App.series[k] = App.series[k] || [0, 0]; if (a > b) App.series[k][0]++; else if (b > a) App.series[k][1]++; }
@@ -196,7 +196,11 @@ export function matchEnd(key = App.matchKey) {
   b0.done = !wait && !report;   // sonst kommt noch die Antwort des Servers
   save();
   showEnd({ win, me, rewards: billView(b0), runInfo });
-  if (serie) { if (serieAus(serie)) $("btnEndAgain").textContent = t("serie.neu"); zeigeSerie(serie); }
+  if (serie && !serie.zaehlt) addNote(t("serie.remis"));
+  else if (serie) {
+    if (serieAus(serie.stand)) { if (App.mode === "host") $("btnEndAgain").textContent = t("serie.neu"); else $("endNote").textContent = t("serie.gastNeu"); }
+    zeigeSerie(serie.stand);
+  }
   // Beim Verlassen gewertet (settlePending): die Karte war nie zu sehen
   setTimeout(() => { if (!onCard(b0)) { flush(b0); stages.forEach(masteryToast); if (ups.length) levelNews(ups); } }, 0);
   if (App.mm && online) {
@@ -298,7 +302,7 @@ export function endAgain() {
   if (App.mode === "guest") { Net.send({ t: "rematch" }); $("endNote").textContent = t("end.rematchSent"); $("btnEndAgain").disabled = true; return; }
   if (App.mode === "host") { afterRemote(hostStart); return; }
   if (App.lastCfg.first && App.st.s[0] > App.st.s[1]) { quickMatch(); return; }   // geführtes erstes Spiel gewonnen: ohne Umweg weiter
-  beginMatch({ ...App.lastCfg, chars: [...App.lastCfg.chars] });
+  playAgain();
 }
 
 // Rollback: erst gehen, wenn die Gegenseite auch abpfeifen kann (afterRemote, höchstens 3 s), sonst bliebe sie ohne Ergebnis

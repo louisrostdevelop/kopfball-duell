@@ -49,7 +49,7 @@ export function renderObs() {
 
 export function refreshSetup() {
   if (!setupCtx) return;
-  modusReihe(setupCtx, refreshSetup);
+  modusReihe(setupCtx);
   renderArenas();
   renderObs();
   seg($("segDiff"), DIFFS.map(d => ({ v: d.id, t: d.name })), S.diff, v => { S.diff = v; save(); });

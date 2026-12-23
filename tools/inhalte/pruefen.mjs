@@ -62,6 +62,12 @@ export async function pruefe() {
       if (d.ton !== undefined && !toene.has(d.ton)) no(`daten.js: ton „${d.ton}“ gibt es nicht in js/inhalte/toene`);
       if (d.himmel !== undefined && !["aussen", "innen", "weltraum"].includes(d.himmel)) no("daten.js: himmel ist aussen, innen oder weltraum");
     }
+    if (x.art === "modi") {
+      // der Auftritt zählt zur Wartezeit des Spielers, der Torjubel dauert 3,7 s und lässt sich zuletzt nicht mehr überspringen
+      for (const [k, a, b] of [["auftritt", 1, 6], ["jubel", 0, 3.4], ["decke", -260, 200]]) if (d[k] !== undefined && !zahl(a, b)(d[k])) no(`daten.js: ${k} liegt zwischen ${a} und ${b}`);
+      if (d.typ !== "mini" && (d.ohneTore || d.ohneBall)) no("daten.js: ohneTore und ohneBall nur für Minispiele (der Computer-Gegner rechnet immer mit Toren und Ball)");
+      if (d.typ === "boss" && !/^[a-z]+\.\d$/.test(d.stufe || "")) no("daten.js: stufe fehlt (z. B. \"regional.4\")");
+    }
     if (x.art === "koepfe") {
       const summe = d.spd + d.jmp + d.pow; if (summe < 2.95 || summe > 3.3) no(`daten.js: spd + jmp + pow = ${summe.toFixed(2)}, erlaubt sind 3,0 bis 3,25`); const s = d.super || d.id; if (supers.has(s)) no(`daten.js: den Super „${s}“ hat schon ${supers.get(s)}`); supers.set(s, x.id); }
     if (x.texte) for (const l of SPRACHEN) {

@@ -1,6 +1,6 @@
 // Spielmodi, Freunde-Serie, Minispiele und Bosse (js/inhalte/modi, Anleitung: docs/inhalte.md): Auswahl, Woche, Spielregeln
-// und Serienstand als reine Regeln. Ablauf: app/modi.js, Anzeige: ui/modi.js
-import { MODUS_BUEHNEN } from "../content/config.js";
+// und Serienstand als reine Regeln. Ablauf: app/modi.js, Anzeige: ui/screens/modi.js
+import { MODUS_BUEHNEN, kennt as bekannt } from "../content/config.js";
 import { imSpiel } from "../content/bestand.js";
 import { matchLen } from "./sim/rules.js";
 import { ev } from "./sim/base.js";
@@ -24,6 +24,8 @@ export function modusSpiel(id, mehr = {}) {
   const m = modusById(id), rules = { ...m.regeln, ...mehr };
   return { arena: m.id, rules, mod: null, golden: m.golden !== false, dur: matchLen(rules).dur, train: m.typ === "mini" };
 }
+/** Bühnen für ein Spiel mit Freunden: Arenen, Regelsätze, Serie; keine Minispiele und Bosse */
+export const imRaum = id => (modusById(id) ? ["regeln", "serie"].includes(modusById(id).typ) : bekannt("arenen", id));
 /** Boss, der ein Karriere-Spiel ("<liga>.<nr>") übernimmt */
 export const bossVon = stufe => modiVon("boss").find(m => m.stufe === stufe) || null;
 
@@ -59,7 +61,15 @@ export function pruefeSerie(v) {
   }
   return s;
 }
-/** Eigener und fremder Stand derselben Serie: der längere gilt; andere Serie: die des Gastgebers */
-export const gleicheAb = (eigen, vomHost) => (eigen && vomHost && eigen.id === vomHost.id && eigen.spiele.length > vomHost.spiele.length ? eigen : vomHost);
+/** Dieselbe Serie mit vertauschten Seiten: Beim nächsten Mal öffnet vielleicht der andere den Raum */
+export const andersherum = s => ({ ...s, spiele: s.spiele.map(g => ({ key: g.key, s: [g.s[1], g.s[0]], ch: [g.ch[1], g.ch[0]] })) });
+/**
+ * Verbindlich ist der Stand des Gastgebers (eigen). Der Gast darf nur eins nachtragen: das Spiel mit dem Schlüssel offen, das der
+ * Gastgeber angepfiffen, aber nicht mehr gewertet hat (abgestürzt)
+ */
+export function ergaenze(eigen, fremd, offen) {
+  const n = eigen.spiele.length, neu = fremd.spiele[n];
+  return offen && fremd.id === eigen.id && fremd.spiele.length === n + 1 && neu.key === offen && JSON.stringify(fremd.spiele.slice(0, n)) === JSON.stringify(eigen.spiele) ? fremd : eigen;
+}
 /** Stand für die Bühne (st.rules.serie): gespielte Spiele, Siege */
 export const serieRegel = s => { const [a, b] = siege(s); return { n: s.spiele.length, a, b }; };

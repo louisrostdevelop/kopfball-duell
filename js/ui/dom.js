@@ -37,8 +37,8 @@ export function copyText(s) {
 export function seg(el, opts, cur, on) {
   el.innerHTML = "";
   opts.forEach(o => {
-    const b = document.createElement("button"); b.textContent = o.t; b.classList.toggle("on", o.v === cur); b.disabled = !!o.dis; if (o.title) b.title = o.title;
-    b.onclick = () => { A.sfx("click"); $$("button", el).forEach(x => x.classList.remove("on")); b.classList.add("on"); on(o.v); };
+    const b = document.createElement("button"); b.textContent = o.t; b.classList.toggle("on", o.v === cur); b.setAttribute("aria-pressed", String(o.v === cur)); b.disabled = !!o.dis; if (o.title) b.title = o.title;
+    b.onclick = () => { A.sfx("click"); $$("button", el).forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }); on(o.v); };
     el.append(b);
   });
 }

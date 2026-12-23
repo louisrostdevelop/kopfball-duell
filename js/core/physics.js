@@ -7,4 +7,4 @@ export { barY, pr, shoePos } from "./sim/base.js";
 export { kickoff, mkStats, newMatch } from "./sim/state.js";
 export { emote, shownAt } from "./sim/player.js";
 export { fireSuper, target as superTarget } from "./sim/supers.js";
-export { REPLAY_END, REPLAY_START, TICK, advance, skipCelebration, step, tick } from "./sim/match.js";
+export { REPLAY_END, REPLAY_START, TICK, advance, canSkip, skipCelebration, step, tick } from "./sim/match.js";

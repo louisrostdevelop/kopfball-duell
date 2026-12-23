@@ -1065,6 +1065,8 @@ export default {
   "modus.dieseWoche": "Esta semana: {name}",
   "modus.rekord": "Récord {n}",
   "modus.neuerRekord": "¡Nuevo récord!",
+  "modus.bisher": "Antes: {n}",
+  "modus.gastFehlt": "{name} aún no tiene esto. Que recargue la página o jugaréis un partido normal.",
   "modus.andere": "Otro ejercicio",
   "modus.boss": "Jefe",
   "serie.titel": "Serie",
@@ -1072,4 +1074,6 @@ export default {
   "serie.bis": "A 5 victorias",
   "serie.stand": "Serie {a}:{b}",
   "serie.neu": "Nueva serie",
+  "serie.gastNeu": "¡Serie terminada! El próximo saque empieza otra.",
+  "serie.remis": "El empate no cuenta para la serie.",
 };
