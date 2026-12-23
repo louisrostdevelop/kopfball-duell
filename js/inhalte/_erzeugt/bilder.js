@@ -126,6 +126,7 @@ import emotes_unbothered from "../emotes/unbothered/bild.js";
 import emotes_mog from "../emotes/mog/bild.js";
 import emotes_aura from "../emotes/aura/bild.js";
 import modi_brauserausch from "../modi/brauserausch/bild.js";
+import modi_kerzenknall from "../modi/kerzenknall/bild.js";
 /** Zeichnung je Art und id, nur für js/ui */
 export const BILDER = {
   arenen: {
@@ -272,6 +273,7 @@ export const BILDER = {
   },
   modi: {
     "brauserausch": modi_brauserausch,
+    "kerzenknall": modi_kerzenknall,
   },
   toene: {
   },
