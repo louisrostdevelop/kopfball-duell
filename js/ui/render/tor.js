@@ -112,7 +112,7 @@ export function torHinten(c, g, o) {
   if (o.druck) {   // gespannte Maschen um den Ball
     c.save(); c.beginPath(); c.moveTo(...fGlT); c.lineTo(...fXbT); c.lineTo(...fXbB); c.lineTo(...fGlB); c.closePath(); c.clip();
     c.beginPath(); c.arc(o.druck.x, o.druck.y, 58, 0, TAU); c.clip();
-    c.fillStyle = "rgba(0,0,20,.3)"; c.fill(); netz(c, fGlT, fXbT, fXbB, fGlB, 5, 9, N[0], o.druck); garn(c, N, Math.min(1, 0.62 + o.druck.k), 1.3); c.restore();
+    netz(c, fGlT, fXbT, fXbB, fGlB, 5, 9, N[0], o.druck); garn(c, N, Math.min(1, 0.62 + o.druck.k), 1.3); c.restore();
   }
   netz(c, [gl, by], [xb, by], fXbT, fGlT, 5, 3, N[0]); garn(c, N, 0.42, 0.7);
   stange(c, F, ...fXbB, ...fGlB, 5, 0.25); stange(c, F, xb, G, ...fXbB, 5, 0.25); stange(c, F, ...fXbT, ...fXbB, 6, 0.25);

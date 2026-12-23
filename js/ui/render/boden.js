@@ -8,7 +8,7 @@ import { wurf, zufall } from "./brocken.js";
 const KRONE = 44;       // höchste Krone: bis zum Mund der Figur, nie darüber
 const FLUG = 66;        // so hoch fliegen Brocken einer vollen Landung
 const SCHRITT = 74;     // Weg zwischen zwei Tritten beim Laufen
-const RUTSCH = 30;      // Weg zwischen zwei Fahnen beim Rutschen
+const RUTSCH = 46;      // Weg zwischen zwei Fahnen beim Rutschen
 const LAUF = 170;       // ab diesem Tempo stiebt es
 const flug = wurf(120), kronen = [], abdruecke = [];
 const weg = [{ x: 0, d: 0 }, { x: 0, d: 0 }];
@@ -36,7 +36,7 @@ const ARTEN = {
   sprung:  { ab: [30, 34], breit: [26, 30], hoch: [0.42, 0.55], neig: 0.4, brocken: [0.35, 0.5], weit: 40, druck: [34, 34] },
   landung: { ab: [36, 58], breit: [24, 46], hoch: [0.4, 1], neig: 0.7, brocken: [0.35, 1], weit: 74, druck: [38, 62] },
   rutsch:  { ab: [70, 70], breit: [66, 66], hoch: [0.62, 0.62], neig: 2.1, brocken: [1.5, 1.5], weit: 130, druck: [80, 80], hinten: true },
-  fahne:   { ab: [54, 54], breit: [30, 30], hoch: [0.36, 0.36], neig: 1.8, brocken: [0.3, 0.3], weit: 70, druck: [30, 30], hinten: true },
+  fahne:   { ab: [58, 58], breit: [38, 38], hoch: [0.42, 0.42], neig: 1.8, brocken: [0.3, 0.3], weit: 70, druck: [30, 30], hinten: true },
   ball:    { ab: [13, 20], breit: [14, 24], hoch: [0.22, 0.5], neig: 0.7, brocken: [0.15, 0.4], weit: 40, druck: [18, 26] },
 };
 /** Boden aufreißen bei (x, y); art aus ARTEN, kraft 0..1, dir: Laufrichtung */

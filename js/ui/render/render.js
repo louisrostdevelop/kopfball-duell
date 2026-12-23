@@ -1405,8 +1405,8 @@ export function render(st, t, opts) {
   PX.drawPuOrbs(ctx, view, t);
   drawScenes("back");
   PX.drawPuFieldBack(ctx, view, t);
-  const ruht = opts.frozen ? 0 : dt;
-  bodenTick(ruht, st.arena, rep ? null : view.p, reducedMotion(), quality === "high"); kontaktTick(ruht, st.arena, reducedMotion());
+  const vergangen = opts.frozen ? 0 : dt;
+  bodenTick(vergangen, st.arena, rep ? null : view.p, reducedMotion(), quality === "high"); kontaktTick(vergangen, st.arena, reducedMotion());
   malAbdruecke(ctx);
   view.p.forEach(drawPlayerBase);
   const ballWeg = scenes.some(q => q.def.ball);   // die Szene zeichnet ihn selbst

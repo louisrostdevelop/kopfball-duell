@@ -41,7 +41,7 @@ export function wurf(max) {
   return {
     l, leer() { l.length = 0; },
     neu({ x, y, weit, hoch, g, y1 = y, ...o }) {
-      const steigt = g < 0, vy = steigt ? -zufall(20, 40) : -Math.sqrt(2 * g * hoch), flug = steigt ? hoch / 60 : -2 * vy / g;
+      const steigt = g < 0, vy = steigt ? -zufall(15, 110) : -Math.sqrt(2 * g * hoch), flug = steigt ? hoch / 60 : -2 * vy / g;
       if (l.length >= max) l.shift();
       l.push({ x, y, vx: weit / flug, vy, g, y1, rot: zufall(0, TAU), vr: zufall(-6, 6) / Math.max(0.5, flug), t: 0, dur: flug * 1.15 + (steigt ? 0 : 0.12), ...o });
     },
