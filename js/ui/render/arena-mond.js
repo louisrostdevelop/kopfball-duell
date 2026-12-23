@@ -91,6 +91,7 @@ function maus(b, m, farbe, haltung) {
   shape(b, ell(0, 3, 31, 28), f, L, 4.5); oval(b, 0, 14, 21, 14, hell);
   b.strokeStyle = L; b.lineWidth = 2; for (const d of [-1, 1]) for (const k of [-1, 1]) { b.beginPath(); b.moveTo(d * 14, 14 + k * 2); b.lineTo(d * 32, 14 + k * 6); b.stroke(); }
   if (lacht) { for (const d of [-1, 1]) { b.lineWidth = 4.5; b.beginPath(); b.arc(d * 12.5, -2, 6.5, Math.PI * 1.05, Math.PI * 1.95); b.stroke(); oval(b, d * 21, 9, 5, 3.6, "rgba(255,110,140,.6)"); } shape(b, c => { c.moveTo(-10, 17); c.quadraticCurveTo(0, 14, 10, 17); c.quadraticCurveTo(8, 29, 0, 29); c.quadraticCurveTo(-8, 29, -10, 17); }, "#8c2348", L, 3); oval(b, 0, 25, 5, 3, "#ff8aa0"); }
+  if (haltung === "steh") for (const x of AUGEN) shape(b, ell(x, -5, 9.5, 10.5), "#fff", L, 3);
   if (traurig) shape(b, c => { c.moveTo(-6, 25); c.quadraticCurveTo(0, 19, 6, 25); }, null, L, 3.5);
   shape(b, ell(0, 9, 6, 4.6), "#ff6f8f", L, 3);
   // Helm: Glas, Glanz, Ring in Teamfarbe
@@ -101,10 +102,22 @@ function maus(b, m, farbe, haltung) {
   if (inHand) { b.save(); b.translate(0, -7); tuete(b); b.restore(); } arme();
   if (traurig) for (const d of [-1, 1]) { glied([[d * 25, 54], [d * 52, 44], [d * 24, 4]], 13); shape(b, ell(d * 15, -3, 13, 12), farbe, L, 4); linie(b, [[d * 11, -13], [d * 11, -5]], L, 2.5); linie(b, [[d * 18, -13], [d * 18, -5]], L, 2.5); }
 }
-const mausEbene = (n, i, haltung) => layer("mond-maus" + n + i + haltung, -92, -86, 92, 122, b => maus(b, MAEUSE[n], TEAM[i], haltung));
-/** Augen, die dem Ball folgen; lx, ly: Blick -1..1 */
-function augen(c, lx, ly, zu) {
-  for (const d of [-1, 1]) if (zu) linie(c, [[d * 12.5 - 7, -4], [d * 12.5 + 7, -4]], L, 4); else { shape(c, ell(d * 12.5, -5, 9.5, 10.5), "#fff", L, 3); oval(c, d * 12.5 + lx * 4.5, -5 + ly * 5, 5, 5.6, "#1d1033"); oval(c, d * 12.5 + lx * 4.5 - 1.6, -7 + ly * 5, 1.7, 1.7, "#fff"); }
+/** Sichtbar über und in einem Loch: alles über der Mitte, darunter nur, was in der Öffnung liegt; x, y: Mitte, k: Maßstab */
+const lochSicht = (nr, x, y, k = 1) => c => { const [, a, h] = LOECHER[nr]; c.rect(x - 200, -900, 400, 900 + y); c.ellipse(x, y, (a - 2) / k, (h - 2) / k, 0, 0, Math.PI); };
+/** Sitzt fest im Loch: Der Ausschnitt steckt schon in der Ebene, das spart das Beschneiden je Bild */
+const fest = (m, haltung) => m.loch !== undefined && !m.tief && (haltung === "steh" || haltung === "traurig");
+function mausEbene(n, i, haltung) {
+  const m = MAEUSE[n], weit = haltung === "jubel", sitzt = fest(m, haltung);
+  return layer("mond-maus" + n + i + haltung, weit ? -92 : -64, -86, weit ? 92 : 80, sitzt ? 66 / m.k : 122, b => {
+    if (sitzt) inside(b, lochSicht(m.loch, (wx(LOECHER[m.loch][0]) - wx(m.x)) / m.k, 2 / m.k, m.k), () => maus(b, m, TEAM[i], haltung)); else maus(b, m, TEAM[i], haltung);
+  });
+}
+const AUGEN = [-12.5, 12.5];
+/** Pupillen, die dem Ball folgen; lx, ly: Blick -1..1. Zu: Lid in Fellfarbe über dem Augapfel der Ebene */
+function augen(c, lx, ly, zu, fell) {
+  const punkte = (dx, dy, rx, ry, col) => { c.fillStyle = col; c.beginPath(); for (const x of AUGEN) { c.moveTo(x + dx + rx, dy); c.ellipse(x + dx, dy, rx, ry, 0, 0, TAU); } c.fill(); };
+  if (zu) { punkte(0, -5, 11, 12, fell); for (const x of AUGEN) linie(c, [[x - 7, -4], [x + 7, -4]], L, 4); return; }
+  punkte(lx * 4.5, -5 + ly * 5, 5, 5.6, "#1d1033"); punkte(lx * 4.5 - 1.6, -7 + ly * 5, 1.7, 1.7, "#fff");
 }
 function blick(s, x, y) {
   const b = (s.view || s.st)?.b; if (!b) return [0, 0.2];
@@ -118,15 +131,17 @@ function zeigMaus(c, s, n, einfach) {
   if (!calm) {
     if (sieg) { const u = (g - 0.12 - ((n * 3) % 5) * 0.13) / 2.55; hoch += bogen(u) * (imLoch ? 78 : 190 + (n % 3) * 34); dreh = Math.sin(clamp(u, 0, 1) * Math.PI) * (n % 2 ? 0.34 : -0.3) * (imLoch && !frei ? 0 : 1); }
     else if (on) dreh = Math.sin(g * 2.4 + n) * 0.05;
-    else if (!einfach) hoch = imLoch ? (m.tief ? 26 * smooth(Math.sin(t * 0.7) * 2) : Math.sin(t * 1.1 + n * 1.9) * 3) : bogen(((t * 0.17 + n * 0.37) % 1) / 0.32) * 30;
+    else if (!einfach) hoch = imLoch ? (m.tief ? 26 * smooth(Math.sin(t * 0.7) * 2) : 1.5 + Math.sin(t * 1.1 + n * 1.9) * 1.5) : bogen(((t * 0.17 + n * 0.37) % 1) / 0.32) * 30;
   }
   const [lx, ly] = einfach ? [0, 0.35] : blick(s, x, y0 - hoch), ruht = !sieg && !on;
+  const haltung = sieg ? (imLoch && !frei ? "sprung" : "jubel") : on ? "traurig" : "steh";
   c.save();
-  if (imLoch && !frei) { const [lx0, a, h] = LOECHER[m.loch]; c.beginPath(); c.rect(x - 200, -900, 400, 900 + LOCH_Y); c.ellipse(wx(lx0), LOCH_Y, a - 2, h - 2, 0, 0, Math.PI); c.clip(); }
+  if (imLoch && !frei && !fest(m, haltung)) { c.beginPath(); lochSicht(m.loch, wx(LOECHER[m.loch][0]), LOCH_Y)(c); c.clip(); }
   if (!imLoch) { const q = 1 - clamp(hoch / 300, 0, 0.6); oval(c, x, fuss, 40 * m.k * q, 7 * q, `rgba(90,40,110,${0.42 * q})`); }
-  c.translate(x, y0 - hoch); c.scale(m.k, m.k); c.rotate(dreh + (ruht && !calm ? lx * 0.07 : 0));
-  blit(c, mausEbene(n, i, sieg ? (imLoch && !frei ? "sprung" : "jubel") : on ? "traurig" : "steh"));
-  if (ruht) augen(c, lx, ly, !einfach && !calm && (t * 0.23 + n * 0.413) % 1 < 0.03);
+  // Im Loch bewegen sich in Ruhe nur die Augen: gedrehte Ebenen kosten beim Kopieren deutlich mehr
+  c.translate(x, y0 - hoch); c.scale(m.k, m.k); c.rotate(dreh + (ruht && !calm && !imLoch ? lx * 0.07 : 0));
+  blit(c, mausEbene(n, i, haltung));
+  if (ruht) augen(c, lx, ly, !einfach && !calm && (t * 0.23 + n * 0.413) % 1 < 0.03, FELL[m.fell][0]);
   if (m.nascht && ruht) { c.translate(0, 50 + (calm || einfach ? 0 : Math.abs(Math.sin(t * 2.6)) * -9)); kaesestueck(c); }
   c.restore();
 }
