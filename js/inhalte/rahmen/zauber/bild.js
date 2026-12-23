@@ -42,7 +42,7 @@ function buch(c, l, z) {
   flaeche(RECHTS, rahmenVerlauf(c, 0, 0, 0.57, 0, "#ffdf5e", SEITE, "#fff"), 0.9);
   rahmenFuell(c, LILA, MOENDCHEN()); shape(c, star(0.33, 0.02, 0.06, 0.125), "#ff5fc8", null);
   const u = z % SEITENTAKT / BLAETTERN;
-  if (u < 1) { // die Seite wölbt sich beim Umblättern und bleibt unter dem Kinn
+  if (u < 1) { // die Seite wölbt sich beim Umblättern
     const a = PI * smooth(u), hoch = sin(a), x = 0.56 * cos(a), y = -0.07 - 0.03 * hoch, bauch = x * 0.45 + 0.42 * hoch;
     const seite = k => {
       k.moveTo(0, 0.03); k.quadraticCurveTo(bauch, y - 0.1, x, y);
@@ -91,7 +91,7 @@ export default (ctx, f, x, y, r, t, lw, ebene) => rahmenRaum(ctx, x, y, r, lw, l
     return;
   }
   inside(ctx, box(-2, 0, 4, 2, 0), () => mondschein(true));
-  rahmenAussen(ctx, ell(0, 0, 1), () => glow(ctx, 0.4, 0.97, 0.75, "255,236,130", 0.75 + 0.2 * sin(z * TAU / SEITENTAKT), 0.8)); // Zauberlicht über dem Buch
+  rahmenAussen(ctx, ell(0, 0, 1), () => glow(ctx, 0.48, 1.12, 0.75, "255,236,130", 0.75 + 0.2 * sin(z * TAU / SEITENTAKT), 0.8)); // Zauberlicht über dem Buch
   sterne(ctx, l, z);
-  bei(ctx, 0.42, 1.07 + wieg * 0.015, -0.2 + 0.03 * sin(z * 1.1 - 0.6), 1, () => buch(ctx, l, z));
+  bei(ctx, 0.5, 1.24 + wieg * 0.015, -0.2 + 0.03 * sin(z * 1.1 - 0.6), 1, () => buch(ctx, l, z));
 }, 0.085);
