@@ -112,6 +112,40 @@ export function rahmenFlammen(ctx, x, y, R, h, t, [a, b, c], lw) {
   });
 }
 
+// ---------- Rahmen in Einheiten des Avatars: Mitte 0/0, r = 1, c = Canvas ----------
+// form ist ein Path2D oder eine Pfad-Funktion c => …; beginPath übernimmt das Werkzeug (box, ell, poly, star passen also direkt)
+const nachziehen = (c, form) => { if (typeof form === "function") { c.beginPath(); form(c); c.stroke(); } else c.stroke(form); };
+
+/** Zeichnet fn mit Mitte 0/0 und r = 1, runden Linien und der Strichstärke in dieser Einheit, höchstens max: fn(lw) */
+export function rahmenRaum(ctx, x, y, r, lw, fn, max = Infinity) { ctx.save(); ctx.translate(x, y); ctx.scale(r, r); ctx.lineJoin = ctx.lineCap = "round"; fn(Math.min(lw / r, max)); ctx.restore(); }
+/** Füllt den aktuellen Pfad oder den Path2D p */
+export function rahmenFuell(c, farbe, p) { c.fillStyle = farbe; if (p) c.fill(p); else c.fill(); }
+/** Zieht den aktuellen Pfad oder den Path2D p nach (ohne Path2D reicht strich) */
+export function rahmenLinie(c, breite, farbe = INK, p = null) { c.lineWidth = breite; c.strokeStyle = farbe; if (p) c.stroke(p); else c.stroke(); }
+/** Gemeinsamer Sticker-Rand für mehrere Formen: erst alle weiß, dann alle mit Kontur, beides mal lw; kontur 0: nur weiß */
+export function rahmenRand(c, lw, formen, weiss = 3.6, kontur = 1.7) {
+  for (const [k, farbe] of [[weiss, "#fff"], [kontur, INK]]) if (k) { c.lineWidth = lw * k; c.strokeStyle = farbe; for (const f of formen) nachziehen(c, f); }
+}
+/** Sticker aus Teilen [[form, farbe], …]: gemeinsamer weißer Rand, dann je Teil Kontur und Füllung darüber; weiss 0: ohne Rand */
+export function rahmenTeile(c, lw, teile, weiss = 3.6, kontur = 1.9) {
+  rahmenRand(c, lw, teile.map(([f]) => f), weiss, 0);
+  for (const [f, farbe] of teile) { c.lineWidth = lw * kontur; c.strokeStyle = INK; nachziehen(c, f); rahmenFuell(c, farbe, typeof f === "function" ? undefined : f); }
+}
+/** Pfad-Funktion mit Schattenkante: dunkel gefüllt, darauf um dx, dy versetzt hell; kante, breite: Zwischenton als Linie dazwischen */
+export function rahmenSchattiert(c, form, dunkel, hell, dx, dy, kante, breite) {
+  c.save(); c.beginPath(); form(c); rahmenFuell(c, dunkel); c.clip(); c.translate(dx, dy); c.beginPath(); form(c);
+  if (kante) rahmenLinie(c, breite, kante);
+  rahmenFuell(c, hell); c.restore();
+}
+/** Zeichnet fn nur außerhalb der Pfad-Funktion form (diese ohne eigenes beginPath, also ell statt circ), etwa um das Gesicht frei zu halten */
+export function rahmenAussen(c, form, fn) { c.save(); c.beginPath(); c.rect(-2, -2, 4, 4); form(c); c.clip("evenodd"); fn(); c.restore(); }
+/** Verlauf von x0, y0 nach x1, y1 mit gleichmäßig verteilten Farben */
+export function rahmenVerlauf(c, x0, y0, x1, y1, ...farben) { const g = c.createLinearGradient(x0, y0, x1, y1); farben.forEach((f, i) => g.addColorStop(i / (farben.length - 1), f)); return g; }
+/** Punkt [x, y] auf dem Ring: Winkel w im Bogenmaß (0 = rechts, im Uhrzeigersinn), Abstand R zur Mitte */
+export const rahmenPunkt = (w, R) => [Math.cos(w) * R, Math.sin(w) * R];
+/** Path2D aus einem SVG-Pfad, erst beim ersten Aufruf gebaut: const TURM = rahmenForm("M…"), beim Zeichnen TURM() */
+export const rahmenForm = d => { let p; return () => (p ??= new Path2D(d)); };
+
 /** Metalle als [hell, mittel, dunkel] */
 export const RAHMEN_METALL = {
   bronze: ["#ffc999", "#c47a3f", "#6e3a18"], silver: ["#ffffff", "#c9d2e3", "#6c778c"], gold: ["#fff6b0", "#ffcb2b", "#b87800"],
