@@ -154,8 +154,10 @@ function shoeHit(b, p) {
   return dist >= minD || dist === 0 ? null : { g, s, qx, qy, dx, dy, dist, minD };
 }
 
+/** Berührt der Ball den Schuh von p (nur Lage, ohne Sperren)? */
+export const touchesShoe = (b, p) => !!shoeHit(b, p);
 /** Berührt der Ball Kopf oder Schuh von p (nur Lage, ohne Sperren)? */
-export const touchesBall = (b, p) => dhypot(b.x - p.x, b.y - p.y) < pr(p) + b.r || !!shoeHit(b, p);
+export const touchesBall = (b, p) => dhypot(b.x - p.x, b.y - p.y) < pr(p) + b.r || touchesShoe(b, p);
 
 /** Magnetschuh: würde das gehaltene Bein von p den freien Ball b jetzt fangen (Berührung, Relativtempo, keine Sperrzeit)? */
 export function magnetReady(b, p) {

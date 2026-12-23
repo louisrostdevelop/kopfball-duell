@@ -5,6 +5,7 @@ import { App, inGame } from "../app/state.js";
 import { $, closeModal, focusFirst, moveFocus } from "./dom.js";
 import { emotesOpen, flickEmote, hideEmotes, pickEmote, tabEmotes } from "./emotes.js";
 import { goBack } from "./nav.js";
+import { schliesseSerie, ueberspringeAuftritt } from "./screens/modi.js";
 import { pausePage, pausePageOpen } from "./volume.js";
 import { audio as A } from "../app/services.js";
 
@@ -19,8 +20,10 @@ export function onKey(code) {
     if (!$("modal").hidden) { closeModal(); return; }   // auch über der Pause („Spiel verlassen?“)
     if (App.screen === "pause") { if (code === "Escape" && pausePageOpen()) pausePage(null, true); else pause(false); return; }
     if (!$("chestOpen").hidden) { chestKey("coDone"); return; }
+    if (code === "Escape" && schliesseSerie()) return;
     if (code === "Escape" && App.screen && !["home", "end"].includes(App.screen)) { goBack(); return; }
   }
+  if ((code === "Space" || code === "Enter") && (schliesseSerie() || ueberspringeAuftritt())) return;
   if (/^(Digit|Numpad)[1-4]$/.test(code)) pickEmote(+code.slice(-1) - 1);
   if (inGame() && App.st.ph === "goal" && (code === "Space" || code === "Enter") && App.mode !== "guest" && App.st.pt < REPLAY_START) skipGoal();
 }
@@ -31,6 +34,8 @@ export function onStick(dir) { A.unlock(); flickEmote(dir); }
 export function onPad(btn) {
   A.unlock();
   if (btn === 9) { if (inGame()) pause(true); else if (App.screen === "pause" && $("modal").hidden) pause(false); return; }
+  if ((btn === 0 || btn === 1) && schliesseSerie()) return;
+  if (btn === 0 && ueberspringeAuftritt()) return;
   if (inGame()) { if (btn === 0 && App.st.ph === "goal" && App.mode !== "guest" && App.st.pt < REPLAY_START) skipGoal(); return; }
   const ways = { 12: [0, -1], 13: [0, 1], 14: [-1, 0], 15: [1, 0] }, focus = document.activeElement, bar = $("inviteBar");
   if (!$("modal").hidden) {

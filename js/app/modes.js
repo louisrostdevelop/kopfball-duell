@@ -56,9 +56,10 @@ export function quickMatch() {
 // Karriere: festes Spiel aus js/content/career.js
 export function startCareer(li, gi) {
   const g = CAREER[li].games[gi], rules = gameRules(li, gi);
-  const ch = g.ch !== S.char ? g.ch : CHARS[(CHARS.findIndex(x => x.id === g.ch) + 1) % CHARS.length].id;
+  const boss = bossSpiel(careerKey(li, gi));   // ein Boss bleibt er selbst, auch gegen den eigenen Kopf
+  const ch = boss || g.ch !== S.char ? g.ch : CHARS[(CHARS.findIndex(x => x.id === g.ch) + 1) % CHARS.length].id;
   App.career = { li, gi };
-  beginMatch({ mode: "career", chars: [S.char, ch], arena: g.arena, dur: matchLen(rules).dur, rules, golden: true, ...bossSpiel(careerKey(li, gi)), diff: g.diff, names: cpuNames(ch), labels: [t("hud.you"), null], ball: S.ball });
+  beginMatch({ mode: "career", chars: [S.char, ch], arena: g.arena, dur: matchLen(rules).dur, rules, golden: true, ...boss, diff: g.diff, names: cpuNames(ch), labels: [t("hud.you"), null], ball: S.ball });
 }
 
 // Cup

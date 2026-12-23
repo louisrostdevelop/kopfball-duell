@@ -19,8 +19,8 @@ import { audio as A, input as I, net as Net } from "./services.js";
 import { t } from "../content/i18n.js";
 import { matchEnded, matchStarted } from "./track.js";
 import { coachOver, startCoach } from "./first.js";
-import { beginneAuftritt } from "./modi.js";
-import { karteWeg, modusKarte } from "../ui/screens/modi.js";
+import { beginneAuftritt, serieAbbruch, startMini } from "./modi.js";
+import { karteRuht, karteWeg, modusKarte } from "../ui/screens/modi.js";
 import { FIRST } from "../core/bot/levels.js";
 
 export function startDemo() {
@@ -36,7 +36,8 @@ export function startDemo() {
   I.setLayout("none");
 }
 
-// cfg: { mode, chars, arena, dur, rules, mod, golden, diff, names, labels, ball, keeper, train, first (geführtes erstes Spiel) }
+// cfg: { mode, chars, arena, dur, rules, mod, golden, diff, names, labels, ball, keeper, train, first (geführtes erstes Spiel),
+//        auftritt (Karte oder Boss vor dem Anpfiff), mini (Minispiel), nochmal (Wiederholung: kein Auftritt), serie (Kennung) }
 export function resolveObs(cfg) {
   if (cfg.rules && cfg.rules.obs === "rnd") {
     const n = layoutsFor(cfg.arena).length;
@@ -63,8 +64,11 @@ export function beginMatch(cfg, { resume = false } = {}) {
   if (!cfg.cos) cfg = { ...cfg, cos: [myCos(), {}] };
   App.cfg = cfg; App.lastCfg = orig;
   App.mode = cfg.mode;
-  matchStarted(cfg.mode, resume);
+  // Mit Auftritt beginnt das Spiel erst danach (beendeAuftritt). Wiederholte Minispiele zählt die Statistik nicht: api.track nimmt
+  // nur 200 Ereignisse je Stunde, danach fehlten die echten Spiele
+  if (!resume && (cfg.auftritt || (cfg.mini && cfg.nochmal))) matchEnded(false); else matchStarted(cfg.mode, resume);
   App.st = newMatch(cfg);
+  if (cfg.mini && cfg.nochmal) App.st.pt = 1;   // gleich wieder los
   App.names = cfg.names; App.labels = cfg.labels; App.ball = cfg.ball || S.ball;
   App.acc = 0; App.paused = false; App.endShown = false; App.rec = []; App.replay = null; App.maxDef = 0; App.goT = -1; App.t0 = Date.now();
   App.rb = null;   // Rollback startet online.js nach dem Anpfiff
@@ -84,7 +88,7 @@ export function beginMatch(cfg, { resume = false } = {}) {
   A.umgebung(arenaById(cfg.arena).ton); A.crowd(0.3); A.prepareMatch();
   const karte = !resume && beginneAuftritt(cfg);
   if (!karte && cfg.mode !== "warm" && !cfg.first) A.sfx("count");   // beide ohne Countdown
-  if (!resume) modusKarte(cfg);
+  if (!resume && !cfg.nochmal) modusKarte(cfg);
   if (I.isTouch) goFullscreen();
   startCoach();
   if (!S.tutorial && cfg.mode === "local") tutorial();
@@ -132,7 +136,7 @@ export function exitFullscreen() {
 
 export function updateBand() {
   const ig = PLAY_MODES.includes(App.mode);
-  setBand(I.isTouch && ig ? (App.mode === "local" ? 92 : 104) : 0);
+  setBand(I.isTouch && ig ? (App.mode === "local" ? 92 : 104) + (arenaById(App.st.arena).daumen || 0) : 0);
 }
 
 /** Torjubel überspringen (Tippen, Leertaste): online mit Rollback als Eingabe, sonst direkt */
@@ -140,6 +144,19 @@ export function skipGoal() { if (App.rb) rbSkip(); else skipCelebration(App.st);
 
 /** Spiel verlassen (Menü, Karriere, Pokal-Übersicht): schon abgepfiffen noch werten, sonst als abgebrochen melden */
 export function matchLeft() { App.auftritt = null; karteWeg(); settlePending(); coachOver(false); matchEnded(false); }
+
+/** Dasselbe Spiel noch einmal, ohne Auftritt */
+export function playAgain() {
+  if (App.cfg.mini) startMini(App.cfg.mini, true); else beginMatch({ ...App.lastCfg, chars: [...App.lastCfg.chars], ...(App.lastCfg.auftritt && { auftritt: false, nochmal: true }) });
+}
+/** Vom Feld in ein Menü: Knöpfe und Publikum aus, dahinter wieder das Standbild */
+export function offPitch() {
+  document.body.classList.remove("ingame");
+  $("gameBtns").hidden = true;
+  A.crowdOff();
+  startDemo();
+  updateBand();
+}
 
 export function quitToMenu() {
   matchLeft();
@@ -151,11 +168,8 @@ export function quitToMenu() {
   clearSession();   // bewusst verlassen: beim nächsten Start nicht zurückverbinden
   App.netLost = null; App.lastRx = 0; App.netWait = null;
   App.run = null; App.mm = null;
-  document.body.classList.remove("ingame");
-  $("gameBtns").hidden = true;
-  A.crowdOff();
-  startDemo();
-  updateBand();
+  serieAbbruch(); App.serie = null;
+  offPitch();
   App.stack = [];
   showScreen("home", true);
 }
@@ -164,6 +178,7 @@ export function pause(on) {
   if (!inGame() && on) return;
   const online = App.mode === "host" || App.mode === "guest";
   App.paused = on && !online;
+  karteRuht(on);
   if (on) {
     hideEmotes(); $("btnPauseMute").hidden = App.mode === "local";
     $("btnRestart").hidden = online || ["cup", "career", "endless", "daily", "warm"].includes(App.mode);

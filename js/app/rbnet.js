@@ -16,6 +16,7 @@ import { App } from "./state.js";
 import { sessionRole, touchSession } from "./session.js";
 import { input as I, net as Net } from "./services.js";
 import { toast } from "../ui/dom.js";
+import { aufDemKopf } from "../ui/render/render.js";
 import { t } from "../content/i18n.js";
 
 /** Eingabeverzögerung aus der Laufzeit (Hin und zurück, ms): kurze Wege 2 Takte, sehr lange höchstens 6 */
@@ -177,6 +178,8 @@ function finalFrame(rb, evs, after, f) {
 }
 // Korrektur nach falscher Vorhersage: Sprung nicht sofort zeigen, sondern in ~80 ms weich nachziehen
 function smooth(rb, old, neu) {
+  // Spielmodus auf dem Kopf (spiegel in bild.js): zwischen zwei Seiten gibt es keinen Weg, der alte Versatz gilt dort nicht mehr
+  if (aufDemKopf(old) !== aufDemKopf(neu)) { rb.off = { b: [0, 0], p: [[0, 0], [0, 0]] }; return; }
   const add = (o, dx, dy) => { if (Math.abs(dx) < 160 && Math.abs(dy) < 160) { o[0] += dx; o[1] += dy; } };
   if (old.b && neu.b) add(rb.off.b, old.b.x - neu.b.x, old.b.y - neu.b.y);
   for (let i = 0; i < 2; i++) if (old.p[i] && neu.p[i]) add(rb.off.p[i], old.p[i].x + old.p[i].jx - neu.p[i].x - neu.p[i].jx, old.p[i].y + old.p[i].jy - neu.p[i].y - neu.p[i].jy);

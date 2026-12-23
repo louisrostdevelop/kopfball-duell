@@ -1,5 +1,5 @@
 // Gemeinsame Bausteine: Ereignisse, Maße, Kollisionen, Super-Leiste
-import { G, GOAL_H, HR, clamp, headBonus } from "../../content/config.js";
+import { G, GOAL_H, HR, arenaById, clamp, headBonus } from "../../content/config.js";
 import { dhypot } from "../../content/dmath.js";
 import { shoeGeo } from "./shoe.js";
 import { PU } from "./tuning.js";
@@ -27,8 +27,9 @@ export function unstick(st, i) {
   if (b && b.stick && (i === undefined || b.stick.i === i)) { b.stick = null; b.magCD = PU.magLock; }
 }
 
+/** Super-Leiste laden; eigeneLeiste (daten.js der Bühne): das macht nur die Mechanik der Bühne */
 export function addMeter(st, p, v) {
-  if (p.armed > 0 || p.full || !st.rules.supers) return;
+  if (p.armed > 0 || p.full || !st.rules.supers || arenaById(st.arena).eigeneLeiste) return;
   const lv = st.lv && st.lv[p.i]; if (lv > 1) v *= 1 + headBonus(lv);   // Kopf-Level lädt den Super schneller
   p.meter = Math.min(100, p.meter + v);
   if (p.meter >= 100) { p.full = true; ev(st, { t: "full", i: p.i }); }

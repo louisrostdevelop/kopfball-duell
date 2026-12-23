@@ -15,12 +15,14 @@ export const schriftOrt = s => s.schrift || { x: s.x + s.dir * 270, y: G - 290, 
 /** Gleichmäßiger Zufall aus einer Zahl (gleiches n = gleicher Wert), damit Glitches nicht jedes Bild neu zucken */
 export { hash as zufallAus } from "./spur-werkzeug.js";
 
+/** Steht das Bild auf dem Kopf (Spielmodus mit spiegel), Schrift und Zeichen wieder aufrecht stellen; vor dem Drehen aufrufen */
+const aufrecht = ctx => { if (ctx.getTransform().d < 0) ctx.scale(1, -1); };
 /** Großer Comic-Schriftzug: weißer Rand, dunkle Kontur, Schatten. Einmal in 130 px gezeichnet, dann aufkopiert (die
  *  breiten Konturen je Bild neu zu ziehen, kostet auf dem Handy die halbe Bildzeit) */
 export function bigText(ctx, txt, x, y, size, col, rot = 0, sc = 1, font = displayFont()) {
   const g = 130, k = sc * size / g; if (k < 0.02) return;
   ctx.save(); ctx.font = `${g}px ${font}`; const b = ctx.measureText(txt).width / 2 + g * 0.2;
-  ctx.translate(x, y); ctx.rotate(rot); ctx.scale(k, k);
+  ctx.translate(x, y); aufrecht(ctx); ctx.rotate(rot); ctx.scale(k, k);
   blit(ctx, layer(`bt-${txt}|${col}|${font}`, -b, -g * 0.75, b, g * 0.75, c => {
     c.font = `${g}px ${font}`; c.textAlign = "center"; c.textBaseline = "middle";
     c.lineWidth = g * 0.26; c.strokeStyle = "#fff"; c.strokeText(txt, 0, 0);
@@ -41,7 +43,7 @@ export function drawEmoji(ctx, ch, size) {
   ctx.scale(k, k); blit(ctx, layer(`emo-${g}${ch}`, -g * 0.75, -g * 0.75, g * 0.75, g * 0.75, c => { c.font = emojiFont(g); c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#000"; c.fillText(ch, 0, 0); }));
 }
 /** Farb-Emoji bei x,y, gedreht um rot */
-export function emoji(ctx, ch, x, y, size, rot = 0) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); drawEmoji(ctx, ch, size); ctx.restore(); }
+export function emoji(ctx, ch, x, y, size, rot = 0) { ctx.save(); ctx.translate(x, y); aufrecht(ctx); ctx.rotate(rot); drawEmoji(ctx, ch, size); ctx.restore(); }
 /** Breite und Höhe für die Ebene screen: Bildschirmpunkte */
 export const screenSize = ctx => [ctx.canvas.width, ctx.canvas.height];
 

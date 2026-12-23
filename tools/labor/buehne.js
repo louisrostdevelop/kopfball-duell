@@ -10,7 +10,8 @@ import { emote, fireSuper, newMatch, tick } from "/js/core/physics.js";
 import { bild } from "/js/ui/render/inhalt-bilder.js";
 import { drawFrame } from "/js/ui/render/frames.js";
 import { avatarCanvas, drawBall, drawHead, drawShoe, drawWornShoe, shoeCanvas } from "/js/ui/render/art.js";
-import { fx, initRender, render, resize, setMatchCos, setQuality, viewInfo } from "/js/ui/render/render.js";
+import { buehnenBild, fx, initRender, render, resize, setMatchCos, setQuality, viewInfo } from "/js/ui/render/render.js";
+import { reducedMotion } from "/js/ui/render/powerup-art.js";
 import { layerPixels } from "/js/ui/render/layers.js";
 
 const TEAM = [COL.p1, COL.p2], NIX = [{}, {}], cv = document.getElementById("cv");
@@ -40,10 +41,12 @@ function ereignis(e) {
   if (e.t === "modus") fx.buehne(e, B.st);
   if (e.t === "obs") { fx.burst("head", e.x, e.y); const own = B.st.obs.filter(o => o.t === e.k || (e.k === "stone" && o.t === "pend")); if (own.length) own.reduce((m, o) => (Math.abs(o.x - e.x) < Math.abs(m.x - e.x) ? o : m)).hitT = B.t; }
 }
-function zeichne(dt = 1 / 60) { window.labUhr = 1e6 + B.t * 1000; render(B.st, B.t, { dt: dt || 1 / 60, names: ["Du", "Gegner"], labels: [], ballSkin: B.w.ball, replay: null, noHud: !!B.w.ohneHud }); }
+/** Szene mit w.auftritt: der Auftritt läuft, das Spiel steht so lange (wie js/app/loop.js) */
+const imAuftritt = () => !!B.w.auftritt && B.t < (modusById(B.w.arena)?.auftritt || 0);
+function zeichne(dt = 1 / 60) { window.labUhr = 1e6 + B.t * 1000; render(B.st, B.t, { dt: dt || 1 / 60, names: B.w.namen || ["Du", "Gegner"], labels: [], ballSkin: B.w.ball, replay: null, noHud: !!B.w.ohneHud, auftritt: imAuftritt() ? B.t : undefined }); }
 /** n Takte zu 1/60 s rechnen, zeichnen jeden m-ten; vor(k) läuft vor jedem Takt */
 function lauf(n, m = 1, vor = null) {
-  for (let k = 1; k <= n; k++) { vor?.(k); if (B.halten) { B.st.ph = "play"; B.st.pt = 0; } tick(B.st, B.an ? [B.tasten, NIX[1]] : NIX); B.st.ev.splice(0).forEach(ereignis); B.t += 1 / 60; if (k % m === 0) zeichne(m / 60); }
+  for (let k = 1; k <= n; k++) { vor?.(k); if (B.halten) { B.st.ph = "play"; B.st.pt = 0; } if (!imAuftritt()) tick(B.st, B.an ? [B.tasten, NIX[1]] : NIX); B.st.ev.splice(0).forEach(ereignis); B.t += 1 / 60; if (k % m === 0) zeichne(m / 60); }
 }
 /** Super des Kopfs auf Seite i; block: der Gegner steht im Weg */
 function superlos(i = 0, block = false) {
@@ -75,6 +78,8 @@ const grund = () => { const c = cv.getContext("2d"), { cw, ch } = viewInfo(), k 
 /** Schuh und Ball groß, sonst sieht man ihre Zeichnung kaum */
 const schuhGross = id => { const { c, cw, ch } = grund(), s = cosId("schuhe", id); [[0.27, 1, 0], [0.72, -1, 0.5]].forEach(([x, dir, rot]) => drawWornShoe(c, s, cw * x, ch * 0.5, ch * 0.16, dir, COL.p1, rot, B.t)); drawShoe(c, cw * 0.5, ch * 0.85, ch * 0.05, 1, COL.p2, 0); };
 const ballGross = id => { const { c, cw, ch } = grund(), a = B.t * 2; drawBall(c, id, cw * 0.32, ch * 0.5, ch * 0.3, a, 1, null, { t: B.t, vx: 0, vy: 0, hit: 9 }); drawBall(c, id, cw * 0.68, ch * 0.5, ch * 0.12, a, 1, null, { t: B.t, vx: 0, vy: 0, hit: 9 }); drawBall(c, id, cw * 0.84, ch * 0.5, 24, a, 1, null, { t: B.t, vx: 0, vy: 0, hit: 9 }); };
+/** Karte einer Serie (karte in bild.js) statt des Spiels */
+const karteZeigen = (id, o) => { const c = cv.getContext("2d"), { cw, ch } = viewInfo(), k = cv.width / cw; c.setTransform(k, 0, 0, k, 0, 0); buehnenBild(id).karte(c, cw, ch, { t: B.t, calm: reducedMotion(), ...o }); };
 const SZENEN = {
   arenen: id => [
     { name: "frei", w: { arena: id, layout: "off" }, bild: 150, takte: 240 },
@@ -84,7 +89,7 @@ const SZENEN = {
   // eigene Szenen eines Modus: szenen in bild.js [{ name, w, stelle(st, W), bild, takte }]
   modi: id => [
     { name: "spiel", w: { arena: id, koepfe: ["tank", "bolt"], bots: modusById(id).typ === "mini" ? null : [2, 2] }, bild: 300, takte: 600 },
-    ...szenenVon(id).map(s => ({ takte: 240, ...s, w: { arena: id, ...s.w }, los: () => s.stelle?.(B.st, W) })),
+    ...szenenVon(id).map(s => ({ takte: 240, ...s, w: { arena: id, ...s.w }, los: () => s.stelle?.(B.st, W), ...(s.karte && { statt: () => karteZeigen(id, s.karte) }) })),
     ...(modusById(id).ohneTore ? [] : [0, 1]).map(i => ({ name: "tor-" + (i ? "rechts" : "links"), w: { arena: id }, los: () => tor(i), bild: 60, takte: 150 })),
   ],
   koepfe: id => [

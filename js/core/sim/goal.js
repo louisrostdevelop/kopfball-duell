@@ -4,6 +4,8 @@ import { addMeter, ev, keepSuper } from "./base.js";
 import { endFx } from "./supers.js";
 
 // ---------- Tore ----------
+/** So lange dauert der Torjubel (Sekunden) */
+export const GOAL_S = 3.7;
 export function goal(st, i) {
   const b = st.b, other = 1 - i;
   st.s[i]++;
@@ -25,6 +27,6 @@ export function goal(st, i) {
   st.p.forEach(keepSuper);
   addMeter(st, st.p[other], 15);
   endFx(st); b.alpha = 1; b.spin = 0; b.stick = null;
-  st.ph = "goal"; st.pt = 3.7; st.slow = 0.9;
+  st.ph = "goal"; st.pt = GOAL_S; st.slow = 0.9;
   ev(st, { t: "goal", i, kind, long, lastSec, gold: st.gold, x: b.x, y: b.y, s: [...st.s] });
 }

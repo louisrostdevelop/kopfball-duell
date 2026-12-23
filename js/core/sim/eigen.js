@@ -23,20 +23,27 @@ export function eigenSchritt(st, dt) { jede(st, (m, key, i) => { if (m.schritt) 
 // Nur für die Bühne (Arena oder Spielmodus):
 /** Ganz am Anfang jedes Physikschritts, in jeder Phase */
 export function eigenVorher(st, dt) { const m = arenaM(st); if (m.vorher) m.vorher(st, z(st, "arena"), dt); }
+/** Eingaben beider Spieler, wie die Bühne sie zulässt (eingabe in mechanik.js); auch die des Bots */
+export function eigenEingabe(st, inp) { const m = arenaM(st); return m.eingabe ? st.p.map((p, i) => m.eingabe(st, z(st, "arena"), p, inp[i] || {})) : inp; }
 /** Spieler p hat den Ball gerade berührt (womit: st.b.ltk); neu: kein Nachschritt derselben Berührung */
 export function eigenBeruehrt(st, p, b, neu) { const m = arenaM(st); if (m.beruehrt) m.beruehrt(st, z(st, "arena"), p, b, neu); }
-/** Faktor für die Ballgröße */
-export const eigenGroesse = st => { const m = arenaM(st); return m.groesse ? m.groesse(st, z(st, "arena")) : 1; };
+/** Faktor für die Ballgröße (1, solange die Bühne noch keinen Zustand hat) */
+export const eigenGroesse = st => { const m = arenaM(st), v = z(st, "arena"); return m.groesse && (v || !m.zustand) ? m.groesse(st, v) : 1; };
 /** Nach einem Torjubel: ist das Spiel damit aus? */
 export const eigenSchluss = st => { const m = arenaM(st); return !!(m.schluss && m.schluss(st, z(st, "arena"))); };
 /** Nach der Bewegung eines Spielers (nicht in der Vorausrechnung des Bots: dort ist st.obs null) */
 export function eigenSpieler(st, p, dt) { if (st.obs) jede(st, (m, key, i) => { if (m.spieler) m.spieler(st, z(st, key), p, dt, i); }); }
 /** Wirkt ein Modul auf den Ball? */
 export const eigenAmBall = st => !!(arenaM(st).ball || (st.p && (kopfM(st, 0).ball || kopfM(st, 1).ball)));
-/** Ball gegen eigene Dinge der Module; läuft auch in der Vorausrechnung des Bots und ändert deshalb nur den Ball */
+/**
+ * Ball gegen eigene Dinge der Module; läuft auch in der Vorausrechnung des Bots und ändert deshalb nur den Ball. Eine
+ * Berührung löscht den Effet, ball() → true heißt: nur geschoben (Wind), er bleibt
+ */
 export function eigenBall(st, b, dt) {
-  const a = arenaM(st); if (a.ball) a.ball(st, z(st, "arena"), b, dt, -1);
-  if (st.p) for (let i = 0; i < 2; i++) { const m = kopfM(st, i); if (m.ball) m.ball(st, z(st, "k" + i), b, dt, i); }
+  const { vx, vy } = b; let schub = true;
+  const a = arenaM(st); if (a.ball) schub = a.ball(st, z(st, "arena"), b, dt, -1) === true;
+  if (st.p) for (let i = 0; i < 2; i++) { const m = kopfM(st, i); if (m.ball && m.ball(st, z(st, "k" + i), b, dt, i) !== true) schub = false; }
+  if (!schub && (b.vx !== vx || b.vy !== vy)) b.spin = 0;
 }
 
 /** Rat der Module an den Bot, der nach ziel laufen will: { x, spring } */

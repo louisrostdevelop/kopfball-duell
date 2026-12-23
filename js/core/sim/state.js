@@ -42,6 +42,7 @@ export function newMatch(o) {
   placeSpawns(st);
   st.b = mkBall(st);
   eigenStart(st, true);   // eigene Mechanik von Arena und Köpfen
+  st.b.r = baseBR(st);   // (groesse der Bühne kennt erst jetzt ihren Zustand)
   return st;
 }
 
@@ -71,7 +72,7 @@ export function kickoff(st) {
   st.p.forEach((p, i) => { p.meter = keep[i].meter; p.full = keep[i].full; p.emo = keep[i].emo; p.emoT = keep[i].emoT; });
   st.b = mkBall(st); resetField(st, true);   // alle Spieler- und Feldwirkungen weg; Kugeln bleiben (außer am Anstoßpunkt), Topf und Zähler auch
   placeSpawns(st);
-  eigenStart(st, false);
+  eigenStart(st, false); st.b.r = baseBR(st);
 }
 
 // Startplätze nie in oder direkt an einem Block

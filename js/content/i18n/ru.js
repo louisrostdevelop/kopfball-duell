@@ -477,6 +477,7 @@ export default {
   "touch.shoot": "УДАР",
   "touch.hint": "Тяни здесь, чтобы бежать",
   "touch.hintSub": "Вверх = прыжок · Вниз = подкат, в воздухе бомбочка",
+  "touch.hintKopf": "Вверх = прыжок, даже вверх тормашками",
   "fx.wham": "БАБАХ!",
   "fx.shield": "Отбито!",
   "fx.piep": "пип!",
@@ -1066,6 +1067,8 @@ export default {
   "modus.dieseWoche": "На этой неделе: {name}",
   "modus.rekord": "Рекорд {n}",
   "modus.neuerRekord": "Новый рекорд!",
+  "modus.bisher": "Было: {n}",
+  "modus.gastFehlt": "У игрока {name} этого ещё нет. Пусть обновит страницу, иначе игра будет обычной.",
   "modus.andere": "Другое упражнение",
   "modus.boss": "Босс",
   "serie.titel": "Серия",
@@ -1073,4 +1076,6 @@ export default {
   "serie.bis": "До 5 побед",
   "serie.stand": "Серия {a}:{b}",
   "serie.neu": "Новая серия",
+  "serie.gastNeu": "Серия окончена! Следующая игра начнёт новую.",
+  "serie.remis": "Ничья не идёт в счёт серии.",
 };

@@ -1,14 +1,16 @@
 // Werkzeug für bild.js: Formen, Ebenen, Farben und Maße aus einer Hand (Beschreibung bei den Funktionen selbst und in
 // docs/inhalte.md). bild.js lädt nur diese Datei. W ist die Feldbreite im laufenden Spiel und kann sich ändern: Orte erst
 // beim Zeichnen ausrechnen, nicht beim Laden.
-export { BR, COL, FOOT, G, GOAL_H, GOAL_W, H, HR, SR, W, W0, rand } from "../content/config.js";
+export { BR, COL, FOOT, G, GOAL_H, GOAL_W, H, HR, SR, W, W0, charById, rand } from "../content/config.js";
 export { geyserState, pendAt, pendSwing, rampY, windAt, windWarn } from "../content/layouts.js";
+/** Schuh eines Spielers: Mitte x, y, Achse ux, uy zur Spitze, halbe Länge hl, Radius rs */
+export { shoeGeo } from "../core/sim/shoe.js";
 export { displayFont, t, t as trn } from "../content/i18n.js";
 // Farben und Grundformen
 export { INK, TAU, circ, shade, stroke } from "../ui/render/paint.js";
 // Formen mit Kontur, Verläufe, Lichtflecke, Zwischenbilder (layer, blit, tile), fester Zufall (rng)
 export { back, blit, box, clamp, ell, eo, glow, inside, layer, lin, linX, poly, rng, shape, smooth, star, streu, tile } from "../ui/render/layers.js";
-export { drawBall, drawHead } from "../ui/render/figuren.js";
+export { drawBall, drawHead, drawShoe } from "../ui/render/figuren.js";
 // Torexplosionen, Schrift und Zeichen: Schriftzug mit Kontur und sein Platz unter dem Band, Emoji, Stern-Pfad, Ausblenden, Maße für screen, Zufall aus einer Zahl
 export { bigText, drawEmoji, emoji, fade, schriftOrt, screenSize, starPath, zufallAus } from "../ui/render/tor-werkzeug.js";
 // Torexplosionen, gezeichnete Szenen: Feld-Koordinaten (feld, welt, frei, bei), Ablauf (ENDE, aus, einmal, mix), Staub, Linien mit Kontur, Auge, Feuer

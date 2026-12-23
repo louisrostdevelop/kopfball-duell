@@ -477,6 +477,7 @@ export default {
   "touch.shoot": "SCHUSS",
   "touch.hint": "Hier ziehen zum Laufen",
   "touch.hintSub": "Hoch = Sprung · Runter = Grätsche, in der Luft Bombe",
+  "touch.hintKopf": "Hoch = Sprung, auch kopfüber",
   "fx.wham": "WUMMS!",
   "fx.shield": "Abgefangen!",
   "fx.piep": "piep!",
@@ -1066,6 +1067,8 @@ export default {
   "modus.dieseWoche": "Diese Woche: {name}",
   "modus.rekord": "Rekord {n}",
   "modus.neuerRekord": "Neuer Rekord!",
+  "modus.bisher": "Bisher {n}",
+  "modus.gastFehlt": "{name} kennt das noch nicht. Seite neu laden, sonst spielt ihr normal.",
   "modus.andere": "Andere Übung",
   "modus.boss": "Boss",
   "serie.titel": "Serie",
@@ -1073,4 +1076,6 @@ export default {
   "serie.bis": "Bis 5 Siege",
   "serie.stand": "Serie {a}:{b}",
   "serie.neu": "Neue Serie",
+  "serie.gastNeu": "Serie vorbei! Der nächste Anpfiff startet eine neue.",
+  "serie.remis": "Unentschieden zählt nicht für die Serie.",
 };

@@ -476,6 +476,7 @@ export default {
   "touch.shoot": "CHUTE",
   "touch.hint": "Arraste aqui para correr",
   "touch.hintSub": "Cima = pular · Baixo = carrinho, no ar pisão",
+  "touch.hintKopf": "Cima = pular, também de cabeça para baixo",
   "fx.wham": "PAAH!",
   "fx.shield": "Bloqueado!",
   "fx.piep": "piu!",
@@ -1065,6 +1066,8 @@ export default {
   "modus.dieseWoche": "Esta semana: {name}",
   "modus.rekord": "Recorde {n}",
   "modus.neuerRekord": "Novo recorde!",
+  "modus.bisher": "Antes: {n}",
+  "modus.gastFehlt": "{name} ainda não tem isto. Recarregue a página lá, senão o jogo será normal.",
   "modus.andere": "Outro treino",
   "modus.boss": "Chefe",
   "serie.titel": "Série",
@@ -1072,4 +1075,6 @@ export default {
   "serie.bis": "Até 5 vitórias",
   "serie.stand": "Série {a}:{b}",
   "serie.neu": "Nova série",
+  "serie.gastNeu": "Série encerrada! O próximo jogo começa uma nova.",
+  "serie.remis": "Empate não conta para a série.",
 };

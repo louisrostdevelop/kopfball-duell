@@ -103,8 +103,8 @@ export function obsBall(st, b, dt, bdt = dt) {
   if (!b.fx && !b.stick) for (const o of st.obs) if (o.t === "wind" && b.y < o.top) b.vx += windAt(o, st.el) * o.acc * Math.min(1, (o.top - b.y) / WIND_SOFT) * bdt;
   const vx = b.vx, vy = b.vy;
   hitObs(st, b, dt, bdt);
-  eigenBall(st, b, bdt);
   if (b.vx !== vx || b.vy !== vy) b.spin = 0;
+  eigenBall(st, b, bdt);
 }
 
 // Ball gegen Plattformen und Bumper

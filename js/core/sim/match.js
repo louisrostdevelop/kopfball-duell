@@ -5,7 +5,8 @@ import { ballPhysics, unjam } from "./ball.js";
 import { addMeter, ev } from "./base.js";
 import { shoeLeg, shoePush } from "./shoe.js";
 import { brainInput } from "../bot/brain.js";
-import { eigenSchluss, eigenSchritt, eigenVorher } from "./eigen.js";
+import { eigenEingabe, eigenSchluss, eigenSchritt, eigenVorher } from "./eigen.js";
+import { GOAL_S } from "./goal.js";
 import { obsTick } from "./obstacles.js";
 import { glide, movePlayer, playerVsPlayer, tickCosmetics } from "./player.js";
 import { fieldTimers, magnetStep, powerups } from "./powerups.js";
@@ -26,7 +27,6 @@ function unlatch(st, inp) {
   return use;
 }
 
-const JUBEL_DAUER = 3.7;   // goal.js
 const SLOW = 0.28;   // Tempo in der Zeitlupe
 /**
  * Echtzeit-Fortschritt inkl. Hit-Stop und Zeitlupe; onStep läuft nach jedem Physikschritt. Beginnt oder endet beides
@@ -82,6 +82,7 @@ export function step(st, dt, inp) {
 function play(st, dt, inp) {
   // Neuer Bot: rechnet seine Eingabe selbst im Schritt (deterministisch, auch online im Rollback)
   if (st.bot) inp = st.p.map((p, i) => (st.bot[i] ? brainInput(st, st.bot[i], dt) : inp[i]));
+  inp = eigenEingabe(st, inp);
   st.el += dt;
   if (st.obs && st.obs.length) { moveObstacles(st.obs, st.el, dt); obsTick(st); }
   if (st.ph === "end") { tickCosmetics(st, dt); return; }
@@ -143,6 +144,7 @@ function moveBall(st, dt) {
 }
 
 /** Torjubel überspringen. jubel (daten.js der Bühne): so viele Sekunden dauert er mindestens */
-export function skipCelebration(st) { if (st.ph === "goal" && st.pt > 0.3 && st.pt <= JUBEL_DAUER - (arenaById(st.arena).jubel || 0)) st.pt = 0.3; }
+export const canSkip = st => st.ph === "goal" && st.pt > 0.3 && st.pt <= GOAL_S - (arenaById(st.arena).jubel || 0);
+export function skipCelebration(st) { if (canSkip(st)) st.pt = 0.3; }
 
 export const REPLAY_START = 2.75, REPLAY_END = 0.35; // pt-Fenster, in dem die Wiederholung läuft
