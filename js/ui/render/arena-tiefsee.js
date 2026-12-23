@@ -45,28 +45,30 @@ function schau(s) {
   if (!s.still) Object.assign(folge, { t: s.t, x, staun });
   return { b, x, staun };
 }
-/** Torjubel in Stufen, jede 0..1: Welle im Saum, Farbe an Lampe und Leuchtpunkten, Pokal; am Ende klingt alles zusammen aus */
+/** Torjubel in Stufen, jede 0..1: Welle im Saum, Farbe an Lampe und Leuchtpunkten, Pokal; am Ende klingt alles zusammen aus.
+ *  ball: Lichtkegel zum Ball, erlischt, bevor die Lampe die Farbe wechselt */
 function jubel(s) {
   const g = s.goalT, ab = smooth((JUBEL - g) / 0.5);
-  if (g >= JUBEL) return { ab: 0, welle: 0, farbe: 0, pokal: 0, rgb: LAMPE, i: 0 };
-  return { ab, welle: s.calm ? 1 : clamp(g / 0.95, 0, 1), farbe: smooth((g - 0.4) / 0.35) * ab, pokal: g - 0.75, rgb: RGB[s.goalI], i: s.goalI };
+  if (g >= JUBEL) return { ab: 0, welle: 0, farbe: 0, ball: 1, pokal: 0, rgb: LAMPE, i: 0 };
+  return { ab, welle: s.calm ? 1 : clamp(g / 0.95, 0, 1), farbe: smooth((g - 0.4) / 0.35) * ab, ball: Math.max(1 - smooth(g / 0.35), smooth(1 - ab * 2)), pokal: g - 0.75, rgb: RGB[s.goalI], i: s.goalI };
 }
 /** Maße der Szene: Auf flachen Handys ist unter der Anzeige wenig Platz, dann rückt alles kleiner und tiefer zusammen */
 function lage(s, u, j) {
   const top = s.top ?? s.y0 + 40, hoch = FT - top, k = clamp(hoch / 520, 0.62, 1.1), t = s.calm ? 2 : s.t, froh = s.calm ? 0 : j.farbe;
-  const x = M - wx(455) + (u.x - M) * 0.1 * (1 - j.farbe) - 16 * j.farbe, y = 235 - 165 * k - Math.max(0, hoch - 560) * 0.35 + Math.sin(t * 0.9) * 9 * k - Math.abs(Math.sin(t * 5.6)) * 30 * k * froh;
+  const x = M - wx(455) + (u.x - M) * 0.1 * (1 - j.farbe) - 16 * j.farbe;
+  // Beim Jubel steigt der Fisch auf und wird etwas kleiner, damit die hüpfenden Zuschauer unter ihm frei bleiben
+  const kf = k * (1 - 0.12 * j.farbe), ruhe = 235 - 165 * k - Math.max(0, hoch - 560) * 0.35, y = ruhe + (Math.min(ruhe, FT - 156 - 168 * kf) - ruhe) * j.farbe + Math.sin(t * 0.9) * 9 * k * (1 - j.farbe) - Math.abs(Math.sin(t * 5.6)) * 24 * k * froh;
   // Im Spiel hängt die Lampe über dem Ball, beim Jubel holt der Fisch sie zu sich und strahlt den Pokal an
-  const min = x + 226 * k, frei = clamp(M + (u.x - M) * 0.86, min, M + wx(415)), lx = frei + (min + 4 - frei) * smooth(j.farbe);
-  return { k, t, top, x, y, lx, ly: top + 22 + 78 * k + Math.sin(t * 1.3) * 6 * k, px: M, py: FT - 122 - 148 * k };
+  const min = x + 226 * k, frei = clamp(M + (u.x - M) * 0.86, min, M + wx(385)), lx = frei + (min + 4 - frei) * smooth(j.farbe);
+  return { k, kf, t, top, x, y, lx, ly: top + 22 + 78 * k + Math.sin(t * 1.3) * 6 * k, px: M, py: FT - 122 - 148 * k };
 }
 
 export const makeArenaTiefsee = ({ pitch, fieldLines, front }) => ({
   bg(b, R) {
     frisch(); const oben = R.y0 + Math.max(0, -R.x0);   // Oberkante des sichtbaren Bilds (ohne den Rand für Wackler)
     wasser(b, R); wrack(b, M + wx(330), FT - 8);
-    kante(b, R, 46, 21, "#302d80", "#4f49ac"); boden(b, R, { pitch, fieldLines, front });
-    saum(b, null);
-    for (const d of [-1, 1]) ecke(b, d, oben);
+    kante(b, R, 46, 21, "#1b3a80", "#3462ab"); boden(b, R, { pitch, fieldLines, front });
+    hinterLinie(b, () => { saum(b, null); for (const d of [-1, 1]) ecke(b, d, oben); });
   },
   mid(c, s) {
     frisch(); schnell = false; fernQuallen(c, s.calm ? 2 : s.t);
@@ -104,10 +106,10 @@ function szene(c, s) {
 // ---------- Kulisse im Hintergrund ----------
 function wasser(b, R) {
   const w = R.x1 - R.x0;
-  b.fillStyle = lin(b, Math.max(R.y0, -420), FT, [[0, "#0d1040"], [0.42, "#1d2168"], [0.76, "#3d3a98"], [1, "#6a58b4"]]); b.fillRect(R.x0, R.y0, w, FT - R.y0 + 10);
-  b.save(); b.translate(M + wx(120), 250); b.scale(1, 0.55); const g = b.createRadialGradient(0, 0, 0, 0, 0, 820); for (const [o, a] of [[0, 0.5], [0.5, 0.2], [1, 0]]) g.addColorStop(o, `rgba(158,130,240,${a})`); b.fillStyle = g; b.fillRect(-820, -820, 1640, 1640); b.restore();
+  b.fillStyle = lin(b, Math.max(R.y0, -420), FT, [[0, "#08123c"], [0.42, "#112a70"], [0.76, "#1f4f9e"], [1, "#3f7fc0"]]); b.fillRect(R.x0, R.y0, w, FT - R.y0 + 10);
+  b.save(); b.translate(M + wx(120), 250); b.scale(1, 0.55); const g = b.createRadialGradient(0, 0, 0, 0, 0, 820); for (const [o, a] of [[0, 0.5], [0.5, 0.2], [1, 0]]) g.addColorStop(o, `rgba(86,160,240,${a})`); b.fillStyle = g; b.fillRect(-820, -820, 1640, 1640); b.restore();
   const r = rng(12); for (let i = 0; i < 80; i++) { b.fillStyle = `rgba(180,220,255,${r(0.12, 0.5)})`; b.beginPath(); b.arc(r(R.x0, R.x1), r(R.y0, 240), r(1, 2.6), 0, TAU); b.fill(); }
-  nadeln(b, R, 13, 250, 3, 62, "#4b49ac"); kante(b, R, 78, 3, "#4b49ac", "#5d5abe");
+  nadeln(b, R, 13, 250, 3, 62, "#2a559f"); kante(b, R, 78, 3, "#2a559f", "#3b6bb6");
 }
 /** Ferne Felsnadeln und Schlote, zur Mitte hin niedriger */
 function nadeln(b, R, n, hoch, seed, breit, col) {
@@ -125,7 +127,7 @@ function kante(b, R, h, seed, col, rand = null) {
 }
 /** Altes Segelschiff als blasse Silhouette: schief auf Grund, Masten, zerrissene Segel, Licht in zwei Luken */
 function wrack(b, x, y) {
-  const F = "#5450ae", D = "#403c98", S = "#6d67c4"; b.save(); b.translate(x, y); b.rotate(-0.1); b.lineCap = b.lineJoin = "round";
+  const F = "#3a69b4", D = "#284c94", S = "#5587cc"; b.save(); b.translate(x, y); b.rotate(-0.1); b.lineCap = b.lineJoin = "round";
   const linie = (lw, col, ...pts) => { b.strokeStyle = col; b.lineWidth = lw; b.beginPath(); pts.forEach(([X, Y]) => b.lineTo(X, Y)); b.stroke(); };
   for (const [X, h, br] of [[-104, 250, 66], [26, 290, 82], [140, 196, 50]]) {
     linie(10, F, [X, -60], [X + 5, -h]); linie(7, F, [X - br, -h + 46], [X + br + 8, -h + 40]);
@@ -153,24 +155,24 @@ function ecke(b, d, oben) {
   // Blätter von oben
   for (const [x, y, l, a, col] of [[30, -30, 330, 2.62, "#1b1850"], [40, -20, 300, 2.12, "#231e60"], [-70, -40, 230, 2.32, "#1b1850"], [30, 40, 210, 1.86, "#2a2470"]]) blatt(x, oben + y, l * 0.86, a, col, "rgba(130,110,220,.35)");
 }
-/** Tiefseesand: weiche Rippeln in Perspektive, Muscheln und Seesterne am unteren Rand */
+/** Tiefseesand: gewellte Rippeln in Perspektive, hinten farbiger Widerschein vom Riff, Muscheln und Seesterne vorn */
 function boden(b, R, L) {
-  const w = R.x1 - R.x0; b.fillStyle = "#a187b3"; b.fillRect(R.x0, FT, w, R.y1 - FT); L.pitch(b, R, "#a48ab6", "#9e84b0", null);
-  b.save(); b.beginPath(); b.rect(R.x0, FT, w, R.y1 - FT); b.clip(); b.lineCap = b.lineJoin = "round";
-  // Sandflecken und Rippeln: versetzte, weiche Sicheln, oben hell und unten im Schatten
+  const w = R.x1 - R.x0; b.fillStyle = "#bd87a4"; b.fillRect(R.x0, FT, w, R.y1 - FT); L.pitch(b, R, "#c28ca6", "#b880a2", null);
+  b.save(); b.beginPath(); b.rect(R.x0, FT, w, R.y1 - FT); b.clip();
   const r = rng(17);
-  for (let i = 0; i < 34; i++) { const y = FT + 14 + r() ** 1.4 * 370, a = r(90, 230) * kAt(y); b.fillStyle = i % 2 ? "rgba(84,52,130,.09)" : "rgba(255,222,214,.1)"; b.beginPath(); b.ellipse(r(R.x0, R.x1), y, a, a * 0.13, 0, 0, TAU); b.fill(); }
-  for (let i = 0; i < 17; i++) for (let X0 = -400 - i % 2 * 120 - r(0, 50); X0 < W + 400; X0 += r(215, 270)) {
-    const y = FT + 15 + i * 9 + i * i * 0.82 + r(-3, 3), k = kAt(y), l = r(140, 215), bogen = (dy, dick, col) => { b.fillStyle = col; b.beginPath(); b.moveTo(at(X0, y), y); b.bezierCurveTo(at(X0 + l * 0.3, y), y + (dy - 9) * k, at(X0 + l * 0.6, y), y + (dy + 6) * k, at(X0 + l, y), y - 2 * k); b.bezierCurveTo(at(X0 + l * 0.62, y), y + (dy + dick + 6) * k, at(X0 + l * 0.3, y), y + (dy + dick - 9) * k, at(X0, y), y); b.fill(); };
-    bogen(0, 7, "rgba(70,42,122,.17)"); bogen(0, -5, "rgba(255,226,226,.17)");
+  for (let i = 0; i < 34; i++) { const y = FT + 14 + r() ** 1.4 * 370, a = r(90, 230) * kAt(y); b.fillStyle = i % 2 ? "rgba(104,44,130,.1)" : "rgba(255,214,176,.15)"; b.beginPath(); b.ellipse(r(R.x0, R.x1), y, a, a * 0.16, 0, 0, TAU); b.fill(); }
+  // Rippeln: geschwungene Kämme, die an- und abschwellen; unter jedem Schatten ein heller Rücken
+  for (let i = 0, y0 = FT + 12; y0 < R.y1; i++) {
+    const k = kAt(y0), f = r(0, TAU), yy = y0, kamm = X => yy + (Math.sin(X / 52 + i * 0.8) * 7 + Math.sin(X / 173 + f) * 10) * k, dick = X => Math.max(0, Math.sin(X / 131 + f) + Math.sin(X / 57 + f * 2) * 0.5 + 0.35) * 4.2 * k;
+    for (const [d, col] of [[1, "rgba(98,36,120,.2)"], [-0.8, "rgba(255,222,196,.27)"]]) {
+      b.fillStyle = col; b.beginPath(); for (let X = -500; X <= W + 500; X += 14) b.lineTo(at(X, yy), kamm(X)); for (let X = W + 500; X >= -500; X -= 14) b.lineTo(at(X, yy), kamm(X) + d * dick(X)); b.fill();
+    }
+    y0 += 27 * k * r(0.85, 1.15);
   }
-  for (let i = 0; i < 190; i++) { const y = FT + 20 + r() ** 1.3 * 370, k = kAt(y); b.fillStyle = i % 3 ? "rgba(70,44,116,.28)" : "rgba(255,238,240,.4)"; b.beginPath(); b.ellipse(r(R.x0, R.x1), y, r(1.6, 3.4) * k, r(1.2, 2.2) * k, 0, 0, TAU); b.fill(); }
-  for (const [x, y, n] of [[-520, 452, 4], [430, 520, 3]]) {   // seltene, blasse Leuchtadern
-    const p = c => { for (let q = 0; q <= n; q++) c.lineTo(M + wx(x) + q * 38, y + (q % 2 ? 9 : 0) - q * 3); };
-    for (const [lw, a] of [[9, 0.08], [2.4, 0.26]]) { b.lineWidth = lw; b.strokeStyle = `rgba(150,240,226,${a})`; b.beginPath(); p(b); b.stroke(); }
-  }
+  for (let i = 0; i < 190; i++) { const y = FT + 20 + r() ** 1.3 * 370, k = kAt(y); b.fillStyle = i % 3 ? "rgba(88,40,110,.26)" : "rgba(255,238,226,.45)"; b.beginPath(); b.ellipse(r(R.x0, R.x1), y, r(1.6, 3.4) * k, r(1.2, 2.2) * k, 0, 0, TAU); b.fill(); }
   b.restore();
-  b.fillStyle = lin(b, FT, FT + 140, [[0, "rgba(38,26,96,.66)"], [1, "rgba(38,26,96,0)"]]); b.fillRect(R.x0, FT, w, 140);
+  b.fillStyle = lin(b, FT, FT + 140, [[0, "rgba(44,22,104,.6)"], [1, "rgba(44,22,104,0)"]]); b.fillRect(R.x0, FT, w, 140);
+  b.save(); b.beginPath(); b.rect(R.x0, FT, w, 120); b.clip(); for (let x = R.x0, i = 0; x < R.x1; x += 118, i++) licht(b, x, FT + 8, 150, rgbOf(LEUCHT[i * 5 % 6]), 0.5, 0.42); b.restore();
   L.fieldLines(b, "rgba(240,248,255,.9)", R);
   for (const [x, y, k, art] of [[-600, 688, 1, 0], [-405, 700, 0.8, 1], [-150, 694, 0.7, 0], [265, 702, 0.9, 1], [470, 686, 0.8, 0], [668, 700, 1, 0]]) fund(b, M + wx(x), y, k, art);
   L.front(b, R, "", NACHT, "", true);
@@ -184,6 +186,8 @@ function fund(b, x, y, k, art) {
 }
 
 // ---------- Pflanzensaum ----------
+/** Zeichnet nur oberhalb der hinteren Feldlinie, damit Wurzeln sie nicht unterbrechen */
+function hinterLinie(c, malen) { c.save(); c.beginPath(); c.rect(-W, -4 * G, 3 * W, 4 * G + FT + 12); c.clip(); malen(); c.restore(); }
 const LEUCHT = ["#ff8ac6", "#5fe0a6", "#a98cff", "#ffc65e", "#ff7f9e", "#b06ff0"];
 /** Ganzer Saum an der hinteren Feldkante; team: alle Leuchtfarben in Teamfarbe (für die Welle beim Tor) */
 function saum(b, team) {
@@ -218,7 +222,7 @@ function pflanze(b, x, y, art, s, col) {
 /** Der Saum im Bereich, den die Welle schon erreicht hat, in Teamfarbe; an ihrer Spitze ein heller Kamm */
 function wellenteil(c, s, j, key, h, malen) {
   if (!j.ab) return;
-  const vorn = (W + 260) * j.welle, x = j.i ? -130 : W + 130 - vorn; c.save(); c.beginPath(); c.rect(x, FT - 200, vorn, 220); c.clip(); c.globalAlpha = j.ab;
+  const vorn = (W + 260) * j.welle, x = j.i ? -130 : W + 130 - vorn; c.save(); c.beginPath(); c.rect(x, FT - 200, vorn, 212); c.clip(); c.globalAlpha = j.ab;
   blit(c, layer(key + j.i, s.x0, FT - h, s.x1, FT + 12, b => malen(b, TEAM[j.i]))); c.restore();
 }
 function leuchtwelle(c, s, j) {
@@ -233,9 +237,9 @@ function leuchtwelle(c, s, j) {
 function kegel(c, l, u, j) {
   const { lx, ly, k } = l, by = Math.min(u.b.y, G - 20), f = clamp((by - ly) / (G - 14 - ly), 0.35, 1);
   // der Strahl zielt so, dass er auch einen hohen Ball noch trifft
-  const zx = u.x + clamp((lx + (u.x - lx) / f - u.x) * 0.6, -120, 120), aus = 1 - smooth(j.farbe * 1.6);
-  strahl(c, LAMPE, lx, ly, zx, G + 40, 205, 0.62 * aus); licht(c, u.x, G - 10, 230, LAMPE, 0.42 * aus, 0.2);
-  if (j.ab) strahl(c, j.rgb, lx, ly, lx + (l.px - lx) * 1.5, ly + (l.py - ly) * 1.5, 175 * k, 0.8 * j.farbe);
+  const zx = u.x + clamp((lx + (u.x - lx) / f - u.x) * 0.6, -120, 120);
+  strahl(c, LAMPE, lx, ly, zx, G + 40, 205, 0.62 * j.ball); licht(c, u.x, G - 10, 230, LAMPE, 0.42 * j.ball, 0.2);
+  if (j.ab) strahl(c, j.rgb, lx, ly, lx + (l.px - lx) * 1.5, ly + (l.py - ly) * 1.5, 175 * k, 0.8 * smooth(j.farbe * 2 - 1));
 }
 /** Lichtkegel von (x, y) nach (zx, zy), am Ende br breit nach jeder Seite; als Fläche statt Ebene, die wäre halb leer */
 function strahl(c, rgb, x, y, zx, zy, br, a) {
@@ -262,8 +266,8 @@ const lider = (c, x, y, r) => shape(c, b => { b.arc(x, y, r, Math.PI * 1.16, Mat
 const LEIB = q => { q.moveTo(-196, 10); q.bezierCurveTo(-172, -150, -40, -186, 58, -150); q.bezierCurveTo(144, -116, 176, -52, 170, 8); q.bezierCurveTo(168, 120, 66, 168, -20, 162); q.bezierCurveTo(-112, 154, -176, 104, -196, 10); q.closePath(); };
 /** Laternenfisch links, schaut ins Feld; k: Größe */
 function fisch(c, l, u, j) {
-  const { k, t, x, y, lx, ly } = l, froh = j.farbe, L = NACHT, F2 = "#6b4fc0", flap = Math.sin(t * (froh > 0.3 ? 11 : 3)) * (9 + froh * 12), punkt = froh > 0.4 ? j.rgb : "150,255,232";
-  c.save(); c.translate(x, y); c.rotate(Math.sin(t * 5.6) * 0.05 * froh); c.scale(k, k);
+  const { k, kf, t, x, y, lx, ly } = l, froh = j.farbe, L = NACHT, F2 = "#6b4fc0", flap = Math.sin(t * (froh > 0.3 ? 11 : 3)) * (9 + froh * 12), punkt = froh > 0.4 ? j.rgb : "150,255,232";
+  c.save(); c.translate(x, y); c.rotate(Math.sin(t * 5.6) * 0.05 * froh); c.scale(kf, kf);
   c.save(); c.translate(-170, 10); c.rotate(flap * 0.012); c.scale(1 - Math.abs(flap) * 0.006, 1); blit(c, layer("ts-schwanz", -134, -130, 16, 106, b => {
     shape(b, q => { q.moveTo(8, -26); q.quadraticCurveTo(-46, -50, -106, -122); q.quadraticCurveTo(-122, -68, -76, -10); q.quadraticCurveTo(-126, 36, -104, 94); q.quadraticCurveTo(-44, 54, 8, 28); q.closePath(); }, F2, L, 6);
     b.strokeStyle = "rgba(214,190,255,.35)"; b.lineWidth = 5; b.beginPath(); for (const [Y, Y2] of [[-14, -88], [0, -10], [14, 64]]) { b.moveTo(-26, Y); b.lineTo(-80, Y2); } b.stroke();
@@ -275,6 +279,7 @@ function fisch(c, l, u, j) {
       b.fillStyle = "#c9b8f4"; b.beginPath(); b.ellipse(36, 166, 178, 74, -0.1, 0, TAU); b.fill(); b.strokeStyle = "rgba(76,60,158,.35)"; b.lineWidth = 5; for (const X of [-60, -18, 26, 70]) { b.beginPath(); b.moveTo(X, 104); b.quadraticCurveTo(X + 10, 132, X + 4, 168); b.stroke(); }
       b.fillStyle = "rgba(60,38,140,.34)"; for (const [X, Y, a, q] of [[-120, -62, 22, 15], [-76, -108, 15, 10], [-66, -56, 13, 9], [-138, -18, 11, 8], [-20, -136, 12, 7]]) { b.beginPath(); b.ellipse(X, Y, a, q, -0.4, 0, TAU); b.fill(); }
       b.fillStyle = "rgba(236,224,255,.45)"; b.beginPath(); b.ellipse(-34, -146, 62, 12, -0.16, 0, TAU); b.fill(); b.beginPath(); b.ellipse(44, -143, 10, 7, 0.3, 0, TAU); b.fill();
+      b.save(); b.translate(-9, 7); b.lineWidth = 11; b.strokeStyle = linX(b, -60, 160, [[0, "rgba(140,240,255,0)"], [0.6, "rgba(140,240,255,.7)"], [1, "rgba(170,248,255,.95)"]]); b.beginPath(); LEIB(b); b.stroke(); b.restore();   // Kantenlicht der Lampe
     });
     shape(b, LEIB, null, L, 7);
   }));
@@ -283,12 +288,12 @@ function fisch(c, l, u, j) {
   if (froh || u.staun > 0.5) maul(c, froh, u.staun); else blit(c, layer("ts-maul", -14, 20, 180, 104, b => maul(b, 0, 0)));
   c.save(); c.translate(-56, 60); c.rotate(0.3 + Math.sin(t * (froh > 0.3 ? 12 : 2.4)) * (0.2 + froh * 0.35) - froh * 0.5); blit(c, layer("ts-flosse", -120, -46, 18, 50, b => { shape(b, q => { q.moveTo(6, -16); q.bezierCurveTo(-30, -46, -92, -40, -112, -8); q.quadraticCurveTo(-94, -4, -100, 14); q.quadraticCurveTo(-80, 14, -78, 32); q.quadraticCurveTo(-56, 28, -44, 42); q.quadraticCurveTo(-12, 34, 6, 16); q.quadraticCurveTo(14, 0, 6, -16); q.closePath(); }, "#a78cf2", L, 6); b.strokeStyle = "rgba(76,60,158,.5)"; b.lineWidth = 4; b.beginPath(); b.moveTo(-20, -8); b.quadraticCurveTo(-56, -20, -84, -10); b.moveTo(-20, 2); b.quadraticCurveTo(-50, 0, -74, 10); b.moveTo(-18, 12); b.lineTo(-48, 24); b.stroke(); })); c.restore();
   // Augen: das hintere lugt über die Stirn
-  const bl = { x: (u.b.x - x) / k, y: (u.b.y - y) / k }, lid = u.staun < 0.3 && t * 0.21 % 1 < 0.03 ? 1 : 0, o = { zu: froh, lid, staun: u.staun, lw: 6 }, h = -58 - u.staun * 8;
+  const bl = { x: (u.b.x - x) / kf, y: (u.b.y - y) / kf }, lid = u.staun < 0.3 && t * 0.21 % 1 < 0.03 ? 1 : 0, o = { zu: froh, lid, staun: u.staun, lw: 6 }, h = -58 - u.staun * 8;
   if (froh <= 0.5 && !lid) shape(c, ell(138, h - 6, 38), "#8f7be0", L, 6);
   for (const [X, Y, R] of [[138, h - 4, 32], [60, h + 6, 48]]) { auge(c, X, Y, R, bl, o); if (froh <= 0.5 && !lid && u.staun < 0.5) lider(c, X, Y, R); }
   c.restore();
   // Angel und Lampe
-  const ax = x + 22 * k, ay = y - 146 * k, ey = ly - 40 * k, yc = Math.min((l.top + 20 - (ay + ey) / 8) * 4 / 3, ay - 20 * k);
+  const ax = x + 22 * kf, ay = y - 146 * kf, ey = ly - 40 * k, yc = Math.min((l.top + 20 - (ay + ey) / 8) * 4 / 3, ay - 20 * k);
   strang(c, q => { q.moveTo(ax, ay); q.bezierCurveTo(ax + (lx - ax) * 0.1, yc, lx - (lx - ax) * 0.06, yc, lx, ey); }, "#a78cf2", 8 * k, L, 4.5 * k);
   licht(c, lx, ly, 165 * k, LAMPE, 1 - froh); licht(c, lx, ly, 165 * k, j.rgb, froh);
   c.save(); c.translate(lx, ly); c.scale(k, k); if (froh) c.rotate(Math.sin(t * 5.6) * 0.2 * froh);
@@ -304,9 +309,16 @@ function maul(c, froh, staun) {
 }
 /** Gelbes Tauchboot rechts; die Besatzung schaut durch die Bullaugen und schwenkt beim Tor einen Wimpel aus der Luke */
 function boot(c, s, l, u, j) {
-  const { k, t } = l, g = 0.84 * k, x = M + wx(588), y = 250 - 208 * k + Math.sin(t * 0.8) * 8 * k, L = NACHT, froh = j.farbe, dreh = Math.sin(t * 0.7) * 0.03;
+  const { k, t } = l, g = 0.84 * Math.max(k, 0.78), weg = smooth((l.lx - M - wx(130)) / wx(230)), hoch = l.top + 155 * g, tief = 250 - 208 * k;
+  // Kommt die Lampe nach rechts, weicht das Boot nach oben außen aus und bleibt neben dem Lichtkegel
+  const x = M + wx(588 + 48 * weg), y = tief + (Math.min(tief, hoch) - tief) * weg + Math.sin(t * 0.8) * 8 * k, L = NACHT, froh = j.farbe, dreh = Math.sin(t * 0.7) * 0.03;
   c.save(); c.translate(x, y); c.rotate(dreh); c.scale(g, g);
-  if (froh > 0.02) { const a = Math.sin(t * 5) * 0.3 * (s.calm ? 0 : 1); c.save(); c.translate(-14, -112); c.rotate(-0.32 + a); c.translate(0, 92 * (1 - froh)); shape(c, box(-4, -118, 8, 122, 3), "#fff2cf", L, 4); const f = Math.sin(t * 9) * 8; shape(c, q => { q.moveTo(4, -116); q.quadraticCurveTo(50, -126 + f, 98, -88 + f); q.quadraticCurveTo(48, -72 - f, 4, -62); q.closePath(); }, TEAM[j.i], L, 5); c.restore(); }
+  if (froh > 0.02) {   // Mast fährt gerade aus der Luke, oben entfaltet sich der Wimpel
+    const auf = smooth(froh / 0.6), tuch = smooth(froh * 2.5 - 1.5), f = Math.sin(t * 9) * 8;
+    c.save(); c.translate(-14, -112); c.rotate((-0.14 + (s.calm ? 0 : Math.sin(t * 5) * 0.24)) * tuch); c.translate(0, 122 * (1 - auf)); shape(c, box(-4, -128, 8, 132, 3), "#fff2cf", L, 4);
+    if (tuch > 0.05) { c.translate(4, 0); c.scale(tuch, 1); shape(c, q => { q.moveTo(0, -126); q.quadraticCurveTo(50, -136 + f, 104, -96 + f); q.quadraticCurveTo(48, -78 - f, 0, -66); q.closePath(); }, TEAM[j.i], L, 5); }
+    c.restore();
+  }
   c.save(); c.translate(168, 6); const p = Math.cos(t * 5); for (const d of [-1, 1]) shape(c, ell(8, 26 * p * d, 8, Math.abs(p) * 24 + 5), "#e88a6a", L, 4.5); c.restore();
   blit(c, layer("ts-boot", -176, -186, 176, 96, b => {
     const rumpf = q => { q.moveTo(-160, 0); q.bezierCurveTo(-160, -104, -60, -92, 20, -92); q.bezierCurveTo(110, -92, 150, -34, 158, 4); q.bezierCurveTo(140, 58, 90, 80, 10, 80); q.bezierCurveTo(-80, 80, -160, 80, -160, 0); q.closePath(); };
@@ -319,18 +331,18 @@ function boot(c, s, l, u, j) {
   }));
   const bl = { x: (u.b.x - x) / g, y: (u.b.y - y) / g };
   if (froh > 0.02) luken(c, froh, s.calm ? 0 : t, bl, j.i);
-  else { blit(c, layer("ts-luken", -146, -70, 142, 36, b => luken(b, 0, 0, null, 0))); for (const [X, r] of LUKEN) for (const d of [-1, 1]) pupille(c, X + d * r * 0.25, -16 + r * 0.22, r * 0.19, bl); }
+  else { blit(c, layer("ts-luken", -150, -74, 148, 42, b => luken(b, 0, 0, null, 0))); for (const [X, r] of LUKEN) for (const d of [-1, 1]) pupille(c, X + d * r * 0.27, -16 + r * 0.22, r * 0.23, bl); }
   c.restore();
 }
-const LUKEN = [[-92, 45, "#d79a6a", "#41345c"], [9, 45, "#f6cfaa", "#b04f36"], [100, 33, "#9c6644", "#2b2340"]];
+const LUKEN = [[-92, 50, "#d79a6a", "#41345c"], [10, 50, "#f6cfaa", "#b04f36"], [103, 38, "#9c6644", "#2b2340"]];
 /** Bullaugen mit Besatzung; bl = null: ohne Pupillen */
 function luken(c, froh, t, bl, team) {
   for (const [i, [X, r, haut, haar]] of LUKEN.entries()) {
-    const Y = -16, y = Y + r * 0.2 - Math.abs(Math.sin(t * 6 + i)) * 9 * froh * (t ? 1 : 0), q = r * 0.62;
+    const Y = -16, y = Y + r * 0.2 - Math.abs(Math.sin(t * 6 + i)) * 9 * froh * (t ? 1 : 0), q = r * 0.7;
     shape(c, ell(X, Y, r), "#d98f2c", NACHT, 5); inside(c, ell(X, Y, r - 7), () => {
       c.fillStyle = froh > 0.4 ? shade(TEAM[team], 0.62) : "#fff3bd"; c.fillRect(X - r, Y - r, r * 2, r * 2);
       shape(c, ell(X, y, q), haut, NACHT, 4); shape(c, b => { b.arc(X, y - q * 0.16, q * 0.98, Math.PI * 1.02, Math.PI * 1.98); b.quadraticCurveTo(X, y - q * 0.62, X - q * 0.96, y - q * 0.22); b.closePath(); }, haar, NACHT, 3);
-      for (const d of [-1, 1]) auge(c, X + d * r * 0.25, y + r * 0.02, r * 0.19, bl, { zu: froh, lw: 2.4 });
+      for (const d of [-1, 1]) auge(c, X + d * r * 0.27, y + r * 0.02, r * 0.23, bl, { zu: froh, lw: 2.4 });
       if (froh > 0.4) shape(c, b => { b.arc(X, y + q * 0.4, q * 0.32, 0, Math.PI); b.closePath(); }, "#7c2440", NACHT, 2.4); else { c.strokeStyle = NACHT; c.lineWidth = 3; c.beginPath(); c.arc(X, y + q * 0.34, q * 0.26, 0.3, Math.PI - 0.3); c.stroke(); }
     });
     shape(c, ell(X, Y, r - 7), null, NACHT, 4); c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 4; c.beginPath(); c.arc(X, Y, r - 13, 3.5, 4.3); c.stroke();
@@ -340,7 +352,7 @@ function luken(c, froh, t, bl, team) {
 const PLAETZE = [[-800, 0], [-655, 0], [-512, 0], [-376, 0], [380, 1], [520, 1], [668, 1], [806, 1]];
 function publikum(c, s, l, u, j) {
   const reihe = (b, f) => PLAETZE.forEach(([X, team], n) => { b.save(); b.translate(M + wx(X), FT - 10); f(n % 3, team, n); b.restore(); });
-  const rand = (key, malen) => { for (const d of [-1, 1]) { const a = M + d * wx(315), e = M + d * (W / 2 + 60); blit(c, layer(key + d, Math.min(a, e), FT - 92, Math.max(a, e), FT + 16, malen)); } };
+  const rand = (key, malen) => { for (const d of [-1, 1]) { const a = M + d * wx(315), e = M + d * (W / 2 + 60); blit(c, layer(key + d, Math.min(a, e), FT - 92, Math.max(a, e), FT + 12, malen)); } };
   // Grafik „Schnell“: Publikum und vorderste Pflanzen als ein Bild, solange kein Tor fällt
   if (schnell && !j.ab) { rand("ts-rang", b => { reihe(b, (art, team) => { b.scale(1.12, 1.12); zuschauer(b, art, team, 0, { x: 0, y: 200 }, 0); }); saumVorn(b, null); }); return; }
   reihe(c, (art, team, n) => {
@@ -367,7 +379,7 @@ function zuschauer(c, art, i, t, b, froh) {
   KOERPER[art](c); const [ax, ay, ar] = AUGEN[art]; for (const d of [-1, 1]) auge(c, d * ax, ay, ar, b, o);
   if (froh > 0.4) shape(c, q => { q.arc(0, ay + (art ? 13 : 26), 7, 0, Math.PI); q.closePath(); }, "#7c2440", L, 3); else { c.strokeStyle = L; c.lineWidth = 3; c.beginPath(); c.arc(0, ay + (art ? 11 : 24), 5.5, 0.3, Math.PI - 0.3); c.stroke(); }
   // Schal; beim Tor weht das Ende hoch
-  shape(c, box(-25, -9, 50, 11, 4), T, L, 3.6); c.save(); c.translate(15, -4); c.rotate(-froh * 2.2 + Math.sin(t * 8) * 0.3 * froh); shape(c, box(-6, 0, 12, 24, 3), T, L, 3.6); c.fillStyle = "rgba(255,255,255,.75)"; c.fillRect(-4, 14, 8, 4); c.restore();
+  shape(c, box(-25, -9, 50, 11, 4), T, L, 3.6); c.save(); c.translate(15, -4); c.rotate(-froh * 2.2 + Math.sin(t * 8) * 0.3 * froh); shape(c, box(-6, 0, 12, 19, 3), T, L, 3.6); c.fillStyle = "rgba(255,255,255,.75)"; c.fillRect(-4, 11, 8, 4); c.restore();
 }
 /** Ferne Quallen: blass, ohne Kontur und Gesicht, damit sie niemand mit den Hindernissen verwechselt */
 function fernQuallen(c, t) {
@@ -379,11 +391,9 @@ function fernQuallen(c, t) {
 // ---------- Schwarm und Pokal ----------
 const POKAL = []; {   // Kelch, Stiel, Fuß in einem gleichmäßigen Raster, dazu die Henkel
   const drin = (x, y) => (y > -104 && y < 20 && Math.abs(x) < 78 - Math.max(0, y + 34) ** 2 * 0.021) || (y >= 20 && y < 66 && Math.abs(x) < 13) || (y >= 66 && y < 96 && Math.abs(x) < 54);
-  for (let y = -98; y < 96; y += 14.5) for (let x = -120; x <= 120; x += 18) { const X = x + Math.round(y / 14.5) % 2 * 9; if (drin(X, y)) POKAL.push([X, y]); }
+  for (let y = -98; y < 96; y += 14.5) for (let x = -126; x <= 126; x += 18) { const X = x + Math.round(y / 14.5) % 2 * 9; if (drin(X, y)) POKAL.push([X, y]); }
   for (const d of [-1, 1]) for (let k = 0; k < 7; k++) { const a = -1.35 + k * 0.45; POKAL.push([d * (88 + Math.cos(a) * 34), -56 + Math.sin(a) * 36]); }
 }
-const kelch = c => { c.moveTo(-86, -108); c.lineTo(86, -108); c.quadraticCurveTo(84, 6, 16, 28); c.lineTo(15, 64); c.lineTo(60, 68); c.lineTo(60, 98); c.lineTo(-60, 98); c.lineTo(-60, 68); c.lineTo(-15, 64); c.lineTo(-16, 28); c.quadraticCurveTo(-84, 6, -86, -108); };
-const henkel = c => { for (const d of [-1, 1]) { c.moveTo(d * 74, -92); c.bezierCurveTo(d * 144, -96, d * 134, -10, d * 72, -22); } };
 const RUHIG = 26, STEHT = 1.05;   // Fische, die im Ruhezustand vorbeiziehen (der Rest kommt beim Tor von den Seiten); ab wann der Pokal steht
 function leuchtfisch(c, i) {
   shape(c, poly([[-6, 0], [-15, -8], [-15, 8]]), TEAM[i], NACHT, 2); shape(c, ell(2, 0, 11.5, 7), ["#ff9a4d", "#6ff0ff"][i], NACHT, 2);
@@ -391,20 +401,20 @@ function leuchtfisch(c, i) {
 }
 function schwarm(c, s, l, j) {
   const { t, k, px, py } = l, an = smooth((j.pokal - 0.4) / 0.5) * j.ab;
-  if (an) {   // Schimmer in Pokalform hinter den Fischen
-    licht(c, px, py, 250 * k, j.rgb, 0.7 * an); c.save(); c.globalAlpha = 0.42 * an; c.translate(px, py); c.scale(1.22 * k, 1.22 * k); c.fillStyle = c.strokeStyle = TEAM[j.i]; c.lineWidth = 13; c.beginPath(); kelch(c); c.fill(); c.beginPath(); henkel(c); c.stroke(); c.restore();
-  }
+  licht(c, px, py, 270 * k, j.rgb, 0.7 * an);
   // Steht der Pokal, ist er ein einziges Bild und wiegt sich als Ganzes
   if (j.pokal > 0 && (s.calm || j.pokal > STEHT && j.ab === 1)) {
     c.save(); c.globalAlpha = j.ab; c.translate(px, py); if (!s.calm) c.rotate(Math.sin((j.pokal - STEHT) * 4) * 0.025); c.scale(k, k);
-    blit(c, layer("ts-pokal" + j.i, -170, -142, 170, 132, b => { for (const [x, y] of POKAL) { b.save(); b.translate(x * 1.22, y * 1.22); b.scale(1.15, 1.15); leuchtfisch(b, j.i); b.restore(); } })); c.restore(); return;
+    // dunkler Hof, der genau der Fischkontur folgt: hebt den Pokal vom Licht ab
+    const hof = s.calm ? an : smooth((j.pokal - STEHT) / 0.4); c.globalAlpha = j.ab * hof * 0.8; blit(c, layer("ts-pokalhof" + j.i, -176, -148, 176, 138, b => { b.fillStyle = ["#6b2430", "#0b3a72"][j.i]; for (const [x, y] of POKAL) { b.beginPath(); b.ellipse(x * 1.22, y * 1.22, 21, 14, 0, 0, TAU); b.fill(); } })); c.globalAlpha = j.ab;
+    blit(c, layer("ts-pokal" + j.i, -170, -142, 170, 132, b => { for (const [x, y] of POKAL) { b.save(); b.translate(x * 1.22, y * 1.22); b.scale(x > 0 ? -1.15 : 1.15, 1.15); leuchtfisch(b, j.i); b.restore(); } })); c.restore(); return;
   }
   for (let i = 0; i < (j.pokal > 0 ? POKAL.length : schnell ? 0 : RUHIG); i++) {
     const zieht = i < RUHIG, [u, v] = streu(i + 5), w = smooth((j.pokal - i % 13 * 0.035) / 0.6) * j.ab; if (!zieht && w <= 0.01) continue;
     // Ruheplatz: locker gestreutes Band, das langsam nach rechts zieht, oder neben dem Bild
     const rx = zieht ? ((u * 900 + t * (20 + i % 5)) % (W + 300)) - 150 : M + (i % 2 ? 1 : -1) * (W / 2 + 80 + v * 200), ry = zieht ? py + 20 + ((v - 0.5) * 190 + Math.sin(rx * 0.006 + i % 4) * 34) * k : FT - 60 - v * 330 * k;
     const x = rx + (px + POKAL[i][0] * 1.22 * k - rx) * w, y = ry + (py + POKAL[i][1] * 1.22 * k - ry) * w - Math.sin(w * Math.PI) * 40 * k;
-    c.save(); c.translate(x, y); c.scale(k * (w > 0 && px + POKAL[i][0] * k < x - 20 ? -1 : 1), k);
+    c.save(); c.translate(x, y); c.scale(k * (w > 0.5 && POKAL[i][0] > 0 || w > 0 && w <= 0.5 && px < x ? -1 : 1), k);   // im Pokal schauen beide Hälften zur Mitte
     if (w < 0.5 && zieht && !schnell) { c.globalAlpha = 0.5 * (1 - w * 2); blit(c, layer("ts-blass", -14, -9, 14, 9, b => { b.fillStyle = "#a9b4f4"; b.beginPath(); poly([[-5, 0], [-12, -6.4], [-12, 6.4]])(b); b.fill(); b.beginPath(); ell(1.6, 0, 9.2, 5.6)(b); b.fill(); b.fillStyle = "rgba(30,30,90,.6)"; b.beginPath(); b.arc(5.6, -1.1, 1.5, 0, TAU); b.fill(); })); }
     if (w > 0) { c.globalAlpha = Math.min(1, w * 2.5); c.scale(0.8 + 0.35 * w, 0.8 + 0.35 * w); blit(c, layer("ts-fisch" + j.i, -17, -11, 17, 11, b => leuchtfisch(b, j.i))); }
     c.restore();
@@ -414,7 +424,7 @@ function schwarm(c, s, l, j) {
 // ---------- Hindernisse (Maße genau wie die Physik) ----------
 /** Luftblase mit Glanz, aus dem Speicher */
 function blase(c, x, y, r, a = 1) {
-  const l = layer("ts-blase", -24, -24, 24, 24, b => { b.fillStyle = "rgba(200,240,255,.18)"; b.beginPath(); b.arc(0, 0, 20, 0, TAU); b.fill(); b.strokeStyle = "rgba(236,252,255,.95)"; b.lineWidth = 3.6; b.stroke(); b.fillStyle = "rgba(255,255,255,.9)"; b.beginPath(); b.ellipse(-7.2, -8, 5.2, 3, -0.7, 0, TAU); b.fill(); });
+  const l = layer("ts-blase", -24, -24, 24, 24, b => { b.fillStyle = "rgba(200,244,255,.32)"; b.beginPath(); b.arc(0, 0, 20, 0, TAU); b.fill(); b.strokeStyle = "rgba(236,252,255,.95)"; b.lineWidth = 3.6; b.stroke(); b.fillStyle = "rgba(255,255,255,.9)"; b.beginPath(); b.ellipse(-7.2, -8, 5.2, 3, -0.7, 0, TAU); b.fill(); });
   c.save(); c.globalAlpha *= a; c.translate(x, y); c.scale(r / 20, r / 20); blit(c, l); c.restore();
 }
 /** Blasensäule über einem Glutschlot: Breite o.w, von o.top bis zum Boden. Vor dem Ausbruch glüht der Schlot auf */
@@ -422,12 +432,19 @@ function saeule(c, o, q, t, el, s) {
   const g = geyserState(o, el), on = g.active, x = q.x, w = o.w, H = G - o.top, k = on ? clamp(g.ph / 0.35, 0, 1) * clamp((o.on - g.ph) / 0.35, 0, 1) : 0, tt = s.calm ? el : t;
   const glut = on ? 1 : g.warn ? 0.55 + 0.35 * Math.sin(tt * 8) : 0.3, b = s.view && s.view.b;
   licht(c, x, G - 14, w * 1.5, "255,120,110", 0.75 * glut, 0.6);
-  if (k > 0) {   // Auftrieb: zarter Schlauch, unten warm, mit welligen Rändern
-    c.globalAlpha = k; c.fillStyle = lin(c, o.top, G, [[0, "rgba(190,240,255,0)"], [0.18, "rgba(170,232,255,.2)"], [0.7, "rgba(190,220,255,.24)"], [1, "rgba(255,170,150,.5)"]]); c.fillRect(x - w / 2, o.top, w, H);
-    c.strokeStyle = "rgba(240,252,255,.6)"; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); for (const d of [-1, 1]) for (let y = G - 18; y >= o.top + 40; y -= 15) { const X = x + d * (w / 2 - 4 + Math.sin(y * 0.05 + tt * 8) * 3); if (y === G - 18) c.moveTo(X, y); else c.lineTo(X, y); } c.stroke(); c.globalAlpha = 1;
+  if (k > 0) {   // Auftrieb: leuchtender Schlauch, unten warm, mit welligen Rändern; ein Bild, das leise atmet
+    c.save(); c.globalAlpha = k; c.translate(x, G); c.scale(1 + Math.sin(tt * 6 + x) * 0.035, 1); blit(c, layer(`ts-schlauch${w}x${H}`, -w / 2 - 6, -H, w / 2 + 6, 0, z => {
+      z.fillStyle = lin(z, -H, 0, [[0, "rgba(120,226,255,0)"], [0.16, "rgba(120,226,255,.42)"], [0.7, "rgba(120,214,255,.46)"], [1, "rgba(255,160,150,.6)"]]); z.fillRect(-w / 2 + 3, -H, w - 6, H);
+      z.lineCap = z.lineJoin = "round"; z.beginPath(); for (const d of [-1, 1]) for (let y = -18; y >= 40 - H; y -= 12) { const X = d * (w / 2 - 4 + Math.sin(y * 0.05) * 3); if (y === -18) z.moveTo(X, y); else z.lineTo(X, y); }
+      z.strokeStyle = "rgba(24,70,140,.5)"; z.lineWidth = 8; z.stroke(); z.strokeStyle = "rgba(214,248,255,.95)"; z.lineWidth = 3.6; z.stroke();
+    })); c.restore();
   }
   const n = (on ? 17 : g.warn ? 8 : 4) * (schnell ? 0.6 : 1);
-  for (let i = 0; i < n; i++) { const [u, v] = streu(i + 1), ph = (tt * (on ? 0.7 + i % 4 * 0.12 : 0.2) + v) % 1, r = (on ? 6 + i % 5 * 3 : 4 + i % 3 * 2) * (0.7 + ph * 0.5); blase(c, x + (u - 0.5) * (w - r * 2.4) + Math.sin(tt * 3 + i * 2) * 3 * (1 - Math.abs(u - 0.5) * 2), G - 22 - ph * (H - 30), r, Math.min(1, (1 - ph) * 3) * 0.9); }
+  for (let i = 0; i < n; i++) {
+    const [u, v] = streu(i + 1), ph = (tt * (on ? 0.7 + i % 4 * 0.12 : 0.2) + v) % 1, r = (on ? 7 + i % 5 * 3.4 : 4 + i % 3 * 2) * (0.7 + ph * 0.5), X = x + (u - 0.5) * (w - r * 2.4) + Math.sin(tt * 3 + i * 2) * 3 * (1 - Math.abs(u - 0.5) * 2), Y = G - 22 - ph * (H - 30);
+    const frei = b ? clamp((Math.hypot(b.x - X, b.y - Y) - b.r - r) / 70, 0.18, 1) : 1;   // nah am Ball blasser, damit er klar bleibt
+    blase(c, X, Y, r, Math.min(1, (1 - ph) * 3) * frei);
+  }
   c.fillStyle = "#ffd08a"; for (let i = 0; i < (on ? 9 : 3); i++) { const [u, v] = streu(i + 40), ph = (tt * (0.5 + i % 3 * 0.12) + v) % 1; c.globalAlpha = (1 - ph) * (0.4 + glut * 0.6); c.beginPath(); c.arc(x + (u - 0.5) * w * 0.7 + Math.sin(tt * 4 + i) * 5, G - 18 - ph * (on ? 230 : 70), 3.4 - ph * 1.6, 0, TAU); c.fill(); } c.globalAlpha = 1;
   if (on && b && Math.abs(b.x - x) < w / 2 + b.r && b.y > o.top - b.r) platzen(c, b, tt);
   blit(c, layer("ts-schlot" + w, -w * 0.72, -34, w * 0.72, 12, z => {
@@ -438,19 +455,20 @@ function saeule(c, o, q, t, el, s) {
 }
 /** Blasen zerplatzen rund um den Ball */
 function platzen(c, b, t) {
-  c.lineCap = "round"; c.strokeStyle = "#f2fdff"; for (let i = 0; i < 6; i++) {
-    const ph = (t * 1.6 + i * 0.37) % 1, a = i * 2.4 + Math.floor(t * 1.6 + i * 0.37) * 1.3, X = b.x + Math.cos(a) * (b.r + 12), Y = b.y + Math.sin(a) * (b.r + 12);
-    if (ph < 0.45) { blase(c, X, Y, 4 + ph * 16); continue; }
-    const p = (ph - 0.45) / 0.55; c.globalAlpha = 1 - p; c.lineWidth = 3; c.beginPath(); for (let n = 0; n < 6; n++) { const w = n / 6 * TAU, r = 10 + p * 10; c.moveTo(X + Math.cos(w) * r, Y + Math.sin(w) * r); c.lineTo(X + Math.cos(w) * (r + 6), Y + Math.sin(w) * (r + 6)); } c.stroke(); c.globalAlpha = 1;
+  c.lineCap = "round"; c.strokeStyle = "#c9f0ff"; for (let i = 0; i < 4; i++) {
+    const ph = (t * 1.6 + i * 0.37) % 1, a = i * 2.4 + Math.floor(t * 1.6 + i * 0.37) * 1.3, X = b.x + Math.cos(a) * (b.r + 24), Y = b.y + Math.sin(a) * (b.r + 24);
+    if (ph < 0.45) { blase(c, X, Y, 4 + ph * 14, 0.5); continue; }
+    const p = (ph - 0.45) / 0.55; c.globalAlpha = (1 - p) * 0.6; c.lineWidth = 2.6; c.beginPath(); for (let n = 0; n < 6; n++) { const w = n / 6 * TAU, r = 10 + p * 10; c.moveTo(X + Math.cos(w) * r, Y + Math.sin(w) * r); c.lineTo(X + Math.cos(w) * (r + 6), Y + Math.sin(w) * (r + 6)); } c.stroke(); c.globalAlpha = 1;
   }
 }
 /** Hindernisqualle: Schirm genau so groß wie der Physik-Kreis (Mitte q, Radius o.r), staucht sich beim Treffer */
 function qualle(c, o, q, t, calm) {
   const r = o.r, hit = clamp(1 - (t - (o.hitT ?? -9)) / 0.35, 0, 1), tt = calm ? 1 : t, p = calm ? 0 : Math.sin(t * 2.6 + o.cx);
   c.save(); c.translate(q.x, q.y); licht(c, 0, 0, r * (2.7 + hit), "255,120,210", 0.75 + hit * 0.25); c.lineCap = c.lineJoin = "round";
-  strang(c, z => { for (let i = 0; i < 5; i++) { const X = (i / 4 - 0.5) * r * 1.25, l = i % 2 ? 1.15 : 0.8; z.moveTo(X, r * 0.5); z.bezierCurveTo(X + Math.sin(tt * 3 + i) * 7, r * (0.9 + l * 0.2), X + Math.sin(tt * 3 + i + 1.3) * 9, r * (1.1 + l * 0.6), X * 0.8 + Math.sin(tt * 3 + i + 2.2) * 9, r * (1.2 + l)); } }, "#ffb0e2", 4.6, INK, 2.2);
+  strang(c, z => { for (let i = 0; i < 5; i++) { const X = (i / 4 - 0.5) * r * 1.25, l = i % 2 ? 1.15 : 0.8; z.moveTo(X, r * 0.5); z.bezierCurveTo(X + Math.sin(tt * 3 + i) * 7, r * (0.9 + l * 0.2), X + Math.sin(tt * 3 + i + 1.3) * 9, r * (1.1 + l * 0.6), X * 0.8 + Math.sin(tt * 3 + i + 2.2) * 9, r * (1.2 + l)); } }, "#ffb0e2", 5, INK, 2.4);
   c.scale(1 + hit * 0.16 + p * 0.025, 1 - hit * 0.14 - p * 0.025);
   const dom = b => { b.moveTo(-r * 0.93, r * 0.38); b.arc(0, 0, r, Math.PI - 0.39, 0.39); for (let i = 0; i < 4; i++) { const a = 0.93 - i * 0.465; b.quadraticCurveTo(r * (a - 0.11), r * 0.86, r * (a - 0.2325), r * 0.66); b.quadraticCurveTo(r * (a - 0.35), r * 0.86, r * (a - 0.465), i === 3 ? r * 0.38 : r * 0.62); } b.closePath(); };
+  c.strokeStyle = "#fff0fa"; c.lineWidth = 12; c.beginPath(); dom(c); c.stroke();   // heller Umriss wie bei den Köpfen: gehört zum Spiel, nicht zum Publikum
   shape(c, dom, lin(c, -r, r * 0.8, [[0, "#ffd0ef"], [0.4, "#ff6fc6"], [1, "#d83c9c"]]), INK, 4.5); c.strokeStyle = "rgba(255,240,250,.85)"; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, r - 5, Math.PI * 1.08, Math.PI * 1.62); c.stroke();
   c.fillStyle = "rgba(255,255,255,.6)"; for (const [X, Y, R] of [[0.3, -0.62, 0.11], [0.62, -0.3, 0.08]]) { c.beginPath(); c.arc(X * r, Y * r, R * r, 0, TAU); c.fill(); }
   c.fillStyle = INK; for (const d of [-1, 1]) { c.beginPath(); c.ellipse(d * r * 0.34, r * 0.02, r * 0.12, r * (hit > 0.2 ? 0.04 : 0.17), 0, 0, TAU); c.fill(); }
