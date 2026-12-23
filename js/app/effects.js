@@ -7,6 +7,7 @@ import { fx, viewInfo } from "../ui/render/render.js";
 import { emoteTip } from "../ui/emotes.js";
 import { simT } from "./loop.js";
 import { replayOf } from "./recorder.js";
+import { S } from "./profile.js";
 import { App, isHuman, myIdx, vsCpu } from "./state.js";
 import { audio as A, input as I } from "./services.js";
 import { has, t } from "../content/i18n.js";
@@ -140,7 +141,7 @@ export function onEvent(e) {
     case "ten": if (!demo) { fx.callout(t("fx.tenSec"), "#ff5a5a", "", 1.1, 0.55); snd("tick"); } break;
     case "golden": snd("whistle"); break;
     case "end": snd("whistle"); break;
-    case "emote": { snd("emote"); const c = cosById(st.p[e.i]?.emo); if (c?.kind === "emote") snd("emote-" + c.fx); break; }
+    case "emote": { if (S.muteOpp && App.mode !== "local" && e.i !== myIdx()) break; snd("emote"); const c = cosById(st.p[e.i]?.emo); if (c?.kind === "emote") snd("emote-" + c.fx); break; }
     case "bump": fx.burst("stomp", e.x, e.y); snd("bump", e.pow); fx.shake(3 + 4 * (e.pow - 1)); if (e.pow > 1.6) fx.burst("text", e.x, e.y - 40, { text: t("fx.shove"), col: "#fff", size: 24 }); if (isHuman(1 - e.i)) I.vibrate(20); break;
     case "pop": fx.burst("dust", e.x, e.y + 10, { n: 10 }); snd("pop"); break;
     case "obs":
