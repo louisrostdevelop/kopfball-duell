@@ -179,6 +179,7 @@ export const DATEN = {
     { id: "aura", status: "aktiv", platz: 8, nr: 8, rarity: "legend", col: "#ffffff", ic: "✨", label: "+1000 AURA" },
     { id: "popcorn", status: "vorrat", rarity: "selten", col: "#ff3b45", ic: "🍿" },
     { id: "schlaf", status: "vorrat", rarity: "selten", col: "#3f6bff", ic: "😴" },
+    { id: "trampolin", status: "vorrat", rarity: "episch", col: "#ff4f9a", ic: "🤸" },
   ],
   emojis: [
     { id: "heulen", status: "aktiv", platz: 1, nr: 1, rarity: "selten", col: "#ff5a4f", glyph: "😭" },
