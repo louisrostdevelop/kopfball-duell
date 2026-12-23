@@ -35,6 +35,10 @@ import koepfe_crypto from "../koepfe/crypto/bild.js";
 import koepfe_sigma from "../koepfe/sigma/bild.js";
 import koepfe_chad from "../koepfe/chad/bild.js";
 import koepfe_brezel from "../koepfe/brezel/bild.js";
+import koepfe_detektivin from "../koepfe/detektivin/bild.js";
+import koepfe_drache from "../koepfe/drache/bild.js";
+import koepfe_schneemann from "../koepfe/schneemann/bild.js";
+import koepfe_vampir from "../koepfe/vampir/bild.js";
 import tore_67 from "../tore/67/bild.js";
 import tore_crash from "../tore/crash/bild.js";
 import tore_peak from "../tore/peak/bild.js";
@@ -51,8 +55,12 @@ import tore_welle from "../tore/welle/bild.js";
 import tore_drache from "../tore/drache/bild.js";
 import tore_choreo from "../tore/choreo/bild.js";
 import tore_denkmal from "../tore/denkmal/bild.js";
+import tore_detektivin_meister from "../tore/detektivin-meister/bild.js";
+import tore_drache_meister from "../tore/drache-meister/bild.js";
+import tore_schneemann_meister from "../tore/schneemann-meister/bild.js";
 import tore_tresor from "../tore/tresor/bild.js";
 import tore_ufo from "../tore/ufo/bild.js";
+import tore_vampir_meister from "../tore/vampir-meister/bild.js";
 import schuhe_klassiker from "../schuhe/klassiker/bild.js";
 import schuhe_stollen from "../schuhe/stollen/bild.js";
 import schuhe_chunky from "../schuhe/chunky/bild.js";
@@ -140,6 +148,10 @@ export const BILDER = {
     "sigma": koepfe_sigma,
     "chad": koepfe_chad,
     "brezel": koepfe_brezel,
+    "detektivin": koepfe_detektivin,
+    "drache": koepfe_drache,
+    "schneemann": koepfe_schneemann,
+    "vampir": koepfe_vampir,
   },
   tore: {
     "67": tore_67,
@@ -158,8 +170,12 @@ export const BILDER = {
     "drache": tore_drache,
     "choreo": tore_choreo,
     "denkmal": tore_denkmal,
+    "detektivin-meister": tore_detektivin_meister,
+    "drache-meister": tore_drache_meister,
+    "schneemann-meister": tore_schneemann_meister,
     "tresor": tore_tresor,
     "ufo": tore_ufo,
+    "vampir-meister": tore_vampir_meister,
   },
   schuhe: {
     "klassiker": schuhe_klassiker,
