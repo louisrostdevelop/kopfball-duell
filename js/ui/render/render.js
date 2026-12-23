@@ -552,6 +552,9 @@ function scenery(st, view, t, dt, x0, x1, y0, warm) {
 // Seitennetz und Dach liegen hinter dem Ball, das vordere Seitennetz und die Querlatte davor: Der Ball fliegt sichtbar ins Tor.
 const GZ = 46, GK = 1 - 0.18 * GZ / (G - FT);   // Tiefe des Tors auf dem Bildschirm, Verkleinerung nach hinten
 const far = (x, y) => [W / 2 + (x - W / 2) * GK, y - GZ];
+/** Nur Ideenbuch: Haken fuer Skizzen */
+export const IDEE = { hinten: null, vorn: null, ganzvorn: null };
+function ideeHaken(k, view, t) { if (!IDEE[k]) return; ctx.save(); ctx.lineJoin = ctx.lineCap = "round"; IDEE[k](ctx, { t, st: view, p: view.p, b: view.b }); ctx.restore(); }
 function netOffset(side, x, y) {
   // Netz beult sich am Einschlagpunkt nach außen und schwingt aus
   const nh = netHit[side];
@@ -1497,7 +1500,7 @@ export function render(st, t, opts) {
     for (const q of scenes) { q.schrift = { x: (cw * (0.5 - 0.27 * q.dir) - ox) / s, y: (y + 140 * m - oy) / s, k: m / s }; q.gr = sceneSize(q.def, oy, s, under); }
   }
   goalBack(view, 0, t); goalBack(view, 1, t);
-  drawObstacles(st, view, t);
+  drawObstacles(st, view, t); ideeHaken("hinten", view, t);
   if (opts.still) { goalFront(view, 0, t); goalFront(view, 1, t); setBaked(!!opts.blur && bakeBlur()); return; }
   PX.drawPuOrbs(ctx, view, t);
   drawScenes("back");
@@ -1515,7 +1518,7 @@ export function render(st, t, opts) {
   if (!ballWeg) drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep, path);
   if (!rep) drawSwooshes();
   PX.drawPuFieldFront(ctx, view, t);
-  goalFront(view, 0, t); goalFront(view, 1, t);
+  ideeHaken("vorn", view, t); goalFront(view, 0, t); goalFront(view, 1, t); ideeHaken("ganzvorn", view, t);
   PX.drawPuWorldTop(ctx, view, t);
   ctx.globalCompositeOperation = "lighter"; drawParts(true); ctx.globalCompositeOperation = "source-over";
   if (ms) MO.momentFront(ctx, ms);
@@ -1630,3 +1633,5 @@ function ballSkinFx(b) {
   else { ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.beginPath(); ctx.arc(-r * 0.2, -r * 0.2, r * 0.45, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke(); }
   ctx.restore();
 }
+
+export const TEILE = { pitch, fieldLines, front, PLUS, ARENA_BG, OBS_STYLE, matchCosSetzen: setMatchCos };

@@ -1,0 +1,938 @@
+{
+  "summary": "Ideenbuch: viele Ideen aus verschiedenen Blickwinkeln, Ähnliches aussortieren, Auswahl je Bereich",
+  "agentCount": 13,
+  "logs": [],
+  "result": {
+    "arenen": [
+      {
+        "name": "Auf dem Kopierer",
+        "satz": "Das Licht kopiert den Ball. Die Papierkopien fliegen mit, aber nur der echte zählt.",
+        "bild": "MECHANIK: Ein Lichtbalken wandert unter dem Glas quer durchs Feld. Läuft er über den Ball, lösen sich flache Papierkopien, die mitfliegen und im Tor nur zerknittern.\nSTANDBILD: Senkrechter, giftig mintgrüner Lichtbalken knapp rechts der Mitte, vom Boden als breite Lichtwand nach oben, deutlich heller als alles andere. Links davon der echte, runde, farbkräftige Ball mit Glanz und Schatten. Rechts davon drei Kopien in einer Bogenreihe: flach wie ausgeschnittene Blätter, grau gerastert, weißer Papierrand, geknickte Ecke, jede blasser. Der linke Kopf grinst, der rechte schaut genarrt der falschen Kopie nach.\nORT: Boden ist die dunkle petrolfarbene Glasplatte mit Spiegelungen und Linealkante als hinterer Feldrand. Dahinter ragt der aufgeklappte cremeweiße Deckel schräg auf wie eine Wand, links und rechts daneben ein Büro bei Nacht: Schreibtischlampe, schiefer Aktenturm, Fenster mit Stadtlichtern. Rechts hinten das Bedienfeld mit dicken Tasten in Orange und Grün, ein Heftpflaster klebt über einer Delle.\nPOINTE: Links hinten quillt das Ausgabefach über: Blätter mit plattgedrückten Nasen der beiden Köpfe, und auf dem obersten Blatt ein Katzenpo mit Schwanz. Die Katze sitzt daneben und schaut unschuldig weg.\nFARBWELT: Petrol und Mint, Creme als ruhige Fläche, Orange nur als Akzent."
+      },
+      {
+        "name": "Scheibenwischer",
+        "satz": "Zwei Riesenwischer fegen über die Scheibe und schleudern hohe Bälle zurück ins Feld.",
+        "bild": "MECHANIK: Alle paar Sekunden schwingen beide Wischer im Gleichtakt. Was hoch fliegt, wird in Wischrichtung weggeschlagen. Man sieht den Schlag kommen, weil das Blatt erst kurz zuckt.\nSTANDBILD: Zwei mächtige schwarze Wischerarme mit silbernem Gelenk, Drehpunkte an der hinteren Feldkante, Spitzen bis y etwa -150. Der linke trifft gerade den Ball: weißer Wasserbogen, Tropfenkranz, gestrichelte Flugbahn mit Pfeil nach rechts unten. Ein Kopf duckt sich unter dem Spritzer, der andere springt dem Ball entgegen.\nORT: Boden ist die glänzend kirschrote Motorhaube mit Sicke in der Mitte, hellen Lichtkanten und Regenperlen, Feldlinien wie Zierstreifen in Creme. Dahinter die riesige, leicht gewölbte Windschutzscheibe. In den gewischten Fächern ist alles klar: Straße, Ampel, Hausfenster. Außerhalb verschwimmt dieselbe Stadt zu großen weichen Lichtkreisen in Lila, Bernstein und Rosa. Dieser Kontrast ist der Blickfang.\nPOINTE: Hinter der Scheibe sitzen im warmen Innenlicht ein Wackeldackel, dessen Kopf dem Ball nachwackelt, und ein Duftbäumchen mit Gesicht, dem von der Fahrt schlecht ist. Auf dem linken Wischer fährt eine Schnecke mit Regenhut mit und genießt es.\nFARBWELT: Kirschrot unten, Regenlila oben, Bernsteinlichter."
+      },
+      {
+        "name": "Tuscheblatt",
+        "satz": "Der Ball malt einen Strich, und der hält drei Sekunden lang als Rampe.",
+        "bild": "MECHANIK: Fliegt der Ball schnell, zieht er einen Tuschestrich. Köpfe und Ball können darauf laufen und rollen. Nach drei Sekunden zerfällt er in Tropfen.\nSTANDBILD: Ein einziger, prachtvoller, armdicker Pinselstrich schwingt sich vom linken Feld bis über die Mitte hinauf, vorn nass glänzend und tiefschwarz mit dem Ball an der Spitze, hinten trocken ausgefranst und schon in Tropfen zerfallend. Ein Kopf rutscht mit Schwung darauf nach oben, der andere steht unten und bekommt einen Tropfen auf die Nase. Ein zweiter, älterer Bogen rechts ist nur noch blassgrau, so liest man das Verschwinden.\nORT: Alles ist cremeweißes Büttenpapier mit Faserstruktur und gerissener Kante unten. Ferne Berge in drei verlaufenden Grautönen, Nebelstreifen aus blankem Papier, links ein krummer Baum, rechts im flachen Wasser ein Reiher auf einem Bein. Die Feldlinien sind dünne, leicht zittrige Pinsellinien. Als einzige Farbe eine große zinnoberrote Sonne, versetzt neben der Mitte.\nPOINTE: Links am Rand ein mannshohes Tintenfass. Ein Frosch ist daraus herausgesprungen, seine schwarzen Tapser führen quer durchs Bild bis auf die Sonne, wo er nun sitzt und den Abdruck bewundert. Dem Reiher fehlt noch ein Bein: Es ist erst als Bleistiftskizze da.\nFARBWELT: nur Creme, Schwarz, Grau und Zinnober. Die farbigen Köpfe knallen dadurch heraus."
+      },
+      {
+        "name": "Psst im Lesesaal",
+        "satz": "Wer zu laut schießt, weckt die Eule. Ihr Psst pustet Ball und Köpfe quer durchs Feld.",
+        "bild": "MECHANIK: Jeder harte Schuss macht Lärm, und das Auge der Eule geht ein Stück weiter auf. Ist es ganz offen, macht sie Psst: Ein Windstoß schiebt alles in die Richtung, in die ihr Schnabel zeigt. Wer leise spielt, bestimmt, wann sie aufwacht.\nSTANDBILD: Hinter der Feldmitte sitzt eine riesige, runde Eule am Lesepult, einen Flügel streng vor dem Schnabel, ein Auge weit offen, das andere noch halb zu. Aus dem Schnabel strömen vier breite, cremeweiße Windbögen mit Pfeilspitze nach rechts unten. Der Ball fliegt darin mit geknickter Spur nach rechts, der rechte Kopf rutscht mit Bremsstreifen rückwärts, Haare nach hinten. Der linke Kopf, der laut geschossen hat, macht ein ertapptes Gesicht, neben seinem Schuh steht noch der gezackte Schlagstern.\nORT: Hoher runder Lesesaal am Abend: Regale aus Kirschholz als geschwungene Ränge, Leitern auf Rollen, große runde Kuppel mit Sternenhimmel. Der Boden ist ein ruhiger, heller Läufer in Buchcreme, die Feldlinien sind eingewebt. Lange Lesetische hinten mit grünen Schirmlampen, deren Licht der Wind sichtbar zur Seite drückt, lose Blätter fliegen alle in dieselbe Richtung.\nPOINTE: In den Regalen lesen Mäuse, die sich mit beiden Pfoten an ihren Büchern festhalten. Eine Schnecke mit Filzpantoffel wird vom Wind überholt und schaut beleidigt. Am Pult steht ein kleines Schild: Psst.\nFARBWELT: Kirschholz und Buchcreme, Lampengrün als Akzent, das goldgelbe Eulenauge als hellster Punkt."
+      },
+      {
+        "name": "Kühlschrank zu, Party",
+        "satz": "Tür zu: Das Gemüse tanzt und stößt den Ball. Tür auf: Alle tun, als wäre nichts gewesen.",
+        "bild": "MECHANIK: Fällt die Tür zu, wird es dunkel, das Gemüse tanzt am Feldrand und stößt den Ball mit der Hüfte weiter. Geht die Tür auf, erstarrt alles mitten in der Pose und der Ball läuft normal.\nSTANDBILD: Die Tür rechts ist fast zu, nur noch ein schmaler, goldener Lichtkeil schneidet schräg durch den Raum. Im Keil stehen zwei Eier stocksteif mit Unschuldsmiene, alles außerhalb feiert schon. In der Mitte stößt ein Möhren-Trio mit den Hüften den Ball hoch, gezackte Flugspur mit deutlichem Knick und Schlagstern. Köpfe mit hellem Rand vor einem ruhigen, bläulich schimmernden Milchglasboden.\nORT: Riesenhalle aus Glasböden, die wie Ränge gestaffelt sind, kalter Dunst am Boden, Feldlinien in Eisweiß. Tänzer groß und als klare Silhouetten mit farbigem Randlicht: Gurke mit Sonnenbrille (grün), Brokkoli mit Riesenfrisur (türkis), Käseblock (gelb), Paprika, die eine Drehung auf dem Stiel macht (rot). Der Eierkarton oben ist die Loge.\nPOINTE: Hinten schläft ein uraltes Joghurt mit langem grauem Bart durch. Eine Tomate mit Schlafmütze hält sich empört die Ohren zu und klopft mit einem Löffel an die Wand.\nFARBWELT: Blauviolett und Eisblau als Dunkel, ein Goldkeil, bunte Randlichter. Kein Blinken, das Licht gleitet."
+      },
+      {
+        "name": "Aufzug mit Macken",
+        "satz": "Fährt der Aufzug runter, schwebt ihr fast. Fährt er hoch, kommt keiner vom Boden weg.",
+        "bild": "MECHANIK: Der große Pfeil über der Tür zeigt die Fahrt. Abwärts heißt hohe, langsame Sprünge und ein Ball, der kaum fällt. Aufwärts heißt schwere Köpfe und flacher Ball.\nSTANDBILD: Abwärtsfahrt. Beide Köpfe und der Ball hängen weit oben, darunter kleine Schatten am Teppich und lange senkrechte Tempostriche nach oben. Alles Lose schwebt mit: Topfpflanze samt Erdballen aus dem Topf, Kaffeetasse mit Kaffeekugeln, eine Aktentasche. Oben links und rechts neben der Spielanzeige je ein großer, leuchtend bernsteinfarbener Pfeil nach unten.\nORT: Breite altmodische Kabine wie im Grandhotel: Wände in Bordeauxrot mit gestepptem Polster, Messingleisten, Spiegelstreifen, cremefarbener Teppich mit gewebten Feldlinien und Fransenrand. Hinten ist die riesige Schiebetür offen, dort saust gerade ein Stockwerk nach oben vorbei, oben und unten sieht man die Kante des nächsten: ein Flur voller Schafe mit Aktentaschen, die einsteigen wollten und verdutzt gucken. Darunter blitzt schon ein Stockwerk als Schwimmbad auf.\nPOINTE: Der Liftboy ist ein Faultier in roter Uniform mit Goldknöpfen, das als Einziges festgeschnallt ist und gemächlich einen Hebel zieht. Am Tastenfeld ist nur der Knopf mit der Banane völlig abgegriffen.\nFARBWELT: Bordeaux, Messing, Creme. Bernsteinlicht von oben."
+      },
+      {
+        "name": "Omas Riesenunterhose",
+        "satz": "Der Ball fliegt in die Unterhose, der Gummi dehnt sich und schnippt ihn zurück.",
+        "bild": "MECHANIK: Mitten über dem Feld hängt die Unterhose an der Leine. Jeder Ball, der hineinfliegt, wird kurz gehalten und in Gegenrichtung zurückgeschossen. Oma zieht am Seil, dadurch wandert die Hose langsam nach links und rechts.\nSTANDBILD: Gewaltige weiße Unterhose mit großen roten Punkten und Spitzenbund, gut 400 breit, Unterkante über Kopfhöhe. Der Ball steckt als pralle Beule darin, der Stoff ist wie eine Schleuder nach rechts ausgebeult, Zuglinien laufen auf die Beule zu, beide Klammern biegen sich. Eine gestrichelte Bahn mit Pfeil zeigt den Rückschuss nach links zum Tor. Ein Kopf duckt sich lachend, der andere sieht, was gleich kommt.\nORT: Enger südlicher Hinterhof bei Goldlicht: Terrakottawände mit abgeplatztem Putz, flaschengrüne Fensterläden, Blumentöpfe, warmer heller Pflasterboden mit Kreidelinien, lange schräge Schatten. Links und rechts an der Leine Ringelsocken und ein Laken, durch das die Sonne leuchtet, bewusst kleiner als die Hose.\nPOINTE: Oben rechts am Fenster kurbelt Oma mit Lockenwicklern und zielt mit zusammengekniffenem Auge wie an einer Schleuder. Ein Spatz fährt auf einer Wäscheklammer mit, ein zweiter trägt eine Socke als Schlafsack.\nFARBWELT: Terrakotta, Flaschengrün, Goldlicht, das Weiß der Hose ist die hellste Fläche."
+      },
+      {
+        "name": "Bauch des Riesen",
+        "satz": "Atmet der Riese ein, wird das Feld zum Berg. Atmet er aus, rollt der Ball in die Mulde.",
+        "bild": "MECHANIK: Das Feld hebt und senkt sich langsam im Atemtakt. Berg: Der Ball rollt zu den Toren. Mulde: Er rollt in die Mitte.\nSTANDBILD: Eingeatmet. Der Boden ist ein gestreiftes Schlafanzughemd, dessen breite Streifen sich in der Feldmitte klar zum runden Hügel wölben, Stofffalten strahlen vom Gipfel weg. Der Ball rollt mit Spur und Pfeil den rechten Hang hinunter, ein Kopf steht oben auf der Kuppe, der andere stemmt sich unten dagegen. Vier Knöpfe, groß wie Wagenräder, sitzen auf der Mittellinie, einer spannt am Faden.\nORT: Hinten links wie ein Gebirge das schlafende, freundliche Gesicht: runde Knollennase, Schnurrbart wie ein Wald, Zipfelmütze als Berggipfel mit Bommel. Hinten rechts ragen zwei Füße in Ringelsocken aus der Bettdecke. Dahinter ein Zimmer mit hohem Fenster, Mond und Sternen, seitlich eine Nachttischlampe wie eine warme Sonne. Aus der Nase wächst eine große, zarte Schlafblase, zwei Atembögen zeigen nach innen.\nPOINTE: Auf der Nasenspitze schläft ein Vogel im Nest, ebenfalls mit Zipfelmütze, und hat seine eigene winzige Blase. Aus dem Sockenloch schaut der große Zeh, darauf campt eine Maus mit beleuchtetem Zelt.\nFARBWELT: Himbeerrot und Creme unten, tiefes Mondblau hinten, Lampengelb als Licht."
+      },
+      {
+        "name": "Floh-Liga",
+        "satz": "Ihr spielt auf einem Hund. Juckt es ihn, kickt seine Hinterpfote alles in die Luft.",
+        "bild": "MECHANIK: Am Boden erscheint ein roter Kratzkreis, eine Sekunde später schießt dort die Hinterpfote hoch und kickt Ball und Köpfe nach oben. Wer den Kreis sieht, kann ihn ausnutzen.\nSTANDBILD: Eine dicke, runde Hinterpfote mit rosa Ballen steht mitten im Bild, verwischte Doppelkontur und Kratzbögen zeigen das Tempo. Der Ball fliegt mit steiler Flugspur darüber weg, ein Kopf wirbelt mit in die Luft und jubelt, der andere steht sicher daneben. Rechts am Boden leuchtet schon der nächste rote Kratzkreis.\nORT: Der riesige Hund liegt quer hinter dem Feld und ist Tribüne und Horizont zugleich: links der Kopf mit Schlappohr, genießerisch verdrehtem Auge und heraushängender Zunge, rechts der wedelnde Schwanz. Der Boden ist sein glattes karamellbraunes Fell, die Feldlinien sind heller hineingekämmt, am Rand stehen Haarbüschel wie Schilf. Dahinter ein Garten in Mintgrün, ganz weich, mit Hundehütte und Zaun.\nPOINTE: Auf dem türkisen Halsband sitzen runde, fröhliche Flöhe wie in einer Fankurve, mit Wimpeln und Trommel, einer verkauft Limonade aus einem Fingerhut. Die Hundemarke dient als Anzeigetafel, ein Floh putzt sie.\nFARBWELT: Karamell und Mint, Türkis und Rosa nur als Akzente."
+      },
+      {
+        "name": "Starenschwarm",
+        "satz": "Tausend Stare bilden am Himmel einen Schuh und kicken hohe Bälle zurück.",
+        "bild": "MECHANIK: Der Schwarm zieht als dunkle Wolke hin und her. Kommt ein hoher Ball, formt er sich zum Schuh und tritt ihn in weitem Bogen ins Feld zurück.\nSTANDBILD: Rechts oben neben der Anzeige, etwa 600 breit, steht ein gestochen klarer Fußballschuh aus Hunderten Vogel-Keilen: innen fast geschlossene dunkle Fläche, zum Rand hin einzelne Vögel, Stollen aus kleinen Trupps, Sohle als hellere Linie frei gelassen. Die Spitze trifft gerade den Ball, Schlagstern und große gepunktete Bahn hinab zum linken Tor. Nach hinten franst der Schuh in eine lange Schwarmschleife aus, die noch zeigt, dass er eben eine Wolke war.\nORT: Weiter Abendhimmel von Pfirsich am Horizont bis Pflaume oben, tiefe große Sonne. Boden ist ein ruhiges, hell strohfarbenes Stoppelfeld mit Mählinien als Feldlinien, hinten Strohballen, eine Baumreihe und ein ferner Kirchturm im Dunst. Beide Köpfe schauen mit offenem Mund nach oben, ihre Schatten sind lang.\nPOINTE: Der Schnürsenkel fehlt: Eine Handvoll Nachzügler flattert hektisch zur richtigen Stelle, einer davon bindet mit einem echten Wurm die Schleife. Auf der Stromleitung links sitzt die Ersatzbank, einer kopfüber, einer mit Trillerpfeife.\nFARBWELT: Pfirsich, Pflaume, Stroh. Die Vögel in dunklem Aubergine."
+      },
+      {
+        "name": "Giraffenrutsche",
+        "satz": "Senkt die Giraffe zum Trinken den Hals, saust der Ball darauf wie auf einer Rutsche.",
+        "bild": "MECHANIK: Zwei Giraffen, links und rechts hinter dem Feld, trinken abwechselnd. Der gesenkte Hals ist eine feste Rampe zur Feldmitte, der gehobene ist weg.\nSTANDBILD: Die linke Giraffe spreizt die Vorderbeine wie einen Zirkel, ihr Hals liegt als lange, breite, glatte Schräge von oben links bis knapp vor die Mitte, der Kopf schlürft aus einer Pfütze im Feld. Auf dem Hals flitzt der Ball abwärts, Tempostriche und drei Nachbilder, die kurze steife Mähne steht als Bande dahinter hoch. Die rechte Giraffe reckt den Hals fast senkrecht aus dem Bild und schaut mit dicken Wimpern herunter. Ein Kopf wartet unten mit schussbereitem Schuh am Rutschenende, der andere rennt.\nORT: Savanne im Abendglühen: große blasse Sonne neben der Mitte, flache Schirmakazien als dunkle Silhouetten, ferner Tafelberg, spiegelndes Wasserloch an der hinteren Feldkante. Boden in hellem Sandgelb mit feinen Trockenrissen, Linien wie mit dem Huf gezogen.\nPOINTE: Oben am Halsansatz steht eine ordentliche Schlange kleiner Vögel mit Schwimmreifen an, der erste zögert, der zweite schiebt. Eine Schildkröte unten hält ein Schild mit einem Daumen nach oben als Rutschenwärterin.\nFARBWELT: Orange und Korallenrot, Sandgelb, ein kühler Türkisfleck im Wasserloch."
+      },
+      {
+        "name": "Gasse der Schirme",
+        "satz": "Regnet es, gehen die Schirme auf und werden Trampoline. Scheint die Sonne, klappen sie zu.",
+        "bild": "MECHANIK: Eine Regenwand zieht quer über die Gasse. Wo es regnet, sind die hängenden Schirme offen und federn den Ball ab. Wo die Sonne scheint, hängen sie schmal und der Ball fliegt vorbei.\nSTANDBILD: Die Regengrenze läuft als klare, senkrechte Kante durchs Bild. Links drei große, pralle Schirme in Rot, Türkis und Pink, der Ball springt in drei gestrichelten Bögen von einem zum nächsten, jeder Schirm ist an der Trefferstelle eingedellt. Rechts zwei zugeklappte in Senf und Weiß, an denen die Bahn vorbeiführt. Ein Kopf triefnass und vergnügt, der andere trocken und geblendet.\nORT: Schmale Altstadtgasse mit schiefen Häusern in Ocker und Himbeer, Seile von Fenster zu Fenster, helles nasses Pflaster, das die Schirmfarben als weiche Flecken spiegelt.\nPOINTE: Auf dem Fenstersims eine Katze mit Teesieb als Regenhut. Genau auf der Regengrenze steht ein Mops: vorn Gummistiefel, hinten Badelatschen.\nFARBWELT: Regengrau-Blau links, Ocker und Himbeer rechts, bunte Schirme als Blickfang."
+      },
+      {
+        "name": "Kleinster Planet",
+        "satz": "Schießt du übers Tor, fliegt der Ball um den Planeten und kommt von hinten zurück.",
+        "bild": "MECHANIK: Es gibt kein Aus. Jeder Ball, der über ein Tor fliegt, umrundet den Planeten und taucht nach zwei Sekunden auf der anderen Seite wieder auf, genau im Rücken des Schützen.\nSTANDBILD: Eine leuchtend gelbe, dicke Strichbahn mit Pfeilen steigt vom linken Kopf über das rechte Tor aus dem Bild, läuft klein und blass im Himmel hinter dem Planeten herum und kommt links oben mit Schweif wieder herein, dort ist gerade der Ball. Der linke Kopf jubelt noch nach rechts, der rechte hat es schon gemerkt und zeigt große Augen.\nORT: Vorn ein ruhiger, heller Korallenboden mit Feldlinien. Dahinter ist der Horizont stark gekrümmt wie eine Kugelkuppe, alles darauf steht strahlenförmig schief ab: links ein winziger rot-weißer Leuchtturm, rechts der einzige Baum mit Schaukel, dazwischen Krater mit Gänseblümchen und ein Briefkasten. Darüber tiefvioletter Himmel, ein türkiser Riesenplanet mit Ringen halb angeschnitten, wenige große Sterne. Kein grauer Mond, keine Technik: eher ein Garten im All.\nPOINTE: Auf derselben Umlaufbahn kreisen schon ein verlorener Turnschuh, eine einzelne Socke und eine Gießkanne. Die Bewohnerin, eine alte Schildkröte mit Fernrohr, führt mit Strichen an der Leuchtturmwand Buch über die Runden.\nFARBWELT: Koralle, Violett, Türkis, die Bahn in Zitronengelb."
+      },
+      {
+        "name": "Maus am Plattenteller",
+        "satz": "Der Boden dreht sich wie eine Schallplatte. Scratcht die Maus, läuft er andersherum.",
+        "bild": "MECHANIK: Der drehende Boden nimmt Köpfe und Ball langsam in eine Richtung mit. Legt die Maus die Pfoten auf die Platte, kehrt sich die Richtung ruckartig um.\nSTANDBILD: Der ganze Boden ist eine riesige schwarze Schallplatte als flache Ellipse, feine Rillen, zwei helle Glanzkeile, in der Mitte das orangefarbene Etikett als Mittelkreis. Hinten am Plattenrand steht groß eine Maus mit Kopfhörern und Kapuzenpulli, eine Pfote gespreizt auf der Platte, die andere am Hörer, Zunge konzentriert im Mundwinkel. Von ihrer Pfote gehen Staubfunken und gezackte Bögen aus, zwei dicke gebogene Pfeile auf den Rillen zeigen: eben noch rechts herum (blass), jetzt links herum (kräftig). Der Ball macht in seiner Spur eine scharfe Kehre, beide Köpfe rutschen schräg mit Bremsstaub zurück.\nORT: Wohnzimmer aus Mäusesicht am warmen Abend: der silberne Tonarm schwingt rechts wie ein Baukran herein, zwei Holzboxen stehen wie Hochhäuser mit bebenden Membranen, dazwischen lehnen Plattenhüllen mit einfachen Mustern als bunte Skyline. Unter dem Plattenrand Holzgehäuse mit großen Drehknöpfen.\nPOINTE: Auf dem Etikett fährt eine Schnecke im Kreis mit und ist seekrank, daneben klemmt ein Stück Käse als Gewicht auf dem Tonarm.\nFARBWELT: Schwarz glänzend, Orange, Nussbraun, Senf im Licht der Stehlampe."
+      },
+      {
+        "name": "Volle Wanne",
+        "satz": "Das Wasser steigt und der Ball schwimmt oben. Zieht der Waschbär den Stöpsel, fällt alles.",
+        "bild": "MECHANIK: Das Wasser steigt langsam bis zur Latte, der Ball treibt an der Oberfläche, die Köpfe springen im Wasser weich und hoch. Dann wird der Stöpsel gezogen, ein Strudel, und alles plumpst auf den Wannenboden.\nSTANDBILD: Klare, waagerechte Wasserkante mit weißer Wellenlinie auf Höhe y etwa 430, darunter durchsichtiges Hellblau, durch das Boden und Köpfe gut lesbar bleiben. Der Ball schaukelt oben mit Ringen und einem Doppelpfeil auf und ab. Ein Kopf paddelt mit dicken Backen und Luftblasen von unten hoch, der andere treibt mit Schaumbart an der Oberfläche. Links hinten sitzt der Waschbär groß auf dem Wannenrand, Duschhaube auf, und stemmt sich mit beiden Pfoten in die gespannte Stöpselkette. In der Bodenmitte sieht man den Stöpsel, an dem schon ein erster kleiner Strudel beginnt.\nORT: Riesige cremeweiße Emaillewanne, ihr geschwungener Rand ist der hintere Feldrand, dahinter türkise Kacheln, beschlagenes rundes Fenster, Messinghahn wie ein Wasserfall. Alte Schaumränder an der Wand zeigen frühere Wasserstände.\nPOINTE: Ein Badeschwamm treibt als Insel vorbei, darauf eine Schnecke im Liegestuhl mit winzigem Handtuch. Sie hat als Einzige einen Fallschirm gepackt.\nFARBWELT: Aqua, Türkis, Cremeweiß, rosa Schaum im warmen Lampenlicht."
+      },
+      {
+        "name": "Riesenseifenblasen",
+        "satz": "Fängt dich eine Blase, schwebst du davon, bis dich jemand mit dem Ball herausschießt.",
+        "bild": "MECHANIK: Alle paar Sekunden wabert eine große Seifenblase übers Feld. Sie umschließt, was sie berührt, Kopf oder Ball, und trägt es langsam nach oben. Ein Treffer lässt sie platzen, und alles plumpst herunter. Man kann auch mit Absicht einsteigen und oben auf hohe Bälle warten.\nSTANDBILD: Rechts der Mitte schwebt der rechte Kopf auf halber Bildhöhe in einer gewaltigen, schillernden Blase, die Nase platt an der Innenseite, der Schuh strampelt, darunter ein kleiner Schatten und ein Pfeil nach oben. Der linke Kopf hat gerade geschossen: Der Ball fliegt mit klarer gestrichelter Spur auf die Blase zu, dort drückt sich die Haut schon als Delle ein. Links wölbt sich aus dem Ring die nächste Blase, noch lang und wabbelig.\nORT: Schlossgarten am frühen Morgen: Hecken, zu Tieren geschnitten, ein Hase, ein Schwan und ein Elefant, dahinter Hügel in Flieder und ein aprikosenfarbener Himmel mit weicher Sonne. Der Boden ist ein ruhiger, heller Kiesplatz, die Feldlinien sind hineingeharkt.\nPOINTE: Links hinten steht ein Otter mit Strohhut in einer Zinkwanne und schwenkt den Ring, der größer ist als er selbst. In einer kleinen Blase schwebt ein Igel ganz still, den Bauch eingezogen, damit bloß kein Stachel anstößt. Ein Gärtner-Maulwurf hat eine Blase wie einen Hund an der Leine.\nFARBWELT: Flieder und Aprikose, Heckengrün ruhig dazwischen, der Regenbogenglanz der Blasen als Blickfang."
+      },
+      {
+        "name": "Entenparade",
+        "satz": "Sieben Enten watscheln durchs Feld. Landet der Ball auf einer, reitet er mit.",
+        "bild": "MECHANIK: Die Reihe zieht gemächlich quer durchs Feld. Der Ball bleibt auf einem Rücken liegen und wird Richtung Tor getragen, bis ihn jemand herunterköpft. Bei einem Pfiff drehen alle um.\nSTANDBILD: Sieben runde, cremeweiße Enten mit orangen Füßen in einer Reihe, leicht hinter den Köpfen, von rechts nach links. Der Ball thront auf dem Rücken der vierten, die stolz die Augen schließt und die Brust herausdrückt. Lange Wasserspuren und ein großer Pfeil aus Ringen zeigen die Richtung. Ein Kopf läuft wie ein Schiedsrichter nebenher und holt zum Sprung aus, der andere stellt sich vor sein Tor.\nORT: Reisterrassen am frühen Morgen: geschwungene Stufen in Jadegrün, jede Wasserfläche spiegelt den blassen Himmel als helles Band. Dahinter gestaffelte Nebelberge in kühlem Silberblau, ein kleiner Pavillon, eine Reihe Bambus. Das Feld selbst ist flaches, spiegelndes, sehr helles Wasser mit Feldlinien aus jungen Reispflanzen.\nPOINTE: Die Anführerin trägt eine Trillerpfeife und zählt streng nach hinten durch. Die letzte ist winzig, hat ein Seerosenblatt als Hut auf und rennt mit fliegenden Füßen hinterher. In der Reihe watschelt an sechster Stelle ein Frosch mit umgebundenem Schnabel mit und hofft, dass es keiner merkt.\nFARBWELT: Jade, Silberblau, Cremeweiß, kleine Tupfer in Orange."
+      },
+      {
+        "name": "Dame im Goldrahmen",
+        "satz": "Die Dame im Gemälde fängt hohe Bälle und wirft sie aus dem Rahmen zurück.",
+        "bild": "MECHANIK: Trifft ein hoher Ball das Gemälde, wird er für einen Moment gemalt und liegt im Bild. Dann greift die Dame ihn und wirft ihn in die Richtung heraus, in die sie schaut. Wer auf ihren Blick achtet, weiß Bescheid.\nSTANDBILD: Mitten an der Wand hinter dem Feld ein gewaltiger, schwungvoll geschnitzter Goldrahmen, Oberkante unter der Anzeige. Darin eine selbst erfundene Dame in senfgelbem Kleid mit turmhohem Haarknoten, sichtbar aus breiten Pinselstrichen gemalt. Ihr rechter Arm reicht aus der Leinwand ins Feld und wird dabei Stück für Stück plastisch mit fester Kontur. Auf der flachen Hand liegt der Ball, hinten noch in Pinselstrichen, vorn schon echt. Gestrichelte Wurfbahn zum rechten Tor, ihr Blick geht genau dorthin. Ein Kopf startet schon los.\nORT: Museumssaal nach Mitternacht: Wände in tiefem Smaragdgrün, Glasdach mit schrägen Mondlichtbahnen, spiegelndes, helles Fischgrätparkett mit Messinglinien als Feldlinien, rote Absperrkordeln am Rand.\nPOINTE: In den kleineren Bildern verfolgen alle den Ball: Ein General steht auf dem Pferderücken, um besser zu sehen, in einer Seeschlacht haben beide Schiffe angehalten, im Stillleben schläft nur die Birne. Der Nachtwächter, ein Walross mit Taschenlampe, schnarcht auf dem Hocker.\nFARBWELT: Smaragdgrün, Altgold, Mondsilber, Senfgelb als Blickfang."
+      },
+      {
+        "name": "Sonnenblumenbeet",
+        "satz": "Wo der Ball aufkommt, schießt eine Sonnenblume hoch und hebt alles mit, was darauf steht.",
+        "bild": "MECHANIK: Jeder Aufpraller pflanzt eine Blume. In zwei Sekunden wächst sie zum federnden Podest, trägt Köpfe und Ball nach oben, dann gähnt sie, welkt und sinkt zurück.\nSTANDBILD: Eine gestrichelte Hüpfbahn des Balls verbindet drei Stellen, an jeder eine Blume in anderer Höhe: rechts ein frecher Keimling, der gerade die Erde aufbricht, in der Mitte eine halbhohe, von deren Teller der Ball hochfedert, links eine riesige mit einem Kopf obenauf, der wie auf einem Aussichtsturm sitzt und über die Latte schaut. Senkrechte Wachstumspfeile und fliegende Erdkrümel an den Stängeln. Der andere Kopf steht unten und schaut am Stängel hoch.\nORT: Altes Gewächshaus mit gewölbten, weiß lackierten Glasrippen, dahinter dramatischer Gewitterhimmel in Tiefblau mit einem einzigen Sonnenloch, dessen Lichtbahn auf die größte Blume fällt. Boden aus lockerer, warm brauner Erde, hell geharkt, Feldlinien aus Kreide. Am Rand Tontöpfe, Gießkannen, eine Schubkarre.\nPOINTE: Ein Maikäfer mit Gießkanne rennt atemlos der Ballspur hinterher, kommt aber immer eine Blume zu spät. Die große Blume hat ein Gesicht und gähnt schon, ihr Nachbar, ein Kaktus im Topf, ist seit Jahren nicht gewachsen und misst sich heimlich am Zollstock.\nFARBWELT: Sonnengelb gegen Gewitterblau, Erdbraun und Blattgrün ruhig dazwischen."
+      },
+      {
+        "name": "Knettisch",
+        "satz": "Wer hart landet, drückt eine Delle in den Boden, und der Ball kullert hinein.",
+        "bild": "MECHANIK: Harte Landungen hinterlassen Mulden, in denen der Ball hängen bleibt oder abgelenkt wird. Dellen vor dem eigenen Tor sind ein Graben zum Schutz. Ab und zu rollt ein Nudelholz alles wieder glatt.\nSTANDBILD: Rechts landet ein Kopf mit Wucht und staucht den Boden zu einer tiefen, kopfförmigen Mulde, der Rand quillt in dicken Wülsten hoch, Knetkrümel fliegen, senkrechte Sturzstriche darüber. In der Mitte eine zweite, ältere Delle, deutlich mit Frisurabdruck des anderen Kopfes, in ihr liegt der leicht platte Ball, seine Rollspur führt hinein. Links hinten schiebt sich ein riesiges Nudelholz über die Feldkante und hinterlässt eine spiegelglatte Bahn. Der linke Kopf lauert am Rand der Delle.\nORT: Alles ist aus Knete, mit sichtbaren Fingerabdruck-Rillen und weichen, breiten Glanzlichtern: Boden in hellem Fliederrosa mit aufgelegten weißen Knetwürstchen als Feldlinien, Hügel in Brombeer, Himmel aus limettengrünen, waagerecht gerollten Würsten, eine Sonne als plattgedrückte Schnecke. Runde, dicke Formen, nichts Eckiges.\nPOINTE: Offene Knetdöschen sind die Tribüne, darin runde Knetzuschauer, einer hat aus Versehen zwei Nasen und tauscht eine mit dem Nachbarn. Eine Knetschnecke schaut stolz auf ihr neues Haus, in dem noch ein Daumenabdruck steckt.\nFARBWELT: Fliederrosa, Brombeer, Limette, Weiß."
+      }
+    ],
+    "koepfe": [
+      {
+        "name": "Radi Radiergummi",
+        "satz": "Macht jeden Fehler ungeschehen, am liebsten die Latte vom anderen Tor.",
+        "superName": "Latte weg",
+        "superSatz": "Radiert die Latte des Gegners aus: Fünf Sekunden lang ist sein Tor doppelt so hoch.",
+        "bild": "FIGUR: klobiger Radierblock mit schräg abgerubbelter oberer Ecke, untere Hälfte bonbonrosa, obere schulblau, cremefarbene Papierbanderole als Stirnband, graue Bleistiftschmierer auf den Wangen. Silhouette: schiefer Block statt Kreis. STIMMUNGEN: ruhig verschmitzt; froh fliegen rosa Krümel wie Konfetti; traurig ist er bis auf einen Stummel abgerubbelt und die Banderole rutscht über die Augen; wütend rubbelt er sich heiß, Ecke glüht dunkelrosa, Krümel stieben. FARBWELT: Rosa, Tintenblau, Heftpapier-Creme. SUPERBILD: Radi hängt schräg am rechten Tor und rubbelt; von der alten Latte sind nur noch zwei Stummel, graue Radierwischer und Krümelhaufen übrig. Die Pfosten sind mit Bleistiftlinien nach oben verlängert, eine gestrichelte neue Latte liegt doppelt so hoch, der Ball fliegt mit dicker Spur genau durch den Bereich, der vorher drüber gewesen wäre. Der Gegner schaut ungläubig hoch und springt schon. ABWEHR: höher springen, das Tor malt sich nach fünf Sekunden von selbst nach. DETAIL: Radi hat aus Versehen auch ein Stück Mittellinie wegradiert."
+      },
+      {
+        "name": "Saugbert",
+        "satz": "Frisst Krümel, Socken und Teppiche. Satt war er noch nie.",
+        "superName": "Tor, komm her",
+        "superSatz": "Saugt den Rasen ein, bis das andere Tor direkt vor ihm steht. Nach vier Sekunden ist er voll.",
+        "bild": "FIGUR: kugelrundes tomatenrotes Staubsaugergehäuse mit Chromstreifen und Glanzlicht, zwei schwarze Rollen als Ohren, aus der Gesichtsmitte wächst ein dicker, geriffelter hellgrauer Schlauch mit breiter Düse. Silhouette: Kugel mit Schlauch. STIMMUNGEN: ruhig baumelt der Schlauch; froh steht er hoch und trötet Staubkringel; traurig schleift er am Boden, eine Socke hängt heraus; wütend ist er steif, die Backen gebläht, Staub pufft aus den Rollen. FARBWELT: Tomatenrot, Chrom, Staubbeige. SUPERBILD: Der Rasen läuft wie ein langer Teppich in dicken Falten in Saugberts breite Düse, seine Backen sind prall und grün, ein Grasbüschel schaut heraus. Dadurch ist das gegnerische Tor samt Eckfahne bis kurz vor ihn herangerutscht, lange Schleifspuren und zwei dicke Pfeile zeigen den Weg, am rechten Rand liegt nackter Dielenboden mit dem hellen Abdruck, wo das Tor vorher stand. Der Gegner reitet verdutzt auf einer Rasenfalte mit heran, der Ball liegt schussbereit eine Handbreit vor der Torlinie. ABWEHR: Der Gegner rutscht mit und steht deshalb noch vor seinem Tor; wer sofort klärt, hat freie Bahn, bis alles zurückschnappt. DETAIL: Aus dem Rücken hängt ein Stecker, der nirgends eingesteckt ist."
+      },
+      {
+        "name": "Toast Torben",
+        "satz": "Fällt immer auf die Butterseite und nennt das Technik.",
+        "superName": "Butterseite",
+        "superSatz": "Schmiert eine Butterbahn: Der Ball flitzt ohne Bremse, und wer sie betritt, rutscht mit.",
+        "bild": "FIGUR: goldbraune Toastscheibe mit dunkler Rinde und den zwei typischen oberen Bögen, obenauf schmilzt ein dickes Stück Butter schief wie eine Mütze, die Tropfen bilden den Pony, kleine Poren in der Krume. STIMMUNGEN: ruhig goldgelb; froh springt er mit Krümelkranz wie aus dem Schlitz, die Butter hüpft; traurig ist er durchgeweicht, eine Ecke knickt matschig um; wütend dunkel angekokelt mit zwei Rauchfähnchen und schwarzer Rinde. FARBWELT: Buttergelb, Honigbraun, dazu kühles Küchenblau als Gegenlicht. SUPERBILD: Eine breite, dick glänzende Butterbahn mit Messerstrich-Wellen läuft quer über den Boden bis ins Tor, der Ball rast flach darauf mit gelber Bugwelle. Der Gegner gleitet auf einem Schuh mit weit aufgerissenen Augen neben dem Ball her und zieht Rillen in die Butter. Torben liegt vorn zufrieden mit dem Gesicht nach unten am Anfang der Bahn. ABWEHR: über die Bahn springen und von oben köpfen. DETAIL: Am Rand leckt eine Ameise am Butterrand."
+      },
+      {
+        "name": "Pulli-Paul",
+        "satz": "Steckt seit heute früh im Kragen fest und findet es dort ganz gemütlich.",
+        "superName": "Zu heiß gewaschen",
+        "superSatz": "Der Gegner läuft ein: vier Sekunden winzig, dafür doppelt so flink.",
+        "bild": "FIGUR: Junge mit olivfarbener Haut und schwarzem, elektrisch abstehendem Lockenschopf, der nur bis zur Nase aus einem gewaltigen senfgelben Rollkragen mit dicken Zopfmustern schaut; seitlich steht ein leerer Ärmel wie ein Fähnchen ab. Der Mund ist nie zu sehen, die Stimmung machen Augen, Kragen und Ärmel. STIMMUNGEN: ruhig Augen knapp überm Rand; froh Augen als Bögen, der Ärmel winkt; traurig ist der Kragen ausgeleiert und hängt, ein Faden löst sich; wütend verschwindet er ganz, nur Schopf und zwei funkelnde Augen im dunklen Kragen. FARBWELT: Senf, Petrol, warmer Waschküchendampf. SUPERBILD: Der Gegner steht in Drittelgröße in einem viel zu engen, senfgelben Strickkragen vor seinem dadurch riesig wirkenden Tor, der Ball ist doppelt so groß wie er. Rosa Dampf steigt auf, eine blasse gestrichelte Kontur zeigt seine alte Größe. Er stemmt sich flitzend mit Geschwindigkeitsstrichen gegen den Ball. ABWEHR: Der Kleine ist doppelt so schnell und schiebt den Ball weg. DETAIL: An der Mittellinie hängt an einer Wäscheleine sein eingelaufener Schuh."
+      },
+      {
+        "name": "Wanda Waschbär",
+        "satz": "Sie wäscht alles, auch Sachen, die ihr gar nicht gehören.",
+        "superName": "Schuhdieb",
+        "superSatz": "Klaut dem Gegner den Schuh zum Waschen: Vier Sekunden lang kann er nur köpfen.",
+        "bild": "FIGUR: graublauer Fellkopf mit gezackten Backen, schwarzer Augenmaske, weißen Brauenbögen, zwei runden Ohren und einem dicken Ringelschwanz, der hinten als große Schnörkelform hoch über den Kopf steht; auf dem Kopf ein Häubchen aus Seifenschaum. STIMMUNGEN: ruhig listiger Seitenblick; froh ein blitzender Eckzahn und Seifenblasen; traurig zieht sie sich den Ringelschwanz vors Gesicht; wütend sträubt sich alles, der Schaum kocht über. FARBWELT: Rauchblau, Schwarz, Seifenmint. SUPERBILD: Wanda flitzt nach links davon, ihr eigener Schuh rennt, darüber balanciert sie auf dem Kopf eine kleine Zinkwanne voller Schaum, aus der groß der türkise Schuh des Gegners ragt. Rechts hüpft der Gegner nur in einer gelb-roten Ringelsocke mit Loch am Zeh und schaut verdutzt nach unten, der Ball rollt frei Richtung Tor. Seifenblasen zeichnen den Fluchtweg nach. ABWEHR: Wer sie beim Anlauf überspringt, behält den Schuh, danach helfen Kopfbälle. DETAIL: Der Schuh kommt mit Schleife und blitzsauber zurück."
+      },
+      {
+        "name": "Kuckuck Kasimir",
+        "satz": "Ein eigenes Nest baut er nie, dein Kopf ist ja auch gemütlich.",
+        "superName": "Kuckucksei",
+        "superSatz": "Der Ball nistet auf dem Gegner. Nach drei Sekunden schlüpft er und fliegt aufs nähere Tor.",
+        "bild": "FIGUR: taubenblauer runder Vogelkopf mit gestreifter Brust als Kragen, kurzem gelbem Schnabel, gelben Augenringen und einer frechen Federtolle; hinter dem Kopf klemmt ein Zweig mit zwei Blättern wie ein Handwerkerbleistift. STIMMUNGEN: ruhig Unschuldsmiene mit Blick nach oben; froh Schnabel weit offen, Tolle als Fächer; traurig hängt die Tolle nass über ein Auge; wütend plustert er sich zur stacheligen Federkugel. FARBWELT: Taubenblau, Nestbraun, Eierschalen-Türkis. SUPERBILD: Groß im Mittelpunkt sitzt auf dem Gegner ein struppiges Nest aus Zweigen, darin der Ball als türkis gesprenkeltes Ei mit Zickzackriss, aus dem schon Licht und eine kleine Ballspitze drücken; der Gegner schielt ratlos nach oben. Drei kleine Schalenstücke zeigen den Countdown, zwei sind schon abgesprungen, ein dicker Pfeil weist zum näheren Tor. Kasimir pfeift daneben scheinheilig in die Luft. ABWEHR: Der Gegner rennt mit dem Ei rechtzeitig über die Mittellinie, dann fliegt es auf Kasimirs Tor. DETAIL: Am Nest hängt ein winziges Klingelschild."
+      },
+      {
+        "name": "Frau Schneckenhaus",
+        "satz": "Sie hat es nie eilig, denn sie ist überall schon zu Hause.",
+        "superName": "Kommt schon noch",
+        "superSatz": "Der langsamste Schuss der Welt schiebt alles weg. Nur ein Sprung obendrauf stoppt ihn.",
+        "bild": "FIGUR: apfelgrünes Schneckengesicht mit zwei langen Stielaugen, die weit über den Kreis ragen, dahinter ein großes Spiralhaus in Ziegelrot mit leuchtendem Fenster, Blumenkasten, Schornstein und Hausnummer. STIMMUNGEN: ruhig dreht sich ein Stielauge zum Ball; froh bilden die Stiele fast ein Herz, Rauchkringel steigen; traurig ist sie eingezogen, nur zwei Augen schauen aus der Haustür, Fensterladen zu; wütend knicken die Stiele nach vorn, der Schornstein qualmt. FARBWELT: Apfelgrün, Ziegelrot, Perlmutt-Schleimspur. SUPERBILD: Der Ball trägt selbst ein kleines Schneckenhaus und zieht eine breite, regenbogenschimmernde Spur. Der Gegner stemmt sich mit plattgedrücktem Gesicht dagegen und wird mit zwei langen Bremsspuren samt aufgeworfener Rasenfalte rückwärts zum Tor geschoben. Eine gestrichelte Sprungbahn von oben mit Landepunkt auf dem Haus zeigt die Rettung. ABWEHR: obendrauf springen, dann zieht der Ball sich ein. DETAIL: Ein Marienkäfer überholt den Schuss zu Fuß und schaut mitleidig zurück."
+      },
+      {
+        "name": "Flora Pusteblume",
+        "satz": "Bitte nicht niesen, sonst ist die Frisur weg.",
+        "superName": "Schirmchenflug",
+        "superSatz": "Der Ball schwebt am Schirmchen. Jeder Sprung pustet ihn weiter, von beiden Seiten.",
+        "bild": "FIGUR: zart lindgrünes Gesicht in einer riesigen, perfekt runden Kugel aus milchweißen Samenschirmchen, die weit über den Kreis hinausragt; unten zwei gezackte Löwenzahnblätter als Kragen. Bei kleiner Größe eine Strahlenkugel mit klarem Rand. STIMMUNGEN: ruhig volle weiße Kugel; froh blüht sie als knallgelber Löwenzahn auf; traurig kahl bis auf ein einziges Härchen, das sie von unten anschaut; wütend stehen alle Schirmchen wie Pfeile nach vorn. FARBWELT: Milchweiß, Lindgrün, Löwenzahngelb vor nachtblauem Himmel. SUPERBILD: Hoch über der Mittellinie hängt der Ball an einem riesigen einzelnen Schirmchen mit leuchtend gelbem Lichtsaum. Links springt Flora, rechts der Gegner, beide mit aufgeblasenen Backen, sichtbare Windbögen treffen den Schirm von beiden Seiten, die gestrichelte Bahn pendelt als Schlangenlinie zwischen den Toren. ABWEHR: im richtigen Moment von unten zurückpusten. DETAIL: Am Schirm sitzt eine Ameise mit Fliegerbrille und Koffer."
+      },
+      {
+        "name": "Ophelia Opossum",
+        "satz": "Große Schauspielerin. Am besten spielt sie tot.",
+        "superName": "Totstellball",
+        "superSatz": "Der Ball schleicht nur, wenn der Gegner wegschaut. Dreht er sich um, liegt der Ball da.",
+        "bild": "FIGUR: weißes Herzgesicht in silbergrauem Zottelfell, rosa Nase, dunkle Blattohren mit hellem Rand, weinrotes Theatertuch mit Goldfransen um den Hals, der rosa Ringelschwanz steht als Schnörkel über dem Kopf. STIMMUNGEN: ruhig vornehm mit gesenkten Lidern; froh verbeugt sie sich mit Rose im Mund; traurig fällt sie theatralisch zur Seite, Zunge heraus, ein Auge blinzelt heimlich; wütend zeigt sie viele winzige Zähnchen. FARBWELT: Silbergrau, Weinrot, Rampenlicht-Gold. SUPERBILD: Ein runder Bühnenscheinwerfer liegt auf dem Feld. Im Rücken des Gegners schleicht der Ball auf zwei Zehenspitzen-Füßchen zum Tor, dahinter eine Reihe blasser Vorbilder abwechselnd: schleichend, dann flach auf dem Rücken mit Gänseblümchen auf dem Bauch. Der Gegner schaut pfeifend in die falsche Richtung, sein Blick ist als heller Kegel gezeichnet, der den Ball gerade nicht trifft. ABWEHR: umdrehen und im Auge behalten, dann ist der Ball leicht wegzuschießen. DETAIL: In der Ecke hält eine Maus ein Schild mit der Note 1."
+      },
+      {
+        "name": "Lotte Axolotl",
+        "satz": "Sie lächelt immer und hat ihr Wasser am liebsten überall dabei.",
+        "superName": "Land unter",
+        "superSatz": "Flutet das Feld bis zur Latte: Der Ball schwimmt oben, und wer ihn will, muss paddeln.",
+        "bild": "FIGUR: breiter himbeerrosa Kopf mit weit auseinanderliegenden Knopfaugen, Dauerlächeln und sechs fedrigen dunkelroten Kiemenästen, drei je Seite, die wie eine Krone abstehen. STIMMUNGEN: ruhig wedeln die Kiemen; froh fächern sie groß auf, Luftbläschen; traurig hängen sie wie nasse Zöpfe, das Lächeln wird zur Wellenlinie; wütend sind sie dunkelrot und steil, die Backen voll Wasser. FARBWELT: Himbeerrosa und klares Aquamarin mit Lichtnetzen. SUPERBILD: Das ganze Feld steht bis zur Latte unter durchsichtigem Wasser mit klarer, dicker Wellenkante, Lichtstrahlen fallen auf den Rasen, einzelne Grashalme wehen. Der Ball hüpft oben auf der Oberfläche. Lotte schießt unter Wasser elegant wie ein Torpedo mit Blasenspur schräg nach oben auf ihn zu, der Gegner paddelt mit dicken Backen und Schwimmring langsam hinterher. Die Tore stehen halb im Wasser. ABWEHR: Auch der Gegner kann beliebig oft hochpaddeln, die Sprünge sind nur langsamer und höher. DETAIL: Eine Gummiente schwimmt auf der Mittellinie und hält sich heraus."
+      },
+      {
+        "name": "Kassetten-Kai",
+        "satz": "Eine alte Musikkassette. Den Faden verliert er nie, nur manchmal das Band.",
+        "superName": "Zurückspulen",
+        "superSatz": "Der Ball fliegt seinen letzten Weg rückwärts, ganz genau so, wie er kam.",
+        "bild": "FIGUR: breite, eckige Kassette in Orange mit cremefarbenem, braun gestreiftem Etikett; die beiden Spulen sind die großen Augen mit Zahnkranz als Pupille, der Mund sitzt im Trapez unten, vier Schrauben in den Ecken. Silhouette: liegendes Rechteck mit Trapez. STIMMUNGEN: ruhig stehen die Spulen leicht versetzt; froh drehen sie sich, Notenkringel; traurig quillt brauner Bandsalat wie eine zerzauste Locke heraus, darin steckt ein Bleistift; wütend spannt sich das Band als Stirnfalte, die Spulen werden eng. FARBWELT: Orange, Creme, Schokobraun mit warmem Retro-Licht. SUPERBILD: Die hohe Flugbahn des Balls liegt als breites, glänzend braunes Tonband in der Luft, daran sieben blasse Ballabdrücke; alle tragen dicke Doppelpfeile nach hinten. Der echte Ball saust leuchtend am verdutzten Gegner vorbei die Bahn zurück, das Band wickelt sich hinten in Kais rotierendes Spulenauge. Der Gegner steht noch in der Pose seines Schusses, den er gerade bereut. ABWEHR: Wer sich den Hinweg gemerkt hat, steht schon richtig. DETAIL: Auf dem Etikett ist ein Herz durchgestrichen und darunter neu gemalt."
+      },
+      {
+        "name": "Rosalinde Karussell",
+        "satz": "Das schnellste Pferd vom Jahrmarkt. Überholt hat es noch nie jemanden.",
+        "superName": "Eine Runde drehen",
+        "superSatz": "Das Feld dreht sich einmal: Beide Köpfe tauschen die Plätze, der Ball bleibt liegen.",
+        "bild": "FIGUR: lackweißer Holzpferdekopf im Dreiviertelblick, gelockte altrosa Mähne, türkises Zaumzeug mit Edelsteinen, roter Federbusch, eine spiralig gedrehte Goldstange läuft senkrecht durch den Kopf und ragt oben mit Kugel heraus. Auf der Wange eine gemalte Rose, daneben abgeplatzter Lack mit Holz darunter. STIMMUNGEN: ruhig stolz erhoben; froh steigt sie an der Stange hoch, die Mähne fliegt; traurig rutscht sie ganz nach unten, der Federbusch knickt; wütend Nüstern gebläht, kleine Dampfwölkchen. FARBWELT: Perlweiß, Altrosa, Gold mit warmem Lampenlicht. SUPERBILD: Über dem Mittelkreis steht ein Karusselldach mit rot-cremefarbenen Zacken und runden Lampen (unterhalb der Anzeige bleiben), der Mittelkreis ist eine Drehscheibe aus Holz mit Bewegungsspuren. Beide Köpfe hängen an Goldstangen und sausen auf zwei breiten Bogenpfeilen aneinander vorbei, einer lacht, einer sieht seekrank aus. Der Ball ruht ganz still genau in der Mitte, das gegnerische Tor ist nun frei. ABWEHR: im Moment der Drehung hochspringen, dann bleibt man, wo man ist. DETAIL: An einer Stange fährt ein Frosch schwarz mit."
+      },
+      {
+        "name": "Trichter-Theo",
+        "satz": "Ein Grammofon mit goldenem Trichter. Er sagt alles gern zweimal, zweimal.",
+        "superName": "Echo",
+        "superSatz": "Eine Sekunde nach dem Schuss kommt derselbe Schuss noch einmal, aus reinem Klang.",
+        "bild": "FIGUR: runder Kopf aus poliertem Nussholz mit Maserung und Messingkurbel als Ohr; oben wächst ein riesiger gerippter Goldtrichter mit samtrotem Schlund, schräg nach hinten geneigt wie eine Haartolle. Silhouette: Kugel mit Blüte. STIMMUNGEN: ruhig wippt der Trichter; froh öffnet er sich wie eine Blume und spuckt Noten; traurig knickt er welk über das Gesicht; wütend bläht er sich, Schallringe stoßen heraus, die Kurbel dreht durch. FARBWELT: Nussbraun, Messinggold, Samtrot. SUPERBILD: Der echte Ball prallt gerade vom Kopf des Gegners ab und fliegt weg, der jubelt schon. Von Theos Trichter aus folgt auf exakt derselben, gestrichelten Bogenbahn ein großer, durchscheinend goldener Ball aus Schallringen, dem der Jubelnde den Rücken zudreht. Beide Bälle sind klar verschieden: einer fest und schwarz-weiß, einer glühend mit Ringen. ABWEHR: einfach stehen bleiben, die Bahn kennt man ja. DETAIL: Im Trichter wohnt ein kleiner gelber Vogel, der sich die Flügel an die Ohren hält."
+      },
+      {
+        "name": "Kran-Konny",
+        "satz": "Sie hebt alles hoch: Stahlträger, Einkaufstaschen und die Stimmung.",
+        "superName": "Am Haken",
+        "superSatz": "Ein Kranseil schwingt den Ball übers Feld. Beim zweiten Druck lässt der Haken los.",
+        "bild": "FIGUR: Kranführerin mit dunkelbrauner Haut und Sommersprossen, baugelber Helm mit Kratzern und Lichtkante, seitlich ein dicker schwarzer Flechtzopf, der unten in einen roten Kranhaken ausläuft; der geschwungene Zopf mit Haken ist die Silhouette. STIMMUNGEN: ruhig kaut sie auf einem Bleistift; froh schwingt der Hakenzopf hoch über den Helm; traurig rutscht der Helm bis über die Augen, der Haken hängt; wütend klappt eine rote Schutzbrille herunter. FARBWELT: Baugelb, Stahlblau, Signalrot vor Morgenhimmel. SUPERBILD: Von oben seitlich ragt ein gelber Gitterkran ins Bild, am straffen Stahlseil schwingt der Ball in großem Bogen über den hochspringenden Gegner. Die Schwungbahn ist dick gezeichnet, darauf drei Loslass-Punkte mit gestrichelten Bahnen: zu kurz, genau ins Tor, übers Tor. Konny kneift ein Auge zu und hat den Schuh auf einem dicken roten Knopf. ABWEHR: das Seil anspringen, dann pendelt es zurück. DETAIL: Am Kranarm hängt ihre Brotdose, am Helm klebt ein Marienkäfer-Sticker."
+      },
+      {
+        "name": "Weichen-Willi",
+        "satz": "Lokführer mit Dampfbart. Er ist pünktlich, auch wenn kein Gleis da ist.",
+        "superName": "Luftgleis",
+        "superSatz": "Der Ball fährt Zug durch die Luft. Wer den Weichenhebel köpft, schickt ihn aufs andere Gleis.",
+        "bild": "FIGUR: rundes rosiges Gesicht mit nachtblauer Schirmmütze und kleiner Messingglocke obenauf; der gewaltige Schnauzbart besteht aus weißen Dampfwolken und ragt weit über beide Seiten. Silhouette: Mütze plus Wolkenbart. STIMMUNGEN: ruhig pafft der Bart leise; froh pufft er zu Herzwölkchen, die Glocke schwingt; traurig tropft er als Kondenswasser dünn herunter; wütend ist er dunkelgrau und schießt waagerecht heraus. FARBWELT: Lokblau, Dampfweiß, Signalrot. SUPERBILD: Ein geschwungenes Holzgleis baut sich frei in der Luft auf, vorn legen sich die letzten Schwellen gerade selbst hin. Der Ball fährt darauf als kleine Lok mit Schornstein, Rädern und Funken. Vor dem Tor teilt sich das Gleis an einer Weiche: ein Zweig ins Tor, der andere im Bogen zurück in Willis Hälfte. Der Gegner streckt sich im Sprung nach dem großen roten Hebel und ist eine Handbreit davon entfernt. ABWEHR: rechtzeitig den Hebel köpfen. DETAIL: Auf einem kleinen Bahnsteig neben dem Tor wartet ein Huhn mit Koffer."
+      },
+      {
+        "name": "Kugel-Karla",
+        "satz": "Ein Kaugummiautomat, der grundsätzlich die falsche Farbe herausgibt.",
+        "superName": "Kaugummiblase",
+        "superSatz": "Eine Blase verschließt ihr Tor. Harte Schüsse federn zurück, sanfte lassen sie platzen.",
+        "bild": "FIGUR: große Glaskugel voller bunter Kaugummis, kirschroter Metalldeckel mit Knauf, unten roter Kragen mit Drehgriff als Fliege; Augen und Mund sitzen groß auf ruhigem Glas, die Kugeln dahinter spielen mit. STIMMUNGEN: ruhig bunt gemischt; froh hüpfen alle Kugeln, eine Blase wächst aus dem Mund; traurig ist das Glas fast leer, eine einzige Kugel liegt am Boden; wütend drängen nur die roten nach oben, der Griff rattert. FARBWELT: Kirschrot, Glasblau, Kaugummirosa mit bunten Punkten. SUPERBILD: Im eigenen Tor wölbt sich eine riesige, prall glänzende rosa Blase mit Fensterreflex weit aus dem Rahmen. Der Schuss des Gegners drückt eine tiefe Delle hinein, konzentrische Falten rundherum, ein dicker Pfeil zeigt die Rückfederung quer übers Feld aufs andere Tor. Der Gegner sieht es kommen und dreht gerade um. ABWEHR: sanft antippen, dann platzt die Blase ohne Rückstoß und klebt nur am Pfosten. DETAIL: Auf Karlas Backe klebt ein Preisschild mit einer 1, daneben ein altes Pflaster."
+      },
+      {
+        "name": "Bettmonster Bodo",
+        "satz": "Er wohnt unter dem Bett und hat selbst Angst im Dunkeln.",
+        "superName": "Unterm Teppich",
+        "superSatz": "Der Ball rennt als Beule unter dem Rasen los. Wer draufspringt, holt ihn heraus.",
+        "bild": "FIGUR: violetter Fellball mit zotteligem Rand, zwei kurzen cremefarbenen Hörnern und einem einzelnen Zahn, der nach oben steht; auf dem Kopf trägt er schief ein kleines Holzbett mit karierter Decke und Kissen, dessen Beine links und rechts herunterragen. Ein pilzförmiges Nachtlicht leuchtet warm am Bettpfosten. Niedlich, nie gruselig. STIMMUNGEN: ruhig verschlafen; froh hüpft das Kissen hoch, das Licht strahlt; traurig zieht er die Decke bis unter die Augen und umarmt das Nachtlicht mit dem Zipfel; wütend plustert sich das Fell, Bettfedern springen heraus. FARBWELT: Violett, Mitternachtsblau, warmes Pilzlicht. SUPERBILD: Der Rasen liegt als dicker Teppich mit Fransenkante auf Dielenboden, die vordere Ecke ist hochgeklappt. Darunter flitzt eine große runde Beule mit Ballmuster-Abdruck, dahinter eine Welle aus Teppichfalten, die Schlangenbahn ist gestrichelt. Der Gegner hebt erschrocken den Schuh, die Beule saust unter ihm durch. ABWEHR: genau auf die Beule springen, dann ploppt der Ball heraus. DETAIL: Unter der Teppichecke schauen Staubflusen mit Augen und ein verlorener Bauklotz hervor."
+      },
+      {
+        "name": "Mondkind Luno",
+        "satz": "Je besser seine Laune, desto voller der Mond.",
+        "superName": "Umlaufbahn",
+        "superSatz": "Der Ball kreist einmal um den Gegner und saust dann weiter. Wer gut springt, fängt ihn.",
+        "bild": "FIGUR: buttergelber Mond mit Kratern als Sommersprossen, nachtblaue Zipfelmütze mit Glöckchen, zerknitterter Kissenabdruck auf der Backe. STIMMUNGEN sind Mondphasen: ruhig Dreiviertelmond; froh randvoll und strahlend mit Lichthof; traurig nur eine dünne Sichel, der Rest dunkelblau mit zwei Augen; wütend orangeroter Halbmond mit scharfer Kante. FARBWELT: Buttergelb, Nachtblau, Sternweiß. SUPERBILD: Um den verdutzten Gegner liegt eine große schräge Leuchtellipse, vorn hell und dick, hinter seinem Kopf blasser. Der Ball sitzt vorne darauf mit Kometenschweif, zwei kleine Sterne kreisen mit, von der Ellipse zweigt eine gerade Bahn wie aus einer Schleuder zum Tor ab. Der Gegner verdreht die Augen im Kreis. ABWEHR: hochspringen, wenn der Ball vorn vorbeikommt. DETAIL: Auf der dunklen Seite steht ein winziges Zelt mit Lampe."
+      },
+      {
+        "name": "Herr Niemand",
+        "satz": "Man sieht nur Hut, Brille und Bart. Der Rest ist angeblich auch da.",
+        "superName": "Drei Hüte",
+        "superSatz": "Der Ball steckt unter einem von drei Hüten. Sie tauschen die Plätze, dann schießt einer.",
+        "bild": "FIGUR: kein Gesicht, nur eine gestrichelte weiße Kreislinie mit zartem Glasschimmer. Darauf schwebt eine schwarze Melone mit pfauengrünem Band, darunter eine runde goldene Brille mit frei schwebenden Pupillen, ein gezwirbelter Schnurrbart und eine gepunktete Fliege. Bei kleiner Größe tragen Hut, Brille und Bart die Silhouette. STIMMUNGEN: ruhig alles ordentlich; froh lüpft sich der Hut von allein, die Bartspitzen kringeln sich; traurig sinkt der Hut bis auf den Bart, eine Träne läuft durch die Luft und macht kurz ein Stück Wange sichtbar; wütend beschlägt die Brille, der Bart wird zum Zickzack. FARBWELT: Schwarz, Pfauengrün, Gold wie im alten Varieté. SUPERBILD: Drei mannshohe Melonen stehen nebeneinander im Feld, dicke goldene Tauschbögen mit Pfeilen verbinden sie. Unter der mittleren blitzt deutlich ein Stück Ball hervor, die anderen lüpfen sich und zeigen: ein Kaninchen mit Möhre und nichts als eine Motte. Der Gegner schaut überzeugt auf den falschen Hut. ABWEHR: den richtigen Hut im Auge behalten und davorstellen. DETAIL: Herr Niemand wirft einen ganz normalen Schatten, mit Ohren."
+      },
+      {
+        "name": "Kritzel",
+        "satz": "Gemalt von einem Fünfjährigen und sehr zufrieden damit.",
+        "superName": "Selbst gemaltes Tor",
+        "superSatz": "Er malt ein zweites Tor mitten aufs Feld, und es zählt. Drüberlaufen verwischt es.",
+        "bild": "FIGUR: eine lebende Kinderzeichnung. Wackliger Kreis in Wachsmalorange, schraffiert und kräftig über den Rand hinausgemalt, fünf Haare wie Striche, zwei verschieden große Ohren, zwei verschieden große Augen, ein Mund, der nicht ganz mittig sitzt. Wachsstruktur mit Papierweiß dazwischen, die Kontur doppelt gezogen. STIMMUNGEN: ruhig zufrieden; froh malt sich eine Ecksonne mit Strahlen hinter ihn; traurig laufen blaue Wasserfarbtropfen herunter, das Orange verschwimmt; wütend wird das Gesicht wild rot überkritzelt. FARBWELT: Wachsmalorange, Knallblau, Papierweiß. SUPERBILD: Hinter dem Gegner steht mitten im Feld ein krummes, blau gekritzeltes Tor mit Karonetz und zu langem Pfosten, am offenen letzten Strich malt noch ein riesiger Wachsmalstift. Der Ball fliegt mit gekritzelter Spur darauf zu, während das echte Tor weit weg langweilig und unbewacht hinten steht. Der Gegner dreht sich ungläubig um, sein Schuh hat den linken Pfosten schon verwischt. ABWEHR: durchlaufen, bis das Tor verwischt ist. DETAIL: Unten rechts ist mit spiegelverkehrtem Z signiert, daneben klebt ein Fleißsternchen."
+      },
+      {
+        "name": "Drei Mäuse im Mantel",
+        "satz": "Ein ganz normaler Fußballer. Bitte nicht unter den Hut schauen.",
+        "superName": "Aufgeflogen",
+        "superSatz": "Der Mantel fällt: Fünf Sekunden spielen drei Mäuse statt einer, jede schießt nur schwach.",
+        "bild": "FIGUR: Der Kopf ist eine schief ausgeschnittene Pappmaske mit aufgemaltem Lächeln und angeklebtem Schnurrbart unter einem viel zu großen grauen Schlapphut, unten ein hochgeschlagener beiger Mantelkragen. Unter der Krempe, aus einem Augenloch und am Kragen schauen drei Mäuse mit großen rosa Ohren hervor. STIMMUNGEN: ruhig bemüht unauffällig; froh winken alle drei aus den Löchern; traurig weint die Maske, eine Maus gießt mit einer Mini-Kanne; wütend sitzt der Schnurrbart als Augenbraue, drei Fäustchen ragen heraus. FARBWELT: Trenchbeige, Mausgrau, Käsegelb. SUPERBILD: Links segeln Mantel, Hut und Maske noch in der Luft, darunter stürmen drei kleine runde Mausköpfe mit je einem eigenen winzigen Schuh in Staffelung: eine flitzt flach unter dem Gegner durch, eine schießt den Ball, eine springt oben auf dessen Kopf ab. Kurze Passlinien verbinden sie, der Gegner weiß nicht, wohin er schauen soll. ABWEHR: Jede Maus schießt schwach und ist leicht wegzuschieben. DETAIL: Die dritte Maus trägt eine Ringelunterhose auf dem Kopf und hält noch den Schnurrbart hoch."
+      },
+      {
+        "name": "Möwe Fritte",
+        "satz": "Hält alles Runde für Imbiss und jeden Abpfiff für die Mittagspause.",
+        "superName": "Mundraub",
+        "superSatz": "Schnappt den Ball und fliegt ihn zum Tor. Köpf sie an, dann lässt sie ihn fallen.",
+        "bild": "FIGUR: runder weißer Möwenkopf mit grauer Haube, zerzauster Federtolle, gelben Glubschaugen und übergroßem gelbem Schnabel mit rotem Punkt, aus dem quer eine lange Pommes ragt. Silhouette: Schnabel mit Pommes. STIMMUNGEN: ruhig schielt sie auf fremdes Essen; froh sperrt sie den Schnabel auf, die Pommes hüpft hoch; traurig hängt die Pommes schlapp wie ein Schnurrbart; wütend ist sie durchgebissen, Federn gesträubt. FARBWELT: Weiß, Pommesgelb, Imbissbuden-Rot-Weiß vor Hafenblau. SUPERBILD: Fritte fliegt mit weit gespannten Flügeln in Wellenlinie quer übers Feld und trägt den Ball in einer rot-weißen Pommestüte in den Füßen, ein paar Pommes regnen als Spur. Unter ihr wandert ein klarer Schatten mit Zielkreis zum Tor. Der Gegner springt mit gestreckter Stirn und ist kurz davor, sie anzustupsen, Federn stieben. ABWEHR: am Tiefpunkt der Welle anköpfen, dann fällt der Ball. DETAIL: Auf der Latte sitzen drei weitere Möwen und schauen auf die Tüte, nicht aufs Spiel."
+      },
+      {
+        "name": "Wackelzahn Jojo",
+        "satz": "Hat den Zahn an den Ball gebunden, damit er endlich rausgeht.",
+        "superName": "Schnur dran",
+        "superSatz": "Der Ball hängt am Gummiband: Gehalten zählt nicht, er schnappt zurück und kommt noch einmal.",
+        "bild": "FIGUR: Junge mit warmbrauner Haut, kupferrotem Wirbelhaar, dicker Backe und einem himmelblau gepunkteten Zahntuch, das oben auf dem Kopf zu zwei großen Zipfeln geknotet ist; vorn ein einziger großer schiefer Zahn, daran baumelt eine rote Schnur. Silhouette: Hasenohren aus Tuch. STIMMUNGEN: ruhig wackelt er mit der Zunge am Zahn; froh riesige Lücke, der Zahn fliegt im Bogen mit Glitzern davon; traurig hängt der Zahn am letzten Faden; wütend beißt er auf die straffe Schnur. FARBWELT: Himmelblau mit weißen Punkten, Kupfer, roter Faden als Blickfang. SUPERBILD: Vom Zahn spannt sich ein dickes rotes Gummiband quer übers Feld bis zum Ball, der gerade vom Gegner abgeblockt wurde. Das Band ist maximal gedehnt und schnurrt, eine gestrichelte Rückbahn führt zu Jojos Schuh, von dort eine zweite, höhere Schussbahn zum Tor. Jojo schielt gespannt auf seinen waagerecht stehenden Zahn. ABWEHR: beim zweiten Mal nochmals halten, dann reißt das Band. DETAIL: Eine winzige Zahnfee sitzt mit Klemmbrett auf der Latte und wartet."
+      },
+      {
+        "name": "Kugelfisch Pustine",
+        "satz": "Hält die Luft an, wenn etwas unfair ist. Also ziemlich oft.",
+        "superName": "Dicke Backen",
+        "superSatz": "Erst ist sie riesig und alles prallt ab, dann saust sie als Luftballon durchs Feld.",
+        "bild": "FIGUR: korallenoranger Fischkopf mit cremefarbenem Bauch, runden weichen Noppen, kleinen fächerförmigen Seitenflossen als Ohren, Schwanzflosse hinten und Kussmund. STIMMUNGEN: ruhig klein mit schlaffen Backen; froh pfeift sie Luft und Bläschen aus; traurig schrumpelig wie eine Rosine mit Falten; wütend prall über den Kreis hinaus aufgeblasen, die Augen wandern auseinander, alle Noppen stehen. FARBWELT: Koralle, Creme, Lagunentürkis. SUPERBILD: Zwei Momente in einem Bild. Links Pustine dreifach groß als pralle Hüpfwand, der Ball drückt eine Delle hinein und springt ab. Von dort eine wilde gestrichelte Kringelbahn mit Luftwölkchen durchs ganze Feld, an deren Ende sie halb geschrumpft und mit flatterndem Kussmund rückwärts angesaust kommt und den Ball vor sich her schubst. Der Gegner duckt sich, ihm wehen die Haare. ABWEHR: Über die Riesin lobben, und während sie kringelt, ist ihr Tor leer. DETAIL: Ein kleiner Clown-bunter Fisch hält sich an ihrer Schwanzflosse fest wie an einer Achterbahn."
+      },
+      {
+        "name": "Fegerin Funka",
+        "satz": "Ruß auf der Nase, Glück in der Tasche und in jedem Kamin zu Hause.",
+        "superName": "Kaminpost",
+        "superSatz": "Der Ball fällt in einen Kamin und schießt aus dem heraus, der gerade raucht.",
+        "bild": "FIGUR: Schornsteinfegerin mit hellbrauner Haut und kupferroten Locken, hoher, leicht geknickter schwarzer Zylinder, dahinter steht die runde Kehrbürste wie ein dunkler Stern hervor; goldener Knopf am Kragen, Rußstreifen quer über Nase und Wange. STIMMUNGEN: ruhig keckes Schmunzeln; froh steigen Rauchringe aus dem Zylinder; traurig klappt er wie eine Ziehharmonika zusammen; wütend qualmt er, Funken in den Locken. FARBWELT: Rußschwarz, Ziegelrot, Abendgold über Dächern. SUPERBILD: Vier verschieden hohe Ziegelkamine stehen quer im Feld. In den ersten plumpst der Ball mit Rußwolke hinein, der zweite trägt ein Storchennest, der dritte ist zu; aus dem vierten quillt dicker weißer Rauch und der rußige Ball schießt mit klarer Spur schräg hinunter aufs Tor. Eine gestrichelte Linie verbindet die Kamine unter dem Boden. Der Gegner wartet mit offenem Mund am zweiten. ABWEHR: Der Rauch verrät eine Sekunde vorher, welcher Kamin dran ist. DETAIL: Der Storch im Nest hat ein schwarzes Gesicht vom letzten Mal."
+      },
+      {
+        "name": "Schäferin Flocke",
+        "satz": "Auf ihrem Kopf schläft ein Schaf und hält sich für einen Hut.",
+        "superName": "Herdentrieb",
+        "superSatz": "Fünf Schafe trotten zum Tor und schieben alles mit. Über ihre Rücken kommt man rüber.",
+        "bild": "FIGUR: rundes dunkelbraunes Gesicht mit Sommersprossen und kleinen Ohrringen, darüber liegt quer wie eine große Wolkenmütze ein cremeweißes Schaf; dunkler Schafskopf mit zwei Ohren an der Seite, vier Beinchen baumeln herunter. Das Schaf macht jede Laune deutlich mit. STIMMUNGEN: ruhig schläft es mit Atembläschen; froh reißt es das Maul auf und blökt mit; traurig hält es sich die Hufe vor die Augen; wütend stellt sich die Wolle zackig auf, beide schauen gleich grimmig. FARBWELT: Wollweiß, Wiesengrün, Lavendelabend. SUPERBILD: Fünf runde Wollschafe trotten dicht an dicht von links nach rechts und schieben Ball und Gegner vor sich her aufs Tor zu. Der Gegner stemmt sich dagegen und sinkt bis zu den Augen in Wolle. Eine gestrichelte Hüpfbahn über die fünf Rücken zeigt den Ausweg, wie auf Trampolinen. ABWEHR: über die Rücken hüpfen und den Ball vor der Herde wegspielen. DETAIL: Das letzte Schaf läuft in die falsche Richtung und trägt stolz ein Kapitänsband."
+      },
+      {
+        "name": "Maestra Da Capo",
+        "satz": "Hebt sie den Taktstock, hüpft sogar der Gegner.",
+        "superName": "Dreivierteltakt",
+        "superSatz": "Drei Schläge lang springen beide Köpfe und der Ball im Takt. Wer mitzählt, köpft auf drei.",
+        "bild": "FIGUR: Dirigentin mit brauner Haut und gewaltiger silberner Haarwelle, die wie eine Brandung nach hinten schwappt, darin steckt quer der helle Taktstock; schmale rote Brille auf der Nasenspitze, schwarzer Frackkragen mit weißer Fliege. STIMMUNGEN: ruhig eine Braue hoch; froh locken sich die Haarspitzen zu Notenkringeln; traurig fällt die Welle als Vorhang vors Gesicht; wütend steht sie senkrecht, der Taktstock ist geknickt. FARBWELT: Silber, Schwarz, Samtviolett mit goldenem Bühnenlicht. SUPERBILD: Drei goldene Ringwellen am Boden, wachsend von klein nach groß. Darüber hängen Maestra, Gegner und Ball alle auf genau gleicher Höhe in der Luft, die Maestra hochkonzentriert, der Gegner völlig überrascht über den eigenen Sprung. Fünf geschwungene Linien ziehen durchs Feld, an den drei Absprungstellen sitzen Notenköpfe, zwei klein, der dritte riesig und golden mit Pfeil zum Tor. ABWEHR: Beide springen gleich, wer auf drei köpft, gewinnt den Ball. DETAIL: Eine Grille sitzt am Kragen und spielt todernst Triangel."
+      },
+      {
+        "name": "Camillo Klebezunge",
+        "satz": "Will unauffällig sein und nimmt jedes Mal die falsche Farbe an.",
+        "superName": "Zungenangel",
+        "superSatz": "Die Zunge holt den Ball übers halbe Feld. Wer dazwischenspringt, klebt selbst daran.",
+        "bild": "FIGUR: smaragdgrüner Chamäleonkopf mit hohem kantigem Helmkamm, zwei geschuppten Kegelaugen, die immer in verschiedene Richtungen schauen, breitem Maul und einem zum Kringel gerollten Schwanz als Locke hinten. STIMMUNGEN, jede mit eigener Haut: ruhig smaragdgrün; froh sonnengelb mit orangen Punkten; traurig blaugrau mit Regenstreifen; wütend rot-orange gezackt. FARBWELT: Smaragd als Grundton, pinke Zunge als Blickfang, dahinter ruhiges Dschungelgrün. SUPERBILD: Eine dicke, glänzend pinke Zunge spannt sich schwungvoll quer übers Feld, ihr klebriges Ende klatscht mit Spritzerstern auf den Ball, genau vor dem ausholenden Schuh des Gegners, der ins Leere tritt. Ein Pfeil zeigt den Rückweg, ein zweiter den Bogen aufs Tor. Camillo hat vor Anstrengung ein Karomuster bekommen. ABWEHR: Wer dazwischenspringt, wird statt des Balls herangezogen und landet mitsamt Schuss vor Camillos leerem Tor. DETAIL: Auf der Zunge klebt eine Fliege mit Sturzhelm, auf dem Kamm sitzt ein Marienkäfer in der Farbe, die richtig gewesen wäre."
+      },
+      {
+        "name": "Zippel",
+        "satz": "Ein Plüschkopf, der alles Wichtige hinter seinem Reißverschluss aufbewahrt.",
+        "superName": "Ratsch",
+        "superSatz": "Der Ball zieht den Rasen auf. Wer nicht springt, plumpst kurz ins weiche Futter.",
+        "bild": "FIGUR: zotteliger Plüschkopf in Pfefferminz mit zwei ungleichen Ohren, eines lang und schlapp, eines kurz und mit Karostoff geflickt, dazu ein breiter goldener Reißverschluss als Mund mit baumelndem Anhänger und sichtbaren Nähten. STIMMUNGEN: ruhig halb offen; froh als breites Lachen, knallpinkes Futter blitzt; traurig zieht sich der Mund nach unten, ein Wattebausch quillt heraus; wütend fest zu mit Zickzackzähnen, die Ohren steil. FARBWELT: Pfefferminz, Gold, Pink. SUPERBILD: Mitten durch den Rasen läuft ein riesiger goldener Reißverschluss mit dicken Zähnen. Der Ball hängt vorn als Schieber daran und saust zum Tor, hinter ihm klafft der Boden als weicher Spalt auf und zeigt pinkes, wattiertes Futter mit Sternen. Der Gegner steckt bis zu den Augen darin, eher gemütlich als erschrocken, sein Schuh guckt daneben heraus. ABWEHR: Den kommenden Spalt sieht man, ein Sprung darüber genügt, am Ende zieht er sich wieder zu. DETAIL: Im Futter liegen eine verlorene Socke, ein Bonbon und der Schlüssel, den alle seit Wochen suchen."
+      },
+      {
+        "name": "Knorz",
+        "satz": "Seine Krone verrät die Laune: Blüten, Laub, Herbststurm oder kahle Äste.",
+        "superName": "Reif zum Pflücken",
+        "superSatz": "Der Ball wächst im Baum als Frucht. Wer zuerst am Stamm rüttelt, dem fällt er vor den Fuß.",
+        "bild": "FIGUR: knorriges, freundliches Rindengesicht mit Astnase, breiter Baumkrone als Frisur und Wurzelspitzen am Kinn. STIMMUNGEN sind die Jahreszeiten: ruhig sattgrünes Sommerlaub; froh rosa Kirschblüten mit Biene und fliegenden Blütenblättern; traurig kahle Winterzweige, ein letztes Blatt, eine Schneehaube; wütend rotorange Herbstkrone, vom Sturm nach hinten gerissen. FARBWELT: Rindenbraun, Kirschblütenrosa, Laubgrün, im Super goldenes Nachmittagslicht. SUPERBILD: Aus dem Mittelkreis ist ein kräftiger kleiner Baum hochgeschossen, Rasenstücke liegen noch auf den Wurzeln (Krone unterhalb der Anzeige). Zwischen großen Blättern hängen drei Bälle als Früchte in Reifestufen: winzige grüne Knospe, halbreif, und groß und glänzend der echte, dessen Stiel schon knackt. Von links stößt Knorz mit der Stirn an den Stamm, Wackelstriche und Blätterregen, eine gestrichelte Falllinie führt genau vor seinen Schuh. Von rechts kommt der Gegner einen halben Schritt zu spät angerannt. ABWEHR: Schneller am Stamm sein, denn die Frucht fällt dem ersten Rüttler zu. DETAIL: Im Astloch wohnt ein Eichhörnchen, das Knorz' Miene genau nachmacht."
+      }
+    ],
+    "tore": [
+      {
+        "name": "Der Hase zaubert",
+        "satz": "Diesmal zieht der Hase den Zauberer aus dem Hut, und zwar an den Haaren.",
+        "momente": "Farbwelt: Zylinderschwarz, Königsviolett, Hasenweiß. Ansage (0,3 s): Ein mannshoher Zylinder mit violettem Band klappt aus dem Boden, der Ball fällt mit Sternchen hinein. Steigerung (0,7 s): Ein großer weißer Hase in Frack und Fliege krempelt die Ärmel hoch und greift bis zur Schulter in den Hut, bunte Seidentücher quellen heraus. Pointe (1,1 s): Er steht 350 hoch da, hält mit großer Geste den Schützen am Schopf hoch, der den Ball auf dem Kopf balanciert und Hasenohren trägt, und verneigt sich vor uns. Der Gegner zeigt als Assistent im Glitzerumhang pflichtbewusst mit beiden Händen darauf, aus seinem Umhang schauen verräterisch zwei Tauben und ein Kartenspiel heraus."
+      },
+      {
+        "name": "Greifautomat",
+        "satz": "Die Kralle will den Ball und erwischt den Gegner. Kurz vor der Klappe lässt sie los.",
+        "momente": "Farbwelt: Kaugummipink, Türkis, warme Glühbirnen. Ansage (0,3 s): Ein Glaskasten mit pinkem Rahmen und Lämpchenkante (x 250 bis 720, 350 hoch) senkt sich über den Gegner, unten füllt er sich mit Plüschbällen und Plüschköpfen des Schützen. Steigerung (0,7 s): Der Schütze steht draußen am Knüppel, Zunge im Mundwinkel. Die silberne Dreifingerkralle verfehlt den Ball und hebt den Gegner behutsam am Schopf hoch, an ihm hängt ein Preisschildchen mit Schleife. Pointe (1,1 s): Die Kralle steht offen genau eine Handbreit vor dem Schacht, zwei gestrichelte Fallstriche zeigen den Sturz. Der Gegner steckt weich im Plüschberg, ein Teddy umarmt ihn, Plüsch-Schützen grinsen ringsum. Draußen rollt aus der Klappe von ganz allein der echte Ball, und der Schütze jubelt. Glasreflexe als zwei schräge helle Bahnen, damit der Kasten sofort als Glas lesbar ist."
+      },
+      {
+        "name": "Kuckuck, Tor",
+        "satz": "Zur vollen Stunde springt der Schütze aus der Uhr. Der echte Kuckuck packt den Koffer.",
+        "momente": "Farbwelt: Kastanienbraun, Tannengrün, Herzrot. Ansage (0,3 s): Eine geschnitzte Kuckucksuhr mit Blätterdach (x 280 bis 640, 350 hoch) wächst aus dem Rasen, die Zeiger rasen. Steigerung (0,7 s): Beide Zeiger treffen sich auf der Zwölf, Tannenzapfen-Gewichte sausen an Ketten herunter, die roten Herzläden zittern, Licht quillt aus den Ritzen. Pointe (1,1 s): Die Türchen sind aufgeflogen, der Schütze schießt auf einer viel zu langen Ziehharmonikafeder weit nach rechts heraus, Pappschnabel umgebunden, Ball auf dem Kopf. Unten sitzt der Gegner auf dem goldenen Pendel und schaukelt vergnügt mit, Schwungbögen zeigen die Bewegung. Neben der Uhr geht der echte Holzkuckuck mit Köfferchen und Hut davon und schaut beleidigt über die Schulter. Holzmaserung und geschnitzte Fußbälle im Laub als Details."
+      },
+      {
+        "name": "Klappbuch",
+        "satz": "Ein Riesenbuch geht auf, und das Tor steht als Papierbühne zum Ziehen und Klappen da.",
+        "momente": "Farbwelt: Papiercreme, Koralle, Puderblau, alles matt mit sichtbaren weißen Schnittkanten. Ansage (0,3 s): Ein dickes Buch mit goldenem Ball auf dem Deckel fällt flach aufs Feld, Staub pufft zur Seite. Steigerung (0,7 s): Es klappt auf (x 180 bis 780), in vier Ebenen falten sich Papierhügel, Papierränge, eine Sonne auf einem Stiel und Wolken an Laschen hoch, jede Ebene wirft einen harten Schatten auf die nächste. Pointe (1,1 s): Das fertige Papierstadion steht 340 hoch. In der Mitte schnellt der Schütze als flacher Papierheld mit weißer Schnittkante auf einer Hexentreppe heraus. Der echte, runde Gegner kniet vorn und zieht neugierig an einer großen Lasche mit Pfeil, dadurch hebt ein ganzer Papierrang gleichzeitig die Arme. Eine abgeknickte Papierwolke ist mit Klebestreifen geflickt. Witz im Standbild: Wer am Pfeil zieht, muss selbst den Jubel für den anderen bedienen."
+      },
+      {
+        "name": "Kühlschrankbild",
+        "satz": "Das Tor hängt als Kinderbild am Kühlschrank. Der Gegner malt sich heimlich größer.",
+        "momente": "Farbwelt: Mintgrün und Chrom, darauf grobe Wachsstifte in Rot, Blau, Gelb. Ansage (0,3 s): Eine riesige runde Kühlschranktür mit Chromgriff schiebt sich hinter die beiden (x 230 bis 730, 360 hoch), ein weißes Blatt klatscht daran, ein Erdbeer- und ein Bananenmagnet halten es. Steigerung (0,7 s): Dicke wackelige Wachsstiftlinien malen sich von selbst: krumme Sonne in der Ecke, schiefes Tor, der Schütze riesig mit Krone, der Gegner nur als winziger Kringel mit Strichbeinen. Pointe (1,1 s): Der echte Gegner steht mit einem Wachsstift, größer als er selbst, vor dem Blatt und wurde ertappt: Sein Kringel hat jetzt absurd lange Beine, Muskeln und einen Umhang, der über den Blattrand auf die Kühlschranktür hinausgemalt ist. Der Schütze hält einen goldenen Sternmagneten bereit und zieht eine Braue hoch. Klarer Gegensatz zwischen glatter Tür und krakeliger Kinderzeichnung."
+      },
+      {
+        "name": "Rasendecke",
+        "satz": "Unter dem Rasen schläft ein Dachs. Der Ball ist sein neues Kopfkissen.",
+        "momente": "Farbwelt: sattes Wiesengrün, Dachs in Schwarz, Weiß und Silbergrau, warme Erdtöne. Ansage (0,3 s): Der Ball schlägt ein, der Rasen bekommt Falten und hebt sich in der Mitte wie eine Bettdecke, die weißen Feldlinien wellen sich mit. Steigerung (0,7 s): Ein riesiger Dachs mit gestreiftem Gesicht und Ringelnachtmütze setzt sich auf (330 hoch), ein Auge halb offen, Schütze und Gegner rutschen die Rasendecke hinunter. Pointe (1,1 s): Er liegt quer über dem Feld (x 180 bis 820), den Ball platt gedrückt unter der Backe, zieht den Rasen samt Mittelkreis bis ans Kinn und lächelt mit Schlafblase. An der umgeschlagenen Kante sieht man helle Unterseite, Wurzeln und einen Regenwurm mit eigener Mini-Mütze. Der Gegner liegt mit zugedeckt neben ihm und schaut mit großen Augen heraus, der Schütze sitzt auf dem Bauchberg und hält den Finger seines Handschuhs an den Mund. Am Fußende ragen zwei Tatzen heraus."
+      },
+      {
+        "name": "Pelikan-Taxi",
+        "satz": "Ein Pelikan holt den Gegner samt Ball im Schnabel ab. Der Fahrpreis ist ein Fisch.",
+        "momente": "Farbwelt: Schneeweiß, Schnabelorange, helles Himmelblau. Ansage (0,3 s): Ein Schatten zieht über den Rasen, ein großer weißer Pelikan rutscht mit gespreizten Schwimmfüßen heran, Bremsspuren im Gras. Steigerung (0,7 s): Der riesige Schnabel klappt auf wie eine Baggerschaufel und nimmt Ball und Gegner auf, der Kehlsack beult sich in zwei runden Formen. Pointe (1,1 s): Der Pelikan steht startbereit (x 250 bis 760, 340 hoch), Flügel halb offen. Der Gegner sitzt im Unterschnabel wie im Cabrio, Ellenbogenflosse lässig am Rand, Ball angeschnallt neben sich. Auf dem Pelikankopf ein gelbes Dachschild TAXI, an der Schnabelseite ein Karostreifen. Der Schütze steht davor und reicht einen silbernen Fisch als Fahrgeld hoch, der Pelikan schielt gierig darauf. Ein Kofferanhänger baumelt am Fuß. Silhouette: riesiger Schnabel mit Kopf darin."
+      },
+      {
+        "name": "Wintervorrat",
+        "satz": "Das Eichhörnchen hortet den Ball im Baum. Es ist nicht sein erster.",
+        "momente": "Farbwelt: Rostrot, Kürbisorange, Honiglicht. Ansage (0,3 s): Ein rotes Eichhörnchen mit gewaltigem Buschschwanz saust heran und umarmt den Ball, der größer ist als sein Bauch. Steigerung (0,7 s): Ein dicker Baumstamm schießt aus dem Boden, bunte Blätter wirbeln, das Eichhörnchen zieht den Ball rückwärts hinein. Pointe (1,1 s): Der Stamm ist aufgeschnitten wie ein Puppenhaus (x 260 bis 700, 350 hoch), fünf warm beleuchtete Kammern übereinander: Fußbälle bis unter die Decke in Regalen, in Einmachgläsern, im Bett zugedeckt, in der Badewanne. In der kleinsten Kammer liegt eine einzige Nuss auf rotem Samtkissen mit eigener Lampe. Oben hakt das Eichhörnchen mit Brille eine meterlange Liste ab. Der Schütze schaut staunend zum Dachfenster hinein, der Gegner hat unten im Regal Platz gefunden, zwischen den Bällen einsortiert. Wenige große Bälle zeichnen, nicht viele kleine."
+      },
+      {
+        "name": "Schäfchen zählen",
+        "satz": "Schafe springen über den Gegner. Beim dritten schläft er schon.",
+        "momente": "Farbwelt: Lavendel, Nachtviolett, Wollweiß, ein gelber Halbmond. Ansage (0,3 s): Das Licht wird abendlich, ein kleiner weißer Weidezaun klappt vor dem Gegner aus dem Boden, das erste kugelrunde Schaf setzt zum Sprung an, um den Hals ein Schild mit der 1. Steigerung (0,7 s): Schaf 2 fliegt im hohen Bogen über den Gegner, seine Lider hängen auf halb, der Mond geht auf. Pointe (1,1 s): Ein einziger sauberer Bogen über das Bild (x 200 bis 820, Scheitel 330 hoch): Schaf 1 landet rechts, Schaf 2 schwebt, Schaf 3 ist der Schütze, der im Wollmantel mit Schafsohren selbst mitspringt und den Ball mitführt, dessen Wolle das Ballmuster trägt. Darunter schläft der Gegner selig mit Zipfelmütze und Atemblase an ein viertes Schaf gekuschelt, das auch eingeschlafen ist und deshalb seinen Einsatz verpasst. Ruhiges Bild, große helle Formen vor dunklem Himmel."
+      },
+      {
+        "name": "Schwerer als Elefant",
+        "satz": "Der Ball plumpst auf die Wippe, und der Elefant fliegt hoch.",
+        "momente": "Farbwelt: Elefantengrau mit rosa Ohren, Savannenocker, Akaziengrün. Ansage (0,3 s): Eine Baumstamm-Wippe klappt aus dem Feld (x 180 bis 800), ein Elefant drückt seine Seite fest auf den Boden, der Gegner steht siegessicher auf seinem Rücken. Steigerung (0,7 s): Der Ball fällt aus der Höhe auf das leere Ende, neben den wartenden Schützen, eine Flugspur zeigt den Weg, der Elefant schaut gelangweilt. Pointe (1,1 s): Die Ballseite ist in den Boden gekracht, Risse und Staubring. Elefant und Gegner schweben mit Abstand über dem hochgeschnellten Balkenende (Unterseite 170, Oberkante 350 hoch), alle vier Beine gespreizt, Ohren wie Segel, Rüssel als Fragezeichen, beide mit runden Augen. Auf dem Ball sitzt ein winziger Spatz mit geschwellter Brust und hält sich für den Grund, der Schütze zeigt anerkennend auf ihn. Starke Diagonale von unten links nach oben rechts."
+      },
+      {
+        "name": "Falter-Schlüpfer",
+        "satz": "Eine Raupe frisst den Ball und schlüpft als fliegender Fußball.",
+        "momente": "Farbwelt: Limettengrün, Schwarz-Weiß, Goldstaub. Ansage (0,3 s): Eine pummelige limettengrüne Raupe mit Ringelsocken an allen Füßchen beißt drei runde Löcher in den Ball. Steigerung (0,7 s): Der Bauch ist kugelrund, sie hängt an einem gebogenen Zweig und ist schon halb verpuppt, der Kokon wackelt und leuchtet von innen golden, ein Fünfeckmuster schimmert durch. Pointe (1,1 s): Ein riesiger Falter mit weit gespannten Flügeln (x 200 bis 800, 340 hoch) schwebt über dem Feld. Die Flügel tragen große schwarze Fünfecke auf Weiß wie ein aufgeklappter Fußball, Goldrand, langer Schweif aus Goldstaub. Der Raupenkopf mit denselben Kulleraugen und Socken ist geblieben. Der Schütze reitet zwischen den gekringelten Fühlern. Unten steckt der Gegner in der leeren Kokonhülle wie in einem Schlafsack, nur das Gesicht schaut heraus, und wedelt mit zwei winzigen Papierflügeln, ob es bei ihm auch klappt."
+      },
+      {
+        "name": "Falsche Rolltreppe",
+        "satz": "Der Schütze fährt gemütlich nach oben. Der Gegner rennt auf der falschen Treppe.",
+        "momente": "Farbwelt: Kaufhaus der Siebziger in Orange, Senf und Dunkelbraun, Stufen aus hellem Metall. Ansage (0,3 s): Zwei Rolltreppen schieben sich über Kreuz aus dem Boden und bilden ein großes X (x 200 bis 800, 330 hoch). Steigerung (0,7 s): Der Schütze gleitet mit Ball und Limo die orange Treppe hinauf, der Gegner spurtet die braune hoch, deren große weiße Pfeile nach unten laufen. Pointe (1,1 s): Oben sitzt der Schütze auf einem Balkon im Liegestuhl unter einer Kugellampe, Beinlänge entspannt, Strohhalm im Mund. Der Gegner rennt immer noch auf der untersten Stufe, sein Schuh ist ein Wirbel aus fünf Schuhen, Schweißtropfen fliegen, hinter ihm stapeln sich verschlissene Sohlen. Auf der orangen Treppe fährt eine Schnecke mit Einkaufstüte an ihm vorbei und grüßt höflich mit dem Fühler. Pfeile an beiden Treppen groß genug, dass der Witz ohne Bewegung lesbar ist."
+      },
+      {
+        "name": "Ziel erreicht",
+        "satz": "Der Ball ist am Ziel. Den Gegner schickt die Karte immer noch im Kreis.",
+        "momente": "Farbwelt: Landkarte in Creme, Blassgrün und Wasserblau, Route in kräftigem Kobaltblau, Nadel in Signalrot. Ansage (0,3 s): Das Feld wird zur Faltkarte mit Knickkanten, Straßen, Flüsschen und Bäumchen, vom Schützen zieht sich eine dicke blaue Linie los. Steigerung (0,7 s): Der Ball rast als Pfeil die Linie entlang bis vors Tor, von oben stürzt eine haushohe Kartennadel, ihr Schatten wird kleiner. Pointe (1,1 s): Die Nadel steckt bei x 200 federnd im Papier (340 hoch), im runden Fenster ihres Kopfes lacht der Schütze mit dem Ball, daneben eine karierte Zielfahne. Rechts windet sich um den Gegner seine eigene orange Route: sieben Kringel, eine Schleife um einen Baum, mitten durch einen Teich und wieder zurück zu ihm. Er hält eine Papierkarte verkehrt herum, auf seinem Kopf sitzt ein Wanderer-Käfer mit Rucksack, der sich angeschlossen hat."
+      },
+      {
+        "name": "Alle aus einem Auto",
+        "satz": "Ein winziges Auto hält an, und der Schütze steigt aus. Neunmal.",
+        "momente": "Farbwelt: Babyblau, Kirschrot, Vanille. Ansage (0,3 s): Ein babyblaues Kugelauto, kaum größer als ein Kopf, knattert vom Tor heran und bremst, eine Radkappe hüpft davon. Steigerung (0,7 s): Die Tür springt auf, der Schütze hüpft heraus, dann noch einer, dann drei, das Auto bläht sich wie ein Ballon und schrumpft wieder. Pointe (1,1 s): Neun Schützen stehen als Pyramide 4, 3, 2 auf und um das platt gedrückte Autochen (x 220 bis 700, 350 hoch), jeder sofort unterscheidbar: Kochmütze, Taucherbrille, Lockenwickler, Schlafmütze, Zylinder, Schnurrbart, Badekappe, Blumentopf, Partyhut. Die obersten zwei halten den Ball. Rechts hebt sich der winzige Kofferraumdeckel, und der Gegner klettert als zehnter heraus, einen Koffer auf dem Kopf, völlig zerknautschte Haare. Die Köpfe groß und klar gestaffelt, Auto deutlich viel zu klein, das ist der Witz."
+      },
+      {
+        "name": "Münze nachwerfen",
+        "satz": "Das Spiel lief im Automaten. Der Gegner steckt noch drin und braucht eine Münze.",
+        "momente": "Farbwelt: Neonviolett, Phosphorgrün, Schwarz. Ansage (0,3 s): Über das Feld laufen Bildzeilen, Rasen, Ball und Gegner zerfallen in grobe Klötzchen. Steigerung (0,7 s): Das Pixelfeld schrumpft zu einem Bildschirm, darum wächst ein violetter Spielautomat mit leuchtendem Dach, Knöpfen und rotem Kugelhebel. Pointe (1,1 s): Der Automat steht 360 hoch bei x 420 bis 720. Links davor in echt und rund der Schütze auf einem Hocker, das Gesicht grün beleuchtet, Ball unter dem Schuh. Im Bildschirm drückt der Gegner als grober Pixelkopf Nase und Hände aus Klötzchen an die Scheibe, von innen beschlagen, und zeigt nach unten auf den Münzschlitz. Über ihm steht groß eine 9 zum Herunterzählen. Der Schütze hält eine glänzende Münze hoch und überlegt genüsslich. Starker Gegensatz: außen glatte runde Formen, innen harte Pixel in vier Grüntönen."
+      },
+      {
+        "name": "Der Stöpsel",
+        "satz": "Der Schütze zieht den Stöpsel, und der ganze Rasen läuft gurgelnd ab.",
+        "momente": "Farbwelt: Porzellanweiß, Aqua, ein gummiroter Stöpsel, dazu das ablaufende Grün. Ansage (0,3 s): Mitten im Feld (x 480) steckt ein riesiger roter Gummistöpsel an einer Kugelkette, der Schütze zieht mit den Zähnen. Steigerung (0,7 s): Plopp, das Rasengrün dreht sich samt weißer Linien und Eckfahne als Strudel in den Abfluss, der Ball kreist mit. Pointe (1,1 s): Der Boden ist blanke weiße Badewanne mit Glanzlichtern, hinten ragen ein geschwungener Wannenrand und ein haushoher Messinghahn auf (340 hoch), aus dem der letzte grüne Tropfen hängt. Um den Abfluss dreht sich noch ein letzter grüner Kringel mit einem Stück Strafraumlinie. Der Schütze thront auf dem Stöpsel wie auf einem Hocker, der Ball daneben mit Badekappe. Der Gegner sitzt in einem Schaumberg, Schaumbart, Duschhaube, Bürste, und schaut an sich herunter, als hätte jemand die Tür offen gelassen. Eine Gummiente mit Fanschal treibt vorbei."
+      },
+      {
+        "name": "Ketchupflasche",
+        "satz": "Erst kommt nichts, dann kommt nichts, dann kommt alles.",
+        "momente": "Farbwelt: Tomatenrot, Pommesgelb, Papierweiß mit roten Karos. Ansage (0,3 s): Eine haushohe rote Quetschflasche ohne Aufschrift hängt kopfüber über dem Feld (Spitze 180, Boden 370 hoch), der Schütze sitzt darauf und klopft. Nichts. Steigerung (0,7 s): Ein einziger winziger Tropfen fällt vor den Gegner, der ihn erleichtert mit dem Schuh antippt. Pointe (1,1 s): Ein gewaltiger Klecks hat das Feld getroffen: ein glänzender roter See mit runden Spritzern und Kronenrand (x 350 bis 850). Aus der Mitte schauen nur die Augen und Haare des Gegners, obenauf steckt eine Pommes wie eine Fahne, ein roter Tropfen läuft ihm auf die Stirn. Die Flasche ist leer zerknautscht und stößt ein letztes Luftwölkchen aus. Der Schütze ist auf einer riesigen Pommes gelandet, die als Steg über den See ragt, tunkt eine weitere ein und nickt zufrieden. Der Ball schwimmt als Knödel mit. Klar Ketchup: glänzend, hell, mit Pommes."
+      },
+      {
+        "name": "Zebra ohne Streifen",
+        "satz": "Der Ball trifft ein Zebra, und alle Streifen landen beim Gegner.",
+        "momente": "Farbwelt: Schwarz-Weiß vor warmem Mangogelb, ein pinkes Handtuch als einziger Farbtupfer. Ansage (0,3 s): Ein Zebra schlendert mit Sonnenhut ins Feld, der Ball fliegt genau auf seinen Bauch zu. Steigerung (0,7 s): Treffer, alle Streifen springen wie Gummibänder vom Fell und wirbeln als schwarze Bögen durch die Luft, dazwischen die Fünfecke vom Ball. Pointe (1,1 s): Mitten im Bild (x 250 bis 600, 340 hoch) steht das Zebra schneeweiß da, hält sich verlegen ein pinkes Handtuch um den Bauch und hat genau drei schwarze Fünfecke auf dem Po, die vorher dem Ball gehörten. Rechts daneben ist der Gegner von oben bis unten sauber zebragestreift, samt Schuh, und betrachtet sich begeistert in einem Handspiegel. Der Ball trägt ebenfalls Streifen. Der Schütze hält dem Zebra einen dicken schwarzen Filzstift hin und hat den ersten Streifen schon krumm nachgemalt. Zwei übrige Streifen hängen wie Socken über der Latte, ein Spatz probiert einen als Schal an. Silhouette: großes weißes Zebra ohne Muster neben gestreiftem Kopf, damit der Tausch sofort lesbar ist."
+      },
+      {
+        "name": "Ballonhund muss mal",
+        "satz": "Ein Hund aus Luftballon sucht sich den Torpfosten aus. Zum Glück kommt nur Konfetti.",
+        "momente": "Farbwelt: glänzendes Kobaltblau mit weißen Glanzlichtern, Konfetti in Regenbogenfarben. Ansage (0,3 s): Der Schütze pumpt mit einer Fußpumpe, ein endlos langer blauer Ballon schlängelt sich übers Feld. Steigerung (0,7 s): Der Ballon knickt und dreht sich quietschend, Schnauze, Schlappohren, Beine, Puschelschwanz, der Gegner wird beinahe mit eingeknotet. Pointe (1,1 s): Ein haushoher Ballonhund (330 hoch, x 100 bis 560) hebt am Torpfosten das Hinterbein, heraus kommt ein hoher, fröhlicher Bogen aus Konfetti und Luftschlangen, der als bunter Haufen landet. Der Hund schaut unschuldig zur Seite und pfeift. Der Schütze hält ihm entschuldigend eine Tüte hin, der Gegner steht mitten im Konfettiregen unter einem gelben Schirm. An seiner Leine hat er einen winzigen Ballondackel, der es am Fuß des großen Hundes nachmacht. Prall, rund, Knoten an Schnauze und Schwanz deutlich."
+      },
+      {
+        "name": "Vogel Strauß",
+        "satz": "Der Strauß steckt den Kopf in den Boden und trifft weiter hinten auf seinen eigenen Po.",
+        "momente": "Farbwelt: Wüstensand, tiefschwarze Federn, rosé Hals und Beine. Ansage (0,3 s): Ein Strauß mit Ringelsportsocken rast staubend aufs Feld, erschrickt vor dem Jubel und rammt den Kopf in den Boden. Steigerung (0,7 s): Sein Körper steht da wie ein Federbusch auf Stelzen (320 hoch), ein Erdwulst schlängelt sich unter Schütze und Gegner durch und hebt beide kurz an. Pointe (1,1 s): Der Hals kommt dreimal als rosa Schlaufe aus dem Boden wie eine Naht (x 250 bis 820), an jeder Austrittsstelle ein Erdhäufchen. Am Ende biegt er sich zurück, und der Kopf mit langen Wimpern steht Schnabel an Federpo vor sich selbst und schaut völlig verblüfft, den Ball auf dem Scheitel. Der Schütze sitzt auf der ersten Halsschlaufe wie auf einer Schaukel, der Gegner steckt mit dem Kopf in der zweiten und folgt mit dem Blick der Linie, um zu verstehen, wohin sie führt. Der Weg des Halses muss lückenlos lesbar sein."
+      },
+      {
+        "name": "Der dritte Höcker",
+        "satz": "Das Kamel hat plötzlich drei Höcker. Einer davon ist der Gegner.",
+        "momente": "Farbwelt: Kamelbraun und Sand, eine Satteldecke in Türkis und Himbeer, heller Vormittag. Ansage (0,3 s): Ein Kamel mit dicken Wimpern und zwei Höckern trabt aus dem Tor, eine lange braune Wolldecke liegt über seinem Rücken. Steigerung (0,7 s): Es geht in die Knie und schaufelt mit dem Hals Schützen und Ball auf den Rücken, unter der Decke zappelt es verdächtig. Pointe (1,1 s): Das Kamel steht in voller Seitenansicht (x 200 bis 780, 340 hoch), der Schütze thront mit dem Ball zwischen den ersten beiden Höckern. Dahinter sitzt ein dritter, viel zu kugelrunder Höcker unter der Decke: Vorn schauen die Augen des Gegners heraus, unten sein Schuh, und er hält ganz still. Das Kamel dreht den Hals weit nach hinten, zieht eine Braue hoch und zählt nach, vor ihm schweben drei Zählstriche in der Luft, der dritte mit Fragezeichen. Ein Mistkäfer mit Klemmbrett prüft die Höcker mit dem Zollstock, ein kleiner Vogel hat sich auf den falschen gesetzt und wundert sich, dass er kitzelig ist. Silhouette: klares Kamel mit drei Buckeln, der dritte deutlich als Kopf erkennbar."
+      },
+      {
+        "name": "Pfauenrad",
+        "satz": "Ein Pfau schlägt sein Rad, und aus jeder Feder zwinkert der Schütze.",
+        "momente": "Farbwelt: Petrol, Smaragd, Gold. Ansage (0,3 s): Ein kleiner königsblauer Pfau mit Krönchen stolziert ins Feld und räuspert sich, die Schleppe schleift als zerzaustes Bündel nach, der Gegner gähnt. Steigerung (0,7 s): Das Rad klappt von links nach rechts auf wie ein Kartenfächer, Goldstaub löst sich. Pointe (1,1 s): Ein perfekter Halbkreis (Mitte x 470, 360 hoch, 640 breit) aus elf großen Federn, in jedem Federauge der Kopf des Schützen, abwechselnd lachend und zwinkernd, zum Rand hin gestaffelt in drei Tiefen. Genau eine Feder in der Mitte tanzt aus der Reihe: Darin hat der Gegner sein eigenes gekritzeltes Porträt aufgeklebt. Der Pfau dreht den Hals nach hinten und starrt es empört an. Der Gegner steht daneben mit Kleberpinsel und schaut unbeteiligt in die Luft, der echte Schütze verneigt sich vorn mit Ball. Wenige große Federn statt vieler kleiner."
+      },
+      {
+        "name": "Rülpsblume",
+        "satz": "Eine Riesenblume frisst den Ball und hat danach sehr schlechte Manieren.",
+        "momente": "Farbwelt: Magenta, Giftgrün, Pollengelb. Ansage (0,3 s): Aus dem Rasen wächst eine pralle Klappblume mit gepunkteten Lippen und schnappt sich den Ball. Steigerung (0,7 s): Eine runde Beule wandert den Stiel hinunter und wieder hinauf, die Blätter halten sich den Bauch, die Lippen zittern. Pointe (1,1 s): Die Blume (350 hoch, x 330) rülpst eine breite gelbgrüne Wolke aus Blütenstaub quer übers Feld, der Ball fliegt blitzblank mit Glanzstern voran. Dem Gegner stehen die Haare waagerecht nach hinten, voller Gänseblümchen. Die Blume hält sich verlegen ein Blatt vor den Mund und reicht ihm mit dem anderen ein Minzblatt. Der Schütze steht mit Wäscheklammer auf der Nase daneben und hält eine Wertungstafel mit der 10."
+      },
+      {
+        "name": "Uraltes Mosaik",
+        "satz": "Forscher graben ein uraltes Bild aus, und darauf ist genau dieses Tor zu sehen.",
+        "momente": "Farbwelt: Terrakotta, Türkis, Elfenbein, etwas Gold, alles aus sichtbaren Steinchen. Ansage (0,3 s): Zwei Erdmännchen mit Tropenhelm pinseln hastig Sand weg, eine Ecke aus bunten Steinchen blitzt auf. Steigerung (0,7 s): Eine riesige Tafel hebt sich an Seilen aus dem Boden, Sand rieselt in breiten Bahnen herunter, ein Seil fasert. Pointe (1,1 s): Das Mosaik (x 250 bis 750, 350 hoch, Rand als Zickzackband) zeigt streng im Profil den Schützen beim Schuss mit Lorbeerkranz und den Gegner mit runden verdutzten Augen, dazwischen den Ball. Davor stehen beide in exakt derselben Haltung, der Gegner mit exakt demselben Gesicht. Ein Erdmännchen hält die Lupe zwischen Bild und Gegner und schaut hin und her, das zweite zeigt auf die untere Ecke: Dort ist im Mosaik auch schon ein Erdmännchen mit Lupe abgebildet. Steinchen 14 bis 18 groß mit Fugen, Gesichter klar erkennbar, eine abgebrochene Ecke."
+      },
+      {
+        "name": "Maus singt Oper",
+        "satz": "Das Walross holt Luft für die große Arie. Singen tut dann die Maus auf seinem Kopf.",
+        "momente": "Farbwelt: Bordeauxsamt, Blattgold, Walrossgrau. Ansage (0,3 s): Ein schwerer Samtvorhang teilt sich, ein Walross im Frack tritt auf und legt die Flosse an die Brust, auf seinem Kopf eine winzige Maus im Glitzerkleid. Steigerung (0,7 s): Es holt Luft und wird kugelrund (330 hoch), ein Frackknopf fliegt davon, alle lehnen sich gespannt zurück. Pointe (1,1 s): Aus dem Walross kommt nur ein kümmerliches Wölkchen, es schielt nach oben. Die Maus hat den Mund größer als ihr Kopf aufgerissen, breite goldene Schallbänder strömen quer über das Feld nach rechts (x 400 bis 850). Dort hängt der Gegner waagerecht wie eine Fahne an einem Notenständer, Haare und Notenblätter wehen, der Schütze wirft im Wind eine Rose, die ihm sofort zurück ins Gesicht fliegt. Der Schnurrbart des Walrosses weht mit, ein Weinglas auf einem Stuhl zeigt Sprünge. Größter Witz ist die Größe: Riesenkörper stumm, Winzling gewaltig."
+      },
+      {
+        "name": "Storch bringt Baby",
+        "satz": "Der Storch bringt dem Ball ein Baby. Den Kinderwagen schiebt der Gegner.",
+        "momente": "Farbwelt: Babyblau und Vanille, Storchenweiß mit knallrotem Schnabel. Ansage (0,3 s): Ein großer Storch mit Postmütze landet mit langen roten Beinen vor dem Tor, im Schnabel ein geknotetes Tuch, in dem etwas Rundes strampelt. Steigerung (0,7 s): Der Knoten löst sich, der große Ball hüpft aufgeregt heran, ein hochrädriger Kinderwagen rollt von allein ins Bild. Pointe (1,1 s): Der Storch (x 260, 350 hoch) beugt sich stolz über den Wagen. Darin liegt ein winziger Fußball mit Schnuller, Häubchen und Kulleraugen und streckt sich nach dem großen Ball, der gerührt neben dem Schützen liegt und eine Schleife trägt. Der Gegner schiebt den Wagen, hat ein Spucktuch auf dem Kopf, eine Milchflasche unter dem Schuh und schon tiefe Augenringe, schaut aber völlig verliebt hinein. Der Schütze schüttelt eine Rassel. Hinter dem Storch wartet ein zweiter mit einem viel größeren Tuch, aus dem gleich fünf kleine Bälle schauen, der Gegner hat ihn noch nicht gesehen. Silhouette: langbeiniger Storch mit Schnabel über dem Kinderwagen."
+      },
+      {
+        "name": "Beule im Schlauch",
+        "satz": "Im Gartenschlauch steckt der Ball. Der Gegner schaut vorn hinein, um nachzusehen.",
+        "momente": "Farbwelt: Gießkannengrün, Messing, klares Wasserblau mit Regenbogen. Ansage (0,3 s): Ein dicker grüner Schlauch liegt in drei großen Schleifen quer übers Feld, der Schütze dreht am roten Hahn, vorn kommt nur ein Tropfen. Steigerung (0,7 s): Eine kugelrunde Beule mit durchscheinendem Ballmuster rast durch die Schleifen, der Gegner beugt sich über die Messingdüse und schaut mit einem Auge hinein. Pointe (1,1 s): Ein breiter Wasserstrahl steht bei x 640 senkrecht (300 hoch), obenauf sitzt der Gegner auf dem Ball wie auf einem Springbrunnen, klatschnass, die Haare kleben, und er findet es großartig. Ein Regenbogen spannt sich durch die Tropfen. Zwei Spatzen baden auf seinem Kopf, einer mit Handtuch. Der Schütze steht am Hahn im Trockenen unter einem Rhabarberblatt, eine zweite Beule in Form eines Entchens ist im Schlauch schon unterwegs. Schlauchweg durchgehend verfolgbar, damit Ursache und Folge im Standbild klar sind."
+      },
+      {
+        "name": "Riesenkaugummi",
+        "satz": "Der Schütze bläst eine Blase, bis er abhebt. Dann kommt ein neugieriger Spatz.",
+        "momente": "Farbwelt: Bubblegumrosa in drei Tönen, Himbeerschatten, Glanzweiß. Ansage (0,3 s): Der Schütze kaut mit dicker Backe und bläst eine rosa Blase, schon größer als er selbst. Steigerung (0,7 s): Die Blase ist 300 hoch und trägt ihn davon, der Gegner hat sich an seinen Schuh gehängt, von rechts naht seelenruhig ein winziger Spatz mit spitzem Schnabel. Pointe (1,1 s): Geplatzt. Dicke rosa Fäden und Lappen spannen sich vom Torpfosten bis x 760 wie eine Hängebrücke. Schütze und Gegner kleben Backe an Backe darin fest, der Schütze mit rosa Lockenperücke, der Gegner mit bodenlangem Kaugummibart, beide müssen lachen. Der Ball federt in der Mitte eines Fadens und zieht ihn tief durch. Ganz oben sitzt der Spatz, völlig sauber, und bläst selbst eine kleine perfekte Blase. Fäden weich, mit Tropfen und Glanzkanten, zwischen ihnen viel Luft, damit die drei Gesichter frei bleiben."
+      },
+      {
+        "name": "Goldzahn",
+        "satz": "Dem Krokodil fehlte ein Zahn. Der Ball passt genau in die Lücke.",
+        "momente": "Farbwelt: Krokodilgrün, Mundrosa, Gold, dazu Zahnarztweiß. Ansage (0,3 s): Aus dem Rasen klappt ein breites Krokodilmaul auf (x 200 bis 780, 330 hoch), stumpfe runde Zähne, in der Mitte eine große Lücke, darüber zwei traurige Augen. Steigerung (0,7 s): Der Ball fliegt hinein, dreht sich passend, rastet ein, und eine goldene Welle läuft über ihn. Pointe (1,1 s): Das Krokodil grinst über die ganze Breite, der Ball blitzt als goldener Zahn mit Fünfeckmuster und einem großen Glanzstern in der Mitte. Der Schütze steht mit Stirnspiegel auf einem Hocker und hält ihm einen Handspiegel hin, in dem man das Grinsen noch einmal sieht. Der Gegner steht auf der Zunge wie auf einem roten Sofa, Schaumbart, und schrubbt mit einer besenlangen Zahnbürste einen Backenzahn, eine Krokodilträne der Rührung tropft ihm auf den Kopf. Lätzchen mit Fischmuster um den Hals. Alles freundlich, das Maul weit offen, niemand in Gefahr."
+      },
+      {
+        "name": "Hundert Jahre später",
+        "satz": "Das Tor ist so schön, dass alle hundert Jahre lang weiterstaunen.",
+        "momente": "Farbwelt: Abendgold, Moosgrün, Silberbart. Ansage (0,3 s): Der Ball liegt still auf dem Feld, Sonne und Mond jagen sich in einem Bogen darüber, beide Köpfe starren mit offenem Mund. Steigerung (0,7 s): Efeu überzieht alles, neben ihnen schießt ein Baum in die Höhe, beiden wachsen sichtbar Bärte, auf dem Ball sprießt Moos. Pointe (1,1 s): Goldenes Abendlicht unter einer mächtigen Eiche (350 hoch, x 250), in deren Krone eine verrostete Eckfahne hängt. Der Schütze hat einen weißen Bart, der in Wellen über das ganze Feld läuft, und steht noch immer in derselben Jubelpose. Im Bart des Gegners nisten drei Vogelküken, eine Spinnwebe spannt sich vom Ohr zum Ast, der Mund steht noch immer offen. Der bemooste Ball liegt hinter einer kleinen Museumskordel, davor staunt eine Mäuseklasse in Zweierreihe, die Lehrerin zeigt mit dem Stöckchen auf die beiden. Lange warme Schatten."
+      },
+      {
+        "name": "Auf der Erbse",
+        "satz": "Unter zwölf Matratzen liegt der Ball, und der Gegner kann nicht schlafen.",
+        "momente": "Farbwelt: Patchwork in Pflaume, Senf, Salbei und Altrosa, jede Matratze mit eigenem Muster (Streifen, Punkte, Karos, Zickzack). Ansage (0,3 s): Der Ball rollt zu x 470, eine dicke Matratze plumpst darauf. Steigerung (0,7 s): Im Takt stapeln sich weitere, der Turm schwankt, der Gegner fährt oben erschrocken mit hoch. Pointe (1,1 s): Der Turm ist 340 hoch und leicht schief. Ein Ausschnitt in den Schichten zeigt es genau: Eine Beule in Ballform wandert durch alle zwölf Matratzen nach oben, jede wölbt sich gleich, bis sie dem Gegner in den Rücken drückt. Er liegt mit Rüschenhaube und weit offenen, rot geränderten Augen ganz oben, der Körperschwerpunkt auf der Beule, Beinstellung in der Luft. Eine Leiter lehnt am Turm, auf halber Höhe schläft ein Kater. Unten schläft der Schütze auf dem blanken Rasen wie ein Murmeltier, eine Hand voll Gras als Decke, Atemblase. Kerze auf einem Nachttisch als warmes Licht."
+      },
+      {
+        "name": "Die Riesenrübe",
+        "satz": "Alle ziehen und ziehen. Erst als die Maus mitmacht, kommt die Rübe heraus.",
+        "momente": "Farbwelt: Magenta, saftiges Blattgrün, dunkle Ackererde. Ansage (0,3 s): Ein riesiger Blattschopf schießt bei x 280 aus dem Rasen, der Schütze packt zu, nichts rührt sich. Steigerung (0,7 s): Hinter ihm hängen Gegner, Ziege, Gans und Dackel in einer schrägen Kette bis x 850, alle mit verkniffenen Gesichtern und hochrotem Kopf, der Boden bekommt Risse. Pointe (1,1 s): Ganz hinten zieht eine Maus mit Stirnband lässig mit einer Pfote am Dackelschwanz und schaut dabei auf ihre Krallen. Die haushohe magentafarbene Rübe (350 hoch) ist aus dem Loch gesprungen und schwebt schräg in der Luft, Erde regnet, sie hat ein verdutztes Gesicht, einen einzelnen Fußballschuh an der Wurzelspitze und den Ball im Mund. Die ganze Kette fällt wie Dominosteine nach hinten um, der Gegner sitzt auf der Ziege, der Schütze hält nur noch ein Blatt. Krater mit angeschnittenen Erdschichten und einem empörten Regenwurm."
+      },
+      {
+        "name": "Wal in der Pfütze",
+        "satz": "Der Schütze hüpft in eine kleine Pfütze. Leider war sie schon besetzt.",
+        "momente": "Farbwelt: Ultramarin, Eisweiß, ein quietschgelbes Warnschild. Ansage (0,3 s): Jubelsprung, Platsch, vom Schützen bleiben nur Ringe in einer tellergroßen Pfütze bei x 450. Steigerung (0,7 s): Der Gegner beugt sich mit einem Schwimmring darüber, die Pfütze blubbert, zwei Augen glänzen unter Wasser. Pointe (1,1 s): Aus der winzigen Pfütze ragt ein gewaltiger blauer Wal (340 hoch, 380 breit), an der Wasserlinie eingeschnürt wie ein Muffin im viel zu kleinen Förmchen. Er lächelt verlegen, Bauch mit weißen Furchen, eine Schwanzflosse schaut aus einer zweiten, noch kleineren Pfütze bei x 760 heraus. Auf der kurzen, breiten Fontäne thront der Schütze mit dem Ball. Der Gegner steht mit Bademantel und Handtuch bereit, nass bis zur Haarspitze. Auf der Walnase klebt das gelbe Klappschild für nassen Boden. Pfützenrand klar und klein halten, das Größenverhältnis ist der ganze Witz."
+      },
+      {
+        "name": "Lama im Siegerfoto",
+        "satz": "Alle stellen sich zum Siegerfoto auf. Zu sehen ist am Ende nur das Lama.",
+        "momente": "Farbwelt: Wollweiß, Karamell und Fliederblüten auf Sepia, dicker weißer Fotorand. Ansage (0,3 s): Eine alte Kastenkamera auf drei Holzbeinen stakst heran, Schütze und Gegner rücken zusammen, der Schütze hält stolz den Ball hoch. Steigerung (0,7 s): Ein einzelner weicher Blitzkreis geht auf, von unten schieben sich zwei flauschige Ohren ins Bild. Pointe (1,1 s): Der fertige Abzug steht als riesige Tafel auf dem Feld (x 260 bis 700, 350 hoch, leicht schräg). Formatfüllend das Lama viel zu nah an der Linse: schiefe Zähne, Schlafzimmerblick, Blumenkranz, ein Halm im Mundwinkel. Vom Schützen sieht man nur die Haarspitzen und den Schuh am Rand, vom Gegner ein halbes Auge und den hochgereckten Ball. Davor stehen die echten beiden mit eingefrorenem Fotolächeln, das gerade verrutscht. Rechts das echte Lama, das ein Stück vom Bildrand abgebissen hat und genauso kaut wie auf dem Foto."
+      },
+      {
+        "name": "Spinnengeschenk",
+        "satz": "Die Spinne packt den Ball liebevoll ein. Der Gegner tut, als wüsste er nicht, was es ist.",
+        "momente": "Farbwelt: Pflaumenlila, Geschenkgold, Seidenweiß. Ansage (0,3 s): Eine kugelrunde lila Flauschspinne mit Lesebrille und acht verschiedenen Söckchen seilt sich ab und tippt den Ball prüfend an, Maßband um den Hals. Steigerung (0,7 s): Acht Beine wirbeln, der Ball dreht sich wie auf einer Spindel, silberne Seide wird zu Papier und goldenem Band. Pointe (1,1 s): Die Spinne (Körper 300 hoch bei x 420, freundliche große Augen, zwei Zähnchen) überreicht mit vier Beinen ein tadelloses Paket mit Riesenschleife: Es ist ganz offensichtlich ein Ball, sogar die Fünfecke drücken durch. Mit den anderen Beinen faltet sie nervös die Hände. Der Gegner hält das Paket ans Ohr, schüttelt es und macht das höflichste Überraschungsgesicht der Welt. Der Schütze hinter ihm ist aus Versehen mit eingepackt: nur Augen und Haarspitzen schauen aus dem Goldpapier, Schleife auf dem Kopf. Kuschelige Bommelform, nichts Krabbeliges."
+      },
+      {
+        "name": "Bitte warten",
+        "satz": "Riesige Schranken, viel Dampf, und dann kommt der kleinste Zug der Welt.",
+        "momente": "Farbwelt: Schrankenrot-Weiß, Dampfgrau-Rosa, eine tannengrüne Minilok. Ansage (0,3 s): Zwei riesige rot-weiße Schranken senken sich direkt vor der Nase des Gegners, ein Andreaskreuz ragt 330 hoch. Steigerung (0,7 s): Der Boden bebt, Schienen legen sich quer durchs Feld, vom Tor her quillt eine gewaltige Dampfwolke mit einem grellen Licht darin, der Gegner klammert sich an die Schranke. Pointe (1,1 s): Aus der haushohen Dampfwolke rollt ein Spielzeuglokchen, klein wie ein Schuh, mit stolzem Gesicht. Der Schütze sitzt viel zu groß obendrauf, Knie quasi an den Ohren, Schaffnermütze, und zieht den Ball auf einem Anhänger hinter sich her. Eine Schnecke überholt gerade auf der Gegenspur und hebt den Hut. Hinter der Schranke wartet der Gegner, ein Spinnennetz zwischen Ohr und Schranke, ein Campinghocker, ein kalt gewordener Tee. Hinter ihm eine Schlange aus Igel, Ente und Schildkröte. Das kleine Schienenpaar zwischen den Riesenschranken trägt den Witz."
+      },
+      {
+        "name": "Dauerwelle",
+        "satz": "Das Tornetz geht zum Friseur und kommt mit Locken wieder heraus.",
+        "momente": "Farbwelt: Fünfziger-Salon in Rosé, Mint und Creme, Locken in Platinblond. Ansage (0,3 s): Ein gepunkteter Friseurumhang schwingt um ein mannshohes Tor bei x 420, das Netz hängt oben als traurige glatte Strähnen heraus, eine Trockenhaube klappt darüber. Steigerung (0,7 s): Der Schütze mit Kamm hinter dem Ohr dreht riesige rosa Lockenwickler ein, es dampft in Kringeln, die Haube ruckelt. Pointe (1,1 s): Die Haube ist hochgeklappt, das Netz steht als gewaltige wippende Lockenpracht in alle Richtungen (350 hoch, 420 breit), die Maschen kringeln sich noch erkennbar als Netzmuster in den Locken. Der Ball steckt als Haarspange darin, die Latte hat Wimpern bekommen und klimpert geschmeichelt. Der Gegner hält pflichtbewusst den Handspiegel dahinter und hat selbst schon drei Wickler im Haar und ein Heftchen unter dem Arm, er ist als Nächster dran. Friseurstuhl mit Chromfuß, Haarschnipsel aus Netzfaden auf dem Boden."
+      },
+      {
+        "name": "Rasenflieger",
+        "satz": "Das Spielfeld faltet sich zum Papierflieger, und der Schütze fliegt darauf davon.",
+        "momente": "Farbwelt: Frühlingsgrün mit weißen Linien vor blankem Schulheftpapier (Weiß, hellblaue Karos, roter Rand). Ansage (0,3 s): Gestrichelte Knicklinien laufen über den Rasen, die Ecken heben sich wie bei einem Blatt. Steigerung (0,7 s): Der grüne Bogen klappt zweimal um, Strafraum und Mittelkreis liegen nun schräg auf den Flügeln, beide Köpfe purzeln in die Mittelfalte. Pointe (1,1 s): Ein riesiger Papierflieger aus Rasen zieht steil von links unten nach rechts oben (x 200 bis 800, Spitze 360 hoch), auf der Oberseite die Feldlinien, an der Kante stehen Grashalme und Gänseblümchen ab, an der Unterseite hängen Würzelchen. Der Schütze sitzt vorn mit Fliegerbrille und flatterndem Schal, der Ball klemmt in der Falte. Eine gestrichelte Loopingspur zeigt den Weg. Unten steht der Gegner auf dem nackten Karopapier, hält die Eckfahne fest und hat aus dem letzten Rasenrest einen winzigen Flieger gefaltet, der senkrecht vor seinem Schuh abgestürzt ist."
+      },
+      {
+        "name": "Fleißsternchen",
+        "satz": "Das Stadion ist nur ein Schuhkarton. Eine Riesenhand klebt dem Schützen einen Stern auf.",
+        "momente": "Farbwelt: Pappbraun und Kleberweiß, Ringelpulli in Marine und Creme, ein großer Goldstern. Ansage (0,3 s): Ein Schatten fällt aufs Feld, hinten klappt eine Pappwand mit Klebestreifen und mit Filzstift gemalten Zuschauern um. Steigerung (0,7 s): Eine riesige Kinderhand im Ringelärmel, Pflaster am Zeigefinger, kommt von oben, zwischen den Fingern glänzt ein Goldstern, beide Köpfe schauen hoch. Pointe (1,1 s): Dem Schützen klebt ein Goldstern, größer als sein Gesicht, mitten auf der Stirn, er schielt stolz nach oben. Die Hand füllt die obere Bildhälfte (180 bis 360 hoch, x 300 bis 850) und tupft dem Gegner mit einer Fingerkuppe tröstend ein kleines Bienchen auf die Nase, sodass er sich platt wegdrückt und trotzdem strahlt. Ringsum erkennt man jetzt alles als Bastelarbeit: Watte als Wolke, Zahnstocher als Eckfahne, der Ball ist geknetet, eine Schere liegt als Gebirge im Hintergrund. Hand weich und freundlich zeichnen, keine Faust."
+      },
+      {
+        "name": "Einer zu viel",
+        "satz": "Im Dunkeln leuchten die Augen von Schütze und Gegner. Und noch ein Paar.",
+        "momente": "Farbwelt: tiefes Tintenblau, ein buttergelber Scheinwerferkreis, ein fliederfarbenes Nilpferd. Ansage (0,3 s): Klack, das Feld wird tintenblau, nur zwei Augenpaare auf Kopfhöhe blinzeln bei x 400 und 640. Steigerung (0,7 s): Dazwischen öffnet sich weit oben (250 hoch) ein drittes, viel größeres Paar, die beiden anderen schauen langsam nach oben. Pointe (1,1 s): Ein runder Scheinwerfer geht an: Zwischen Schütze und Gegner steht ein gewaltiges fliederfarbenes Nilpferd (340 hoch) mit winzigem Partyhut, Tröte im Maul, auf einem Teller eine angebissene Melonenscheibe und unter dem Fuß der herausgezogene Stadionstecker. Alle drei erstarrt mit exakt demselben ertappten Blick in dieselbe Richtung, zu uns. Schütze und Gegner lehnen dabei schon wie alte Freunde an seinem Bauch, der Ball klemmt in seiner Bauchfalte. Um den Lichtkreis bleibt es dunkel, und am Rand schauen drei weitere kleine Augenpaare zu. Freundliche runde Augen, kein Gruseln."
+      }
+    ],
+    "welten": [
+      {
+        "name": "Nachtfaltergarten",
+        "satz": "Alles mit Flügeln will nachts zum Licht, und der Ball will auch.",
+        "arena": "Farbwelt: Tintenblau mit Mintgrün, dazu warmes Aprikosenlicht. Ein nächtlicher Garten aus Käfersicht mit riesigen Mondblüten und einem Gartenhaus, in dem ein einziges Fenster brennt. Der Boden ist helles, ruhig beleuchtetes Moos. MECHANIK: Drei große Papierlaternen hängen über dem Feld, immer eine brennt, und der Ball fliegt zu ihr hin. STANDBILD: Nur die rechte Laterne leuchtet, die anderen beiden sind dunkel. Der Ball zieht mit großer Schnörkelspur auf sie zu, zwei Motten fliegen im selben Schnörkel hinterher. Der Lichtkreis am Boden zeigt, wo er herunterkommt, der rechte Kopf steht schon darin. Detail: Eine Schnecke mit Sonnenbrille schläft unter der hellsten Laterne.",
+        "kopf": "Luna: ein flauschiger cremeweißer Nachtfalter mit großen dunklen Augen, zwei goldenen Federfühlern und dickem Pelzkragen, seitlich mintgrüne Flügel mit Augenflecken und langen Schwänzchen. Silhouette: Kugel mit Federfühlern und Flügelohren. Stimmungen: froh spiegeln sich Laternen in den Augen, traurig wickelt sie sich in die Flügel wie in eine Decke, wütend zeigen die Flügel strenge Augenflecken, überrascht stäubt sie eine Puderwolke. Super „Mottenlicht“. superSatz: Am Tor geht eine Laterne an, der Ball flattert hin. Ein Kopfball löscht sie. SUPERBILD: Der Ball hat kleine Flügel und flattert in weiten Schlenkern auf die helle Laterne über dem Tor zu, der Gegner springt nach der Zugschnur.",
+        "schuhe": "Tintenblaue Samtpantoffeln mit goldenen Fühlern an der Spitze und mintgrünen Falterflügeln an der Ferse. In der durchsichtigen Sohle sitzt ein Glühwürmchen, das bei jedem Schritt einen warmen Fleck auf den Boden wirft.",
+        "ball": "Eine kugelrunde Mondblütenknospe: cremeweiße Blütenblätter liegen als breite Spirale übereinander, die Ränder schimmern mintgrün, unten sitzen drei tintenblaue Kelchblätter. Die Spirale zeigt den Drall. Bei harten Schüssen öffnet sich die Knospe einen Spalt, Goldstaub weht heraus, und eine verschlafene kleine Motte schaut nach, wer da stört.",
+        "tor": "Eins fehlt noch. torSatz: Glühwürmchen malen das Gesicht des Schützen, nur eines kommt zu spät. MOMENT 1: Das Licht wird sanft dunkler, ein einzelnes Glühwürmchen knipst sich über dem Tor an. MOMENT 2: Aus dem Gras steigen immer mehr Lichtpunkte auf und suchen ihren Platz, erste Haare und Augen sind zu erkennen. POINTE: Das lachende Gesicht des Schützen leuchtet 340 hoch über dem Feld, genau in der Mitte fehlt ein Zahn. Darunter hält der Gegner auf seinem hochgestreckten Schuh das verspätete Glühwürmchen hoch, das noch seine Schlafmütze trägt.",
+        "rahmen": "Runder Rahmen aus dunklen Ranken mit drei halb offenen weißen Mondblüten, oben sitzt der Falter mit ausgebreiteten mintgrünen Flügeln als Krone. Unten hängt eine kleine Aprikosenlaterne, die langsam heller und dunkler wird, der Falter schaut jedes Mal hin.",
+        "start": "Der Kopf steht auf einer großen geöffneten Mondblüte, von der dicken Papierlaterne darüber fällt ein weicher Lichtkegel auf ihn. Hinten schlafende Tulpen mit geschlossenen Köpfen, tintenblaues Gebüsch mit wenigen freundlichen Augenpaaren. Eine kleine Motte ist auf der Laterne eingeschlafen und wirft einen riesigen Schatten mit Schlafmütze über den ganzen Garten."
+      },
+      {
+        "name": "Land der Einzelsocken",
+        "satz": "Hier leben alle Socken, die in der Wäsche verschwinden. Jede sucht ihren Zwilling.",
+        "arena": "Farbwelt: Himbeere, Babyblau, Pfirsich, Weiß. Sanfte Hügel aus riesigen gestopften Socken mit Ringeln, Punkten und Rauten, Fersen als Bergkuppen, dahinter ein Pfirsichhimmel mit Flusenwolken und das runde Bullauge der Waschmaschine als leuchtender Mond. Der Boden ist hellblauer Strick mit weißen Nähten als Feldlinien. MECHANIK: In der Feldmitte steht aufrecht eine riesige himbeer-weiß geringelte Socke. Sie rutscht immer wieder herunter: Hochgezogen ist sie eine Wand, heruntergerutscht nur ein weicher Faltenhaufen, über den Ball und Köpfe hüpfen. STANDBILD: Die Socke ist gerade halb gerutscht, die Ringel stauchen sich unten zu vier dicken Falten. Eine gestrichelte Kontur zeigt, wie hoch sie eben noch stand, daneben ein breiter Pfeil nach unten. Der Ball fliegt mit klarer Bogenspur vom linken Kopf haarscharf über das schlappe Bündchen, der rechte Kopf hat sich dahinter noch sicher gefühlt und macht große Augen. Auf einer Leiter hinter der Socke stemmt sich ein kleiner karierter Sockenkerl mit hochrotem Kopf gegen das Bündchen und will es wieder hochziehen. Detail: Vor Sockenhäusern mit Knopffenstern halten Einzelsocken Suchzettel mit dem gemalten Zwilling hoch.",
+        "kopf": "Ringel-Rudi: eine himbeer-weiß geringelte Socke als runder Kopf, die Spitze kippt wie eine Zipfelmütze nach hinten, das Bündchen sitzt unten wie ein Rollkragen, dazu zwei verschiedene Knopfaugen und ein babyblauer Flicken auf der Backe. Silhouette: Kreis mit dickem gebogenem Zipfel. Stimmungen: froh steht der Zipfel senkrecht, traurig hängt er über ein Auge und ein Faden ribbelt sich auf, wütend ist die Socke auf links gedreht mit losen Fäden, überrascht springt ein Knopfauge am Faden heraus. Super „Socken vertauscht“. superSatz: Vier Sekunden lang läuft der Gegner nach links, wenn er nach rechts will. SUPERBILD: Der Gegner steckt mit dem Schuh in einer viel zu großen, verkehrt herum angezogenen Ringelsocke, deren Ferse vorn sitzt. Er schaut und lehnt sich nach rechts zum Ball, dorthin zeigt ein blasser gestrichelter Pfeil. Die Socke rennt aber mit Staubwolke nach links, dorthin zeigt ein dicker himbeerroter Pfeil, beide Pfeile kreuzen sich über ihm. Rudi schiebt den Ball gemütlich am leeren Platz vorbei aufs Tor. Wer schnell umdenkt und andersherum steuert, hält den Ball trotzdem.",
+        "schuhe": "Eine viel zu große babyblaue Socke mit himbeerroten Punkten und dünner Ledersohle, der Bund ist in drei dicken Falten heruntergerutscht. Vorn schaut aus dem Loch ein runder großer Zeh mit fröhlichem Gesicht, beim Schuss kneift er die Augen zu.",
+        "ball": "Ein eng gerolltes Sockenpaar: breite Spirale in Himbeer, Weiß und Babyblau, in der Mitte der umgeschlagene Bund als dicker Wulst. Die Spirale zeigt den Drall klar, bei harten Schüssen flattert ein Zipfel heraus.",
+        "tor": "Gefunden. torSatz: Zwei Socken finden sich wieder, und beide Spieler müssen weinen. MOMENT 1: Der Ball rollt sich im Tor auf und wird zu einer einsamen, menschengroßen Ringelsocke mit Suchzettel. MOMENT 2: Ihr Zwilling kommt in Zeitlupe über das Feld gehüpft, Blütenblätter und Seifenblasen wirbeln, der Zettel fliegt weg. POINTE: Beide Socken umarmen sich 320 hoch und verknoten sich zu einem Herz. Darunter schnäuzen sich Schütze und Gegner gerührt in dasselbe lange Taschentuch, jeder an einem Ende. Daneben steht eine karierte dritte Socke, die ebenfalls einen Blumenstrauß dabeihat und bei der gerade eine karierte vierte antippt.",
+        "rahmen": "Eine weiße Wäscheleine als Ring, daran sieben kleine Socken in verschiedenen Mustern mit Holzklammern, sie schwingen versetzt. Oben zwei gleiche, die sich an den Spitzen halten. Unten rechts eine Klammer mit Augen, die den Kreis festhält.",
+        "start": "Blick in das Sockental: Oben steht das Bullauge offen und strahlt warmes Pfirsichlicht herunter, einzelne Socken schweben an Fallschirmen aus Taschentüchern herab. Rudi steht groß auf einem Stapel gefalteter Handtücher und hält einen Suchzettel, der Ball liegt neben ihm. Links und rechts rahmen zwei riesige Sockenhügel das Bild. Ganz hinten auf einer Kuppe steht winzig sein Zwilling mit demselben Zettel und schaut in die falsche Richtung."
+      },
+      {
+        "name": "Porzellanladen",
+        "satz": "Alles ist zerbrechlich, und der Beste auf dem Platz ist ein Elefant.",
+        "arena": "Farbwelt: nur Schneeweiß, Kobaltblau und Gold. Ein hoher Laden mit Regalen voller Vasen, Kannen und Teller in klaren Reihen, hinten ein Riesenteller mit blau gemalter Hügellandschaft, in der gemalte Vögel leben. Der Boden ist hellblau-weiß gefliest und spiegelt leicht. MECHANIK: Links und rechts der Mitte drehen sich zwei große Teller auf langen biegsamen Stäben über dem Feld. Landet der Ball darauf, kreist er mit und wird seitlich weggeschleudert. STANDBILD: Der linke Teller neigt sich, der Ball kreist am Goldrand, drei Drehstriche und ein breiter goldener Pfeil zeigen, wohin er gleich fliegt. Der rechte Teller ist leer und eiert. Beide Köpfe schauen hoch, der rechte läuft schon zur Landestelle. Detail: Die gemalten Vögel auf den Kannen halten sich mit den Flügeln die Augen zu, und eine mit Gold geflickte Tasse steht auf dem Ehrenplatz unter einer Glasglocke.",
+        "kopf": "Tapsi: ein kleiner Elefant aus weißem Porzellan, große Ohren wie zwei Untertassen mit kobaltblauen Blumen, der Rüssel ist eine Teekannentülle, oben sitzt ein Deckel mit goldenem Knauf. Silhouette: zwei Tellerohren und Tülle. Stimmungen: froh stehen die Ohren waagerecht und der Deckel hebt sich, wütend pfeift Dampf aus der Tülle, traurig tropft Tee heraus und die Ohren klappen nach unten, getroffen bekommt er einen Riss, der sofort golden zuwächst. Super „Wackelturm“. superSatz: Der Ball reitet auf einem kippenden Tellerturm ins Tor. Ein Schubs kippt ihn zurück. SUPERBILD: Ein hoher Turm aus Tassen und Tellern biegt sich wie eine Banane über den Gegner zum Tor, ganz oben balanciert der Ball kurz vor dem Abrutschen. Unten wackelt die einzige Tasse, an der man den Turm anstoßen kann.",
+        "schuhe": "Eine bauchige Teetasse als Stiefel, weiß mit kobaltblauen Ranken und Goldrand, der Henkel sitzt an der Ferse, die Untertasse ist die Sohle. Beim Laufen schwappt eine kleine Teewelle über den Rand, beim Schuss springt ein Goldfunke ab.",
+        "ball": "Eine glänzende weiße Porzellankugel mit kobaltblauen, wie von Hand gemalten Ballfeldern, in jedem Feld eine andere Ranke. Jeder harte Schuss fügt einen feinen Goldriss hinzu, bis am Ende ein ganzes Goldnetz leuchtet.",
+        "tor": "Bloß nicht niesen. torSatz: Ein Elefant balanciert durch den Laden, bis ihn eine Feder kitzelt. MOMENT 1: Ein 330 hoher Porzellanelefant tippelt auf Zehenspitzen zwischen zwei schwankenden Tellertürmen herein, der Schütze reitet obenauf und hält den Finger vor den Mund. MOMENT 2: Eine blaue Feder schwebt herab und landet genau auf dem Rüssel, der Elefant kneift die Augen zusammen, die Türme neigen sich. POINTE: Der Nieser ist raus, und nichts ist zerbrochen. Alles ist auf dem Gegner gelandet: Er steht stocksteif mit acht Tassen und einer Kanne perfekt gestapelt auf dem Kopf und wagt nicht zu atmen. Der Elefant klatscht mit den Ohren, der Schütze stellt mit spitzen Fingern noch ein Zuckerdöschen obenauf.",
+        "rahmen": "Ein runder Tellerrand in Weiß mit blauem Rankenmuster und Goldkante. Links unten zieht ein goldgeflickter Riss hindurch, der langsam aufglänzt. Rechts sitzt ein gemalter blauer Vogel, dessen Schwanz über den Rand hinausragt und wippt.",
+        "start": "Tiefes Kobaltblau als Nachthimmel, davor ein gewaltiger geschwungener Turm aus schneeweißen Tassen, Kannen und Tellern. Die gewählte Figur balanciert groß in der Mitte auf einer goldgeränderten Untertasse, der Turm wächst links und rechts hinter ihr weiter. Ganz unten links stemmt sich der kleine Elefant mit aller Kraft dagegen, seine Tülle dampft. Feine Goldrisse laufen durch den Himmel und bilden Sternbilder von Ball und Elefant."
+      },
+      {
+        "name": "Schattentheater",
+        "satz": "Zwei Hände machen Schattentiere, und die Schatten spielen einfach mit.",
+        "arena": "Farbwelt: glühender Bernstein gegen fast schwarzes Violett, sonst nichts. Der ganze Hintergrund ist eine von hinten leuchtende Leinwand, seitlich gerahmt von schwerem dunklem Samt, davor heller Holzbühnenboden. MECHANIK: Zwei Hände formen ein Schattentier, und der Schatten packt den Ball wirklich: Der Vogel trägt ihn, das Krokodil schnappt und spuckt ihn aus, der Hase kickt ihn mit den Ohren hoch. STANDBILD: Unten an der hinteren Bühnenkante leuchten zwei verschränkte Hände im Lampenlicht, über ihnen breitet riesig und klar ihr Schatten als Vogel die Flügel aus. In seinen Krallen hängt der echte, farbige Ball, die Flugspur führt vom linken Kopf hinauf zu ihm und als Punkte weiter zur Abwurfstelle vor dem rechten Tor. Detail: In einer kleinen Loge sitzt eine Motte mit Opernglas und schaut als Einzige nicht aufs Spiel, sondern in die Lampe.",
+        "kopf": "Silhouetta: ein Kopf aus tiefviolettem Scherenschnitt, Augen, Mund und Wangensterne sind ausgeschnitten und leuchten bernsteinfarben, darüber eine hohe Turmfrisur mit ausgeschnittenen Monden, seitlich eine Messingniete wie bei einer Stabfigur. Silhouette: Kreis mit spitzem gezacktem Haarturm. Stimmungen: froh strahlt das Licht golden mit Strahlen durch alle Löcher, wütend glimmt es rot und die Augen werden Schlitze, getroffen klappt der Haarturm an der Niete um, traurig bleibt nur ein kleiner Kerzenrest unten links. Super „Schattenball“. superSatz: Ball und Schatten tauschen die Plätze. Der echte Ball huscht dunkel über den Boden. SUPERBILD: Oben fliegt eine helle Papierattrappe mit sichtbarem Faden, der Gegner springt nach ihr. Unter ihm rollt der dunkle Schattenball mit glühendem Bernsteinrand aufs Tor zu. Wer nach unten schaut, hält ihn.",
+        "schuhe": "Laternenschuhe: dunkelvioletter Schnabelschuh mit hochgebogener Spitze, die Seite ist eine Papierlaterne mit ausgeschnittenen Monden und Sternen. Warmes Licht scheint heraus und wirft wandernde Sternflecken auf den Boden.",
+        "ball": "Laternenball: dunkle Kugel mit großen fünfeckigen Fenstern, die bernsteinfarben leuchten. In jedem Fenster sitzt ein anderer kleiner Scherenschnitt, Hase, Vogel, Krokodil und Mond, sie ziehen beim Drehen vorbei.",
+        "tor": "Große Schatten. torSatz: Vorn wird geschmollt, auf der Leinwand sind die Schatten längst Freunde. MOMENT 1: Eine Messinglampe klappt vor den beiden Köpfen auf, hinter ihnen rollt eine helle Leinwand herunter, 340 hoch. MOMENT 2: Der Schatten des Schützen wächst zum Riesen mit Krone und wehendem Umhang, der Schatten des Gegners zu einem kleinen Hasen mit verschränkten Pfoten, obwohl beide nur dastehen. POINTE: Vorn schmollt der Gegner mit dem Rücken zum Schützen, der tut unbeteiligt. Auf der Leinwand hat der Riese den Hasen auf die Schulter gesetzt, der Hase trägt die Krone, und beide winken ins Publikum.",
+        "rahmen": "Ein Ring aus dunkelviolettem Samt mit Goldkordel, dahinter ein leuchtendes Bernsteinband. Darauf wandern Scherenschnitte im Kreis: Hase, Vogel, Ball und ein Krokodil, das immer knapp hinter dem Ball zuschnappt.",
+        "start": "Nächtliche Gasse in tiefem Violett mit einem Theaterwagen auf großen Rädern, dessen Seitenwand als leuchtende Leinwand offen steht und alles in Bernstein taucht. Davor steht Silhouetta groß im Gegenlicht mit dem Laternenball. Ihr riesiger Schatten auf der Leinwand hat schon zum Schuss ausgeholt, sie selbst noch nicht. Vorn als dunkle Rückenansichten Kinder, zwei Katzen und die Motte auf dem besten Platz, über den Dächern hängen Papiermonde an Schnüren."
+      },
+      {
+        "name": "Unter der Bettdecke",
+        "satz": "Licht aus, Decke drüber, weiterspielen: eine Saison in einer alten Handkonsole.",
+        "arena": "Farbwelt: vier Grüntöne von Hellgrün bis Tannengrün, darum Tomatenrot und Nachtblau. Das Feld ist der Bildschirm einer dicken tomatenroten Handkonsole. Alles darin besteht aus groben Pixeln in vier Grüntönen: Hügel, Treppenwolken, eckige Bäume, eine hüpfende Pixelschnecke. Köpfe und Ball bleiben glatt und farbig und leuchten davor. MECHANIK: Von links und rechts ragen oberhalb der Tore zwei echte Riesendaumen ins Bild. Drückt einer das gelbe Steuerkreuz, kippt die Welt, und Ball und Köpfe rutschen dorthin. STANDBILD: Der linke Daumen drückt, die Pixellandschaft liegt sichtbar schräg nach links, Bäume und Wolken lehnen mit. Der Ball rutscht mit eckigen Spurklötzchen nach links, beide Köpfe stemmen sich dagegen, die Spielerebene selbst bleibt gerade und mit großen Pfeilpixeln belegt. Oben links ein fast leeres Batteriezeichen. Am Bildrand Falten der nachtblauen Sternchendecke und der Lichtkegel einer Taschenlampe. Detail: Die Pixelschnecke hält sich an einem Baum fest.",
+        "kopf": "Knopfauge Knut: ein abgerundet eckiger Kopf wie eine tomatenrote Handkonsole. Der grüne Bildschirm ist das Gesicht mit Pixelaugen und Pixelmund, darunter ein gelbes Steuerkreuz als Nase und zwei runde cremeweiße Knöpfe als Wangen. Obenauf eine nachtblaue Schlafmütze mit Sternen und Bommel. Silhouette: Kasten mit Zipfelmütze. Stimmungen: froh hüpfen Pixelherzen über den Schirm, wütend zeigt er gezackte Brauen und die Knöpfe sind eingedrückt, traurig wird der Schirm blass mit leerer Batterie, getroffen verrutscht das Bild in Streifen. Super „Um die Ecke“. superSatz: Der Ball fliegt links aus dem Bild und kommt rechts wieder herein. Ein Pfeil zeigt wo. SUPERBILD: Der Schütze schießt nach hinten, der Ball verschwindet halb am linken Bildrand und schaut zur anderen Hälfte schon am rechten Rand über dem Tor heraus, ein blinkarmer Pixelpfeil markiert die Höhe. Der Gegner dreht sich verblüfft um und kann ihn abfangen, wenn er dort steht.",
+        "schuhe": "Pantoffel aus groben Klötzchen in Tomatenrot und Creme mit Treppenkanten, vorn ein weicher nachtblauer Bommel als einziges rundes Teil. Bei jedem Schritt bleibt kurz ein grüner Pixelabdruck stehen.",
+        "ball": "Ein Ball aus dicken Pixeln in vier Grüntönen mit heller Kante und einem Glanzklötzchen oben links, das Ballmuster ist aus Quadraten gebaut. Er dreht sich in acht klaren Stufen und zieht drei immer gröbere Abbilder hinter sich her.",
+        "tor": "Einmal pusten. torSatz: Das Spiel hängt, der Schütze pustet, und es kommt sehr viel Staub. MOMENT 1: Das Bild verrutscht in breite Streifen, eine 320 hohe graue Spielkassette ploppt neben dem Tor aus dem Boden, auf dem Aufkleber ein Pixelball. MOMENT 2: Der Schütze holt Luft, bis er kugelrund ist, der Gegner steht genau vor der Öffnung und schaut neugierig hinein. POINTE: Eine dicke Wolke mit Krümeln, einem Gummibärchen aus Fruchtgelee und einer Socke rollt übers Feld. Der Gegner ist flauschig grau wie eine Wollmaus, nur die Augen sind frei, und auf seinem Kopf hat es sich schon eine echte Wollmaus gemütlich gemacht. Der Schütze hält ihm ein Taschentuch hin.",
+        "rahmen": "Tomatenroter Konsolenrand mit weich gerundeten Ecken, links ein gelbes Steuerkreuz, rechts zwei cremeweiße Knöpfe, unten schräge Lautsprecherschlitze. Innen eine schmale grüne Pixelkante, auf der ein Pixelball im Kreis hüpft. Über eine Ecke hängt der Zipfel der Sternchendecke.",
+        "start": "Ein Zelt aus nachtblauer Sternchendecke, von innen warm mit einer Taschenlampe beleuchtet, Staub schwebt im Lichtkegel. Mitten darin steht der eigene Kopf groß auf der liegenden Konsole, deren Bildschirm ihn grün von unten anstrahlt. Links hält ein Teddy die Taschenlampe, rechts liegen Batterien und ein angebissener Keks. Unter dem Deckenrand sieht man hinten den hellen Spalt der Zimmertür und zwei Pantoffelschatten, der Teddy legt die Pfote vor den Mund."
+      },
+      {
+        "name": "Grüne Welle",
+        "satz": "Zeigt die Ampel Rot, bleibt der Ball in der Luft stehen. Köpfe dürfen weiterlaufen.",
+        "arena": "Farbwelt: Asphaltgrau mit Lavendel, Korallenhimmel, dazu das Signalgrün und Signalrot der Ampel. Gespielt wird auf einer Kreuzung im Feierabendverkehr, der Boden ist hellgrauer Asphalt mit breiten Zebrastreifen als Feldmuster. Dahinter warten kleine runde Autos mit ungeduldigen Scheinwerferaugen, weiter hinten schwingen sich lavendelfarbene Hochstraßen vor Korallenhimmel. MECHANIK: Bei Rot steht der Ball mitten in der Luft still, bei Grün fliegt er genau so weiter. Die Köpfe können sich in der Pause aufstellen. STANDBILD: Über der Feldmitte hängt eine riesige dunkelgrüne Ampel und leuchtet rot, ihr Schein färbt die Hochstraßen. Der Ball klebt daneben in der Luft mit kleinem rotem Ring, hinter ihm die eingefrorene Flugspur, vor ihm gestrichelt der Rest der Bahn bis vor das rechte Tor. Der rechte Kopf rennt mit Staubwolke zum Ende der Strichlinie. Detail: Eine Igelfamilie nutzt das Rot und geht hinten über die Straße, der kleinste zieht den Ball seines großen Bruders als Anhänger.",
+        "kopf": "Ampelina: rundes braunes Gesicht in einem dunkelgrünen Ampelgehäuse mit abgerundeten Ecken, oben drei Lampen mit Schirmblenden wie ein Haarkamm nebeneinander in Rot, Gelb und Grün, seitlich zwei Pfeiltasten als Ohrringe. Silhouette: Kopf mit drei runden Lampenhöckern. Stimmungen: froh leuchtet Grün, wütend Rot und die Schirme klappen wie Brauen nach unten, überrascht Gelb mit runden Augen, traurig sind alle aus und eine Lampe hängt am Kabel. Super „Grüne Welle“. superSatz: Drei Lichtringe machen den Ball immer schneller. Vor dem ersten Ring ist er noch zu stoppen. SUPERBILD: Drei große grüne Ringe stehen hintereinander und werden zum Tor hin größer, der Ball schießt durch den zweiten, seine Spur wird mit jedem Ring breiter und heller. Der Gegner steht einen Schritt zu spät hinter dem ersten.",
+        "schuhe": "Ein zitronengelber Minibus als Schuh: runde Scheinwerfer an der Spitze, Falttür als Reißverschluss, Räder als Sohle. Hinter den Fenstern sitzen drei winzige Fahrgäste, die sich beim Schuss alle nach hinten lehnen.",
+        "ball": "Eine zur Kugel aufgewickelte Landstraße: breite dunkelgraue Bänder mit weißen Mittelstrichen kreuzen sich, dazwischen blitzt Wiesengrün. Darauf fährt ein einziges rotes Auto, das beim Rollen nie ankommt.",
+        "tor": "Halteverbot. torSatz: Wer vor dem Tor parkt, wird abgeholt, mit Kissen und Aussicht. MOMENT 1: Direkt neben dem Gegner schießt ein rundes blau-rotes Verbotsschild aus dem Boden, er schaut nach links, nach rechts, dann nach oben. MOMENT 2: Ein bulliger orangefarbener Abschleppwagen mit gutmütigen Scheinwerferaugen schiebt sich herein, der 320 hohe Kran hebt den Gegner samt dem Stück Zebrastreifen an, auf dem er steht. POINTE: Der Gegner sitzt oben auf der Ladefläche wie bei einem Umzug, winkt den hupenden Autos zu und trägt das Schild als Sonnenschirm. In der frei gewordenen Lücke parkt der Schütze den Ball rückwärts und haargenau mittig ein, ein Igel weist ihn mit zwei Kellen ein.",
+        "rahmen": "Eine graue Ringstraße mit weißen Mittelstrichen, auf der drei kleine bunte Autos im Kreis fahren. Oben sitzt eine dunkelgrüne Ampel, bei deren Rot alle drei brav anhalten. Unten wächst ein einzelner Löwenzahn aus dem Asphalt, um den die Straße einen Bogen macht.",
+        "start": "Der Kopf steht auf der Insel eines Kreisverkehrs mit einem Blumenbeet in Ballform, ringsum ziehen winzige Autos als Lichterkette ihre Runden. Dahinter schwingen sich Hochstraßen in Lavendel durch den Korallenhimmel, die Fenster der Häuser gehen an. Vier Wegweiser zeigen alle auf den Kopf, auf dem größten brütet eine Taube, und ein Umleitungspfeil führt den Verkehr sorgfältig um sie herum. Rechts leuchtet die große Ampel in Grün."
+      },
+      {
+        "name": "Steinzeit-Erfinder",
+        "satz": "Vor sehr langer Zeit wird der Fußball erfunden, und erst mal alles falsch.",
+        "arena": "Farbwelt: Ocker, Lehmrot und Türkis. Ein weites Tal mit zwei runden Felsbögen, türkisem Fluss und Höhlen mit Fellvorhängen. Der Boden ist heller, ruhiger Lehm mit Feldlinien aus Kreide und Handabdrücken. Links hinten eine Werkstatt voller Fehlversuche: Karren mit viereckigen Rädern, Leiter ohne Sprossen, Boot mit Henkel. MECHANIK: Hinten in der Mitte sitzt ein riesiges wolliges Mammut. Es saugt hohe Bälle mit dem Rüssel an, die Backen blähen sich, dann niest es den Ball dorthin, wohin der Rüssel zeigt. STANDBILD: Der Rüssel zeigt schräg nach rechts, der Ball schießt gerade mit runder Luftwolke heraus, dahinter noch gestrichelt sein Weg vom linken Kopf hinauf in den Rüssel. Die Stirnlocke des Mammuts fliegt hoch, die Augen sind zugekniffen, der rechte Kopf geht rückwärts in Stellung. Detail: Ein Höhlenmaler hält das Spiel als Strichmännchen fest und hat sich selbst als Torschützen dazugemalt.",
+        "kopf": "Erfinderin Uga: wilde lehmrote Haarkugel, von einem quer steckenden großen Knochen gehalten, Rußfleck auf der Nase, Brille aus zwei türkisen Steinringen ohne Glas. Silhouette: Haarkugel mit Knochen. Stimmungen: froh brennt über ihr eine kleine Fackel als Idee, wütend raucht die Haarkugel und der Knochen ist verbogen, traurig hängt der Knochen senkrecht und die Haare fallen ins Gesicht, überrascht rutscht die Brille auf die Stirn und die Fackel verpufft zu einem Ring. Super „Erste Treppe“. superSatz: Steinstufen schieben sich hoch, der Ball hüpft hinauf. Wer oben steht, köpft ihn weg. SUPERBILD: Vier dicke Steinplatten ragen als wachsende Treppe schräg über dem Feld auf, jede auf einem Felsklotz. Der Ball springt mit Bogenspur von Stufe zu Stufe, von der letzten fällt er steil ins Tor. Der Gegner klettert von hinten auf die oberste Stufe und kommt eine Sekunde zu spät.",
+        "schuhe": "Mammutpuschen: rotbraunes Zottelfell mit Schnürung aus türkisen Lederbändern, vorn zwei kleine Stoßzähne als Kappe und dazwischen ein Rüsselchen, das sich beim Schuss trötend aufrollt.",
+        "ball": "Der Prototyp: ein sandfarbener Steinball mit abgerundeten Ecken, eingeritztem Fußballmuster, zwei Beulen und einem kleinen Grasbüschel. Auf einer Fläche ist ein durchgestrichenes Viereck eingeritzt. Er sieht eckig aus, rollt aber ganz normal.",
+        "tor": "Das Rad. torSatz: Der größte Moment der Geschichte, leider etwas falsch verstanden. MOMENT 1: Der Schütze meißelt an einer 330 hohen Steinplatte, Splitter fliegen, Höhlenmalerei-Männchen an der Platte halten den Atem an. MOMENT 2: Die Platte bricht auf, im goldenen Licht steht ein perfekt rundes Rad mit Loch in der Mitte, alle reißen die Arme hoch. POINTE: Der Schütze hat es quer auf vier Steine gelegt und isst daran mit dem Gegner Suppe, im Loch steckt eine Palme als Sonnenschirm. Beide prosten sich stolz zu, denn der Tisch ist erfunden. Dahinter schiebt das Mammut den Karren mit den viereckigen Rädern vorbei und schaut sehnsüchtig auf den Tisch.",
+        "rahmen": "Ein Ring aus runden Feldsteinen in Ocker und Türkis, mit Lederbändern verschnürt, oben ein Knochen als Schleife. Auf den Steinen läuft als Höhlenmalerei ein Strichmännchen dem Ball nach und schießt ihn unten in ein gemaltes Tor. Ein einziger Stein ist viereckig.",
+        "start": "Der Kopf steht auf einem liegenden Steinrad als Podest, das unnötigerweise mit einem Keil gegen das Wegrollen gesichert ist. Dahinter eine vom Feuer warm erleuchtete Höhlenwand mit Malereien seiner Tore, darin der Ausblick auf das türkise Tal in der Abendsonne. Links nickt das Mammut im Halbschatten ein, auf seinem Rücken schläft der Maler. Rechts hängt die erste Lampe der Welt, ein Glühwürmchen im Netz, das gerade gähnt und dunkler wird."
+      },
+      {
+        "name": "Kopfüber",
+        "satz": "Oben ist hier das neue Unten, wenigstens für den Ball.",
+        "arena": "Farbwelt: Sonnengelb unten, Mitternachtsblau oben, dazwischen ein türkises Leuchtband. Haus der zwei Böden: Unten ein sonnengelbes Wohnzimmer mit hellen Dielen, Sofa und Stehlampe. Oben hängt dasselbe Zimmer gespiegelt in Mitternachtsblau an der Decke, mit denselben Möbeln und Mond im Fenster. MECHANIK: Über dem türkisen Band fällt der Ball nach oben, darunter nach unten. STANDBILD: Das Band liegt quer auf halber Bildhöhe. Der Ball macht eine große S-Kurve hindurch und rollt gerade oben an der Decke, ein breiter gelber Pfeil zeigt unten abwärts, ein breiter blauer oben aufwärts. Beide Köpfe stehen unten auf den Dielen und schauen verblüfft hoch. Detail: Ein Goldfischglas schwebt genau auf der Grenze, eine Hälfte Wasser fällt nach oben, die andere nach unten, der Fisch paddelt in der leeren Mitte. Oben sitzt eine Oma kopfüber auf dem Sofa, trinkt gelassen Tee und klopft mit dem Besen auf ihren Boden, weil es unten zu laut ist.",
+        "kopf": "Tilda Kopfstand: ein Gesicht, das umgedreht wieder eins ergibt. Augen genau in der Mitte, oben ein runder gelber Haardutt, unten ein mitternachtsblauer Bart. Auf den Kopf gestellt wird der Bart zur Frisur und der Dutt zum Spitzbart, das türkise Stirnband läuft mittig um beide. Silhouette: Kreis mit Kugel oben und Zackenbart unten. Stimmungen: froh steht sie richtig herum, getroffen steht sie verkehrt und schaut trotzdem vergnügt, wütend liegt sie quer mit gesträubten Zacken, traurig hängen Dutt und Bart beide schlapp in verschiedene Richtungen. Super „Deckenläufer“. superSatz: Der Ball fällt nach oben, rollt an der Decke und stürzt herab. Sein Schatten verrät wo. SUPERBILD: Der Ball rollt mit türkiser Spur kopfüber an der Bildoberkante entlang über den Gegner hinweg, ein dicker Pfeil stürzt vor dem Tor senkrecht herunter. Am Boden liegt ein großer dunkler Landekreis, auf den der Gegner zurennt.",
+        "schuhe": "Saugnapfstiefel: vordere Hälfte gelb, hintere mitternachtsblau, unten zwei dicke türkise Saugnäpfe, die sich beim Gehen langziehen und mit einem Plopp lösen. Die Schnürsenkel stehen senkrecht nach oben, als wäre dort unten.",
+        "ball": "Sanduhrball: halb gelb, halb mitternachtsblau, getrennt durch ein türkises Band. Hinter einem großen runden Bullauge liegt heller Sand, der beim Rollen stur an der oberen Seite kleben bleibt, darin steckt ein winziges Schäufelchen.",
+        "tor": "Schalter umgelegt. torSatz: Ein Schalter kippt die Schwerkraft, und nur der Tee bleibt in der Tasse. MOMENT 1: Neben dem Tor steht ein 320 hoher Lichtschalter mit einem Pfeil nach unten, der Ball knallt dagegen. MOMENT 2: Der Schalter kippt, der Pfeil zeigt nach oben, und Eckfahne, Schuhe, Stühle und Konfetti fallen in die Höhe, am Boden bleiben nur die Schatten liegen. POINTE: Der Schütze sitzt oben kopfüber an einem gedeckten Kaffeetisch, als wäre nichts, und gießt Tee ein, der brav nach oben fließt. Der Gegner schwebt wie ein Ballon am eigenen Schnürsenkel, der am Schalter festgeknotet ist, und bekommt von oben ein Stück Kuchen gereicht, das er kopfschüttelnd nimmt.",
+        "rahmen": "Ein runder Holzfensterrahmen, obere Hälfte Mitternachtsblau mit Sternen, untere Sonnengelb mit Wolken, dazwischen ein türkises Band. An zwei Seiten wächst ein kleines Haus heraus, eines aufrecht, eines kopfüber. Der Ring dreht sich langsam, die Häuser tauschen die Plätze, und jedes Mal knipst das obere das Licht an.",
+        "start": "Zwei Städte wachsen aufeinander zu: unten gelbe Dächer im hellen Tag, oben mitternachtsblaue Dächer mit leuchtenden Fenstern, die von der Bildkante herabhängen, dazwischen das türkise Band als gemeinsamer Horizont. Tilda schwebt groß genau auf der Grenze, die obere Gesichtshälfte mondhell, die untere sonnig, ein Ball fällt von ihr nach oben, einer nach unten. Eine Katze schleicht unten übers Dach, ihr Spiegelbild oben fährt überrascht hoch. Die Leute beider Städte reichen sich an einem Seil Kuchen."
+      }
+    ],
+    "gruende": [
+      "Doppelt belegt: Der Kran samt Haken ist Kran-Konnys Super, und die schräge Welt hinter geradem Feld mit rollendem Ball ist genau die Mechanik der Themenwelt Unter der Bettdecke. Eigene Idee statt Reserve, weil Klappbuch, Schattentheater und Rückwärtsuhr mit Tor, Welt und Kassetten-Kai kollidieren.",
+      "Dreifach vorhanden: Die Themenwelt Kopfüber hat dieselbe geteilte Schwerkraft mit zweiter Welt an der Decke, dazu Onkel Kopfstand. Die Themenwelt bleibt, hier rückt die Reserve Gasse der Schirme nach.",
+      "Dreifach vorhanden: Lotte Axolotls Super flutet das Feld ebenso bis zur Latte mit Ball obenauf, und die Toranimation Der Stöpsel zeigt dieselbe Wanne mit gezogenem Stöpsel. Eigene Idee, da keine Reserve frei von Dopplungen übrig ist.",
+      "Das Super Hatschi ist dieselbe Mechanik wie das Mammut in der Themenwelt Steinzeit-Erfinder: Ball einsaugen und dorthin niesen, wohin der Rüssel zeigt. Auch der Porzellanelefant niest. Die Figur bleibt, nur Satz und Super sind neu.",
+      "Der Super-Satz war mit 99 Zeichen länger als die erlaubten 95. Nur dieser Satz ist gekürzt, sonst unverändert.",
+      "Gleiche Figur und gleiches Super wie Tilda Kopfstand in der Themenwelt Kopfüber: Kippgesicht mit Bart als Frisur, Ball fällt nach oben, rollt an der Decke, Landekreis am Boden. Reserve Mondkind Luno mit Mondphasen als Laune rückt nach.",
+      "Dieselbe Pointe wie die Toranimation Halteverbot der Themenwelt Grüne Welle: Parkverbotsschild, gutmütiger Abschleppwagen, der Gegner wird mitgenommen. Reserve Der Hase zaubert rückt nach.",
+      "Derselbe Einfall wie Zippels Super Ratsch: Der Ball ist der Schieber an einem goldenen Reißverschluss und zieht den Rasen auf. Dazu kommt die Unterhose, die schon eine Arena trägt. Eigene Idee.",
+      "Gleiche Bühne wie die Themenwelt Schattentheater samt ihrer Toranimation: Lampe, bernsteinfarbene Leinwand, haushoher Schatten einer kleinen Figur. Der dunkle Riesenschatten ist für Neunjährige auch am ehesten gruselig. Eigene Idee.",
+      "Toast als Figur mit Butter ist schon der Kopf Toast Torben, und der große Toaster steht bereits in der Frühstücksarena. Reserve Rülpsblume rückt nach.",
+      "Dieselbe Welt wie die Arena Aufzug mit Macken: altmodische Messingkabine, Schiebetür, Zeiger, Tiere mit Gepäck, Pagenuniform. Eigene Idee, da die Reserven Fotoautomat und Sonnenblumentor mit Lama im Siegerfoto und dem Sonnenblumenbeet kollidieren.",
+      "Vierfache Dopplung: Die Ballspur als feste Rampe ist die Arena Tuscheblatt, Krakel ist der Kopf Kritzel, der sich größer malende Gegner ist die Pointe von Kühlschrankbild, der Radiergummi ist Radi. Ein Tausch löst alle vier. Aufklappbuch und Museum sind durch Tor und Arena belegt, Abflug nach Süden durch die Entenparade. Beim Nachtfaltergarten ist nur der Ball neu, weil eine leuchtende Laterne schon der Ball im Schattentheater ist.",
+      "Zwei Teile doppelt: Die Socke an der Leine, die den Ball als Beule schluckt und zurückspuckt, ist die Mechanik von Omas Riesenunterhose, und das Super Gummibund gleicht Wackelzahn Jojos Gummiband. Neu sind nur Arena-Mechanik und Super, alles andere bleibt."
+    ],
+    "roh": [
+      [
+        "arenen",
+        56
+      ],
+      [
+        "koepfe",
+        72
+      ],
+      [
+        "tore",
+        96
+      ],
+      [
+        "welten",
+        24
+      ]
+    ]
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Ideen"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 2,
+      "title": "Auswahl"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 3,
+      "title": "Abgleich"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "ideen:Alltag riesig",
+      "phaseIndex": 1,
+      "phaseTitle": "Ideen",
+      "agentId": "a44f773e5a1d4f6e8",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1797985747194,
+      "queuedAt": 1797985747178,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Lies zuerst /home/user/basis/ideen/AUFTRAG.md ganz (Anspruch, Grenzen, was es schon gibt) und sieh dir die vier referenz-*.jpg im selben Ordner an. Zeichne nichts, ändere keine Dateien. \nDu bist Ideengeber für das Ideenbuch mit dem Blickwinkel „Alltag riesig“: Der Kopf ist winzig oder der Alltag ist Spielfeld: Haushalt, Schule, Supermarkt, Baustelle, Verkehr, Büro der Eltern.\nDenke dir sehr viel m…",
+      "promptFramed": true,
+      "lastProgressAt": 1797985927900,
+      "tokens": 73725,
+      "toolCalls": 6,
+      "durationMs": 180703,
+      "resultPreview": "{\"arenen\":[{\"name\":\"Auf dem Kopierer\",\"satz\":\"Der Lichtbalken kopiert den Ball. Die Papierkopie fliegt mit, zählt aber nicht.\",\"bild\":\"Gespielt wird auf der Glasplatte eines Bürokopierers, hinten ragt der aufgeklappte Deckel wie eine cremeweiße Wand auf, dahinter ein Büro am Abend in Petrol mit Schreibtischlampe und schiefem Aktenturm. Unter dem Glas wandert ein breiter, mintgrüner Lichtbalken que…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "ideen:Natur und Tiere",
+      "phaseIndex": 1,
+      "phaseTitle": "Ideen",
+      "agentId": "ad3dd1248a07bc1b3",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1797985747195,
+      "queuedAt": 1797985747178,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Lies zuerst /home/user/basis/ideen/AUFTRAG.md ganz (Anspruch, Grenzen, was es schon gibt) und sieh dir die vier referenz-*.jpg im selben Ordner an. Zeichne nichts, ändere keine Dateien. \nDu bist Ideengeber für das Ideenbuch mit dem Blickwinkel „Natur und Tiere“: Tiere, Wetter, Jahreszeiten, Pflanzen, Insekten, Naturwunder; Verhalten echter Tiere als Mechanik.\nDenke dir sehr viel mehr aus, als du a…",
+      "promptFramed": true,
+      "lastProgressAt": 1797985956133,
+      "tokens": 84289,
+      "toolCalls": 8,
+      "durationMs": 208273,
+      "resultPreview": "{\"arenen\":[{\"name\":\"Bärenbauch\",\"satz\":\"Der Bauch hebt und senkt sich: Atmet der Bär ein, rollt der Ball aus der Mitte zu den Toren.\",\"bild\":\"Gespielt wird auf dem Fell eines riesigen Bären im Winterschlaf: hinten ragt sein schlafendes Gesicht mit nasser Nase und Schlafmütze auf, links und rechts rahmen zwei Pranken das Feld. Die Mitte des Feldes ist sichtbar als runder Hügel gewölbt, ein Spieler …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "ideen:Technik und Zukunft",
+      "phaseIndex": 1,
+      "phaseTitle": "Ideen",
+      "agentId": "a7c8c43be889108ea",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1797985747195,
+      "queuedAt": 1797985747179,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Lies zuerst /home/user/basis/ideen/AUFTRAG.md ganz (Anspruch, Grenzen, was es schon gibt) und sieh dir die vier referenz-*.jpg im selben Ordner an. Zeichne nichts, ändere keine Dateien. \nDu bist Ideengeber für das Ideenbuch mit dem Blickwinkel „Technik und Zukunft“: Maschinen, Verkehrsmittel, Erfindungen, Weltraum abseits des Mondes, alte Spielkonsolen ohne Marken, Papier, Klang.\nDenke dir sehr vi…",
+      "promptFramed": true,
+      "lastProgressAt": 1797985915455,
+      "tokens": 73935,
+      "toolCalls": 7,
+      "durationMs": 167595,
+      "resultPreview": "{\"arenen\":[{\"name\":\"Der Bauplan\",\"satz\":\"Ein Riesenstift zeichnet Rampen ins Feld. Sie gelten sofort, bis der Radierer kommt.\",\"bild\":\"Das Feld ist ein tiefblauer Bauplan mit feinem Raster, weiße Linien, Maßpfeile und Zirkelkreise statt Rasen. Von oben rechts ragt ein riesiger gelber Bleistift schräg herein und zieht gerade eine dicke, weiße Rampe fertig; der Ball rollt schon darauf hoch, seine ge…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 4,
+      "label": "ideen:Märchen und Unsinn",
+      "phaseIndex": 1,
+      "phaseTitle": "Ideen",
+      "agentId": "a6bda073dc10d0f53",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1797985747195,
+      "queuedAt": 1797985747179,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Lies zuerst /home/user/basis/ideen/AUFTRAG.md ganz (Anspruch, Grenzen, was es schon gibt) und sieh dir die vier referenz-*.jpg im selben Ordner an. Zeichne nichts, ändere keine Dateien. \nDu bist Ideengeber für das Ideenbuch mit dem Blickwinkel „Märchen und Unsinn“: Traumlogik, Größenverhältnisse kippen, sprechende Dinge, Zeit läuft rückwärts, Bilderbuch, Gemälde, optische Täuschung.\nDenke dir sehr…",
+      "promptFramed": true,
+      "lastProgressAt": 1797985931247,
+      "tokens": 74936,
+      "toolCalls": 7,
+      "durationMs": 183386,
+      "resultPreview": "{\"arenen\":[{\"name\":\"Der Riese schläft\",\"satz\":\"Ihr spielt auf dem Bauch eines Riesen. Atmet er ein, wölbt sich das Feld und der Ball rollt weg.\",\"bild\":\"Der Boden ist ein himbeerrot-creme gestreiftes Schlafanzughemd, das sich in der Feldmitte zu einem flachen Hügel wölbt; vier Knöpfe so groß wie Gullydeckel bilden die Mittellinie. Dahinter ragt wie ein Gebirge das schlafende Gesicht auf: runde Nas…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 5,
+      "label": "ideen:Schulhof-Humor",
+      "phaseIndex": 1,
+      "phaseTitle": "Ideen",
+      "agentId": "abf3ca3a83b7b3ebd",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1797985747196,
+      "queuedAt": 1797985747179,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Lies zuerst /home/user/basis/ideen/AUFTRAG.md ganz (Anspruch, Grenzen, was es schon gibt) und sieh dir die vier referenz-*.jpg im selben Ordner an. Zeichne nichts, ändere keine Dateien. \nDu bist Ideengeber für das Ideenbuch mit dem Blickwinkel „Schulhof-Humor“: Was 9- bis 14-Jährige sich lachend weitererzählen: Pannen, Slapstick, überraschende Pointen, Verwandlungen; nie gemein.\nDenke dir sehr vie…",
+      "promptFramed": true,
+      "lastProgressAt": 1797985929573,
+      "tokens": 73873,
+      "toolCalls": 7,
+      "durationMs": 181712,
+      "resultPreview": "{\"arenen\":[{\"name\":\"Floh-Liga\",\"satz\":\"Du spielst auf einem Hund: Juckt es ihn, kickt seine Hinterpfote alles in die Luft.\",\"bild\":\"Die Tribüne ist der riesige, karamellbraune Hund selbst: links hinten der Kopf mit Schlappohr und genießerisch verdrehtem Auge, rechts der Schwanz, der hohe Bälle zurückwedelt. Der Boden ist glattes Fell mit Haarbüscheln an den Rändern, die Feldlinien sind hineingekäm…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 6,
+      "label": "ideen:Berufe und Orte der Welt",
+      "phaseIndex": 1,
+      "phaseTitle": "Ideen",
+      "agentId": "a0a73c62c4e57fee2",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1797985747196,
+      "queuedAt": 1797985747179,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Lies zuerst /home/user/basis/ideen/AUFTRAG.md ganz (Anspruch, Grenzen, was es schon gibt) und sieh dir die vier referenz-*.jpg im selben Ordner an. Zeichne nichts, ändere keine Dateien. \nDu bist Ideengeber für das Ideenbuch mit dem Blickwinkel „Berufe und Orte der Welt“: Handwerk, Jahrmarkt, Museum, Oper, Leuchtturm, Marktplatz, Wüste, Fjord, Reisfeld, Großstadt; respektvoll, ohne Klischee-Witze ü…",
+      "promptFramed": true,
+      "lastProgressAt": 1797985923564,
+      "tokens": 73623,
+      "toolCalls": 8,
+      "durationMs": 175702,
+      "resultPreview": "{\"arenen\":[{\"name\":\"Das hohe C\",\"satz\":\"Singt die Sängerin ihren langen Ton, schwebt der Ball auf den Schallwellen.\",\"bild\":\"Opernbühne in Weinrot und Gold, Blick vom Bühnenboden aus dunklen Dielen mit Kreidelinien auf goldene Logenränge. In der Mitte hinten steht groß die Sängerin als Glockensilhouette in einem petrolblauen Kleid mit Turmfrisur, den Mund kreisrund offen; aus ihm laufen breite, cr…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 7,
+      "label": "ideen:Spielregel zuerst",
+      "phaseIndex": 1,
+      "phaseTitle": "Ideen",
+      "agentId": "aaf0451815f65e14e",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1797985747196,
+      "queuedAt": 1797985747179,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Lies zuerst /home/user/basis/ideen/AUFTRAG.md ganz (Anspruch, Grenzen, was es schon gibt) und sieh dir die vier referenz-*.jpg im selben Ordner an. Zeichne nichts, ändere keine Dateien. \nDu bist Ideengeber für das Ideenbuch mit dem Blickwinkel „Spielregel zuerst“: Zuerst eine neue, sofort sichtbare Spielregel oder Ballbahn, dann die passende Welt, Figur oder Szene darum. Auch Zusammenspiel von zwe…",
+      "promptFramed": true,
+      "lastProgressAt": 1797985945621,
+      "tokens": 74942,
+      "toolCalls": 7,
+      "durationMs": 197759,
+      "resultPreview": "{\"arenen\":[{\"name\":\"Der Riese schläft\",\"satz\":\"Holt der Riese Luft, wird das Feld zum Berg und der Ball rollt zu einem der Tore.\",\"bild\":\"Gespielt wird quer auf dem Bauch eines schlafenden Riesen: Das Feld ist sein moosgrün-weiß gestreifter Pullover, dessen Streifen sich in der Mitte sichtbar zur Kuppe wölben, mit drei wagenradgroßen Holzknöpfen darauf. Hinten links liegt sein gutmütiges Gesicht i…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 8,
+      "label": "ideen:Bildgewalt",
+      "phaseIndex": 1,
+      "phaseTitle": "Ideen",
+      "agentId": "a488e99f6c2734a29",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1797985747196,
+      "queuedAt": 1797985747179,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Lies zuerst /home/user/basis/ideen/AUFTRAG.md ganz (Anspruch, Grenzen, was es schon gibt) und sieh dir die vier referenz-*.jpg im selben Ordner an. Zeichne nichts, ändere keine Dateien. \nDu bist Ideengeber für das Ideenbuch mit dem Blickwinkel „Bildgewalt“: Zuerst ein einziges umwerfendes Bild mit ungewohnter Farbwelt oder Technik (Scherenschnitt, Buntglas, Tusche, Knete, Nachtglühen, Pop-up-Buch)…",
+      "promptFramed": true,
+      "lastProgressAt": 1797985939549,
+      "tokens": 73953,
+      "toolCalls": 8,
+      "durationMs": 191687,
+      "resultPreview": "{\"arenen\":[{\"name\":\"Klappbuch\",\"satz\":\"Das Buch klappt halb zu, beide Seiten kippen hoch und alles rollt in den Knick.\",\"bild\":\"Ein riesiges Pop-up-Buch liegt aufgeschlagen, das Spielfeld läuft quer über beide Seiten, genau in der Mitte der Buchfalz. Im Standbild sind beide Seiten zu einem flachen V angehoben; der Ball rollt mit Strichspur in den Falz, beide Köpfe stemmen sich dagegen. Dahinter ge…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 9,
+      "label": "auswahl:arenen",
+      "phaseIndex": 2,
+      "phaseTitle": "Auswahl",
+      "agentId": "ac2e72de9eaf8b161",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1797985956148,
+      "queuedAt": 1797985956141,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Lies zuerst /home/user/basis/ideen/AUFTRAG.md ganz (Anspruch, Grenzen, was es schon gibt) und sieh dir die vier referenz-*.jpg im selben Ordner an. Zeichne nichts, ändere keine Dateien. \nDu bist Kurator für den Bereich „arenen“. Hier sind alle Vorschläge: [{\"von\":\"Alltag riesig\",\"name\":\"Auf dem Kopierer\",\"satz\":\"Der Lichtbalken kopiert den Ball. Die Papierkopie fliegt mit, zählt aber nicht.\",\"bild…",
+      "promptFramed": true,
+      "lastProgressAt": 1797986138837,
+      "tokens": 110361,
+      "toolCalls": 10,
+      "durationMs": 182688,
+      "resultPreview": "{\"liste\":[{\"name\":\"Auf dem Kopierer\",\"satz\":\"Das Licht kopiert den Ball. Die Papierkopien fliegen mit, aber nur der echte zählt.\",\"bild\":\"MECHANIK: Ein Lichtbalken wandert unter dem Glas quer durchs Feld. Läuft er über den Ball, lösen sich flache Papierkopien, die mitfliegen und im Tor nur zerknittern.\\nSTANDBILD: Senkrechter, giftig mintgrüner Lichtbalken knapp rechts der Mitte, vom Boden als bre…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 10,
+      "label": "auswahl:koepfe",
+      "phaseIndex": 2,
+      "phaseTitle": "Auswahl",
+      "agentId": "a7fc002b8b6b13356",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1797985956148,
+      "queuedAt": 1797985956141,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Lies zuerst /home/user/basis/ideen/AUFTRAG.md ganz (Anspruch, Grenzen, was es schon gibt) und sieh dir die vier referenz-*.jpg im selben Ordner an. Zeichne nichts, ändere keine Dateien. \nDu bist Kurator für den Bereich „koepfe“. Hier sind alle Vorschläge: [{\"von\":\"Alltag riesig\",\"name\":\"Radi\",\"satz\":\"Radiergummi mit runder Ecke, der jeden Fehler verschwinden lässt, am liebsten deine Latte.\",\"super…",
+      "promptFramed": true,
+      "lastProgressAt": 1797986205980,
+      "tokens": 117688,
+      "toolCalls": 8,
+      "durationMs": 249831,
+      "resultPreview": "{\"liste\":[{\"name\":\"Radi Radiergummi\",\"satz\":\"Macht jeden Fehler ungeschehen, am liebsten die Latte vom anderen Tor.\",\"superName\":\"Latte weg\",\"superSatz\":\"Radiert die Latte des Gegners aus: Fünf Sekunden lang ist sein Tor doppelt so hoch.\",\"bild\":\"FIGUR: klobiger Radierblock mit schräg abgerubbelter oberer Ecke, untere Hälfte bonbonrosa, obere schulblau, cremefarbene Papierbanderole als Stirnband, …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 11,
+      "label": "auswahl:tore",
+      "phaseIndex": 2,
+      "phaseTitle": "Auswahl",
+      "agentId": "a8b939f6f59908ca4",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1797985956148,
+      "queuedAt": 1797985956141,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Lies zuerst /home/user/basis/ideen/AUFTRAG.md ganz (Anspruch, Grenzen, was es schon gibt) und sieh dir die vier referenz-*.jpg im selben Ordner an. Zeichne nichts, ändere keine Dateien. \nDu bist Kurator für den Bereich „tore“. Hier sind alle Vorschläge: [{\"von\":\"Alltag riesig\",\"name\":\"Paket verpasst\",\"satz\":\"Der Paketbote war da, aber der Ball liegt jetzt beim Nachbarn im Netz.\",\"momente\":\"Ansage:…",
+      "promptFramed": true,
+      "lastProgressAt": 1797986177807,
+      "tokens": 109789,
+      "toolCalls": 8,
+      "durationMs": 221657,
+      "resultPreview": "{\"liste\":[{\"name\":\"Falsch geparkt\",\"satz\":\"Das Tor stand im Parkverbot. Es wird abgeschleppt, und der Gegner sitzt noch drin.\",\"momente\":\"Farbwelt: Signalgelb, Warnorange, Anthrazit. Ansage (0,3 s): Ein bulliger gelber Abschleppwagen mit Knubbelnase setzt rückwärts ans Tor, orange Rundumleuchte (ein ruhiger Lichtkegel, kein Blinken), der Haken pendelt. Neben dem Pfosten ein rundes Parkverbotsschil…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 12,
+      "label": "auswahl:welten",
+      "phaseIndex": 2,
+      "phaseTitle": "Auswahl",
+      "agentId": "a051e88655f56880f",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1797985956149,
+      "queuedAt": 1797985956142,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Lies zuerst /home/user/basis/ideen/AUFTRAG.md ganz (Anspruch, Grenzen, was es schon gibt) und sieh dir die vier referenz-*.jpg im selben Ordner an. Zeichne nichts, ändere keine Dateien. \nDu bist Kurator für den Bereich „welten“. Hier sind alle Vorschläge: [{\"von\":\"Alltag riesig\",\"name\":\"Unterm Sofa\",\"satz\":\"Wo alle verlorenen Dinge wohnen, hat längst eine Saison begonnen.\",\"arena\":\"Gespielt wird a…",
+      "promptFramed": true,
+      "lastProgressAt": 1797986143789,
+      "tokens": 106602,
+      "toolCalls": 8,
+      "durationMs": 187639,
+      "resultPreview": "{\"liste\":[{\"name\":\"Das Kritzelheft\",\"satz\":\"Ein Schulheft wird lebendig: Was der Ball malt, bleibt stehen.\",\"arena\":\"Farbwelt: Cremepapier, Tintenblau, Korrekturrot, ein Tupfer Radiergummirosa. Das ganze Bild ist eine Heftseite mit blassblauen Karos und rotem Rand, die Feldlinien sind mit Lineal gezogen. Hinten eine Landschaft aus Kinderzeichnungen in Buntstift mit sichtbarer Schraffur: Sonne mit …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 13,
+      "label": "abgleich",
+      "phaseIndex": 3,
+      "phaseTitle": "Abgleich",
+      "agentId": "ac2b2a3165d16b57b",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1797986205987,
+      "queuedAt": 1797986205985,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Lies zuerst /home/user/basis/ideen/AUFTRAG.md ganz (Anspruch, Grenzen, was es schon gibt) und sieh dir die vier referenz-*.jpg im selben Ordner an. Zeichne nichts, ändere keine Dateien. \nVier Kuratoren haben unabhängig gewählt. Finde Dopplungen ÜBER die Bereiche hinweg (dieselbe Welt, Figur oder Pointe als Arena, Kopf, Toranimation oder Themenwelt), Verstöße gegen die Grenzen und Ideen, die man im…",
+      "promptFramed": true,
+      "lastProgressAt": 1797986395962,
+      "tokens": 157408,
+      "toolCalls": 8,
+      "durationMs": 189974,
+      "resultPreview": "{\"ersetzungen\":[{\"bereich\":\"arenen\",\"index\":3,\"grund\":\"Doppelt belegt: Der Kran samt Haken ist Kran-Konnys Super, und die schräge Welt hinter geradem Feld mit rollendem Ball ist genau die Mechanik der Themenwelt Unter der Bettdecke. Eigene Idee statt Reserve, weil Klappbuch, Schattentheater und Rückwärtsuhr mit Tor, Welt und Kassetten-Kai kollidieren.\",\"neu\":\"{\\\"name\\\":\\\"Psst im Lesesaal\\\",\\\"satz\\…"
+    }
+  ],
+  "totalTokens": 1205124,
+  "totalToolCalls": 100
+}

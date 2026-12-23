@@ -386,3 +386,5 @@ export function drawFrame(ctx, f, x, y, r, t, layer = "back") {
 
 /** Stile, die drawFrame kennt (für Tests) */
 export const FRAME_STYLES = Object.keys(DRAW);
+
+export { DRAW };

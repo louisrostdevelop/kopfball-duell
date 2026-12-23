@@ -4,7 +4,7 @@ import { cosById } from "../../content/cosmetics.js";
 import { INK, TAU, circ, shade, stroke } from "./paint.js";
 import { MEME_STYLES, drawStyledHead } from "./meme-heads.js";
 import { CLASSIC_STYLES } from "./classic-heads.js";
-import { drawShoeSkin, drawStdShoe } from "./shoes.js";
+import { SHOE_SKINS, drawShoeSkin, drawStdShoe } from "./shoes.js";
 import { drawFrame } from "./frames.js";
 import { drawBallSkin } from "./balls.js";
 import { drawIcon } from "./powerup-art.js";
@@ -251,7 +251,7 @@ export function drawPuIcon(ctx, k, x, y, s, t = 0) {
 // ---------- Kosmetik ----------
 /** Getragener Schuh: ausgerüsteter Skin, sonst der Standardschuh in Teamfarbe */
 export function drawWornShoe(ctx, id, x, y, r, dir, team, rot, t) {
-  const c = cosById(id);
+  const c = SHOE_SKINS[id] ? { skin: id } : cosById(id);
   if (c && c.skin) drawShoeSkin(ctx, c.skin, x, y, r, dir, rot, t);
   else drawShoe(ctx, x, y, r, dir, team, rot);
 }

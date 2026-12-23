@@ -1,0 +1,10 @@
+// Gemischte Wahlbögen für sechs Spieler: node ideen/wahlbogen.mjs → /tmp/wahl/<spieler>/<bereich>-<n>.jpg
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs"; import { createRequire } from "node:module"; import { serve } from "../tools/serve.mjs";
+const pw = createRequire("/opt/")("playwright"), { server, url } = await serve(0), br = await pw.chromium.launch(), J = { arenen: [6, 2, 950, 534], koepfe: [6, 2, 950, 534], tore: [8, 2, 950, 425], welten: [2, 1, 1300, 860] };
+await Promise.all([1, 2, 3].map(async w => { const p = await br.newPage({ viewport: { width: 1960, height: 900 } });
+  for (const s of [w, w + 3]) for (const [b, [n, sp, bw, bh]] of Object.entries(J)) {
+    const l = readdirSync("bilder/" + b).filter(f => /^\d\d-.*\.json$/.test(f)).sort(); let z = s * 7919 + b.length * 104729; for (let i = l.length - 1; i > 0; i--) { z = z * 16807 % 2147483647; const k = z % (i + 1); [l[i], l[k]] = [l[k], l[i]]; }
+    mkdirSync("/tmp/wahl/" + s, { recursive: true });
+    for (let k = 0; k * n < l.length; k++) { const h = l.slice(k * n, k * n + n).map(f => { const i = JSON.parse(readFileSync(`bilder/${b}/${f}`)); return `<div><img src="/bilder/${b}/${f.replace("json", "jpg")}" style="width:${bw}px;height:${bh}px;object-fit:cover;display:block"><p><b>Nr. ${+f.slice(0, 2)} ${i.name}</b><br>${i.satz}</p></div>`; }).join("");
+      const q = `/tmp/wahl/${s}-${b}-${k}.html`; await p.goto(url + "/ideen/index.html"); await p.setContent(`<base href="${url}/"><style>@font-face{font-family:N;src:url(/fonts/nunito-800.woff2)}body{margin:0;padding:15px;background:#fff;font:26px N;display:grid;grid-template-columns:repeat(${sp},${bw}px);gap:12px}p{margin:6px 0 10px}</style>${h}`); await p.evaluate(() => Promise.all([...document.images].map(i => i.decode()))); await p.setViewportSize({ width: sp * bw + 45, height: 800 }); await p.screenshot({ path: `/tmp/wahl/${s}/${b}-${k + 1}.jpg`, fullPage: true, type: "jpeg", quality: 82 }); }
+  } })); await br.close(); server.close();
