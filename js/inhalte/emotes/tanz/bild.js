@@ -1,7 +1,7 @@
 // Discofieber: Sternbrille auf, im Takt von Leuchtplatte zu Leuchtplatte, Drehung, Siegerpose im Licht der Discokugel
 import { INK, TAU, amBoden, aufkleber, back, bei, blit, box, clamp, ell, figurKopf, fuellen, huegel, inside, layer, linienLagen, mischeRgb, poly, smooth, star, zeitkurve } from "../../zeichnen.js";
 
-const DREHT = 1.24, POSE = 1.58, KUGEL_Y = -2.24, KUGEL_R = 0.32;
+const DREHT = 1.24, POSE = 1.58, KUGEL_Y = -2.78, KUGEL_R = 0.46;
 // Boden: zwei Reihen mit drei Platten; Reihe z liegt zwischen ZEILEN[z] und ZEILEN[z + 1] und ist dort WEITEN breit (halb)
 const ZEILEN = [-0.52, -0.22, 0.12], WEITEN = [1.12, 1.29, 1.46], FARBEN = [[255, 70, 180], [255, 214, 30], [30, 225, 215]];
 const WEISS = [255, 255, 240], NACHT = [70, 30, 150];
@@ -92,8 +92,6 @@ export default (_c, p, r, k, e, t, schuh) => {
         blit(c, boden()); for (const i of [0, 2, 1]) { leuchten(c, i, an(i)); kegel(c, i, an(i)); }
         bei(c, 0, KUGEL_Y, 0.07 * Math.sin(k * TAU), 1, () => kugel(c, k * 1.6));
       });
-      const takt = 0.45 * Math.max(0, Math.sin(k * 18)) * (1 - Math.min(1, sprung)) * (1 - pose), g = 1 - 0.12 * klein;
-      bei(c, x + d * (0.5 * klein + 0.24 * pose - 0.1), 0.25 - 0.39 * klein - 0.16 * sprung, -d * takt * klein, g / r, () => schuh(c, 0, 0, r * 16 / 54, blick, 0));
       bei(c, x, -s * sy - klein * (0.14 - 0.25 * pose + 0.2 * sprung + 0.08 * wippt), rot, 1, () => {
         figurKopf(c, p, 0, 0, s, 0, 2 - sy, sy, { dir: blick, mood: "happy", t });
         const auf = back((k - 0.06) / 0.2) * clamp((2.12 - k) * 8, 0, 1);
@@ -102,6 +100,8 @@ export default (_c, p, r, k, e, t, schuh) => {
           linienLagen(c, q => q.ellipse(0, 0.14, 1.06, 0.5, 0, a, a + 0.95 * dreh), [0.24, "#fff"], [0.16, INK], [0.085, "#ffe14a"]);
         }
       });
+      const takt = 0.45 * Math.max(0, Math.sin(k * 18)) * (1 - Math.min(1, sprung)) * (1 - pose), g = 1 - 0.12 * klein;
+      bei(c, x + d * (0.5 * klein + 0.24 * pose - 0.1), 0.25 - 0.39 * klein - 0.16 * sprung, -d * takt * klein, g / r, () => schuh(c, 0, 0, r * 16 / 54, blick, 0));
     }),
     front: c => amBoden(c, p, r, () => {
       for (const [nx, start] of [[1.15, 0.26], [-1.15, 0.84]]) {
