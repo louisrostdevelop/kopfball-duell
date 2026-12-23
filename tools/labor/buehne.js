@@ -61,7 +61,7 @@ function tor(i = 0, e = null, meister = false) {
   Object.assign(st.p[i], { mood: "happy", moodT: 3 }); Object.assign(st.p[1 - i], { mood: "sad", moodT: 3 });
   const id = meister ? "goalfx:m-" + st.p[i].ch : B.w.tor && cosId("tore", B.w.tor);
   if (id) fx.burst("goal", x, y, { col: TEAM[i], fx: id, i, p: st.p });
-  fx.net(1 - i, y, 2.2); fx.shake(26); fx.hype(1); fx.cheer(i); fx.goal({ i, x, y, text: "TOR!", sub: "", ch: st.p[i].ch, mood: "happy", fx: !!id });
+  fx.net(1 - i, y, 2.2); fx.shake(26); fx.cheer(i); fx.goal({ i, x, y, text: "TOR!", sub: "", ch: st.p[i].ch, mood: "happy", fx: !!id });
 }
 const jubeln = (i = 0) => emote(B.st, i, cosId(B.w.emote && jeder("emojis").some(d => d.id === B.w.emote) ? "emojis" : "emotes", B.w.emote || "67"));
 /** Stellung setzen: a, b (Spieler) und ball mit einzelnen Feldern */
