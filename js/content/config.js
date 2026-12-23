@@ -50,7 +50,7 @@ export const SUPERS = {
 };
 
 // hair: spikes | bob | mohawk | goggles | puffs | hood | beard | ponytail | slick | helmet | curly | crown
-// Meme-Stile (eigene Gesichter, js/ui/render/meme-heads.js): emo | rapper | raver | gamer | npc | moai | crypto | sigma | chad | brezel | oma | kaktus
+// Meme-Stile (js/ui/render/meme-heads.js, gamer und moai in heads/): emo | rapper | raver | gamer | npc | moai | crypto | sigma | chad | brezel | oma | kaktus
 export const CHARS = [
   { id: "kalle",  name: "Kalle",  super: "fire",    price: 0, rarity: "basis",   skin: "#f2c79b", hair: "#2b1a12", acc: "#ff3b30", style: "spikes",   spd: 1.07, jmp: 1.06, pow: 1.05 },
   { id: "yuki",   name: "Yuki",   super: "ice",     price: 0, rarity: "basis",   skin: "#ffe0c4", hair: "#1d2b5a", acc: "#7fe3ff", style: "bob",      spd: 1.06, jmp: 1.01, pow: 0.95 },

@@ -100,7 +100,7 @@ function face(ctx, c, F, x, y, r, dir, lw, o, o0) {
 /** Gemeinsamer Mund um (mx, my) in Bildpunkten, k: Größe; M: Mienenwerte */
 export function mouthStd(ctx, mx, my, r, dir, lw, M, k) {
   ctx.save(); ctx.translate(mx, my); ctx.scale(dir * r, r); ctx.lineJoin = ctx.lineCap = "round";
-  mund({ c: ctx, M, w: lw / r }, 0, 0.04, { b: 0.25 * k, h: 0.42 * k, unten: 0.44 });
+  mund({ c: ctx, M, w: lw / r }, 0, 0.04, { b: 0.25 * k, h: 0.42 * k, unten: 0.42 * k });
   ctx.restore();
 }
 

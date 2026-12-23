@@ -7,6 +7,7 @@ import { GOALFX_TEXT as TX } from "../../content/cosmetics.js";
 import { displayFont } from "../../content/i18n.js";
 import { NEU } from "./goalfx-neu.js";
 import { blit, layer } from "./layers.js";
+import { AUGEN } from "./gesicht.js";
 
 const TAU = Math.PI * 2, INK = COL.ink;
 const emojiFont = px => `${Math.round(px)}px system-ui, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'`;
@@ -451,22 +452,22 @@ GFX.mastery = {
 
 // ---------- Reaktionen am Kopf (nur optisch, gleiche Form wie die Figur-Emotes in render.js) ----------
 function pixelShades(ctx, x, y, r, dir) {
-  const fx = x + dir * r * 0.14, ey = y - r * 0.02, px = r * 0.09;
+  const fx = x + dir * r * AUGEN.m, ey = y + r * AUGEN.y, px = r * 0.115;
   // 2016-Sonnenbrille aus Pixeln: Bügel und zwei Gläser mit Glanz-Pixeln
   ctx.fillStyle = INK;
-  ctx.fillRect(fx - px * 7, ey - px * 2, px * 14, px);
+  ctx.fillRect(fx - px * 7, ey - px * 3, px * 14, px);
   for (const s of [-1, 1]) {
-    const ex = fx + s * r * 0.27 - px * 2.5;
-    ctx.fillRect(ex, ey - px, px * 5, px * 2); ctx.fillRect(ex + px, ey + px, px * 3, px);
+    const ex = fx + s * r * AUGEN.x - px * 2.5;
+    ctx.fillRect(ex, ey - px * 2, px * 5, px * 4); ctx.fillRect(ex + px, ey + px * 2, px * 3, px);
   }
   ctx.fillStyle = "#fff";
-  for (const s of [-1, 1]) ctx.fillRect(fx + s * r * 0.27 - px * 1.5, ey - px, px, px);
+  for (const s of [-1, 1]) { const ex = fx + s * r * AUGEN.x; ctx.fillRect(ex - px * 1.5, ey - px, px, px); ctx.fillRect(ex - px * 0.5, ey - px * 2, px, px); }
 }
 export const REACT = {
   // verrußt vom Drachen: dunkles Gesicht, Qualm vom Kopf
   russ: (p, r, k, e) => ({
     mood: "sad", rot: -p.dir * 0.12 * e * Math.max(0, 1 - k * 3),
-    face: ctx => { ctx.globalAlpha = 0.78 * e; ctx.fillStyle = "#241f2b"; ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.02, 0, TAU); ctx.fill(); ctx.globalAlpha = e; ctx.fillStyle = "#fff"; ctx.strokeStyle = INK; ctx.lineWidth = 2; for (const f of [-1, 1]) { ctx.beginPath(); ctx.arc(p.x + p.dir * r * 0.14 + f * r * 0.27, p.y, r * 0.2, 0, TAU); ctx.fill(); } ctx.fillStyle = INK; for (const f of [-1, 1]) { ctx.beginPath(); ctx.arc(p.x + p.dir * r * 0.14 + f * r * 0.27, p.y, r * 0.07, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; },
+    face: ctx => { ctx.globalAlpha = 0.78 * e; ctx.fillStyle = "#241f2b"; ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.02, 0, TAU); ctx.fill(); ctx.globalAlpha = e; ctx.fillStyle = "#fff"; ctx.strokeStyle = INK; ctx.lineWidth = 2; for (const f of [-1, 1]) { ctx.beginPath(); ctx.arc(p.x + p.dir * r * AUGEN.m + f * r * AUGEN.x, p.y, r * 0.27, 0, TAU); ctx.fill(); } ctx.fillStyle = INK; for (const f of [-1, 1]) { ctx.beginPath(); ctx.arc(p.x + p.dir * r * AUGEN.m + f * r * AUGEN.x, p.y, r * 0.09, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; },
     front: ctx => { ctx.lineCap = "round"; for (const [w, c] of [[11, INK], [6, "#d5d9e4"]]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.globalAlpha = e; ctx.beginPath(); for (const f of [-1, 0, 1]) { const x = p.x + f * r * 0.42, y = p.y - r * (f ? 1 : 1.12), h = r * 0.62 * Math.min(1, k * 4); ctx.moveTo(x, y); ctx.bezierCurveTo(x - 12, y - h * 0.35, x + 12, y - h * 0.65, x, y - h); } ctx.stroke(); } ctx.globalAlpha = 1; },
   }),
   // pitschnass von der Welle: Tropfen und ein Fisch auf dem Kopf

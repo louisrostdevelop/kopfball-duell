@@ -12,7 +12,14 @@ export default {
     ruhe: { oben: 0.3, bt: 0, bh: 0, s: 0, w: 1.05 }, jubel: { o: 0.7, w: 1.25, bh: 0.9 }, kampf: { w: 1.25, bt: 0.9, o: 0.4 }, traurig: { bt: -0.9 }, schreck: { bh: 1.3 }, pfosten: { bh: 1.2, o: 0.95, blass: 0 },
     regung: { gespannt: RUHIG, angst: RUHIG, erleichtert: 0.6, anstrengung: 0.35 },
   },
-  umriss: () => [],
+  bewegt(K) { // Blüte im Moos
+    const { c, w } = K;
+    return { malen() {
+      c.save(); c.translate(-0.5, -0.86); c.scale(0.85, 0.85); c.rotate(K.ruhig ? 0 : Math.sin(K.t * 2) * 0.12);
+      const b = new Path2D(); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; b.moveTo(Math.cos(a) * 0.1 + 0.085, Math.sin(a) * 0.1); b.arc(Math.cos(a) * 0.1, Math.sin(a) * 0.1, 0.085, 0, 7); }
+      linie(c, b, w * 1.4); flaeche(c, b, "#ff9ac2"); flaeche(c, oval(0, 0, 0.065), "#ffe14d"); c.restore();
+    } };
+  },
   vorn(K) {
     const { c, w } = K, g = K.C.skin;
     drin(c, pf(FORM), () => { // gemeißelte Flächen
@@ -22,14 +29,11 @@ export default {
     });
     linie(c, pf(FORM), w);
     for (const s of [-1, 1]) flaeche(c, pf(s < 0 ? "M-.52 -.3 L.02 -.3 L-.02 .1 L-.16 .2 L-.46 .12 Z" : "M.3 -.3 L.8 -.3 L.76 .12 L.5 .2 L.34 .1 Z"), "#3c4147");
-    // Moos mit Blüte
+    // Moos
     teil(K, pf("M-.84 -.42 Q-.92 -.72 -.6 -.86 Q-.3 -1.06 .12 -1.02 Q.16 -.86 .02 -.86 Q-.06 -.72 -.2 -.8 Q-.28 -.64 -.42 -.72 Q-.5 -.52 -.62 -.58 Q-.72 -.36 -.84 -.42 Z"), "#6cc04a", 0.85, 0.07);
-    c.save(); c.translate(-0.5, -0.86); c.scale(0.85, 0.85); c.rotate(K.ruhig ? 0 : Math.sin(K.t * 2) * 0.12);
-    const b = new Path2D(); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; b.moveTo(Math.cos(a) * 0.1 + 0.085, Math.sin(a) * 0.1); b.arc(Math.cos(a) * 0.1, Math.sin(a) * 0.1, 0.085, 0, 7); }
-    linie(c, b, w * 1.4); flaeche(c, b, "#ff9ac2"); flaeche(c, oval(0, 0, 0.065), "#ffe14d"); c.restore();
   },
   gesicht: {
-    augen(K) { for (const s of [-1, 1]) auge(K, { x: K.gx + s * 0.35, y: -0.03, rx: 0.165, ry: 0.155, s, weiss: LICHT, lid: "#5d625e", strich: LICHT }); },
+    augen(K) { for (const s of [-1, 1]) auge(K, { x: K.gx + s * 0.35, y: -0.03, rx: K.klein ? 0.2 : 0.165, ry: K.klein ? 0.2 : 0.155, s, weiss: LICHT, lid: "#5d625e", strich: LICHT }); },
     mund(K) {
       const { c, M, w, gx } = K, g = K.C.skin, b = 0.34 * (0.8 + M.w * 0.2), y = 0.65 - M.hoch * 0.04, bogen = M.s * 0.11, auf = Math.min(0.24, M.o * 0.3);
       // kantig: der Kiefer öffnet sich wie eine Steinklappe

@@ -24,7 +24,7 @@ export function superMimik(i) { melde(i, "kampf"); melde(1 - i, "schreck"); }
 export function blinzeln(t, i = 0) {
   const z = t + i * 1.37, n = Math.floor(z / 2.7), h = k => { const v = Math.sin((n * 12.9898 + i * 78.233 + k) * 43.7585) * 43758.5453; return v - Math.floor(v); };
   const zu = a => (a < 0 || a > 0.21 ? 0 : a < 0.06 ? smooth(a / 0.06) : 1 - smooth((a - 0.08) / 0.13)), a = z - n * 2.7 - 0.2 - h(1) * 1.9;
-  return Math.max(zu(a), h(2) > 0.75 ? zu(a - 0.27) : 0);
+  return Math.max(zu(a), h(2) > 0.85 ? zu(a - 0.27) : 0);
 }
 /** Große Reaktion: schlägt in gut 0,1 s ein (mit Überschwingen), hält und klingt weich ab */
 const einschlag = (a, ruhig) => (a <= 0 ? 0 : ruhig ? smooth(a / 0.2) : back(a / 0.2));

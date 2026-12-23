@@ -3,6 +3,7 @@ import { W, H, G, GOAL_W, GOAL_H, SR, FOOT, COL, SUPERS, POWERUPS, charById, cla
 import { drawHead, drawWornShoe, drawBall, shade } from "./art.js";
 import { TRAIL, drawBallTrail } from "./balls.js";
 import { cosById } from "../../content/cosmetics.js";
+import { AUGEN } from "./gesicht.js";
 import { GFX, REACT, REACT_DUR, drawEmoji } from "./goalfx.js";
 import { makeArenaArt } from "./arena-art.js";
 import { JUBEL, makeArenaPlus } from "./arena-plus.js";
@@ -704,12 +705,13 @@ export function bubbleAt(p, w = 68) {
 // Figur-Emotes (nach Meme-Trends, schlichte Grafik): Bewegung des Kopfes (dx, dy, rot, sc, dir) und Zeichnungen
 // dahinter (back), auf dem Gesicht (face, gleiche Koordinaten wie der Kopf) und davor (front). e = ein/aus geblendet 0..1
 function shades(x, y, r, dir) {
-  const cx = x + dir * r * 0.14, ey = y - r * 0.02, es = r * 0.22;
-  ctx.fillStyle = INK;
-  for (const s of [-1, 1]) { const ex = cx + s * r * 0.27; roundRect(ex - es * 1.05, ey - es * 0.75, es * 2.1, es * 1.4, es * 0.5); ctx.fill(); }
-  ctx.strokeStyle = INK; ctx.lineWidth = r * 0.07; ctx.beginPath(); ctx.moveTo(cx - r * 0.1, ey - es * 0.3); ctx.lineTo(cx + r * 0.1, ey - es * 0.3); ctx.stroke();
-  ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = r * 0.05;
-  for (const s of [-1, 1]) { const ex = cx + s * r * 0.27; ctx.beginPath(); ctx.moveTo(ex - es * 0.6, ey - es * 0.35); ctx.lineTo(ex - es * 0.15, ey - es * 0.35); ctx.stroke(); }
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * r, r); ctx.translate(AUGEN.m, AUGEN.y);
+  ctx.fillStyle = INK; roundRect(-0.98, -0.3, 1.7, 0.13, 0.05); ctx.fill();
+  for (const s of [-1, 1]) {
+    roundRect(s * AUGEN.x - 0.29, -0.31, 0.58, 0.62, 0.2); ctx.fillStyle = "#1b2550"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.08; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(s * AUGEN.x - 0.16, 0.08); ctx.lineTo(s * AUGEN.x + 0.06, -0.18); ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 0.09; ctx.lineCap = "round"; ctx.stroke();
+  }
+  ctx.restore();
 }
 const EMOTE_FX = {
   "67": (p, r, k, e) => { const w = Math.sin(k * 9); return { rot: w * 0.22 * e, dx: w * 7 * e, dy: -Math.abs(Math.cos(k * 9)) * 6 * e }; },
@@ -886,8 +888,8 @@ function drawPlayer(st, p, t, label) {
   if (p.yarnT > 0) drawYarn(p, r, t);
   if (p.sadT > 0) drawCloud(p.x, p.y - r * 1.45, r * 0.42, t);
   if (p.charmT > 0) {
-    const ex = p.x + p.dir * r * 0.14;
-    [-1, 1].forEach(k => { heartShape(ex + k * r * 0.27, p.y - r * 0.02, r * 0.2); ctx.fillStyle = "#ff4f9a"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); });
+    const ex = p.x + p.dir * r * AUGEN.m;
+    [-1, 1].forEach(k => { heartShape(ex + k * r * AUGEN.x, p.y + r * (AUGEN.y + 0.06), r * 0.31); ctx.fillStyle = "#ff4f9a"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); });
     if (Math.random() < 0.08) P({ type: "heart", x: p.x + rand(-20, 20), y: p.y - r, vy: -50, life: 0.9, max: 0.9, size: 7, col: "#ff4f9a" });
   }
   if (p.confT > 0) {

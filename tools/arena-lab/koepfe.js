@@ -60,7 +60,7 @@ const STYLES = {
         c.beginPath(); c.ellipse(x - r * 0.5, y - r * 0.38, r * 0.09, r * 0.28, 0.5, 0, TAU); c.fillStyle = shade(d.skin, 0.45); c.globalAlpha = 0.7; c.fill();
         c.restore();
       },
-      mouth(c, d, x, y, r, dir, lw, o, P) { mouthStd(c, P.fx, y + r * 0.44, r, dir, lw, P.mood, 1); },
+      mouth(c, d, x, y, r, dir, lw, o, P) { mouthStd(c, P.fx, y + r * 0.44, r, dir, lw, P.M, 1); },
     },
     front(c, d, x, y, r, dir, lw, o) {
       // Stachel-Kreuzchen auf dem Kopf (hell, damit sie auch klein zu sehen sind)

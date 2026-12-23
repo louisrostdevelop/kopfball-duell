@@ -4,27 +4,33 @@ import { drin, glanz, linie, oval, pf, teil } from "../gesicht.js";
 const HAAR = "#3d2622", LOCKE = "#80574a", GOLD = "#ffcb2e";
 const puff = s => { const p = new Path2D(); for (let i = 0; i <= 90; i++) { const a = i / 90 * Math.PI * 2, q = 0.44 + 0.055 * Math.abs(Math.sin(a * 4.5)); p.lineTo(s * 0.72 + Math.cos(a) * q, -0.86 + Math.sin(a) * q); } p.closePath(); return p; };
 let PUFFS;
+const puffs = () => (PUFFS ||= [puff(-1), puff(1)]);
 const ring = (K, s) => { const a = K.ruhig ? 0 : Math.sin(K.t * 5 + s) * 0.05; return oval(s * 0.95 + a, 0.52, 0.17, 0.19); };
 
 export default {
   form: "M0 -.957 A.957 .957 0 1 1 0 .957 A.957 .957 0 1 1 0 -.957 Z",
   mienen: { ruhe: { oben: 0.34, s: 0.35, schief: 0.5, bh: 0.25, bt: 0.02, w: 0.85 }, kampf: { oben: 0.3 }, jubel: { bh: 0.55 } },
   augen: { x: 0.3, y: 0.03, rx: 0.285, ry: 0.32 }, braue: { x: 0.33, y: -0.42, l: 0.26, h: 0.085, col: "#24120f", kante: "#c08a66" }, mund: { y: 0.54, b: 0.27, h: 0.42 },
-  umriss(K) { PUFFS ||= [puff(-1), puff(1)]; K.ringe = [ring(K, -1), ring(K, 1)]; return [...PUFFS, ...K.ringe.map(p => [p, 0.07])]; },
+  umriss: puffs,
+  bewegt(K) {
+    const { c, w } = K, ringe = [ring(K, -1), ring(K, 1)];
+    return { rand: ringe.map(p => [p, 0.07]), malen() {
+      for (const p of ringe) { linie(c, p, 0.07 + w); linie(c, p, 0.075, GOLD); }
+      if (!K.klein) for (const s of [-1, 1]) glanz(c, s * 0.95 + K.li * 0.12, 0.4, 0.03, 0.03, 0, 0.95);
+    } };
+  },
   hinten(K) {
-    PUFFS.forEach((p, n) => {
+    puffs().forEach((p, n) => {
       const s = n ? 1 : -1;
       teil(K, p, HAAR, 1, 0.14, 0.36);
       if (!K.klein) for (const [u, v] of [[-0.17, -0.2], [0.13, -0.17], [-0.02, 0.03], [-0.26, 0.06], [0.24, 0.05]]) { const q = new Path2D(); q.arc(s * 0.72 + u, -0.86 + v, 0.08, Math.PI, Math.PI * 1.9); linie(K.c, q, 0.045, LOCKE); }
     });
   },
   vorn(K) {
-    const { c, w } = K, B = pf("M-.95 -.46 Q0 -1.2 .95 -.46 L.84 -.72 Q0 -1.44 -.84 -.72 Z");
+    const { c } = K, B = pf("M-.95 -.46 Q0 -1.2 .95 -.46 L.84 -.72 Q0 -1.44 -.84 -.72 Z");
     teil(K, pf("M-.96 -.02 C-1 -.7 -.55 -.96 0 -.96 C.55 -.96 1 -.7 .96 -.06 Q.72 -.72 .08 -.74 Q-.66 -.74 -.96 -.02 Z"), HAAR, 1, 0.1, 0.34);
     teil(K, B, "#2fe27f", 1, 0.06);
     if (!K.klein) drin(c, B, () => linie(c, pf("M-.66 -.88 Q-.3 -1.06 .12 -1.07"), 0.055, "#c5ffdc"));
-    for (const p of K.ringe) { linie(c, p, 0.07 + w); linie(c, p, 0.075, GOLD); }
-    if (!K.klein) for (const s of [-1, 1]) glanz(c, s * 0.95 + K.li * 0.12, 0.4, 0.03, 0.03, 0, 0.95);
   },
   nase({ c, w }) { linie(c, pf("M.1 .35 Q.19 .43 .29 .35"), w * 0.8); },
   ueber(K) { // Wimpern am vorderen Auge

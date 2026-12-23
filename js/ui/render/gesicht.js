@@ -1,7 +1,7 @@
 // Gemeinsames Gesicht der Köpfe: Bausteine (Fläche mit hartem Schatten, Auge mit Lidern, Brauen, Mund, Comic-Zeichen, Handschuhe)
 // und drawKopf, das einen Kopf nach seiner Beschreibung (heads/*.js) zeichnet.
 // Kopf-Einheiten: Ursprung Kopfmitte, 1 = Radius, +x = Blickrichtung. K = { c Leinwand, C Farben des Kopfes (config.js), M Mienenwerte
-// (mienen.js), w Konturstärke, li Lichtseite (−1/+1, bleibt beim Spiegeln oben links), t Zeit, klein (Menü und Anzeige), fein (groß genug für Zahnlinien), blick {x, y}, gx Mitte des Gesichts }
+// (mienen.js), w Konturstärke, li Lichtseite (−1/+1, bleibt beim Spiegeln oben links), px Radius in Bildpunkten, t Zeit, klein (Menü und Anzeige), fein (groß genug für Zahnlinien), blick {x, y}, gx Mitte des Gesichts }
 import { INK, TAU, shade } from "./paint.js";
 import { werte } from "./mienen.js";
 
@@ -12,14 +12,22 @@ export const oval = (x, y, a, b = a, rot = 0) => { const p = new Path2D(); p.ell
 export const linie = (c, p, w, col = INK) => { c.lineWidth = w; c.strokeStyle = col; c.stroke(p); };
 export const flaeche = (c, p, col) => { c.fillStyle = col; c.fill(p); };
 export const drin = (c, p, fn) => { c.save(); c.clip(p); fn(); c.restore(); };
+/** Lage der Augen in Kopf-Einheiten für alles, was darüber liegt (Brillen, Herzen, Ruß): Mitte, Abstand, Höhe */
+export const AUGEN = { m: 0.15, x: 0.3, y: 0 };
 const KANTE = "#8fb4e8", WEISS = "#fffdf6";
+const farben = new Map();
+function farbe(col, d) {
+  let f = farben.get(col + d); if (!f) { const schatten = shade(col, -d); farben.set(col + d, f = { schatten, kante: misch(schatten, KANTE, 0.42) }); }
+  return f;
+}
 /** Fläche mit hartem Schatten auf der Schattenseite und schmalem kühlen Kantenlicht; o: Breite, d: Tiefe des Schattens */
 export function plastisch(K, p, col, o = 0.2, d = 0.24, kante = 0.075) {
   const { c, li } = K;
   if (K.klein) { flaeche(c, p, col); return; }
+  const dunkel = farbe(col, d);
   drin(c, p, () => {
-    const schieb = (f, farbe) => { c.save(); c.translate(li * f, -f * 0.75); flaeche(c, p, farbe); c.restore(); };
-    if (kante) { flaeche(c, p, misch(shade(col, -d), KANTE, 0.42)); schieb(kante, shade(col, -d)); } else flaeche(c, p, shade(col, -d));
+    const schieb = (f, voll) => { c.save(); c.translate(li * f, -f * 0.75); flaeche(c, p, voll); c.restore(); };
+    if (kante) { flaeche(c, p, dunkel.kante); schieb(kante, dunkel.schatten); } else flaeche(c, p, dunkel.schatten);
     schieb(o, col);
   });
 }
@@ -33,7 +41,7 @@ export const teil = (K, p, col, k = 1, ...schatten) => { plastisch(K, p, col, ..
 /** Hartes Glanzlicht */
 export const glanz = (c, x, y, a, b, rot = 0, f = 0.7) => flaeche(c, oval(x, y, a, b, rot), `rgba(255,255,255,${f})`);
 
-/** Ein Auge. e: { x, y, rx, ry, s (−1 hinten, +1 vorn), weiss, lid, pupille, strich (Farbe von Bogen und Kniff), stern(K, x, y, rx, ry) statt der Pupille } */
+/** Ein Auge. e: { x, y, rx, ry, s (−1 hinten, +1 vorn), weiss, lid, strich (Farbe von Bogen und Kniff) } */
 export function auge(K, e) {
   const { c, M, w, li } = K, { x, s } = e, y = e.y - M.hoch * 0.07, g = M.auge * (K.klein ? 1.1 : 1), rx = e.rx * g, ry = e.ry * g, lw = w * 1.35;
   if (M.bogen > 0.52 || M.kneif > 0.52) {
@@ -42,15 +50,15 @@ export function auge(K, e) {
     else { p.moveTo(x + s * rx * 0.75, y - ry * 0.45); p.lineTo(x - s * rx * 0.5, y + ry * 0.02); p.lineTo(x + s * rx * 0.75, y + ry * 0.45); }
     linie(c, p, lw, e.strich); return;
   }
-  const E = oval(x, y, rx, ry), zu = M.oben >= 0.97, Y = u => y + ry * (-1 + 2 * (zu ? 0.66 : M.oben) - s * u * M.lidT * 0.5);
-  const lid = () => { const p = new Path2D(); p.moveTo(x - rx * 1.1, Y(-1.1)); p.quadraticCurveTo(x, Y(0) + ry * (zu ? 0.42 : 0.2), x + rx * 1.1, Y(1.1)); return p; };
+  // das Lid fällt bis knapp unter die Mitte, den Rest schließt das untere
+  const E = oval(x, y, rx, ry), zu = M.oben >= 0.84, tief = M.oben < 0.5 ? M.oben : 0.5 + (M.oben - 0.5) * 0.36, Y = u => y + ry * (-1 + 2 * tief - (zu ? 0 : s * u * M.lidT * 0.5));
+  const lid = () => { const p = new Path2D(); p.moveTo(x - rx * 1.1, Y(-1.1)); p.quadraticCurveTo(x, Y(0) + ry * (0.2 + 0.24 * M.oben), x + rx * 1.1, Y(1.1)); return p; };
   drin(c, E, () => {
     if (zu) { flaeche(c, E, e.lid); return; }
     if (K.klein) flaeche(c, E, e.weiss || WEISS); else { flaeche(c, E, misch(e.weiss || WEISS, "#5b74b8", 0.32)); flaeche(c, oval(x + li * rx * 0.08, y + ry * 0.13, rx, ry), e.weiss || WEISS); }
     // die Pupille bleibt in jeder Lage ganz im Augapfel
     const q = Math.min(1.3, M.pup), a = rx * 0.52 * q, b = ry * 0.56 * q, px = x + K.blick.x * (rx * 0.94 - a), py = y + K.blick.y * (ry * 0.94 - b);
     if (M.wirbel > 0.5) wirbel(K, x, y, rx, ry, s);
-    else if (e.stern) e.stern(K, px, py, a, b);
     else {
       flaeche(c, oval(px, py, a, b), INK);
       flaeche(c, oval(px + li * a * 0.34, py - b * 0.38, a * 0.36, b * 0.34), "#fff");
@@ -95,7 +103,7 @@ export function brauen(K, br) {
   for (const s of [-1, 1]) {
     c.save(); c.translate(K.gx + s * br.x, br.y - M.bh * 0.12 - M.hoch * 0.02 - (s > 0 ? M.ba * 0.13 : 0)); c.scale(-s * g, g); c.rotate(M.bt * 0.42);
     const b = pf(`M${-l} ${h * 0.35} Q${-l * 0.2} ${-h * 1.15} ${l * 0.86} ${-h * 0.62} Q${l * 1.12} ${h * 0.05} ${l * 0.84} ${h * 0.62} Q0 ${h * 0.05} ${-l} ${h * 0.35} Z`);
-    if (br.kante) linie(c, b, w * 1.9, br.kante);
+    if (br.kante && !K.klein) linie(c, b, w * 1.9, br.kante);
     linie(c, b, w * 1.1); flaeche(c, b, br.col); c.restore();
   }
 }
@@ -126,40 +134,63 @@ export function inKopf(ctx, C, x, y, r, o, eigene, fn) {
   const dir = o.dir || 1, M = werte(o, eigene), a = o.look ?? (dir > 0 ? 0 : Math.PI), B = o.mimik?.blick || { x: Math.cos(a) * 0.85, y: Math.sin(a) * 0.85 };
   ctx.save(); ctx.translate(x, y); ctx.scale(dir * r, r); ctx.lineJoin = ctx.lineCap = "round";
   const m = ctx.getTransform(), px = Math.hypot(m.a, m.b);   // Radius in Bildpunkten
-  fn({ c: ctx, C, M, w: Math.max(2 / r, 0.085), li: -dir, t: o.t || 0, uhr: o.t !== undefined, ruhig: !!o.ruhig, klein: px < 25, fein: px > 40, blick: { x: B.x * dir, y: B.y }, gx: 0.15 + 0.03 * B.x * dir });
+  fn({ c: ctx, C, M, w: Math.max(2 / r, 0.085), li: -dir, px, t: o.t || 0, uhr: o.t !== undefined, ruhig: !!o.ruhig, klein: px < 25, fein: px > 40, blick: { x: B.x * dir, y: B.y }, gx: 0.15 + 0.03 * B.x * dir });
   ctx.restore();
 }
 /** Alles, was über den fertigen Kopf kommt: Zeichen und Hände */
 export function zugabe(K, o, auge0) { zeichen(K, auge0); if (o.mimik) haende(K, o.mimik.haende); }
 
+// Der starre Teil eines Kopfes (Umriss, Haut, Haare) als Bild: im Spiel wird er sonst je Bild neu gerechnet. Größen in Stufen,
+// die am längsten ungenutzten Bilder fallen weg.
+const bilder = new Map(), WEIT = 1.75, STUFE = 12, VORRAT = 16;
+function starrBild(K, H) {
+  const R = Math.ceil(K.px * 1.1 / STUFE) * STUFE, key = K.C.id + K.li + "|" + R + "|" + K.w.toFixed(3);
+  let b = bilder.get(key); if (b) bilder.delete(key);
+  else {
+    b = document.createElement("canvas"); b.width = b.height = Math.ceil(R * WEIT * 2);
+    const c = b.getContext("2d"); c.translate(b.width / 2, b.height / 2); c.scale(R * -K.li, R); c.lineJoin = c.lineCap = "round"; starr({ ...K, c }, H);
+  }
+  bilder.set(key, b);
+  if (bilder.size > VORRAT) { const [k, alt] = bilder.entries().next().value; bilder.delete(k); alt.width = alt.height = 0; }
+  return b;
+}
+const stickerRand = (c, w, teile) => { for (const [f, col] of [[3.5, "#fff"], [1, INK]]) for (const p of teile) linie(c, p[0] || p, (p[1] || 0) + w * f, col); };
+function starr(K, H, blass = 0) {
+  const { c, w, C } = K, F = pf(H.form), e = H.augen, wange = H.wangen ?? misch(C.skin, "#ff4f6a", 0.42);
+  stickerRand(c, w, [F, ...(H.umriss?.() || [])]);
+  H.hinten?.(K);
+  plastisch(K, F, C.skin);
+  an(c, blass, () => { c.globalAlpha = Math.min(0.62, blass * 0.62); drin(c, F, () => flaeche(c, pf("M-1.1 -1.1 L1.1 -1.1 L1.1 .1 L.86 .1 L.86 -.12 L.7 -.12 L.7 .2 L-.5 .2 L-.5 -.1 L-.66 -.1 L-.66 .16 L-.82 .16 L-.82 -.06 L-1.1 -.06 Z"), "#5f86d8")); });
+  if (wange) for (const s of [-1, 1]) flaeche(c, oval(0.15 + s * (e.x + e.rx * 0.95) - (s > 0 ? 0.04 : 0), e.y + e.ry + 0.06, 0.13, 0.085), wange);
+  linie(c, F, w);
+  H.vorn?.(K);
+}
 /**
  * Kopf nach Beschreibung H zeichnen (heads/*.js):
  *   form            Umriss des Gesichts (Pfad)
- *   umriss(K)       weitere Außenteile für den gemeinsamen Sticker-Rand: Pfad oder [Pfad, Strichbreite]
- *   hinten, vorn, ueber (K)   hinter dem Kopf, auf dem Kopf unter dem Gesicht (Haare, Band), über dem Mund (Nase, Bart)
+ *   umriss()        weitere starre Außenteile für den gemeinsamen Sticker-Rand: Pfad oder [Pfad, Strichbreite]
+ *   hinten, vorn (K)   starr: hinter dem Kopf; auf dem Kopf unter dem Gesicht (Haare, Band). Im Spiel nur einmal je Größe gezeichnet,
+ *                   dürfen also weder von der Zeit noch von der Miene abhängen
+ *   bewegt(K)       wehende oder leuchtende Teile: { rand: wie umriss, malen() } , liegen auf dem starren Teil
+ *   nase, ueber (K)    unter und über dem Mund, mit der Miene beweglich (Bart, Knollennase)
  *   augen, mund, braue        Maße; je Kopf überschreibbar: { x, y, rx, ry, … }, { x, y, b, h, … }, { x, y, l, h, col, kante }
  *   gesicht: { augen, brauen, mund } (K)   eigene Zeichnung statt der gemeinsamen
  *   mienen          eigene Werte je Miene (mienen.js), wangen: Farbe oder false
  */
 export function drawKopf(ctx, C, H, x, y, r, o = {}) {
   inKopf(ctx, C, x, y, r, o, H.mienen, K => {
-    const { c, w, M } = K, F = pf(H.form), aussen = [F, ...(H.umriss?.(K) || [])].map(p => (Array.isArray(p) ? p : [p, 0])), G = H.gesicht || {};
-    for (const [p, b] of aussen) linie(c, p, b + w * 3.5, "#fff");
-    for (const [p, b] of aussen) linie(c, p, b + w);
-    H.hinten?.(K);
-    plastisch(K, F, C.skin);
-    an(c, M.blass * 0.72, () => { c.globalAlpha = Math.min(0.62, M.blass * 0.62); drin(c, F, () => flaeche(c, pf("M-1.1 -1.1 L1.1 -1.1 L1.1 .1 L.86 .1 L.86 -.12 L.7 -.12 L.7 .2 L-.5 .2 L-.5 -.1 L-.66 -.1 L-.66 .16 L-.82 .16 L-.82 -.06 L-1.1 -.06 Z"), "#5f86d8")); });
-    const e = H.augen, wange = H.wangen ?? misch(C.skin, "#ff4f6a", 0.42);
-    if (wange) for (const s of [-1, 1]) flaeche(c, oval(K.gx + s * (e.x + e.rx * 0.95) - (s > 0 ? 0.04 : 0), e.y + e.ry + 0.06, 0.13, 0.085), wange);
-    linie(c, F, w);
-    H.vorn?.(K);
-    if (G.augen) G.augen(K); else augen(K, e, C);
+    const { c, M } = K, G = H.gesicht || {}, B = H.bewegt?.(K);
+    if (B?.rand) stickerRand(c, K.w, B.rand);
+    if (o.mimik && !K.klein && K.px < 120 && M.blass < 0.05) c.drawImage(starrBild(K, H), -WEIT, -WEIT, WEIT * 2, WEIT * 2); else starr(K, H, M.blass);
+    B?.malen();
+    if (K.klein) K.w *= 0.72;   // feinere Linien im Gesicht, sonst läuft es zu
+    if (G.augen) G.augen(K); else augen(K, H.augen, C);
     if (H.nase) { c.save(); c.translate(0, -M.hoch * 0.1); H.nase(K); c.restore(); }
     if (G.mund) G.mund(K); else mund(K, K.gx + (H.mund.x || 0), H.mund.y, H.mund);
     H.ueber?.(K);
     if (G.brauen) G.brauen(K); else brauen(K, H.braue);
-    if (o.frozen) { drin(c, F, () => { flaeche(c, F, "rgba(175,235,255,.55)"); linie(c, pf("M-.62 -.5 L-.3 -.78 M-.5 -.3 L-.02 -.72"), w, "rgba(255,255,255,.9)"); }); }
-    zugabe(K, o, e);
+    if (o.frozen) { const F = pf(H.form); drin(c, F, () => { flaeche(c, F, "rgba(175,235,255,.55)"); linie(c, pf("M-.62 -.5 L-.3 -.78 M-.5 -.3 L-.02 -.72"), K.w, "rgba(255,255,255,.9)"); }); }
+    zugabe(K, o, H.augen);
   });
 }
 /** Augenpaar nach den Maßen e; das vordere etwas schmaler, damit der Kopf nach vorn schaut */

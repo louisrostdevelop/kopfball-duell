@@ -1,6 +1,6 @@
 // Gamer: die ganze Nacht wach. Headset mit Leuchtring und Mikro, Augenringe, Strubbelhaare. Das Headset spielt mit: der Ring
 // leuchtet nach der Laune, die Augen werden beim Tor zu Pixeln und benommen zum Ladekreis („Lag“).
-import { augen, drin, flaeche, glanz, linie, oval, pf, teil } from "../gesicht.js";
+import { augen, flaeche, glanz, linie, oval, pf, teil } from "../gesicht.js";
 import { INK, TAU } from "../paint.js";
 
 const HAAR = "#6b4226", HELL = "#a06a3d", PLASTIK = "#343a58", E = { x: 0.3, y: 0.03, rx: 0.28, ry: 0.32 };
@@ -20,14 +20,14 @@ export default {
   mienen: { ruhe: { oben: 0.42, s: 0.12, w: 0.8, bt: -0.12, bh: 0.1 }, gespannt: { pup: 1.25, o: 0.24 }, kampf: { o: 0.95, z: 0, w: 1.15, s: -0.3, pup: 0.6, oben: 0.08 }, jubel: { w: 1.35 } },
   augen: E, braue: { x: 0.32, y: -0.39, l: 0.26, h: 0.1, col: HAAR, kante: "#ffe3c4" }, mund: { y: 0.53, b: 0.27, h: 0.42, x: -0.04 },
   umriss: () => [pf(FRISUR), [pf(BUEGEL), 0.15], muschel(-1), muschel(1)],
+  bewegt: K => ({ malen() { const L = licht(K); for (const s of [-1, 1]) linie(K.c, oval(s * 0.99, 0.03, 0.075, 0.23), 0.075, L); } }),
   vorn(K) {
     const { c, w } = K;
-    if (!K.klein && K.M.bogen < 0.5 && K.M.kneif < 0.5) for (const s of [-1, 1]) { const x = K.gx + s * E.x; flaeche(c, oval(x, E.y + 0.16, 0.27, 0.28), "#c49ab0"); }
+    if (!K.klein) for (const s of [-1, 1]) flaeche(c, oval(0.16 + s * E.x, E.y + 0.29, 0.22, 0.14), "#d3a3b0");
     teil(K, pf(FRISUR), HAAR, 1, 0.12, 0.3);
     if (!K.klein) for (const d of ["M-.02 -1.28 Q0 -1.18 .06 -1.12", "M-.62 -.58 Q-.3 -.86 .1 -.84", "M.5 -.76 Q.68 -.7 .78 -.58"]) linie(c, pf(d), 0.06, HELL);
     const b = pf(BUEGEL); linie(c, b, 0.15 + w); linie(c, b, 0.15, PLASTIK); if (!K.klein) linie(c, pf(K.li < 0 ? "M-.78 -.72 A1.06 1.06 0 0 1 -.2 -1.04" : "M.78 -.72 A1.06 1.06 0 0 0 .2 -1.04"), 0.045, "#8993c4");
-    const L = licht(K);
-    for (const s of [-1, 1]) { teil(K, muschel(s), PLASTIK, 1, 0.07); const p = oval(s * 0.99, 0.03, 0.075, 0.23); linie(c, p, 0.075, L); if (!K.klein) glanz(c, s * 0.99 + K.li * 0.09, -0.24, 0.035, 0.05, 0, 0.55); }
+    for (const s of [-1, 1]) { teil(K, muschel(s), PLASTIK, 1, 0.07, 0.24, 0); if (!K.klein) glanz(c, s * 0.99 + K.li * 0.09, -0.24, 0.035, 0.05, 0, 0.55); }
   },
   gesicht: {
     augen(K) {
@@ -48,6 +48,6 @@ export default {
   ueber(K) { // Mikro: klappt weg, wenn der Mund aufgeht
     const { c, M, w } = K, auf = Math.min(1, M.o * M.w), x = 0.62 + auf * 0.1, y = 0.68 + auf * 0.06, p = new Path2D(); p.moveTo(0.98, 0.36); p.quadraticCurveTo(0.98, y + 0.06, x, y);
     linie(c, p, w * 1.9); linie(c, p, w * 0.85, "#8993c4");
-    const m = oval(x - 0.03, y, 0.12, 0.09, -0.2); teil(K, m, PLASTIK, 0.9, 0.04); if (!K.klein) drin(c, m, () => linie(c, pf(`M${x - 0.08} ${y - 0.12} L${x - 0.08} ${y + 0.12} M${x + 0.02} ${y - 0.12} L${x + 0.02} ${y + 0.12}`), w * 0.3, "#8993c4"));
+    const m = oval(x - 0.03, y, 0.12, 0.09, -0.2); flaeche(c, m, PLASTIK); linie(c, m, w * 0.9); if (!K.klein) glanz(c, x - 0.03 + K.li * 0.03, y - 0.03, 0.035, 0.02, 0, 0.5);
   },
 };
