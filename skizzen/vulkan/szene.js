@@ -87,24 +87,25 @@ function zielen(s) {
  *  Ist der Ausbruch vorbei, reißen sie am Krater ab und laufen von hinten her aus */
 function fontaene(c, s, a, y0, F) {
   const k = a.calm ? 0.262 : s.t - POP; if (k < 0.01 || k > 0.5) return;
-  const riss = a.calm ? 0 : Math.max(0, k - SPRUDEL), punkt = (v, z) => [v[0] * z, y0 - v[1] * z + SCHWER / 2 * z * z], teile = [];
+  const riss = a.calm ? 0 : Math.max(0, k - SPRUDEL), punkt = (v, z) => [v[0] * z, y0 - v[1] * z + SCHWER / 2 * z * z], teile = [], tropfen = [];
   for (const [n, { v, w, bis }] of s.stroeme.entries()) {
     const von = riss * 2.2, ende = Math.min(k, bis) - 0.06 * Math.min(1, k * 8), li = [], re = [];
     if (ende - von > 0.012 && riss < 0.07) {
-      for (let i = 0; i <= 14; i++) {
-        const u = i / 14, z = mix(von, ende, u), [x, y] = punkt(v, z), vy = SCHWER * z - v[1], l = Math.hypot(v[0], vy);
+      for (let i = 0; i <= 10; i++) {
+        const u = i / 10, z = mix(von, ende, u), [x, y] = punkt(v, z), vy = SCHWER * z - v[1], l = Math.hypot(v[0], vy);
         const b = w * (1 - u) ** 0.55 * (1 + 0.13 * Math.sin(u * 13 - k * 42 + n * 2)) * (riss ? Math.min(1, u * 3) * (1 - smooth(riss / 0.085)) : 1); li.push([x, y, -vy / l * b, v[0] / l * b]); re.unshift([x, y, vy / l * b, -v[0] / l * b]);
       }
       const rand = [...li, ...re]; teile.push(kw => rand.forEach(([x, y, p, q], i) => c[i ? "lineTo" : "moveTo"](x + p * kw, y + q * kw)));
     }
     for (const [ab, g] of TROPFEN) {
       const z = k - ab, r = w * g * smooth(z / 0.09) * (1 - smooth((z - bis + 0.01) / 0.06)), [x, y] = punkt(v, z), dreh = Math.atan2(SCHWER * z - v[1], v[0]); if (z < 0.05 || r < 5 || y > -r) continue;
-      teile.push(kw => { const q = r * kw; c.moveTo(x - Math.cos(dreh) * q * 2.5, y - Math.sin(dreh) * q * 2.5); c.arc(x, y, q, dreh - 1.95, dreh + 1.95); });
+      tropfen.push(kw => { const q = r * kw; c.moveTo(x - Math.cos(dreh) * q * 2.5, y - Math.sin(dreh) * q * 2.5); c.arc(x, y, q, dreh - 1.95, dreh + 1.95); });
     }
   }
   const h = 128 * eo(k / 0.08) * (1 - smooth(riss / 0.12)), o = n => 5 * Math.sin(k * 44 + n * 2);
   if (h > 4) teile.push(kw => { c.moveTo(-50 * kw, y0 + 6); c.quadraticCurveTo(-24 * kw, y0 - h * 0.5, -30 * kw, y0 - h); c.lineTo(30 * kw, y0 - h); c.quadraticCurveTo(24 * kw, y0 - h * 0.5, 50 * kw, y0 + 6); },
     ...[[0, 1, 43], [-37, 0.74, 29], [39, 0.7, 31]].map(([x, y, r], n) => kw => { const q = r * kw * Math.min(1, h / 50); c.moveTo(x + q, y0 - h * y + o(n)); c.arc(x, y0 - h * y + o(n), q, 0, TAU); }));
+  if (tropfen.length) teile.push(kw => { for (const f of tropfen) { f(kw); c.closePath(); } });   // Tropfen liegen frei: ein Pfad für alle
   const pfad = (f, kw) => { c.beginPath(); f(kw); c.closePath(); };
   // jedes Teil für sich: ein gemeinsamer Pfad mit vielen Überschneidungen füllt langsamer
   for (const f of teile) { pfad(f, 1); strich(c, 13, INK); }
@@ -209,7 +210,7 @@ export default {
         face(c) {
           c.lineJoin = c.lineCap = "round"; // jeder Fleck mit kühler heller Aschekante und Wisch: hebt sich auf heller und dunkler Haut ab
           for (const [x, y, g] of [[-0.66, 0.5, 0.33], [0.82, 0.34, 0.25], [0.3, 0.9, 0.2], [-0.5, -0.56, 0.25], [0.6, -0.54, 0.29]]) for (const [f, z, o] of [["#a9bbe6", 1.16, -0.05], ["#1a2142", 1, 0], ["#5566a0", 0.4, -0.3]]) {
-            c.fillStyle = f; c.beginPath(); for (let i = 0; i < 22; i++) { const w = i / 22 * TAU, d = r * g * z * (1 + 0.24 * Math.sin(w * 3 + x * 9) + 0.16 * Math.sin(w * 5 + y * 7)); c.lineTo(X + (x + o * g) * r + Math.cos(w) * d * 1.15, Y + (y + o * g) * r + Math.sin(w) * d * (z < 1 ? 0.7 : 1)); } c.fill();
+            c.fillStyle = f; c.beginPath(); for (let i = 0; i < 18; i++) { const w = i / 18 * TAU, d = r * g * z * (1 + 0.24 * Math.sin(w * 3 + x * 9) + 0.16 * Math.sin(w * 5 + y * 7)); c.lineTo(X + (x + o * g) * r + Math.cos(w) * d * 1.15, Y + (y + o * g) * r + Math.sin(w) * d * (z < 1 ? 0.7 : 1)); } c.fill();
           }
           const lid = reducedMotion() ? 1 : 1 - 0.92 * Math.sin(clamp((h - 0.33) / 0.12, 0, 1) * Math.PI);   // blinzelt einmal verdutzt
           for (const f of [-1, 1]) {
@@ -270,7 +271,7 @@ export default {
       for (const i of [0, 1]) blit(c, layer("vulkan-licht" + s.i, -70, -70, 70, 70, q => glow(q, 0, 0, 70, s.i ? "110,225,255" : "255,205,80", 0.6), 0.5), ort(s, i) + Math.sign(s.X - ort(s, i)) * 34, -78 / s.gr); c.restore();
       // Ball: im Bogen dicht an der Kamera vorbei, landet, hopst einmal und bleibt liegen
       const zx = ort(s, 1 - s.i), zy = -125 / s.gr - 31, q = clamp(k / (LAND - POP), 0, 1), h = t - LAND;
-      const bahn = u => [mix(s.X, zx, u ** 0.9), Math.max(-318 + 46 * Math.sin(u * Math.PI), mix(H - 48, zy, u ** 1.7) - 150 * u * (1 - u) - 55 * smooth(u / 0.06) * (1 - u) ** 2), mix(44, 36, u) + 42 * Math.sin(u * Math.PI) ** 1.4];
+      const bahn = u => [mix(s.X, zx, u ** 0.9), Math.max(-305 + 34 * Math.sin(u * Math.PI), mix(H - 48, zy, u ** 1.7) - 150 * u * (1 - u) - 55 * smooth(u / 0.06) * (1 - u) ** 2), mix(44, 36, u) + 42 * Math.sin(u * Math.PI) ** 1.4];
       const [x, y, r] = bahn(q);
       // Rauchspur vom Krater zum Ball: bleibt kurz stehen und zeigt, woher er kam
       for (let n = 0; n < 9; n++) { const u = 0.28 + n * 0.076, l = a.calm ? 0.4 : (k - u * (LAND - POP) - 0.05) / 0.4; if (l > 0 && l < 1) { const [px, py] = bahn(u); wolke(c, px, py - 14 * l, (17 + n % 3 * 5) * Math.sin(l * Math.PI) ** 0.6, false); } }

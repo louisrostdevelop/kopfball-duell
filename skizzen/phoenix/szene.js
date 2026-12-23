@@ -9,14 +9,21 @@ const FEUER = ["#d81f3c", "#ff6a1c", "#ffc02b", "#fff6c4"], LEIB = "#ee3a20", LI
 /** Schweif eine Stufe dunkler, damit sich Feder, Küken und Spieler davor abheben */
 const GLUT = ["#86103a", "#c92a2c", "#f5762a"];
 
-/** Wert zur Zeit t zwischen Stützstellen [Zeit, Wert], weich überblendet */
-const takt = (t, l) => { const k = l.findIndex(([z]) => z > t); return k < 0 ? l.at(-1)[1] : k ? mix(l[k - 1][1], l[k][1], smooth((t - l[k - 1][0]) / (l[k][0] - l[k - 1][0]))) : l[0][1]; };
+/** Kurve aus Stützstellen [Zeit, Wert], dazwischen weich überblendet */
+const kurve = l => t => {
+  let k = 0; while (k < l.length && l[k][0] <= t) k++;
+  return !k ? l[0][1] : k === l.length ? l[k - 1][1] : mix(l[k - 1][1], l[k][1], smooth((t - l[k - 1][0]) / (l[k][0] - l[k - 1][0])));
+};
 /** Uhr: Feder löst sich, landet, verpufft, Küken schlüpft, Phönix schießt davon, Küken hinterher; STILL ist das Standbild */
 const AN = 0.4, LANDET = 0.76, PUFF = 0.92, KUEKEN = 1.03, AB = 1.24, FORT = 1.36, STILL = 1.17;
 /** Flügelschlag: 1 hoch, -1 unten */
-const schlag = t => takt(t, [[0.2, 0.3], [0.42, -0.9], [0.63, 0.7], [0.83, -0.5], [1.04, 0.62], [1.2, 0.8], [1.3, -0.6]]);
+const schlag = kurve([[0.2, 0.3], [0.42, -0.9], [0.63, 0.7], [0.83, -0.5], [1.04, 0.62], [1.2, 0.8], [1.3, -0.6]]);
 /** 1: Flügel nach hinten angelegt wie ein Pfeil, 0: offen */
-const falte = t => takt(t, [[0.17, 1], [0.34, 0], [AB - 0.04, 0], [AB + 0.08, 1]]);
+const falte = kurve([[0.17, 1], [0.34, 0], [AB - 0.04, 0], [AB + 0.08, 1]]);
+
+/** Weicht nach unten aus: dem großen Kopf im Band, dann vor dem Abflug ducken */
+const tiefe = kurve([[0.3, 0], [0.42, 16], [0.7, 16], [0.95, 0], [AB - 0.1, 0], [AB, 24], [AB + 0.1, 32]]);
+const neigung = kurve([[0.1, -0.2], [0.24, 0.12], [0.46, 0.03], [0.86, -0.05], [1.12, 0.02], [AB, -0.06], [AB + 0.12, 0.36]]);
 
 /** Flugbahn der Brust: flach aus dem Tor zum Platz X, dort im Takt der Flügel wippen, ducken und unter dem Band davonschießen.
  *  X steht in Welteinheiten, damit der Vogel bei fahrender Kamera neben den Spielern bleibt */
@@ -25,8 +32,8 @@ function lage(s, t) {
   const steht = smooth((t - 0.3) / 0.2);
   return {
     x: b(-60, 200, X * 0.7, X) + (t - 0.8) * 30 * steht + ab ** 3 * 84000,
-    y: b(-60, -120, -215, -178) + schlag(t - 0.05) * 11 * steht + takt(t, [[0.3, 0], [0.42, 16], [0.7, 16], [0.95, 0], [AB - 0.1, 0], [AB, 24], [AB + 0.1, 32]]) - ab * ab * 1200,
-    rot: takt(t, [[0.1, -0.2], [0.24, 0.12], [0.46, 0.03], [0.86, -0.05], [1.12, 0.02], [AB, -0.06], [AB + 0.12, 0.36]]),
+    y: b(-60, -120, -215, -178) + schlag(t - 0.05) * 11 * steht + tiefe(t) - ab * ab * 1200,
+    rot: neigung(t),
     g: mix(0.4, 1, back((t - 0.06) / 0.3)),
   };
 }
@@ -38,7 +45,7 @@ function fluegelPfade(t, an) {
   const w1 = mix(-0.3 - auf * 0.42, an - 0.3, zu), w2 = mix(0.02 - spaet * 0.5, an, zu), spitze = mix(-0.06 - spaet * 0.52, an + 0.05, zu), innen = mix(1.72, an + 0.22, zu), kurz = mix(1, 0.62, zu) - Math.sin(zu * Math.PI) * 0.5;
   const E = [Math.cos(w1) * 104 * kurz, Math.sin(w1) * 104 * kurz], H = [E[0] + Math.cos(w2) * 128 * kurz, E[1] + Math.sin(w2) * 128 * kurz];
   const ort = u => (u < 0.45 ? [E[0] * u / 0.45, E[1] * u / 0.45] : [mix(E[0], H[0], (u - 0.45) / 0.55), mix(E[1], H[1], (u - 0.45) / 0.55)]);
-  const kiele = new Path2D(), lagen = [[9, 1, 0], [7, 0.66, 1], [5, 0.36, 2]].map(([n, lang, nr]) => {
+  const kiele = new Path2D(), lagen = [[9, 1, 0], [6, 0.66, 1], [4, 0.36, 2]].map(([n, lang, nr]) => {
     const p = new Path2D(), feder = Array.from({ length: n }, (_, j) => {
       const q = j / (n - 1), [x, y] = ort(1 - q * 0.94), w = mix(spitze, innen, q ** 0.85), l = mix(238, 128, q ** 0.7) * lang * kurz * (1 + 0.05 * Math.sin(t * 13 + j * 1.9 + nr));
       return { ort: (v, seite) => [x + Math.cos(w) * l * v - Math.sin(w) * l * seite, y + Math.sin(w) * l * v + Math.cos(w) * l * seite] };
@@ -116,20 +123,18 @@ function schal(c, s, t) {
   c.lineCap = "round"; c.beginPath(); ring(c); strich(c, 38, INK); strich(c, 28, "#fff"); c.lineCap = "butt"; c.setLineDash([13, 11]); c.lineDashOffset = 5; strich(c, 28, s.col); c.setLineDash([]); c.lineDashOffset = 0; c.lineCap = "round";
 }
 /** Kopf im Profil nach rechts, Mitte 0,0; zwinkert: Auge zu */
-function kopf(c, t, zwinkert) {
-  const kamm = [[-3.05, 60], [-2.66, 90], [-2.24, 82], [-1.78, 50]].map(([w, l], i) => [w + Math.sin(t * 9 + i) * 0.07, l]);
-  const pfad = f => { c.beginPath(); for (const [w, l] of kamm) { const x = Math.cos(w), y = Math.sin(w), a = l * f, b = 17 * f; c.moveTo(x * 20 - y * b, y * 20 + x * b); c.quadraticCurveTo(x * (24 + a * 0.6) - y * b * 1.2, y * (24 + a * 0.6) + x * b * 1.2, x * (24 + a) - 8 * f, y * (24 + a)); c.quadraticCurveTo(x * (24 + a * 0.5) + y * b * 1.3, y * (24 + a * 0.5) - x * b * 1.3, x * 20 + y * b, y * 20 - x * b); c.closePath(); } };
-  pfad(1); strich(c, 11, INK); [[1, 1], [0.7, 2], [0.36, 3]].forEach(([f, n]) => { pfad(f); c.fillStyle = FEUER[n]; c.fill(); });
-  blit(c, layer("phx-kopf" + zwinkert, -48, -46, 102, 46, k => {
-    shape(k, q => { q.moveTo(22, -20); q.bezierCurveTo(56, -26, 88, -10, 92, 26); q.bezierCurveTo(76, 12, 56, 16, 24, 20); q.closePath(); }, GOLD, INK, L + 1);
-    k.beginPath(); k.moveTo(40, -13); k.quadraticCurveTo(64, -13, 78, 2); strich(k, 5, GOLD_H); k.beginPath(); k.moveTo(30, 7); k.quadraticCurveTo(48, 10, 66, 5); strich(k, 4, INK);
-    shape(k, ell(0, 0, 39, 36), LEIB, INK, L + 1);
-    inside(k, ell(0, 0, 36, 33), () => { k.fillStyle = LICHT; k.beginPath(); k.ellipse(-4, -28, 34, 14, 0, 0, TAU); k.fill(); k.fillStyle = DUNKEL; k.beginPath(); k.ellipse(-8, 36, 40, 14, 0, 0, TAU); k.fill(); });
-    if (zwinkert) { k.beginPath(); k.arc(8, 2, 15, Math.PI * 1.08, Math.PI * 1.92); strich(k, 7, INK); return; }
-    shape(k, ell(7, -3, 18, 20), "#fff", INK, 4); shape(k, ell(12, -2, 11.5, 14), GOLD, null); shape(k, ell(13, -2, 8, 11), INK, null); shape(k, ell(16, -8, 4.5), "#fff", null);
-    k.beginPath(); k.moveTo(-18, -17); k.quadraticCurveTo(-4, -32, 18, -27); strich(k, 6, INK);
-  }));
-}
+const kopf = (c, zwinkert) => blit(c, layer("phx-kopf" + zwinkert, -106, -122, 102, 46, k => {
+  // Flammenkamm: vier Zungen [Winkel, Länge] in drei Tonwerten
+  const kamm = f => { k.beginPath(); for (const [w, l] of [[-3.05, 60], [-2.66, 90], [-2.24, 82], [-1.78, 50]]) { const x = Math.cos(w), y = Math.sin(w), a = l * f, b = 17 * f; k.moveTo(x * 20 - y * b, y * 20 + x * b); k.quadraticCurveTo(x * (24 + a * 0.6) - y * b * 1.2, y * (24 + a * 0.6) + x * b * 1.2, x * (24 + a) - 8 * f, y * (24 + a)); k.quadraticCurveTo(x * (24 + a * 0.5) + y * b * 1.3, y * (24 + a * 0.5) - x * b * 1.3, x * 20 + y * b, y * 20 - x * b); k.closePath(); } };
+  kamm(1); strich(k, 11, INK); [[1, 1], [0.7, 2], [0.36, 3]].forEach(([f, n]) => { kamm(f); k.fillStyle = FEUER[n]; k.fill(); });
+  shape(k, q => { q.moveTo(22, -20); q.bezierCurveTo(56, -26, 88, -10, 92, 26); q.bezierCurveTo(76, 12, 56, 16, 24, 20); q.closePath(); }, GOLD, INK, L + 1);
+  k.beginPath(); k.moveTo(40, -13); k.quadraticCurveTo(64, -13, 78, 2); strich(k, 5, GOLD_H); k.beginPath(); k.moveTo(30, 7); k.quadraticCurveTo(48, 10, 66, 5); strich(k, 4, INK);
+  shape(k, ell(0, 0, 39, 36), LEIB, INK, L + 1);
+  inside(k, ell(0, 0, 36, 33), () => { k.fillStyle = LICHT; k.beginPath(); k.ellipse(-4, -28, 34, 14, 0, 0, TAU); k.fill(); k.fillStyle = DUNKEL; k.beginPath(); k.ellipse(-8, 36, 40, 14, 0, 0, TAU); k.fill(); });
+  if (zwinkert) { k.beginPath(); k.arc(8, 2, 15, Math.PI * 1.08, Math.PI * 1.92); strich(k, 7, INK); return; }
+  shape(k, ell(7, -3, 18, 20), "#fff", INK, 4); shape(k, ell(12, -2, 11.5, 14), GOLD, null); shape(k, ell(13, -2, 8, 11), INK, null); shape(k, ell(16, -8, 4.5), "#fff", null);
+  k.beginPath(); k.moveTo(-18, -17); k.quadraticCurveTo(-4, -32, 18, -27); strich(k, 6, INK);
+}));
 /** Dunkles Rückengefieder wie ein aufgestellter Mantel: trägt den Reiter optisch und bindet die Flügel in die Schultern ein */
 const mantel = c => blit(c, layer("phx-mantel", -170, -170, 130, 60, k => {
   const w = f => q => { for (let j = 0; j < 7; j++) { const a = -3.05 + j * 0.4, l = [104, 128, 134, 124, 110, 96, 78][j] * f, x = Math.cos(a), y = Math.sin(a), b = 24 * f; q.moveTo(-y * b, x * b); q.quadraticCurveTo(x * l * 0.6 - y * b * 1.2, y * l * 0.6 + x * b * 1.2, x * l, y * l); q.quadraticCurveTo(x * l * 0.6 + y * b * 1.2, y * l * 0.6 - x * b * 1.2, y * b, -x * b); q.closePath(); } };
@@ -174,12 +179,13 @@ function vogel(c, s) {
   baender(c, federn, GLUT); if (t > 0.3) augen(c, federn);
   at(c, p.x, p.y, p.rot, p.g, () => {
     // angelegt zeigen beide Flügel nach hinten, der vordere schwingt dafür unter dem Leib durch
-    for (const f of [-1, 1]) { c.save(); c.translate(f * 40, -30); c.scale(f, 1); fluegel(c, fluegelPfade(t, f < 0 ? 0.2 : 2.95)); c.restore(); }
+    const offen = !falte(t) && fluegelPfade(t, 0);
+    for (const f of [-1, 1]) { c.save(); c.translate(f * 40, -30); c.scale(f, 1); fluegel(c, offen || fluegelPfade(t, f < 0 ? 0.2 : 2.95)); c.restore(); }
     at(c, -30, -34, falte(t) * -0.35, 1, () => mantel(c));
     at(c, 4, 104, -p.rot * 0.6, 1, () => beute(c, s, t));
     leib(c); schal(c, s, t);
     at(c, -30, -44 + schlag(t - 0.09) * -4, falte(t) * 0.16 - p.rot * 0.4, 1, () => reiter(c, s, t));
-    at(c, ...HALS, -p.rot * 0.5 + schlag(t - 0.08) * 0.08, 1.06, () => kopf(c, t, t > 1.0 && t < 1.22));
+    at(c, ...HALS, -p.rot * 0.5 + schlag(t - 0.08) * 0.08, 1.06, () => kopf(c, t > 1.0 && t < 1.22));
   });
 }
 
@@ -246,13 +252,18 @@ function broesel(c, k) {
 }
 
 /** Der Flügelschlag wirbelt Glut vom Rasen auf */
-function wirbel(s, a) { for (let i = 0; i < a.n(20); i++) { const u = rand(-1, 1); a.P({ type: "spark", ...welt(s, s.X / s.gr + u * 330, rand(-30, -4)), vx: u * s.dir * 420, vy: rand(-260, -40), life: rand(0.3, 0.6), size: rand(4, 7), col: FEUER[1 + i % 3], drag: 2.5 }); } }
+function wirbel(s, a) { for (let i = 0; i < a.n(14); i++) { const u = rand(-1, 1); a.P({ type: "spark", ...welt(s, s.X / s.gr + u * 330, rand(-30, -4)), vx: u * s.dir * 420, vy: rand(-260, -40), life: rand(0.3, 0.6), size: rand(4, 7), col: FEUER[1 + i % 3], drag: 2.5 }); } }
 /** Platz der Brust in Welteinheiten vom Tor: der Ball hängt frei neben den Spielern, vor allem neben dem Gegner */
 function platz(s) {
   const [ich, er] = [s.i, 1 - s.i].map(i => Math.abs(s.pos[i] - welt(s, 0, 0).x)), nah = (p, x, b) => Math.max(0, b - Math.abs(p - x));
   const eng = x => nah(er, x, 150) * 2 + nah(ich, x, 110) + nah(er, x + 125 * s.ende, 110);
   return [775, 810, 840, 870, 900, 740, 700, 640, 580, 520, 460, 400].reduce((m, x) => (eng(x) < eng(m) ? x : m));
 }
+
+/** Tor lodert auf und glimmt lange nach; davor schlagen kurz Flammen übers Netz */
+const lodern = kurve([[0, 0.3], [0.09, 1.08], [0.3, 0.8], [0.7, 0.42], [1.25, 0.3], [1.52, 0]]);
+const vorn = kurve([[0, 0.4], [0.09, 1], [0.32, 0]]);
+
 export default {
   dur: ENDE, still: STILL, hoch: 404, ball: true, react: { opp: ["phxfeder", AN] },
   reaktionen: {
@@ -309,10 +320,9 @@ export default {
     einmal(s, "wusch", 0.4, () => { a.shake(14); wirbel(s, a); });
     einmal(s, "rauch", 1.36, () => { for (let i = 0; i < a.n(9); i++) a.P({ type: "smoke", ...welt(s, rand(-120, 50), rand(-60, -10)), vx: rand(-20, 20), vy: rand(-240, -120), life: rand(0.2, 0.32), size: rand(10, 18), col: "rgba(190,184,204,.7)", drag: 1 }); });
     einmal(s, "abflug", AB + 0.02, () => { a.shake(16); wirbel(s, a); });
-    if (!a.calm && t > 0.12 && t < AB) for (let i = 0; i < (a.hi ? 2 : 1); i++) a.P({ type: "dot", ...welt(s, p.x + rand(-300, 120), p.y + rand(-30, 90)), vx: rand(-60, 60), vy: rand(-160, 60), life: rand(0.35, 0.7), size: rand(4, 8), col: FEUER[i + 1] });
+    if (!a.calm && t > 0.12 && t < AB) a.P({ type: "dot", ...welt(s, p.x + rand(-300, 120), p.y + rand(-30, 90)), vx: rand(-60, 60), vy: rand(-160, 60), life: rand(0.35, 0.7), size: rand(4, 8), col: FEUER[Math.random() < 0.5 ? 1 : 2] });
     feld(c, s, () => {
-      // Tor lodert auf und glimmt lange nach
-      const h = takt(t, [[0, 0.3], [0.09, 1.08], [0.3, 0.8], [0.7, 0.42], [1.25, 0.3], [1.52, 0]]);
+      const h = lodern(t);
       for (const f of s.z) f.h = f.h0 * h; zungen(c, s.z, t, FEUER.slice(1));
       const schnell = t < 0.6 ? smooth((t - 0.1) / 0.08) * smooth((0.62 - t) / 0.22) : smooth((t - AB - 0.03) / 0.05) * smooth((1.5 - t) / 0.08);
       if (schnell > 0.05 && !a.calm) baender(c, spur(s, t, schnell), FEUER.slice(1));
@@ -321,7 +331,7 @@ export default {
   },
   front(c, s) {
     // Flammen vor dem Netz, aus denen der Vogel hervorbricht
-    const t = s.t, h = takt(t, [[0, 0.4], [0.09, 1], [0.32, 0]]);
+    const t = s.t, h = vorn(t);
     if (h > 0.05) feld(c, s, () => zungen(c, s.z.slice(1, 4).map(f => ({ ...f, x: f.x + 24, w: f.w * 0.8, h: f.h0 * 0.5 * h, p: f.p + 1 })), t, FEUER.slice(1)));
   },
   ton({ osc, noise }) {

@@ -139,8 +139,8 @@ function strahlen(c, s, a) {
 }
 /** Klappt fn (Höhe 0 bis hoch) um die Bodenkante: w = Winkel nach hinten; in Streifen, weil die Oberkante weiter weg ist */
 function klappe(c, w, hoch, fn) {
-  if (Math.abs(w) < 0.01) return fn();
-  const N = 18;
+  if (Math.abs(w) < 0.02) return fn();
+  const N = 13;
   for (let i = N; i--;) {
     const u0 = i / N * hoch, u1 = (i + 1) / N * hoch, [k0, y0] = klappOrt(w, u0), [k1, y1] = klappOrt(w, u1), sy = (y0 - y1) / (u1 - u0); if (sy < 0.01) continue;
     c.save(); c.translate(0, y0); c.scale((k0 + k1) / 2, sy); c.beginPath(); c.rect(-200, -(u1 - u0), 400, u1 - u0 + 1 / sy); c.clip(); c.translate(0, u0); fn(); c.restore();

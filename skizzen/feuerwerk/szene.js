@@ -131,11 +131,12 @@ function himmel(c, s, a) {
   feld(c, s, () => {
     c.globalAlpha = s.deck * da;
     // Sterne als ein Pfad: billiger als eine bildbreite Ebene
-    const r = rng(8); c.fillStyle = "#fff"; c.beginPath(); for (let i = 0; i < 50; i++) { const x = r(-150, 1550), y = r(-410, -100), g = r(1.4, 3.4); c.moveTo(x + g, y); c.arc(x, y, g, 0, TAU); }
+    const r = rng(8); c.fillStyle = "#fff"; c.beginPath(); for (let i = 0; i < 40; i++) { const x = r(-150, 1550), y = r(-410, -100), g = r(1.4, 3.4); c.moveTo(x + g, y); c.arc(x, y, g, 0, TAU); }
     for (let i = 0; i < 9; i++) star(r(-100, 1500), r(-400, -130), 3, 12, 4)(c);
     c.fill();
+    const m = c.getTransform(), sichtbar = (x, r) => { const X = m.a * x + m.e, R = Math.abs(m.a) * r; return X > -R && X < c.canvas.width + R; };
     FERN.forEach(([x, y, t0, r, col, z], j) => {
-      const k = a.calm ? (STEHT.has(j) ? 0.4 : 0) : (t - t0) / 0.56; if (k <= 0 || k >= 1 || Math.abs(x - mitte(s)) < BW / 2 + r + 20) return;
+      const k = a.calm ? (STEHT.has(j) ? 0.4 : 0) : (t - t0) / 0.56; if (k <= 0 || k >= 1 || Math.abs(x - mitte(s)) < BW / 2 + r + 20 || !sichtbar(x, r)) return;
       // Farbige Blüte mit warmem Kern: geht auf, sinkt und brennt von innen her ab
       const auf = eo(k * 2), ab = smooth((k - 0.4) / 0.6), dick = r * 0.11 * (1 - ab * 0.5);
       c.save(); c.translate(x, y + k * k * 34);
@@ -166,19 +167,21 @@ function rieseln(c, b, k) {
 export default {
   dur: ENDE, still: 1.04, hoch: 350, ball: true, react: { opp: ["staunt", 0], me: ["himmelwaerts", 0] },
   start(s, a) {
-    s.platz = frei(s, [795, 812, 430, 340, 620], BW / 2); s.b = vermessen(s.ch); a.shake(8);
-    for (let i = 0; i < a.n(34); i++) { const w = rand(-1.1, 0.5), v = rand(300, 1150); a.P({ type: "spark", ...welt(s, -20, -95), vx: s.dir * Math.cos(w) * v, vy: Math.sin(w) * v, g: 900, life: rand(0.25, 0.55), size: rand(3, 7), col: ["#fff", COL.gold, s.col][i % 3] }); }
+    s.platz = frei(s, [770, 798, 430, 340, 620], BW / 2 + 60); s.b = vermessen(s.ch); a.shake(8);
+    for (let i = 0; i < a.n(26); i++) { const w = rand(-1.1, 0.5), v = rand(300, 1150); a.P({ type: "spark", ...welt(s, -20, -95), vx: s.dir * Math.cos(w) * v, vy: Math.sin(w) * v, g: 900, life: rand(0.25, 0.55), size: rand(3, 7), col: ["#fff", COL.gold, s.col][i % 3] }); }
   },
   back(c, s, a) {
     const t = s.t, b = s.b, q = von(t, AN, ZU), zerfall = von(t, FALL, s.dur);
     himmel(c, s, a);
-    einmal(s, "knall", ZU, () => { a.shake(24); for (let i = 0; i < a.n(40); i++) { const w = rand(0, TAU), v = rand(400, 950); a.P({ type: "spark", ...welt(s, mitte(s) + s.dir * Math.cos(w) * 185, Y + Math.sin(w) * 165), vx: Math.cos(w) * v, vy: Math.sin(w) * v * 0.7, g: 600, drag: 1.6, life: rand(0.4, 0.8), size: rand(4, 8), col: ["#fff", COL.gold, s.col][i % 3] }); } });
+    einmal(s, "knall", ZU, () => { a.shake(24); for (let i = 0; i < a.n(28); i++) { const w = rand(0, TAU), v = rand(400, 950); a.P({ type: "spark", ...welt(s, mitte(s) + s.dir * Math.cos(w) * 185, Y + Math.sin(w) * 165), vx: Math.cos(w) * v, vy: Math.sin(w) * v * 0.7, g: 600, drag: 1.6, life: rand(0.4, 0.8), size: rand(4, 8), col: ["#fff", COL.gold, s.col][i % 3] }); } });
     feld(c, s, () => {
       const deck = s.deck;
-      // Lichtschein auf dem Rasen
+      // Lichthof um den Kopf und Schein auf dem Rasen
       const hell = a.calm ? 1 : Math.max(q * 0.45, eo((t - ZU) / 0.12) * (1 - zerfall)); c.globalAlpha = deck * hell;
-      blit(c, layer("fw-schein", -420, -46, 420, 60, k => { glow(k, 0, 8, 410, "255,205,90", 0.85, 0.11); glow(k, 0, 8, 250, "255,240,190", 0.6, 0.1); }, 0.5), mitte(s), 0);
-      blit(c, layer("fw-hof" + s.col, -430, -330, 430, 330, k => { k.scale(1, 0.76); glow(k, 0, 0, 425, s.i ? "40,190,235" : "255,130,40", 0.75); }, 0.25), mitte(s), Y);
+      blit(c, layer("fw-schein" + s.col, -400, Y - 250, 400, 56, k => {
+        k.save(); k.translate(0, Y); k.scale(1, 0.72); glow(k, 0, 0, 345, s.i ? "40,190,235" : "255,130,40", 0.85); k.restore();
+        glow(k, 0, 8, 395, "255,205,90", 0.85, 0.11); glow(k, 0, 8, 250, "255,240,190", 0.6, 0.1);
+      }, 0.25), mitte(s), 0);
       c.globalAlpha = deck;
       // Einschlag: Fächer aus dem Tor ins Feld
       if (t > DRIN) {
@@ -216,7 +219,7 @@ export default {
     einmal(s, "stoss", STOSS, () => { a.shake(16); });
     einmal(s, "drin", DRIN, () => {
       if (!a.calm) { fx.net(1 - s.i, welt(s, ...TOR).y, 2.4); fx.bar(1 - s.i); } a.shake(26);
-      for (let i = 0; i < a.n(36); i++) { const w = rand(-1.5, 0.3), v = rand(300, 1000); a.P({ type: "spark", ...welt(s, -10, -95), vx: s.dir * Math.cos(w) * v, vy: Math.sin(w) * v, g: 800, life: rand(0.3, 0.5), size: rand(3, 7), col: ["#fff", COL.gold, s.col][i % 3] }); }
+      for (let i = 0; i < a.n(26); i++) { const w = rand(-1.5, 0.3), v = rand(300, 1000); a.P({ type: "spark", ...welt(s, -10, -95), vx: s.dir * Math.cos(w) * v, vy: Math.sin(w) * v, g: 800, life: rand(0.3, 0.5), size: rand(3, 7), col: ["#fff", COL.gold, s.col][i % 3] }); }
     });
     feld(c, s, () => {
       const weg = aus(s, 0.2), deck = s.deck;
@@ -238,7 +241,7 @@ export default {
         drawBall(c, s.skin, 0, 0, RB, t * 14);
       }, 1 + quetsch * 0.6);
     });
-    if (!a.calm && t > 0.02 && t < STOSS) for (let i = 0; i < a.n(3); i++) { const w = rand(0, TAU), v = rand(80, 360); a.P({ type: "spark", ...welt(s, x, y), vx: Math.cos(w) * v, vy: Math.sin(w) * v, g: 700, life: rand(0.25, 0.55), size: rand(2.5, 5.5), col: i % 2 ? COL.gold : "#fff" }); }
+    if (!a.calm && t > 0.02 && t < STOSS) for (let i = 0; i < a.n(2); i++) { const w = rand(0, TAU), v = rand(80, 360); a.P({ type: "spark", ...welt(s, x, y), vx: Math.cos(w) * v, vy: Math.sin(w) * v, g: 700, life: rand(0.25, 0.55), size: rand(2.5, 5.5), col: i % 2 ? COL.gold : "#fff" }); }
   },
   reaktionen: {
     // Torschütze: strahlt nach oben und hüpft
