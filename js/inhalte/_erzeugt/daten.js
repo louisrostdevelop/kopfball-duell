@@ -58,6 +58,7 @@ export const DATEN = {
     { id: "drache", status: "aktiv", platz: 14, nr: 14, rarity: "legend", col: "#ffd84a", ic: "🐉" },
     { id: "choreo", status: "vorrat", rarity: "selten", col: "#4fd1ff", ic: "📣" },
     { id: "denkmal", status: "vorrat", rarity: "episch", col: "#c8a2ff", ic: "🥇" },
+    { id: "einkaufswagen", status: "vorrat", rarity: "selten", col: "#ff8a3c", ic: "🛒" },
     { id: "hamster", status: "vorrat", rarity: "episch", col: "#ffb52e", ic: "🐹" },
     { id: "maulwurf", status: "vorrat", rarity: "episch", col: "#6b5fa8", ic: "😴" },
     { id: "oma", status: "vorrat", rarity: "legend", col: "#9b5de0", ic: "🧶" },
