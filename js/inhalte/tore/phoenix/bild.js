@@ -328,6 +328,7 @@ function blicke(c, p, r, blick, zu) {
 }
 /** Die Feder schaukelt herab, steckt wippend im Haar und verpufft; aus der Asche schlüpft das Küken und fliegt der Mama nach */
 function gegner(p, r, _k, _e, s) {
+  if (s.t < FEDER_AB) return null;   // nach s.t: das Standbild zeigt Asche und Küken von Anfang an
   const t = s.t, faellt = 1 - clamp((t - FEDER_AB) / (LANDET - FEDER_AB), 0, 1), seit = Math.max(0, t - LANDET), wippt = Math.sin(seit * 30) * Math.exp(-seit * 8) * 0.4;
   const seite = p.x < welt(s, s.X / s.gr, 0).x ? -1 : 1, pendel = faellt * 6.2, x = Math.sin(pendel) * 62 + seite * faellt * 110, g = r / 50;   // seite: weg vom Vogel
   const [von, bis] = SCHUETTELT, weg = clamp((t - von) / (bis - von), 0, 1), russig = smooth((t - PUFF) / 0.05) * (1 - smooth(weg * 1.4 - 0.4));
@@ -363,7 +364,7 @@ function gegner(p, r, _k, _e, s) {
 }
 
 export default {
-  dur: ENDE, still: STILL, hoch: 404, ball: true, react: { opp: [gegner, FEDER_AB] },
+  dur: ENDE, still: STILL, hoch: 404, ball: true, react: { opp: gegner },
   start(s, a) {
     a.shake(12); s.X = platz(s);
     s.feuer = [[-112, 170, 34], [-72, 236, 42], [-26, 262, 46], [18, 196, 38], [54, 112, 30]].map(([x, hoehe, w], i) => ({ x, hoehe, w, p: i * 2 }));
