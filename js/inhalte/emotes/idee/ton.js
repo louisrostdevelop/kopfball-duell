@@ -1,4 +1,4 @@
-// Grübeln, Birne ploppt auf, Klick und heller Akkord mit dem Zeigefinger (Zeiten wie im Bild)
+// Grübeln, Birne ploppt auf, Klick und heller Akkord mit den Strahlen (Zeiten wie im Bild)
 export default {
   laut: -2,
   spiel(K) {
