@@ -114,13 +114,17 @@ prüft), `serie` (Bühne für „Bis 5 Siege“). `regeln`: Abweichungen von `DE
 
 **Weitere Felder in `daten.js`** (freiwillig): `golden: false`; `decke` (Oberkante für den Ball, sonst -260); `ohneTore`, `ohneBall`;
 `jubel` (Mindestdauer des Torjubels in Sekunden, bevor man ihn überspringen kann); `auftritt` (Sekunden vor dem Anpfiff, Boss).
+`farben.tor: ["#rohr", "#streifen", 1.8]` färbt die Torrohre; Streifen und Stärke freiwillig (über 1: dicker, mit weißem Rand und hellerem Netz). Gilt auch für Arenen.
 **Weitere Haken in `mechanik.js`:** `vorher(st, z, dt)` ganz am Anfang jedes Schritts, in jeder Phase; `beruehrt(st, z, p, b, neu)` nach
 jeder Ballberührung (`b.ltk`: head, kick, …; `neu`: kein Nachschritt derselben Berührung); `groesse(st, z)` Faktor für den Ball;
 `schluss(st, z)` → `true` = nach diesem Torjubel ist Schluss. Dazu `abpfiff(st)`, `parke(p)` (zweite Figur aus dem Weg, in `spieler`),
 `fireSuper(st, p, charById(p.ch).super)`. Ereignis `ev(st, { t: "modus", k: "<id>-knall", v, x, y })` spielt den Klang `k` und ruft `ereignis`.
+Hängt eine Meldung an einem Tor, warte online, bis es sicher ist (sonst klingt auch ein falsch vorhergesagtes): `st.ph === "goal" && st.slow <= 0.6`,
+das sind 18 Takte nach dem Tor (Vorbild `modi/hof`).
 Minispiel: `z.punkte` ist das Ergebnis, `st.rules.rekord` der bisherige Rekord, die Uhr läuft in `z`.
 **Weitere Teile in `bild.js`:** `amSpieler(c, p, s)`, `amBall(c, b, s)`, `vorn(c, s)` vor Spielern und Ball; `ball(c, b, s)` und `anzeige(c, s)`
-ersetzen Ball bzw. Anzeigeleiste, wenn sie `true` liefern (`s.oben` = Unterkante der Leiste); `auftritt(c, s)` mit `s.k` Sekunden;
+ersetzen Ball bzw. Anzeigeleiste, wenn sie `true` liefern (`s.oben` = Unterkante der Leiste, in `bg` `R.oben`); `ueber(c, ball, s)` über der
+Anzeigeleiste, `ball()` zeichnet dort den Ball noch einmal (hoher Ball bleibt sichtbar); `auftritt(c, s)` mit `s.k` Sekunden;
 `fassung(st)` → Text: ändert er sich, wird `bg(b, R, st)` neu gemalt (Tageszeit, Strichlisten; `st` fehlt im Vorschaubild).
 `spiegel(s)` → `true` zeichnet Tore, Spieler und Ball auf dem Kopf (y → 800 - y); `ereignis(e, fx, s)`; `karte(c, w, h, o)` (nur Serie; dazu die Klänge `<id>-karte` und `<id>-sieg` in `ton.js`).
 `s.z` ist der Zustand aus `mechanik.js`, auch in der Wiederholung, und fehlt im Vorschaubild. `s.fein` = hohe Grafik.

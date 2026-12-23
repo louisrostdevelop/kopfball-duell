@@ -893,7 +893,7 @@ export const TEXTE = {
     "modus.hof.desc": "Quem vencer cinco jogos primeiro faz o último risco.",
     "modus.hof.spiel": "Jogo {n}",
     "modus.hof.gleich": "A seguir: jogo {n}",
-    "modus.hof.matchball": "Jogo decisivo!",
+    "modus.hof.matchball": "Match point!",
     "modus.hof.letztes": "Último jogo. Depois, pra casa!",
     "modus.hof.sieg": "{name} vence a série!",
   },

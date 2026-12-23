@@ -25,7 +25,7 @@ export default {
   },
   // Fenster klappt auf
   "hof-fenster": K => {
-    K.hiss(0.3, { type: "lowpass", f0: 900, f1: 300, vol: 0.3, d: 0.07 });
-    K.tone(0.34, { type: "sine", f0: 587, f1: 880, glide: 0.06, d: 0.22, vol: 0.18 });
+    K.hiss(0.02, { type: "lowpass", f0: 900, f1: 300, vol: 0.3, d: 0.07 });
+    K.tone(0.06, { type: "sine", f0: 587, f1: 880, glide: 0.06, d: 0.22, vol: 0.18 });
   },
 };

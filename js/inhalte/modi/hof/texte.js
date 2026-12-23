@@ -31,7 +31,7 @@ export default {
     desc: "Quem vencer cinco jogos primeiro faz o último risco.",
     spiel: "Jogo {n}",
     gleich: "A seguir: jogo {n}",
-    matchball: "Jogo decisivo!",
+    matchball: "Match point!",
     letztes: "Último jogo. Depois, pra casa!",
     sieg: "{name} vence a série!",
   },

@@ -303,7 +303,7 @@ function buildBg(st) {
   // löscht deshalb nicht erst, das Bild deckt die Fläche samt Wackeln immer ab)
   const b = bgCanvas.getContext("2d", { alpha: false });
   b.setTransform(dpr * base.s, 0, 0, dpr * base.s, (base.ox + pad) * dpr, (base.oy + pad) * dpr);
-  const R = { x0: (-base.ox - pad) / base.s, x1: (cw - base.ox + pad) / base.s, y0: (-base.oy - pad) / base.s, y1: (ch - base.oy + pad) / base.s };
+  const R = { x0: (-base.ox - pad) / base.s, x1: (cw - base.ox + pad) / base.s, y0: (-base.oy - pad) / base.s, y1: (ch - base.oy + pad) / base.s, oben: hudY() + 56 };
   seedN = 12345;
   setLayerScale(dpr * base.s); freeLayers();   // Zwischenbilder der vorigen Arena oder Größe sofort freigeben
   a.bg(b, R, st);
@@ -481,21 +481,34 @@ function netOffset(side, x, y) {
   const d = Math.abs(y - nh.y);
   return Math.max(0, Math.sin(nh.t * 16 + 0.6) * Math.exp(-nh.t * 3.5)) * 26 * nh.p * Math.exp(-(d * d) / 9000) * x;
 }
+/** Tore: Farbe des Rohrs, dazu wahlweise schräge Streifen und Stärke (über 1: dickere Rohre mit weißem Rand, kräftigeres
+ *  Netz, hellerer Innenraum); eine Bühne ändert das mit farben.tor in daten.js */
+const ROHR = ["#e8eef8"];
+let torFarbe = null;
+const torDick = () => torFarbe?.[2] || 1;
 /** Rohr mit Kontur, Grundfarbe, Glanz- und Schattenkante */
 function tube(x1, y1, x2, y2, w, dim = 0) {
+  w *= dim > 0.1 ? (1 + torDick()) / 2 : torDick();   // der hintere Rahmen wächst nur halb so stark mit
   const len = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
   ctx.lineCap = "round";
   ctx.strokeStyle = INK; ctx.lineWidth = w + 3.5; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-  ctx.strokeStyle = dim ? shade("#e8eef8", -dim) : "#e8eef8"; ctx.lineWidth = w; ctx.stroke();
+  const [rohr, streifen] = torFarbe || ROHR;
+  ctx.strokeStyle = dim ? shade(rohr, -dim) : rohr; ctx.lineWidth = w; ctx.stroke();
+  if (streifen) {   // schräge Streifen in gleichem Abstand
+    const tx = (x2 - x1) / len, ty = (y2 - y1) / len, n = Math.max(1, Math.round(len / (w * 1.7)));
+    ctx.fillStyle = dim ? shade(streifen, -dim) : streifen; ctx.beginPath();
+    for (let k = 0; k < n; k++) for (const [a, q] of [[-0.8, 0.5], [0, 0.5], [0.8, -0.5], [0, -0.5]]) { const m = (k + 0.5) * len / n + a * w, x = x1 + tx * m + nx * q * w, y = y1 + ty * m + ny * q * w; if (q > 0 && a < 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+    ctx.fill();
+  }
   const o = w * 0.22;
   ctx.strokeStyle = "rgba(20,30,70,.22)"; ctx.lineWidth = w * 0.3; ctx.beginPath(); ctx.moveTo(x1 - nx * o, y1 - ny * o); ctx.lineTo(x2 - nx * o, y2 - ny * o); ctx.stroke();
-  ctx.strokeStyle = dim ? "rgba(255,255,255,.55)" : "#fff"; ctx.lineWidth = w * 0.28; ctx.beginPath(); ctx.moveTo(x1 + nx * o, y1 + ny * o); ctx.lineTo(x2 + nx * o, y2 + ny * o); ctx.stroke();
+  ctx.strokeStyle = dim || streifen ? "rgba(255,255,255,.55)" : "#fff"; ctx.lineWidth = w * (streifen ? 0.18 : 0.28); ctx.beginPath(); ctx.moveTo(x1 + nx * o, y1 + ny * o); ctx.lineTo(x2 + nx * o, y2 + ny * o); ctx.stroke();
 }
 /** Rautennetz über einem Viereck (a oben vorn, b oben hinten, c unten hinten, e unten vorn); bulge(u, y) verschiebt waagerecht.
  *  Alle Linien einer Richtung in einem Pfad (zwei Striche je Fläche statt einer je Linie): Linien einer Richtung kreuzen
  *  sich nicht, die Kreuzungen der beiden Richtungen bleiben doppelt so hell */
 function netQuad(A, B, Cc, E, n, alpha, bulge) {
-  ctx.strokeStyle = `rgba(255,255,255,${alpha})`; ctx.lineWidth = 1.3;
+  ctx.strokeStyle = `rgba(255,255,255,${Math.min(1, alpha * torDick())})`; ctx.lineWidth = 1.3 * Math.sqrt(torDick());
   const m = n * 2, steps = 14;
   for (const dir of NET_DIRS) {
     ctx.beginPath();
@@ -529,7 +542,7 @@ function goalBackDraw(st, side, t, g) {
   // Schatten des Tors auf dem Boden und dunkler Innenraum
   ctx.fillStyle = "rgba(0,0,20,.28)";
   ctx.beginPath(); ctx.moveTo(gl, G); ctx.lineTo(xb, G); ctx.lineTo(...g.fXbB); ctx.lineTo(...g.fGlB); ctx.closePath(); ctx.fill();
-  const inner = ctx.createLinearGradient(gl, 0, xb, 0); inner.addColorStop(0, "rgba(0,0,20,.10)"); inner.addColorStop(1, "rgba(0,0,20,.32)");
+  const inner = ctx.createLinearGradient(gl, 0, xb, 0); inner.addColorStop(0, `rgba(0,0,20,${0.1 / torDick()})`); inner.addColorStop(1, `rgba(0,0,20,${0.32 / torDick()})`);
   ctx.fillStyle = inner; ctx.beginPath(); ctx.moveTo(...g.fGlT); ctx.lineTo(...g.fXbT); ctx.lineTo(...g.fXbB); ctx.lineTo(...g.fGlB); ctx.closePath(); ctx.fill();
   PX.drawBigGoal(ctx, st, side, g, t);   // Riesentor: Leuchten auf der Netzfläche, die Netzlinien liegen darüber
   const bul = (u, y) => -d * netOffset(side, u, y);
@@ -555,6 +568,7 @@ function goalFrontDraw(st, side, t, g, big) {
   ctx.save(); ctx.lineJoin = "round";
   // vorderes Seitennetz: fein, der Ball dahinter bleibt gut zu sehen
   netQuad([gl, by + w], [xb, by], [xb, G], [gl, G], 6, 0.26, (u, y) => -d * netOffset(side, u, y) * 0.6);
+  if (torDick() > 1) { ctx.lineCap = "round"; ctx.lineWidth = 10 * torDick() + 11; ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.moveTo(gl, G); ctx.lineTo(gl, by + w); ctx.lineTo(xb, by); ctx.stroke(); }
   // Querlatte (von vorn nach hinten), hintere Stütze vorn, Bodenstange vorn
   tube(gl, by + w, g.fGlT[0], g.fGlT[1], 8, 0.04);
   tube(xb, by, xb, G, 5, 0.06);
@@ -575,8 +589,8 @@ let camRest = false, camLive = false, camA = 1, camE = 0, camF = 0, camW = 0, ca
 const goalCache = [null, null, null, null];
 function goalSprite(layer, side, by, still, draw) {
   if (!still || (!camRest && !camLive)) return false;
-  const x0 = side ? W - GOAL_W - 44 : -14, x1 = side ? W + 14 : GOAL_W + 44, y0 = by - 74, y1 = G + 14;
-  const key = by + "|" + camKey;
+  const x0 = side ? W - GOAL_W - 44 : -14, x1 = side ? W + 14 : GOAL_W + 44, y0 = by - 74, y1 = G + 20;
+  const key = by + "|" + camKey + "|" + (torFarbe || "");
   let c = goalCache[layer * 2 + side];
   // Wackeln und Kamerafahrt im Spiel: dasselbe Bild in Weltkoordinaten (fährt und wackelt mit, spart zwei Drittel der Striche)
   if (!camRest) {
@@ -1211,6 +1225,7 @@ export function render(st, t, opts) {
   camLive = !rep;   // Wiederholung (lange und nah): Tore scharf und direkt
   if (camA !== dpr * base.s || camE !== dpr * base.ox || camF !== dpr * base.oy || camW !== W) { camA = dpr * base.s; camE = dpr * base.ox; camF = dpr * base.oy; camW = W; camKey = camA + "|" + camE + "|" + camF + "|" + W; }
   szene = { st, view, z: view.ix?.arena, t, el: view.el ?? st.el, x0: X1a, x1: X1b, y0: Y1a, oben: hudY() + 56, calm: reducedMotion(), fein: quality === "high", goalT: cheer.t, goalI: cheer.i, wdh: !!rep };
+  torFarbe = OBS_STYLE[st.arena]?.tor || null;
   const buehne = arenaById(st.arena), kopfueber = !opts.still && !!arenaBild(st.arena).spiegel?.(szene);
   scenery(st, view, t, dt, X1a, X1b, Y1a, opts.warm);
   if (!opts.still) PX.drawPuSky(ctx, view, t, { x0: X1a, x1: X1b, y0: Y1a }, FT);
@@ -1260,6 +1275,7 @@ export function render(st, t, opts) {
   if (opts.auftritt !== undefined) { szene.k = opts.auftritt; haken("auftritt"); }
   else if (!opts.noHud && !rep) {
     if (opts.warm) { ctx.save(); ctx.textBaseline = "middle"; st.p.forEach((p, i) => badges(st, p, i, t, below(opts.warm.bar) + 21, 5)); ctx.restore(); } else if (!haken("anzeige")) hud(st, t, opts.names || ["", ""], opts);
+    if (!opts.warm && !ballWeg) haken("ueber", () => drawBall(ctx, ballSkin, view.b.x, view.b.y, view.b.r, view.b.a, view.b.alpha ?? 1));
     PX.drawPuBanner(ctx, hudY() + 56 + 44 + under);
   }
   if ((st.ph === "cd" || st.ph === "ko") && !opts.noHud && !opts.warm && opts.auftritt === undefined) {

@@ -3,13 +3,15 @@
 import { ev } from "../../werkzeug.js";
 
 export default {
-  zustand: () => ({ an: false, tore: 0 }),
+  zustand: () => ({ an: false, tore: 0 }),   // tore: so viele sind sicher gefallen
   grenzen: { an: true, tore: [0, 400] },
   bleibt: true,
   vorher(st, z) {
     const s = st.rules.serie; if (!s) return;
     if (!z.an && st.pt <= 1.75) { z.an = true; if (s.a === 4 || s.b === 4) ev(st, { t: "modus", k: s.n === 8 ? "hof-laterne" : "hof-matchball" }); }
+    // Online kann ein Tor falsch vorhergesagt sein. 18 Takte danach (die Zeitlupe zählt von 0,9 s herunter) sind die Eingaben
+    // beider Seiten da: Erst dann geht das Fenster auf, sonst leuchtete und klänge es auch bei Toren, die es nicht gab
     const n = st.s[0] + st.s[1];
-    if (n !== z.tore) { z.tore = n; if (s.n === 8 && n <= 8) ev(st, { t: "modus", k: "hof-fenster" }); }
+    if (st.ph === "goal" && st.slow <= 0.6 && n !== z.tore) { z.tore = n; if (s.n === 8 && n <= 8) ev(st, { t: "modus", k: "hof-fenster" }); }
   },
 };
