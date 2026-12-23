@@ -47,7 +47,7 @@ export function startCoach() {
   hints = !S.tutorial && App.mode !== "local" && (!App.mm || App.mode === "warm");
   hideCoach();
   // was im kurzen ersten Spiel nicht mehr drankam, folgt im nächsten
-  const steps = hints ? STEPS : App.mode === "cpu" && S.level <= NEW_LEVEL && Array.isArray(S.todo) ? S.todo : [];
+  const steps = hints ? STEPS : ["cpu", "career", "cup", "endless", "daily"].includes(App.mode) && S.level <= NEW_LEVEL && Array.isArray(S.todo) ? S.todo : [];
   coach = first || steps.length || fresh.length ? newCoach(steps, fresh) : null;
   help = first ? newHelp() : null;
   if (first) openFirst(App.st);

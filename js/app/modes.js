@@ -49,7 +49,7 @@ export function startMode(id) {
 }
 
 /** Spiel der ersten Level gewonnen: danach kommt gleich das nächste, einen Schritt weiter, statt der Revanche */
-export const goesOn = cfg => !!cfg && (!!cfg.first || cfg.bot != null);
+export const goesOn = cfg => !!cfg && cfg.mode === "cpu" && (!!cfg.first || cfg.bot != null);
 /** Schnelles Spiel mit den gewählten Einstellungen gegen einen zufälligen Gegner; auf den ersten Leveln sanfter (core/first.js) */
 export function quickMatch() {
   const { rules, bot } = easeIn(S.level, S.diff, S.rules);
@@ -62,7 +62,7 @@ export function startCareer(li, gi) {
   const g = CAREER[li].games[gi], rules = gameRules(li, gi);
   const ch = g.ch !== S.char ? g.ch : CHARS[(CHARS.findIndex(x => x.id === g.ch) + 1) % CHARS.length].id;
   App.career = { li, gi };
-  beginMatch({ mode: "career", chars: [S.char, ch], arena: g.arena, dur: matchLen(rules).dur, rules, golden: true, diff: g.diff, names: cpuNames(ch), labels: [t("hud.you"), null], ball: S.ball });
+  beginMatch({ mode: "career", chars: [S.char, ch], arena: g.arena, dur: matchLen(rules).dur, rules, golden: true, diff: g.diff, bot: easeIn(S.level, g.diff, {}).bot, names: cpuNames(ch), labels: [t("hud.you"), null], ball: S.ball });
 }
 
 // Cup
