@@ -14,7 +14,7 @@ import { REPLAY_START, barY, shoePos, shoeGeo, pr, shownAt, superTarget, SHOE } 
 import { displayFont, lang, t as trn } from "../../content/i18n.js";
 import { drawBadge, reducedMotion } from "./powerup-art.js";
 import * as PX from "./powerup-fx.js";
-import { stimmungBoden, stimmungFreigeben, stimmungMalen, stimmungTon, stimmungVon } from "./stimmung.js";
+import { stimmungBoden, stimmungFreigeben, stimmungGrund, stimmungMalen, stimmungVon } from "./stimmung.js";
 
 const TAU = Math.PI * 2;
 const INK = COL.ink;
@@ -308,7 +308,7 @@ function buildBg(arena) {
   setLayerScale(dpr * base.s); freeLayers();   // Zwischenbilder der vorigen Arena oder Größe sofort freigeben
   bgR = R; linien = null; stimmungFreigeben();
   ARENA_BG[arena](b, R, stimmung?.himmel);
-  if (stimmung) stimmungTon(b, R, stimmung);
+  if (stimmung) stimmungGrund(b, R, stimmung);
   if (quality !== "high") stillLife(b, arena, R);
   if (stimmung) stimmungBoden(b, R, stimmung, linien && (() => fieldLines(b, linien, R)));
   // Publikum als eigene Ebene (hüpft bei Toren als Ganzes)

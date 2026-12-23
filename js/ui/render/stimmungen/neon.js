@@ -23,21 +23,24 @@ function zeppelin(c, s, t) {
 
 export const neon = {
   gewitter: {
+    grund(b, R) {
+      const y = Math.max(-60, R.y0 + 210); wolkenbank(b, R, y, ["#3a1f6e", "#4a2a86", "#5a3699"], 17, "#b04ad0");
+      hell(b, () => { for (const [x, rgb] of [[-640, "34,211,238"], [-150, "255,79,216"], [330, "34,211,238"], [700, "255,79,216"]]) glow(b, ort(x), y - 70, 240, rgb, 0.26, 0.4); });
+    },
     boden: (b, R) => glanz(b, R, [[-600, 60, "34,211,238", 0.34], [-330, 90, "255,79,216", 0.3], [-60, 50, "150,120,255", 0.3], [260, 90, "34,211,238", 0.26], [520, 70, "255,79,216", 0.36], [760, 50, "255,190,110", 0.24]]),
     mal(c, s, t) {
-      const y = s.y0 + 150, blitz = wetterleuchten(t, s.calm), g = jubel(s);
-      blit(c, layer("stimm-wolken", s.x0, s.y0, s.x1, y + 60, b => { const r = { x0: s.x0, x1: s.x1, y0: s.y0 }; wolkenbank(b, r, y, ["#3a1f6e", "#4a2a86", "#5a3699"], 17, "#b04ad0"); b.globalCompositeOperation = "source-atop"; for (const [x, rgb] of [[-640, "34,211,238"], [-150, "255,79,216"], [330, "34,211,238"], [700, "255,79,216"]]) glow(b, ort(x), y, 260, rgb, 0.42, 0.5); }, 0.6));
-      hell(c, () => { for (const [x, q] of [[-520, 1], [120, 0.7], [610, 0.9]]) schein(c, ort(x), y - 70, 420, "200,170,255", 0.55 * blitz * q, 0.42); if (g > 0) for (const x of [-600, 0, 600]) schein(c, ort(x), y - 40, 460, TEAM_RGB[s.goalI], 0.6 * g, 0.4); });
+      const y = Math.max(-60, s.y0 + 210), blitz = wetterleuchten(t, s.calm), g = jubel(s);
+      hell(c, () => { for (const [x, q] of [[-520, 1], [120, 0.7], [610, 0.9]]) schein(c, ort(x), y - 60, 340, "200,170,255", 0.55 * blitz * q, 0.42); if (g > 0) for (const x of [-600, 0, 600]) schein(c, ort(x), y - 40, 380, TEAM_RGB[s.goalI], 0.6 * g, 0.4); });
       regen(c, s, t, { n: 120, rgb: "150,225,255", a: 0.5 }); regen(c, s, t + 7.3, { n: 60, rgb: "255,150,230", a: 0.5 }); ringe(c, s, t, 20, "190,220,255", 0.55); roboter(c, s, t);
     },
   },
   morgen: {
     ton: [["color", [[FT - 1, "rgba(150,90,160,0)"], [FT, "rgba(120,84,170,.35)"]]]],
-    karte: { art: "screen", ton: ["#4c62c4", "#b8626c", "#382a5c"], feld: ["110,60,90", 0.4], lampen: [[-420, 170, 560, "255,150,80", 0.4, 0.6]] },
+    karte: { art: "screen", ton: ["#4c62c4", "#b8626c", "#382a5c"], feld: ["110,60,90", 0.4], lampen: [[-420, 160, 460, "255,170,100", 0.6, 0.8]], sonne: [-420, 150, 640, "255,206,150", 0.6] },
     boden: (b, R) => glanz(b, R, [[-420, 200, "255,170,120", 0.3]]),
     mal(c, s, t) {
       const x = ort(-420), g = jubel(s); sonne(c, t, x, 150, 50, "255,206,140", "#fff0c0");
-      if (g > 0) hell(c, () => schein(c, x, 150, 620, TEAM_RGB[s.goalI], 0.5 * g));
+      if (g > 0) hell(c, () => schein(c, x, 150, 420, TEAM_RGB[s.goalI], 0.3 * g));
       zeppelin(c, s, t); dunst(c, s, t, 250, 110, "255,206,190", 0.75, 10);
       c.strokeStyle = "#5a2a5e"; c.lineWidth = 4; c.beginPath(); for (let i = 0; i < 6; i++) { const X = quer(s, lauf(t * 0.02 + i * 0.05 + 0.55)), Y = 60 + (i % 3) * 22 - i * 5, f = s.calm ? 0 : Math.sin(t * 6 + i) * 6; c.moveTo(X - at(13), Y - 5 - f); c.quadraticCurveTo(X - 4, Y - 4, X, Y); c.quadraticCurveTo(X + 4, Y - 4, X + at(13), Y - 5 - f); } c.stroke();
     },

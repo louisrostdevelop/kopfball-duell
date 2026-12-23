@@ -24,7 +24,7 @@ const LAMPE = ["255,206,140", "150,216,255"];
 /** Eine Reihe Handys: y, Abstand, Größe; vorn größer, hinten feiner */
 const HANDYS = [[-52, 34, 0.34], [-26, 36, 0.38], [0, 38, 0.42], [26, 40, 0.46], [126, 46, 0.62], [160, 52, 0.76], [198, 60, 0.92], [240, 70, 1.1]];
 function handys(c, s, t) {
-  const n = 18, w = (s.x1 - s.x0) / n, fest = jubel(s);
+  const n = 14, w = (s.x1 - s.x0) / n, fest = jubel(s);
   for (let k = 0; k < n; k++) {
     const x0 = s.x0 + k * w, i = x0 + w / 2 < mitte() ? 0 : 1, mal = rgb => b => HANDYS.forEach(([y, d, q], j) => {
       const r = rng(700 + j * 40 + k); for (let x = Math.ceil((x0 - (j % 2) * d / 2) / d) * d + (j % 2) * d / 2; x < x0 + w; x += d) {
@@ -35,9 +35,9 @@ function handys(c, s, t) {
       }
     });
     // Die Welle läuft einmal rundum; beim Tor leuchtet die Seite des Schützen in seiner Farbe
-    const welle = s.calm ? 0.75 : 0.42 + 0.58 * Math.max(0, Math.sin(t * 1.1 - k * 0.62)) ** 1.5, an = fest && i === s.goalI ? fest : 0;
-    c.globalAlpha = welle * (1 - an); blit(c, layer("stimm-handy" + k, x0 - 28, -90, x0 + w + 28, 290, mal(LAMPE[i]), 0.8));
-    if (an) { c.globalAlpha = an * (s.calm ? 1 : 0.7 + 0.3 * Math.sin(s.goalT * 7 - k)); blit(c, layer("stimm-handyt" + k, x0 - 28, -90, x0 + w + 28, 290, mal(TEAM_RGB[i]), 0.8)); }
+    const welle = s.calm ? 0.75 : 0.42 + 0.58 * Math.max(0, Math.sin(t * 1.1 - k * 0.8)) ** 1.5, an = fest && i === s.goalI ? fest : 0;
+    c.globalAlpha = welle * (1 - an); blit(c, layer("stimm-handy" + k, x0 - 28, -90, x0 + w + 28, 290, mal(LAMPE[i])));
+    if (an) { c.globalAlpha = an * (s.calm ? 1 : 0.7 + 0.3 * Math.sin(s.goalT * 7 - k)); blit(c, layer("stimm-handyt" + k, x0 - 28, -90, x0 + w + 28, 290, mal(TEAM_RGB[i]))); }
     c.globalAlpha = 1;
   }
 }
@@ -64,6 +64,6 @@ export const stadion = {
   },
   lichtermeer: {
     karte: { ton: ["#2c387e", "#44549c", "#4f7f8e"], feld: ["200,232,255", 0.95], lampen: [[0, 80, 290, "255,255,255", 1, 0.8], [-520, 190, 520, "255,205,150", 0.42, 0.42], [520, 190, 520, "150,215,255", 0.42, 0.42]] },
-    mal(c, s, t) { handys(c, s, t); verfolger(c, s, t); },
+    mal(c, s, t) { handys(c, s, t); if (s.hi) verfolger(c, s, t); },
   },
 };

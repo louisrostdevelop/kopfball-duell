@@ -28,21 +28,21 @@ export const mond = {
         if (s.calm) [[-180, -90, 0.9], [240, -170, 0.66], [560, -60, 1], [-560, -150, 0.5], [820, -150, 0.6]].forEach(([x, y, q], i) => meteor(c, ort(x), Math.max(s.y0 + 70, y), 0.3, q, FARBEN[i % 3]));
         else for (let i = 0; i < 8; i++) { const v = 0.24 + (i % 3) * 0.05, u = t * v + i * 0.37, [a, d] = streu(Math.floor(u) * 8 + i + 1), q = 0.42 + (i % 4) * 0.2; meteor(c, quer(s, 0.16 + a * 0.95), s.y0 + 60 + d * 130, (u % 1) * 1.5, q, FARBEN[i % 3]); }
         if (s.goalT < JUBEL && !s.calm) for (let i = 0; i < 9; i++) meteor(c, quer(s, 0.2 + (i * 0.618) % 0.85), s.y0 + 50 + (i % 4) * 44, (s.goalT - i * 0.16) / 1.7, 0.95, TEAM_RGB[s.goalI]);
-        schein(c, ort(-40), 300, 700, jubel(s) > 0 ? TEAM_RGB[s.goalI] : "150,180,255", 0.16 + 0.3 * jubel(s), 0.18);
+        if (jubel(s) > 0) schein(c, ort(-40), 300, 700, TEAM_RGB[s.goalI], 0.4 * jubel(s), 0.18);
       });
       ausserirdischer(c, s, t);
     },
   },
   sonnenaufgang: {
-    karte: { art: "screen", ton: ["#0c0c30", "#3c2c3e", "#36281c"], lampen: [[-470, 150, 760, "255,160,80", 0.34, 0.5], [-470, FT + 40, 700, "255,160,80", 0.26, 0.4]] },
+    karte: { art: "screen", ton: ["#0c0c30", "#3c2c3e", "#36281c"], sonne: [-470, 146, 640, "255,210,140", 0.75], lampen: [[-470, 146, 480, "255,176,96", 0.7, 0.8], [-470, 146, 1000, "255,214,150", 0.5, 0.05], [-470, FT + 40, 700, "255,160,80", 0.26, 0.4]] },
     boden(b, R) {
       // Lange Lichtbahnen vom Kraterrand quer über den Staub
       const x = ort(-470); hell(b, () => { for (const [a, w, k] of [[-0.9, 0.12, 0.16], [-0.35, 0.1, 0.13], [0.2, 0.13, 0.17], [0.75, 0.1, 0.14], [1.15, 0.08, 0.12]]) for (const q of [1, 0.6]) { const f = u => x + Math.tan(a + u * q) * (R.y1 - 190); b.fillStyle = lin(b, FT, R.y1, [[0, `rgba(255,204,130,${k})`], [1, "rgba(255,190,110,.02)"]]); b.beginPath(); b.moveTo(x + Math.tan(a) * 140 - 12, FT); b.lineTo(x + Math.tan(a) * 140 + 12, FT); b.lineTo(f(w), R.y1); b.lineTo(f(-w), R.y1); b.fill(); } });
       glanz(b, R, [[-470, 230, "255,200,120", 0.24]]);
     },
     mal(c, s, t) {
-      const x = ort(-470), g = jubel(s); sonne(c, t, x, 146, 58, "255,204,128", "#fffbe4", 0.95);
-      hell(c, () => { schein(c, x, 146, 900, "255,220,160", 0.5, 0.05); if (g > 0) schein(c, x, 146, 620, TEAM_RGB[s.goalI], 0.6 * g); });
+      const x = ort(-470), g = jubel(s); sonne(c, t, x, 146, 58, "255,204,128", "#fffbe4");
+      if (g > 0) hell(c, () => schein(c, x, 146, 420, TEAM_RGB[s.goalI], 0.4 * g));
       // Staubkörner tanzen im Licht
       c.fillStyle = "rgba(255,232,180,.85)"; c.beginPath(); for (let i = 0; i < 30; i++) { const [a, d] = streu(i + 1), X = quer(s, a * 0.62) + Math.sin(t * 0.4 + i) * 20, Y = 160 + ((d * 170 - t * 6) % 170 + 170) % 170, q = 1.4 + (i % 3) * 0.7; c.moveTo(X + q, Y); c.arc(X, Y, q, 0, TAU); } c.fill();
       ausserirdischer(c, s, t);

@@ -9,7 +9,7 @@ const L = "#5b2a4a";                                 // Kontur am Strand
 // ---------- Laternenfest ----------
 /** Himmelslaterne um (0, 0), 48 breit; rgb: Glut */
 function laterne(b, rgb, papier) {
-  glow(b, 0, 0, 74, rgb, 0.8);
+  glow(b, 0, 0, 56, rgb, 0.95);
   const p = c => { c.moveTo(-15, 27); c.bezierCurveTo(-27, 6, -26, -14, -21, -24); c.quadraticCurveTo(0, -35, 21, -24); c.bezierCurveTo(26, -14, 27, 6, 15, 27); c.closePath(); };
   shape(b, p, lin(b, -30, 28, [[0, papier], [0.6, "#ffd98a"], [1, "#fff6cf"]]), "#6b2648", 4);
   inside(b, p, () => { b.strokeStyle = "rgba(150,50,60,.35)"; b.lineWidth = 2.5; for (const x of [-11, 0, 11]) { b.beginPath(); b.moveTo(x * 1.2, -30); b.quadraticCurveTo(x * 1.7, 0, x, 28); b.stroke(); } });
@@ -17,14 +17,14 @@ function laterne(b, rgb, papier) {
 }
 const PAPIER = [["255,160,70", "#ff9a4a"], ["255,130,110", "#ff7a86"], ["255,196,90", "#ffc25a"]];
 /** Flugbahn: vom Strand rechts in einem Bogen nach links oben, nah und groß, fern und klein */
-function bahn(s, u, d) { const h = 178 - s.y0; return [ort(640 - u * 1330 + Math.sin(u * 5 + d * 6) * 50 + (d - 0.5) * 250 * u), 168 - (u ** 0.72) * (h + 20) + (d - 0.5) * 190 * Math.sin(u * 2.6), 0.94 * (1 - u) ** 1.35 + 0.17]; }
+function bahn(s, u, d) { const h = 178 - s.y0; return [ort(640 - u * 1330 + Math.sin(u * 5) * 50 + (d - 0.5) * (210 + 120 * u)), 168 - (u ** 0.72) * (h - 60) + (d - 0.5) * 210 * Math.sin(0.35 + u * 2.4), 0.94 * (1 - u) ** 1.35 + 0.17]; }
 function laternen(c, s, t) {
-  const zeige = (u, d, i, a) => { const [x, y, q] = bahn(s, u, d); if (Math.abs(x - mitte()) < 330 && y < (s.top ?? -999) + 40) return; c.save(); c.globalAlpha = a * Math.min(1, u * 12, (1 - u) * 8); c.translate(x, y); c.rotate(Math.sin(t * 0.7 + i) * 0.07); c.scale(q, q); blit(c, layer("stimm-lat" + (i % 3), -76, -76, 76, 76, b => laterne(b, ...PAPIER[i % 3]))); c.restore(); };
-  for (let i = 25; i >= 0; i--) zeige(lauf(i / 26 + t * 0.011), streu(i + 1)[1], i, 1);
+  const zeige = (u, d, i, a) => { const [x, y, q] = bahn(s, u, d); if (Math.abs(x - mitte()) < 330 && y < (s.top ?? -999) + 40) return; c.save(); c.globalAlpha = a * Math.min(1, u * 12, (1 - u) * 8); c.translate(x, y); c.rotate(Math.sin(t * 0.7 + i) * 0.07); c.scale(q, q); blit(c, layer("stimm-lat" + (i % 3), -57, -57, 57, 57, b => laterne(b, ...PAPIER[i % 3]))); c.restore(); };
+  for (let i = 17; i >= 0; i--) zeige(lauf(i / 18 + t * 0.011), streu(i + 1)[1], i, 1);
   // Beim Tor steigt von der Seite des Schützen ein Schwung in Teamfarbe auf
   if (s.goalT < JUBEL) for (let i = 0; i < 7; i++) {
     const g = s.calm ? 2 : s.goalT, y = 240 - Math.max(0, g - i * 0.12) * 105 - (i % 3) * 26, x = ort((s.goalI ? 1 : -1) * (250 + i * 82));
-    c.save(); c.globalAlpha = jubel(s); c.translate(x, y); c.scale(0.55, 0.55); blit(c, layer("stimm-latt" + s.goalI, -76, -76, 76, 76, b => laterne(b, TEAM_RGB[s.goalI], s.goalI ? "#3fd0ea" : "#ff7a30"))); c.restore();
+    c.save(); c.globalAlpha = jubel(s); c.translate(x, y); c.scale(0.55, 0.55); blit(c, layer("stimm-latt" + s.goalI, -57, -57, 57, 57, b => laterne(b, TEAM_RGB[s.goalI], s.goalI ? "#3fd0ea" : "#ff7a30"))); c.restore();
   }
 }
 /** Lichterboote auf dem Wasser: Papierhaus auf einer Schale, darunter der Lichtstreif */
@@ -40,7 +40,7 @@ function boote(c, s, t) {
 }
 function lagerfeuer(c, s, t) {
   const x = ort(-196), y = FT + 12, f = k => (s.calm ? 0 : Math.sin(t * 3 + k * 2) * 3), gross = 1 + 0.35 * jubel(s);
-  hell(c, () => { schein(c, x, y - 18, 105 * gross, "255,160,80", 0.75); schein(c, x, y + 26, 230, "255,170,100", 0.4, 0.26); });
+  hell(c, () => { schein(c, x, y - 18, 105 * gross, "255,160,80", 0.75); });
   schatten(c, x, y, 40, 0.4); c.save(); c.translate(x, y); c.scale(0.56, 0.56);
   for (const [a, col] of [[-0.24, "#8a4a3a"], [0.24, "#a8603f"]]) { c.save(); c.translate(0, -6); c.rotate(a); shape(c, box(-50, -8, 100, 16, 8), col, L, 5); c.restore(); }
   const fl = (q, col, line) => shape(c, z => { z.moveTo(-34 * q, -10); z.quadraticCurveTo(-46 * q, -44 * q, -20 * q + f(1), -74 * q); z.quadraticCurveTo(-15 * q, -54 * q, -7 * q, -60 * q); z.quadraticCurveTo(-5 * q, -92 * q, 10 * q + f(2), -112 * q); z.quadraticCurveTo(13 * q, -78 * q, 24 * q, -68 * q); z.quadraticCurveTo(48 * q, -38 * q, 34 * q, -10); z.closePath(); }, col, line, 5);
@@ -77,6 +77,7 @@ export const strand = {
     },
     ton: [["soft-light", [[FT - 20, "rgba(255,120,90,0)"], [FT, "rgba(214,84,110,.55)"]]]],
     karte: { ton: ["#8f80c8", "#8d74b4", "#9c7596"], feld: ["255,196,140", 0.75], lampen: [[0, 60, 700, "255,215,190", 0.5, 0.45], [-465, 235, 260, "255,200,120", 0.6, 0.8], [-196, FT + 10, 330, "255,180,100", 0.5, 0.5], [500, 250, 300, "255,190,150", 0.3, 0.7]] },
+    boden: (b, R) => glanz(b, R, [[-196, 130, "255,170,90", 0.3]]),
     mal(c, s, t) { boote(c, s, t); laternen(c, s, t); lagerfeuer(c, s, t); },
   },
   sterne: {

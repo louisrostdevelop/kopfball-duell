@@ -16,7 +16,7 @@ const huegel = (b, R, farben) => { for (const [i, [x, y, r]] of [[60, 420, 150],
 function lampe(c, s, t) {
   const x = ort(-300), y = Math.max(-66, s.y0 + 150), g = jubel(s), a = s.calm ? 0 : Math.sin(t * 0.8) * 0.02 + Math.sin(s.goalT * 5) * 0.16 * g;
   c.save(); c.translate(x, s.y0 - 20); c.rotate(a); c.translate(0, y - s.y0 + 20);
-  hell(c, () => { blit(c, layer("stimm-kegel", -260, 0, 260, 400, b => { for (let k = 0; k < 8; k++) { const q = (k + 1) / 8; b.fillStyle = lin(b, 0, 400, [[0, "rgba(255,222,150,.07)"], [1, "rgba(255,222,150,0)"]]); b.beginPath(); b.moveTo(-50 * q, 0); b.lineTo(50 * q, 0); b.lineTo(250 * q, 400); b.lineTo(-250 * q, 400); b.fill(); } }, 0.4)); schein(c, 0, 10, 150, g > 0.2 ? TEAM_RGB[s.goalI] : "255,214,130", 0.5); });
+  hell(c, () => { blit(c, layer("stimm-kegel", -260, 0, 260, 400, b => { for (let k = 0; k < 8; k++) { const q = (k + 1) / 8; b.fillStyle = lin(b, 0, 400, [[0, "rgba(255,216,140,.045)"], [1, "rgba(255,222,150,0)"]]); b.beginPath(); b.moveTo(-50 * q, 0); b.lineTo(50 * q, 0); b.lineTo(250 * q, 400); b.lineTo(-250 * q, 400); b.fill(); } }, 0.4)); schein(c, 0, 10, 150, g > 0.2 ? TEAM_RGB[s.goalI] : "255,214,130", 0.5); });
   c.strokeStyle = L; c.lineWidth = 6; c.beginPath(); c.moveTo(0, -34); c.lineTo(0, -900); c.stroke();
   blit(c, layer("stimm-lampe", -74, -46, 74, 26, b => { shape(b, ell(0, 4, 15), "#fff6cf", L, 4); shape(b, z => { z.moveTo(-66, 4); z.quadraticCurveTo(-54, -36, -16, -38); z.lineTo(16, -38); z.quadraticCurveTo(54, -36, 66, 4); z.closePath(); }, lin(b, -38, 4, [[0, "#ffb347"], [1, "#e86a3f"]]), L, 5); b.fillStyle = "rgba(255,255,255,.4)"; b.beginPath(); b.ellipse(-30, -18, 9, 14, 0.7, 0, TAU); b.fill(); })); c.restore();
 }
@@ -56,7 +56,7 @@ function kuehlschrank(c, s) {
 export const tisch = {
   regentag: {
     himmel(b, R) { verlauf(b, R, R.y1, [[0, "#6f86ae"], [0.6, "#a9bdd4"], [1, "#cfdbe2"]]); huegel(b, R, ["#6f9f86", "#5f8f7c", "#548574"]); b.fillStyle = "rgba(90,106,146,.75)"; for (const [x, y, q] of [[70, 20, 70], [180, 8, 90], [320, 22, 80], [440, 6, 96], [550, 24, 70]]) { b.beginPath(); b.ellipse(R.x0 + x, R.y0 + y, q, q * 0.5, 0, 0, TAU); b.fill(); } },
-    karte: { ton: ["#94a2cc", "#a0acd2", "#b0b2dc"], feld: ["255,248,230", 0.35], lampen: [[-300, 40, 420, "255,220,160", 0.62, 0.9], [-300, FT + 60, 480, "255,226,170", 0.5, 0.35]] },
+    karte: { ton: ["#94a2cc", "#a0acd2", "#b0b2dc"], feld: ["255,248,230", 0.35], lampen: [[-300, 90, 440, "255,206,140", 0.5, 0.9], [-300, FT + 60, 480, "255,226,170", 0.5, 0.35]] },
     boden: (b, R) => glanz(b, R, [[-300, 230, "255,214,140", 0.24], [180, 130, "190,215,255", 0.18]]),
     mal(c, s, t) { tropfen(c, s, t); lampe(c, s, t); },
   },

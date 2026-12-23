@@ -44,8 +44,8 @@ function fischschwarm(c, s, t) {
 }
 /** Lichtvorhang von der Oberfläche; jede Bahn schwankt für sich */
 function vorhang(c, s, t) {
-  const h = FT - s.y0 + 40, l = layer("stimm-bahn", -90, 0, 90, 600, b => { for (let k = 0; k < 6; k++) { const q = (k + 1) / 6; b.fillStyle = lin(b, 0, 600, [[0, "rgba(214,255,240,.075)"], [0.7, "rgba(190,250,240,.05)"], [1, "rgba(190,250,240,0)"]]); b.beginPath(); b.moveTo(-34 * q, 0); b.lineTo(34 * q, 0); b.lineTo(88 * q, 600); b.lineTo(-88 * q, 600); b.fill(); } }, 0.4);
-  hell(c, () => { for (let i = 0; i < 9; i++) { c.save(); c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 0.5 + i * 2.1); c.translate(quer(s, (i + 0.4) / 9) + Math.sin(t * 0.2 + i) * 30, s.y0); c.rotate(-0.16 + Math.sin(t * 0.17 + i) * 0.05); c.scale(0.8 + (i % 3) * 0.5, h / 560); blit(c, l); c.restore(); } });
+  const h = FT - s.y0 + 40, l = layer("stimm-bahn", -90, 0, 90, 600, b => { for (let k = 0; k < 6; k++) { const q = (k + 1) / 6; b.fillStyle = lin(b, 0, 600, [[0, "rgba(214,255,240,.09)"], [0.7, "rgba(190,250,240,.05)"], [1, "rgba(190,250,240,0)"]]); b.beginPath(); b.moveTo(-34 * q, 0); b.lineTo(34 * q, 0); b.lineTo(88 * q, 600); b.lineTo(-88 * q, 600); b.fill(); } }, 0.4);
+  hell(c, () => { for (let i = 0; i < 6; i++) { c.save(); c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 0.5 + i * 2.1); c.translate(quer(s, (i + 0.4) / 6) + Math.sin(t * 0.2 + i) * 30, s.y0); c.rotate(-0.16 + Math.sin(t * 0.17 + i) * 0.05); c.scale(0.8 + (i % 3) * 0.35, h / 560); blit(c, l); c.restore(); } });
 }
 
 export const tiefsee = {

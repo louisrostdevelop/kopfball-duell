@@ -58,9 +58,7 @@ export const tempel = {
     mal(c, s, t) {
       const atem = s.calm ? 0.8 : 0.72 + 0.28 * Math.sin(t * 1.1);
       hell(c, () => {
-        for (const d of [-1, 1]) { schein(c, ort(d * 560), 180, 150, "60,150,255", 0.5, 1.2); schein(c, ort(d * 560), 318, 150, "90,210,255", 0.55, 0.4); }
-        // Mondlicht zeichnet schmale Kanten an Blattwerk und Felsen
-        blit(c, layer("stimm-kante", s.x0, s.y0, s.x1, 60, b => { for (const [x, y, r] of [[-800, -160, 220], [800, -160, 220], [-560, 10, 170], [560, 10, 170]]) glow(b, ort(x), y, r, "80,190,210", 0.22, 0.5); }, 0.3));
+        for (const d of [-1, 1]) { schein(c, ort(d * 560), 180, 120, "60,150,255", 0.6, 1.3); schein(c, ort(d * 560), 318, 130, "90,210,255", 0.55, 0.4); }
       });
       for (const i of [0, 1]) { const [x0, x1] = i ? [330, 860] : [-860, -240], l = layer("stimm-pilze" + i, ort(x0), 200, ort(x1), FT + 60, b => PILZE[i].forEach(([x, y, q, k, n]) => pilz(b, ort(x), y, q, PILZ[k], n))); blit(c, l); hell(c, () => { c.globalAlpha = (atem - 0.44) * 0.7 + (i === s.goalI ? jubel(s) * 0.4 : 0); blit(c, l); }); }
       SCHALEN.forEach(([x, y, q], k) => { for (const d of [-1, 1]) feuerschale(c, s, t, mitte() + d * x, y, q, k + d); });
@@ -80,7 +78,6 @@ export const tempel = {
     mal(c, s, t) {
       const m = mitte(), g = jubel(s); hell(c, () => {
         blit(c, layer("stimm-treppe", m - 260, -60, m + 260, FT, b => { b.fillStyle = lin(b, 42, FT, [[0, "rgba(255,226,130,.75)"], [1, "rgba(255,200,100,.42)"]]); b.beginPath(); b.moveTo(m - 32, 44); b.lineTo(m + 32, 44); b.lineTo(m + 60, FT); b.lineTo(m - 60, FT); b.fill(); glow(b, m, 16, 230, "255,220,130", 0.45, 0.32); }, 0.5));
-        for (const d of [-1, 1]) schein(c, ort(d * 640), 40, 330, "255,206,130", 0.32, 0.9);   // Licht streift Blätter und Felsen
         if (g > 0) schein(c, m, 0, 480, TEAM_RGB[s.goalI], 0.5 * g);
       });
       dunst(c, s, t, 246, 120, "255,226,180", 0.7, 12); voegel(c, s, t);
@@ -88,9 +85,9 @@ export const tempel = {
   },
   monsun: {
     karte: { ton: ["#7fa9b4", "#a6cbc6", "#a5c9c0"], feld: ["235,255,245", 0.4], lampen: [[0, 120, 420, "240,255,230", 0.45, 0.8]] },
+    grund: (b, R) => wolkenbank(b, R, Math.max(-110, R.y0 + 180), ["#3b7480", "#4d8a92", "#659fa2"], 11, "#a9e0d2"),
     boden: (b, R) => glanz(b, R, [[-560, 90, "190,240,245", 0.4], [560, 90, "190,240,245", 0.4], [0, 130, "235,255,205", 0.32]]),
     mal(c, s, t) {
-      blit(c, layer("stimm-wolken", s.x0, s.y0, s.x1, s.y0 + 170, b => { const r = { x0: s.x0, x1: s.x1, y0: s.y0 }; wolkenbank(b, r, s.y0 + 128, ["#3b7480", "#4d8a92", "#659fa2"], 11, "#a9e0d2"); }, 0.6));
       dunst(c, s, t, 96, 120, "220,245,236", 0.55, 16); dunst(c, s, t, 236, 120, "220,245,236", 0.7, -22);
       regen(c, s, t, { n: 120, rgb: "228,255,248", a: 0.6, wind: -0.07 }); ringe(c, s, t, 16, "235,255,248", 0.45);
       frosch(c, s, t, ort(-396), FT + 22, 0.92, "#86dc5c", 0); frosch(c, s, t, ort(404), FT + 24, 0.74, "#ffc04a", 1.7);

@@ -29,16 +29,15 @@ export function schein(c, x, y, r, rgb, a, sy = 1) {
   c.globalAlpha = Math.min(1, a); c.drawImage(l.cv, x - r, y - r * sy, r * 2, r * 2 * sy); c.globalAlpha = 1;
 }
 export function hell(c, fn) { c.save(); c.globalCompositeOperation = "lighter"; fn(); c.restore(); }
-/** Tief stehende Sonne: Schein, weich auslaufende Strahlen (wandern langsam) und Scheibe mit Halbmesser r; endet an der Feldkante */
-export function sonne(c, t, x, y, r, rgb, scheibe, kraft = 1) {
-  c.save(); c.beginPath(); c.rect(x - 1000, y - 1000, 2000, FT - y + 1000); c.clip();
-  hell(c, () => {
-    schein(c, x, y, r * 7, rgb, 0.42 * kraft); schein(c, x, y, r * 2.6, rgb, 0.6 * kraft);
-    const l = layer("stimm-strahlen" + rgb, -500, -500, 500, 500, b => { const g = b.createRadialGradient(0, 0, 0, 0, 0, 500); g.addColorStop(0, `rgba(${rgb},.34)`); g.addColorStop(0.5, `rgba(${rgb},.14)`); g.addColorStop(1, `rgba(${rgb},0)`); b.fillStyle = g; for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, w = k % 2 ? 0.05 : 0.09; b.beginPath(); b.moveTo(0, 0); b.arc(0, 0, 500, a - w, a + w); b.fill(); } }, 0.5);
-    c.translate(x, y); c.rotate(t * 0.03); c.globalAlpha = kraft; blit(c, l);
-  }); c.restore();
-  shape(c, ell(x, y, r), scheibe, null);
+/** Weich auslaufende Strahlen über der Feldkante, fest in der Lichtkarte (stimmung.js) */
+export function strahlen(c, x, y, r, rgb, a) {
+  c.save(); c.beginPath(); c.rect(x - r, y - r, 2 * r, FT - 12 - y + r); c.clip();
+  const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.5, `rgba(${rgb},${a * 0.42})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g;
+  for (let k = 0; k < 16; k++) { const w = (k + 0.3) / 16 * TAU, q = k % 2 ? 0.055 : 0.1; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, w - q, w + q); c.fill(); }
+  c.restore();
 }
+/** Sonnenscheibe mit atmendem Schein */
+export function sonne(c, t, x, y, r, rgb, scheibe) { hell(c, () => schein(c, x, y, r * (3 + Math.sin(t * 0.7) * 0.15), rgb, 0.75)); shape(c, ell(x, y, r), scheibe, null); }
 /** Bodenglanz: weiche senkrechte Lichtstreifen [x ab Mitte, halbe Breite, rgb, Stärke] */
 export const glanz = (b, R, streifen) => hell(b, () => { for (const [x, w, rgb, a] of streifen) glow(b, ort(x), FT + 110, w * 1.7, rgb, a, 250 / (w * 1.7)); });
 /** Sanftes Wetterleuchten 0..1: alle 7 s zwei weiche Wellen von je 0,9 s, also gut 1 je s; ruhig: keines */
