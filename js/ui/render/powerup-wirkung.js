@@ -79,15 +79,6 @@ export function eisblock(c, x, y, r, risse, a) {
   });
   c.restore();
 }
-/** Reif auf dem Boden um den Eisblock */
-export function reif(c, x, r, a) {
-  const l = layer("pureif", -150, -20, 150, 22, q => {
-    q.fillStyle = "rgba(226,247,255,.8)"; q.beginPath();
-    for (let i = 0; i < 40; i++) { const w = i * TAU / 40, d = i % 2 ? 104 : 122 + (i * 7 % 5) * 5; q.lineTo(Math.cos(w) * d, Math.sin(w) * d * 0.13); } q.closePath(); q.fill();
-    q.fillStyle = "#fff"; for (const [u, v] of [[-122, 3], [-106, -7], [112, -6], [126, 5]]) { q.beginPath(); q.ellipse(u, v, 7, 2.5, 0, 0, TAU); q.fill(); }
-  });
-  c.save(); c.globalAlpha *= a; an(c, x, G + 12, r / HR, 1, () => blit(c, l)); c.restore();
-}
 
 // ---------- Torwand ----------
 const STEIN = 34, WAND_W = 24;
@@ -97,9 +88,11 @@ const glas = (c, y0, y1) => lin(c, y0, y1, [[0, "#d8f6ff"], [0.35, "#6fcbff"], [
 /** Hinterer Teil der Mauer: die Seite zum Feld, schräg in die Tiefe wie das Tor, dazu blaues Licht auf dem Rasen */
 export function wandHinten(c, fx, top, d, tiefe, riss, a) {
   const [dx, dy] = tiefe, h = G - top, hb = Math.round(h / 40) * 40, n = steinReihen(hb), D = Math.abs(dx);
-  const l = layer(["puwandh", hb, D | 0, riss].join(), -4, -hb + dy - 8, 190, 34, q => {
+  const schein = layer("puwandlicht", -4, -34, 184, 34, q => {
     const g = q.createRadialGradient(0, 0, 10, 0, 0, 180); g.addColorStop(0, "rgba(90,200,255,.75)"); g.addColorStop(1, "rgba(90,200,255,0)");
     q.save(); q.beginPath(); q.rect(-4, -40, 194, 74); q.clip(); q.scale(1, 0.17); circ(q, 0, 0, 180); q.fillStyle = g; q.fill(); q.restore();
+  }, 0.5);
+  const l = layer(["puwandh", hb, D | 0, riss].join(), -4, -hb + dy - 8, D + 4, 6, q => {
     q.save(); q.transform(1, dy / D, 0, 1, 0, 0); q.lineJoin = "round";   // Schräge: x läuft in die Tiefe
     malen(q, box(0, -hb, D, hb, 0), "#173f8e", 4);
     for (let i = 0; i < n; i++) for (const [u, v] of i % 2 ? [[0, 0.5], [0.5, 1]] : [[0, 1]]) {
@@ -109,7 +102,7 @@ export function wandHinten(c, fx, top, d, tiefe, riss, a) {
     if (riss) wandRiss(q, D / 2, -hb * 0.45);
     q.restore();
   });
-  c.save(); c.globalAlpha *= a; an(c, fx, G, d, h / hb, () => blit(c, l)); c.restore();
+  c.save(); c.globalAlpha *= a; an(c, fx, G, d, 1, () => blit(c, schein)); an(c, fx, G, d, h / hb, () => blit(c, l)); c.restore();
 }
 /** Vorderer Teil: Stirnseite aus Glasbausteinen mit Deckstein, Sockel und Schildwappen; licht: [Höhe y, Stärke 0..1] des Treffers */
 export function wandVorn(c, wx, top, d, riss, licht, a) {
@@ -244,11 +237,14 @@ export function bodenriss(c, x0, x1, a) {
 }
 /** Zeitblase: Bogen als Zifferblatt mit Sanduhr am Scheitel; von, bis: Winkel des Bogens */
 export function zeitbogen(c, cx, rx, ry, von, bis, t, a) {
-  c.save(); c.globalAlpha *= a; c.lineCap = "round"; c.beginPath(); c.ellipse(cx, G, rx, ry, 0, von, bis);
-  c.lineWidth = 11; c.strokeStyle = "rgba(21,17,46,.55)"; c.stroke(); c.lineWidth = 6; c.strokeStyle = "#8fdcff"; c.stroke();
-  c.beginPath(); for (let i = 1; i < 12; i++) { const w = Math.PI + i * Math.PI / 12; if (w < von || w > bis || i === 6) continue; const k = i % 3 ? 16 : 28, m = Math.cos(w), n = Math.sin(w); c.moveTo(cx + m * (rx - 10), G + n * (ry - 10)); c.lineTo(cx + m * (rx - 10 - k), G + n * (ry - 10 - k)); }
-  c.lineWidth = 5; c.strokeStyle = "rgba(220,245,255,.8)"; c.stroke();
-  c.translate(cx, G - ry + 6); c.rotate(Math.sin(t * 1.2) * 0.22); blit(c, layer("pusand", -36, -40, 36, 40, q => gestanzt(q, z => { z.scale(23, 23); sanduhr(z); }, { weiss: 3, tinte: 3 }))); c.restore();
+  c.save(); c.globalAlpha *= a; c.translate(cx, G);
+  blit(c, layer(["puzeit", rx, ry, von, bis].join(), -rx - 8, -ry - 8, rx + 8, 6, q => {
+    q.beginPath(); q.ellipse(0, 0, rx, ry, 0, von, bis); q.lineWidth = 11; q.strokeStyle = "rgba(21,17,46,.55)"; q.stroke(); q.lineWidth = 6; q.strokeStyle = "#8fdcff"; q.stroke();
+    q.beginPath();
+    for (let i = 1; i < 12; i++) { const w = Math.PI + i * Math.PI / 12; if (w < von || w > bis || i === 6) continue; const k = i % 3 ? 16 : 28, m = Math.cos(w), n = Math.sin(w); q.moveTo(m * (rx - 10), n * (ry - 10)); q.lineTo(m * (rx - 10 - k), n * (ry - 10 - k)); }
+    q.lineWidth = 5; q.strokeStyle = "rgba(220,245,255,.8)"; q.stroke();
+  }));
+  c.translate(0, 6 - ry); c.rotate(Math.sin(t * 1.2) * 0.22); blit(c, layer("pusand", -36, -40, 36, 40, q => gestanzt(q, z => { z.scale(23, 23); sanduhr(z); }, { weiss: 3, tinte: 3 }))); c.restore();
 }
 
 // ---------- Riesentor ----------

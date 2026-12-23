@@ -356,7 +356,6 @@ function marken(c, st, t) {
   for (const p of st.p) {
     const r = pr(p), eis = iceLeft(p) > 0, beben = anims.some(a => a.kind === "quake" && a.i === p.i), hoch = clamp(1 - (G - p.y - r) / 420, 0.35, 1);
     const puls = 1 + 0.04 * Math.sin(ruhe(t) * 5);
-    if (eis && p.onG) WK.reif(c, p.x, r, 1);
     if (eis || beben || p.miniT > 0) { WK.figurMarke(c, p.x, Math.max(r, HR * 0.8) * (eis ? 1.45 : 1), "chaos", true, hoch, puls); continue; }
     const eigen = puBadges(p).map(([k, v]) => [famOf(k), POWERUPS[k].dur - v]).sort((a, b) => a[1] - b[1])[0];
     if (eigen) WK.figurMarke(c, p.x, r, eigen[0], false, hoch, puls);
