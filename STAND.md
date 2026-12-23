@@ -9,7 +9,7 @@ Code: `claude/nacht2-kosmetik`, alles auf Vorrat.
 | Emotes | 12 | uebersicht-emotes.jpg | Vertrag grün, zwei Bildrunden fertig |
 | Gesichter | 12 | uebersicht-gesichter.jpg | Vertrag grün, zwei Bildrunden fertig |
 | Rahmen | 12 | uebersicht-rahmen.jpg | Vertrag grün, zwei Bildrunden fertig |
-| Toranimationen (Restprüfung) | 24 | folgt | Restprüfung bestanden, sieben werden nachgezeichnet |
+| Toranimationen (Restprüfung) | 24 | uebersicht-tore.jpg, tore-*.jpg | bestanden, neun nachgezeichnet oder berichtigt |
 | Arenen gegen den alten Stand | 5 | arenen-vergleich.jpg | pixelgleich |
 
 Draußen: bisher nichts. Offen: ganze Browser-Suite, neue Zeichnungen alter Inhalte (`claude/nacht2-glanz`).
