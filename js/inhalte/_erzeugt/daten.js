@@ -130,6 +130,7 @@ export const DATEN = {
     { id: "saturn", status: "vorrat", rarity: "legend" },
     { id: "schneekugel", status: "vorrat", rarity: "episch" },
     { id: "trank", status: "vorrat", rarity: "episch" },
+    { id: "wecker", status: "vorrat", rarity: "episch" },
     { id: "wolle", status: "vorrat", rarity: "selten" },
   ],
   rahmen: [
