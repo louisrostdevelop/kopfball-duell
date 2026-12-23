@@ -1,5 +1,5 @@
 // Tortenkatapult: Die Torte klatscht auf den Gegner, er lacht sofort aus der Sahne heraus und schleckt sich den Mund,
-// stopft sich alles auf einmal hinein, kaut, schluckt und hickst ein Sahnewölkchen.
+// stopft sich alles auf einmal hinein, kaut, schluckt und hickst ein Sahnewölkchen. Ein angebissenes Stück und Krümel bleiben liegen.
 import {
   ENDE, G, GOAL_W, INK, TAU, W, abstand, back, bei, blit, bogen, box, clamp, drawHead, einmal, ell, eo, feder, feld, form, inside, layer, lin, linX, linie, mix,
   poly, rand, rng, rohr, schatten, shape, smooth, staub, strich, welt,
@@ -67,6 +67,15 @@ const biss = c => blit(c, layer("torte-biss", -250, -160, 250, 34, k => {
   const zahn = [[20, -170], [4, -100, 52, -92], [44, -44, 92, -56], [112, -22, 175, -60]];
   inside(k, form(...zahn, [250, -60], [250, 34], [-250, 34], [-250, -160]), () => rest(k));
   k.globalCompositeOperation = "source-atop"; shape(k, linie(...zahn), null, TEIG, 36); shape(k, linie(...zahn), null, INK, 12);
+}));
+/** Was übrig bleibt: angebissenes Stück, Klecks und Krümel zu beiden Seiten */
+const uebrig = c => blit(c, layer("torte-uebrig", -190, -110, 200, 34, k => {
+  const zahn = [[-74, -120], [-84, -60, -62, -50], [-88, -34, -70, -18], [-86, 4, -66, 40]];
+  inside(k, form(...zahn, [-200, 40], [-200, -120]), () => bei(k, -122, 0, 0, 1, () => { stock(k, -62, 58, 56, CREME, ROSA); sahne(k, [[-22, -70, 15], [6, -72, 16]], 4); }));
+  k.globalCompositeOperation = "source-atop"; shape(k, linie(...zahn), null, TEIG, 26); shape(k, linie(...zahn), null, INK, 10); k.globalCompositeOperation = "source-over";
+  sahne(k, [[96, 8, 16], [122, 2, 20], [148, 9, 15]], 4); stueck(k, 128, -22, 0.25, SCHOKO, 1.35);
+  for (const [x, y, g, w, col] of [[-52, 18, 9, 0.3, TEIG], [-30, 8, 6, 1, ROSA], [36, 18, 8, 0.7, SCHOKO], [62, 6, 10, 0.2, TEIG], [84, 22, 7, 1.2, ROSA], [172, 20, 8, 0.5, TEIG]])
+    shape(k, poly([[x - g, y + g * w * 0.5], [x - g * 0.2, y - g], [x + g, y - g * 0.3], [x + g * 0.4, y + g * 0.8]]), col, INK, 3.5);
 }));
 /** Platsch: Fächer aus sieben Spritzern, vor jedem fliegt ein Tropfen */
 const berg = c => blit(c, layer("torte-berg", -330, -380, 330, 40, k => sahne(k, Array.from({ length: 7 }, (_, i) => {
@@ -234,6 +243,7 @@ export default {
     feld(c, s, () => {
       if (s.wagenX !== null) katapult(c, s);
       if (s.t < LOS) flug(c, s);
+      if (s.t > HAPPS + 0.02 && !s.ruht) bei(c, s.erX / s.gr, 0, 0, s.ichX < s.erX ? -1.1 : 1.1, () => uebrig(c), 1.1);   // Stück auf der Seite ohne Schützen, erst noch verdeckt
       // Sahne spritzt hinter dem Gesicht auf und sackt zusammen
       const da = 1 - smooth((k - 0.14) / 0.16);
       if (k > 0 && da > 0.02 && !s.ruht) bei(c, s.torteX / s.gr, 0, 0, (0.7 + 0.4 * back(k / 0.1)) * (0.6 + 0.4 * da), () => berg(c), (0.5 + 0.62 * back(k / 0.1)) * da);
