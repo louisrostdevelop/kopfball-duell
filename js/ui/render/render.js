@@ -456,7 +456,7 @@ const ARENEN = Object.fromEntries(Object.entries({ ...bilder("arenen"), ...bilde
 /** Zeichnung der Arena: { bg, mid, lite, obs, air, publikum }, alles außer bg darf fehlen; unbekannte Arena: Stadion */
 const arenaBild = id => ARENEN[id] || ARENEN.stadion;
 /**
- * Zusätzliche Zeichnung eines Spielmodus (js/inhalte/modi/<id>/bild.js): figur, amSpieler, ball, amBall, vorn, anzeige. szene ist
+ * Zusätzliche Zeichnung eines Spielmodus (js/inhalte/modi/<id>/bild.js): hinten, figur, amSpieler, ball, amBall, vorn, anzeige. szene ist
  * für alle gleich: { st laufendes Spiel, view gezeichneter Stand, z Zustand der Bühne darin, t, el, x0, x1, y0, oben, calm, fein,
  * goalT, goalI, wdh Wiederholung, k Sekunden im Auftritt, namen, abzeichen(i, y, max) }. true: der Haken ersetzt die übliche
  * Zeichnung
@@ -1073,8 +1073,9 @@ function hud(st, t, names, opts) {
   ctx.fillStyle = COL.p1; ctx.fillText(st.s[0], cx - 40, y + 25);
   ctx.fillStyle = COL.p2; ctx.fillText(st.s[1], cx + 40, y + 25);
   ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.font = `22px ${displayFont()}`; ctx.fillText("–", cx, y + 23);
-  let tt;
-  if (st.gold) { tt = trn("hud.golden"); ctx.fillStyle = Math.sin(t * 6) > 0 ? COL.gold : "#fff"; ctx.font = `11px ${displayFont()}`; }
+  let tt = arenaBild(st.arena).uhr?.(szene);   // Zeile unter dem Stand aus dem Spielmodus
+  if (tt) { ctx.fillStyle = COL.gold; ctx.font = `15px ${displayFont()}`; }
+  else if (st.gold) { tt = trn("hud.golden"); ctx.fillStyle = Math.sin(t * 6) > 0 ? COL.gold : "#fff"; ctx.font = `11px ${displayFont()}`; }
   else if (st.train) { tt = trn("mode.train.name").toUpperCase(); ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.font = `13px ${displayFont()}`; }
   else if (st.rules && st.rules.win) { tt = trn("home.upTo", { n: st.rules.win }).toUpperCase(); ctx.fillStyle = COL.gold; ctx.font = `15px ${displayFont()}`; }
   else { const sec = Math.ceil(st.t); tt = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); ctx.fillStyle = sec <= 10 && st.ph === "play" ? (Math.sin(t * 10) > 0 ? "#ff6a6a" : "#fff") : "rgba(255,255,255,.85)"; ctx.font = `15px ${displayFont()}`; }
@@ -1275,6 +1276,7 @@ export function render(st, t, opts) {
   }
   raumAuf(); if (kopf) camRest = false;   // (die ruhenden Tore kommen gespiegelt aus dem Zwischenbild)
   if (!buehne.ohneTore) for (const i of [0, 1]) torTeil(goalBack, view, i, t);
+  if (!opts.still) haken("hinten");
   drawObstacles(st, view, t);
   if (opts.still) { if (!buehne.ohneTore) { goalFront(view, 0, t); goalFront(view, 1, t); } raumZu(); setBaked(!!opts.blur && bakeBlur()); return; }
   PX.drawPuOrbs(ctx, view, t);
