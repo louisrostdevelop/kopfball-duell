@@ -35,7 +35,8 @@ const IMPORT = /^import \{([^}]*)\} from "\.\.\/\.\.\/(\w+\.js)";\n/gm;
  */
 function ausdruck(x, datei, namen) {
   const s = readFileSync(join(ROOT, x.pfad, datei), "utf8").replace(IMPORT, (_, l, von) => { for (const n of l.split(",")) if (n.trim()) namen.add(n.trim()); namen.von = von; return ""; });
-  return "(() => {\n" + s.replace(/^export default /m, "return ") + "})()";
+  // nicht „return“ an Ort und Stelle: was ein Modul erst danach festlegt, bliebe sonst ohne Wert
+  return "(() => {\n" + s.replace(/^export default /m, "const _standard = ") + "\nreturn _standard;\n})()";
 }
 
 /**

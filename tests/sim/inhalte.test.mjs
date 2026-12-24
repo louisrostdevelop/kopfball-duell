@@ -53,6 +53,12 @@ for (const aktiv of [true, false]) test(`gebündelte Listen (${aktiv ? "Ausliefe
     for (const art of Object.keys(echt)) { assert.deepEqual(Object.keys(mod[name][art]), Object.keys(echt[art]).filter(id => !quer.has(`${art}/${id}`)), art); for (const id of Object.keys(mod[name][art])) assert.deepEqual(form(mod[name][art][id]), form(echt[art][id]), `${art}/${id}`); }
   }
 });
+test("gebündelt gilt auch, was ein Modul erst nach „export default“ festlegt", async () => {
+  const { listen } = await import("../../tools/inhalte/erzeugen.mjs"), text = (await listen({ gebuendelt: true }))["js/inhalte/_erzeugt/bilder.js"];
+  const { BILDER } = await import("data:text/javascript," + encodeURIComponent(text.replace(/from "\.\.\/(\w+\.js)"/, (_, f) => `from "${new URL("../../js/inhalte/" + f, import.meta.url).href}"`)));
+  const kit = { pitch() {}, fieldLines() {}, front() {}, srand() {}, FT: 238 };   // render.js ruft beim Start jede Bühne so auf
+  for (const art of ["arenen", "modi"]) for (const [id, f] of Object.entries(BILDER[art])) assert.equal(typeof f(kit).bg, "function", `${art}/${id}`);
+});
 const form = o => (typeof o === "function" ? String(o) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, form(v)])) : o);
 
 for (const d of jeder("koepfe")) if (dran("koepfe", d.id)) test(`Kopf ${d.id}: Super fliegt von beiden Seiten, endet, ist abwehrbar und deterministisch`, () => {
