@@ -100,6 +100,7 @@ Nichts blitzt öfter als 3-mal je Sekunde; bei `s.calm` („Weniger Bewegung“)
   wie möglich, beide Spieler (430 und 730) müssen im Bild sein, das Tor nicht.
 - **Schuh** `{ outline(s) => [() => pfad, …], draw(s, t, lw), spur(c, pts, r, t) }`: Schuhradius 1, Spitze bei +x, Sohle unten 0,85. `s.c` ist der Kontext,
   fertige Formen: `s.low()`, `s.high()`, `s.boot()`, `s.sole(oben, unten)`, `s.studs(y, [x, …], h)`. `t` fehlt im Standbild.
+  Schneller: `outline: () => []` und den weißen Rand in `draw` zuerst als gefüllte Form malen (Vorbild `schuhe/hase`).
   `umfang: [x0, y0, x1, y1]` (freiwillig, wie beim Ball): so weit reicht die Zeichnung samt weißem Rand; sonst schneiden Karten hohe und lange ab.
   `spur` ist freiwillig: `pts` Fußpunkte am Boden beim Laufen, neueste zuerst, `{ id, x, y, age (bis 0,55 s), k (Stärke 0 bis 1), dir }`; `id % n` wählt feste Punkte aus.
 - **Ball** `{ draw(c, r, s), trail(c, pts, r, t), shade, wobble, glass, path, under, over, umfang }` um (0, 0); `s` = `{ t, a, vx, vy, hit }`.

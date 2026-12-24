@@ -1,7 +1,7 @@
 // Hase: Plüschhase mit langen Ohren, die beim Laufen wippen, und runder weißer Schnauze; Nase und Puschelschwanz zucken
 import { INK, TAU, bei, clamp, ell, hash, box, schuhBallen, schuhBogen, schuhForm, schuhJeder, schuhLinien, schuhStrich, shape } from "../../zeichnen.js";
 
-// Alles um diesen Faktor zum Boden hin verkleinert, damit der hohe Schuh auch im Shopbild ganz zu sehen ist
+// Alles um diesen Faktor zum Boden hin verkleinert, sonst wirkt der hohe Schuh am Fuß zu groß
 const KLEINER = 0.88;
 /** Kreise rund um eine Ellipse: Plüsch */
 const plusch = (x, y, rx, ry, n, r) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * TAU) * rx, y + Math.sin(i / n * TAU) * ry, r]);

@@ -96,7 +96,7 @@ export function ballPunkte(pts, step, fn) {
     fn(p, u, i);
   }
 }
-/** Band als lückenlose Vierecke (keine Überlappung, sonst entstehen Perlen) */
+/** Band als lückenlose Vierecke (keine Überlappung, sonst entstehen Perlen). Deckende Farbe zweimal malen, sonst scheint an den Fugen der Grund durch */
 export function ballBand(c, pts, wFn, colFn) {
   const n = pts.length; if (n < 2) return;
   const nrm = pts.map((p, i) => { const q = pts[Math.min(n - 1, i + 1)], o = pts[Math.max(0, i - 1)], dx = q.x - o.x, dy = q.y - o.y, d = Math.hypot(dx, dy) || 1; return [-dy / d, dx / d]; });

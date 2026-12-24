@@ -14,7 +14,7 @@ const RAND = schuhForm([-0.6, 1.08], [-1.36, 1.08, -1.38, 0.5], [-1.36, 0.22, -1
   [-1.42, -1.84, -0.98, -1.84], [0, -1.84], [0.44, -1.84, 0.44, -1.4], [0.44, -1.16, 0.3, -1.1], [1.7, -1.08, 1.7, 0.1], [1.72, 1.08, 0.9, 1.08]);
 const SCHILDRAND = schuhForm([1.66, -1.15], [2.94, -1.15], [3.16, -1.12, 3.04, -0.82], [2.74, -0.1, 2.98, 0.42], [3.1, 0.92], [3.08, 1.12, 2.88, 1.12],
   [1.46, 1.12], [1.24, 1.12, 1.26, 0.9], [1.36, 0.5], [1.08, -0.2, 1.48, -1], [1.54, -1.15, 1.66, -1.15]);
-/** Alles so verkleinert und nach hinten gerückt, dass der große Schild auch im Shopbild ganz zu sehen ist */
+/** Alles verkleinert und nach hinten gerückt, sonst ragt der große Schild zu weit vor den Fuß */
 const KLEINER = 0.88;
 /** Laufbahn der Kette, um e nach innen versetzt */
 const bahn = e => box(-1.14 + e, 0.14 + e, 2.46 - 2 * e, 0.72 - 2 * e, 0.36 - e);

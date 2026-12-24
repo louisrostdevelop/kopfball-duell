@@ -150,7 +150,7 @@ function paintMute() {
 }
 function toggleMute() {
   S.muteOpp = !S.muteOpp; save(); paintMute();
-  setMuted([0, 1].map(i => i !== myIdx() && !!S.muteOpp));
+  setMuted([0, 1].map(i => i !== myIdx() && App.mode !== "local" && !!S.muteOpp));
 }
 
 export function initEmotes() {

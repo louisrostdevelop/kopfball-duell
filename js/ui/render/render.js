@@ -502,6 +502,8 @@ function drawPlayerBase(p) {
 let matchCos = [{}, {}], muted = [false, false];
 export function setMatchCos(cos, mute = [false, false]) { matchCos = [cos?.[0] || {}, cos?.[1] || {}]; muted = mute; schuhSpurLeer(); }
 export const setMuted = m => { muted = m; };
+/** Sind die Emotes von Spieler i stummgeschaltet? */
+export const isMuted = i => muted[i];
 /** Sprechblase von Spieler i erst nach ms zeichnen: so lange fliegt das Emote aus der Leiste zu ihm (ui/emotes.js) */
 const bubbleFrom = [0, 0];
 export function holdBubble(i, ms) { bubbleFrom[i] = performance.now() + ms; }

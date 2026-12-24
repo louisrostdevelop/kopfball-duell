@@ -1,7 +1,7 @@
 // Zauber: Schnabelschuh mit Gesicht, aufgerollter Spitze und Spitzhut; der Hut lüpft sich und sein Stern dreht eine Runde
 import { INK, TAU, bei, ell, hash, schuhBallen, schuhBogen, schuhForm, schuhJeder, schuhLinien, shape, smooth, star } from "../../zeichnen.js";
 
-// Alles um diesen Faktor zum Boden hin verkleinert, damit der hohe Schuh auch im Shopbild ganz zu sehen ist
+// Alles um diesen Faktor zum Boden hin verkleinert, sonst wirkt der hohe Schuh am Fuß zu groß
 const KLEINER = 0.88;
 const GOLD = "#ffd23f", HELL = "#ffe14d", RUNDE = 2.4;
 // Die lange Schnabelspitze rollt sich vor dem Gesicht zur Schnecke; rolle(u, seite) = Punkt darauf, u von 0 (Kappe) bis 1 (Ende), seite -1 innen, 1 außen

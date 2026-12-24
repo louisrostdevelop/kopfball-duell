@@ -2,7 +2,7 @@
 // Ein Lichtstreif läuft über den Stahl, an der Spitze ploppt ein Eisstern auf, der Bommel schwingt nach
 import { INK, TAU, back, bei, box, ell, hash, poly, schuhBallen, schuhBogen, schuhForm, schuhJeder, schuhLinien, schuhStrich, shape, star, strich } from "../../zeichnen.js";
 
-// KLEINER: alles zum Boden hin verkleinert, damit der hohe Schuh auch im Shopbild ganz zu sehen ist; RUNDE: Sekunden je Durchlauf
+// KLEINER: alles zum Boden hin verkleinert, sonst wirkt der hohe Schuh am Fuß zu groß; RUNDE: Sekunden je Durchlauf
 const ROT = "#ff4668", BLAU = "#2f7fe8", KLEINER = 0.88, RUNDE = 2.4;
 const BUND = [[-0.7, -1.07, 0.19], [-0.46, -1.14, 0.2], [-0.2, -1.15, 0.2], [0.05, -1.1, 0.2], [0.2, -1.03, 0.16], [-0.3, -1.01, 0.2]];
 // Hoher Schaft, schmale Fessel, runde Kappe

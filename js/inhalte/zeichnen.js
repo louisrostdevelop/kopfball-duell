@@ -15,7 +15,7 @@ export { bigText, drawEmoji, emoji, fade, schriftOrt, screenSize, starPath, zufa
 // Schatten, Linien mit Kontur, Pfade aus Punkten (linie, form), gefüllte Form mit Innenzeichnung, Auge, Feuer
 export { ENDE, abstand, aus, auge, bei, bogen, einmal, feder, feld, form, frei, gefuellt, glut, linie, mix, rohr, schatten, staub, strich, torlinie, welt, zungen } from "../ui/render/tor-werkzeug.js";
 // Köpfe: Formen mit weißem Sticker-Rand, Haut, Kinn, Münder, Haare, Bänder, Kette, Lockenwickler; lokal/pfad: gespiegeltes System in Kopfradien
-export { blob, blobOut, capPath, chain, glint, hair, headClip, headband, jawBack, jawCover, kopfStern, lokal, mouthStd, pfad, roller, shine, skinGrad, smirk, whiteOutside } from "../ui/render/kopf-werkzeug.js";
+export { blob, blobOut, capPath, chain, glint, hair, headClip, headband, jawBack, jawCover, kopfStern, lokal, mouthStd, pfad, roller, shine, smirk, whiteOutside } from "../ui/render/kopf-werkzeug.js";
 // Spezialschüsse: Spur aus der Bahn (zunge, flamme, spurBand, stuecke, drillinge), heller Kern, Rauch, Herz, fester Zufall (hash), Warnung am Ziel, Doppelgänger, Scheibe statt Ball, Regenwolke
 export { ballScheibe, drillinge, flamme, gedreht, hash, herz, kern, nebenbaelle, regenwolke, spurBand, stuecke, warnkreis, warnstrich, wolke, zunge } from "../ui/render/spur-werkzeug.js";
 // Bälle: Deckkraft des Aufrufers (bei jedem globalAlpha malnehmen), Tinte, Textur, Zwischenebene, Glanz, Funke, flaches Fünfeck-Muster, Farben mischen
