@@ -74,9 +74,11 @@ function jubel(c, g, i, calm) {
 export default ({ fieldLines, front }) => ({
   bg(b, R) {
     const w = R.x1 - R.x0, r = rng(23), M = (W / 2);
-    b.fillStyle = lin(b, R.y0, FT, [[0, "#10104a"], [0.45, "#4a1f98"], [0.78, "#e0409c"], [1, "#ffa35c"]]); b.fillRect(R.x0, R.y0, w, FT - R.y0);
-    sterne(b, R, r, 80, 60, "210,240,255");
-    sonne(b, M, 116);
+    if (R.himmel) R.himmel(b, R); else {
+      b.fillStyle = lin(b, R.y0, FT, [[0, "#10104a"], [0.45, "#4a1f98"], [0.78, "#e0409c"], [1, "#ffa35c"]]); b.fillRect(R.x0, R.y0, w, FT - R.y0);
+      sterne(b, R, r, 80, 60, "210,240,255");
+      sonne(b, M, 116);
+    }
     for (const [seed, h0, h1, a, z] of [[5, 90, 210, "#8a35a8", "#c4489f"], [9, 60, 150, "#542a93", "#7d349c"]]) ferne(b, R, seed, h0, h1, a, z);
     for (const t of TUERME) turm(b, feldX(t[0]), t[1], t[2], t[3], t[4]);
     strasse(b, R, { fieldLines, front });

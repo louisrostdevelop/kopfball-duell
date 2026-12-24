@@ -44,5 +44,7 @@ export { gesichtAuge, gesichtFlaeche, gesichtForm, gesichtInnen, gesichtKoerper,
 export { FLUCHT_Y, FT, JUBEL, bodenX, feldX, hintenX, jubelRest, tiefe } from "../ui/render/arena-werkzeug.js";
 // Arenen: Farben der Teams und Zuschauer, Lichtfleck, Bergkette, Haufenwolke
 export { HAARE, HAUT, TEAMFARBE, TEAM_RGB, bauschwolke, bergkette, lichtfleck } from "../ui/render/arena-werkzeug.js";
+// Wetter der Arenen (wetter.js): Orte ab Feldmitte, Himmel, Licht, Niederschlag, Bodenglanz, Requisiten und kleine Figuren
+export { WETTER_HORIZONT, wetterAugen, wetterDunst, wetterEnte, wetterFlocken, wetterGlanz, wetterHell, wetterHopser, wetterImBild, wetterJubel, wetterLauf, wetterMilchstrasse, wetterMitte, wetterMond, wetterOrt, wetterPfuetze, wetterQuer, wetterRegen, wetterRegenbogen, wetterRinge, wetterSchatten, wetterSchein, wetterSchirm, wetterSchneeflecken, wetterSchneemann, wetterSchneewehe, wetterSchnuppe, wetterSpiegelung, wetterSterne, wetterVerlauf, wetterWehen, wetterWolke, wetterWolkenbank, wetterleuchten } from "../ui/render/wetter-werkzeug.js";
 // Arenen, Hindernisse: Standardblock mit anderer Oberkante, Aufleuchten nach einem Treffer und Ring darum
 export { bauBlock, treffer, trefferRing } from "../ui/render/arena-werkzeug.js";

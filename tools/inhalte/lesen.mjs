@@ -8,7 +8,7 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 export const ORDNER = "js/inhalte", ERZEUGT = ORDNER + "/_erzeugt";
 /** Arten in fester Reihenfolge; pflicht: Dateien, die jeder Ordner hat. ohne: Texte braucht die Art nicht */
 export const ARTEN = {
-  arenen:  { pflicht: ["daten.js", "texte.js", "bild.js"], darf: ["mechanik.js", "ton.js"] },
+  arenen:  { pflicht: ["daten.js", "texte.js", "bild.js"], darf: ["mechanik.js", "ton.js", "wetter.js"] },
   koepfe:  { pflicht: ["daten.js", "texte.js", "bild.js", "mechanik.js"], darf: ["ton.js"] },
   tore:    { pflicht: ["daten.js", "texte.js", "bild.js"], darf: ["ton.js"] },
   schuhe:  { pflicht: ["daten.js", "texte.js", "bild.js"], darf: [] },

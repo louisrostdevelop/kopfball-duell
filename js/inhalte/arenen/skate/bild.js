@@ -11,9 +11,11 @@ function cloud(b, x, y, s) {
 
 export default ({ srand, front, pitch }) => ({
   bg(b, R) {
-    b.fillStyle = lin(b, R.y0, FT, [[0, "#3d9ff0"], [0.55, "#86ccff"], [1, "#dff3ff"]]); b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0);
-    lichtfleck(b, W * 0.14, 20, 160, "rgba(255,250,215,.8)"); b.fillStyle = "#fffbe6"; b.beginPath(); b.arc(W * 0.14, 20, 40, 0, TAU); b.fill();
-    [[W * 0.36, 30, 0.9], [W * 0.7, 6, 1.1], [W * 0.93, 70, 0.7], [W * 0.02, 92, 0.75]].forEach(([x, y, s]) => cloud(b, x, y, s));
+    if (R.himmel) R.himmel(b, R); else {
+      b.fillStyle = lin(b, R.y0, FT, [[0, "#3d9ff0"], [0.55, "#86ccff"], [1, "#dff3ff"]]); b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0);
+      lichtfleck(b, W * 0.14, 20, 160, "rgba(255,250,215,.8)"); b.fillStyle = "#fffbe6"; b.beginPath(); b.arc(W * 0.14, 20, 40, 0, TAU); b.fill();
+      [[W * 0.36, 30, 0.9], [W * 0.7, 6, 1.1], [W * 0.93, 70, 0.7], [W * 0.02, 92, 0.75]].forEach(([x, y, s]) => cloud(b, x, y, s));
+    }
     // Stadt: zwei Ebenen, hinten blasser
     const city = (base, col, win, seed) => {
       let x = R.x0 - 20, k = seed;

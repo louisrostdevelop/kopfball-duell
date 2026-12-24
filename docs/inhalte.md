@@ -26,7 +26,7 @@ laufen lassen (vorher ist der Lint rot), die Dateien in `_erzeugt/` nie von Hand
 
 | Art | Dateien | Pflicht in `daten.js` (dazu `id`, `status`) |
 |---|---|---|
-| `arenen` | daten, texte, bild, (mechanik, ton) | `price rarity g bounce grip roll spd maxB ballDrag farben layouts` (genau 3); freiwillig `himmel` (`aussen innen weltraum`), `ton`, `vDrag` |
+| `arenen` | daten, texte, bild, (mechanik, ton, wetter) | `price rarity g bounce grip roll spd maxB ballDrag farben layouts` (genau 3); freiwillig `himmel` (`aussen innen weltraum`), `ton`, `vDrag` |
 | `koepfe` | daten, texte, bild, mechanik, (ton) | `name price rarity skin hair acc spd jmp pow superCol jubel torfx` |
 | `tore` | daten, texte, bild, (ton) | `rarity col ic` |
 | `schuhe` / `baelle` | daten, texte, bild | `rarity col` / `rarity` |
@@ -85,6 +85,9 @@ Nichts blitzt öfter als 3-mal je Sekunde; bei `s.calm` („Weniger Bewegung“)
   Bauteile immer selbst zeichnen, Wind zeigt `mid` (Vorbild `arenen/zug`). `air`: Teilchen vor den Spielern.
   `s.goalT`, `s.goalI`: Sekunden seit dem Tor und wer traf; `s.el` Spielzeit, `s.top` Unterkante der Anzeige,
   `s.z` dein Zustand (fehlt in Vorschaubildern: `s.z?.uhr ?? 0`). Aus `s.z` und `s.el` zeichnen, dann stimmt auch die Wiederholung.
+- **Wetter einer Arena** (`wetter.js`, freiwillig): `{ <name>: { himmel, ton, grund, karte, ohne, zwischen, boden, mal } }`, Felder beschrieben
+  oben in `js/ui/render/wetter.js`, Bausteine `wetter…` aus `zeichnen.js` (Vorbild `arenen/strand`). Nur Aussehen, je Spiel ausgelost; fehlt die
+  Datei, bleibt es bei `bild.js`. Den Himmel tauscht es nur, wenn `bg` ihn abgibt: `if (R.himmel) R.himmel(b, R); else { … }`.
 - **Kopf** `{ kopf: { back, face, front }, spur(c, o), dazu(c, b, t, o), kleid(c, r, b, t), wirkung(c, p, r, t) }`. `back` und
   `front(c, d, x, y, r, dir, lw, o)`: `d` = daten.js, `dir` ±1, `lw` Kontur, `o` = `{ look, mood, blink, effort, frozen, t }` (`t` kann
   fehlen). `face`: `{ eye: std|side|dot|socket|shades|slim, brow: std|heavy|dots|flat|none, eyeS, eyeGap, eyeY, lid, under, mouth }`.

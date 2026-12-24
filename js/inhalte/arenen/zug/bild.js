@@ -73,10 +73,13 @@ function windsack(c, x, y, w, t, warn, calm) {
 }
 
 export default ({ pitch, fieldLines, front }) => ({
+  fahrt,   // für wetter.js: was dort weht, folgt demselben Wind
   bg(b, R) {
     frisch();
-    b.fillStyle = lin(b, R.y0, FT, [[0, "#1693b8"], [0.42, "#4cc6cf"], [0.72, "#bfe9cf"], [1, "#ffe9b0"]]); b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0);
-    glow(b, W * 0.74, 70, 420, "255,244,190", 0.75); b.fillStyle = "#fffbe0"; b.beginPath(); b.arc(W * 0.74, 70, 54, 0, TAU); b.fill();
+    if (R.himmel) R.himmel(b, R); else {
+      b.fillStyle = lin(b, R.y0, FT, [[0, "#1693b8"], [0.42, "#4cc6cf"], [0.72, "#bfe9cf"], [1, "#ffe9b0"]]); b.fillRect(R.x0, R.y0, R.x1 - R.x0, FT - R.y0);
+      glow(b, W * 0.74, 70, 420, "255,244,190", 0.75); b.fillStyle = "#fffbe0"; b.beginPath(); b.arc(W * 0.74, 70, 54, 0, TAU); b.fill();
+    }
     b.fillStyle = "#e8b26a"; b.fillRect(R.x0, 236, R.x1 - R.x0, FT - 236);
     // Wagendach: genietete Platten in Perspektive
     b.fillStyle = "#30808a"; b.fillRect(R.x0, FT, R.x1 - R.x0, R.y1 - FT); pitch(b, R, "#338791", "#2e7b85", null);
@@ -97,13 +100,13 @@ export default ({ pitch, fieldLines, front }) => ({
     frisch();
     const { x0, x1, calm } = s, t = calm ? 2 : s.t, { w, weg } = fahrt(s), v = -w;  // v > 0: Zug fährt nach rechts, die Landschaft zieht nach links
     // Wolken, ferne Tafelberge, Felsnadeln, Büsche: je näher, desto schneller
-    tile(c, layer("zug-wolken", 0, -230, 1500, -20, b => { for (const [x, y, k] of [[210, -120, 1.2], [760, -60, 0.9], [1190, -150, 1.4]]) bauschwolke(b, x, y, k); }), t * 9 + weg * 14, x0, x1);
+    if (!s.ohne?.includes("wolken")) tile(c, layer("zug-wolken", 0, -230, 1500, -20, b => { for (const [x, y, k] of [[210, -120, 1.2], [760, -60, 0.9], [1190, -150, 1.4]]) bauschwolke(b, x, y, k); }), t * 9 + weg * 14, x0, x1);
     tile(c, layer("zug-fern", 0, 20, 1600, 262, b => { tafel(b, 260, 250, 300, 130, "#d98b6a", "#c97459"); tafel(b, 720, 250, 190, 80, "#dd9673", "#cd7e60"); tafel(b, 1210, 250, 380, 158, "#d58463", "#c46d53"); }), weg * 46, x0, x1);
     tile(c, layer("zug-mitte", 0, -20, 1900, 302, b => {
       tafel(b, 330, 296, 240, 214, "#c2553a", "#9c3d2d", true); bogen(b, 940, 296); tafel(b, 1480, 296, 330, 168, "#bd5038", "#97392b", true);
       b.fillStyle = "#cf8546"; b.beginPath(); b.moveTo(0, 304); b.lineTo(0, 280); for (let x = 0; x <= 1900; x += 20) b.lineTo(x, 280 - Math.sin(x / 1900 * TAU * 3) * 8); b.lineTo(1900, 304); b.fill();
     }), weg * 190, x0, x1);
-    eigenerZug(c, t, w, s.goalT);
+    eigenerZug(c, t, w, s.goalT); s.zwischen?.wagen?.(c, s);
     tile(c, layer("zug-nah", 0, 110, 1300, FT, b => {
       b.fillStyle = "#b8662f"; b.beginPath(); b.moveTo(0, FT); b.lineTo(0, 300); for (let x = 0; x <= 1300; x += 20) b.lineTo(x, 300 - Math.sin(x / 1300 * TAU * 4) * 6); b.lineTo(1300, FT); b.fill();
       kaktus(b, 220, 306, 1); kaktus(b, 860, 306, 0.72); busch(b, 480, 312, 1); busch(b, 1080, 310, 1.3); busch(b, 660, 312, 0.8);
