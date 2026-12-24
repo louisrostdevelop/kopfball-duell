@@ -12,7 +12,7 @@ export default {
     "super.treffer": "Juicy shoes!",
   },
   es: {
-    name: "Conde Sorbito",
+    name: "Conde Sorbo",
     "super.name": "Pajita loca",
     "super.desc": "El balón vuela por una pajita gigante y sale disparado ante la portería.",
     "super.treffer": "¡Resbalón!",
@@ -24,9 +24,9 @@ export default {
     "super.treffer": "Escorregou!",
   },
   uk: {
-    name: "Граф Сьорб",
+    name: "Граф Сік",
     "super.name": "Крута соломинка",
-    "super.desc": "М’яч мчить крізь велетенську соломинку й вилітає перед самими воротами.",
+    "super.desc": "М’яч мчить крізь велетенську соломинку й вилітає біля воріт.",
     "super.treffer": "Слизько!",
   },
   ru: {
