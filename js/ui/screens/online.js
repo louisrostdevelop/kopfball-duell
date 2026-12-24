@@ -31,7 +31,7 @@ export function lobbyUI(role) {
   $("btnLobbyStart").disabled = !App.opp;
   $("lobbyOpts").classList.toggle("locked", !host);
   $("scr-lobby").classList.toggle("full", host && !!App.opp);
-  const me = { name: S.name ? S.name + " " + t("lobby.youTag") : t("ui.you"), ch: S.char, cos: myCos() };
+  const me = { name: S.name ? S.name + " " + t("lobby.youTag") : t("ui.you"), ch: (!host && App.pick) || S.char, cos: myCos() };
   const left = host ? me : App.opp, right = host ? App.opp : me;
   const put = (n, p) => {
     const av = $("vsAv" + n); av.innerHTML = "";
@@ -60,6 +60,10 @@ export function makeQR(link) {
 
 export function netNote(text, err) { const n = $("netNote"); n.textContent = text || t("net.hint"); n.classList.toggle("err", !!err); }
 
+const melde = id => Net.send({ t: "pick", ch: id, lv: headLevel(id), cos: myCos(id) });
+/** Gast: Schon das Antippen gilt für den Anpfiff, denn der Gastgeber kann jederzeit starten. Gespeichert wird erst mit „Übernehmen“ */
+const probiere = id => { if (Net.role() !== "guest" || id === (App.pick || S.char)) return; App.pick = id; melde(id); };
+
 /** Beitritt geklappt oder abgebrochen: Code und „Verbinde mit …“ gelten nicht mehr */
 export function joinDone() { $("codeIn").value = ""; netNote(""); }
 
@@ -68,7 +72,7 @@ export function saveName(v) { v = String(v || "").trim().slice(0, 12); if (v) { 
 // Knöpfe verdrahten und bei der Navigation anmelden (einmal beim Start)
 export function initOnline() {
   registerScreen("lobby", {
-    back: () => { Net.send({ t: "bye" }); Net.close(250); clearSession(); joinDone(); showScreen("online", true); App.stack = ["home"]; return true; },   // bewusst raus: die andere Seite wartet nicht, kein Zurückverbinden
+    back: () => { Net.send({ t: "bye" }); Net.close(250); App.pick = null; clearSession(); joinDone(); showScreen("online", true); App.stack = ["home"]; return true; },   // bewusst raus: die andere Seite wartet nicht, kein Zurückverbinden
     resume: () => lobbyUI(Net.role() === "host" ? "host" : "guest"),
   });
   $("btnHost").onclick = () => { A.sfx("click"); hostGame(); };
@@ -77,7 +81,7 @@ export function initOnline() {
   $("btnLobbyLeave").onclick = goBack;
   $("btnLobbyStart").onclick = () => { A.sfx("click"); hostStart(); };
   $("btnLobbyRules").onclick = () => { A.sfx("click"); App.netCfg.rules = App.netCfg.rules || {}; rulesScreen(App.netCfg.rules, () => { S.rules = { ...App.netCfg.rules }; save(); sendNetCfg(); }); };
-  $("btnLobbyHead").onclick = () => { A.sfx("click"); selectScreen({ title: t("lobby.changeHead"), okText: t("ui.apply"), onDone: id => { S.char = id; save(); Net.send({ t: "pick", ch: id, lv: headLevel(id), cos: myCos() }); goBack(); } }); };
+  $("btnLobbyHead").onclick = () => { A.sfx("click"); selectScreen({ title: t("lobby.changeHead"), okText: t("ui.apply"), cur: App.pick, onPick: probiere, onBack: () => { App.pick = null; melde(S.char); }, onDone: id => { S.char = id; save(); goBack(); } }); };
   $("btnShare").onclick = () => { A.sfx("click"); const link = $("lobbyLink").textContent; if (link) shareOrCopy({ title: "Headstars", text: t("lobby.shareText", { link }) }); };   // i18n-ok: Marke
   $("btnCopyLink").onclick = () => { A.sfx("click"); const link = $("lobbyLink").textContent; if (link) copyText(link); };
   // Raumcode antippen: kopiert ihn (zum Weitersagen oder Eintippen auf einem anderen Gerät)

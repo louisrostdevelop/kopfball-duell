@@ -291,3 +291,22 @@ test("Toranimation je Kopf: Kopfwechsel in der Lobby und vor der Revanche nimmt 
   await kopf(A, "kalle"); await anpfiff(); assert.deepEqual([await fx(A, 0), await fx(B, 0)], ["goalfx:1", "goalfx:1"]);
   assert.deepEqual(a.errors, []);
 });
+
+test("Online: angetippter Kopf des Gasts gilt schon beim Anpfiff, gespeichert wird er erst mit „Übernehmen“", async () => {
+  const a = await openPage(env, VIEW, { init: [MOCK], save: { chars: ["kalle", "yuki", "bolt"] } }), A = a.page;
+  await A.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("online")); await A.click("#btnHost"); await A.waitForFunction(() => /^[A-Z0-9]{4}$/.test(document.getElementById("lobbyCode").textContent.trim()));
+  const B = await a.ctx.newPage(); await B.goto(env.url + "/index.html?join=" + (await A.textContent("#lobbyCode")).trim()); await B.waitForFunction(() => window.__kd?.opp && window.__kd.screen === "lobby");
+  if (await B.locator("#modalOk").isVisible()) await B.click("#modalOk");
+  const beimHost = id => A.waitForFunction(x => window.__kd.opp.ch === x, id, { timeout: 4000 }), tippe = id => B.click(`#charGrid [data-id="${id}"]`), eigen = () => B.evaluate(async () => (await import("/js/app/profile.js")).S.char);
+  await B.bringToFront(); await B.click("#btnLobbyHead"); await tippe("yuki"); await beimHost("yuki");
+  await B.click('#charGrid .locked'); await B.waitForTimeout(200); await beimHost("yuki"); assert.equal(await eigen(), "kalle");
+  // Zurück: der alte Kopf gilt wieder
+  await B.click("#scr-select [data-back]"); await beimHost("kalle"); assert.match(await B.textContent("#vsCh1"), /Kalle/);
+  await B.click("#btnLobbyHead"); await tippe("yuki"); await B.click("#btnSelOk"); await beimHost("yuki"); assert.equal(await eigen(), "yuki");
+  // Anpfiff mitten in der Auswahl, danach zeigt die Lobby auf beiden Seiten denselben Kopf
+  await B.click("#btnLobbyHead"); await tippe("bolt"); await beimHost("bolt"); await A.evaluate(async () => (await import("/js/app/online.js")).hostStart());
+  await B.waitForFunction(() => window.__kd.mode === "guest"); assert.deepEqual(await B.evaluate(() => window.__kd.cfg.chars), ["kalle", "bolt"]); assert.equal(await eigen(), "yuki");
+  await A.evaluate(async () => (await import("/js/app/online.js")).leaveMatch()); await B.waitForFunction(() => window.__kd.screen === "lobby");
+  assert.deepEqual(await Promise.all([A, B].map(p => p.textContent("#vsCh1"))), Array(2).fill(await A.textContent("#vsCh1"))); assert.match(await B.textContent("#vsCh1"), /Bolt/);
+  assert.deepEqual(a.errors.filter(e => !e.includes("TUNNEL")), []);
+});

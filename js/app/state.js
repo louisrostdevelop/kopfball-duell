@@ -22,6 +22,7 @@ export const App = {
   over: null,   // Stand eines Spiels, das ohne Abpfiff zu Ende ging, weil der Gegner weg ist (results.js oppLeft, netEnded)
   auftritt: null,   // Karte oder Boss-Auftritt vor dem Anpfiff: { t, dauer } (app/modi.js)
   serie: null,   // Freunde-Serie „Bis 5 Siege“ mit diesem Gegenüber: { ich, offen, stand } (app/modi.js)
+  pick: null,   // Gast: in der Kopf-Auswahl angetippt, noch nicht übernommen; gilt schon für den Anpfiff (screens/online.js)
   mark: false,   // Spielbeginn online: eigene Figur groß markiert (loop.js)
   fixLog: null, rbSaves: null,   // Korrekturen je Spiel (rbnet.js), gesicherte Stände mit Takt (online.js keepSave)
 };

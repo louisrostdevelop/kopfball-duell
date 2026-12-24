@@ -6,13 +6,14 @@ import { avatarCanvas } from "../render/art.js";
 import { App } from "../../app/state.js";
 import { $, $$, esc, modal, RCOL, svg, toast } from "../dom.js";
 import { unlockModal } from "../modals.js";
-import { showScreen } from "../nav.js";
+import { registerScreen, showScreen } from "../nav.js";
 import { refreshTop } from "./home.js";
 import { audio as A } from "../../app/services.js";
 import { HEAD_COST, online as serverOn, shardsToHeadXp, upgradeCost, upgradeHead } from "../../app/account.js";
 import { headLevel } from "../../app/game.js";
 import { lang, t } from "../../content/i18n.js";
 
+/** opts: { title, okText, cur, p2, onDone(id), onPick(id) eigener Kopf angetippt, onBack() Bildschirm verlassen (auch nach onDone) } */
 export let selCtx = null;
 
 export function selectScreen(opts) {
@@ -30,7 +31,7 @@ export function selectScreen(opts) {
     if (!locked && headLevel(c.id) > 1) b.insertAdjacentHTML("beforeend", `<span class="lvtag">${t("head.lvShort", { n: headLevel(c.id) })}</span>`);
     b.insertAdjacentHTML("beforeend", `<b>${c.name}</b>` + (locked ? `<svg class="lockt"><use href="#i-lock"/></svg><span class="price"><span class="coin"></span>${c.price}</span>` : ""));
     if (opts.p2 && c.id === S.char) b.insertAdjacentHTML("beforeend", '<span class="p2tag">P1</span>');
-    b.onclick = () => { A.sfx("click"); selCtx.pick = c.id; selUpdate(); };
+    b.onclick = () => { A.sfx("click"); selCtx.pick = c.id; selUpdate(); if (!locked && opts.onPick) opts.onPick(c.id); };
     grid.append(b);
   });
   selUpdate();
@@ -131,5 +132,6 @@ export function selOk() {
 
 // Knöpfe verdrahten und bei der Navigation anmelden (einmal beim Start)
 export function initSelect() {
+  registerScreen("select", { back: () => { if (selCtx.onBack) selCtx.onBack(); } });
   $("btnSelOk").onclick = selOk;
 }
