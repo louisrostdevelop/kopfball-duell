@@ -266,6 +266,7 @@ test("Freischalten: alte Arenen über das Level, neue je Saison im Pass (Vorlage
   for (const a of seasons) assert.match(sql, new RegExp(`when ${a.season} then '\\{"item":"arena:${a.id}"\\}'`), a.id);
   assert.ok(C.arenaFree(C.arenaById("stadion"), 1) && !C.arenaFree(C.arenaById("neon"), 4) && C.arenaFree(C.arenaById("neon"), 5));
   for (const a of seasons) assert.ok(!C.arenaFree(a, 99), a.id + " nie einfach frei");
+  for (const a of jeder("arenen").filter(q => q.price)) assert.ok(!C.arenaFree(a, 99), a.id + " kostet Münzen, also nicht einfach frei");
   for (const id of ["zug", "tisch", "tempel", "dach", "jahrmarkt"]) assert.ok(C.arenaFree(C.arenaById(id), 1), id + " hat jeder");
 });
 

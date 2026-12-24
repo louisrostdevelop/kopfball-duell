@@ -50,8 +50,8 @@ const ALLE_ARENEN = jeder("arenen").map(d => ohne(d, "layouts", "labor"));
 export const MODUS_BUEHNEN = jeder("modi").map(d => ohne(d));
 const imArena = new Set(imSpiel("arenen").map(d => d.id));
 export const ARENAS = ALLE_ARENEN.filter(a => imArena.has(a.id));
-/** Arena ist frei: von Anfang an oder ab dem Spieler-Level */
-export const arenaFree = (a, level) => !a.season && (!a.level || level >= a.level);
+/** Arena ist frei: von Anfang an oder ab dem Spieler-Level. Mit Preis gibt es sie nur im Shop */
+export const arenaFree = (a, level) => !a.season && !a.price && (!a.level || level >= a.level);
 const ARENA = new Map([...MODUS_BUEHNEN, ...ALLE_ARENEN].map(a => [a.id, a]));
 export const arenaById = id => ARENA.get(id) || ARENAS[0];
 /** Kennt diese Fassung die Arena oder den Kopf (auch auf Vorrat)? */
