@@ -172,6 +172,18 @@ test("Emote-Leiste im Spiel: Figur-Emotes zeigen dieselbe Figur wie ihre Karte, 
   assert.deepEqual(r, { mog: true, meister: true, n: 4, neu: 0 }); assert.deepEqual(errors, []);
 });
 
+test("Startseite: getragener Rahmen am Profilbild, die Kopfleiste verschiebt sich nicht", async () => {
+  for (const view of [{ ...VIEW.phone, viewport: { width: 568, height: 320 } }, VIEW.portrait, VIEW.desktop]) {
+    const { page, errors } = await openPage(env, view, { save: { name: "Jo", cos: ["frame:medal-gold"] } });
+    const lage = () => page.evaluate(() => [...document.querySelectorAll(".hud-top > *, #pfAv, #pfName, #lvlNum")].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }));
+    const bild = () => page.evaluate(() => { const c = document.querySelector("#pfAv canvas"), r = c.getBoundingClientRect(); return { gross: Math.round(r.width), links: r.left >= 0, url: c.toDataURL() }; });
+    const vor = await lage(), ohne = await bild();
+    await page.evaluate(async () => { (await import("/js/app/cosmetics.js")).equip("frame:medal-gold"); const N = await import("/js/ui/nav.js"); N.showScreen("shop"); N.showScreen("home", true); });
+    const mit = await bild(); assert.deepEqual(await lage(), vor); assert.notEqual(mit.url, ohne.url); assert.ok(mit.gross > ohne.gross && mit.links, "Rahmen hat Platz: " + mit.gross);
+    assert.deepEqual(errors, []);
+  }
+});
+
 const asking = page => page.evaluate(() => !document.getElementById("modal").hidden && document.getElementById("modalCard").classList.contains("askcost"));
 
 test("Shop: jeder Reiter fragt vor dem Kauf; Doppelklick kauft nicht, Escape bricht ab, die Tastatur kauft einmal", async () => {

@@ -154,6 +154,10 @@ html.calm .btn-play, html.calm .btn-play::after { animation: none; }
 .pf-av { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(var(--blue), var(--blue-d)); border: 3px solid #fff; display: grid; place-items: center; overflow: hidden; }
 .pf-av canvas { width: 100% !important; height: 100% !important; }
 .pf-avw { position: relative; display: grid; }
+
+/* Mit Rahmen: seine Zeichnung statt des weißen Rings, Flügel und Strahlen ragen über den Kreis, der Platz bleibt gleich */
+.pf-av.framed { position: relative; overflow: visible; border-color: transparent; background: none; }
+.profile .pf-av.framed canvas { position: absolute; left: 50%; top: 50%; width: 180% !important; height: 180% !important; translate: -50% -53%; }
 .pf-sync { position: absolute; pointer-events: none; }
 .pf-sync[data-s="syncing"] { inset: -5px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--cyan); border-left-color: var(--cyan); animation: pfSpin 1s linear infinite; }
 .pf-sync[data-s="syncing"] svg { display: none; }
