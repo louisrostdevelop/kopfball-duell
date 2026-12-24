@@ -154,6 +154,8 @@ export async function click(page, sel, wait = 250) {
 export async function quickMatch(page, { calm = true } = {}) {
   await click(page, "#btnPlay", 200);
   await click(page, "#btnKickoff", 3400);
+  // Der Countdown dauert 3 s Spielzeit, auf langsamen Rechnern länger als 3,4 s; bis zum Anpfiff sind Schuss und Laufen gesperrt (hochkant steht das Spiel)
+  await page.waitForFunction(() => window.__kd.st.ph !== "cd" || !document.getElementById("rotate").hidden);
   // ruhiger Gegner: Bot aus dem Physikschritt nehmen (ohne Eingabe steht er)
   if (calm) await page.evaluate(() => { window.__kd.st.bot = undefined; });
 }
