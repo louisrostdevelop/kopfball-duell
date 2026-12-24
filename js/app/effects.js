@@ -43,12 +43,12 @@ export function onEvent(e) {
       if (App.rb && App.mm && App.mm.warmed) { App.mm.warmed = false; fx.callout(t("warm.now").toUpperCase(), COL.gold, "", 1.3, legible(0.75)); }
       break;
     case "jump": {
-      fx.burst("dust", e.x, e.y, { n: e.dbl ? 10 : 4 }); snd("jump");
+      if (!e.dbl) fx.burst("dust", e.x, e.y, { n: 4, art: "sprung" }); snd("jump");
       if (e.dbl) { fx.pu(e, st); snd("puWing"); }   // Doppelsprung mit Flügelschuhen: Federn
       const jp = st.p[e.i]; if (jp && jp.miniT > 0) { fx.pu({ t: "piep", x: e.x, y: jp.y - 60 }, st); snd("piep"); }
       break;
     }
-    case "land": fx.burst("dust", e.x, e.y, { n: 6 }); snd("land"); break;
+    case "land": fx.burst("dust", e.x, e.y, { n: 6, kraft: (e.v - 500) / 900 }); snd("land"); break;
     case "swing": snd("swing"); break;
     case "kick": {
       if (App.jug.n >= 3 && App.jug.i === e.i) fx.burst("text", e.x, e.y - 76, { text: t("fx.direct"), col: "#fff", size: 24 });
@@ -57,30 +57,37 @@ export function onEvent(e) {
       // Wucht nach tatsächlichem Balltempo: Tipp knallt, Hammer explodiert
       const spd = e.spd || 1000, sv = clamp((spd - 700) / 1400, 0, 1.3), hammer = spd > 1750, juice = Math.max(e.pow, 1 + sv * 0.7);
       const ang = Math.atan2(st.b.vy, st.b.vx);
-      fx.burst("kick", e.x, e.y, { pow: juice, dir }); snd(e.kind === "lob" ? "chip" : hammer ? "hammer" : "kick", juice);
+      fx.burst("kick", e.x, e.y, { pow: juice, dir, ang, hammer }); snd(e.kind === "lob" ? "chip" : hammer ? "hammer" : "kick", juice);
       fx.shake(e.kind === "lob" ? 2 : 2 + 6 * sv);
       fx.ballHit(ang, 0.6 + sv * 0.5);
-      if (kp) fx.swoosh(e.x - dir * 20, e.y, dir, juice);
+      if (kp) fx.swoosh(kp.x, kp.y, dir, juice);
       if (sv > 0.5) fx.punch(0.008 + 0.014 * sv);
-      if (hammer) { fx.burst("ring", e.x, e.y, { col: spd > 2300 ? COL.gold : "#fff", ang }); fx.flash("#ffffff", 0.12 + 0.12 * clamp((spd - 1750) / 900, 0, 1), e.x, e.y); }
-      const T = (text, col, size, dy = 42) => fx.burst("text", e.x, e.y - dy, { text, col, size });
-      if (spd > 2300) T(t("fx.hammer"), COL.gold, 34, 46);
-      else if (e.c > 0.85 && e.q > 0.75 && e.kind !== "lob") T(t("fx.bullseye"), COL.gold, 30, 46);
-      else if (e.kind === "lob") T(t("fx.lob"), "#bfe9ff", 22, 40);
-      else if (e.kind === "volley" && spd > 1500) T(t("fx.volley"), COL.gold, 26, 40);
-      else if (hammer) T(t("fx.wham"), COL.gold, 28, 40);
+      if (hammer) fx.flash("#ffffff", 0.12 + 0.12 * clamp((spd - 1750) / 900, 0, 1), e.x, e.y);
+      // frei über dem Kopf des Schützen, neben Knall und Flugbahn
+      const T = (text, col, size) => fx.burst("text", (kp || e).x - dir * 24, (kp || e).y - 104, { text, col, size });
+      if (spd > 2300) T(t("fx.hammer"), "#fff", 46);
+      else if (e.c > 0.85 && e.q > 0.75 && e.kind !== "lob") T(t("fx.bullseye"), "#fff", 40);
+      else if (e.kind === "lob") T(t("fx.lob"), "#bfe9ff", 28);
+      else if (e.kind === "volley" && spd > 1500) T(t("fx.volley"), "#fff", 34);
+      else if (hammer) T(t("fx.wham"), "#fff", 42);
       if (isHuman(e.i)) I.vibrate(hammer ? [20, 20, 40] : juice > 1.4 ? 30 : 16);
       break;
     }
     case "head": {
-      fx.burst("head", e.x, e.y); snd("head", 1); if (e.v > 700) fx.shake(3);
+      fx.burst("head", e.x, e.y, { ang: Math.atan2(st.b.vy, st.b.vx), kraft: clamp((e.v - 300) / 900, 0, 1) }); snd("head", 1); if (e.v > 700) fx.shake(3);
       fx.squash(e.i); fx.ballHit(Math.atan2(st.b.vy, st.b.vx), 0.5);
       const j = App.jug; if (j.i === e.i) j.n++; else { j.i = e.i; j.n = 1; }
       if (j.n >= 3) { fx.burst("text", e.x, e.y - 50, { text: t("fx.juggle", { n: j.n }), col: j.n >= 5 ? COL.gold : "#fff", size: 22 + Math.min(14, j.n * 2) }); if (j.n === 5 || j.n === 8) snd("full"); }
       break;
     }
-    case "bounce": App.jug.n = 0; if (e.v > 300) fx.ballHit(Math.PI / 2, e.v / 1400); if (e.v > 400) fx.burst("dust", e.x, e.y, { n: 4, col: "rgba(255,255,255,.35)" }); snd("bounce", e.v); break;
-    case "post": fx.bar(e.x < W / 2 ? 0 : 1); fx.burst("post", e.x, e.y); snd("post"); snd("ohh"); fx.shake(7); fx.burst("text", e.x, e.y - 30, { text: t("fx.bar"), col: "#fff", size: 28 }); break;
+    case "bounce": App.jug.n = 0; if (e.v > 300) fx.ballHit(Math.PI / 2, e.v / 1400); if (e.v > 400) fx.burst("dust", e.x, e.y, { n: 4, art: "ball", kraft: (e.v - 400) / 900 }); snd("bounce", e.v); break;
+    case "post": {
+      const links = e.x < W / 2, raus = links ? 1 : -1;   // raus: vom Tor ins Feld
+      fx.bar(links ? 0 : 1); fx.burst("post", e.x, e.y, { tor: true }); snd("post"); snd("ohh"); fx.shake(7);
+      // Wort über dem Tor, auf der Seite, zu der der Ball nicht wegspringt
+      fx.burst("text", (links ? GOAL_W : W - GOAL_W) + raus * (st.b.vx * raus > 0 ? -50 : 130), e.y - 104, { text: t("fx.bar"), col: "#fff", size: 38 });
+      break;
+    }
     case "goal": onGoal(e); break;
     case "super": {
       const sc = SUPERS[e.k].col;
@@ -126,7 +133,7 @@ export function onEvent(e) {
       if (has(wort)) fx.burst("text", e.x, e.y - 70, { text: t(wort), col: SUPERS[e.k].col, size: 24 });
       break;
     }
-    case "stuck": snd("pound", 0.5); fx.burst("dust", e.x, e.y, { n: 8 }); break;
+    case "stuck": snd("pound", 0.5); fx.burst("dust", e.x, e.y, { n: 8, art: "ball", kraft: 1 }); break;
     case "lag": snd("tick"); fx.burst("text", e.x, e.y - 70, { text: t("fx.lag"), col: "#ff3d6e", size: 26 }); break;
     case "rug": snd("bump", 1.2); fx.burst("dust", e.x, G, { n: 10 }); fx.burst("text", e.x, e.y - 70, { text: t("fx.rug"), col: "#ff3d6e", size: 24 }); break;
     case "charm": snd("emote"); fx.burst("text", e.x, e.y - 70, { text: t("fx.charm"), col: "#ff4f9a", size: 24 }); break;
@@ -142,7 +149,7 @@ export function onEvent(e) {
     case "end": snd("whistle"); break;
     case "emote": { if (isMuted(e.i)) break; snd("emote"); const c = cosById(st.p[e.i]?.emo); if (c?.kind === "emote") snd("emote-" + c.fx); break; }
     case "bump": fx.burst("stomp", e.x, e.y); snd("bump", e.pow); fx.shake(3 + 4 * (e.pow - 1)); if (e.pow > 1.6) fx.burst("text", e.x, e.y - 40, { text: t("fx.shove"), col: "#fff", size: 24 }); if (isHuman(1 - e.i)) I.vibrate(20); break;
-    case "pop": fx.burst("dust", e.x, e.y + 10, { n: 10 }); snd("pop"); break;
+    case "pop": fx.burst("dust", e.x, e.y + 10, { n: 10, col: "rgba(255,255,255,.45)" }); snd("pop"); break;
     case "obs":
       if (e.k === "bump") {
         snd("bumper", e.v / 1200); fx.burst("head", e.x, e.y); fx.shake(3);
@@ -154,7 +161,7 @@ export function onEvent(e) {
         // sagt es dazu, aber nicht bei jeder Fahrt
         if (e.k === "wheel" && simT > caughtAt) { caughtAt = simT + 12; fx.burst("text", e.x, e.y - 60, { text: t("fx.caught"), col: "#ffe14d", size: 34 }); }
       } else if (e.k === "geyser") fx.burst("dust", e.x, e.y, { n: 6, col: "rgba(255,200,160,.5)" });
-      else if (e.k === "ramp") { snd("grind", e.v / 900); fx.burst("dust", e.x, e.y, { n: 5 }); }
+      else if (e.k === "ramp") { snd("grind", e.v / 900); fx.burst("dust", e.x, e.y, { n: 5, col: "rgba(255,255,255,.45)" }); }
       else if (!BAUTEILE.has(e.k)) {   // eigenes Bauteil einer Arena: eigener Klang, das nächste leuchtet auf (hitT)
         snd("obs-" + e.k, e.v / 900); fx.burst("head", e.x, e.y);
         const own = (st.obs || []).filter(o => o.t === e.k); if (own.length) own.reduce((m, o) => (Math.abs(o.x - e.x) < Math.abs(m.x - e.x) ? o : m)).hitT = simT;
@@ -169,11 +176,11 @@ export function onEvent(e) {
       break;
     }
     case "bonk": snd("bump", 0.8); fx.burst("stomp", e.x, e.y); break;
-    case "slide": fx.burst("dust", e.x, e.y, { n: 8 }); snd("slide"); break;
+    case "slide": fx.burst("dust", e.x, e.y, { n: 8, art: "rutsch", dir: e.dir }); snd("slide"); break;
     case "bomb": snd("bomb"); break;
-    case "pound": fx.burst("dust", e.x, e.y, { n: 8 + Math.round(10 * e.k) }); fx.shake(3 + 6 * e.k); snd("pound", e.k); if (isHuman(e.i)) I.vibrate(15); break;
+    case "pound": fx.burst("dust", e.x, e.y, { n: 8 + Math.round(10 * e.k), kraft: 0.6 + 0.4 * e.k }); fx.shake(3 + 6 * e.k); snd("pound", e.k); if (isHuman(e.i)) I.vibrate(15); break;
     case "squash": {
-      fx.burst("kick", e.x, e.y, { pow: 1.3 + e.k * 0.6, dir: Math.sign(st.b.vx) || 1 }); fx.burst("dust", e.x, G, { n: 14 });
+      fx.burst("kick", e.x, e.y, { pow: 1.3 + e.k * 0.6, dir: Math.sign(st.b.vx) || 1 }); fx.burst("dust", e.x, G, { n: 14, kraft: e.k });
       fx.ballHit(Math.atan2(st.b.vy, st.b.vx), 0.9 + e.k); fx.shake(6 + 10 * e.k); fx.punch(0.02 + 0.03 * e.k); snd("squash", e.k);
       if (e.k > 0.7) fx.burst("text", e.x, e.y - 60, { text: t("fx.squashed"), col: COL.gold, size: 30 });
       if (isHuman(e.i)) I.vibrate(35); App.jug.n = 0; break;

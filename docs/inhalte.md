@@ -26,7 +26,7 @@ laufen lassen (vorher ist der Lint rot), die Dateien in `_erzeugt/` nie von Hand
 
 | Art | Dateien | Pflicht in `daten.js` (dazu `id`, `status`) |
 |---|---|---|
-| `arenen` | daten, texte, bild, (mechanik, ton, wetter) | `price rarity g bounce grip roll spd maxB ballDrag farben layouts` (genau 3); freiwillig `himmel` (`aussen innen weltraum`), `ton`, `vDrag` |
+| `arenen` | daten, texte, bild, (mechanik, ton, wetter) | `price rarity g bounce grip roll spd maxB ballDrag farben layouts` (genau 3); freiwillig `himmel` (`aussen innen weltraum`), `ton`, `vDrag`, `stoff` (woraus Tor, Netz, Boden und Schatten sind, Felder in `js/ui/render/arena-stoff.js`; ohne: weißes Tor, heller Staub) |
 | `koepfe` | daten, texte, bild, mechanik, (ton) | `name price rarity skin hair acc spd jmp pow superCol jubel torfx` |
 | `tore` | daten, texte, bild, (ton) | `rarity col ic` |
 | `schuhe` / `baelle` | daten, texte, bild | `rarity col` / `rarity` |

@@ -19,6 +19,10 @@ import { REPLAY_START, barY, shoePos, shoeGeo, pr, shownAt, superTarget, SHOE } 
 import { displayFont, lang, t as trn } from "../../content/i18n.js";
 import { drawBadge, hexA } from "./powerup-art.js";
 import { reducedMotion } from "../motion.js";
+import { stoff } from "./arena-stoff.js";
+import { aufreissen, bodenLeer, bodenTick, malAbdruecke, malBrocken, malKronen, schattenBall, schattenSpieler, staub } from "./boden.js";
+import { abpraller, kontaktLeer, kontaktTick, kopfstoss, malKontakt, schuss, schwingen } from "./kontakt.js";
+import { WACKELN, pfostenWeicht, torHinten, torVorn } from "./tor.js";
 import * as PX from "./powerup-fx.js";
 import { wetterBoden, wetterFreigeben, wetterGrund, wetterMalen, wetterVon } from "./wetter.js";
 
@@ -41,11 +45,10 @@ let trailId = 0;
 const netHit = [{ t: 9, y: 0, p: 0 }, { t: 9, y: 0, p: 0 }];
 const barWob = [9, 9];
 const headSq = [0, 0];
-const swoosh = [];
 const ballSq = { t: 9, ang: 0, p: 0 };
 const cheer = { t: 9, i: 0 };   // Jubel der Kulisse: Zeit seit dem Tor, Seite
 const scenes = []; // laufende Torexplosionen (goalfx.js)
-let ballSkin = "klassik";
+let ballSkin = "klassik", bodenStoff = false;   // hat die Arena einen Stoff (arena-stoff.js)?
 const react = [null, null]; // Kopf-Reaktion je Spieler { kind, t }
 
 export function initRender(canvas) {
@@ -102,11 +105,11 @@ export const fx = {
   bar(side) { barWob[side] = 0; },
   squash(i) { headSq[i] = 0.18; },
   ballHit(ang, p) { ballSq.t = 0; ballSq.ang = ang; ballSq.p = clamp(p, 0.2, 1); },
-  swoosh(x, y, dir, pow) { swoosh.push({ x, y, dir, pow, t: 0 }); },
+  swoosh(x, y, dir, pow) { schwingen(x, y, dir, clamp((pow - 1) / 0.9, 0, 1)); },
   clearTrail() { trail.length = 0; },
   /** Fläche für den Pfeil im Feld (ui/coach.js), siehe parts.js */
   keepFree(r) { parts.keepFree(r); },
-  clear() { parts.clear(); callouts.length = 0; trail.length = 0; swoosh.length = 0; scenes.length = 0; cheer.t = 9; MO.clearMoments(); react[0] = react[1] = null; PX.puClear(); },
+  clear() { parts.clear(); callouts.length = 0; trail.length = 0; kontaktLeer(); bodenLeer(); scenes.length = 0; cheer.t = 9; MO.clearMoments(); react[0] = react[1] = null; PX.puClear(); },
   /** Power-up-Ereignis (powerup-fx.js): Einsammeln, Zerplatzen, Risse, Splitter …; o.tint: Rand in Familienfarbe */
   pu(e, st, o) { PX.puEvent(e, st, o); },
   burst(type, x, y, o = {}) { burst(type, x, y, o); },
@@ -171,26 +174,15 @@ function tickScenes(dt, st, replay) {
 function burst(type, x, y, o) {
   const n = (k) => quality === "high" ? k : Math.ceil(k / 2);
   switch (type) {
-    case "dust": for (let i = 0; i < n(o.n || 8); i++) P({ type: "smoke", x: x + rand(-14, 14), y: y - 4, vx: rand(-90, 90) + (o.vx || 0), vy: rand(-80, -10), life: rand(0.35, 0.6), size: rand(5, 10), col: o.col || "rgba(255,255,255,.45)", drag: 3 }); break;
+    // Boden der Arena reißt auf (boden.js); ohne Stoff und mit eigener Farbe (Dampf, Luft): heller Staub
+    case "dust": if (bodenStoff && !o.col) { staub(x, y, o); break; }
+      for (let i = 0; i < n(o.n || 8); i++) P({ type: "smoke", x: x + rand(-14, 14), y: y - 4, vx: rand(-90, 90) + (o.vx || 0), vy: rand(-80, -10), life: rand(0.35, 0.6), size: rand(5, 10), col: o.col || "rgba(255,255,255,.45)", drag: 3 }); break;
     case "kick": {
-      const pow = o.pow || 1, dir = o.dir || 1;
-      P({ type: "flash", x, y, life: 0.09, max: 0.09, size: 34 * pow, col: "#fff", add: true });
-      P({ type: "ring", x, y, life: 0.28, max: 0.28, size: 8, grow: 150 + 160 * (pow - 1), col: pow > 1.5 ? COL.gold : "#fff", add: true, w: 5 + 4 * (pow - 1) });
-      for (let i = 0; i < n(8 + 10 * (pow - 1)); i++) { const a = (dir > 0 ? 0 : Math.PI) + rand(-0.9, 0.9) - 0.3 * dir, sp = rand(250, 650) * pow; P({ type: "spark", x, y, vx: Math.cos(a) * sp * dir * dir, vy: Math.sin(a) * sp, life: rand(0.12, 0.3), size: rand(2, 4), col: pow > 1.5 ? COL.gold : "#fff", add: true, drag: 5 }); }
+      const dir = o.dir || 1, kraft = clamp(((o.pow || 1) - 1) / 0.9, 0, 1), ang = o.ang ?? (dir > 0 ? -0.4 : Math.PI + 0.4);
+      schuss(x, y, ang, kraft, !!o.hammer); if (y > G - 110) aufreissen(x, dir, kraft);
       break;
     }
-    case "ring": { // Hammer-Schuss: Schockwelle und Funkenkegel in Schussrichtung
-      const ang = o.ang || 0;
-      P({ type: "ring", x, y, life: 0.32, max: 0.32, size: 14, grow: 260, col: o.col || "#fff", add: true, w: 9 });
-      P({ type: "ring", x, y, life: 0.2, max: 0.2, size: 6, grow: 140, col: "#fff", add: true, w: 6 });
-      for (let i = 0; i < n(22); i++) { const a = ang + Math.PI + rand(-0.6, 0.6), sp = rand(400, 1100); P({ type: "spark", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.15, 0.35), size: rand(2.5, 5), col: o.col || "#fff", add: true, drag: 6 }); }
-      for (let i = 0; i < n(10); i++) { const a = ang + rand(-0.25, 0.25), sp = rand(700, 1500); P({ type: "spark", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.08, 0.18), size: rand(2, 3.5), col: COL.gold, add: true, drag: 8 }); }
-      break;
-    }
-    case "head":
-      P({ type: "ring", x, y, life: 0.22, max: 0.22, size: 6, grow: 90, col: "#fff", add: true, w: 4 });
-      for (let i = 0; i < n(5); i++) { const a = rand(0, TAU); P({ type: "star", x, y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200 - 60, life: 0.4, size: rand(4, 7), col: COL.gold, vr: rand(-8, 8), drag: 3 }); }
-      break;
+    case "head": kopfstoss(x, y, o.ang ?? -Math.PI / 2, o.kraft ?? 0.3); break;
     case "goal": {
       if (o.fx) { goalFx(x, y, o.fx, n, o); break; }
       const cols = [o.col || COL.gold, "#fff", COL.gold, "#ff4fd8", "#3ddc84"];
@@ -226,10 +218,7 @@ function burst(type, x, y, o) {
       for (let i = 0; i < n(16); i++) P({ type: "spark", x: x + rand(-18, 18), y: y + rand(-50, 50), vx: rand(-160, 160), vy: rand(-160, 160), life: rand(0.2, 0.4), size: rand(3, 6), col: i % 3 ? "#5effe0" : "#fffbe0", add: true, drag: 5 });
       P({ type: "flash", x, y, life: 0.1, max: 0.1, size: 70, col: "#5effe0", add: true });
       break;
-    case "post":
-      for (let i = 0; i < n(12); i++) { const a = rand(0, TAU); P({ type: "spark", x, y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, life: 0.25, size: 3, col: "#fff", add: true, drag: 4 }); }
-      P({ type: "flash", x, y, life: 0.08, max: 0.08, size: 40, col: "#fff", add: true });
-      break;
+    case "post": abpraller(x, y, !!o.tor); break;
     case "text": P({ type: "text", x, y, vy: -80, life: 0.9, max: 0.9, text: o.text, col: o.col || "#fff", size: o.size || 26 }); break;
   }
 }
@@ -242,7 +231,6 @@ function bolt(x, y, col) {
 function tickParts(dt) {
   parts.tick(dt);
   for (let i = 0; i < 2; i++) if (react[i] && (react[i].t += dt) > REACT_DUR) react[i] = null;
-  for (let i = swoosh.length - 1; i >= 0; i--) { swoosh[i].t += dt; if (swoosh[i].t > 0.16) swoosh.splice(i, 1); }
   for (let i = 0; i < 2; i++) { headSq[i] = Math.max(0, headSq[i] - dt); barWob[i] += dt; netHit[i].t += dt; }
   ballSq.t += dt;
 }
@@ -429,25 +417,34 @@ function netQuad(A, B, Cc, E, n, alpha, bulge) {
   }
 }
 const NET_DIRS = [1, -1];
-function goalGeom(st, side) {
-  const by = barY(st, side) + PX.goalLift(st, side), d = side ? -1 : 1, gl = side ? W - GOAL_W : GOAL_W, xb = side ? W - 8 : 8;
+/** Ball im Netz: legt es um sich, beim Einschlag schwingt es nach. null: das Netz hängt ruhig */
+function netDruck(st, side) {
+  const nh = netHit[side], b = st.b, innen = b.y > barY(st, side) ? clamp((side ? b.x - W + GOAL_W : GOAL_W - b.x) / 40, 0, 1) : 0;
+  const stoss = nh.t < 1.4 ? Math.max(0, Math.sin(nh.t * 16 + 0.6) * Math.exp(-nh.t * 3.5)) * nh.p * 0.5 : 0, k = innen * 0.4 + stoss;
+  return k > 0.01 ? { x: innen ? b.x : side ? W - GOAL_W / 2 : GOAL_W / 2, y: innen ? b.y : nh.y, k, d: side ? -1 : 1 } : null;
+}
+const goalAt = (st, side) => goalGeom(side, barY(st, side) + PX.goalLift(st, side));
+const goalLook = (st, side, druck) => ({ arena: st.arena, team: TEAM[side], wob: barWob[side], druck, calm: reducedMotion() });
+function goalGeom(side, by) {
+  const d = side ? -1 : 1, gl = side ? W - GOAL_W : GOAL_W, xb = side ? W - 8 : 8;
   return { by, d, gl, xb, fGlT: far(gl, by), fGlB: far(gl, G), fXbT: far(xb, by), fXbB: far(xb, G) };
 }
 function goalBack(st, side, t) {
-  const g = goalGeom(st, side);
+  const g = goalAt(st, side), eigen = stoff(st.arena), druck = eigen && netDruck(st, side);
   // ruhig (kein Netzeinschlag, kein Riesentor): aus dem Zwischenbild
-  if (goalSprite(0, side, g.by, netHit[side].t > 1.4 && !(st.bigGoal[side] > 0), () => goalBackDraw(st, side, t, g))) return;
-  goalBackDraw(st, side, t, g);
+  if (goalSprite(0, side, st.arena, g.by, !druck && netHit[side].t > (eigen ? 0 : 1.4) && !(st.bigGoal[side] > 0), () => goalBackDraw(st, side, t, g, null))) return;
+  goalBackDraw(st, side, t, g, druck);
 }
-function goalBackDraw(st, side, t, g) {
-  const { by, d, gl, xb } = g;
+function goalBackDraw(st, side, t, g, druck) {
+  const { by, d, gl, xb } = g, eigen = stoff(st.arena);
   ctx.save(); ctx.lineJoin = "round";
   // Schatten des Tors auf dem Boden und dunkler Innenraum
   ctx.fillStyle = "rgba(0,0,20,.28)";
   ctx.beginPath(); ctx.moveTo(gl, G); ctx.lineTo(xb, G); ctx.lineTo(...g.fXbB); ctx.lineTo(...g.fGlB); ctx.closePath(); ctx.fill();
-  const inner = ctx.createLinearGradient(gl, 0, xb, 0); inner.addColorStop(0, "rgba(0,0,20,.10)"); inner.addColorStop(1, "rgba(0,0,20,.32)");
-  ctx.fillStyle = inner; ctx.beginPath(); ctx.moveTo(...g.fGlT); ctx.lineTo(...g.fXbT); ctx.lineTo(...g.fXbB); ctx.lineTo(...g.fGlB); ctx.closePath(); ctx.fill();
+  const inner = ctx.createLinearGradient(gl, 0, xb, 0); inner.addColorStop(0, `rgba(0,0,20,${eigen ? 0.16 : 0.1})`); inner.addColorStop(1, `rgba(0,0,20,${eigen ? 0.4 : 0.32})`);
+  ctx.fillStyle = inner; ctx.beginPath(); ctx.moveTo(...g.fGlT); ctx.lineTo(...g.fXbT); ctx.quadraticCurveTo(g.fXbT[0] + 2 * pfostenWeicht(druck), (g.fXbT[1] + g.fXbB[1]) / 2, ...g.fXbB); ctx.lineTo(...g.fGlB); ctx.closePath(); ctx.fill();
   PX.drawBigGoal(ctx, st, side, g, t);   // Riesentor: Leuchten auf der Netzfläche, die Netzlinien liegen darüber
+  if (eigen) { torHinten(ctx, g, goalLook(st, side, druck)); ctx.restore(); return; }
   const bul = (u, y) => -d * netOffset(side, u, y);
   // Rückwand (zwischen hinterer Stütze vorn und hinten), hinteres Seitennetz, Dach
   netQuad([xb, by], g.fXbT, g.fXbB, [xb, G], 3, 0.35);
@@ -459,14 +456,15 @@ function goalBackDraw(st, side, t, g) {
   ctx.restore();
 }
 function goalFront(st, side, t) {
-  const g = goalGeom(st, side);
+  const g = goalAt(st, side), eigen = stoff(st.arena), druck = eigen && netDruck(st, side);
   const big = st.bigGoal[side] > 0;
   // ruhig (Latte schwingt nicht, kein Netzeinschlag, kein Riesentor): aus dem Zwischenbild; die Torwand kommt danach
-  if (!goalSprite(1, side, g.by, barWob[side] >= 0.6 && netHit[side].t > 1.4 && !big, () => goalFrontDraw(st, side, t, g, false))) goalFrontDraw(st, side, t, g, big);
+  if (!goalSprite(1, side, st.arena, g.by, barWob[side] >= WACKELN && !druck && netHit[side].t > (eigen ? 0 : 1.4) && !big, () => goalFrontDraw(st, side, t, g, null, false))) goalFrontDraw(st, side, t, g, druck, big);
   PX.drawWall(ctx, st, side, g.by, t);
 }
-function goalFrontDraw(st, side, t, g, big) {
+function goalFrontDraw(st, side, t, g, druck, big) {
   const { by, d, gl, xb } = g;
+  if (stoff(st.arena)) { ctx.save(); torVorn(ctx, g, goalLook(st, side, druck)); if (big) riesenschein(g, t); ctx.restore(); return; }
   const w = barWob[side] < 0.6 ? Math.sin(barWob[side] * 60) * Math.exp(-barWob[side] * 8) * 4 : 0;
   ctx.save(); ctx.lineJoin = "round";
   // vorderes Seitennetz: fein, der Ball dahinter bleibt gut zu sehen
@@ -480,19 +478,21 @@ function goalFrontDraw(st, side, t, g, big) {
   tube(gl, by + w, gl, G, 10);
   // Pfostenfuß
   ctx.fillStyle = "rgba(0,0,20,.25)"; ctx.beginPath(); ctx.ellipse(gl, G + 2, 12, 3.5, 0, 0, TAU); ctx.fill();
-  if (big) { ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = `rgba(255,79,216,${(0.25 + Math.sin(t * 10) * 0.12) * PX.puEndFade()})`; ctx.fillRect(Math.min(gl, xb), by - 8, GOAL_W, 16); ctx.globalCompositeOperation = "source-over"; }
+  if (big) riesenschein(g, t);
   ctx.restore();
 }
+/** Riesentor: die Latte leuchtet */
+function riesenschein(g, t) { ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = `rgba(255,79,216,${(0.25 + Math.sin(t * 10) * 0.12) * PX.puEndFade()})`; ctx.fillRect(Math.min(g.gl, g.xb), g.by - 8, GOAL_W, 16); ctx.globalCompositeOperation = "source-over"; }
 // Zwischenbild eines ruhenden Tors (hinten bzw. vorne, je Seite): Netz und Rohre sind gut 100 Striche je Tor und Bild.
 // Nur bei ruhender Kamera (Zoom 1, Wackeln unter einem halben Pixel): dann liegt das Tor in Gerätepixeln fest, das Bild
 // wird mit derselben Abbildung gezeichnet (Nachkommaanteil der Lage eingerechnet) und ganzzahlig aufkopiert, also
 // pixelgleich bis auf Rundung. Getroffene Tore und die Wiederholung zeichnet das Tor direkt.
 let camRest = false, camLive = false, camA = 1, camE = 0, camF = 0, camW = 0, camKey = "";
 const goalCache = [null, null, null, null];
-function goalSprite(layer, side, by, still, draw) {
+function goalSprite(layer, side, arena, by, still, draw) {
   if (!still || (!camRest && !camLive)) return false;
   const x0 = side ? W - GOAL_W - 44 : -14, x1 = side ? W + 14 : GOAL_W + 44, y0 = by - 74, y1 = G + 14;
-  const key = by + "|" + camKey;
+  const key = arena + by + "|" + camKey;
   let c = goalCache[layer * 2 + side];
   // Wackeln und Kamerafahrt im Spiel: dasselbe Bild in Weltkoordinaten (fährt und wackelt mit, spart zwei Drittel der Striche)
   if (!camRest) {
@@ -517,6 +517,7 @@ function goalSprite(layer, side, by, still, draw) {
 // ---------- Spieler ----------
 function drawPlayerBase(p) {
   const r = pr(p), col = TEAM[p.i];
+  if (bodenStoff) { schattenSpieler(ctx, p.x, r, Math.max(0, G - p.y - (FOOT + SR) * p.sc), col); return; }
   const foot = p.y + (FOOT + SR) * p.sc;
   const sh = clamp(1 - (G - foot) / 420, 0.25, 1);
   ctx.fillStyle = `rgba(0,0,20,${0.32 * sh})`; ctx.beginPath(); ctx.ellipse(p.x, G + 3, r * 0.95 * sh, 9 * sh, 0, 0, TAU); ctx.fill();
@@ -594,7 +595,7 @@ function drawPlayer(st, p, t, label) {
   // Riesenkopf und Mini federn beim Wachsen bzw. Schrumpfen
   const wob = PX.headWobble(p); sqX *= 1 + wob; sqY *= 1 - wob;
   // Grätsche: Spur am Boden
-  if (p.slide > 0) {
+  if (p.slide > 0 && !bodenStoff) {
     ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = "rgba(255,255,255,.55)";
     for (let k = 1; k <= 3; k++) { const lx = p.x - p.slideDir * (r * 0.6 + k * 22); ctx.beginPath(); ctx.ellipse(lx, G - 4, 18 - k * 3, 3, 0, 0, TAU); ctx.fill(); }
     ctx.restore();
@@ -726,23 +727,11 @@ function drawIce(p, r, s, _t) {
   }
   ctx.restore();
 }
-function drawSwooshes() {
-  for (const w of swoosh) {
-    const k = w.t / 0.16, a = 1 - k;
-    ctx.save(); ctx.translate(w.x, w.y); ctx.scale(w.dir, 1);
-    ctx.globalAlpha = a * 0.9; ctx.strokeStyle = w.pow > 1.5 ? COL.gold : "#fff"; ctx.lineCap = "round";
-    ctx.lineWidth = 6 + 6 * (w.pow - 1);
-    const r = 40 + 30 * (w.pow - 1);
-    ctx.beginPath(); ctx.arc(-6, -r * 0.55, r, Math.PI * (0.25 + k * 0.2), Math.PI * (0.75 - k * 0.1)); ctx.stroke();
-    ctx.globalAlpha = a * 0.4; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(-6, -r * 0.55, r + 10, Math.PI * 0.3, Math.PI * 0.7); ctx.stroke();
-    ctx.restore();
-  }
-}
 function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
 // ---------- Ball ----------
 function drawBallShadow(b) {
+  if (bodenStoff) { schattenBall(ctx, b.x, b.r, Math.max(0, G - b.y - b.r), b.alpha ?? 1); return; }
   const h = clamp((G - b.y - b.r) / 450, 0, 1);
   ctx.fillStyle = `rgba(0,0,20,${0.3 * (1 - h) * (b.alpha ?? 1)})`;
   ctx.beginPath(); ctx.ellipse(b.x, G + 3, b.r * (1.1 - h * 0.5), 6 * (1 - h * 0.6), 0, 0, TAU); ctx.fill();
@@ -798,7 +787,7 @@ function drawBallFx(st, b, t, skin, replay, path) {
   let stretch = null;
   if (ballSq.t < 0.12 && !replay) {
     const k = Math.sin((ballSq.t / 0.12) * Math.PI);
-    stretch = { ang: ballSq.ang, k: 1 - 0.32 * ballSq.p * k };
+    stretch = { ang: ballSq.ang, k: 1 - 0.38 * ballSq.p * k };
   } else if (sp > 800) stretch = { ang: Math.atan2(b.vy, b.vx), k: 1 + Math.min(0.22, (sp - 800) / 3500) };
   drawBall(ctx, skin, b.x, b.y, b.r, b.a, b.alpha ?? 1, stretch, lage);
   // Kleid statt des Ball-Skins (Stein, Münze, Wollknäuel): über den Ball gelegt, um seine Mitte
@@ -1156,11 +1145,15 @@ export function render(st, t, opts) {
   PX.drawPuFieldBack(ctx, view, t);
   // Eigenes der Köpfe auf dem Feld (zustand in mechanik.js), hinter den Spielern
   if (view.ix) view.p.forEach((p, i) => { const f = bild("koepfe", p.ch)?.feld, eigen = view.ix["k" + i]; if (f && eigen) { ctx.save(); f(ctx, { z: eigen, p, i, t, el: view.el ?? st.el, calm: reducedMotion(), hi: quality === "high" }); ctx.restore(); } });
+  const vergangen = opts.frozen ? 0 : dt; bodenStoff = !!stoff(st.arena);
+  bodenTick(vergangen, st.arena, rep ? null : view.p, reducedMotion(), quality === "high"); kontaktTick(vergangen, st.arena, reducedMotion());
+  malAbdruecke(ctx);
   view.p.forEach(p => drawPlayerBase(p));
   if (!reducedMotion()) view.p.forEach(p => drawSchuhSpur(ctx, matchCos[p.i]?.shoes, p, t));
   const ballWeg = scenes.some(q => q.def.ball);   // die Szene zeichnet ihn selbst
   if (!ballWeg) drawBallShadow(view.b);
   const path = ballPath(view.b, t, rep);
+  malKronen(ctx); if (!rep) malKontakt(ctx, path); malBrocken(ctx);
   if (!ballWeg) drawSuperTrail(ctx, view.b, path, t, quality === "high", reducedMotion());
   const labels = opts.labels || [];
   view.p.forEach(drawBubble);
@@ -1168,10 +1161,11 @@ export function render(st, t, opts) {
   view.p.slice().sort((a, b) => (b.emoT > 0) - (a.emoT > 0)).forEach(p => { const lb = rep ? null : labels[p.i]; drawPlayer(view, p, t, lb && lb.mark ? null : lb); if (lb && lb.mark) startMark(p, lb.t, t); });
   parts.draw(ctx, false);
   weather(view, st, t, X1a, X1b);
+  // Tor aus dem Stoff der Arena: Pfosten, Latte und Netz verdecken den Ball nie
+  if (bodenStoff) { goalFront(view, 0, t); goalFront(view, 1, t); }
   if (!ballWeg) drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep, path);
-  if (!rep) drawSwooshes();
   PX.drawPuFieldFront(ctx, view, t);
-  goalFront(view, 0, t); goalFront(view, 1, t);
+  if (!bodenStoff) { goalFront(view, 0, t); goalFront(view, 1, t); }
   PX.drawPuWorldTop(ctx, view, t);
   ctx.globalCompositeOperation = "lighter"; parts.draw(ctx, true); ctx.globalCompositeOperation = "source-over";
   if (ms) MO.momentFront(ctx, ms);
@@ -1242,9 +1236,10 @@ export function arenaThumb(arena, w, h, von = W * 0.05, breite = W * 0.9) {
   const R = { x0: -ox / s, x1: (w * r - ox) / s, y0: -oy / s, y1: (h * r - oy) / s };
   arenaBild(arena).bg(b, R);
   stillLife(b, arena, R, { s: [0, 0], p: [{ ch: "kalle" }, { ch: "nala" }] });
-  // Tore wie im Spiel, vereinfacht: vorderer und hinterer Rahmen
+  // Tore wie im Spiel, ohne Stoff vereinfacht: vorderer und hinterer Rahmen
   b.lineCap = "round"; b.lineJoin = "round";
   for (const side of [0, 1]) {
+    if (stoff(arena)) { const g = goalGeom(side, G - GOAL_H), look = { arena, team: TEAM[side], wob: 9, druck: null, calm: true }; torHinten(b, g, look); torVorn(b, g, look); continue; }
     const gl = side ? W - GOAL_W : GOAL_W, xb = side ? W - 8 : 8, by = G - GOAL_H, fa = far(gl, by), fb = far(gl, G), fq = far(xb, by);
     b.fillStyle = "rgba(0,0,20,.25)"; b.beginPath(); b.moveTo(...fa); b.lineTo(...fq); b.lineTo(fq[0], fb[1]); b.lineTo(...fb); b.closePath(); b.fill();
     b.strokeStyle = "#cfd8e8"; b.lineWidth = 6; b.beginPath(); b.moveTo(...fb); b.lineTo(...fa); b.lineTo(...fq); b.stroke();
