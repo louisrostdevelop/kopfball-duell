@@ -1,58 +1,74 @@
-// Rapper: Snapback mit flachem Schirm, Bartschatten, Ziegenbart, Brauen-Schlitze, Goldzähne, dicke Goldkette
-import { INK, circ, shade, stroke, poly, shape, star, blob, headClip, chain, flamme, stuecke, kern, ballScheibe, mouthStd } from "../../zeichnen.js";
+// Rapper: Snapback mit flachem Schirm, Bart, Schlitze in der Braue, Goldzähne, dicke Goldkette. Kappe und Anhänger spielen mit: die
+// Kappe hüpft vor Schreck, sitzt beim Jubel lässig im Nacken und rutscht nach einem Gegentor bis über die Augen.
+import { ballScheibe, brauen, drin, flaeche, flamme, INK, kern, KOPFRUND, kopfLinie, oval, poly, shape, star, stuecke, svgPfad, teil } from "../../zeichnen.js";
+
+const KAPPE = "#282b40", SCHATTEN = "#1a1c2c", SCHIRM = "#23263a", UNTEN = "#59618c", NAHT = "#5d648f", BART = "#1a1210", BRAUE = { x: 0.32, y: -0.27, l: 0.27, h: 0.11, col: BART, kante: "#9a6440" };
+const KRONE = "M-1.03 -.28 Q-1.12 -1.1 -.42 -1.3 Q.46 -1.5 .82 -1.14 Q1.02 -.88 1 -.42 Q0 -.62 -1.03 -.28 Z", LIPPE = "#a26c45", KETTE = "M-.8 .68 Q0 1.5 .84 .66", STEIN = "M-1.02 .2 L-.9 .33 L-1.02 .48 L-1.14 .33 Z";
+const STERN = "M.16 -1.21 L.215 -1.055 L.38 -1.05 L.25 -.95 L.295 -.785 L.16 -.88 L.025 -.785 L.07 -.95 L-.06 -1.05 L.105 -1.055 Z";
+const OHR = "M-.86 -.06 Q-1.18 -.2 -1.16 .1 Q-1.12 .38 -.88 .32 Z", FUNKE = "M0 -.17 Q.02 -.02 .15 0 Q.02 .02 0 .17 Q-.02 .02 -.15 0 Q-.02 -.02 0 -.17 Z";
+/** Lage der Kappe als Matrix (Drehung um die Stirn), dazu der Schirm und seine helle Unterseite */
+function kappe(K) {
+  const { M } = K, truebe = Math.max(0, -M.s) * (1 - Math.min(1, M.hoch)) * (1 - M.v) * (1 - M.kneif), a = (K.ruhig ? 0 : Math.sin(K.t * 3) * 0.012) - 0.13 * M.bogen + 0.05 * M.z * (1 - M.bogen) + 0.13 * truebe + (0.06 + (K.ruhig ? 0 : Math.sin(K.t * 4) * 0.04)) * M.wirbel;
+  const dy = -0.2 * Math.max(0, M.hoch - M.bogen) + 0.33 * truebe - 0.03 * M.bogen + (K.ruhig ? 0 : Math.sin(K.t * 19) * 0.016 * M.tropfen), cos = Math.cos(a), sin = Math.sin(a), auf = 0.3 * M.bogen + 0.08 * M.hoch - 0.12 * truebe;
+  const kurz = K.spiel ? 0 : 0.26, kante = `M.02 -.72 Q.86 ${-0.98 - auf * 0.4} ${1.46 - kurz} ${-0.74 - auf} Q${1.68 - kurz} ${-0.64 - auf} ${1.7 - kurz} ${-0.5 - auf}`;   // in Symbolen kürzer, sonst schnitte der Bildrand den Schirm ab
+  return { m: { a: cos, b: sin, c: -sin, d: cos, e: -0.4 * sin, f: dy + 0.4 * (cos - 1) }, schirm: new Path2D(`${kante} Q1.1 ${-0.66 - auf * 0.7} .02 -.4 Z`), decke: new Path2D(`${kante} Q1.1 ${-0.84 - auf * 0.7} .02 -.54 Z`) };
+}
+const mit = (p, m) => { const q = new Path2D(); q.addPath(p, m); return q; };
+/** Anhänger pendelt an der Kette, seitlich, damit der Schuh ihn im Spiel nicht verdeckt */
+const pendel = K => -0.82 + (K.ruhig ? 0 : Math.sin(K.t * 3) * 0.035 + Math.sin(K.t * 8) * 0.09 * K.M.bogen);
+
+/** Die Kappe liegt über Brauen und Augen, sonst könnte sie nicht ins Gesicht rutschen */
+function malKappe(K) {
+  const { c, w } = K, { m, schirm, decke } = kappe(K), krone = svgPfad(KRONE), strich = w * (K.klein ? 0.62 : 1);
+  c.save(); c.transform(m.a, m.b, m.c, m.d, m.e, m.f);
+  flaeche(c, krone, K.klein ? KAPPE : SCHATTEN); if (!K.klein) { c.save(); c.translate(K.li * 0.07, -0.05); c.scale(0.92, 0.94); flaeche(c, krone, KAPPE); c.restore(); }
+  kopfLinie(c, krone, strich);
+  if (!K.klein) { kopfLinie(c, svgPfad("M-.1 -1.34 Q-.52 -.96 -.48 -.5"), 0.045, NAHT); kopfLinie(c, svgPfad("M-.94 -.5 Q-.76 -.6 -.62 -.62"), 0.045, NAHT); const knopf = oval(-0.06, -1.39, 0.1, 0.055); flaeche(c, knopf, KAPPE); kopfLinie(c, knopf, w * 0.8); }
+  flaeche(c, schirm, UNTEN); flaeche(c, decke, SCHIRM); kopfLinie(c, schirm, strich); if (!K.klein) kopfLinie(c, svgPfad("M.24 -.7 Q.56 -.79 .86 -.8"), 0.04, NAHT);
+  flaeche(c, svgPfad(STERN), K.C.acc); kopfLinie(c, svgPfad(STERN), w * (K.klein ? 0.45 : 0.7)); c.restore();
+}
 
 export default {
   kopf: {
-    face: {
-      eye: "std", eyeY: 0.02, brow: "heavy", blush: false,
-      mienen: { ruhe: { oben: 0.14, s: 0.7, o: 0.36, z: 1, schief: 0.3 }, jubel: { z: 0.9, w: 1.55, o: 0.85 }, kampf: { w: 1.6, o: 0.7 }, traurig: { z: 0, o: 0.3, traene: 0 }, benommen: { z: 0, o: 0 } },
-      browCol: () => "#1a1210",
-      under(ctx, c, x, y, r, dir, lw, o, P) {
-        headClip(ctx, x, y, r, lw);
-        ctx.globalAlpha = 0.22; ctx.fillStyle = shade(c.skin, -0.5);
-        ctx.beginPath(); ctx.moveTo(x - r, y + r * 0.1); ctx.quadraticCurveTo(x - r * 0.7, y + r * 0.42, P.fx - r * 0.25, y + r * 0.3);
-        ctx.quadraticCurveTo(P.fx, y + r * 0.27, P.fx + r * 0.25, y + r * 0.3); ctx.quadraticCurveTo(x + r * 0.7, y + r * 0.42, x + r, y + r * 0.1);
-        ctx.lineTo(x + r, y + r * 1.1); ctx.lineTo(x - r, y + r * 1.1); ctx.closePath(); ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.restore();
-      },
-      mouth(ctx, c, x, y, r, dir, lw, o, P) {
-        const mx = P.fx, my = y + r * 0.5, beard = "#1a1210";
-        // Schnurrbart + Kinnbart
-        ctx.beginPath(); ctx.moveTo(mx - r * 0.28, my - r * 0.04); ctx.quadraticCurveTo(mx, my - r * 0.2, mx + r * 0.28, my - r * 0.04 - dir * r * 0.03);
-        ctx.quadraticCurveTo(mx, my - r * 0.11, mx - r * 0.28, my - r * 0.04); ctx.fillStyle = beard; ctx.fill();
-        ctx.beginPath(); ctx.moveTo(mx - r * 0.14, my + r * 0.2); ctx.quadraticCurveTo(mx, my + r * 0.16, mx + r * 0.14, my + r * 0.2); ctx.lineTo(mx + r * 0.1, my + r * 0.38); ctx.quadraticCurveTo(mx, my + r * 0.42, mx - r * 0.1, my + r * 0.38); ctx.closePath(); ctx.fillStyle = beard; ctx.fill();
-        mouthStd(ctx, mx, my, r, dir, lw, P.M, 0.95, c.acc);
-      },
+    form: KOPFRUND, wangen: false,
+    mienen: {
+      ruhe: { oben: 0.24, s: 0.5, schief: 0.7, w: 0.95, o: 0.42, z: 1, ba: 0.5, bh: -0.1 }, gespannt: { oben: 0.1, z: 1, o: 0.5 }, angst: { z: 0, ba: 0 }, traurig: { z: 0, o: 0, traene: 0, ba: 0 }, jubel: { z: 1, o: 0.8, w: 1.45, bh: 0.3 },
+      kampf: { w: 1.45, o: 0.68 }, erleichtert: { z: 1, o: 0.45 }, pfosten: { z: 0 }, schreck: { z: 0 }, benommen: { z: 0, o: 0 },
     },
-    front(ctx, c, x, y, r, dir, lw) {
-      // Schlitze in der vorderen Braue
-      const fx = x + dir * r * 0.14, bx = fx + dir * r * 0.27, by = y + r * 0.02 - r * 0.22 * 1.25;
-      ctx.strokeStyle = c.skin; ctx.lineWidth = lw * 0.55;
-      [0.02, 0.1].forEach(k => { ctx.beginPath(); ctx.moveTo(bx + dir * r * k - r * 0.02, by - r * 0.06); ctx.lineTo(bx + dir * r * k + r * 0.02, by + r * 0.06); ctx.stroke(); });
-      // Diamant-Ohrstecker hinten
-      const ex = x - dir * r * 0.92, ey = y + r * 0.22;
-      ctx.beginPath(); ctx.moveTo(ex, ey - r * 0.09); ctx.lineTo(ex + r * 0.07, ey); ctx.lineTo(ex, ey + r * 0.09); ctx.lineTo(ex - r * 0.07, ey); ctx.closePath();
-      ctx.fillStyle = "#e8fbff"; ctx.fill(); stroke(ctx, lw * 0.6);
-      // Kappe
-      ctx.beginPath(); ctx.arc(x, y - r * 0.04, r * 1.0, Math.PI * 1.1, Math.PI * 1.9); ctx.closePath();
-      ctx.fillStyle = c.hair; ctx.fill(); stroke(ctx, lw);
-      ctx.strokeStyle = shade(c.hair, 0.28); ctx.lineWidth = lw * 0.55;
-      ctx.beginPath(); ctx.moveTo(x + dir * r * 0.08, y - r * 1.02); ctx.quadraticCurveTo(x + dir * r * 0.32, y - r * 0.7, x + dir * r * 0.3, y - r * 0.38); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x - dir * r * 0.1, y - r * 1.02); ctx.quadraticCurveTo(x - dir * r * 0.55, y - r * 0.75, x - dir * r * 0.68, y - r * 0.38); ctx.stroke();
-      circ(ctx, x, y - r * 1.02, r * 0.06); ctx.fillStyle = shade(c.hair, 0.12); ctx.fill(); stroke(ctx, lw * 0.5);
-      // Schirm nach vorn: leicht gewölbt, zur Spitze dünner, abgerundet (wirkt wie eine Kappe in Dreiviertel-Ansicht)
-      blob(ctx, () => {
-        ctx.beginPath(); ctx.moveTo(x + dir * r * 0.1, y - r * 0.5);
-        ctx.quadraticCurveTo(x + dir * r * 0.72, y - r * 0.6, x + dir * r * 1.12, y - r * 0.45);
-        ctx.quadraticCurveTo(x + dir * r * 1.22, y - r * 0.39, x + dir * r * 1.1, y - r * 0.34);
-        ctx.quadraticCurveTo(x + dir * r * 0.68, y - r * 0.36, x + dir * r * 0.1, y - r * 0.27); ctx.closePath();
-      }, shade(c.hair, -0.15), lw, false);
-      ctx.beginPath(); ctx.moveTo(x + dir * r * 0.18, y - r * 0.33); ctx.quadraticCurveTo(x + dir * r * 0.68, y - r * 0.4, x + dir * r * 1.06, y - r * 0.37); ctx.strokeStyle = shade(c.hair, 0.22); ctx.lineWidth = lw * 0.5; ctx.stroke();
-      // Panzerkette mit Medaillon
-      const m = chain(ctx, x, y, r, dir, lw, r * 0.12, c.acc, true);
-      blob(ctx, () => circ(ctx, m.px, m.py, r * 0.13), c.acc, lw * 0.7, true);
-      ctx.fillStyle = shade(c.acc, -0.45); ctx.font = `900 ${Math.round(r * 0.17)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("$", m.px, m.py + r * 0.01);
+    augen: { x: 0.3, y: 0.06, rx: 0.28, ry: 0.3, kante: "#9a6440" }, mund: { y: 0.6, b: 0.27, h: 0.38, zahn: "#ffcf3a" },
+    umriss: () => [svgPfad(OHR), svgPfad(STEIN), [svgPfad(KETTE), 0.2]],
+    bewegt(K) {
+      const { c, w } = K, { m, schirm } = kappe(K), x = pendel(K), scheibe = oval(x, 0.98, 0.2);
+      return { rand: [mit(svgPfad(KRONE), m), mit(schirm, m), scheibe], malen() {
+        flaeche(c, scheibe, K.C.acc); kopfLinie(c, scheibe, w * (K.klein ? 0.55 : 0.85));
+        if (!K.klein) { c.save(); c.translate(x, 0.98); c.scale(-K.li, 1); kopfLinie(c, svgPfad("M.07 -.06 Q.03 -.1 -.02 -.09 Q-.09 -.07 -.06 -.02 Q-.02 .01 .03 .01 Q.09 .05 .04 .09 Q-.02 .11 -.07 .07 M0 -.14 L0 .14"), 0.04, "#8a5a00"); c.restore(); }
+      } };
+    },
+    hinten(K) { teil(K, svgPfad(OHR), K.C.skin, 1, 0.08); },
+    vorn(K) {
+      const { c, w } = K, kette = svgPfad(KETTE);
+      drin(c, svgPfad(KOPFRUND), () => { c.globalAlpha = 0.34; flaeche(c, svgPfad("M-1 -.1 L-.84 -.1 Q-.8 .56 -.3 .8 Q.15 .94 .56 .72 Q.88 .44 .9 -.1 L1 -.1 L1 1 L-1 1 Z"), BART); c.globalAlpha = 1; });
+      teil(K, svgPfad("M-.94 .06 Q-1 -.5 -.7 -.64 Q0 -.92 .74 -.6 Q.95 -.4 .94 -.1 L.8 -.36 Q0 -.62 -.76 -.32 L-.8 .04 Z"), BART, 1, 0.1);
+      teil(K, svgPfad(STEIN), "#dff8ff", 0.8, 0.05, 0.2);
+      kopfLinie(c, kette, 0.2 + w * 1.6); kopfLinie(c, kette, 0.2, K.C.acc);
+      if (!K.klein) { c.save(); c.lineCap = "butt"; c.setLineDash([0.035, 0.125]); kopfLinie(c, kette, 0.2, "#a86c00"); c.translate(0, -0.05); c.setLineDash([0, 0.075, 0.05, 0.035]); kopfLinie(c, kette, 0.045, "#fff3b0"); c.restore(); }
+    },
+    nase({ c, M, w, gx }) { // helle Haut um den Mund, damit er sich vom Bart löst
+      c.save(); c.translate(gx, 0); flaeche(c, oval(0, 0.6, 0.27 + 0.09 * M.w, 0.21), LIPPE); kopfLinie(c, svgPfad("M-.07 .3 Q.02 .38 .11 .3"), w * 0.75); c.restore();
+    },
+    ueber(K) { // Schnurrbart und Kinnbart gehen mit dem Mund, das Gold blitzt
+      const { c, M, gx } = K, mund = 0.6 - M.hoch * 0.1 + 0.081 * M.w * M.s, unten = 0.82 + M.o * 0.03 - M.hoch * 0.02;
+      c.save(); c.translate(gx, Math.min(mund - 0.13, 0.46)); kopfLinie(c, svgPfad("M-.27 .07 Q-.18 -.02 -.05 0 M.05 0 Q.18 -.02 .27 .07"), 0.055, BART); c.restore();
+      c.save(); c.translate(gx, unten); flaeche(c, svgPfad("M-.1 0 Q0 .04 .1 0 L.07 .11 Q0 .16 -.07 .11 Z"), BART); c.restore();
+      if (K.klein || M.z < 0.5 || M.o < 0.3) return;
+      const g = 0.75 + (K.ruhig ? 0.25 : 0.35 * Math.sin(K.t * 3.4)), p = svgPfad(FUNKE); c.save(); c.translate(gx + 0.2, 0.58 - M.hoch * 0.1); c.scale(g, g); kopfLinie(c, p, 0.07); flaeche(c, p, "#fff"); c.restore();
+    },
+    gesicht: {
+      brauen(K) {
+        const { c, M } = K; brauen(K, BRAUE);
+        if (!K.klein) { c.save(); c.translate(K.gx + BRAUE.x, BRAUE.y - M.bh * 0.12 - M.hoch * 0.02 - M.ba * 0.13); c.rotate(-M.bt * 0.42); kopfLinie(c, svgPfad("M.02 -.12 L.07 .1 M.12 -.12 L.17 .1"), 0.045, "#9a6440"); c.restore(); }
+        malKappe(K);
+      },
     },
   },
   // Flex-Ball: Goldband, Glitzersterne und Diamanten
