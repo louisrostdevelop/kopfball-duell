@@ -38,7 +38,9 @@ export async function pruefe() {
       const s = readFileSync(join(ROOT, x.pfad, f), "utf8");
       if ((s.match(/^export default /gm) || []).length !== 1 || /^export (?!default )/m.test(s)) no(`${f}: genau ein „export default“, sonst nichts`);
       if (/^(daten|texte)\.js$/.test(f) && /^import /m.test(s)) no(`${f}: nur Werte, keine Importe`);
-      for (const m of s.matchAll(/^import [^;]*?from "([^"]+)"/gms)) if (/^\.\/|^\.\.\/[^.]|^\.\.\/\.\.\/(?!werkzeug|zeichnen)[^.]/.test(m[1])) no(`${f}: greift auf einen anderen Inhalt zu (${m[1]})`);
+      // die Auslieferung bündelt alle Module in eine Datei: jeder andere Import wäre dort ein Syntaxfehler, und die Seite startete nicht
+      const quelle = { "bild.js": "../../zeichnen.js", "mechanik.js": "../../werkzeug.js" }[f];
+      for (const m of s.matchAll(/^import [^;]*?from "([^"]+)"/gms)) if (m[1] !== quelle) no(`${f}: importiert ${m[1]}, erlaubt ist ${quelle ? `nur ${quelle}` : "nichts"}`);
       if (/^import (?!\{[^}]*\} from "[^"]+";$)/m.test(s) || /^import [^;]*\bas\b/m.test(s)) no(`${f}: Importe in einer Zeile als import { … } from "…"; ohne „as“`);
       if (f === "mechanik.js" && /\bMath\.(random|sin|cos|tan|atan2?|exp|pow|hypot|tanh|log|cbrt)\b|\*\*|\bDate\b|\bperformance\b/.test(s.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ""))) no("mechanik.js: nicht deterministisch (dsin, dcos, dhypot, rnd(st) … aus werkzeug.js, statt ** malnehmen)");
     }

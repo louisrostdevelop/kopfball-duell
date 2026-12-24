@@ -44,8 +44,8 @@ test("unbekannte ids: erster Eintrag, spielbar, kein Absturz", () => {
   assert.ok(endlich(J(st)) && !st.b.fx, "unbekannter Super endet");
 });
 
-test("gebündelte Listen (Auslieferung) enthalten dieselben Module, ohne Vorrat", async () => {
-  const { listen } = await import("../../tools/inhalte/erzeugen.mjs"), L2 = await listen({ aktiv: true, gebuendelt: true }), quer = new Set(inhalte().filter(x => x.status === "vorrat").map(x => `${x.art}/${x.id}`));
+for (const aktiv of [true, false]) test(`gebündelte Listen (${aktiv ? "Auslieferung ohne Vorrat" : "Testfassung mit Vorrat, so wie nach dem Freigeben"}) enthalten dieselben Module`, async () => {
+  const { listen } = await import("../../tools/inhalte/erzeugen.mjs"), L2 = await listen({ aktiv, gebuendelt: true }), quer = new Set(inhalte().filter(x => aktiv && x.status === "vorrat").map(x => `${x.art}/${x.id}`));
   for (const [datei, name] of [["mechanik", "MECHANIK"], ["bilder", "BILDER"], ["toene", "TOENE"]]) {
     const text = L2[`js/inhalte/_erzeugt/${datei}.js`]; assert.doesNotMatch(text, /^import (?!\{)/m);
     const mod = await import("data:text/javascript," + encodeURIComponent(text.replace(/from "\.\.\/(\w+\.js)"/, (_, f) => `from "${new URL("../../js/inhalte/" + f, import.meta.url).href}"`)));

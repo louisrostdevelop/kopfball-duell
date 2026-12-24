@@ -1,8 +1,7 @@
 // Ringelschlange: heller Nachmittag am Meer, ein Holzsteg und eine Seeschlange, deren Windungen die Ringe sind. Der Körper ist
 // eine echte Schraube: hintere Hälften, Ball, vordere Hälften. Beim Wechsel schlängelt er sich auf derselben Bahn ins Wasser
 // und wieder heraus. Alles steht in den Maßen des Felds (1400 breit), im breiteren Vorschaubild vergrößert.
-import { COL, G, INK, TAU, W, back, bigText, blit, box, clamp, displayFont, ell, eo, glow, inside, layer, lin, linX, poly, rng, shape, smooth, star, trn } from "../../zeichnen.js";
-import { ballG } from "../../../core/sim/rules.js";
+import { COL, G, INK, TAU, W, back, bigText, blit, box, clamp, displayFont, ell, eo, glow, inside, layer, lin, linX, poly, rng, shape, smooth, star, trn, ballG } from "../../zeichnen.js";
 
 const BREIT = 1400, HORIZONT = 378, WASSER = 576, KANTE = 582, VORN = 662;   // Meer, Wasserlinie am Körper, Steg hinten und vorn
 const SCHNAPP = 1.85, TAUCH = 1.15, MAUL = 0.3;                   // Wechsel wie in mechanik.js

@@ -5,6 +5,7 @@ export { BR, COL, FOOT, G, GOAL_H, GOAL_W, H, HR, SR, W, W0, charById, rand } fr
 export { WHEEL, feldMass, geyserState, pendAt, pendSwing, rampY, rideOut, wheelAng, windAt, windWarn } from "../content/layouts.js";
 /** Schuh eines Spielers: Mitte x, y, Achse ux, uy zur Spitze, halbe Länge hl, Radius rs */
 export { shoeGeo } from "../core/sim/shoe.js";
+export { ballG } from "../core/sim/rules.js";
 export { SERIE_SIEGE } from "../core/modi.js";
 export { displayFont, t, t as trn } from "../content/i18n.js";
 // Farben und Grundformen
