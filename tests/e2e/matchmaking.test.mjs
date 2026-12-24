@@ -39,9 +39,19 @@ async function closeModal(p) { for (let i = 0; i < 3; i++) { await p.waitForTime
 const resync = p => p.evaluate(async () => { const a = await import("/js/app/account.js"); const s = await import("/js/app/services.js"); a.applyState(await s.server.state()); });
 
 // Spielstand (und Restzeit) beim Host ändern: als Korrektur, die beide Seiten übernehmen. Die Gegnersuche kennt keine
-// Korrektur (das Spiel würde ungültig), deshalb erst auf beiden Seiten die Test-Umgehung; ohne new Function (CSP)
+// Korrektur (das Spiel würde ungültig), deshalb erst auf beiden Seiten die Test-Umgehung; ohne new Function (CSP).
+// Dabei kommt das Spiel zur Ruhe: Es läuft nebenher weiter, und im Zug und auf dem Jahrmarkt fiele sonst in jedem dritten Spiel ohne
+// jede Eingabe ein echtes Tor. Hindernisse und Kugeln weg, der Ball liegt in der Mitte und wird nicht hochgeworfen (st.lie)
 const trust = (...ps) => Promise.all(ps.map(p => p.evaluate(() => { window.__kd.testTrustFix = true; })));
-const setState = async (p, g, s, t) => { await trust(p, g); await p.evaluate(async ([s2, t2]) => (await import("/js/app/rbnet.js")).rbForce(st => { st.s = s2; if (t2 !== null) st.t = t2; }), [s, t ?? null]); };
+const setState = async (p, g, s, t) => {
+  await trust(p, g);
+  await p.evaluate(async ([s2, t2]) => (await import("/js/app/rbnet.js")).rbForce(st => {
+    const b = st.b, x = (st.p[0].x + st.p[1].x) / 2, y = 640 - b.r;
+    st.s = s2; if (t2 !== null) st.t = t2;
+    if (st.ph === "goal" || st.ph === "ko") { st.ph = "play"; st.pt = 0; }
+    Object.assign(st, { obs: [], pu: [], puT: 999, lie: -999, lieX: x, lieY: y }); Object.assign(b, { x, y, vx: 0, vy: 0 });
+  }), [s, t ?? null]);
+};
 const inGame = () => window.__kd.mode === "guest" && !window.__kd.netWait && window.__kd.rb && window.__kd.rb.peer.frame > 20 && window.__kd.mm && window.__kd.mm.match;
 
 test("Ranked: suchen, gepaart, spielen, gewertet", { skip: !hasPg && "kein Postgres" }, async () => {
