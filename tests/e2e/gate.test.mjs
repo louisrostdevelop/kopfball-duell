@@ -13,6 +13,8 @@ const hasPg = existsSync("/usr/lib/postgresql") && readdirSync("/usr/lib/postgre
 const skip = !hasPg && "kein Postgres";
 const DB_SCRIPT = new URL("../../supabase/local/start-db.sh", import.meta.url).pathname;
 const TURNSTILE = `window.turnstile = { render: (box, o) => { setTimeout(() => o.callback("TEST-TOKEN"), 0); return 1; }, remove() {} };`;
+/** verlangt einen Klick: gelöst mit window.__solve() */
+const CLICKTS = `window.turnstile = { render: (box, o) => { window.__solve = () => o.callback("TEST-TOKEN"); setTimeout(() => o["before-interactive-callback"](), 0); return 1; }, remove() {} };`;
 let env, be, dir, url;
 
 before(async () => {
@@ -40,11 +42,11 @@ const hint = page => page.locator("#modal .onlineblocked");
 const screen = page => page.evaluate(() => window.__kd.screen);
 
 /** Spiel mit gesperrtem Captcha. net.blocked: Werbeblocker an; net.offline: auch der Server ist nicht zu erreichen */
-async function open({ view = VIEW.desktop, save = {}, query = "" } = {}) {
-  const net = { blocked: true, offline: false, tries: 0 }, bare = env.browser.newContext.bind(env.browser);
+async function open({ view = VIEW.desktop, save = {}, query = "", blocked = true, script = TURNSTILE } = {}) {
+  const net = { blocked, offline: false, tries: 0 }, bare = env.browser.newContext.bind(env.browser);
   env.browser.newContext = async c => {
     const ctx = await bare(c);
-    await ctx.route("https://challenges.cloudflare.com/**", r => { net.tries++; return net.blocked || net.offline ? r.abort() : r.fulfill({ body: TURNSTILE, contentType: "text/javascript" }); });
+    await ctx.route("https://challenges.cloudflare.com/**", r => { net.tries++; return net.blocked || net.offline ? r.abort() : r.fulfill({ body: script, contentType: "text/javascript" }); });
     await ctx.route(url + "/**", r => (net.offline ? r.abort() : r.fallback()));
     // jeder Dialog und jeder Hinweis, auch wenn er gleich wieder verschwindet
     await ctx.addInitScript(() => {
@@ -134,4 +136,21 @@ test("ohne Internet: Offline-Text statt Werbeblocker", { skip }, async () => {
   await click(page, "#btnPlay");
   assert.ok(await until(() => page.evaluate(() => window.__said.some(x => /Keine Verbindung/.test(x)))));
   assert.equal(await page.locator("#modal").isVisible(), false);
+});
+
+test("Klick verlangt: im Spiel wartet alles, nach der Bestätigung im Endbild wird gutgeschrieben, Freunde laden", { skip }, async () => {
+  const { page } = await open({ save: { level: 3, coins: 900 }, blocked: false, script: CLICKTS });
+  await page.waitForFunction(() => window.__solve);
+  await click(page, "#btnPlay", 200); await click(page, "#btnKickoff", 3400);
+  await page.evaluate(() => { const A = window.__kd; A.t0 = Date.now() - 60000; A.st.s = [3, 0]; A.st.stats[0].goals = 3; A.st.rules.win = 0; A.st.t = 0.5; });
+  assert.ok(await until(async () => await screen(page) === "end"));
+  const note = () => page.locator("#endNote").innerText();
+  assert.ok(await until(async () => /Bestätige kurz.*gutgeschrieben/.test(await note())), await note());
+  await page.evaluate(() => window.__solve());
+  assert.ok(await until(async () => !/Bestätige|online bist/.test(await note())), await note());
+  assert.ok(await until(() => page.evaluate(() => !document.querySelector("#endRewards").classList.contains("pending"))), "Münzen gebucht");
+  assert.ok(await until(() => page.evaluate(() => JSON.parse(localStorage.getItem("kopfball-duell-pending") || "[]").length === 0)), "Spiel gemeldet");
+  await click(page, "#btnEndMenu");
+  await click(page, "#navFriends");
+  assert.ok(await until(async () => !/Lädt|Bestätige/.test(await page.locator("#frList").innerText())), "Liste da");
 });

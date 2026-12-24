@@ -4,12 +4,19 @@
 // kein Service Worker und keine Installation, installMode() liefert null).
 
 /**
- * Liefert ein frisches Captcha-Token; user = auf Knopfdruck (Kästchen darf immer erscheinen, keine Pause abwarten).
- * @typedef {(o?: { user?: boolean }) => Promise<string>} CaptchaToken
+ * Liefert ein frisches Captcha-Token; user = auf Knopfdruck (keine Pause abwarten). Verlangt das Captcha einen Klick, wartet
+ * das Versprechen darauf, auch während das Kästchen versteckt ist.
+ * now(): auf eine laufende Anfrage aus dem Hintergrund wartet jetzt jemand, wie auf Knopfdruck.
+ * @typedef {((o?: { user?: boolean }) => Promise<string>) & { now?: () => void }} CaptchaToken
  */
 /**
  * @typedef {Object} CaptchaHooks
- * @property {() => boolean} [allowInteraction]   darf jetzt ein Kästchen zum Anklicken erscheinen (nicht mitten im Spiel)?
+ * @property {(o: { asks: boolean, sizes: Record<string, [number, number]> }) => ({ size?: string, left?: number, top?: number }|null)} [spot]
+ *   Platz für das Kästchen in einer der Größen sizes ([Breite, Höhe]); null = gerade nicht zeigen (im Spiel), ohne left/top
+ *   unten mittig. asks: es wartet auf einen Klick (sonst nur die Frage nach der Größe)
+ * @property {(cb: () => void) => (() => void)} [onMove]   cb, wenn spot etwas anderes liefern könnte; gibt das Abmelden zurück
+ * @property {() => void} [onAsk]   Knopfdruck: jemand wartet auf das Token
+ * @property {(on: boolean) => void} [onWaiting]   true: ab jetzt fehlt ein Klick des Spielers, false: erledigt oder gescheitert
  */
 /**
  * @typedef {Object} Platform

@@ -15,6 +15,7 @@ export let S = defaultProfile();
 
 /**
  * Gewähltes, das diese Fassung nicht kennt (z. B. aus einer neueren), wird zum ersten Eintrag; der Besitz bleibt stehen.
+ * Bälle auch, wenn sie aus dem Spiel genommen sind (wieder auf Vorrat): die Ausrüstung zeigt sie nicht mehr
  * Testfassung: alles gehört einem, damit sich jeder Inhalt sofort ausprobieren lässt
  */
 function bereit(p) {
@@ -25,6 +26,7 @@ function bereit(p) {
   }
   if (!kennt("koepfe", p.char)) p.char = CHARS[0].id;
   if (!kennt("arenen", p.arena)) p.arena = ARENAS[0].id;
+  if (!BALLS.some(b => b.id === p.ball)) p.ball = BALLS[0].id;
   return p;
 }
 

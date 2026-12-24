@@ -29,6 +29,7 @@ import { again as mmAgain, decided, leave as mmLeave, ratingText, reportResult, 
 import { t } from "../content/i18n.js";
 import { matchEnded } from "./track.js";
 import { friendGameOver } from "./friends.js";
+import { confirmWaiting, onConfirm } from "../ui/captcha.js";
 import { miniErgebnis, serieWerten } from "./modi.js";
 import { SERIE_SIEGE, siege } from "../core/modi.js";
 import { zeigeMini, zeigeSerie } from "../ui/screens/modi.js";
@@ -62,6 +63,15 @@ function billView(b) {
 }
 const addNote = text => { const n = $("endNote"); n.textContent = [n.textContent, text].filter(Boolean).join(" "); };
 const paint = b => { if (onCard(b)) setRewards(billView(b)); };
+/** Die Meldung wartet auf die Bestätigung im Kästchen (ui/captcha.js): sagen, solange es so ist */
+function askConfirm(b) {
+  const on = confirmWaiting() && !b.done;
+  if (!onCard(b) || b.asked === on) return;
+  b.asked = on; b.pending = on;
+  if (on) addNote(t("rw.confirm")); else $("endNote").textContent = $("endNote").textContent.replace(t("rw.confirm"), "").trim();
+  paint(b);
+}
+onConfirm(() => { if (bill && bill.report) askConfirm(bill); });
 
 /** Aufgaben und Erfolge als Hinweise (nicht mehr auf der Ergebniskarte; mitten im Spiel erst danach) */
 function sayNews({ tasks, weekly, achs }) {
@@ -197,9 +207,11 @@ export function matchEnd(key = App.matchKey) {
   if (runInfo === "record") b0.extra.push(t("end.newRecord"));
   if (career && career.gained) b0.extra.push(t("career.newStars", { n: career.gained }));
   if (career && career.leagueDone) b0.extra.push(career.unlocked >= 0 ? t("career.unlocked", { name: CAREER[career.unlocked].name }) : t("career.allDone"));
+  b0.report = !!report; b0.asked = false;
   b0.done = !wait && !report;   // sonst kommt noch die Antwort des Servers
   save();
   showEnd({ win, me, rewards: billView(b0), runInfo });
+  if (report) askConfirm(b0);
   if (serie && !serie.zaehlt) addNote(t("serie.remis"));
   else if (serie) zeigeSerie(serie.stand);
   // Beim Verlassen gewertet (settlePending): die Karte war nie zu sehen

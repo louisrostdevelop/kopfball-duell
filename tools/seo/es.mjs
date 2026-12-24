@@ -31,7 +31,7 @@ export default {
           html: `<p>${esc(L["super.fire.name"])}, ${esc(L["super.ice.name"])}, ${esc(L["super.thunder.name"])}: un tiro especial puede cambiar todo el partido. Además aparecen en la cancha ${n.pus} power-ups distintos, como ${pu[0]}, ${pu[1]} o ${pu[2]}.</p>
 <p>En ${esc(L["mode.quick.name"])} y contra amigos decides tú si salen power-ups, cada cuánto, y si se permiten los tiros especiales.</p>` },
         { id: "arenas", wide: true, media: arenaMosaic(), h2: `${n.arenas} arenas con su propia física`,
-          html: `<p>En la ${esc(L["arena.eis.name"])} te resbalas, en la ${esc(L["arena.mond.name"])} saltas altísimo y en la ${esc(L["arena.strand.name"])} la arena frena el balón. ${n.start} arenas vienen desbloqueadas, ${n.byLevel} las desbloqueas subiendo de nivel y ${n.bySeason} más llegan con las temporadas.</p>` },
+          html: `<p>En la ${esc(L["arena.eis.name"])} te resbalas, en la ${esc(L["arena.mond.name"])} saltas altísimo y en la ${esc(L["arena.strand.name"])} la arena frena el balón. ${n.start} arenas vienen desbloqueadas, ${n.byLevel} las desbloqueas subiendo de nivel, ${n.inShop} están en la tienda por monedas y ${n.bySeason} más llegan con las temporadas.</p>` },
         { panel: true, id: "modos", h2: "Modos de juego", html: modes() },
         { id: "dos-jugadores", media: pic("scene-goal-es", "scene", "Festejo de gol en Headstars"), h2: "Para 2 jugadores o con amigos online",
           html: `<p>¿Están juntos? Elijan “${esc(L["mode.local.name"])}” y jueguen en un solo dispositivo: en el mismo teclado, con dos controles o en la pantalla táctil dividida a la mitad. El clásico juego de fútbol para dos, sin instalar nada.</p>
@@ -41,7 +41,7 @@ export default {
       ],
       faq: [
         ["¿Headstars es gratis?", `Sí. Headstars no cuesta nada. Las monedas y gemas para nuevas cabezas, balones y arenas las ganas jugando.${PAYMENTS ? " Algunos contenidos se pueden comprar, si quieres." : " No hay compras con dinero real."}`],
-        ["¿Tengo que descargar algo o crear una cuenta?", `No. Headstars funciona en el navegador. La primera vez, el juego te crea una cuenta de invitado, sin correo y sin contraseña. Si quieres guardar tu progreso o seguir jugando en otro dispositivo, vincula la cuenta con tu correo. Para ${esc(L["mode.ranked.name"])} y las clasificaciones es obligatorio.`],
+        ["¿Tengo que descargar algo o crear una cuenta?", `No. Headstars funciona en el navegador. La primera vez, el juego te crea una cuenta de invitado, sin correo y sin contraseña. Si quieres guardar tu progreso o seguir jugando en otro dispositivo, vincula la cuenta con tu correo. Solo es obligatorio para ${esc(L["mode.ranked.name"])}.`],
         ["¿Se puede jugar en el celular?", `Sí. En celular y tablet juegas con controles táctiles, mejor con la pantalla en horizontal. Si tu navegador lo ofrece, puedes instalar Headstars como app (${esc(L["html.settings.einstellungen"])} → ${esc(L["install.title"])}).`],
         ["¿Puedo jugar con control?", "Sí. Los botones están en la tabla de “Controles”. Si juegan dos en un mismo dispositivo, cada uno puede usar su propio control."],
         ["¿Es un juego de fútbol para 2 jugadores?", `Sí. En “${esc(L["mode.local.name"])}” juegan dos personas en el mismo dispositivo. Online juegas contra un amigo o contra rivales de todo el mundo, cada uno desde su dispositivo.`],

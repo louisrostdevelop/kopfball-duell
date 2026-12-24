@@ -25,7 +25,7 @@ export { ballScheibe, drillinge, flamme, gedreht, hash, herz, kern, nebenbaelle,
 // Bälle: Deckkraft des Aufrufers (bei jedem globalAlpha malnehmen), Tinte, Textur, Zwischenebene, Glanz, Funke, flaches Fünfeck-Muster, Farben mischen
 export { BALL_FUENFECKE, BALL_TINTE, ballDeckkraft, ballEbene, ballEbeneAuf, ballFunke, ballGlanz, ballTextur, farbRampe, fuenfeckPfad, kegelVerlauf, mischeRgb } from "../ui/render/ball-werkzeug.js";
 // Bälle mit Figur: Form mit Kontur dahinter, Oval als Pfadteil, Kugel-Schattierung, Pupille, Blick, Blinzeln, Reaktion auf den Treffer (Stoß, Feder, Flug), Deckkraft auf Zeit
-export { ballBlick, ballForm, ballPupille, ballSchattierung, blinzeln, mitDeckkraft, ovalPfad, trefferFeder, trefferFlug, trefferStoss } from "../ui/render/ball-werkzeug.js";
+export { ballBlick, ballForm, ballPupille, ballSchattierung, blinzeln, mitDeckkraft, ovalPfad, trefferFeder, trefferFlug, trefferKranz, trefferStoss } from "../ui/render/ball-werkzeug.js";
 // Bälle: Flugspuren aus Punkten, Band und Linien
 export { SPUR_DAUER, ballBand, ballLinien, ballPunkte } from "../ui/render/ball-werkzeug.js";
 // Bälle: räumlich rollende Kugel (Fußball-Flächen, Drehung, Pro-Pixel-Kugel, Licht) und Rechnen mit [x, y, z]

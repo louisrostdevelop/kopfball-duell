@@ -21,6 +21,7 @@ import { canInstall, initInstall, install, standalone } from "./ui/install.js";
 import { initNav, showScreen } from "./ui/nav.js";
 import { feedbackOpen, initFeedback } from "./ui/feedback.js";
 import { initHud } from "./ui/hud.js";
+import { askedHere, confirmSpot, onConfirmMove, setConfirm } from "./ui/captcha.js";
 import { homeScreen, initHome, laterAtHome, refreshTop } from "./ui/screens/home.js";
 import { initModes } from "./ui/screens/modes.js";
 import { initSelect } from "./ui/screens/select.js";
@@ -101,9 +102,9 @@ async function boot() {
   const platform = location.protocol === "chrome-extension:" ? extensionPlatform() : webPlatform();
   setSiteBase(platform.siteBase());
   const be = TESTFASSUNG ? null : backendConfig(location, BACKEND);   // Testfassung: Inhalte, die der Server nicht kennt, also ohne ihn
-  // Captcha: Kästchen zum Anklicken nie mitten im Spiel. Lädt es gar nicht (Werbeblocker), erklärt das
+  // Captcha: Kästchen zum Anklicken nie im Spiel, im Menü an einem freien Platz (ui/captcha.js). Lädt es gar nicht (Werbeblocker), erklärt das
   // erst app/online-gate.js, wenn man etwas antippt, das online braucht
-  const captcha = be && be.captchaSiteKey ? platform.captcha(be.captchaSiteKey, { allowInteraction: () => { holdWarmup(); return !inGame(); } }) : null;
+  const captcha = be && be.captchaSiteKey ? platform.captcha(be.captchaSiteKey, { spot: confirmSpot, onMove: onConfirmMove, onAsk: askedHere, onWaiting: on => { if (on) holdWarmup(); setConfirm(on); } }) : null;
   const client = be && createClient({ ...be, captcha, sessionKey: be.sessionKey });
   if (client) {
     // anderer Tab oder die App im selben Browser hat das Konto gewechselt oder sich abgemeldet: neu laden, sobald es nicht stört

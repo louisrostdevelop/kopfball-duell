@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import { capCoins, matchXP, migrateProfile, cleanRules, dailyTaskList, challengeFor, dealFor, xpFor, defaultProfile, warmupDiff } from "../../js/core/economy.js";
 import { syncedProfileStore } from "../../js/adapters/storage/synced.js";
 import { localProfileStore } from "../../js/adapters/storage/local.js";
+import { BALLS } from "../../js/content/config.js";
+import { jeder } from "../../js/content/bestand.js";
 import { guestAuth } from "../../js/adapters/auth/guest.js";
 
 const memStorage = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), map: m }; };
@@ -38,6 +40,15 @@ test("Belohnung je Spiel wie auf dem Server: Tagesdeckel und Erfahrung", () => {
 test("Angebot nur für Dinge, die man noch nicht hat, mit 30 % Rabatt", () => {
   const p = defaultProfile(), d = dealFor("2026-11-05", p);
   assert.ok(d && !p[d.kind].includes(d.id)); assert.ok(d.price < d.old);
+});
+test("aus dem Spiel genommener Ball: nicht mehr im Angebot, ausgerüstet wird wieder der erste, der Besitz bleibt", async () => {
+  const P = await import("../../js/app/profile.js"), weg = new Set(jeder("baelle").filter(b => b.status === "vorrat").map(b => b.id));
+  assert.ok(weg.has("saturn") && BALLS.every(b => !weg.has(b.id)));
+  const p = { ...defaultProfile(), level: 40 };
+  for (let i = 0; i < 400; i++) { const d = dealFor("tag" + i, p); assert.ok(d.kind !== "balls" || !weg.has(d.id), d.id); }
+  await P.initProfile(memStore({ ball: "saturn", balls: ["klassik", "neon", "saturn"] }));
+  assert.equal(P.S.ball, "klassik"); assert.deepEqual(P.S.balls, ["klassik", "neon", "saturn"]);
+  await P.initProfile(memStore({ ball: "neon", balls: ["klassik", "neon"] })); assert.equal(P.S.ball, "neon");
 });
 test("Aufwärmen: Stufe des Computers nach Level, zuletzt gewählte höchstens eine daneben", () => {
   assert.deepEqual([1, 4, 5, 12, 25, 60].map(l => warmupDiff(l, undefined)), [1, 1, 1, 1, 2, 2], "nie umgestellt");

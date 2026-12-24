@@ -8,7 +8,7 @@ export const NET = ["online", "resume", "rollback", "rbresume", "matchmaking", "
 export const DAUER = {
   matchmaking: 1390, layout: 810, cosmetics: 450, resume: 430, friends: 370, feedback: 270, online: 250, inhalte: 235, audio: 225, emotes: 205, extension: 140, rollback: 135,
   runs: 125, motion: 125, rewards: 120, first: 120, server: 115, ui: 115, modi: 115, controls: 95, rbresume: 85, powerups: 75, career: 65, track: 60, pause: 60, consent: 50,
-  admin: 45, replay: 45, i18n: 40, modes: 40, chests: 35, gate: 30, bot: 25, menus: 25, balls: 25, arenas: 60, update: 20, captcha: 20, shoe: 15, install: 15, juggle: 12,
+  admin: 45, replay: 45, i18n: 40, modes: 40, chests: 35, gate: 30, bot: 25, menus: 25, balls: 25, arenas: 60, update: 20, captcha: 75, shoe: 15, install: 15, juggle: 12,
   offline: 12, support: 5, sync: 5,
 };
 export const dauer = t => DAUER[t] ?? 120;
@@ -46,6 +46,7 @@ const RULES = [
   [/^js\/ui\/warmhud\.js$/, ["matchmaking", "layout", "ui"]],   // Aufwärmen: Tafel, Einblendungen, Fund
   [/^js\/(app\/(account|services)|adapters\/|ports\/)/, ["server", "matchmaking", "menus", "ui", "admin", "captcha"]],
   [/^js\/(app\/(online-gate|account)|adapters\/(auth|server)\/|adapters\/captcha-wait|ui\/(modals|screens\/account))/, ["gate"]],   // Werbeblocker: Hinweis erst beim Online-Tipp
+  [/^js\/(ui\/captcha|adapters\/server\/turnstile)\.js$/, ["captcha", "gate"]],
   [/^(captcha\.html$|js\/bridge\/|js\/adapters\/captcha-wait\.js$)/, ["captcha", "extension"]],   // Captcha-Brücke für die Erweiterung (origins.js: Dev-ID)
   [/^js\/app\/track\.js$/, ["server", "admin", "track"]],
   [/^js\/(content\/career|core\/career|ui\/screens\/career)/, ["career", "server", "ui"]],
