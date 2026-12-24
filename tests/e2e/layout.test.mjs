@@ -225,6 +225,33 @@ test("Köpfe: Beschreibung jedes Spezialschusses ganz lesbar (hochkant, quer, De
   }
 });
 
+// Ergebnis: jeder Name steht ganz da (höchstens zwei Zeilen), auch neben zweistelligem Stand; Köpfe, Stand und Namen überdecken sich nicht
+for (const [w, h] of [[568, 320], [667, 375], [844, 390], [320, 568], [390, 844], [1280, 720]]) {
+  test(`Endbildschirm ${w}x${h}: Namen ganz lesbar, mit und ohne Belohnungen`, async () => {
+    const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: w < 1000, hasTouch: w < 1000 });
+    const bad = await page.evaluate(async () => {
+      const { App } = await import("/js/app/state.js"), i = await import("/js/content/i18n.js"), { CHARS } = await import("/js/content/config.js"), { showEnd } = await import("/js/ui/screens/end.js");
+      (await import("/js/app/modes.js")).startCareer(0, 0);
+      const names = new Set(["Maximilian12"]), out = [];   // eigene Namen: höchstens 12 Zeichen
+      for (const l of Object.keys(i.LANGS)) { i.setLang(l); for (const c of CHARS) names.add(c.name); } i.setLang("de");
+      App.st.s = [12, 10]; const { showScreen } = await import("/js/ui/nav.js");
+      for (const rewards of [null, { chests: [], levels: [], tasks: [], items: [], level: { n: 5, xp: 1, need: 9, chest: "bronze" }, lines: [{ text: "Sieg", coins: 24 }] }]) { showScreen("home"); await new Promise(r => { setTimeout(r, 100); }); for (const name of names) {
+        App.names = [name, name]; showEnd({ win: true, me: 0, runInfo: null, rewards });
+        const box = s => document.querySelector(s).getBoundingClientRect(), parts = ["#endAv0", "#endAv1", "#endN0", "#endN1", ".es-num"].map(s => [s, box(s)]), card = box(".endscore"), at = `${name}${rewards ? " mit" : ""}: `;
+        for (const id of ["endN0", "endN1"]) {
+          const b = document.getElementById(id), g = document.createRange(); g.selectNodeContents(b);
+          if (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1) out.push(at + "gekürzt");
+          if (new Set([...g.getClientRects()].map(x => Math.round(x.top))).size > 2) out.push(at + "mehr als zwei Zeilen");
+          if (parseFloat(getComputedStyle(b).fontSize) < 12) out.push(at + "zu klein");
+        }
+        parts.forEach(([a, A], n) => { if (A.left < card.left || A.right > card.right || A.bottom > card.bottom) out.push(at + a + " ragt heraus"); for (const [b, B] of parts.slice(n + 1)) if (Math.min(A.right, B.right) - Math.max(A.left, B.left) > 1 && Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top) > 1) out.push(`${at}${a} über ${b}`); });
+      } }
+      return [...new Set(out)];
+    });
+    assert.deepEqual(bad, []); assert.deepEqual(errors, []);
+  });
+}
+
 // Endbildschirm und Dialog hochkant, in der längsten Sprache
 for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) {
   test(`Endbildschirm und Tagesbonus hochkant ${w}x${h} ru: ganz im Bild`, async () => {
