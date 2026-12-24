@@ -4,6 +4,20 @@ import { execFileSync } from "node:child_process";
 
 /** Online-Tests: zwei Tabs, nachgespieltes Netz, Zeitabhängigkeiten. Laufen nacheinander (gegenseitig zu empfindlich). */
 export const NET = ["online", "resume", "rollback", "rbresume", "matchmaking", "server", "admin", "track", "friends", "rewards", "modi"];
+/** Dauer je Datei auf GitHub in Sekunden (Übersicht am Ende eines Laufs), nur zum Verteilen: Fehlendes zählt als 120 */
+export const DAUER = {
+  matchmaking: 1300, inhalte: 900, layout: 380, friends: 300, resume: 290, modi: 250, online: 230, audio: 190, emotes: 180, cosmetics: 150, extension: 150, first: 150,
+  feedback: 120, rewards: 120, rollback: 120, server: 110, ui: 110, runs: 100, rbresume: 70, career: 65, powerups: 65, replay: 60, motion: 60, controls: 50, track: 50,
+  consent: 45, pause: 45, gate: 40, chests: 35, arenas: 35, balls: 25, i18n: 25, modes: 25, menus: 25, update: 20, captcha: 20, bot: 20, admin: 20, shoe: 15, juggle: 15,
+  offline: 12, install: 10, support: 5, sync: 5,
+};
+export const dauer = t => DAUER[t] ?? 120;
+/** Tests auf n Teile verteilen: Längste zuerst, jeweils in den bis dahin kürzesten Teil. Oberfläche zählt halb, sie läuft zu zweit nebeneinander */
+export function teile(tests, n) {
+  const l = Array.from({ length: n }, () => ({ s: 0, tests: [] })), last = t => (NET.includes(t) ? dauer(t) : dauer(t) / 2);
+  for (const t of [...new Set(tests)].sort((a, b) => last(b) - last(a) || (a < b ? -1 : 1))) { const k = l.reduce((a, b) => (b.s < a.s ? b : a)); k.s += last(t); k.tests.push(t); }
+  return l.map(x => x.tests.sort());
+}
 /** Oberfläche: läuft bei jeder Änderung an Oberfläche, Texten oder Ablauf mit (deckt jeden Modus einmal ab) */
 const UI = ["ui", "layout", "menus", "modes", "i18n"];
 const PLAY = ["offline", "controls", "career", "shoe", "bot", "powerups", "ui"];
