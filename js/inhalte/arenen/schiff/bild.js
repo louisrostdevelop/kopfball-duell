@@ -309,6 +309,16 @@ function krebs(c, s, n) {
   for (const u of [-1, 1]) { const h = jub || Math.abs(w) > 0.2 ? -26 - u * wa * 4 : -16; c.lineWidth = 6; c.strokeStyle = L2; c.beginPath(); c.moveTo(u * 14, -13); c.lineTo(u * 26, h + 6); c.stroke(); c.save(); c.translate(u * 29, h - 3); c.scale(u, 1); blit(c, layer("schiff-schere", -16, -18, 18, 16, schere)); c.restore(); }
   blit(c, layer("schiff-krebs", -26, -42, 26, 4, b => { for (const u of [-1, 1]) { b.strokeStyle = L2; b.lineWidth = 4; b.beginPath(); b.moveTo(u * 7, -20); b.lineTo(u * 8, -30); b.stroke(); } shape(b, ell(0, -13, 23, 11), "#ff9a2e", L2, 4.5); b.strokeStyle = L2; b.lineWidth = 3; b.beginPath(); b.arc(0, -15, 6, 0.4, 2.7); b.stroke(); for (const u of [-1, 1]) { shape(b, ell(u * 8, -32, 6.5), "#fff", L2, 3.5); b.fillStyle = L2; b.beginPath(); b.arc(u * 8 + u * 0.5, -31, 2.8, 0, TAU); b.fill(); } })); c.restore();
 }
+/** Drei Reihen Winkel auf den Planken zeigen, wohin das Deck kippt: blass bei der Ansage, kräftig und wandernd in der Neigung */
+function gefaelle(c, s, n) {
+  const a = Math.abs(n.a), an = Math.max(a, n.hold ? 0 : n.warn * 0.7), z = a > 0.04 ? Math.sign(n.a) : n.side; if (an < 0.04 || !z) return;
+  const l = layer("schiff-winkel", -40, -38, 44, 38, b => { b.lineJoin = b.lineCap = "round"; for (const [lw, col] of [[25, "#5a2440"], [13, "#ffe27a"]]) { b.lineWidth = lw; b.strokeStyle = col; b.beginPath(); b.moveTo(-14, -22); b.lineTo(14, 0); b.lineTo(-14, 22); b.stroke(); } });
+  for (const dx of [-470, 0, 470]) for (const i of [0, 1, 2]) {
+    const u = s.calm ? (i + 0.5) / 3 : (Math.max(0, n.q) * 0.45 * (a > 0.04 ? 1 : 0) + (i + 0.5) / 3) % 1, y = 488, x = at(M + (dx + z * (u - 0.5) * 260) * W / W0, y);
+    c.globalAlpha = an * Math.min(1, Math.sin(u * Math.PI) * 1.8) * 0.9; c.save(); c.translate(x, y); c.scale(z * 1.3, 0.84); blit(c, l); c.restore();
+  }
+  c.globalAlpha = 1;
+}
 /** Dünner Wasserfilm läuft zur tiefen Seite über das Deck und trägt Seesterne mit */
 function treibgut(c, s, n) {
   const a = Math.abs(n.a); if (a < 0.04 || s.calm || n.hold) return; const z = Math.sign(n.a), q = n.q, l = layer("schiff-stern", -20, -20, 20, 20, seestern);
@@ -399,7 +409,7 @@ function wippe(c) { for (const d of [-1, 1]) for (const [col, lw] of [[INK, 34],
 
 function leben(c, s, n, hoch) {
   if (hoch && s.goalT < JUBEL) fontaene(c, s);
-  krone(c, s, n); krake(c, s, n); arme(c, s, n); if (hoch) faesser(c, n); kanonen(c, s, n); laternen(c, s, n); krebs(c, s, n); treibgut(c, s, n);
+  krone(c, s, n); krake(c, s, n); arme(c, s, n); if (hoch) faesser(c, n); kanonen(c, s, n); laternen(c, s, n); krebs(c, s, n); gefaelle(c, s, n); treibgut(c, s, n);
   if (!s.calm && s.goalT < JUBEL) konfetti(c, s.goalT, s.goalI, hoch ? 112 : 48);
 }
 
@@ -438,9 +448,9 @@ function kokos(c, o, el, calm) {
 function nuss(c, x, y, k, a) {
   c.save(); c.translate(x, y); c.rotate(a); c.scale(k, k); blit(c, layer("schiff-nuss", -44, -62, 44, 44, b => {
     const p = c2 => { c2.moveTo(0, -31); c2.bezierCurveTo(24, -31, 34, -8, 31, 8); c2.bezierCurveTo(28, 26, 14, 33, 0, 33); c2.bezierCurveTo(-14, 33, -28, 26, -31, 8); c2.bezierCurveTo(-34, -8, -24, -31, 0, -31); }, bl = () => { for (const w of [-2.3, -1.75, -1.25, -0.7]) { b.save(); b.translate(0, -28); b.rotate(w); b.beginPath(); b.moveTo(0, 0); b.lineTo(1, -6); b.lineTo(19, 0); b.lineTo(1, 6); b.closePath(); b.restore(); b.stroke(); if (b.fillStyle !== "#000000") b.fill(); } };
-    b.strokeStyle = "#fffaf0"; b.lineWidth = 15; b.fillStyle = "#000000"; bl(); b.beginPath(); p(b); b.stroke();
+    b.strokeStyle = "#fffaf0"; b.lineWidth = 22; b.fillStyle = "#000000"; bl(); b.beginPath(); p(b); b.stroke();
     b.strokeStyle = INK; b.lineWidth = 6; b.fillStyle = "#eab56c"; bl();
-    shape(b, p, lin(b, -30, 32, [[0, "#c98149"], [1, "#7d4328"]]), INK, 5);
+    shape(b, p, lin(b, -30, 32, [[0, "#d68f55"], [1, "#8d4e2e"]]), INK, 5);
     b.strokeStyle = "rgba(255,226,170,.7)"; b.lineWidth = 3; for (const [u, v] of [[-20, -8], [-16, 14], [17, 14], [0, 23], [18, -12]]) { b.beginPath(); b.moveTo(u, v); b.lineTo(u + 7, v - 6); b.stroke(); }
     b.fillStyle = INK; for (const [u, v] of [[-9, -5], [9, -5]]) { b.beginPath(); b.arc(u, v, 5, 0, TAU); b.fill(); } b.beginPath(); b.ellipse(0, 9, 6, 7, 0, 0, TAU); b.fill();
   })); c.restore();

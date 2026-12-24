@@ -98,17 +98,17 @@ function boden(b, R, feld) {
   b.fillStyle = "#4a2358"; b.fillRect(R.x0, FT - 6, R.x1 - R.x0, 8);
   feld.front();
 }
-/** Ganz vorn (kl, kr: Ränder des Felds): Buntstift mit Kritzelspur links, Radiergummi und Murmel rechts, ein loses Puzzleteil neben seiner Lücke */
+/** Ganz vorn, im Schatten, damit Schuhe und Ball sich abheben (kl, kr: Ränder des Felds): Buntstift mit Kritzelspur links, Radiergummi und Murmel rechts, ein loses Puzzleteil neben seiner Lücke */
 function vorn(b, kl, kr) {
-  const col = "#ffc62e", hell = "#ffe48a";
+  const col = "#b28537", hell = "#b29872";
   b.save(); b.translate(kl - 40, 700); b.globalAlpha = 0.6; b.strokeStyle = col; b.lineWidth = 7; b.beginPath(); b.moveTo(278, -12); for (let k = 0; k <= 40; k++) b.lineTo(284 + k * 4.4 + Math.sin(k * 0.62) * 13, -8 - Math.cos(k * 0.62) * 13); b.stroke(); b.globalAlpha = 1;
   b.rotate(-0.045); shape(b, box(-200, -23, 402, 46, 4), lin(b, -23, 23, [[0, hell], [0.34, hell], [0.36, col], [0.68, col], [0.7, shade(col, -0.22)], [1, shade(col, -0.22)]]), INK, 5);
-  shape(b, c => { c.moveTo(202, -23); c.lineTo(278, 0); c.lineTo(202, 23); c.quadraticCurveTo(214, 14, 202, 8); c.quadraticCurveTo(216, 0, 202, -8); c.quadraticCurveTo(214, -14, 202, -23); c.closePath(); }, "#ffe2b4", INK, 5); shape(b, poly([[254, -8], [280, 0], [254, 8]]), col, INK, 3); b.restore();
-  b.save(); b.translate(kr - 84, 696); b.rotate(0.07); shape(b, box(-92, -28, 220, 60, [16, 6, 6, 16]), "#ff9fb0", INK, 5); inside(b, box(-92, -28, 220, 60, [16, 6, 6, 16]), () => { b.fillStyle = "rgba(255,255,255,.45)"; b.fillRect(-92, -24, 220, 10); b.fillStyle = "rgba(120,30,80,.25)"; b.fillRect(-92, 14, 220, 20); }); shape(b, box(-22, -31, 150, 66, 5), "#3a7fd6", INK, 5); b.fillStyle = "#8fc0ff"; b.fillRect(-19, -26, 144, 9); b.fillStyle = "#fff4d8"; stern(b, 17, 30, 5); b.restore();
-  b.fillStyle = "#ff9fb0"; for (const [x, y, r] of [[-206, 712, 5], [-196, 700, 3], [-222, 704, 3.5]]) punkt(b, kr + x, y, r);
-  b.fillStyle = "rgba(20,8,50,.4)"; b.beginPath(); b.ellipse(kr - 276, 711, 32, 8, 0, 0, TAU); b.fill(); shape(b, ell(kr - 282, 688, 25), lin(b, 662, 714, [[0, "#8df0e4"], [1, "#1794a8"]]), INK, 5); b.strokeStyle = "#ffcf3a"; b.lineWidth = 7; b.beginPath(); b.arc(kr - 270, 704, 24, 3.5, 5); b.stroke(); b.fillStyle = "#fff"; punkt(b, kr - 291, 679, 5);
+  shape(b, c => { c.moveTo(202, -23); c.lineTo(278, 0); c.lineTo(202, 23); c.quadraticCurveTo(214, 14, 202, 8); c.quadraticCurveTo(216, 0, 202, -8); c.quadraticCurveTo(214, -14, 202, -23); c.closePath(); }, "#b2978c", INK, 5); shape(b, poly([[254, -8], [280, 0], [254, 8]]), col, INK, 3); b.restore();
+  b.save(); b.translate(kr - 84, 696); b.rotate(0.07); shape(b, box(-92, -28, 220, 60, [16, 6, 6, 16]), "#b26c8a", INK, 5); inside(b, box(-92, -28, 220, 60, [16, 6, 6, 16]), () => { b.fillStyle = "rgba(255,255,255,.2)"; b.fillRect(-92, -24, 220, 10); b.fillStyle = "rgba(120,30,80,.25)"; b.fillRect(-92, 14, 220, 20); }); shape(b, box(-22, -31, 150, 66, 5), "#3458a2", INK, 5); b.fillStyle = "#6a81bc"; b.fillRect(-19, -26, 144, 9); b.fillStyle = "#b2a3a3"; stern(b, 17, 30, 5); b.restore();
+  b.fillStyle = "#b26c8a"; for (const [x, y, r] of [[-206, 712, 5], [-196, 700, 3], [-222, 704, 3.5]]) punkt(b, kr + x, y, r);
+  b.fillStyle = "rgba(20,8,50,.4)"; b.beginPath(); b.ellipse(kr - 276, 711, 32, 8, 0, 0, TAU); b.fill(); shape(b, ell(kr - 282, 688, 25), lin(b, 662, 714, [[0, "#69a0ab"], [1, "#1d6585"]]), INK, 5); b.strokeStyle = "#b28b3e"; b.lineWidth = 7; b.beginPath(); b.arc(kr - 270, 704, 24, 3.5, 5); b.stroke(); b.fillStyle = "rgba(255,255,255,.6)"; punkt(b, kr - 291, 679, 5);
   const p = c => { c.moveTo(-44, -30); c.lineTo(-11, -30); c.bezierCurveTo(-26, -52, 26, -52, 11, -30); c.lineTo(44, -30); c.lineTo(44, -9); c.bezierCurveTo(66, -22, 66, 22, 44, 9); c.lineTo(44, 30); c.lineTo(11, 30); c.bezierCurveTo(26, 10, -26, 10, -11, 30); c.lineTo(-44, 30); c.closePath(); };
-  for (const [x, a, luecke] of [[M - 330, 0, 1], [M - 206, 0.42, 0]]) { b.save(); b.translate(x, 694); b.transform(1, 0, 0, 0.6, 0, 0); b.rotate(a); if (luecke) { shape(b, p, "#35194d", INK, 5); inside(b, p, () => { b.translate(0, 12); shape(b, p, "#4c2560", null); }); } else { b.save(); b.translate(0, 13); shape(b, p, "#6a2f5e", INK, 6); b.restore(); shape(b, p, "#c465a8", INK, 6); b.fillStyle = "rgba(255,255,255,.3)"; b.fillRect(-38, -25, 76, 6); } b.restore(); }
+  for (const [x, a, luecke] of [[M - 330, 0, 1], [M - 206, 0.42, 0]]) { b.save(); b.translate(x, 694); b.transform(1, 0, 0, 0.6, 0, 0); b.rotate(a); if (luecke) { shape(b, p, "#35194d", INK, 5); inside(b, p, () => { b.translate(0, 12); shape(b, p, "#4c2560", null); }); } else { b.save(); b.translate(0, 13); shape(b, p, "#6a2f5e", INK, 6); b.restore(); shape(b, p, "#8c4785", INK, 6); b.fillStyle = "rgba(255,255,255,.14)"; b.fillRect(-38, -25, 76, 6); } b.restore(); }
 }
 // ---------- Kleine Formen ----------
 const punkt = (b, x, y, r) => { b.beginPath(); b.arc(x, y, r, 0, TAU); b.fill(); };
@@ -224,7 +224,7 @@ const E1 = "#a4c1f2", E2 = "#7f9fdf", E3 = "#5674bf", EL = "#1b2a66";
 const kante = (b, p, xa, xb, kalt = 0.5, warm = 1, lw = 24) => inside(b, p, () => { b.lineWidth = lw; b.setLineDash([]); b.strokeStyle = linX(b, xa, xb, [[0, `rgba(205,232,255,${kalt})`], [0.28, "rgba(205,232,255,0)"], [0.66, "rgba(255,176,92,0)"], [1, `rgba(255,186,104,${warm})`]]); b.beginPath(); p(b); b.stroke(); });
 const naht = (b, a = 0.5) => { b.setLineDash([12, 9]); b.lineWidth = 4; b.strokeStyle = `rgba(255,255,255,${a})`; };
 /** Rüssel entlang einer Bézierkurve, vorn w0, hinten w1 breit, runde Spitze. Um die Wurzel (rx, ry) laufen Kontur und Fläche in die Stirn aus; rosa blendet die helle Unterseite auf der Seite m ein */
-const RU = "#a3c1f8", RN = 16;
+const RU = "#85a4e2", RN = 16;
 function schlauch(c, [p0, p1, p2, p3], w0, w1, rx, ry, m, rosa) {
   const l = [], r = []; let ta = 0;
   for (let i = 0; i <= RN; i++) {
@@ -236,7 +236,7 @@ function schlauch(c, [p0, p1, p2, p3], w0, w1, rx, ry, m, rosa) {
   const strich = (a, e, k, col, lw) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); for (let n = a; n <= e; n++) c.lineTo(mix(l[n][0], r[n][0], k), mix(l[n][1], r[n][1], k)); c.stroke(); };
   c.lineCap = c.lineJoin = "round"; c.save(); c.translate(5, 15); strich(6, RN, 0.5, "rgba(27,42,102,.3)", w1 + 10); c.restore();
   c.beginPath(); for (let i = 0; i <= RN; i++) c.lineTo(l[i][0], l[i][1]); c.arc(p3[0], p3[1], w1 / 2, ta + Math.PI / 2, ta - Math.PI / 2, true); for (let i = RN; i >= 0; i--) c.lineTo(r[i][0], r[i][1]);
-  c.strokeStyle = wurzel("27,42,102", 1); c.lineWidth = 12; c.stroke(); c.fillStyle = wurzel("163,193,248", 1); c.fill();
+  c.strokeStyle = wurzel("27,42,102", 1); c.lineWidth = 12; c.stroke(); c.fillStyle = wurzel("133,164,226", 1); c.fill();
   if (rosa > 0.1) strich(4, RN, m, `rgba(249,179,192,${rosa})`, 11); else strich(4, RN, 0.93, "rgba(255,186,104,.85)", 6);
   c.strokeStyle = "rgba(27,42,102,.4)"; c.lineWidth = 4; c.beginPath(); for (let n = 5; n < RN; n += 2) { const [a, e] = m > 0.5 ? [0.06, 0.5] : [0.5, 0.94]; c.moveTo(mix(l[n][0], r[n][0], a), mix(l[n][1], r[n][1], a)); c.lineTo(mix(l[n][0], r[n][0], e), mix(l[n][1], r[n][1], e)); } c.stroke();
 }
@@ -254,7 +254,7 @@ function koerper(b) {
   for (const d of [-1, 1]) { const q = ell(x + d * 176, y - 46, 96, 62, d * 0.2); shape(b, q, lin(b, y - 110, y, [[0, E2], [1, E3]]), EL, 7); kante(b, q, x - 280, x + 280, 0.4, 0.9); }
   const p = c => { c.moveTo(x - 226, y + 6); c.bezierCurveTo(x - 246, y - 110, x - 176, y - 200, x, y - 200); c.bezierCurveTo(x + 176, y - 200, x + 246, y - 110, x + 226, y + 6); c.closePath(); };
   shape(b, p, lin(b, y - 190, y, [[0, "#3d549c"], [0.45, "#6f90d4"], [1, E3]]), EL, 7); kante(b, p, x - 240, x + 240, 0.4, 0.9);
-  inside(b, p, () => { b.fillStyle = lin(b, y - 126, y, [[0, "#7f93cf"], [0.4, "#cdd8f5"], [0.75, "#b4c3ea"], [1, "#7f97d4"]]); b.beginPath(); b.ellipse(x, y - 6, 134, 124, 0, 0, TAU); b.fill(); }); naht(b, 0.6); b.beginPath(); b.ellipse(x, y - 6, 119, 111, 0, Math.PI, TAU); b.moveTo(x, y - 116); b.lineTo(x, y); b.stroke();
+  inside(b, p, () => { b.fillStyle = lin(b, y - 126, y, [[0, "#6a80c4"], [0.4, "#93a8dd"], [0.75, "#859bd4"], [1, "#657fc2"]]); b.beginPath(); b.ellipse(x, y - 6, 134, 124, 0, 0, TAU); b.fill(); }); naht(b, 0.35); b.beginPath(); b.ellipse(x, y - 6, 119, 111, 0, Math.PI, TAU); b.moveTo(x, y - 116); b.lineTo(x, y); b.stroke();
 }
 function fuss(b, d) { // Plüschfuß, Sohle nach vorn
   b.scale(1.1, 1.1); const p = ell(0, 0, 72, 66); shape(b, p, linX(b, -76, 76, d < 0 ? [[0, E1], [1, E3]] : [[0, E3], [1, E1]]), EL, 7); kante(b, p, d < 0 ? -72 : -400, d < 0 ? 400 : 72, 0.6, 1, 20);
@@ -379,7 +379,7 @@ const zzz = (c, x, y) => { for (let n = 0; n < 3; n++) { const q = S.calm ? (n +
 function brett(b, h) {
   shape(b, box(-h, 0, h * 2, 42, [4, 4, 16, 16]), lin(b, 0, 42, [[0, "#fff0c8"], [0.24, "#ffe9b8"], [0.26, "#f7cd8c"], [0.7, "#eeb872"], [1, "#d3914c"]]), INK, 5);
   shape(b, box(-h + 20, 13, h * 2 - 40, 21, 10), lin(b, 13, 34, [[0, "#8a4a2c"], [1, "#c27c46"]]), INK, 3.5);
-  for (const d of [-1, 1]) { const col = d < 0 ? "#3f9cff" : "#ff6a52"; shape(b, box(d * h - 13, -3, 26, 50, [6, 6, 12, 12]), linX(b, d * h - 13, d * h + 13, [[0, shade(col, 0.25)], [0.4, col], [1, shade(col, -0.2)]]), INK, 5); b.fillStyle = "rgba(255,255,255,.6)"; b.beginPath(); box(d * h - 7, 5, 6, 26, 3)(b); b.fill(); }
+  for (const d of [-1, 1]) { const col = d < 0 ? "#ffc62e" : "#3fb868"; shape(b, box(d * h - 13, -3, 26, 50, [6, 6, 12, 12]), linX(b, d * h - 13, d * h + 13, [[0, shade(col, 0.25)], [0.4, col], [1, shade(col, -0.2)]]), INK, 5); b.fillStyle = "rgba(255,255,255,.6)"; b.beginPath(); box(d * h - 7, 5, 6, 26, 3)(b); b.fill(); }
 }
 function malRinne(c, o) {
   const { a, dir, warn, sg } = o.z, h = o.w / 2, p = a / o.amp, hz = seit(o), next = dir ? -dir : sg, dx = S.ball.x - M, y = rinneY(o), r = [-h - 28, -20, h + 28, 62], zit = S.calm ? 0 : warn * Math.sin(S.t * 21) * 0.008;
@@ -470,7 +470,7 @@ function ansage(c, o) {
 /** Bauklotz bis zum Boden, auf den man springt */
 function malKlotz(c, o, x) {
   const w = o.w, h = G - o.y, l = x < M;
-  c.save(); c.translate(x, 0); fest(c, "klotz" + l, [-w / 2 - 14, o.y - 14, w / 2 + 14, G + 20], b => { klotz(b, -w / 2, o.y, w, h + 6, l ? "#3f9cff" : "#ff6a52", l ? stern : herz, INK); }); c.restore();
+  c.save(); c.translate(x, 0); fest(c, "klotz" + l, [-w / 2 - 14, o.y - 14, w / 2 + 14, G + 20], b => { klotz(b, -w / 2, o.y, w, h + 6, l ? "#ffc62e" : "#3fb868", l ? stern : herz, INK); }); c.restore();
 }
 /** Schlummi und was hinter ihm fährt. Liegt er beim Jubel vorn, zeichnet obs seinen Kopf erst nach der Bahn */
 function aufbau(c) {
@@ -485,7 +485,7 @@ const DING = [
   (b, col) => { shape(b, ell(0, 0, 19), col, INK, 4); shape(b, ell(0, 0, 12), null, "rgba(10,18,48,.35)", 3); b.fillStyle = INK; for (const x of [-4.5, 4.5]) for (const y of [-4.5, 4.5]) punkt(b, x, y, 2.6); },
   b => { shape(b, box(-26, -7, 38, 14, 2), "#5fd08a", INK, 4); shape(b, poly([[12, -7], [28, 0], [12, 7]]), "#f0cfa0", INK, 4); shape(b, box(-32, -7, 9, 14, 3), "#ff9fb4", INK, 4); },
   (b, col) => { shape(b, c => { c.moveTo(-10, -26); c.lineTo(10, -26); c.lineTo(10, 2); c.quadraticCurveTo(28, 4, 26, 16); c.quadraticCurveTo(24, 24, 8, 23); c.quadraticCurveTo(-12, 22, -10, 4); c.closePath(); }, "#fff4e0", INK, 4); b.fillStyle = col; b.fillRect(-8, -18, 16, 6); b.fillRect(-8, -7, 16, 6); punkt(b, 18, 15, 5); },
-  b => { klotz(b, -16, -16, 32, 32, "#3f9cff", null, INK); b.fillStyle = "#fff4d8"; stern(b, 9, 0, 2); },
+  b => { klotz(b, -16, -16, 32, 32, "#3fb868", null, INK); b.fillStyle = "#fff4d8"; stern(b, 9, 0, 2); },
   b => { b.fillStyle = b.strokeStyle = INK; b.lineWidth = 9; stern(b, 20); b.stroke(); b.fillStyle = "#ffd95e"; stern(b, 20); },
 ];
 function trompete(c, [x0, y0]) {

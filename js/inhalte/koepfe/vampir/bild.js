@@ -216,7 +216,7 @@ function gesicht(c, r, lw0, H, blick, blink) {
     const maul = [["M", -0.27, 0.3], ["Q", 0.14, 0.4, 0.54, 0.3], ["Q", 0.52, 0.82, 0.14, 0.82], ["Q", -0.25, 0.82, -0.27, 0.3], ["Z"]];
     pfad(c, r, maul); c.fillStyle = MUND; c.fill(); c.save(); c.clip(); oval(c, 0.12 * r, 0.82 * r, 0.25 * r, 0.18 * r); c.fillStyle = "#ff7fae"; c.fill(); c.restore(); pfad(c, r, maul); ink(c, lw * 0.9);
     zahn(c, r, lw, -0.09, 0.355, stufe ? 1.25 : 2); if (stufe) zahn(c, r, lw, 0.3, 0.36, 1.25);
-    if ((H.tor && k >= 1.2) || sz) for (const [f, b] of [[INK, 0.2], [SAFT, 0.13]]) { c.lineCap = c.lineJoin = "round"; pfad(c, r, [["M", -0.42, 0.13], ["Q", -0.36, 0.3, -0.16, 0.26], ["Q", 0.02, 0.24, 0.12, 0.17], ["Q", 0.22, 0.24, 0.42, 0.26], ["Q", 0.62, 0.3, 0.68, 0.13]]); c.lineWidth = b * r; c.strokeStyle = f; c.stroke(); }   // Saftbart
+    if ((H.tor && k >= 1.2) || sz) saftbart(c, r, stufe, H.ruhig ? 0 : k || 0);
   } else if (mood === "sad") {
     pfad(c, r, [["M", -0.1, 0.65], ["Q", 0.01, 0.45, 0.13, 0.5], ["Q", 0.27, 0.45, 0.38, 0.64]]); ink(c, lw * (stufe ? 1 : 1.3)); zahn(c, r, lw, 0.02, 0.51, stufe ? 1 : 1.4); if (stufe) zahn(c, r, lw, 0.26, 0.51, 1);
   } else if (mood === "angry") {
@@ -224,6 +224,19 @@ function gesicht(c, r, lw0, H, blick, blink) {
   } else {
     pfad(c, r, [["M", -0.19, 0.36], ["Q", -0.02, 0.57, 0.34, 0.46]]); ink(c, lw * (stufe ? 1.05 : 1.3)); if (stufe) { pfad(c, r, [["M", -0.25, 0.385], ["Q", -0.2, 0.33, -0.13, 0.35]]); ink(c, lw * 0.75); } zahn(c, r, lw, 0.01, 0.475, stufe ? 1.2 : 2.1);
   }
+}
+/** Bart aus Tomatensaft mit hellen Kernen: hängt an beiden Enden herunter, vorn fällt ein Tropfen ab */
+function saftbart(c, r, stufe, k) {
+  c.lineCap = c.lineJoin = "round";
+  for (const [f, b] of [[INK, 0.1], [TOMATE, 0]]) {
+    c.strokeStyle = f; pfad(c, r, [["M", -0.42, 0.14], ["Q", -0.36, 0.3, -0.16, 0.26], ["Q", 0.02, 0.24, 0.12, 0.17], ["Q", 0.22, 0.24, 0.42, 0.26], ["Q", 0.62, 0.3, 0.68, 0.14]]); c.lineWidth = (0.14 + b) * r; c.stroke();
+    if (stufe) for (const [x, y, u, w] of [[-0.37, 0.22, 0.5, 0.11], [-0.2, 0.28, 0.4, 0.08], [0.6, 0.22, 0.6, 0.12]]) { c.beginPath(); c.moveTo(x * r, y * r); c.lineTo(x * r, u * r); c.lineWidth = (w + b) * r; c.stroke(); }
+  }
+  if (!stufe) return;
+  c.fillStyle = KERN; for (const [x, y, a] of [[-0.25, 0.27, 0.3], [0, 0.24, -0.5], [0.3, 0.25, 0.4], [0.6, 0.42, 1.5]]) { oval(c, x * r, y * r, 0.04 * r, 0.024 * r, a); c.fill(); }
+  c.save(); c.translate(-0.42 * r, 0.12 * r); c.rotate(-0.7); blattstueck(c, 0.15 * r, 0.04 * r); c.restore();   // ein Blättchen klebt noch dran
+  c.beginPath(); c.moveTo(0.42 * r, 0.21 * r); c.lineTo(0.54 * r, 0.21 * r); c.lineWidth = 0.04 * r; c.strokeStyle = "#fff"; c.stroke();
+  const q = k * 1.3 % 1; shape(c, ell(0.6 * r, (0.76 + q * q * 0.5) * r, 0.06 * r, 0.08 * r), TOMATE, INK, 0.045 * r);
 }
 const HAARE = [["M", -1, 0.12], ["C", -1.12, -0.62, -0.72, -1.08, 0, -1.08], ["C", 0.72, -1.08, 1.1, -0.62, 1, 0], ["Q", 0.93, -0.3, 0.8, -0.46], ["Q", 0.48, -0.78, 0.14, -0.38], ["Q", -0.32, -0.82, -0.66, -0.44], ["Q", -0.86, -0.22, -0.86, 0.02], ["Q", -0.9, 0.16, -1, 0.12], ["Z"]];
 
@@ -384,6 +397,22 @@ function klecks(c, x, y, r, saat, lw = 4) {
 /** n Tropfen fliegen seit t Sekunden auseinander */
 function tropfen(c, x, y, t, n, tempo, saat, r = 7) { for (let k = 0; k < n; k++) { const a = -Math.PI * (0.05 + 0.9 * hash(saat + k)), v = tempo * (0.6 + hash(saat * 7 + k)); shape(c, ell(x + Math.cos(a) * v * t, Math.min(G - 4, y + Math.sin(a) * v * t + 700 * t * t), r * (0.6 + hash(k) * 0.6)), k % 3 ? SAFT : KERN, INK, 3); } }
 
+/** Tomatenscheibe um 0,0: rote Schale, helles Fleisch, vier Kammern mit Kernen */
+function scheibe(c, r, lw) {
+  shape(c, ell(0, 0, r), TOMATE, INK, lw); c.fillStyle = "#ff9b7d"; oval(c, 0, 0, r * 0.72); c.fill();
+  for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + 0.4, x = Math.cos(a) * r * 0.38, y = Math.sin(a) * r * 0.38; c.fillStyle = TOMATE; oval(c, x, y, r * 0.27, r * 0.22, a); c.fill(); c.fillStyle = KERN; oval(c, x, y, r * 0.13, r * 0.08, a); c.fill(); }
+}
+/** Tomatenspalte um 0,0: halbe Scheibe mit roter Schale unten und Kernen */
+function spalte(c, r, lw) {
+  const halb = q => u => { u.arc(0, -r * 0.25, r * q, 0, Math.PI); u.closePath(); };
+  shape(c, halb(1), TOMATE, INK, lw); shape(c, halb(0.68), "#ff9b7d", null);
+  c.fillStyle = KERN; for (const [x, y] of [[-0.3, 0], [0.02, 0.18], [0.33, 0]]) { oval(c, x * r, y * r, r * 0.12, r * 0.08, x * 3); c.fill(); }
+}
+/** Grünes Blättchen um 0,0 */
+function blattstueck(c, r, lw) {
+  shape(c, q => { q.moveTo(-r, 0); q.quadraticCurveTo(-r * 0.1, -r * 0.95, r, 0); q.quadraticCurveTo(-r * 0.1, r * 0.95, -r, 0); q.closePath(); }, BLATT, INK, lw);
+  c.beginPath(); c.moveTo(-r * 0.6, 0); c.lineTo(r * 0.45, 0); c.lineWidth = lw * 0.7; c.strokeStyle = "#1f7a33"; c.stroke();
+}
 /** Pfütze am Boden: unregelmäßige Zipfel, Glanz, Kerne und zwei Spritzer daneben; a, b halbe Breite und Höhe */
 function pfuetze(c, x, y, a, b) {
   if (a < 4) return;
@@ -455,7 +484,7 @@ export default {
       c.beginPath(); c.arc(0, 0, r * 1.12, -2.2, -1.1); c.lineWidth = 3.5; c.strokeStyle = "rgba(255,255,255,.9)"; c.stroke();
     }
   },
-  // Saftschuhe: Schreckgesicht mit Saftbart, Klecks auf dem Kopf, Pfütze mit Rutschspur. Kopf und Gesicht des Gegners
+  // Saftschuhe: verdutztes Gesicht mit Schleckzunge, plattgedrückte Tomate auf dem Kopf, Pfütze mit Tomatenstücken und Rutschspur. Kopf und Gesicht des Gegners
   // kennt nur sein eigener Inhalt, darum liegen große Augen und Mund darüber, schräg wie im Ausrutschen
   wirkung(c, p, r, t) {
     const rest = p.wk ? p.wk.t : 0.4, k = clamp(rest / 0.06, 0, 1), v = clamp(p.vx / 260, -1, 1), s = v < 0 ? -1 : 1, x = p.x;
@@ -468,13 +497,19 @@ export default {
         for (const [d, h, a] of [[1.15, -20, 26], [1.3, -44, 34]]) { c.beginPath(); c.moveTo(x - s * r * d, y + h); c.lineTo(x - s * (r * d + a), y + h); ink(c, 9); weiss(c, 4.5); }
       }
       pfuetze(c, x + s * 8, y + 2, 84, 14);
-      for (let n = 0; n < 5; n++) { const q = (t * 1.9 + n * 0.2) % 1, u = n % 2 ? 1 : -1; shape(c, ell(x + u * (40 + q * 52), G - 2 - Math.sin(q * Math.PI) * (30 + n * 8), 7 * (1 - q * 0.4)), n % 3 ? SAFT : KERN, INK, 3); }
+      const lege = (u, h, w, ky, fn) => { c.save(); c.translate(x + u, h); c.scale(1, ky); c.rotate(w); fn(); c.restore(); };
+      lege(-58, y - 3, 0.3, 0.6, () => scheibe(c, 17, 3.5)); lege(66, y - 5, -0.35, 1, () => spalte(c, 16, 3.5)); lege(38, y + 9, 0.5, 0.8, () => blattstueck(c, 13, 3));
+      // Stücke hüpfen aus der Pfütze: Spalte, Blatt, Scheibe
+      for (let n = 0; n < 4; n++) { const q = (t * 1.5 + n * 0.25) % 1, u = n % 2 ? 1 : -1, g = 1 - q * 0.25; lege(u * (46 + q * 46), G - 4 - Math.sin(q * Math.PI) * (44 + n * 9), u * q * 4 + n, 1, () => { c.scale(g, g); [spalte, blattstueck, scheibe, blattstueck][n](c, n % 2 ? 11 : 13, 3); }); }
     }
     const lw = r * 0.075, w = p.onG ? Math.sin(t * 17) * 0.05 : 0;
     c.translate(p.x, p.y); c.rotate(v * 0.09 - s * 0.27 * Math.abs(v) + w); c.scale(p.dir, 1);
-    klecks(c, -0.52 * r, -0.62 * r, 0.36 * r, 4, lw);
-    for (const q of [-1, 1]) { const ex = (0.14 + q * 0.29) * r, ey = -0.04 * r; shape(c, ell(ex, ey, 0.27 * r, 0.32 * r), "#fff", INK, lw); oval(c, ex + 0.05 * r, ey - 0.03 * r, 0.085 * r); c.fillStyle = INK; c.fill(); }
-    klecks(c, 0.12 * r, 0.52 * r, 0.33 * r, 9, lw); shape(c, ell(0.13 * r, 0.52 * r, 0.17 * r, 0.2 * r), MUND, INK, lw * 0.8); oval(c, 0.13 * r, 0.63 * r, 0.1 * r, 0.06 * r); c.fillStyle = "#ff7fae"; c.fill();   // Schreckmund mitten im Saft
+    c.save(); c.translate(-0.12 * r, -0.86 * r); c.rotate(-0.2 + w * 2); c.scale(1.3, 0.92); teil(c, "tomate", 0.46 * r / 0.655, lw, [-0.85, -1, 0.85, 0.75], (b, R, l) => tomate(b, R * 0.655, l, { stufe: 2 })); c.restore();
+    for (const q of [-1, 1]) { const ex = (0.14 + q * 0.29) * r, ey = -0.04 * r; shape(c, ell(ex, ey, 0.27 * r, 0.3 * r), "#fff", INK, lw); oval(c, ex - q * 0.07 * r, ey - 0.13 * r, 0.11 * r); c.fillStyle = INK; c.fill(); oval(c, ex - q * 0.07 * r - 0.035 * r, ey - 0.17 * r, 0.035 * r); c.fillStyle = "#fff"; c.fill(); }   // schielt zur Tomate hinauf
+    // schiefes Grinsen, die Zunge schleckt nach dem Saft
+    const maul = () => pfad(c, r, [["M", -0.24, 0.4], ["Q", 0.14, 0.54, 0.54, 0.36], ["Q", 0.5, 0.78, 0.16, 0.78], ["Q", -0.16, 0.78, -0.24, 0.4], ["Z"]]);
+    maul(); c.fillStyle = MUND; c.fill(); ink(c, lw * 0.9);
+    const zunge = 0.05 * Math.sin(t * 9); shape(c, ell(0.4 * r, (0.68 + zunge) * r, 0.15 * r, 0.2 * r, -0.5), "#ff7fae", INK, lw * 0.75); c.beginPath(); c.moveTo(0.36 * r, (0.58 + zunge) * r); c.lineTo(0.44 * r, (0.74 + zunge) * r); c.lineWidth = lw * 0.6; c.strokeStyle = "#d9568b"; c.stroke();
     c.globalAlpha = 1;
   },
 };
