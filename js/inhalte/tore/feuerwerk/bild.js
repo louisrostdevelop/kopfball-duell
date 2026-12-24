@@ -360,7 +360,7 @@ function staunt(p, r, k, e, s) {
     mood: "sad", dir, rot: -dir * 0.1 * e + s.dir * 0.2 * zuck, dx: s.dir * 16 * zuck, sc: 1 - 0.1 * zuck,
     face(c) {
       schein(c, p, r, t, s.dir);
-      for (const f of [-0.27, 0.27]) { shape(c, ell(x + f * r, y, r * 0.24), "#fff", INK, r * 0.06); shape(c, ell(x + f * r + dir * r * 0.07, y - r * 0.1 * (1 - um), r * 0.1), INK, null); }
+      for (const f of [-0.3, 0.3]) { shape(c, ell(x + f * r, y, r * 0.31, r * 0.35), "#fff", INK, r * 0.06); shape(c, ell(x + f * r + dir * r * 0.09, y - r * 0.13 * (1 - um), r * 0.13), INK, null); }
       shape(c, ell(x, p.y + r * 0.52, r * 0.17, r * (0.2 + 0.08 * zuck)), "#7a1f2b", INK, r * 0.06);
     },
   };

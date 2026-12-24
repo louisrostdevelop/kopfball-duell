@@ -90,7 +90,7 @@ export default (_c, p, r, k, _e, t, schuh) => {
   const kopf = c => {
     // Unter der Mütze verschwinden Kronen und Schleifen: frei bleibt das Gesicht und alles, was seitlich absteht oder herabhängt
     const frei = poly([[-1.7, 4], [-1.7, -1.6], [-1.02, -1.6], [-0.55, -1.05], [0.55, -1.05], [1.02, -1.6], [1.7, -1.6], [1.7, 4]]),
-      zeig = () => figurKopf(c, p, 0, 0, 1, 0, p.dir, 1, { mood: k > 2.04 ? "happy" : "", blink: zu > 0.3, t });
+      zeig = () => figurKopf(c, p, 0, 0, 1, 0, p.dir, 1, { mood: k > 2.04 ? "happy" : "", blink: zu > 0.3, leer: zu > 0.3 || wach > 0.05, t });
     if (da > 0.8 && abflug < 0.1) inside(c, frei, zeig); else zeig();
     gesicht(c, zu, wach, atem, 0.13 * smooth((s - 0.36) / 0.1));
     if (da > 0.02) bei(c, 0, -0.5 * (1 - da) - 0.12 * schreck - 0.2 * abflug / gr, -0.1 * schreck, da, () => muetze(c, zx, zy));

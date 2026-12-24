@@ -14,7 +14,7 @@ export default {
       brow: "std",
       mouth(ctx, c, x, y, r, dir, lw, o, P) {
         const mx = P.fx, my = y + r * 0.42;
-        mouthStd(ctx, mx, my, r, dir, lw, P.mood, 1);
+        mouthStd(ctx, mx, my, r, dir, lw, P.M, 1);
         if (!P.mood && o.t !== undefined && Math.sin(o.t * 0.9) > 0.6) {
           const s = (Math.sin(o.t * 0.9) - 0.6) / 0.4;
           circ(ctx, mx + dir * r * 0.12, my + r * 0.05, r * 0.25 * s); ctx.fillStyle = "rgba(255,139,209,.88)"; ctx.fill(); stroke(ctx, lw * 0.5);

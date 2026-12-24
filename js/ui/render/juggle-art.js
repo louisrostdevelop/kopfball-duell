@@ -1,6 +1,7 @@
 // Zeichnet das Kopfball-Jonglieren (Logik: ../juggle.js) auf eine Bühne
 import { BALL_R, FLOOR, nodOffset } from "../juggle.js";
 import { drawBall, drawHead } from "./art.js";
+import { blinzeln } from "./mimik.js";
 
 /**
  * @param {CanvasRenderingContext2D} x
@@ -24,7 +25,7 @@ export function drawJuggle(x, j, o) {
     gl.addColorStop(0, `rgba(${gr},${gg},${gb},.5)`); gl.addColorStop(1, `rgba(${gr},${gg},${gb},0)`);
     x.fillStyle = gl; x.beginPath(); x.arc(cx, hy, r * 1.32, 0, Math.PI * 2); x.fill();
   }
-  drawHead(x, o.char, cx, hy, r, { dir: 1, look: Math.atan2(by - hy, bx - cx), mood: j.moodT > 0 ? j.mood : "", blink: Math.sin(t * 1.7) > 0.97, t });
+  drawHead(x, o.char, cx, hy, r, { dir: 1, look: Math.atan2(by - hy, bx - cx), mood: j.moodT > 0 ? j.mood : "", lid: blinzeln(t), t });
   x.restore();
   // perfekter Treffer: ein zarter Ring
   if (j.ring < 0.35) {

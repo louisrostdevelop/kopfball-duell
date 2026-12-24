@@ -3,7 +3,7 @@ import { INK, circ, shade, stroke, box, shape, lokal, pfad, hair, shine, stuecke
 
 export default {
   kopf: {
-    face: { brow: "heavy", browW: 0.8, browCol: c => shade(c.hair, -0.35) },
+    face: { brow: "heavy", browCol: c => shade(c.hair, -0.35) },
     front(ctx, c, x, y, r, dir, lw) {
       lokal(ctx, x, y, dir, () => {
         hair(ctx, r, lw, [["M", -0.99, 0.02], ["Q", -1.06, -1.0, -0.1, -1.12], ["Q", 0.62, -1.18, 0.9, -0.82], ["Q", 1.0, -0.66, 0.93, -0.5], ["Q", 0.62, -0.7, 0.2, -0.64],

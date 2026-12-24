@@ -1,15 +1,15 @@
-// Kalle: wilde Stachelfrisur nach hinten, rotes Stirnband mit wehenden Enden, Ponyspitzen unter dem Band
-import { G, INK, TAU, circ, shade, stroke, shape, star, blob, lokal, pfad, hair, shine, headband, flamme, stuecke, kern } from "../../zeichnen.js";
+// Kalle: frecher Straßenkicker. Wilde Stachelhaare, rotes Stirnband mit wehenden Enden, schiefes Grinsen.
+import { drin, flaeche, flamme, G, glanz, INK, kern, KOPFRUND, kopfLinie, oval, shade, shape, star, stuecke, svgPfad, TAU, teil } from "../../zeichnen.js";
 
-// Band-Enden hinten am Kopf, wehen leicht
-function ribbonTails(ctx, r, lw, col, y0, t) {
-  const w = Math.sin((t || 0) * 7) * 0.06;
-  [[0, 0], [0.16, 0.14]].forEach(([dy, dl]) => {
-    const tail = () => pfad(ctx, r, [["M", -0.92, y0 + dy], ["Q", -1.18, y0 - 0.1 + dy + w, -1.42 - dl, y0 + 0.02 + dy - w], ["L", -1.36 - dl, y0 + 0.16 + dy - w], ["Q", -1.16, y0 + 0.1 + dy + w, -0.92, y0 + 0.14 + dy], ["Z"]]);
-    blob(ctx, tail, shade(col, dy ? -0.12 : 0), lw * 0.75, true);
-  });
-  circ(ctx, -0.93 * r, (y0 + 0.08) * r, r * 0.09); ctx.fillStyle = shade(col, -0.05); ctx.fill(); stroke(ctx, lw * 0.6);
-}
+const HAAR = "#46291c", STRAEHNE = "#93593a";
+const FRISUR = "M.95 -.24 L1.24 -.56 Q1.04 -.58 .92 -.7 L1.08 -1.08 Q.78 -1.04 .58 -.96 L.46 -1.46 Q.2 -1.28 .08 -1.04 L-.28 -1.5 Q-.42 -1.24 -.38 -1 L-.96 -1.26 Q-.9 -.96 -.78 -.78 L-1.38 -.72 Q-1.14 -.52 -.97 -.4 L-1.3 -.02 Q-1.04 0 -.93 .12 L-.84 -.3 Q0 -1.2 .95 -.24 Z";
+const BAND = "M-.97 -.42 Q0 -1.18 .98 -.42 L.92 -.66 Q0 -1.4 -.93 -.64 Z";
+const BAND_KLEIN = "M-.95 -.34 Q0 -1.02 .96 -.34 L.95 -.72 Q0 -1.5 -.95 -.72 Z";
+// Bandenden: wehen hinter dem Knoten
+const enden = K => {
+  const h = n => (K.ruhig ? 0 : Math.sin(K.t * 7 + n * 1.4) * 0.07), a = h(0), b = h(1);
+  return [new Path2D(`M-.9 -.6 Q-1.24 ${-0.5 - a} -1.6 ${-0.72 + a} L-1.56 ${-0.44 + a} Q-1.2 ${-0.28 - a} -.88 -.44 Z`), new Path2D(`M-.9 -.56 Q-1.18 ${-0.28 - b} -1.46 ${-0.26 + b} L-1.32 ${-0.04 + b} Q-1.04 ${-0.12 - b} -.84 -.4 Z`)];
+};
 
 const FEUER = [["#ff4a1c", 2, 0.62], ["#ff9a26", 1.6, 0.5], ["#ffe14d", 1.22, 0.36]];
 const funken = (c, B, cols, m = 4) => stuecke(c, B, m, (p, k, z) => shape(c, star(p.x + p.nx * (z - 0.5) * 70, p.y + p.ny * (z - 0.5) * 70 - k * 46, 8, 17 + z * 7, 4, z * 3), cols[(p.id / m) % cols.length | 0], INK, 3));
@@ -17,20 +17,30 @@ const boden = (c, x, col, w = 170) => { c.fillStyle = col; c.beginPath(); c.elli
 
 export default {
   kopf: {
-    face: { brow: "heavy", browW: 0.9 },
-    front(ctx, c, x, y, r, dir, lw, o) {
-      lokal(ctx, x, y, dir, () => {
-        hair(ctx, r, lw, [["M", -0.97, 0.08], ["L", -1.32, -0.2], ["L", -0.99, -0.4], ["L", -1.42, -0.72], ["L", -0.82, -0.78], ["L", -1.12, -1.22],
-          ["L", -0.42, -0.98], ["L", -0.5, -1.46], ["L", -0.02, -1.02], ["L", 0.18, -1.44], ["L", 0.38, -0.97], ["L", 0.82, -1.2], ["L", 0.74, -0.76],
-          ["L", 1.1, -0.74], ["L", 0.9, -0.5], ["Q", 0.2, -0.72, -0.62, -0.5], ["Q", -0.86, -0.3, -0.97, 0.08], ["Z"]], c.hair);
-        shine(ctx, r, lw, c.hair, [["M", -0.62, -0.92], ["L", -0.86, -1.08]]);
-        shine(ctx, r, lw, c.hair, [["M", -0.08, -0.94], ["L", -0.22, -1.2]]);
-        headband(ctx, r, lw, c.acc, -0.74, 0.17);
-        // Ponyspitzen unter dem Band
-        hair(ctx, r, lw * 0.85, [["M", -0.3, -0.6], ["L", -0.1, -0.44], ["L", 0.06, -0.62], ["L", 0.3, -0.46], ["L", 0.42, -0.64], ["L", 0.7, -0.5], ["L", 0.74, -0.6], ["Q", 0.2, -0.72, -0.3, -0.6], ["Z"]], c.hair, { white: false, grad: false });
-        ribbonTails(ctx, r, lw, c.acc, -0.7, o.t);
-      });
+    form: KOPFRUND, wangen: "#f59a8c",
+    mienen: { ruhe: { oben: 0.07, s: 0.6, schief: 0.6, ba: 0.75, bt: 0.2, w: 0.8 }, jubel: { schief: 0.25 }, gespannt: { schief: 0.35 } },
+    augen: { x: 0.3, y: 0.02, rx: 0.285, ry: 0.34 }, braue: { x: 0.33, y: -0.44, l: 0.27, h: 0.12, col: HAAR }, mund: { y: 0.58, b: 0.29, h: 0.42 },
+    umriss: () => [svgPfad(FRISUR)],
+    bewegt(K) {
+      const rand = enden(K);
+      return { rand, malen() {
+        for (const n of [1, 0]) teil(K, rand[n], shade(K.C.acc, n ? -0.2 : 0), 0.85, 0.05);
+        const k = oval(-0.92, -0.52, 0.12); teil(K, k, K.C.acc, 0.85, 0.05);
+        if (!K.klein) glanz(K.c, K.li * 0.03 - 0.92, -0.56, 0.035, 0.03);
+      } };
     },
+    vorn(K) {
+      const { c } = K, H = svgPfad(FRISUR), B = svgPfad(K.klein ? BAND_KLEIN : BAND);
+      teil(K, H, HAAR, 1, 0.13, 0.34);
+      if (!K.klein) for (const d of ["M-.17 -1.22 L-.12 -1.04", "M.44 -1.28 L.38 -1.06", "M-.76 -1.08 L-.62 -.94", "M-1.12 -.62 L-.98 -.6"]) kopfLinie(c, svgPfad(d), 0.07, STRAEHNE);
+      teil(K, B, K.C.acc, 1, 0.05);
+      if (!K.klein) drin(c, B, () => kopfLinie(c, svgPfad("M-.8 -.72 Q-.4 -1 .1 -1.03"), 0.05, "#ffb3a8"));
+      if (K.klein) return;
+      // zwei Strähnen fallen über das Band
+      const S = svgPfad("M.02 -1.06 Q.02 -.82 .2 -.68 Q.18 -.82 .24 -.9 Q.32 -.76 .5 -.7 Q.42 -.84 .42 -1 Z"); teil(K, S, HAAR, 0.85, 0.06, 0.3, 0);
+    },
+    nase({ c, w, gx }) { c.save(); c.translate(gx, 0); kopfLinie(c, svgPfad("M.02 .31 Q.15 .36 .02 .41"), w * 0.8); c.restore(); },
+    ueber(K) { if (!K.klein) flaeche(K.c, oval(K.gx - 0.62, 0.5, 0.025), "#c98a62"); },
   },
   // Feuerball: Flammen, Glut am Boden und Funken
   spur(c, o) { boden(c, o.x - o.dir * 80, "rgba(255,170,60,.32)", 210); flamme(c, o.B, o.r, FEUER, o.t); kern(c, o); funken(c, o.B, ["#ff9a26", "#ffe14d"]); },

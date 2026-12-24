@@ -5,6 +5,7 @@
 import { G, COL, clamp, rand } from "../../content/config.js";
 import { jeder } from "../../content/bestand.js";
 import { bilder } from "./inhalt-bilder.js";
+import { AUGEN } from "./gesicht.js";
 import { eo, starPath } from "./layers.js";
 import { INK, TAU } from "./paint.js";
 import { emoji, fade, schriftOrt, screenSize, zufallAus } from "./tor-werkzeug.js";
@@ -102,16 +103,16 @@ export const GFX = { ...bilder("tore"), mastery };
 
 // ---------- Reaktionen am Kopf (nur optisch, gleiche Form wie die Figur-Emotes in render.js) ----------
 function pixelShades(ctx, x, y, r, dir) {
-  const fx = x + dir * r * 0.14, ey = y - r * 0.02, px = r * 0.09;
+  const fx = x + dir * r * AUGEN.m, ey = y + r * AUGEN.y, px = r * 0.115;
   // 2016-Sonnenbrille aus Pixeln: Bügel und zwei Gläser mit Glanz-Pixeln
   ctx.fillStyle = INK;
-  ctx.fillRect(fx - px * 7, ey - px * 2, px * 14, px);
+  ctx.fillRect(fx - px * 7, ey - px * 3, px * 14, px);
   for (const s of [-1, 1]) {
-    const ex = fx + s * r * 0.27 - px * 2.5;
-    ctx.fillRect(ex, ey - px, px * 5, px * 2); ctx.fillRect(ex + px, ey + px, px * 3, px);
+    const ex = fx + s * r * AUGEN.x - px * 2.5;
+    ctx.fillRect(ex, ey - px * 2, px * 5, px * 4); ctx.fillRect(ex + px, ey + px * 2, px * 3, px);
   }
   ctx.fillStyle = "#fff";
-  for (const s of [-1, 1]) ctx.fillRect(fx + s * r * 0.27 - px * 1.5, ey - px, px, px);
+  for (const s of [-1, 1]) { const ex = fx + s * r * AUGEN.x; ctx.fillRect(ex - px * 1.5, ey - px, px, px); ctx.fillRect(ex - px * 0.5, ey - px * 2, px, px); }
 }
 export const REACT = {
   // vom Drachen angesengt: ein Hauch Ruß, ein paar Schmierer an Wange, Kinn und Stirn, Qualm vom Kopf; das Gesicht bleibt gut zu sehen

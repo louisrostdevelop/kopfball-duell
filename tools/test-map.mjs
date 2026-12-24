@@ -44,7 +44,7 @@ const RULES = [
   [/^js\/inhalte\/_erzeugt\//, []],   // erzeugt: zählt über die Inhalte selbst
   [/^js\/inhalte\/[a-z]+\/[^/]+\/(bild|wetter|ton|daten|texte)\.js$|^tools\/(labor|inhalte)/, ["inhalte", "ui"]],
   [/^js\/inhalte\/([a-z]+\/[^/]+\/mechanik|werkzeug)\.js$/, ["inhalte", "ui", "bot", "rollback"]],
-  [/^js\/(inhalte\/zeichnen|ui\/render\/.*-werkzeug|ui\/render\/(figuren|inhalt-bilder|super-trails|layers)|content\/bestand)\.js$/, ["inhalte", "arenas", "balls", "cosmetics", "ui"]],
+  [/^js\/(inhalte\/zeichnen|ui\/render\/.*-werkzeug|ui\/render\/(figuren|gesicht|inhalt-bilder|mienen|mimik|super-trails|layers)|content\/bestand)\.js$/, ["inhalte", "arenas", "balls", "cosmetics", "ui"]],
   [/^js\/inhalte\/.*\.test\.mjs$/, []],
   [/^js\/(content\/layouts|core\/sim\/obstacles)|^js\/ui\/render\/(arena|field|wetter)/, ["arenas", "ui"]],
   [/^js\/(ui|app|ports|content|adapters\/server)\/feedback\.js$|^js\/app\/(diagnostics|field-picture|loop)\.js$|^js\/ui\/(dom|nav|controls)\.js$|^js\/main\.js$|^workers\/|^tools\/dev-support\.mjs$/, ["feedback"]],   // „Schreib uns“

@@ -1,11 +1,12 @@
 // Crypto Bro: Föhnwelle, Sonnenbrille mit Laser-Augen beim Schuss, Goldkette mit Pfeil nach oben
-import { INK, TAU, circ, shade, stroke, box, poly, shape, blob, smirk, chain, stuecke, kern, gedreht, ballScheibe } from "../../zeichnen.js";
+import { INK, TAU, circ, shade, stroke, box, poly, shape, blob, chain, stuecke, kern, gedreht, ballScheibe, mouthStd } from "../../zeichnen.js";
 
 export default {
   kopf: {
     face: {
       eye: "shades", eyeY: -0.04,
-      mouth(ctx, c, x, y, r, dir, lw, o, P) { smirk(ctx, P.fx, y + r * 0.44, r, dir, lw, P.mood, true); },
+      mienen: { ruhe: { s: 0.5, schief: 0.7, w: 0.95 }, jubel: { z: 1, w: 1.6, o: 0.8, hoch: 0.4 }, kampf: { w: 1.55, o: 0.7, schief: 0.3 }, traurig: { traene: 0, w: 1.15 } },
+      mouth(ctx, c, x, y, r, dir, lw, o, P) { mouthStd(ctx, P.fx, y + r * 0.42, r, dir, lw, P.M, 1); },
     },
     front(ctx, c, x, y, r, dir, lw, o) {
       ctx.beginPath(); ctx.moveTo(x - dir * r * 0.97, y - r * 0.15);
@@ -15,7 +16,7 @@ export default {
       ctx.quadraticCurveTo(x - dir * r * 0.1, y - r * 0.7, x - dir * r * 0.97, y - r * 0.15);
       ctx.fillStyle = c.hair; ctx.fill(); stroke(ctx, lw);
       ctx.beginPath(); ctx.moveTo(x - dir * r * 0.2, y - r * 1.0); ctx.quadraticCurveTo(x + dir * r * 0.4, y - r * 1.2, x + dir * r * 0.8, y - r * 0.92); ctx.strokeStyle = shade(c.hair, 0.4); ctx.lineWidth = lw * 0.8; ctx.stroke();
-      const fx = x + dir * r * 0.14, ey = y - r * 0.06, gap = r * 0.27, mood = o.mood || (o.effort ? "angry" : "");
+      const fx = x + dir * r * 0.14, ey = y - r * 0.06, gap = r * 0.27, mood = o.mood;
       ctx.beginPath(); ctx.moveTo(fx - gap - r * 0.32, ey - r * 0.12); ctx.lineTo(fx + gap + r * 0.32, ey - r * 0.12); stroke(ctx, lw * 1.2);
       [-1, 1].forEach(s => {
         const ex = fx + s * gap;

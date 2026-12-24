@@ -33,7 +33,7 @@ export default {
       eye: "std", eyeY: -0.08, brow: "heavy", browCol: () => "#3b1f0e",
       mouth(ctx, c, x, y, r, dir, lw, o, P) {
         const mx = P.fx + dir * r * 0.04;
-        mouthStd(ctx, mx, y + r * 0.56, r, dir, lw, P.mood, 0.8);
+        mouthStd(ctx, mx, y + r * 0.56, r, dir, lw, P.M, 0.8);
         const my = y + r * 0.36;
         [-1, 1].forEach(s => blob(ctx, () => {
           ctx.beginPath(); ctx.moveTo(mx, my - r * 0.04);

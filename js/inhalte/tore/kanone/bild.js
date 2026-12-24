@@ -101,9 +101,9 @@ function konfetti(c, s, a, e) {
 /** Große Augen; blick -1 hinten, 0 oben, 1 vorn */
 function staunen(c, x, y, r, dir, blick) {
   for (const f of [-1, 1]) {
-    const ax = x + r * (dir * 0.14 + f * 0.27);
-    shape(c, ell(ax, y - r * 0.02, r * 0.23, r * 0.27), "#fff", INK, r * 0.055);
-    shape(c, ell(ax + blick * r * 0.11, y - r * (0.15 - 0.05 * Math.abs(blick)), r * 0.1), INK, null);
+    const ax = x + r * (dir * 0.15 + f * 0.3);
+    shape(c, ell(ax, y, r * 0.31, r * 0.36), "#fff", INK, r * 0.055);
+    shape(c, ell(ax + blick * r * 0.14, y - r * (0.17 - 0.06 * Math.abs(blick)), r * 0.13), INK, null);
   }
 }
 /** Kopf mit Artistenhelm */
