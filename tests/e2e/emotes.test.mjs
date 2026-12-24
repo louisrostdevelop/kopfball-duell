@@ -89,13 +89,16 @@ test("Tor: Leiste bleibt; Leertaste überspringt nur den Jubel; Hinweis nur beim
   const { page, errors } = await play(VIEW.desktop, {}, false), K = page.keyboard;
   const goal = () => score(page);
   const tips = () => page.locator("#toasts .toast", { hasText: "Tab: Emote" }).count();
+  // Frist der Leiste anhalten: sie läuft nach echter Zeit, der Jubel nach Spielzeit (unter Last langsamer)
+  await page.evaluate(() => { const t = performance.now(); performance.now = () => t; });
   await K.press("Tab"); await goal(); await page.waitForTimeout(80);
   assert.equal(await isOpen(page), true, "Tor schließt nicht"); assert.equal(await tips(), 0, "beim Jubel liegt nichts auf dem Stand");
   await page.waitForFunction(() => window.__kd.st.pt < 2.7);
   await K.press("Space"); await page.waitForFunction(() => window.__kd.st.ph !== "goal", null, { timeout: 2000 }); assert.equal(await isOpen(page), true, "nur der Jubel ist weg");
+  await page.evaluate(() => { delete performance.now; });
   await K.press("Digit3"); assert.equal(await emo(page), "😤");
   await page.waitForFunction(() => window.__kd.st.ph === "play"); await page.waitForTimeout(100); assert.equal(await tips(), 1, "Hinweis nach dem Anstoß");
-  await page.waitForTimeout(3400); await goal(); await page.waitForFunction(() => window.__kd.st.ph === "play", null, { timeout: 8000 }); await page.waitForTimeout(100);
+  await page.locator("#toasts .toast", { hasText: "Tab: Emote" }).waitFor({ state: "detached" }); await goal(); await page.waitForFunction(() => window.__kd.st.ph === "play", null, { timeout: 8000 }); await page.waitForTimeout(100);
   assert.equal(await tips(), 0, "kein zweites Mal");
   assert.deepEqual(errors, []);
 });
@@ -123,12 +126,25 @@ test("Torjubel online: eigenes Emote bleibt bei beiden stehen, ohne eigenes komm
     await A.evaluate(async send => {
       const g = await import("/js/app/game.js");
       window.__kd.testPatch = st => { st.ph = "play"; st.pt = 0; Object.assign(st.b, { x: st.p[1].x + 110, y: 560, vx: 700, vy: 0 }); };
-      const id = setInterval(() => { const k = window.__kd; if (!k.rb || k.st.ph !== "goal") return; clearInterval(id); window.__early = !k.rb.goalF; if (send) window.__ok = g.sendEmote("😂"); }, 4);
+      // Damit sicher vor dem endgültigen Tor gesendet wird: Eingaben des Gasts bis dahin zurückhalten (sie kommen mit
+      // jedem Paket erneut), vor dem Tor bis 6 Takte hinter dem eigenen Stand durchlassen, ab dem Tor keine
+      let hooked = false, hold = send;
+      const id = setInterval(() => {
+        const k = window.__kd; if (!k.rb) return;
+        if (!hooked) {
+          hooked = true;
+          const peer = k.rb.peer, real = peer.onMessage;
+          peer.onMessage = d => real(hold && d.t === "ri" ? { ...d, v: d.v.slice(0, k.st.ph === "goal" ? 0 : Math.max(0, peer.frame - 6 - d.f)) } : d);
+        }
+        if (k.st.ph !== "goal") return;
+        clearInterval(id); window.__early = !k.rb.goalF; if (send) window.__ok = g.sendEmote("😂"); hold = false;
+      }, 4);
     }, own);
     await A.click("#btnLobbyStart");
     await Promise.all([A, B].map(p => p.waitForFunction(() => window.__kd.rb && window.__kd.rb.goalF > 0, null, { timeout: 15000 })));
     if (own) assert.deepEqual(await A.evaluate(() => [window.__early, window.__ok]), [true, true], "vor dem endgültigen Tor gesendet");
-    await A.waitForTimeout(1200);
+    await Promise.all([A, B].map(p => p.waitForFunction(() => window.__kd.rb.counts.emote0 > 0)));
+    await A.waitForTimeout(1200);   // ein zweites (Torjubel trotz eigenem) wäre bis hier angekommen
     const look = p => p.evaluate(() => { const k = window.__kd; return { emo: k.st.p[0].emo, n: k.rb.counts.emote0 }; });
     const [a, b] = [await look(A), await look(B)];
     assert.deepEqual(a, b, "beide sehen dasselbe"); assert.equal(a.n, 1, "genau ein Emote"); assert.equal(a.emo === "😂", own, a.emo);
