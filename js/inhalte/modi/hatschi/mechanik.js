@@ -1,10 +1,10 @@
 // Drache mit Schnupfen: Jedes HA ist eine Atemwolke, oben oder unten. Beim HATSCHI werden die Wolken der Reihe nach zu
 // Bällen aufs Burgtor. Gehaltene Bälle fliegen zurück auf seine Nase; ein Volltreffer
 // (der Schuh trifft, einmal je Schwung) zählt doppelt, je zehn in Folge geben Zusatzpunkte. Wer lange nichts durchlässt, bringt ihn
-// schneller zum Niesen
+// schneller zum Niesen. Jedes Gegentor kostet Zeit: Wer nur dasteht, ist bald fertig, wer mitspielt, spielt länger
 import { abpfiff, BR, clamp, ev, parke, rnd, touchesBall, touchesShoe } from "../../werkzeug.js";
 
-const DAUER = 45, GROSS = 40;                      // Sekunden Spielzeit; ab GROSS ist die nächste Welle der Riesennieser
+const DAUER = 45, GROSS = 5, STRAFE = 4;           // Sekunden Spielzeit; so viele vor Schluss kommt der Riesennieser; so viele kostet ein Gegentor
 const WOLKE = [540, 330], ZIEL = [614, 466], TOR = 112;   // unten, oben: Höhe der Wolke, Höhe des Balls an der Torlinie
 const ZEHN = 10, ZUSATZ = 5;                        // je ZEHN gehaltene Bälle in Folge gibt es ZUSATZ Punkte: lesen lohnt sich mehr als hämmern
 const RUHE = 0.42;                                  // Sekunden zwischen zwei Schüssen, damit der zweite ein Volltreffer sein kann
@@ -27,7 +27,7 @@ function phase(z, ph, pd) { z.ph = ph; z.pt = 0; z.pd = pd; }
  * gibt immer zwei Fehlalarme. So sind alle Spiele etwa gleich lang und Rekorde vergleichbar
  */
 function welle(st, z) {
-  z.w++; z.gross = z.t >= GROSS ? 1 : 0; z.alarm = !z.gross && z.fa < 2 && z.t >= z.falle ? 1 : 0;
+  z.w++; z.gross = z.rest <= GROSS ? 1 : 0; z.alarm = !z.gross && z.fa < 2 && z.t >= z.falle ? 1 : 0;
   if (z.gross) z.n = 5;
   else if (z.alarm) { z.n = 2; z.falle = z.t + 6 + rnd(st) * 4; }
   else if (z.w < 4) z.n = z.w < 3 ? 1 : 2;
@@ -38,8 +38,8 @@ function welle(st, z) {
 const START = [0, 640, 575, 510, 478, 478], platz = (n, gleich) => (n > 3 ? (gleich ? 96 : 46) : gleich ? 128 : 78);
 function ha(st, z) {
   const i = z.k++, l = z.baelle.length, vor = i ? z.baelle[l - 1] : null, davor = vor ? vor.hoch : z.hoch;
-  // die ersten beiden Wellen zeigen je eine Höhe, danach wechselt sie öfter, als sie bleibt, und bleibt nie dreimal gleich
-  const dritter = i > 1 && davor === z.baelle[l - 2].hoch, wechsel = rnd(st) < 0.6 || dritter;
+  // die ersten beiden Wellen zeigen je eine Höhe, danach kommen etwas mehr hohe als tiefe (Dastehen hält nur die tiefen), nie dreimal gleich
+  const dritter = i > 1 && davor === z.baelle[l - 2].hoch, wechsel = rnd(st) < (davor ? 0.5 : 0.75) || dritter;
   const hoch = z.w === 1 ? 0 : z.w === 2 ? 1 : wechsel ? 1 - davor : davor, x = vor ? vor.x0 + platz(z.n, hoch === davor) : START[z.n], y = WOLKE[hoch];
   z.hoch = hoch;
   z.baelle.push({ hoch, art: rnd(st) < 0.5 ? 0 : hoch ? 2 : 1, x0: x, y0: y, x, y, dx: 0, dy: 0, u: 0, d: 1, w: 9, ph: 0, voll: 0 });
@@ -73,7 +73,7 @@ export default {
     const p = st.p[0];
     for (const k of ["schuss", "nase", "netz", "halt", "lobT", "bein"]) z[k] = Math.min(9, z[k] + dt);
     if (z.ph !== 4) z.t = Math.min(60, z.t + dt);
-    z.rest = z.ph === 4 ? 0 : Math.max(0, DAUER - z.t);
+    z.rest = z.ph === 4 ? 0 : Math.max(0, z.rest - dt);
     z.pt = Math.min(9, z.pt + dt);
     // Schwung beginnt: Wer auf der Taste hämmert, trifft den Ball nicht mehr voll
     const schwingt = p.lgS === 1 ? 1 : 0; if (schwingt && !z.schwingt) { z.gezielt = z.bein > RUHE ? 1 : 0; z.bein = 0; } z.schwingt = schwingt;
@@ -94,7 +94,7 @@ export default {
           klang(st, voll ? "voll" : "halt", z.serie, q.x, q.y);
           if (z.serie % ZEHN === 0) { z.punkte += ZUSATZ; z.lob = z.serie; z.lobT = 0; klang(st, "serie", z.serie, q.x, q.y); }
         } else if (b.u >= 1) {
-          z.miss++; z.serie = 0; z.netz = 0; z.ny = q.y; Object.assign(b, { ph: 3, x0: TOR, y0: q.y, u: 0, d: 0.6 });
+          z.miss++; z.serie = 0; z.netz = 0; if (!z.gross) z.rest = Math.max(0, z.rest - STRAFE); z.ny = q.y; Object.assign(b, { ph: 3, x0: TOR, y0: q.y, u: 0, d: 0.6 });
           p.mood = "sad"; p.moodT = 0.8; klang(st, "netz", 1, TOR, q.y);
         }
       } else if (b.ph === 2 && b.u >= 1) { z.nase = 0; z.voll = b.voll; klang(st, "nase", b.voll, NASE[0], NASE[1]); }
