@@ -16,5 +16,10 @@ Bilder: je Art `uebersicht.jpg` mit Nummer und Name, je Inhalt ein Ordner mit Ei
 ## Draußen
 - nichts
 
+## Geprüft am Endstand
+- Unit-Tests: 2098 grün, Lint sauber; jeder Commit für sich geprüft
+- Browser-Tests: 614 grün. Rot blieben vier, die auch auf der Grundlage rot sind (dreimal Captcha ohne Netz, einmal Startkarte auf Russisch an diesem Datum); sechs weitere fielen nur unter Last durch und sind einzeln grün
+
 ## Offen
-- nichts in Arbeit; Schlussprüfung läuft
+- Töne nicht angehört, keine echten Handys, Texte in es, pt, uk, ru nicht von Muttersprachlern gelesen
+- Bildzeit knapp über dem Ziel von 1,2: Brause-Rausch 1,28, Kopfüber 1,23
