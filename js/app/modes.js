@@ -20,7 +20,7 @@ import { modusById } from "../core/modi.js";
 import { easeIn } from "../core/first.js";
 import { matchLen } from "../core/physics.js";
 import { careerScreen } from "../ui/screens/career.js";
-import { firstDue, startFirst } from "./first.js";
+import { firstDue, quickDirect, startFirst } from "./first.js";
 import { bossSpiel } from "./modi.js";
 
 // Gegnersuche direkt aus der Modus-Auswahl
@@ -37,8 +37,7 @@ export function cpuNames(opp) { return [S.name || t("ui.you"), charById(opp).nam
 export function startMode(id) {
   A.sfx("click");
   switch (id) {
-    // nach dem geführten Spiel geht es bis Level 2 ohne Einstellungen weiter
-    case "quick": if (firstDue()) startFirst(); else if (S.guided && S.level === 1) quickMatch(); else setupScreen({ mode: "cpu" }); break;
+    case "quick": if (firstDue()) startFirst(); else if (quickDirect()) quickMatch(); else setupScreen({ mode: "cpu" }); break;
     case "local": App.local2 = [S.char]; selectScreen({ title: t("local.p2pick"), cur: CHARS.find(c => c.id !== S.char && owns("chars", c.id)).id, p2: true, okText: t("ui.next"), onDone: id2 => { App.local2[1] = id2; setupScreen({ mode: "local" }); } }); break;
     case "online": openFriends(); break;
     case "casual": case "ranked": startSearch(id); break;

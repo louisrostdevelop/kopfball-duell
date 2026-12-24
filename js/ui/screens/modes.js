@@ -18,6 +18,7 @@ import { t, has } from "../../content/i18n.js";
 import { drawModeScene } from "../render/modeart.js";
 import { dailyChallenge } from "../../app/modes.js";
 import { dieseWoche } from "../../core/modi.js";
+import { quickDirect } from "../../app/first.js";
 
 /** Modi, die es gerade gibt (Casual/Ranked nur mit Server) */
 export const availableModes = () => MODES.filter(m => !m.server || serverOn());
@@ -75,7 +76,7 @@ export function modeInfo(m) {
       break;
     }
     case "online": if (F.ok && F.on) o.info = t("fr.onlineNow", { n: F.on }); break;
-    case "quick": { const [vorn] = dieseWoche(); if (vorn) o.info = t("modus.dieseWoche", { name: vorn.name }); break; }
+    case "quick": { const [vorn] = dieseWoche(); if (vorn && !quickDirect()) o.info = t("modus.dieseWoche", { name: vorn.name }); break; }
     case "endless": o.info = S.endlessBest ? t("mode.endless.record", { n: S.endlessBest }) : t("mode.endless.tags.0"); break;
     case "cup": o.info = t(cupBonusOpen() ? "mode.cup.tags.0" : "rw.trophy"); break;
   }
