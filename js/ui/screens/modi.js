@@ -58,6 +58,9 @@ export function lobbyModi(c, host) {
   const setze = (k, v) => { App.netCfg = { ...App.netCfg, [k]: v }; sendNetCfg(); };
   if (serie) segReihe(zeile("optSerie", "serie.titel").querySelector(".seg"), [{ v: false, t: t("serie.einzeln") }, { v: true, t: t("serie.bis"), dis: host && !gastKennt(serie.id) }], wahl.serie, v => setze("serie", v));
   if (liste.length) segReihe(zeile("optModus", "modus.titel").querySelector(".seg"), [{ v: "", t: t("modus.normal") }, ...liste.map(m => ({ v: m.id, t: m.name, title: m.desc, dis: host && !gastKennt(m.id) }))], wahl.modus, v => setze("modus", v));
+  // Arena, Hindernisse und Regeln verschwinden: Was stattdessen gilt, steht in einem Satz da, auch beim Gast
+  const satz = [wahl.modus && modusById(wahl.modus).desc, wahl.serie && `${serie.name}: ${serie.desc}`].filter(Boolean).join(" ");
+  if (serie || liste.length) { const p = einmal("lobbyModusText", () => { const d = document.createElement("p"); $(serie ? "optSerie" : "optModus").after(d); return d; }); p.hidden = !satz; p.textContent = satz; }
   box.classList.toggle("mit-modus", !!wahl.modus); box.classList.toggle("mit-serie", wahl.serie);
   if (host && App.opp && wahl.fehlt) $("lobbyNote").textContent = t("modus.gastFehlt", { name: App.opp.name });
 }
