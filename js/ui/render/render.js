@@ -84,6 +84,8 @@ function insetTop() {
 }
 export function viewInfo() { return { cw, ch, s: base.s, ox: base.ox, oy: base.oy }; }
 const visTop = () => Math.max(-40, -base.oy / base.s);
+/** Was die Kulisse vom Bild wissen muss: Oberkante des Bilds und Unterkante der Anzeige, in Basiskoordinaten */
+const sicht = () => ({ oben: -base.oy / base.s, tafel: hudY() + 56 });
 
 // ---------- Effekte-API ----------
 export const fx = {
@@ -263,7 +265,7 @@ function buildBg(arena) {
   // löscht deshalb nicht erst, das Bild deckt die Fläche samt Wackeln immer ab)
   const b = bgCanvas.getContext("2d", { alpha: false });
   b.setTransform(dpr * base.s, 0, 0, dpr * base.s, (base.ox + pad) * dpr, (base.oy + pad) * dpr);
-  const R = { x0: (-base.ox - pad) / base.s, x1: (cw - base.ox + pad) / base.s, y0: (-base.oy - pad) / base.s, y1: (ch - base.oy + pad) / base.s };
+  const R = { x0: (-base.ox - pad) / base.s, x1: (cw - base.ox + pad) / base.s, y0: (-base.oy - pad) / base.s, y1: (ch - base.oy + pad) / base.s, ...sicht() };
   seedN = 12345;
   setLayerScale(dpr * base.s); freeLayers();   // Zwischenbilder der vorigen Arena oder Größe sofort freigeben
   arenaBild(arena).bg(b, R);
@@ -274,7 +276,7 @@ function buildBg(arena) {
 /** Kulisse der Arena (mid) ruhend mit in den Hintergrund (Grafik „Schnell“, Vorschaubilder) */
 function stillLife(b, arena, R, st = null) {
   const a = arenaBild(arena);
-  if (a.mid) paintDirect(() => { b.save(); a.mid(b, { st, el: 0, t: 2, x0: R.x0, x1: R.x1, y0: R.y0, goalT: 9, goalI: 0, calm: true, still: true }); b.restore(); });
+  if (a.mid) paintDirect(() => { b.save(); a.mid(b, { st, el: 0, t: 2, x0: R.x0, x1: R.x1, y0: R.y0, oben: R.oben, tafel: R.tafel, goalT: 9, goalI: 0, calm: true, still: true }); b.restore(); });
 }
 
 function pitch(b, R, c1, c2, lines = "rgba(255,255,255,.6)") {
@@ -354,7 +356,7 @@ function scenery(st, view, t, x0, x1, y0, warm) {
   const a = arenaBild(st.arena), teil = quality === "high" ? "mid" : "lite";
   if (!a[teil]) return;
   ctx.save();
-  a[teil](ctx, { st, view, z: view.ix?.arena, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 });
+  a[teil](ctx, { st, view, z: view.ix?.arena, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, ...sicht(), goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 });
   ctx.restore();
 }
 
@@ -987,7 +989,7 @@ function vsIntro(st, names, e) {
 /** Teilchen der Arena vor den Spielern (nur bei hoher Grafikstufe) */
 function weather(st, live, t, x0, x1) {
   const a = arenaBild(st.arena); if (quality !== "high" || !a.air) return;
-  ctx.save(); a.air(ctx, { st: live, z: st.ix?.arena, el: st.el ?? live.el, t, x0, x1, calm: reducedMotion() }); ctx.restore();
+  ctx.save(); a.air(ctx, { st: live, z: st.ix?.arena, el: st.el ?? live.el, t, x0, x1, goalT: cheer.t, goalI: cheer.i, calm: reducedMotion() }); ctx.restore();
 }
 
 // ---------- Vignette ----------
