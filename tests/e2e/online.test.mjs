@@ -239,6 +239,7 @@ test("Online: öffnet einer die Pause, liest der andere es, bis er zurück ist; 
   const away = p => p.waitForFunction(() => document.getElementById("oppMenu").hidden, null, { timeout: 4000 });
   const pause = (p, on) => p.evaluate(async x => (await import("/js/app/game.js")).pause(x), on);
   await pause(B, true); await text(A, "Gast ist im Menü"); assert.equal(await chip(B).isVisible(), false, "nicht bei dem, der selbst im Menü ist");
+  assert.deepEqual([await B.textContent("#pauseTitle"), await B.locator("#pauseWarm").innerText()], ["Menü", "Das Spiel läuft weiter!"]);
   // Verbindung reißt dabei ab: danach steht es wieder da
   await B.evaluate(() => window.__mockDrop()); await A.waitForFunction(() => window.__kd.netWait); await A.waitForFunction(() => !window.__kd.netWait, null, { timeout: 8000 }); await text(A, "Gast ist im Menü");
   await pause(B, false); await away(A);

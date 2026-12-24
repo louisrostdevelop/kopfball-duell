@@ -852,6 +852,7 @@ export default {
   "pass.status": "Quedan {days} días · {pts} puntos",
   "pass.first": "Juega un partido y recoge tu primera recompensa",
   "pause.endTraining": "Terminar entrenamiento",
+  "pause.goesOn": "¡El partido sigue!",
   "pause.leave": "Salir del partido",
   "leave.title": "¿Salir del partido?",
   "leave.ranked": "Cuenta como derrota. Tu rival se lleva la victoria.",

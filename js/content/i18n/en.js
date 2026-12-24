@@ -852,6 +852,7 @@ export default {
   "pass.status": "{days} days left · {pts} points",
   "pass.first": "Play one match to claim your first reward",
   "pause.endTraining": "End training",
+  "pause.goesOn": "The match keeps going!",
   "pause.leave": "Leave match",
   "leave.title": "Leave the match?",
   "leave.ranked": "Counts as a defeat. Your opponent gets the win.",
