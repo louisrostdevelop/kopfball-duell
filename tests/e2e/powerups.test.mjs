@@ -76,12 +76,11 @@ async function allEighteen(page, i) {
     if (k === "ice" && i === 1) {   // Spieler 0 eingefroren: freihämmern bis das Eis springt
       // (langsame Bilder: Eis wieder auf volle Dauer, damit das Hämmern sicher in die Eiszeit fällt)
       const was0 = await page.evaluate(() => { const p = window.__kd.st.p[0], was = p.frz; if (p.iceB) p.frz = 1.5; return JSON.stringify({ frz: was, iceB: p.iceB }); });
-      await geste(page, [0, 1, 2, 3].flatMap(n => { const key = n % 2 ? "KeyA" : "KeyD"; return [[22, "keydown", key], [34, "keyup", key]]; }));   // hämmern
+      await geste(page, [0, 1, 2].flatMap(n => { const key = n % 2 ? "KeyA" : "KeyD"; return [[22, "keydown", key], [34, "keyup", key]]; }));   // hämmern
       // letztes Stück so knapp, dass der nächste Tastendruck das Eis sicher bricht (sonst entscheidet ein Wettlauf
       // zwischen Abtauen und Tippen, ob es bricht oder nur taut); beides im selben Augenblick
-      await page.waitForTimeout(34);
-      await page.evaluate(() => { const p = window.__kd.st.p[0]; if (p.iceB) p.frz = 0.14; window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyD", bubbles: true })); });
-      await page.waitForTimeout(34); await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyD", bubbles: true })));
+      await page.evaluate(() => { const p = window.__kd.st.p[0]; if (p.iceB) p.frz = 0.14; window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyA", bubbles: true })); });
+      await page.waitForTimeout(34); await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyA", bubbles: true })));
       const ev = await takeEvents(page, /^ice(tap|break)0$/, 150);
       assert.ok(ev.includes("icetap0") && ev.includes("icebreak0"), "Eisblock: Tippen und Zerspringen " + ev.join() + " " + was0);
     }
@@ -137,15 +136,15 @@ test("Power-ups am Handy quer mit weniger Bewegung: Banner unter dem HUD, keine 
     assert.deepEqual(await takeEvents(page, /^pu\d$/, 250), ["pu0"], k);
     await calmBall(page); if (k !== "float") await page.waitForTimeout(250);
   }
-  assert.ok(await banner(page), "Banner da");
   // Banner (das letzte: Schwerelos) liegt im Bild, nicht über Pause- und Emote-Knopf
   const geo = await page.evaluate(async () => {
     const { puBannerInfo } = await import("/js/ui/render/powerup-fx.js"), { viewInfo } = await import("/js/ui/render/render.js");
+    for (let n = 0; n < 120 && !(puBannerInfo() || {}).box; n++) await new Promise(ok => { requestAnimationFrame(ok); });   // es steht 1,6 s: im selben Bild messen
     const b = puBannerInfo(), v = viewInfo(), r = id => document.getElementById(id).getBoundingClientRect();
     const box = b && b.box && { l: b.box.x0 * v.s + v.ox, r: b.box.x1 * v.s + v.ox, t: b.box.y0 * v.s + v.oy, b: b.box.y1 * v.s + v.oy };
     return { box, k: b && b.k, btn: ["btnPause", "btnEmote"].map(r).map(q => ({ l: q.left, r: q.right, t: q.top, b: q.bottom })), w: innerWidth };
   });
-  assert.equal(geo.k, "float");
+  assert.equal(geo.k, "float", "Banner da");
   assert.ok(geo.box.l >= 0 && geo.box.r <= geo.w && geo.box.t >= 0, "Banner im Bild: " + JSON.stringify(geo.box));
   for (const q of geo.btn) assert.ok(geo.box.r < q.l || geo.box.l > q.r || geo.box.t > q.b, "Banner frei von den Knöpfen: " + JSON.stringify([geo.box, q]));
   const h = await health(page);
