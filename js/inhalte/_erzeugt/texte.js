@@ -1016,7 +1016,7 @@ export const TEXTE = {
     "super.eimer.name": "Correo cubo",
     "super.eimer.desc": "El balón va a la portería dentro de un cubo. ¡Devuélvelo de una patada o se te atasca el pie!",
     "super.eimer.treffer": "¡CLONC!",
-    "kopf.vampir.name": "Conde Sorbo",
+    "kopf.vampir.name": "Conde Zumo",
     "super.halm.name": "Pajita loca",
     "super.halm.desc": "El balón vuela por una pajita gigante y sale disparado ante la portería.",
     "super.halm.treffer": "¡Resbalón!",

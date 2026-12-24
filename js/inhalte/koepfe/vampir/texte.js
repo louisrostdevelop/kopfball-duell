@@ -12,7 +12,7 @@ export default {
     "super.treffer": "Juicy shoes!",
   },
   es: {
-    name: "Conde Sorbo",
+    name: "Conde Zumo",
     "super.name": "Pajita loca",
     "super.desc": "El balón vuela por una pajita gigante y sale disparado ante la portería.",
     "super.treffer": "¡Resbalón!",
