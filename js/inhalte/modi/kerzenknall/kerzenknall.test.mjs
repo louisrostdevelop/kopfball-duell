@@ -57,3 +57,8 @@ test("Schutzblase fängt den Schub beim Knall ab; jeder Anstoß beginnt mit frei
   const st = los(7), o = st.p[1]; Object.assign(st.b, { x: o.x - 150, y: 400 }); o.shieldT = 3; st.ix.arena.by = 0; lauf(st, 1); assert.equal(o.shieldT, 0); assert.ok(Math.abs(o.vx) < 50);
   const q = los(3); Object.assign(q.ix.arena, { cd: 0.2, frei: 0 }); q.ph = "ko"; q.pt = 0.5; lauf(q, 1); assert.deepEqual([q.ix.arena.cd, q.ix.arena.frei, q.ix.arena.n], [0, 0.1, 0]);
 });
+
+test("die Beschreibung nennt beide Enden: die Uhr und die zehn Tore", async () => {
+  const len = M.modusById("kerzenknall").regeln.len;
+  for (const [l, x] of Object.entries((await import("./texte.js")).default)) assert.ok(x.desc.includes(String(len)) && x.desc.includes("10"), `${l}: ${x.desc}`);
+});
