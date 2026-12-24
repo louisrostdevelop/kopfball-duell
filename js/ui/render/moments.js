@@ -1,83 +1,49 @@
-// Tor-Moment und Super-Moment: große Einblendungen über dem laufenden Spiel. Reine Zeichnung mit eigener Uhr, das Spiel
-// rechnet unverändert weiter. render.js ruft die Teile an ihrer Stelle in der Tiefe auf:
+// Tor-Moment: große Einblendung nach einem Tor. Reine Zeichnung mit eigener Uhr, das Spiel rechnet unverändert weiter.
+// Solange der Ball rollt, liegt nichts über dem Feld (auch nicht beim Super). render.js ruft die Teile an ihrer Stelle in der Tiefe auf:
 //   momentCam    Kamera (nur Ziel und Zoom der vorhandenen Kamera)
-//   momentBehind hinter Toren, Spielern und Ball: Abdunkeln, Strahlen, Zackenstern, Druckwelle, Blick-Einblendung des Supers
+//   momentBehind hinter Toren, Spielern und Ball: Abdunkeln, Strahlen, Zackenstern, Druckwelle
 //   momentFront  vor den Spielern, hinter gekauften Torexplosionen: Konfetti, Band mit dem Schützen
 //   momentKarte  über allem, online bei „Weniger Bewegung“ statt der Wiederholung: Spielstand und Schütze, steht still
 // Bei „Weniger Bewegung“: keine Kamerafahrt, kein Blitz, nichts fliegt; die Einblendungen blenden nur auf und ab.
-import { W, H, G, COL, SUPERS, charById } from "../../content/config.js";
+import { W, G, COL, charById } from "../../content/config.js";
 import { displayFont } from "../../content/i18n.js";
 import { REPLAY_START } from "../../core/physics.js";
 import { drawHead } from "./art.js";
 import { INK, TAU, shade } from "./paint.js";
-import { back, blit, box, clamp, eo, glow, layer, rng, shape, smooth } from "./layers.js";
+import { back, blit, box, clamp, eo, layer, rng, shape, smooth } from "./layers.js";
 
 const TEAM = [COL.p1, COL.p2];
-const TOR_BAND = 0.24, SUPER_DAUER = 0.76;
+const TOR_BAND = 0.24;
 let tor = null;                    // { t, i, x, y, text, sub, ch, mood, gold, fx, aus, von }
-const sup = [null, null];          // je Spieler { t, i, k, x, y, n Super-Zählung beim Start, aus 0..1 ausgeblendet, weg zurückgenommen, alt vom anderen Super abgelöst, von }
 let karte = null;                  // letztes Tor für momentKarte { i, ch, mood, name }
-let neu = 0;                       // Spieler mit dem neuesten Super
 
 /** Tor von Spieler i. ch: Kopf im Band (beim Eigentor der Unglücksrabe), fx: gekaufte Torexplosion läuft */
-export function startGoal(o) { tor = { t: 0, aus: 0, ...o }; karte = { i: o.i, ch: o.ch, mood: o.mood, name: o.name }; sup[0] = sup[1] = null; }
-/** Super von Spieler i. Online kann derselbe Schuss nach einer Korrektur noch einmal gemeldet werden: Doppel, außer die
- *  Korrektur hatte ihn schon zurückgenommen */
-export function startSuper(o) {
-  const m = sup[o.i];
-  if (tor || (m && m.k === o.k && m.t < 0.6 && !m.weg)) return;
-  sup[o.i] = { t: 0, aus: 0, ...o }; neu = o.i;
-  const andere = sup[1 - o.i]; if (andere) andere.alt = true;
-}
-export function clearMoments() { karte = tor = sup[0] = sup[1] = null; }
+export function startGoal(o) { tor = { t: 0, aus: 0, ...o }; karte = { i: o.i, ch: o.ch, mood: o.mood, name: o.name }; }
+export function clearMoments() { karte = tor = null; }
 /** Für Tests: was gerade läuft */
-export const momentInfo = () => ({ goal: tor && { ...tor }, karte: karte && { ...karte }, supers: sup.map(m => m && { ...m }) });
-export const momentOn = () => !!(tor && tor.t < 2) || !!(sup[0] || sup[1]);
+export const momentInfo = () => ({ goal: tor && { ...tor }, karte: karte && { ...karte } });
+export const momentOn = () => !!tor && tor.t < 2;
 
 /** Uhren weiter; st: Spielstand, replay: Wiederholung läuft */
 export function tickMoments(dt, st, replay) {
-  if (tor) {
-    tor.t += dt;
-    // weg mit Beginn der Wiederholung, beim Überspringen und beim nächsten Anstoß
-    if (replay || st.ph !== "goal" || st.pt < REPLAY_START - 0.05 || tor.t > 4) tor = null;
-    else tor.aus = Math.max(smooth((REPLAY_START + 0.27 - st.pt) / 0.24), smooth((tor.t - 1.75) / 0.25));
-  }
-  for (const i of [0, 1]) {
-    const m = sup[i]; if (!m) continue;
-    m.t += dt;
-    // Super gab es nach einer Korrektur doch nicht (seine Zählung geht zurück): Einblendung geht gleich wieder. Löst er
-    // wenige Takte später doch aus, kommt sie zurück (rbpeer.js meldet ihn bis 2 Takte Abstand nicht noch einmal)
-    if (st.stats) { m.n ??= st.stats[i].supers; m.weg = st.stats[i].supers < m.n; }
-    m.aus = clamp(m.aus + (m.weg || m.alt ? dt : -dt) / 0.12, 0, 1);
-    if (m.t > SUPER_DAUER || m.aus >= 1 || replay) sup[i] = null;
-  }
+  if (!tor) return;
+  tor.t += dt;
+  // weg mit Beginn der Wiederholung, beim Überspringen und beim nächsten Anstoß
+  if (replay || st.ph !== "goal" || st.pt < REPLAY_START - 0.05 || tor.t > 4) tor = null;
+  else tor.aus = Math.max(smooth((REPLAY_START + 0.27 - st.pt) / 0.24), smooth((tor.t - 1.75) / 0.25));
 }
 
-/** Weicher Übergang, wenn der Moment beginnt, während die Kamera noch nah dran ist (zweiter Super, Tor kurz nach Super) */
+/** Weicher Übergang, wenn der Moment beginnt, während die Kamera noch nah dran ist (Tor kurz nach der Wiederholung) */
 function blende(m, cam, ziel) {
   if (m.von === undefined) m.von = cam && cam.z > 1.001 ? { z: cam.z, x: cam.x, y: cam.y } : null;
   const v = m.von, k = v ? smooth(m.t / 0.2) : 1; if (k >= 1) return ziel;
   return { z: v.z + (ziel.z - v.z) * k, x: v.x + (ziel.x - v.x) * k, y: v.y + (ziel.y - v.y) * k };
 }
-/** Kameraziel des laufenden Moments { z, x, y } oder null. V: sichtbarer Ausschnitt ohne Zoom, cam: Kamera im vorigen Bild */
-export function momentCam(st, V, calm, cam = null) {
-  if (calm) return null;
-  if (tor && tor.t < 0.95) {
-    const { t, x, y } = tor, zu = smooth((t - 0.55) / 0.4);
-    return blende(tor, cam, { z: t < 0.55 ? 1 + 0.42 * smooth(t / 0.07) - 0.1 * smooth((t - 0.1) / 0.45) : 1.32 - 0.24 * zu, x: x + (W / 2 - x) * zu, y: y - 60 });
-  }
-  const m = sup[neu]; if (!m || m.t > 0.68) return null;
-  const p = st.p[m.i], b = st.b, w = V.x1 - V.x0, h = V.y1 - V.y0, punch = cam?.punch || 0;
-  // Nur so nah heran, dass beide Spieler und der Ball ganz im Bild bleiben; ist der Ball darüber, bleibt der obere
-  // Bildrand stehen (dort sitzt sein Hinweispfeil)
-  const xs = [st.p[0].x, st.p[1].x, clamp(b.x, V.x0, V.x1)], ys = [st.p[0].y, st.p[1].y, b.y];
-  const x0 = Math.max(V.x0, Math.min(...xs) - 90), x1 = Math.min(V.x1, Math.max(...xs) + 90), y0 = Math.max(V.y0, Math.min(...ys) - 90), y1 = Math.min(V.y1, Math.max(...ys) + 90);
-  const nah = clamp(Math.min(w / (x1 - x0), h / (y1 - y0)) - punch, 1, 1.16);
-  const vor = (m.von === undefined ? cam && cam.z > 1.001 : m.von) ? 1 : smooth(m.t / 0.1);   // schon nah dran: nicht erst wieder heraus
-  const k = vor * (1 - smooth((m.t - 0.34) / 0.3)) * (1 - m.aus);
-  const c = blende(m, cam, { z: 1 + (nah - 1) * k, x: p.x + (W / 2 - p.x) * (1 - k), y: p.y - 40 }), z = Math.min(c.z, nah), q = z + punch;
-  // die Kamera zoomt um W/2, H/2 (render.js): Abstand von dort zu den vier Bildrändern
-  return { z, x: clamp(c.x, x1 - (V.x1 - W / 2) / q, x0 + (W / 2 - V.x0) / q), y: clamp(c.y, y1 - (V.y1 - H / 2) / q, y0 + (H / 2 - V.y0) / q) };
+/** Kameraziel des laufenden Moments { z, x, y } oder null. cam: Kamera im vorigen Bild */
+export function momentCam(calm, cam = null) {
+  if (calm || !tor || tor.t >= 0.95) return null;
+  const { t, x, y } = tor, zu = smooth((t - 0.55) / 0.4);
+  return blende(tor, cam, { z: t < 0.55 ? 1 + 0.42 * smooth(t / 0.07) - 0.1 * smooth((t - 0.1) / 0.45) : 1.32 - 0.24 * zu, x: x + (W / 2 - x) * zu, y: y - 60 });
 }
 
 // ---------- Bausteine ----------
@@ -97,8 +63,8 @@ function schrift(txt, size, col, breit, k) {
   }, k);
 }
 const breite = (c, txt, size) => { c.font = `${size}px ${displayFont()}`; return c.measureText(txt).width; };
-/** Maß der Einblendungen: Entwurf 1280 x 720, auf flachen Bildschirmen und beim Aufwärmen kleiner */
-const mass = S => Math.min(S.w / 1280, S.h / 600) * (S.eng ? 0.78 : 1);
+/** Maß der Einblendungen: Entwurf 1280 x 720, auf flachen Bildschirmen kleiner */
+const mass = S => Math.min(S.w / 1280, S.h / 600);
 
 // ---------- Hinter den Spielern ----------
 /** Druckwelle: dünner Ring, läuft vom Ort des Moments nach außen */
@@ -106,52 +72,23 @@ function druckwelle(c, m) {
   if (m.t >= 0.6) return;
   const q = eo(m.t / 0.5), a = 1 - m.t / 0.6; for (const [w, f] of [[17, INK], [10, "#fff"]]) { c.lineWidth = w * a; c.strokeStyle = f; c.beginPath(); c.arc(m.x, m.y, 60 + q * 640, 0, TAU); c.stroke(); }
 }
-// S: { V sichtbarer Ausschnitt, w, h Bildschirm, k Entwurfs-Punkte zu Welt, top Unterkante der Anzeige in px, eng Aufwärmen,
+// S: { V sichtbarer Ausschnitt, w, h Bildschirm, k Entwurfs-Punkte zu Welt, top Unterkante der Anzeige in px,
 //      unten: gespielt wird an der Decke, die Bänder liegen deshalb über dem Boden (px, sonst 0), hi, calm,
 //      screen(fn) zeichnet in Bildschirmpunkten }
-export function momentBehind(c, st, S) {
-  const { V, hi, calm } = S, dunkel = a => { c.fillStyle = `rgba(10,18,48,${a})`; c.fillRect(V.x0 - 80, V.y0 - 80, V.x1 - V.x0 + 160, V.y1 - V.y0 + 160); };
-  if (tor) {
-    const { t, i, x, y, fx } = tor, ein = clamp(t / (calm ? 0.2 : 0.1), 0, 1), d = clamp(1 - (t - 0.35) / 0.5, 0, 1) * (calm ? 0.36 : 0.62) * (fx ? 0.6 : 1) * ein;
-    if (d > 0) { dunkel(d); if (!calm) linien(c, x, y, 250 + t * 60, d * 0.9, "#fff", 3, t * 0.25, hi ? 54 : 26); }
-    const ende = fx ? 0.62 : 0.95;   // eine gekaufte Torexplosion hat das Tor bald für sich
-    if (t < ende && !calm) {
-      const q = back(t / 0.16) * (1 + t * 0.35) * smooth((ende - t) / 0.18);
-      for (const [r1, r2, f] of [[196, 300, INK], [184, 284, "#fff"], [150, 226, COL.gold], [104, 164, TEAM[i]]]) { zacken(c, x, y, r1 * q, r2 * q, 13, 0.1); c.fillStyle = f; c.fill(); }
-    }
-    if (!calm) druckwelle(c, tor);
-    return;
+export function momentBehind(c, S) {
+  if (!tor) return;
+  const { V, hi, calm } = S, { t, i, x, y, fx } = tor, ein = clamp(t / (calm ? 0.2 : 0.1), 0, 1), d = clamp(1 - (t - 0.35) / 0.5, 0, 1) * (calm ? 0.36 : 0.62) * (fx ? 0.6 : 1) * ein;
+  if (d > 0) {
+    c.fillStyle = `rgba(10,18,48,${d})`; c.fillRect(V.x0 - 80, V.y0 - 80, V.x1 - V.x0 + 160, V.y1 - V.y0 + 160);
+    if (!calm) linien(c, x, y, 250 + t * 60, d * 0.9, "#fff", 3, t * 0.25, hi ? 54 : 26);
   }
-  const m = sup[neu], alt = sup[1 - neu]; if (!m && !alt) return;
-  if (m) {
-    const t = m.t, p = st.p[m.i], d = clamp(t / (calm ? 0.2 : 0.1), 0, 1) * clamp(1 - (t - 0.36) / 0.4, 0, 1) * (calm ? 0.36 : 0.72) * (1 - m.aus);
-    if (d > 0) {
-      dunkel(d);
-      if (!calm) linien(c, p.x, p.y, 150 + t * 60, d * 0.85, SUPERS[m.k].col, 5, t * 0.3 * (m.i ? -1 : 1), hi ? 44 : 22);
-      if (hi && t < 0.5) glow(c, p.x, p.y, 240, "255,220,120", 0.8 * d);
-    }
+  if (calm) return;
+  const ende = fx ? 0.62 : 0.95;   // eine gekaufte Torexplosion hat das Tor bald für sich
+  if (t < ende) {
+    const q = back(t / 0.16) * (1 + t * 0.35) * smooth((ende - t) / 0.18);
+    for (const [r1, r2, f] of [[196, 300, INK], [184, 284, "#fff"], [150, 226, COL.gold], [104, 164, TEAM[i]]]) { zacken(c, x, y, r1 * q, r2 * q, 13, 0.1); c.fillStyle = f; c.fill(); }
   }
-  if (!calm) for (const n of sup) if (n) druckwelle(c, n);
-  S.screen(() => { if (alt) blick(c, st, alt, S); if (m) blick(c, st, m, S); });
-}
-
-/** Blick-Einblendung: Schrägstreifen in der Farbe des Spielers mit entschlossenem Blick und Namen des Supers */
-function blick(c, st, m, S) {
-  const { w, h, calm } = S, s = mass(S), t = m.t, d = m.i ? -1 : 1, ab = Math.max(smooth((t - 0.54) / 0.2), m.aus), an = calm ? 1 : eo(t / 0.12);
-  const hoch = 150 * s * (calm ? 1 : an * (1 - ab)), y = S.unten ? S.unten - 80 * s : Math.max(h * 0.245, S.top + 84 * s + 0.035 * w); if (hoch < 2) return;
-  c.save(); if (calm) c.globalAlpha = Math.min(1, t / 0.1) * (1 - ab);
-  c.save(); c.translate(w / 2, y); c.transform(1, -0.07 * d, 0, 1, 0, 0);
-  c.fillStyle = INK; c.fillRect(-w, -hoch / 2 - 9 * s, w * 2, hoch + 18 * s); c.fillStyle = "#fff"; c.fillRect(-w, -hoch / 2 - 4 * s, w * 2, hoch + 8 * s);
-  c.beginPath(); c.rect(-w, -hoch / 2, w * 2, hoch); c.clip();
-  const g = c.createLinearGradient(-w / 2 * d, 0, w / 2 * d, 0), col = TEAM[m.i]; g.addColorStop(0, shade(col, 0.05)); g.addColorStop(0.45, shade(col, -0.25)); g.addColorStop(1, shade(SUPERS[m.k].col, -0.5)); c.fillStyle = g; c.fillRect(-w, -hoch, w * 2, hoch * 2);
-  const r = rng(8); c.fillStyle = "rgba(255,240,190,.45)"; c.beginPath();
-  for (let k = 0; k < (S.hi ? 26 : 12); k++) { const yy = r(-75, 75) * s, l = r(120, 460) * s, x = ((r() + (calm ? 0 : t) * r(2, 4)) % 1) * (w + 900 * s) - 450 * s; c.rect(d > 0 ? w / 2 - x : x - w / 2, yy, l, r(2, 6) * s); } c.fill();
-  drawHead(c, st.p[m.i].ch, -d * (330 - (calm ? 60 : 60 * an - t * 40)) * s, 26 * s, 132 * s, { dir: d, mood: "angry", look: d > 0 ? 0 : Math.PI, t });
-  c.restore();
-  const txt = SUPERS[m.k].name.toUpperCase(), bw = m.bw ||= breite(c, txt, 92), q = Math.min(1, 660 / bw), sc = s * q * (calm ? 1 : 1 + 0.25 * (1 - eo((t - 0.05) / 0.12)));
-  if (!calm) c.globalAlpha = 1 - ab;
-  c.translate(w / 2 + d * (Math.max(170, -105 + bw * q / 2) + (calm ? 0 : (1 - an) * 500)) * s, y - 6 * s - 0.07 * 150 * s); c.rotate(-0.07 * d); c.scale(sc, sc);
-  blit(c, schrift(txt, 92, COL.gold, bw, S.k)); c.restore();
+  druckwelle(c, tor);
 }
 
 // ---------- Statt der Wiederholung ----------

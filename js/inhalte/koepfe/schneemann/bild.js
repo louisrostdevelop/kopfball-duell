@@ -32,7 +32,7 @@ const LOCH = [0.14, -0.6];
 const LOCHRAND = [1.22, 0.92, 1.14, 0.88, 1.26, 0.92, 1.1, 0.9, 1.24, 0.9, 1.12, 0.9, 1.24, 0.92, 1.1, 0.9];
 const eimerForm = c => { c.beginPath(); c.moveTo(-0.85, -0.04); c.lineTo(-0.6, -1.08); c.quadraticCurveTo(0, -1.25, 0.6, -1.08); c.lineTo(0.66, -0.78); c.quadraticCurveTo(0.655, -0.66, 0.72, -0.55); c.lineTo(0.85, -0.04); c.quadraticCurveTo(0, 0.25, -0.85, -0.04); c.closePath(); };
 const randForm = c => { c.beginPath(); c.moveTo(-0.93, -0.15); c.quadraticCurveTo(0, 0.14, 0.93, -0.15); c.quadraticCurveTo(1.03, -0.05, 0.95, 0.06); c.quadraticCurveTo(0, 0.38, -0.95, 0.06); c.quadraticCurveTo(-1.03, -0.05, -0.93, -0.15); c.closePath(); };
-/** Körper des Eimers mit der Öffnung nach unten, Ursprung in der Mitte des Rands. o: { gross: Loch, team: Farbe des Rands, klein, zu: ohne Loch } */
+/** Körper des Eimers mit der Öffnung nach unten, Ursprung in der Mitte des Rands. o: { gross: Loch, team: Farbe des Rands, klein } */
 function eimerBlech(c, S, o) {
   teil(c, S, () => eimerForm(c), F.blau, () => {
     c.beginPath(); c.moveTo(0.42, -1.4); c.quadraticCurveTo(0.62, -0.6, 0.6, 0.4); c.lineTo(1.2, 0.4); c.lineTo(1.2, -1.4); c.closePath(); fuelle(c, F.dunkel);
@@ -45,7 +45,7 @@ function eimerBlech(c, S, o) {
   teil(c, S, () => randForm(c), o.team || F.weiss, () => {
     c.beginPath(); if (o.team) { c.moveTo(-0.8, -0.03); c.quadraticCurveTo(0, 0.2, 0.55, 0.02); strich(c, 0.055, "#fff"); } else { c.moveTo(-1, 0.13); c.quadraticCurveTo(0, 0.44, 1, 0.13); strich(c, 0.15, F.schatten); }
   });
-  if (!S.p || o.zu) return;
+  if (!S.p) return;
   const g = o.gross || 1, loch = q => { c.beginPath(); LOCHRAND.forEach((v, i) => { const a = i / LOCHRAND.length * TAU + 0.2; c.lineTo(LOCH[0] + cos(a) * 0.41 * g * v * q, LOCH[1] + sin(a) * 0.35 * g * v * q); }); c.closePath(); };
   if (o.klein) { oval(c, LOCH[0], LOCH[1], 0.4, 0.3); fuelle(c, F.loch); return; }
   loch(1.08); fuelle(c, F.hell); strich(c, S.lw * 0.7, INK); loch(0.9); fuelle(c, F.loch);
@@ -145,7 +145,7 @@ function dampf(c, x, y, r, lw) { const b = () => { c.beginPath(); c.arc(x - r * 
 
 // ---------- Haltung ----------
 // feld() läuft vor den Köpfen und kennt den Spieler (Tempo, Tor, Eimer unterwegs); der Kopf holt sich die Notiz im selben
-// Bild am genau gleichen Ort ab. Ohne Notiz (Menüs, Einblendungen) steht er einfach da
+// Bild am genau gleichen Ort ab. Ohne Notiz (Menüs, Tor-Band) steht er einfach da
 const NOTIZ = [null, null];
 let H = null;   // Haltung zwischen back und front desselben Kopfs
 const flugbahn = (a, b, k, hoch, seit = 0) => ({ x: mix(a.x, b.x, k) + seit * 4 * k * (1 - k), y: mix(a.y, b.y, k) - hoch * 4 * k * (1 - k), w: mix(a.w, b.w, k), q: mix(a.q ?? 1, b.q ?? 1, k) });
@@ -169,8 +169,6 @@ function haltung(x, y, r, dir, lw, o) {
   h.karotte = { x: 0.45, y: 0.21, w: M.k + sin(t * 4.2) * 0.03 + fall * 0.14, q: 1 };
   if (mood === "angry") Object.assign(h.karotte, { x: 0.5, y: 0.29, q: 1.12 });
   h.henkel = sin(t * 3.1) * 0.1 - wind * 0.35 - fall * 0.7; h.schlapp = mood === "sad" ? 1.25 : 0; h.raus = mood === "happy" ? 1 : 0;
-  // Schrägstreifen beim Super: nur ein Streifen des Kopfs ist zu sehen (die Fläche liegt schräg). Kleiner, damit der Eimer hineinpasst
-  h.streifen = !n && !o.szene && mood === "angry" && r > 30;
   if (weg > 0 && h.tor < 0 && h.gegen < 0) { if (weg > 0.98) h.eimer = null; else { h.eimer.y -= weg * 2.6; h.eimer.w += weg * 2.2; } }
   if (h.tor >= 0) torHaltung(h, h.tor, weg); if (h.gegen >= 0) schmelze(h, h.gegen);
   return h;
@@ -206,8 +204,8 @@ function eimerDran(c, S, h) {
   setz(c, h.eimer, () => {
     const auf = h.raus || h.winkt > 0;   // der Kleine hat das Loch aufgebogen
     if (!h.klein) henkel(c, S, h.henkel);
-    ruhig(c, S, `eimer${S.p}${auf ? "auf" : ""}`, [-1.15, -1.32, 1.15, 0.5], q => eimerBlech(q, S, { klein: h.klein, zu: h.streifen, gross: auf ? 1.22 : 1 }));
-    if (S.p && !h.streifen && !h.raus && !h.winkt) bewohner(c, S, { blick: h.mood === "sad" ? [0.1, 1] : [h.blick[0] * 0.8 + 0.2, h.blick[1]], mood: h.mood, blink: h.t % 3.1 > 2.95, klein: h.klein });
+    ruhig(c, S, `eimer${S.p}${auf ? "auf" : ""}`, [-1.15, -1.32, 1.15, 0.5], q => eimerBlech(q, S, { klein: h.klein, gross: auf ? 1.22 : 1 }));
+    if (S.p && !h.raus && !h.winkt) bewohner(c, S, { blick: h.mood === "sad" ? [0.1, 1] : [h.blick[0] * 0.8 + 0.2, h.blick[1]], mood: h.mood, blink: h.t % 3.1 > 2.95, klein: h.klein });
   });
 }
 /** Froh: der Kleine platzt jubelnd aus dem Loch */
@@ -295,8 +293,6 @@ export default {
   kopf: {
     back(c, d, x, y, r, dir, lw, o) {
       const h = H = haltung(x, y, r, dir, lw, o), S = { p: 0, lw: h.lw, spiel: h.spiel };
-      h.streifen = h.streifen && Math.abs(c.getTransform().b) > 0.01;
-      if (h.streifen) { c.translate(x, y - r * 0.12); c.scale(0.59, 0.59); c.translate(-x, -y); }   // gilt bis nach front
       c.save(); c.translate(x, y); c.scale(r * dir, r);
       c.translate(-0.55 * h.m, -0.02 * h.m - h.hub);
       for (const p of [0, 1]) { S.p = p; schalEnde(c, S, { t: h.t, wind: mix(h.wind, 1, h.m), hoch: h.fall * -0.9, schlaff: h.mood === "sad" ? 0.7 : 0 }); }
@@ -312,9 +308,7 @@ export default {
     front(c, d, x, y, r, dir, lw, o) {
       const h = H || haltung(x, y, r, dir, lw, o), S = { p: 1, lw: h.lw, spiel: h.spiel }; H = null;
       c.save(); c.translate(x, y); c.scale(r * dir, r);
-      if (h.streifen) {   // groß im Schrägband des Supers: ein einziges Bild aus dem Speicher
-        const R = 54; c.save(); c.scale(1 / R, 1 / R); blit(c, layer("schneemann-band", -1.6 * R, -2.2 * R, 2 * R, 1.4 * R, q => { q.scale(R, R); vorderseite(q, h, S); }, 2)); c.restore();
-      } else vorderseite(c, h, S);
+      vorderseite(c, h, S);
       if (h.mood === "angry") for (const [i, a] of [[0, -0.98], [1, 0.95]]) { const k = (h.t * 0.8 + i * 0.5) % 1; dampf(c, a * (1 + k * 0.15), -0.95 - k * 0.35, 0.13 + k * 0.05, h.lw); }
       if (o.frozen) eisblock(c, h);
       c.restore();

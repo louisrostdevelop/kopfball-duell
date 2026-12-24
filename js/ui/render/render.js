@@ -106,9 +106,8 @@ export const fx = {
   flash(col, a, x, y) { if (!reducedMotion()) Object.assign(blitz, { a, col: col.replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3"), x, y: bildY(y) }); },
   punch(z) { if (!reducedMotion()) cam.punch = Math.max(cam.punch, z); },
   callout(text, col = COL.gold, sub = "", dur = 1.6, size = 1) { callouts.push({ text, col, sub, t: 0, dur, size }); if (callouts.length > 3) callouts.shift(); },
-  /** Tor-Moment und Super-Moment (moments.js) */
+  /** Tor-Moment (moments.js) */
   goal(o) { MO.startGoal({ ...o, y: bildY(o.y) }); },
-  super(o) { MO.startSuper({ ...o, y: bildY(o.y) }); },
   /** Die Kulisse feiert ein Tor von Spieler i */
   cheer(i) { cheer.t = 0; cheer.i = i; },
   net(side, y, p) { netHit[side] = { t: 0, y, p }; },
@@ -218,10 +217,8 @@ function burst(type, x, y, o) {
       for (let i = 0; i < n(18); i++) { const a = i / 18 * TAU; P({ type: "spark", x, y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, life: 0.4, size: 3, col: o.col, add: true, drag: 3 }); }
       P({ type: "ring", x, y, life: 0.4, max: 0.4, size: 20, grow: 300, col: o.col, add: true, w: 6 });
       break;
-    case "super":
+    case "super":   // nur Funken am Ball: kein Ring und kein Blitz über dem Feld
       for (let i = 0; i < n(30); i++) { const a = rand(0, TAU), sp = rand(300, 900); P({ type: "spark", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.25, 0.5), size: rand(3, 6), col: o.col, add: true, drag: 3 }); }
-      P({ type: "ring", x, y, life: 0.5, max: 0.5, size: 30, grow: 700, col: o.col, add: true, w: 14 });
-      P({ type: "flash", x, y, life: 0.12, max: 0.12, size: 90, col: o.col, add: true });
       break;
     case "stomp":
       for (let i = 0; i < n(8); i++) { const a = rand(Math.PI, TAU); P({ type: "star", x, y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, life: 0.5, size: rand(6, 10), col: "#fff", vr: 6, drag: 3 }); }
@@ -1134,8 +1131,8 @@ function vigBlit(img) {
 
 // ---------- Haupt-Zeichnung ----------
 /** Angaben für die großen Einblendungen (moments.js) */
-function momentView(V, under, warm) {
-  return { V, w: cw, h: ch, k: Math.min(1, Math.min(cw / 1280, ch / 600) / base.s), top: (hudY() + 56 + under) * base.s + base.oy, eng: warm, unten: kopf ? bodenPx() : 0, hi: quality === "high", calm: reducedMotion(),
+function momentView(V) {
+  return { V, w: cw, h: ch, k: Math.min(1, Math.min(cw / 1280, ch / 600) / base.s), top: (hudY() + 56) * base.s + base.oy, unten: kopf ? bodenPx() : 0, hi: quality === "high", calm: reducedMotion(),
     screen(fn) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); fn(); ctx.restore(); } };
 }
 // opts: { names, labels [{t,a}|null], ballSkin, dt, replay, replayFrac, karte (0..1, Standbild statt Wiederholung: Deckkraft), series, modName, noHud, canSkip, keys (Tastatur statt Finger) }
@@ -1170,7 +1167,7 @@ export function render(st, t, opts) {
   cam.shake *= Math.max(0, 1 - dt * 11);
   cam.sx = (Math.random() - 0.5) * cam.shake; cam.sy = (Math.random() - 0.5) * cam.shake;
   MO.tickMoments(opts.frozen ? 0 : dt, st, !!rep);
-  const view0 = { x0: -base.ox / base.s, x1: (cw - base.ox) / base.s, y0: -base.oy / base.s, y1: (ch - base.oy) / base.s }, imBild = kopf ? { ...view, b: { ...view.b, y: KOPF - view.b.y }, p: view.p.map(p => ({ ...p, y: KOPF - p.y })) } : view, mc = MO.momentCam(imBild, view0, reducedMotion(), cam);
+  const view0 = { x0: -base.ox / base.s, x1: (cw - base.ox) / base.s, y0: -base.oy / base.s, y1: (ch - base.oy) / base.s }, mc = MO.momentCam(reducedMotion(), cam);
   if (mc) Object.assign(cam, mc);
   else { cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; }
   const z = cam.z + cam.punch;
@@ -1200,8 +1197,8 @@ export function render(st, t, opts) {
   if (!opts.still) PX.drawPuSky(ctx, view, t, { x0: X1a, x1: X1b, y0: Y1a }, FT);
   // Aufwärmen: statt des Spielstands steht dort die Tafel mit der Suche (ui/warmhud.js), alle Einblendungen rücken darunter
   const below = px => (px - base.oy) / base.s, under = opts.warm ? Math.max(0, below(opts.warm.under) - hudY() - 56) : 0;
-  const ms = MO.momentOn() && !opts.still ? momentView(view0, under, !!opts.warm) : null;
-  if (ms) MO.momentBehind(ctx, imBild, ms);
+  const ms = MO.momentOn() && !opts.still ? momentView(view0) : null;
+  if (ms) MO.momentBehind(ctx, ms);
   // Platz der Torexplosionen unter dem Band des Tor-Moments: Schriftzüge fest im Bild auf der Seite des Tors, Bilder so
   // groß, dass sie zwischen Rasen und Band passen (hoch = Höhe der Zeichnung)
   if (scenes.length) {
@@ -1277,7 +1274,7 @@ export function render(st, t, opts) {
     if (opts.canSkip) ctx.fillText(trn(opts.keys ? "hud.keyToSkip" : "hud.tapToSkip"), cw - 20, ch - bar / 2);
   }
   if (opts.karte > 0) {
-    MO.momentKarte(ctx, st, momentView(view0, 0, false), opts.karte);
+    MO.momentKarte(ctx, st, momentView(view0), opts.karte);
     if (opts.canSkip) { const px = Math.max(12, Math.min(cw, ch) * 0.026); ctx.font = `800 ${Math.round(px)}px Nunito, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = `rgba(255,255,255,${0.75 * opts.karte})`; ctx.fillText(trn(opts.keys ? "hud.keyToSkip" : "hud.tapToSkip"), cw / 2, ch - px * 1.4); }
   }
   // Vignette; der Rand in Familienfarbe nach dem Einsammeln ist darin eingerechnet (keine zweite Fläche)

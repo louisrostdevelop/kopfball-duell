@@ -190,11 +190,11 @@ const ruckler = k => Math.sin(clamp(k, 0, 1) ** 2 * Math.PI);
 const mitHut = (c, H, fn) => { c.save(); c.translate(H[0], H[1]); c.rotate(H[2]); c.scale(0.98, H[3]); fn(); c.restore(); };
 const bei = (c, x, y, fn) => { c.save(); c.translate(x, y); fn(); c.restore(); };
 const kleinB = (c, r) => { const M = c.getTransform(); return r * Math.hypot(M.a, M.b) < 22; };
-/** Im Kopfsystem zeichnen: fn(c, lw, klein, Lage). Im Namensband des Supers steht der große Kopf still: dort ganz aus dem Zwischenbild (name) */
-function kopf(c, x, y, r, dir, lw, o, name, fn) {
+/** Im Kopfsystem zeichnen: fn(c, lw, klein, Lage). */
+function kopf(c, x, y, r, dir, lw, o, fn) {
   const L = lage(o, dir), klein = kleinB(c, r); if (klein) { L.lupe[2] *= 1.14; L.lupe[0] += 0.02; }
   c.save(); c.translate(x, y); c.scale(dir * r, r); c.lineJoin = c.lineCap = "round";
-  if (!L.spiel && o.t && L.m === "angry" && r > 90) { c.scale(1 / HR, 1 / HR); blit(c, layer(`detektivin-band-${name}${dir}`, -1.75 * HR, -1.85 * HR, 2 * HR, 1.45 * HR, q => { q.scale(HR, HR); fn(q, lw / r, false, L); }, 2.6)); } else fn(c, lw / r, klein, L);
+  fn(c, lw / r, klein, L);
   c.restore();
 }
 /** Teil, das sich nicht ändert: im Spiel aus dem Zwischenbild (key), in Menüs und großen Bildern scharf gemalt; [x0, y0, x1, y1] in Kopfradien */
@@ -302,7 +302,7 @@ export default {
   kopf: {
     face: { eye: "slim", brow: "none", blush: false, mouth: LEER },   // Augen und Mund hängen an der Lupe: front zeichnet sie
     back(c0, d, x, y, r, dir, lw0, o) {
-      kopf(c0, x, y, r, dir, lw0, o, "hinten", (c, lw, klein, L) => {
+      kopf(c0, x, y, r, dir, lw0, o, (c, lw, klein, L) => {
         schwung(c, L, () => fest(c, L, klein, "rand", KOPFMASS, q => { zieh(q, FRISUR, lw * 2.8, "#fff"); for (const K of KRAGEN) zieh(q, K, lw * 2.8, "#fff"); }));
         mitHut(c, L.hut, () => fest(c, L, klein, "hutrand" + (L.m === "sad"), HUTMASS, q => hut(q, lw, klein, L.m, true)));
         bei(c, L.lupe[0], L.lupe[1], () => { if (o.lupe !== 0) lupe(c, L.lupe[2], L.lupe[3], lw, { nurRand: true, klein }); });
@@ -310,7 +310,7 @@ export default {
       });
     },
     front(c0, d, x, y, r, dir, lw0, o) {
-      kopf(c0, x, y, r, dir, lw0, o, "vorn", (c, lw, klein, L) => {
+      kopf(c0, x, y, r, dir, lw0, o, (c, lw, klein, L) => {
         const { m } = L, zu = o.blink && !L.zieht, frei = L.glas === "leer" || o.lupe === 0, look = o.look, lx = look === undefined ? 0.22 : Math.cos(look) * dir * 0.27 + 0.05, ly = look === undefined ? 0 : Math.sin(look) * 0.24;
         fest(c, L, klein, "gesicht", [-1, -1, 1, 1], q => inside(q, ell(0, 0, 1 - lw), () => {
           male(q, box(-1, -1, 2, 1, 0), lin(q, -0.55, -0.05, [[0, "rgba(90,30,60,.42)"], [1, "rgba(90,30,60,0)"]]));   // Schatten der Krempe

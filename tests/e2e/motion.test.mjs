@@ -2,8 +2,9 @@
 import test, { after, afterEach, before } from "node:test";
 import assert from "node:assert/strict";
 import { click, closeAll, openPage, quickMatch, SAVE_KEY, start, VIEW } from "./lib.mjs";
-import { messe, oeffne } from "../../tools/motion/szenen.mjs";
+import { aufbauen, messe, oeffne } from "../../tools/motion/szenen.mjs";
 import { HZ } from "../../tools/motion/blitz.mjs";
+import { CHARS } from "../../js/content/config.js";
 
 let env;
 before(async () => { env = await start(); });
@@ -62,4 +63,29 @@ test("Ruhig: Kamera steht bei Tor, Super und Wiederholung", async () => {
   await page.evaluate(async () => { const R = CanvasRenderingContext2D.prototype, real = R.setTransform; window.__zoom = new Set(); R.setTransform = function (a, ...r) { if (this.canvas.id === "cv" && r.length === 5) window.__zoom.add([a, r[3], r[4]].map(v => v.toFixed(2)).join()); return real.call(this, a, ...r); }; });
   const zahl = async n => { await page.evaluate(() => window.__zoom.clear()); await messe(page, n); return page.evaluate(() => window.__zoom.size); };
   const ruhe = await zahl("arena:stadion"); assert.equal(await zahl("super:fire"), ruhe, "Super"); assert.equal(await zahl("tor:normal"), ruhe, "Tor und Wiederholung");
+});
+
+test("Super: beim Zünden legt sich nichts über oder hinter das Feld, die Kamera bleibt weit (alle Köpfe, beide Seiten)", async () => {
+  const supers = CHARS.map(c => c.super);
+  for (const still of [false, true]) {
+    const page = await oeffne(env, still), funde = [];
+    await page.evaluate(() => {
+      const R = CanvasRenderingContext2D.prototype, real = R.setTransform; window.__nah = 0;   // größter Maßstab der Welt (1 = Bildschirmpunkte)
+      R.setTransform = function (a, ...r) { if (this.canvas.id === "cv" && r.length === 5 && a < 1) window.__nah = Math.max(window.__nah, a); return real.call(this, a, ...r); };
+    });
+    /** Bilder der ersten 0,6 s (danach fällt beim Feuerball schon das Tor); Anteil der 64 x 30 Felder, die deutlich anders aussehen als im ruhigen Spiel, im schlimmsten Bild */
+    const lauf = async (name, seite, ms) => {
+      await aufbauen(page, name, { seite }); await page.evaluate(() => { window.__nah = 0; window.__bilder = []; }); await page.clock.runFor(ms);
+      return page.evaluate(ruhe => {
+        const l = window.__bilder, hell = b => Array.from({ length: b.length / 4 }, (_, k) => 0.3 * b[k * 4] + 0.6 * b[k * 4 + 1] + 0.1 * b[k * 4 + 2]); window.__bilder = null;
+        if (ruhe) { window.__ruhe = hell(l.at(-1)); return { nah: window.__nah }; }
+        return { nah: window.__nah, ph: window.__kd.st.ph, anteil: Math.max(...l.map(b => hell(b).filter((v, k) => Math.abs(v - window.__ruhe[k]) > 24).length / window.__ruhe.length)) };
+      }, name.startsWith("arena"));
+    };
+    for (const seite of [0, 1]) {
+      const ruhe = await lauf("arena:stadion", seite, 100);
+      for (const s of supers) { const r = await lauf("super:" + s, seite, 600); assert.equal(r.ph, "play", s); if (r.anteil > 0.3 || r.nah > ruhe.nah * 1.03) funde.push(`${s} Seite ${seite}: ${r.anteil.toFixed(2)} Zoom ${(r.nah / ruhe.nah).toFixed(3)}`); }
+    }
+    assert.deepEqual(funde, [], still ? "Weniger Bewegung" : "normal"); assert.deepEqual(page.fehler, []);
+  }
 });

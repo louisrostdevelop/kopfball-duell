@@ -6,7 +6,7 @@ import { bauschwolke, blit, box, clamp, COL, drawHead, ell, eo, feldX, FT, G, gl
 const HIMMEL = "#12b5cb", HIMBEER = "#ff4f7b", SCHAUM_TIEF = "#ffd9b0";
 const SAFT = [["#ffc067", "#ff7d1f", "#d64a0b"], ["#8df6ff", "#24c9ee", "#0a82ba"]];
 const RUNTER = 0.3;       // so schnell fällt der Pegel nach dem Knall (s)
-const SPRUDEL = 1.9;      // so lange sprudelt sie danach (die Einblendung des Supers verdeckt die erste Sekunde)
+const SPRUDEL = 1.9;      // so lange sprudelt sie danach
 const ZU = 2.2;           // dann sitzt ein neuer Korken
 
 // ---------- Schaum ----------
