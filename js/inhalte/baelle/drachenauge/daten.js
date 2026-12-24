@@ -1,4 +1,4 @@
 export default {
-  id: "drachenauge", status: "vorrat",
+  id: "drachenauge", status: "aktiv", platz: 31,
   rarity: "legend",
 };

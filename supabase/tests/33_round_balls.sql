@@ -14,19 +14,24 @@ do $g$ begin execute format('grant execute on all functions in schema %I to publ
 
 do $$
 declare u uuid; neu uuid; it text; s jsonb;
-  weg text[] := array['ball:planet', 'ball:slime', 'ball:melone', 'ball:schneekugel', 'ball:wolle', 'ball:kokos', 'ball:kugelfisch', 'ball:saturn', 'ball:donut', 'ball:drachenei', 'ball:trank', 'ball:robo'];
+  weg text[] := array['ball:planet', 'ball:hamster', 'ball:melone', 'ball:schneekugel', 'ball:wolle', 'ball:kokos', 'ball:kugelfisch', 'ball:saturn', 'ball:donut', 'ball:drachenei', 'ball:trank', 'ball:robo'];
 begin
   insert into auth.users (id, is_anonymous) values (gen_random_uuid(), true) returning id into u;
   perform pg_temp.login(u); perform api.me(); perform pg_temp.logout();
   perform game.book(u, 'coins', 50000, 'test'); update game.players set level = 30 where id = u;
 
   foreach it in array weg loop
-    -- Bälle gab es schon vor dem Vorrat (planet, slime): dort legt sie keine Migration an, nur ein früherer Katalog
+    -- Bälle gab es schon vor dem Vorrat (planet): dort legt sie keine Migration an, nur ein früherer Katalog
     insert into game.items (id, kind, rarity, price_coins, meta, active) values (it, 'ball', 'selten', 500, '{}', false) on conflict (id) do nothing;
     assert not (select active from game.items where id = it), it || ' ist gesperrt';
     assert pg_temp.kauf(u, it, 'rund-zu-' || it) = 'unknown_item', it || ' nicht käuflich';
   end loop;
   assert pg_temp.kauf(u, 'ball:neon', 'rund-neon-1') = 'ok', 'runde Bälle weiter käuflich';
+  -- neue legt der Katalog selbst an, der Slime behält Kennung und Preis
+  foreach it in array array['ball:lava', 'ball:totenkopf', 'ball:hai', 'ball:tiger', 'ball:blitz', 'ball:carbon', 'ball:camo', 'ball:streetball', 'ball:billard', 'ball:cyborg', 'ball:drachenauge', 'ball:slime'] loop
+    assert pg_temp.kauf(u, it, 'rund-auf-' || it) = 'ok', it || ' käuflich';
+  end loop;
+  assert (select price_coins = 500 and rarity = 'selten' from game.items where id = 'ball:slime'), 'Slime wie bisher';
 
   -- wer einen hatte, behält ihn; der Zustand kommt weiter fehlerfrei
   perform game.give_item(u, 'ball:saturn', 'test');

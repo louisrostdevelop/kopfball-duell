@@ -1,4 +1,4 @@
 export default {
-  id: "tiger", status: "vorrat",
+  id: "tiger", status: "aktiv", platz: 24,
   rarity: "episch",
 };
