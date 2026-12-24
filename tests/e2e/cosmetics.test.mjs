@@ -137,6 +137,7 @@ test("Schuh-Shop (ohne Server): alle 10 immer da, Level-Sperre, kaufen trägt gl
 
 test("Kosmetik-Shop: Torexplosion ist gekauft gleich getragen, ein Emote bekommt in der Ausrüstung seinen Platz", async () => {
   const { page, errors } = await openPage(env, VIEW.phone, { save: { coins: 9000, level: 12, cos: ["goalfx:1"] } });
+  await page.clock.setFixedTime(new Date("2026-11-11T12:00:00Z"));   // Woche mit Torexplosion und Emote im Angebot
   await click(page, "#navShop", 400); await click(page, '#shopTabs [data-tab="cos"]', 400);
   const ids = await page.locator("#shopGrid [data-id]").evaluateAll(l => l.map(e => e.dataset.id)), fx = ids.find(x => x.startsWith("goalfx:") && x !== "goalfx:1"), emo = ids.find(x => x.startsWith("emo"));
   const karte = id => `#shopGrid [data-id="${id}"]`, kauf = async id => { await click(page, karte(id) + " .btn.yellow", 400); await click(page, "#modalOk", 400); };
@@ -146,6 +147,15 @@ test("Kosmetik-Shop: Torexplosion ist gekauft gleich getragen, ein Emote bekommt
   assert.ok(await page.evaluate(id => { const [r, g] = [`#lockerGrid [data-id="${id}"]`, "#lockerGrid"].map(q => document.querySelector(q).getBoundingClientRect()); return r.top >= g.top - 1 && r.bottom <= g.bottom + 1; }, emo), "Karte im Bild");
   await click(page, "#lockerSlots .eslot:nth-child(3)"); await click(page, `#lockerGrid [data-id="${emo}"]`); assert.equal((await S(page)).equip.emotes[2], emo);
   await click(page, "#scr-locker [data-back]", 400); assert.match(await page.textContent(karte(emo)), /Getragen/); assert.deepEqual(errors, []);
+});
+
+test("Figur-Emotes: jede Karte zeigt die Figur, keine sieht aus wie eine andere", async () => {
+  const { page, errors } = await openPage(env, VIEW.desktop);
+  const r = await page.evaluate(async () => {
+    const { COSMETICS } = await import("/js/content/cosmetics.js"), { cosIcon } = await import("/js/ui/screens/chests.js"), l = COSMETICS.filter(c => c.kind === "emote").map(c => [c.id, cosIcon(c.id, 64).querySelector("canvas")?.toDataURL()]);
+    return { n: l.length, ohne: l.filter(x => !x[1]).map(x => x[0]), bilder: new Set(l.map(x => x[1])).size };
+  });
+  assert.deepEqual([r.ohne, r.bilder], [[], r.n]); assert.ok(r.n >= 8); assert.deepEqual(errors, []);
 });
 
 const asking = page => page.evaluate(() => !document.getElementById("modal").hidden && document.getElementById("modalCard").classList.contains("askcost"));

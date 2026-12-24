@@ -1,5 +1,5 @@
 // Prozedurale Grafik: Köpfe, Bälle, Icons. Wird im Spiel und in den Menüs benutzt.
-import { charById, COL, FOOT, HR, SR } from "../../content/config.js";
+import { charById, COL, FOOT, G, HR, SR } from "../../content/config.js";
 import { cosById } from "../../content/cosmetics.js";
 import { TAU, shade } from "./paint.js";
 import { drawStyledHead } from "./kopf-werkzeug.js";
@@ -69,16 +69,16 @@ export function emoteCanvas(cos, px, ch) {
 }
 function malEmote(cos, male, n, ch) {
   const roh = document.createElement("canvas"), x = roh.getContext("2d", { willReadFrequently: true }), k = n / (HR * 2.8), weite = Math.round(HR * 6 * k);
-  const p = { i: 0, ch, x: 0, y: 0, dir: 1, vx: 0, vy: 0, onG: true, sc: 1 }, schuh = (c, sx, sy, r, dir, rot) => drawShoe(c, sx, sy, r, dir, COL.p1, rot);
-  roh.width = roh.height = weite; x.translate(weite / 2, weite * 0.6); x.scale(k, k);
+  const Y = G - FOOT - SR, p = { i: 0, ch, x: 0, y: Y, dir: 1, vx: 0, vy: 0, onG: true, sc: 1 }, schuh = (c, sx, sy, r, dir, rot) => drawShoe(c, sx, sy, r, dir, COL.p1, rot);
+  roh.width = roh.height = weite; x.translate(weite / 2, weite * 0.6); x.scale(k, k); x.translate(0, -Y);   // steht wie im Spiel auf dem Rasen: Schatten und Berg liegen an G
   const a = male(x, p, HR, cos.still, 1, cos.still, schuh), { dx = 0, dy = 0, sc = 1, sx = 1, sy = 1 } = a, lage = fn => { x.save(); fn(); x.restore(); };
   if (a.back) lage(() => a.back(x));
   lage(() => {
-    x.translate(dx, HR + dy); x.rotate(a.rot || 0); x.scale(sc * sx, sc * sy); x.translate(0, -HR);
-    if (!a.weg) drawHead(x, ch, 0, 0, HR, { dir: a.dir || 1, look: 0, mood: a.mood, blink: a.blink });
+    x.translate(dx, Y + HR + dy); x.rotate(a.rot || 0); x.scale(sc * sx, sc * sy); x.translate(0, -Y - HR);
+    if (!a.weg) drawHead(x, ch, 0, Y, HR, { dir: a.dir || 1, look: 0, mood: a.mood, blink: a.blink });
     if (a.face) a.face(x);
   });
-  if (!a.weg) schuh(x, SR * 0.9, FOOT + (a.feet ? dy : 0), SR * 1.6, 1, 0);
+  if (!a.weg) schuh(x, SR * 0.9, Y + FOOT + (a.feet ? dy : 0), SR * 1.6, 1, 0);
   if (a.front) lage(() => { x.translate(dx, dy); a.front(x); });
   const d = x.getImageData(0, 0, weite, weite).data; let x0 = weite, y0 = weite, x1 = 0, y1 = 0;
   for (let i = 3, q = 0; i < d.length; i += 4, q++) if (d[i] > 40) { const u = q % weite, v = (q - u) / weite; x0 = Math.min(x0, u); x1 = Math.max(x1, u + 1); y0 = Math.min(y0, v); y1 = Math.max(y1, v + 1); }
