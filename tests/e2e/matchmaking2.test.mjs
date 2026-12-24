@@ -286,15 +286,17 @@ test("Ranked: mehrmals und gleichzeitig neu geladen → dasselbe Spiel geht ohne
   }
 });
 
+// nur die erste Sicherung kommt in den Speicher, danach steht die Seite (wie abgestürzt) und schließt nichts sauber
+const CRASH = { content: `(() => { const raf = window.requestAnimationFrame, set = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) { if (window.__dead && /headstars-net/.test(k)) return; set.call(this, k, v);
+    if (location.hash === "#crash" && /headstars-net/.test(k) && JSON.parse(v).phase === "play") { window.__dead = true; window.requestAnimationFrame = () => 0; } }; })();` };
 test("Ranked: Absturz gleich nach dem Anpfiff → das Spiel geht weiter, statt ungültig zu werden", { skip: !hasPg && "kein Postgres" }, async () => {
-  // nur die erste Sicherung kommt in den Speicher, danach steht die Seite (wie abgestürzt) und schließt nichts sauber
-  const CRASH = { content: `(() => { const raf = window.requestAnimationFrame, set = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (k, v) { if (window.__dead && /headstars-net/.test(k)) return; set.call(this, k, v);
-      if (location.hash === "#crash" && /headstars-net/.test(k) && JSON.parse(v).phase === "play") { window.__dead = true; window.requestAnimationFrame = () => 0; } }; })();` };
   for (const [tag, role] of [["c1", "guest"], ["c2", "host"]]) {
     const { a, host, guest, m } = await pairUp("x0" + tag, async (A, B) => { for (const p of [A, B]) { await p.addInitScript(CRASH); await p.reload(); await loaded(p); } }, "ranked", role);
     const [gone, stays] = role === "host" ? [host, guest] : [guest, host];
     assert.ok(await until(() => gone.evaluate(() => window.__dead), 20000), "Anpfiff");
+    // erst schließen, wenn der Anpfiff auch drüben angekommen ist (sonst gab es ihn dort nie: nächster Test)
+    assert.ok(await until(() => stays.evaluate(() => !!window.__kd.rb)), "Anpfiff auf beiden Seiten");
     const url = gone.url().replace("#crash", ""), ep = (await stays.evaluate(() => window.__kd.rb && window.__kd.rb.ep));
     await gone.close();
     const back = await a.ctx.newPage(); await back.goto(url);
@@ -303,6 +305,20 @@ test("Ranked: Absturz gleich nach dem Anpfiff → das Spiel geht weiter, statt u
     assert.equal((await status(m.id)).status, "open");
     await closeAll(env);
   }
+});
+
+test("Ranked: Host stürzt ab, bevor sein Anpfiff beim Gast ankommt → ungültig, niemand verliert oder wird gesperrt, der Gast sucht weiter", { skip: !hasPg && "kein Postgres" }, async () => {
+  const OHNE_START = { content: `(() => { const post = BroadcastChannel.prototype.postMessage; BroadcastChannel.prototype.postMessage = function (d) { if (location.hash === "#crash" && d && d.payload && d.payload.t === "start") return; return post.call(this, d); }; })();` };
+  const { a, host, guest, m } = await pairUp("c3", async (A, B) => { for (const p of [A, B]) { await p.addInitScript(CRASH); await p.addInitScript(OHNE_START); await p.reload(); await loaded(p); } }, "ranked", "host");
+  assert.ok(await until(() => host.evaluate(() => window.__dead), 20000), "Anpfiff"); const vorher = await ratings(m);
+  const url = host.url().replace("#crash", ""); await host.close();
+  assert.ok(await until(async () => (await status(m.id)).status === "void", 20000), JSON.stringify(await status(m.id)));
+  assert.ok(await until(() => guest.evaluate(() => !!window.__kd.mm && window.__kd.mm.state === "search")), "Gast sucht weiter");
+  const back = await a.ctx.newPage(); await back.goto(url);
+  const frei = await until(() => back.evaluate(() => window.__kd && window.__kd.mode === "demo" && !window.__kd.mm && !window.__kd.netWait), 45000);
+  assert.ok(frei, "Host hängt nicht");
+  const [s] = await db("select game.match_strike(x, 1) a, game.match_strike(x, 2) b from game.matches x where id = $1", [m.id]);
+  assert.deepEqual([await ratings(m), s, (await status(m.id)).report1], [vorher, { a: null, b: null }, null]);
 });
 
 test("Ranked: genau beim Abpfiff neu geladen → das Ergebnis zählt trotzdem, niemand entkommt einer Niederlage", { skip: !hasPg && "kein Postgres" }, async () => {
