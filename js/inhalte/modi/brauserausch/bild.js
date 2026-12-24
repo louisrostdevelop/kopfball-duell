@@ -171,6 +171,8 @@ const korken = (c, x, y, rot) => { c.save(); c.translate(x, y); c.rotate(rot); b
 /** Schaumkrone: Kuppel über dem Mund, läuft beidseits über die Schulter; k = wie weit sie steht */
 const KRONE = [[0, -22, 26], [-22, -10, 21], [22, -12, 22], [-37, 5, 18], [38, 3, 18], [-42, 21, 16], [43, 18, 15], [-46, 37, 14.5], [47, 32, 13], [-52, 52, 14], [54, 45, 12.5], [-62, 66, 13], [64, 60, 12.5], [-69, 82, 12], [70, 76, 9], [-73, 99, 9.5]];
 const krone = (c, k, t) => schaum(c, KRONE.filter((_, n) => n < 3 + k * 13).map(([x, y, r], n) => [x * (0.6 + 0.4 * k), MUND + 2 + y * (y > 0 ? k : 1), r * (0.5 + 0.5 * k) * (1 + 0.07 * Math.sin(t * 3 + n * 1.9))]), 4);
+/** Die volle Krone als Bildfolge: Sie wabert langsam, 16 Zwischenbilder je Runde sehen aus wie fließend */
+const KRONE_T = TAU / 3, kroneBild = t => { const n = Math.floor((t / KRONE_T % 1) * 16); return layer("brauserausch-krone" + n, -100, MUND - 60, 100, -20, b => krone(b, 1, n * KRONE_T / 16)); };
 /** Fontäne aus dem Mund: g Sekunden seit Beginn, dauer, h Höhe: ein dichter Strahl, oben fällt der Schaum nach beiden Seiten */
 function fontaene(c, g, dauer, h, n) {
   const ab = smooth((dauer - g) / (dauer * 0.6)), an = eo(g / 0.25), hoch = h * an * (0.35 + 0.65 * ab), ballen = [];
@@ -216,7 +218,7 @@ function flasche(c, i, s, spar) {
   else if (g < ZU) {
     if (g < SPRUDEL) fontaene(c, g, SPRUDEL, 62, spar ? 8 : 16);
     else { const f = (g - SPRUDEL) / (ZU - SPRUDEL); korken(c, 0, MUND - 12 - (1 - f * f) * 130, (f - 1) * 0.9 * d); }
-  } else if (voll) { krone(c, 1, t); korken(c, 8 * d, MUND - 58 + (s.calm ? 0 : Math.sin(t * 7) * 3), 0.24 * d + (s.calm ? 0 : Math.sin(t * 9) * 0.05)); }
+  } else if (voll) { blit(c, kroneBild(t)); korken(c, 8 * d, MUND - 58 + (s.calm ? 0 : Math.sin(t * 7) * 3), 0.24 * d + (s.calm ? 0 : Math.sin(t * 9) * 0.05)); }
   else {
     const hub = tau && 6 + tau * 14, wackel = s.calm ? 0 : Math.sin(t * 17) * 0.09 * tau;
     if (tau > 0) schaum(c, [-1, 0, 1].map(q => [q * 17, MUND - 2 - (q ? 0 : 3), 8 + tau * 7]), 3.5);
