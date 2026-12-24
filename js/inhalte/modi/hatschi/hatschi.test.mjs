@@ -51,3 +51,11 @@ test("dastehen bringt wenig und ist bald vorbei, einfaches Mitspielen viel mehr"
   assert.ok(nix.punkte <= 10 && nix.dauer <= 36, wo); assert.ok(erst.punkte >= nix.punkte * 1.4 && erst.dauer > nix.dauer, wo);
   assert.ok(einfach.punkte >= nix.punkte * 4, wo); assert.ok(gut.punkte >= einfach.punkte + 10, wo);
 });
+
+test("die Uhr zeigt in jeder Sprache, wie viele Sekunden ein Gegentor kostet, und genau so viele fehlen", async () => {
+  const texte = (await import("./texte.js")).default, { readFileSync } = await import("node:fs"), strafe = +readFileSync(new URL("./bild.js", import.meta.url), "utf8").match(/STRAFE = (\d+)/)[1];
+  for (const [l, x] of Object.entries(texte)) assert.match(x.strafe, /^-\{n\} [sс]$/, l);
+  const st = P.newMatch({ ...M.modusSpiel("hatschi", { rekord: 0 }), chars: ["kalle", "kalle"], seed: 1 }), z = st.ix.arena; let vor = z.rest;
+  for (let f = 0; !z.miss && f < 3000; f++) { vor = z.rest; P.tick(st, [{}, {}]); }
+  assert.ok(Math.abs(vor - z.rest - strafe) < 0.05, `${vor - z.rest} s`);
+});

@@ -865,13 +865,14 @@ function feier(c, z, s) {
 /** Zeit, gehaltene Bälle, Rekord; liegt links, rechts daneben bleibt Platz für das HATSCHI */
 function leiste(c, s) {
   const z = s.z || RUHE, y = s.oben - 56, rest = Math.ceil(z.rest), anteil = z.rest / Math.max(1, z.rest + z.t), rekord = s.st.rules.rekord || 0, p = z.punkte || 0, neu = p > rekord && rekord > 0, x0 = LEISTE;
-  const pille = (x, w) => { c.fillStyle = "rgba(0,0,0,.32)"; c.beginPath(); box(x + 2, y + 5, w, 52, 17)(c); c.fill(); shape(c, box(x, y + 1, w, 52, 17), "rgba(8,14,50,.92)", INK, 3); }, zahl = (v, x, px, col) => {
+  const pille = (x, w, h = 52, col = "rgba(8,14,50,.92)") => { c.fillStyle = "rgba(0,0,0,.32)"; c.beginPath(); box(x + 2, y + 5, w, h, 17)(c); c.fill(); shape(c, box(x, y + 1, w, h, 17), col, INK, 3); }, zahl = (v, x, px, col) => {
     c.font = `${px}px ${displayFont()}`;
     c.fillStyle = col;
     c.fillText(v, x, y + 29);
   };
   c.textBaseline = "middle"; c.textAlign = "left";
-  pille(x0, 112);
+  // Gegentor: Die Uhr wird rot, blinkt dreimal in 1,2 s und zeigt darunter, wie viele Sekunden weg sind (beim Riesennieser keine)
+  const weg = z.netz < 1.2 && !z.gross && z.ph !== 4; pille(x0, 112, weg ? 92 : 52, !weg ? undefined : s.calm || z.netz * 2.5 % 1 < 0.5 ? "#d3213f" : "#6d1236");
   c.lineWidth = 7;
   c.strokeStyle = "rgba(255,255,255,.18)";
   c.beginPath();
@@ -881,9 +882,8 @@ function leiste(c, s) {
   c.beginPath();
   c.arc(x0 + 28, y + 27, 13, -Math.PI / 2, -Math.PI / 2 + TAU * anteil);
   c.stroke();
-  zahl(rest, x0 + 52, 32, rest <= 10 ? "#ff9d9d" : "#fff");
-  // Gegentor: die verlorenen Sekunden fallen unter der Uhr heraus (beim Riesennieser kostet es keine mehr)
-  if (z.netz < 1 && !z.gross && z.ph !== 4) { c.globalAlpha = clamp((1 - z.netz) * 4, 0, 1); bigText(c, `-${STRAFE}`, x0 + 62, y + 84 + (s.calm ? 0 : 16 * z.netz), 46, "#ff8a8f", 0, s.calm ? 1 : back(clamp(z.netz / 0.16, 0, 1))); c.globalAlpha = 1; c.textBaseline = "middle"; c.textAlign = "left"; }
+  zahl(rest, x0 + 52, 32, rest <= 10 && !weg ? "#ff9d9d" : "#fff");
+  if (weg) { c.textAlign = "center"; c.font = `30px ${displayFont()}`; c.fillStyle = "#fff"; c.fillText(T("strafe", { n: STRAFE }), x0 + 56, y + 71); c.textAlign = "left"; }
   const hup = !s.calm && z.halt < 0.2 ? 1 + 0.25 * Math.sin(z.halt / 0.2 * Math.PI) : 1;
   pille(x0 + 120, 122);
   drawBall(c, "klassik", x0 + 149, y + 27, 16, 0, 1, null, { t: 0, vx: 0, vy: 0, hit: 9 });
