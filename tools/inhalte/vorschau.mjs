@@ -27,7 +27,7 @@ export async function vorschau(genannt = []) {
       for (const w of ZIEL[x.art][1]) {
         const ziel = e => join(LANDING, `${ZIEL[x.art][0]}-${x.id}-${w}.${e}`), klein = `scale=${w}:-2:flags=lanczos`;
         ff("-i", quelle, "-vf", klein, "-c:v", "libwebp", "-quality", "78", ziel("webp"));
-        const farbe = `[0:v]${klein},format=rgba,split[a][b];[b]alphaextract[m]`;   // Köpfe sind freigestellt: Deckkraft als zweite Spur
+        const farbe = `[0:v]${klein},format=rgba,split[f][b];[f]scale=out_color_matrix=smpte170m:out_range=pc,format=yuv420p[a];[b]alphaextract,setparams=colorspace=smpte170m[m]`;   // Köpfe sind freigestellt: Deckkraft als zweite Spur
         if (x.art === "koepfe") ff("-i", quelle, "-filter_complex", farbe, "-map", "[a]", "-map", "[m]", "-c:v", "libaom-av1", "-crf", "28", "-pix_fmt:v:0", "yuv420p", "-pix_fmt:v:1", "gray", "-still-picture", "1", ziel("avif"));
         else ff("-i", quelle, "-vf", klein, "-c:v", "libaom-av1", "-crf", "30", "-pix_fmt", "yuv420p", "-still-picture", "1", ziel("avif"));
       }
