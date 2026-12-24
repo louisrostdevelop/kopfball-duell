@@ -1,8 +1,8 @@
-// Omas Pulli: Oma stülpt dem Gegner einen Pulli mit dem Gesicht des Torschützen über und zieht am Faden. Er sinkt
-// auf seine Schuhe, übrig bleiben Rollkragen und zwei zu lange Ärmel zum Winken
+// Omas Pulli: Oma stülpt beiden Spielern zusammen einen Pulli mit zwei Rollkragen über und zieht am Faden. Beide sinken
+// auf ihre Schuhe, jedem bleiben ein Rollkragen und ein zu langer Ärmel zum Winken
 import {
-  ENDE, G, INK, abstand, back, bei, blit, box, clamp, drawHead, einmal, ell, feder, feld, form, gefuellt, herz, inside, layer, linie, mix, rohr, schatten, shade,
-  shape, smooth, strich,
+  COL, ENDE, G, INK, abstand, back, bei, blit, box, clamp, drawHead, einmal, ell, feder, feld, form, gefuellt, herz, inside, layer, linie, mix, rohr, schatten, shade,
+  shape, smooth, strich, torlinie,
 } from "../../zeichnen.js";
 
 const { sin, cos, abs, min, max } = Math;
@@ -10,16 +10,19 @@ const TEINT = "#f6c7a0", JACKE = "#8d5be0", HAAR = "#eef0fa", ROSA = "#ff5b8c", 
 const CREME = "#fff4dc", DUNKEL = "rgba(10,10,50,.22)";
 const ZEIG = 0.36, WURF = 0.52, DRUEBER = 0.62, LANDE = 0.7, LACH = 0.8, ZIEH = 1.1, UNTEN = 1.27;   // Sekunden, ton.js hängt daran
 const L = 5, HOCH = 365, KRAGEN = 184, LUFT = 14;   // Kontur, Höhe der Zeichnung, Kragenrand des Pullis, Luft unter dem Saum
-const HALS = 46;   // Kragenrand über dem Boden (Weltmaße), wenn der Gegner auf den Schuhen sitzt
+const HALS = 46;   // Kragenrand über dem Boden (Weltmaße), wenn die Spieler auf den Schuhen sitzen
+const LOCH = 52;   // Kragen neben der Mitte des Pullis (im Maß des Pullis)
 
 /** Weicher Übergang 0 -> 1 ab der Zeit von */
 const ab = (t, von, dauer) => smooth((t - von) / dauer);
 /** Wie weit aufgeribbelt: 0 ganz, 1 nur noch Kragen und Ärmel */
 const ribbel = s => clamp((s.t - ZIEH) / (UNTEN - ZIEH), 0, 1) ** 1.5;
-/** Der Gegner federt nach dem Plumps auf seinen Schuhen (Weltmaße) */
+/** Sie federn nach dem Plumps auf ihren Schuhen (Weltmaße) */
 const federt = s => (s.t > UNTEN ? 14 * abs(sin((s.t - UNTEN) * 19)) : 0);
-/** Mitte des Pullis (Weltmaße): wo es eng ist, neben dem Gegner, am Ende bei ihm */
-const pulliX = s => s.gegnerX + s.versatz * (1 - ribbel(s));
+/** Weg zurück an den eigenen Platz, sobald der Pulli fast weg ist: 0 im Pulli, 1 daheim */
+const heim = s => ab(s.t, UNTEN - 0.05, 0.1);
+/** Ort des Spielers auf der Seite f (-1, 1; Weltmaße): an seinem Kragen, am Ende auf seinem Platz */
+const platzVon = (s, f) => mix(s.pulliX + f * LOCH * weite(s) * s.gr, s.orte[f * s.gegnerSeite > 0 ? 1 - s.i : s.i], heim(s));
 /** Größe des Pullis: der Kopf passt noch unter das Band */
 const weite = s => clamp((HOCH * 0.93 * s.gr - 115) / KRAGEN, 0.6, 1.02) / s.gr;
 const ziehe = (c, w, col, ...pfade) => { c.beginPath(); for (const p of pfade) p(c); strich(c, w, col); };
@@ -34,29 +37,28 @@ const kuller = (c, p, r, blick) => {
 };
 
 // --- Pulli: Saum bei 0,0 ---
-const LEIB = form([-46, -168], [-84, -164, -108, -148, -116, -114], [-120, -92, -138, -56, -124, -26], [-120, -8, -108, -4], [0, 14, 108, -4],
-  [120, -8, 124, -26], [138, -56, 120, -92, 116, -114], [108, -148, 84, -164, 46, -168]);
-const FAUST = form([12, -19], [48, -26, 58, 26, 12, 19]), BUND = box(-10, -28, 26, 56, 9), ROLLE = box(-58, 0, 116, 34, 15);
-const kragen = (c, s) => blit(c, layer("oma-kragen" + s.col, -72, -14, 72, 48, q => {
+const LEIB = form([-94, -168], [-118, -166, -136, -148, -140, -114], [-142, -92, -154, -56, -142, -26], [-138, -8, -124, -4], [0, 14, 124, -4],
+  [138, -8, 142, -26], [154, -56, 142, -92, 140, -114], [136, -148, 118, -166, 94, -168], [52, -156, 10, -168], [0, -164, -10, -168], [-52, -156, -94, -168]);
+const FAUST = form([12, -19], [48, -26, 58, 26, 12, 19]), BUND = box(-10, -28, 26, 56, 9), ROLLE = box(-47, 0, 94, 32, 15);
+const kragen = (c, s) => blit(c, layer("oma-kragen" + s.col, -62, -14, 62, 46, q => {
   saum(q, ROLLE); gefuellt(q, ROLLE, CREME, () => {
-    ziehe(q, 13, s.col, linie([-60, 17], [60, 17])); for (let x = -46; x <= 46; x += 11.5) ziehe(q, 4, DUNKEL, linie([x, 4], [x, 32]));
+    ziehe(q, 13, s.col, linie([-50, 16], [50, 16])); for (let x = -34.5; x <= 35; x += 11.5) ziehe(q, 4, DUNKEL, linie([x, 4], [x, 30]));
   }, L);
 }));
 const leib = (q, s) => gefuellt(q, LEIB, s.col, () => {
-  bei(q, 0, -80, 0, 1.38, () => { shape(q, herz(0, 0, 84), "#fff", null); shape(q, herz(0, -1, 73), "#ff6f9c", null); }, 1);
-  drawHead(q, s.ch, 0, -88, 64, { dir: 1, mood: "happy", look: 0, t: 1 });
-  for (const [w, col, y] of [[9, CREME, -52], [42, INK, -17], [34, CREME, -17]]) ziehe(q, w, col, linie([-140, y], [0, y + 20, 140, y]));
-  for (let x = -112; x < 120; x += 14) ziehe(q, 4, DUNKEL, linie([x, -20], [x, 12]));
+  shape(q, herz(0, -88, 62), "#fff", INK, L); shape(q, herz(0, -89, 44), "#ff6f9c", null);
+  for (const [w, col, y] of [[9, CREME, -52], [42, INK, -17], [34, CREME, -17]]) ziehe(q, w, col, linie([-158, y], [0, y + 20, 158, y]));
+  for (let x = -140; x < 146; x += 14) ziehe(q, 4, DUNKEL, linie([x, -20], [x, 12]));
 }, L);
-/** Pulli bis zur Kante y; hebt(f): 0 Ärmel hängt, 1 Ärmel oben. Ohne Leib rücken die Ärmel an den Kragen */
-function pulli(c, s, kante, hebt) {
+/** Pulli bis zur Kante y; hebt(f): 0 Ärmel hängt, 1 Ärmel oben; mitte(f): x des Kragens. Ohne Leib rücken die Ärmel an den Kragen */
+function pulli(c, s, kante, hebt, mitte) {
   const eng = smooth((-70 - kante) / 80);
   const aermel = [-1, 1].map(f => {
-    const h = hebt(f), a = mix(1.3, -1.25, h), x = f * mix(88, 40, eng), y = mix(-122, -164, eng), cx = x + f * 54, cy = y + mix(42, 12 - 24 * eng, h);
+    const h = hebt(f), a = mix(1.3, -1.25, h), x = mitte(f) + f * mix(58, 34, eng), y = mix(-122, -164, eng), cx = x + f * 54, cy = y + mix(42, 12 - 24 * eng, h);
     const ex = x + f * (18 + cos(a) * 104), ey = y + sin(a) * mix(90, 112 + 34 * eng, h);
     return { pfad: linie([x, y], [cx, cy, ex, ey]), hand: fn => bei(c, ex, ey, Math.atan2(ey - cy, ex - cx), 1, fn) };
   });
-  const ebene = (name, fn) => kante > -KRAGEN + 20 && inside(c, box(-200, -400, 400, 400 + kante, 0), () => blit(c, layer("oma-pulli" + name, -155, -190, 155, 26, fn)));
+  const ebene = (name, fn) => kante > -KRAGEN + 20 && inside(c, box(-200, -400, 400, 400 + kante, 0), () => blit(c, layer("oma-pulli" + name, -172, -190, 172, 26, fn)));
   for (const [w, col] of [[22, "#fff"], [12, INK]]) {
     for (const e of aermel) { ziehe(c, 48 + w, col, e.pfad); e.hand(() => { for (const p of [FAUST, BUND]) shape(c, p, col, col, w); }); }
     ebene(w, q => shape(q, LEIB, col, col, w));
@@ -65,7 +67,7 @@ function pulli(c, s, kante, hebt) {
     c.save(); c.lineCap = "butt"; ziehe(c, 48, shade(s.col, -0.14), e.pfad); c.setLineDash([19, 24]); c.lineDashOffset = -44; ziehe(c, 48, CREME, e.pfad); c.restore();
     e.hand(() => { shape(c, FAUST, s.col, null); shape(c, BUND, CREME); });
   }
-  ebene(s.ch + s.col, q => leib(q, s));
+  ebene(s.col, q => leib(q, s));
 }
 /** Saum x, y, Größe g, Stauchen q, kante = gestrickt bis (im Maß des Pullis) */
 function lagePulli(s) {
@@ -74,18 +76,19 @@ function lagePulli(s) {
   // Beim Aufribbeln sinkt er, die Kante bleibt am Boden
   const y = mix(mix(oben, -LUFT, k), KRAGEN * g - (HALS + federt(s)) / s.gr, u);
   return {
-    x: mix(s.omaX / s.gr + s.seite * mix(96, 212, z), pulliX(s) / s.gr, h), y, g,
+    x: mix(s.omaX / s.gr + s.seite * mix(96, 212, z), s.pulliX / s.gr, h), y, g,
     q: 1 - 0.22 * feder(t - LANDE, 14, 36) * (1 - u), rot: s.seite * 0.1 * z * (1 - h), kante: u < 1 ? (u ? -(y + LUFT) / g : 40) : -KRAGEN,
   };
 }
-const zacken = y => q => { const w = mix(126, 62, smooth((-90 - y) / 60)); for (let i = 0; i <= 16; i++) q.lineTo((i / 8 - 1) * w, y + (i % 2 ? -8 : 8)); };
+const zacken = y => q => { const w = mix(142, 100, smooth((-90 - y) / 60)); for (let i = 0; i <= 16; i++) q.lineTo((i / 8 - 1) * w, y + (i % 2 ? -8 : 8)); };
 function malePulli(c, s, p) {
   const t = s.t, u = ribbel(s);
-  // Gesicht auf dem Pulli ungespiegelt (* s.dir), also auch f umrechnen
-  const hebt = f => (t < LANDE ? (f === -s.seite * s.dir ? 0 : 0.42) : mix(0.86, 0.95, u) + 0.16 * sin((t - LANDE) * 26 + (u < 1 ? f * 1.2 : 0)));   // am Ende im Takt
-  bei(c, p.x, p.y, p.rot, p.g * (2 - p.q) * s.dir, () => {
-    inside(c, box(-400, -500, 800, t < ZEIG ? 316 + 220 * smooth(t / 0.3) : 900, 0), () => {   // wächst beim Stricken nach unten
-      pulli(c, s, p.kante, hebt); if (t < LANDE) bei(c, 0, -KRAGEN, 0, 1, () => kragen(c, s)); else if (u < 1) shape(c, ell(0, -KRAGEN + 5, 54, 10), INK, null);
+  const mitte = f => (t < LANDE ? f * LOCH : (platzVon(s, f) / s.gr - p.x) / p.g);
+  const hebt = f => (t < LANDE ? (f === -s.seite ? 0 : 0.42) : mix(0.86, 0.95, u) + 0.16 * sin((t - LANDE) * 26 + (u < 1 ? f * 1.2 : 0)));   // am Ende im Takt
+  bei(c, p.x, p.y, p.rot, p.g * (2 - p.q), () => {
+    inside(c, box(-2000, -500, 4000, t < ZEIG ? 316 + 220 * smooth(t / 0.3) : 900, 0), () => {   // wächst beim Stricken nach unten
+      pulli(c, s, p.kante, hebt, mitte);
+      for (const f of [-1, 1]) if (t < LANDE) bei(c, f * LOCH, -KRAGEN, 0, 1, () => kragen(c, s)); else if (u < 1) shape(c, ell(f * LOCH, -KRAGEN + 5, 44, 9), INK, null);
     });
     if (u && u < 1) rohr(c, zacken(p.kante), 7, s.col);
   }, p.g * p.q);
@@ -147,7 +150,7 @@ function lageOma(s) {
   const wipp = t < LANDE ? 0.22 * ab(t, DRUEBER, 0.08) : mix(0.12, -0.07, froh) + sin((t - LANDE) * 15) * 0.05 + zug * 0.08;
   const arme = SCHULTER.map(([sx, sy], i) => {
     // Eine Hand am Saum, eine an der Schulter; Gummiarme hängen durch
-    const quer = (p.x - x) * s.seite - (i ? 84 : 116) * p.g, h = p.y - (i ? 148 : 36) * p.g, hx = quer + h * wipp, hy = h - quer * wipp;
+    const quer = (p.x - x) * s.seite - (i ? 100 : 136) * p.g, h = p.y - (i ? 148 : 36) * p.g, hx = quer + h * wipp, hy = h - quer * wipp;
     const griff = [mix(sx, hx, 0.45), max(sy, hy) + 30, hx, hy], w = t * 40 + i * 3, dreh = [0, 0, cos(w) * 16 * zug, sin(w) * mix(4, 16, zug)];
     return [[sx, sy], griff.map((n, k) => (t < ZEIG ? STRICK[i][k] + dreh[k] : t < LANDE ? n : mix(n, mix(JUBEL[i][k], KURBEL[i][k], zug) + dreh[k], froh)))];
   });
@@ -172,45 +175,40 @@ function vorn(c, s, m) {
 }
 const haelt = s => s.t >= ZEIG && s.t < LANDE;
 
+// --- Die Spieler ---
+/** Reaktion für beide: Sie staunen hoch; ab dem Wurf ist der echte Spieler aus dem Bild und spieler() zeichnet ihn */
+const imPulli = schuetze => (p, r, k, e, s) => {
+  const i = schuetze ? s.i : 1 - s.i; s.leute[i] = { p, r }; s.orte[i] = abstand(s, p.x);   // er rutscht noch, der Pulli folgt ein Bild später
+  if (s.t < ZEIG || s.deck < 0.5) return {};
+  return s.t < WURF ? { mood: "happy", feet: true, face: c => kuller(c, p, r, -1) } : { dx: 5000, dy: 5000, feet: true };
+};
+/** Spieler im Pulli (Weltmaße): Er rutscht darunter, der Kopf ploppt aus seinem Kragen, sinkt mit dem Pulli auf den Schuh und hopst zurück an seinen Platz */
+function spieler(c, s, i) {
+  const t = s.t; if (!s.leute[i] || t < WURF || s.deck < 0.5) return;   // drawHead blendet nicht mit
+  const { p, r } = s.leute[i], g = r / 50, u = ribbel(s), l = lagePulli(s), hals = G + (l.y - KRAGEN * l.g * l.q) * s.gr, drin = t >= LANDE;
+  const ziel = platzVon(s, i === s.i ? -s.gegnerSeite : s.gegnerSeite), x = torlinie(s) + s.dir * mix(s.orte[i], ziel, ab(t, WURF, LANDE - WURF));
+  // im Sprung sinkt er schon vor dem Pulli zum Kragen
+  const y = drin ? hals - r * mix(0.05, 0.8, 1 - feder(t - LANDE + 0.01, 16, 34)) : p.y + max(0, G - (LUFT + KRAGEN * weite(s)) * s.gr - p.y) * ab(t, DRUEBER, LANDE - DRUEBER);
+  const blick = !drin ? -1 : t < LACH || (t > ZIEH && u < 1) ? 1 : 0;
+  bei(c, x, y + r, drin ? sin((t - LACH) * 22) * 0.08 : 0, 1, () => {
+    drawHead(c, i === s.i ? s.ch : s.gegner, 0, -r, r, { dir: p.dir, mood: "happy", look: 0, t }); if (blick) kuller(c, { x: 0, y: -r, dir: p.dir }, r, blick);
+  });
+  bei(c, x, drin ? G : min(G, y + r * 1.6), 0, g * p.dir, () => {
+    shape(c, form([-24, -4], [-22, -25], [-10, -31, 2, -25], [12, -17, 26, -15], [34, -11, 32, -4]), i ? COL.p2 : COL.p1, INK, L); shape(c, box(-25, -9, 59, 9, 4), "#fff", INK, 4);
+  }, g);
+  if (drin) bei(c, x, hals, 0, weite(s) * s.gr * mix(1, 0.92, u), () => kragen(c, s));
+}
+
 export default {
-  dur: ENDE, still: 1, hoch: HOCH,
-  react: {
-    // Der Kopf ploppt aus dem Kragen, sinkt mit dem Pulli auf die Schuhe und federt darauf
-    opp: (p, r, k, e, s) => {
-      const t = s.t; s.gegnerX = abstand(s, p.x);   // er rutscht noch, der Pulli folgt ein Bild später
-      if (t < ZEIG || s.deck < 0.1) return {};
-      const u = ribbel(s), dx = s.dir * (pulliX(s) - s.gegnerX);
-      if (t < LANDE) {   // im Sprung sinkt er schon zum Kragen
-        const q = ab(t, DRUEBER, LANDE - DRUEBER), dy = max(0, G - (LUFT + KRAGEN * weite(s)) * s.gr - p.y) * q;
-        return { dx: dx * q, dy, mood: "happy", feet: true, face: c => kuller(c, p, r, -1) };
-      }
-      const l = lagePulli(s), hals = G + (l.y - KRAGEN * l.g * l.q) * s.gr, springt = !p.onG;
-      const dy = hals - r * mix(0.05, 0.8, 1 - feder(t - LANDE + 0.01, 16, 34)) - p.y;
-      const rolle = c => bei(c, p.x, hals - dy, 0, l.g * s.gr * mix(1, 0.85, u), () => kragen(c, s));
-      return {
-        dx, dy, rot: sin((t - LACH) * 22) * 0.08, mood: "happy", feet: springt,
-        // Kragen am Kopf statt in front: So bleibt der Schuh davor zu sehen
-        face: c => { if (t < LACH || (t > ZIEH && u < 1)) kuller(c, p, r, 1); rolle(c); },
-        // Im Sprung: Der Schuh geht mit und verschwindet hinter dem Pulli
-        front: c => { if (springt) { if (u < 1) bei(c, -dx, -dy, 0, 1, () => feld(c, s, () => malePulli(c, s, l))); rolle(c); } },
-      };
-    },
-    // Der Schütze hüpft; dicht am Pulli weicht er dem Brustbild aus
-    me: (p, r, k, e, s) => {
-      if (s.t < ZEIG || s.deck < 0.1) return {};
-      const d = abstand(s, p.x) - pulliX(s), dx = Math.sign(d) * s.dir * clamp(185 - abs(d), 0, 46) * (ab(s.t, DRUEBER, 0.1) - ab(s.t, UNTEN, 0.1));
-      return { mood: "happy", feet: true, dy: -abs(sin((s.t - 1) * 14.7)) * 24, dx };
-    },
-  },
+  vorschau: [340, 1340],
+  dur: ENDE, still: 1, hoch: HOCH, react: { opp: imPulli(false), me: imPulli(true) },
   start(s) {
-    // Abstände zum Tor: Pulli im Bild, neben dem Schützen, aber stets über den Schuhen des Gegners
-    const [ich, er] = [s.i, 1 - s.i].map(i => abstand(s, s.pos[i])), fehlt = (d, soll) => max(0, soll - abs(d));
-    let x = clamp(er, 110, 1280), best = Infinity;
-    if (abs(x - ich) < 128) x = max(72, clamp(ich + (er < ich ? -128 : 128), er - 45, er + 45));
-    s.gegnerX = er; s.versatz = x - er;
+    // Abstände zum Tor: Pulli zwischen beiden, im Bild und nicht zu weit vom Gegner
+    s.leute = []; s.orte = s.pos.map(p => abstand(s, p)); const ich = s.orte[s.i], er = s.orte[1 - s.i], x = clamp(er + clamp((ich - er) / 2, -140, 140), 150, 1130);
+    s.pulliX = x; s.gegnerSeite = er > ich ? 1 : -1; let best = Infinity; const fehlt = (d, soll) => max(0, soll - abs(d));
     // Oma sitzt, wo sie am wenigsten stört: am Pulli, dann am Schützen, zuletzt der Weg
     for (let O = 170; O <= 1000; O += 15) {
-      const n = abs(O - x) + fehlt(O - x, (180 + 125 * weite(s)) * s.gr) * 40 + fehlt(O - ich, 180 * s.gr + 60) * 8
+      const n = abs(O - x) + fehlt(O - x, (180 + 145 * weite(s)) * s.gr) * 40 + fehlt(O - ich, 180 * s.gr + 60) * 8
         + ((ich - O) * (ich - x) < 0 ? 200 : 0);
       if (n < best) { best = n; s.omaX = O; }
     }
@@ -232,12 +230,15 @@ export default {
       const r = 34 + 32 * smooth(u), kx = m.x - s.seite * (100 + u * 20), ky = m.y - r;
       if (!haelt(s)) vorn(c, s, m);
       if (t > LANDE && u < 1) rohr(c, q => {
-        const ex = p.x - s.seite * 118 * p.g; q.moveTo(kx, ky + r - 6);
+        const ex = p.x - s.seite * 134 * p.g; q.moveTo(kx, ky + r - 6);
         if (m.zug > 0.5) { q.lineTo(m.x + s.seite * hx, hy); q.lineTo(ex, -LUFT); }
         else q.bezierCurveTo(m.x, -60, m.x, 40, ex, -10);
       }, 7, s.col);
       bei(c, kx, ky, (t < ZEIG ? t : ZEIG + u * 0.3) * 14 * s.seite, r / 48, () => knaeuel(c, s.col));
     });
   },
-  front(c, s) { if (haelt(s)) feld(c, s, () => vorn(c, s, lageOma(s))); },
+  front(c, s) {
+    for (const i of [0, 1]) spieler(c, s, i);
+    if (haelt(s)) feld(c, s, () => vorn(c, s, lageOma(s)));
+  },
 };

@@ -193,6 +193,7 @@ function gegner(p, r, k, e, s) {
 }
 
 export default {
+  vorschau: [250, 1340],
   dur: ENDE, still: 1.2, hoch: 350, react: { opp: gegner },
   start(s, a) {
     // Platz mit guter Schlürfweite zum Gegner, das Maul zeigt zu ihm

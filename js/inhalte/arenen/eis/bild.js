@@ -1,6 +1,6 @@
 // Eishalle: helles Eis, volle Ränge mit Mützen und Schals, Pinguine am Rand. Reine Zeichnung, Aufbau wie arena-welten.js.
 // Bei Toren springen die Ränge auf, und die Pinguine rutschen auf dem Bauch über das Eis.
-import { bauBlock, blit, bodenX, box, clamp, ell, feldX, FT, G, glow, H, hintenX, INK, JUBEL, layer, lin, linX, poly, rng, shape, star, streu, TAU, TEAM_RGB, TEAMFARBE, tile, W } from "../../zeichnen.js";
+import { bauBlock, blit, bodenX, box, clamp, ell, feldX, FT, G, glow, H, hintenX, INK, JUBEL, layer, lin, linX, poly, rng, rundKasten, shape, star, streu, TAU, TEAM_RGB, TEAMFARBE, tile, W } from "../../zeichnen.js";
 
 const N = "#123050", HAUT = ["#f3cda8", "#d59d6d", "#8d5a3b", "#ffe0c4", "#b57a4e"], STOFF = ["#ff6b3d", "#2fc4e6", "#ffd23f", "#f6fbff", "#7f6bff", "#ff5f86"];
 const REIHEN = [[118, 0.8], [164, 0.92], [214, 1.06]], BREIT = 640;       // Höhe und Größe der Ränge, Musterbreite
@@ -121,9 +121,9 @@ export default ({ front }) => ({
       bauBlock(c, o, q, t, el, { ...s, oben: "#e6f8ff" });
       c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 2; c.beginPath(); c.moveTo(x0 + w * 0.2, y + 16); c.lineTo(x0 + w * 0.32, y + h * 0.6); c.moveTo(x0 + w * 0.7, y + 20); c.lineTo(x0 + w * 0.62, y + h * 0.5); c.stroke();
     } else { // Eisplatte mit Zapfen
-      c.fillStyle = s.farben.plat; c.beginPath(); box(x0, y, w, h, 6)(c); c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
+      c.fillStyle = s.farben.plat; rundKasten(c, x0, y, w, h, 6); c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
       if (o.icicle) { c.fillStyle = "#e9f7ff"; for (let k = 0; k < Math.floor(w / 22); k++) { const ix = x0 + 10 + k * 22, il = 12 + ((k * 7) % 11); c.beginPath(); c.moveTo(ix - 6, y + h); c.lineTo(ix, y + h + il); c.lineTo(ix + 6, y + h); c.closePath(); c.fill(); c.stroke(); } }
-      c.fillStyle = "rgba(255,255,255,.75)"; c.beginPath(); box(x0 + 6, y + 3, w * 0.4, 4, 2)(c); c.fill();
+      c.fillStyle = "rgba(255,255,255,.75)"; rundKasten(c, x0 + 6, y + 3, w * 0.4, 4, 2); c.fill();
     }
     return true;
   },

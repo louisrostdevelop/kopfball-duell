@@ -228,6 +228,7 @@ const echt = hut => (p, r, k, e, s) => {
 };
 
 export default {
+  vorschau: [220, 1150],
   dur: ENDE, still: 1.15, hoch: 382, ball: true, react: { opp: echt("kaese"), me: echt("ball") },
   start(s, a) { a.shake(8); },
   front(c, s, a) {

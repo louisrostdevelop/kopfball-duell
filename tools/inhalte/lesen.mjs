@@ -15,7 +15,7 @@ export const ARTEN = {
   baelle:  { pflicht: ["daten.js", "texte.js", "bild.js"], darf: [] },
   rahmen:  { pflicht: ["daten.js", "texte.js"], darf: ["bild.js"] },   // ohne bild.js: daten.style nennt den Rahmen, dessen Zeichnung gilt
   emotes:  { pflicht: ["daten.js", "texte.js", "bild.js"], darf: ["ton.js"] },
-  emojis:  { pflicht: ["daten.js"], darf: [] },
+  emojis:  { pflicht: ["daten.js"], darf: ["bild.js", "texte.js"] },
   toene:   { pflicht: ["daten.js", "ton.js"], darf: [] },
 };
 export const SPRACHEN = ["de", "en", "es", "pt", "uk", "ru"];

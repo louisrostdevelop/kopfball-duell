@@ -327,6 +327,7 @@ function funken(s, a, p) {
 }
 
 export default {
+  vorschau: [0, 1290],
   dur: ENDE, still: 1.05, hoch: 412, ball: true, react: { opp: taucht, me: taucht },
   start(s, a) { s.calm = a.calm; a.shake(12); },
   back(c, s, a) {

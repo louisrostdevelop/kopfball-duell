@@ -23,8 +23,7 @@ let tab = "shoes", slot = 0, busy = false;
 let tapped = null;   // in der Kopf-Auswahl angetippter Kopf: mit ihm geht die Ausrüstung auf
 
 function slotLabel(e) {
-  const c = COSMETICS.find(x => x.id === e);
-  return c ? cosIcon(e, 34) : Object.assign(document.createElement("span"), { className: "stdemo", textContent: e });
+  return cosById(e) ? cosIcon(e, 34) : Object.assign(document.createElement("span"), { className: "stdemo", textContent: e });
 }
 
 const COIN = '<span class="coin"></span>', SHARD = '<svg class="ic"><use href="#i-shard"/></svg>';

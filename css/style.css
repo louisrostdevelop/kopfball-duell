@@ -1654,7 +1654,7 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms
   .lcard { padding: 0 3px 5px; }
   .lcard .lprev { height: 52px; margin: 0 -3px 3px; }
   .lcard .cosic { --s: 38px !important; }
-  .lcard[data-id^="ball:"] canvas { width: 50px !important; height: 50px !important; }
+  .lcard[data-id^="ball:"] canvas, .lcard[data-id^="frame:"] canvas { width: 50px !important; height: 50px !important; }
   .lcard b { font-size: 13px; } .lcard em.craft { font-size: 11px; padding: 0 7px 1px; }
 }
 

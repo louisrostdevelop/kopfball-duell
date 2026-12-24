@@ -370,6 +370,7 @@ function verklebterGegner(p, r, _k, _e, s) {
 const lacht = (p, r, _k, _e, s) => ({ mood: "happy", feet: true, dy: s.calm || s.t < PLOPP ? 0 : -Math.abs(Math.sin((s.t - PLOPP) * 11)) * r * 0.4 * (1 - teil(s.t, 1.3, 1.55)) });
 
 export default {
+  vorschau: [200, 1120],
   dur: ENDE, still: STILL, hoch: 362, ball: true, react: { opp: verklebterGegner, me: lacht },
   start(s, a) { s.calm = a.calm; s.X = frei(s, [255, 300, 345], 110); s.hand = [200, -250]; a.shake(16); },
   back(c, s, a) {

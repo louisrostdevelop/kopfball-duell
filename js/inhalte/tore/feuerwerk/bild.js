@@ -367,6 +367,7 @@ function staunt(p, r, k, e, s) {
 }
 
 export default {
+  vorschau: [290, 1400],
   dur: ENDE, still: 1.04, hoch: 350, ball: true, react: { opp: staunt, me: jubelt },
   start(s, a) {
     s.calm = a.calm; s.platz = frei(s, [770, 798, 430, 340, 620], BREIT / 2 + 60); s.b = vermessen(s);

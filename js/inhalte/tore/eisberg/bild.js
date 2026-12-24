@@ -361,8 +361,9 @@ function bruchstuecke(c, k) {
 }
 /** Der Gegner sitzt zitternd im Eisblock; der Ball knackt ihn, danach schüttelt er sich mit der Schneehaube auf dem Kopf */
 function eingefroren(p, r, k, e, s) {
-  const nach = s.calm ? -1 : k - (TREFFER - FROST) - 0.02, frei = nach > 0, m = r / 100;
-  const g = back((s.t - FROST - 0.03) / 0.08) * (k < 1 ? 1 : e), zittern = nach > -0.5 && !frei ? Math.sin(k * 75) * 3.5 : 0, schuetteln = frei ? Math.sin(nach * 70) : 0;
+  if (s.t < FROST) return null;   // nach s.t, nicht k: das Standbild zeigt den Eisblock von Anfang an
+  const nach = s.calm ? -1 : k - TREFFER - 0.02, frei = nach > 0, m = r / 100;
+  const g = back((s.t - FROST - 0.03) / 0.08) * (k < 1.8 ? 1 : e), zittern = nach > -0.5 && !frei ? Math.sin((k - FROST) * 75) * 3.5 : 0, schuetteln = frei ? Math.sin(nach * 70) : 0;
   const amBlock = (c, malen) => bei(c, p.x + zittern, p.y + UNTEN * m, zittern * 0.006, g * m, () => { c.lineJoin = c.lineCap = "round"; c.translate(0, -UNTEN); malen(); });
   return {
     mood: "sad", dx: zittern + schuetteln * 6, rot: schuetteln * 0.16,
@@ -375,7 +376,7 @@ function eingefroren(p, r, k, e, s) {
 }
 
 export default {
-  dur: ENDE, still: 1.12, hoch: 432, ball: true, react: { opp: [eingefroren, FROST] },
+  dur: ENDE, still: 1.12, hoch: 432, ball: true, react: { opp: eingefroren },
   start(s, a) {
     // Das Mammut schaut ins Feld zum Gegner und hält Abstand, damit Zahn und Eisblock nicht aneinanderstoßen;
     // steht der Gegner nah am Tor, kommt es weiter vorn heraus und schaut zurück

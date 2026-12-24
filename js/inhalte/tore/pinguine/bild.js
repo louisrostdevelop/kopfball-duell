@@ -1,4 +1,5 @@
-// Pinguin-Pyramide: Zwei dicke Pinguine in Badehosen schießen aus dem Tor und stecken kopfüber im Schnee. Das Küken im
+// Pinguin-Pyramide: Zwei dicke Pinguine in Badehosen schießen aus dem Tor und stecken kopfüber im Schnee,
+// nur ihre Köpfe schauen seitlich heraus. Das Küken im
 // Schwimmring landet auf ihren Füßen und fängt den Ball mit dem Kopf. Dann saust der ganze Haufen davon
 import {
   ENDE, INK, TAU, abstand, back, bei, blit, bogen, clamp, drawBall, einmal, ell, eo, feder, feld, form, frei, gefuellt, glow, layer, linie, mix, rng, rohr,
@@ -70,6 +71,14 @@ function steiss(c, g, t, traegt) {
     [-16, -44, -9, -35], [0, -50, 9, -35], [16, -44, 26, -34], [22, -18, 10, 4], [0, 12, -10, 4]), HELL, INK, 5), 1.4)));
 }
 
+/** Kopf eines Großen, schaut neben ihm aus dem Schnee zum Küken hoch, Blick nach +x; 0,0 = Mitte */
+const kopf = c => blit(c, layer("pinguine-kopf", -54, -62, 66, 50, q => {
+  gefuellt(q, ell(0, 0, 42, 43), BLAU, () => { for (const x of [-4, 24]) shape(q, ell(x, 8, 23, 30), "#fff", null); }, 5);
+  for (const x of [-6, 25]) { shape(q, ell(x, -4, 11, 13), "#fff", INK, 4); shape(q, ell(x - 2, -8, 5, 6), INK, null); }
+  shape(q, form([4, 12], [14, 32, 26, 14]), "#c93a4e", INK, 4); shape(q, form([-2, 10], [16, -4, 48, 10], [20, 18, -2, 10]), GELB, INK, 4);
+  shape(q, ell(-22, 14, 7, 5), "#ff8fa3", null);
+  shape(q, form([-36, -26], [-40, -50, -14, -50], [2, -64, 18, -48], [42, -46, 34, -24], [18, -34, 6, -28], [-12, -22, -36, -26]), "#fff", INK, 4);   // Schneehäubchen
+}, 1.6));
 /** Küken im Schwimmring, 0,0 = Füße; froh: Augen zu und Schnabel auf */
 function kueken(c, col, t, froh) {
   for (const f of [-1, 1]) bei(c, f * 30, -66, -f * (froh ? 2.2 + Math.sin(t * 26) * 0.3 : 1.7 + Math.sin(t * 40) * 0.45), 1,
@@ -161,6 +170,10 @@ function stapel(c, s) {
     bei(c, 0, sitz, kipp, KIND * (1 + druck * 0.16), () => kueken(c, s.col, t, froh), KIND * (1 - druck * 0.16));
     for (const g of GROSSE) fuss(c, g.seite * (46 + druck * 10), sitz + 16, Math.PI / 2 + g.seite * (0.45 + druck * 0.3), 1.6);
   }
+  for (const g of GROSSE) {
+    const raus = back((t - g.an - 0.1) / 0.14); if (raus < 0.05) continue;
+    bei(c, g.seite * 182, 10 - 92 * raus + druck * 8, g.seite * (0.12 + Math.sin(t * 9) * 0.06), g.seite * 1.05, () => kopf(c), 1.05);
+  }
   blit(c, haufen());
   for (const g of GROSSE) spritzer(c, g.seite * STECK, -60, (t - g.an) / 0.28, 5, 130);
   c.restore();
@@ -185,6 +198,7 @@ function mitlachen(p, r, k, e, s) {
 }
 
 export default {
+  vorschau: [340, 1320],
   dur: ENDE, still: 1.02, hoch: 455, ball: true, react: { opp: [mitlachen, 0.1], me: [mitlachen, 0.1] },
   start(s, a) {
     a.shake(10);

@@ -411,6 +411,7 @@ function torschuetze(p, r, k, e, s) {
 }
 
 export default {
+  vorschau: [0, 1320],
   dur: ENDE, still: STANDBILD, hoch: 374, ball: true, react: { opp: gegner, me: torschuetze },
   start(s, a) { a.shake(8); },
   back(c, s, a) {

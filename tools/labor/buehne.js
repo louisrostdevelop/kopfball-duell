@@ -8,7 +8,7 @@ import { superMech } from "/js/core/sim/supers.js";
 import { emote, fireSuper, newMatch, tick } from "/js/core/physics.js";
 import { bild } from "/js/ui/render/inhalt-bilder.js";
 import { drawFrame } from "/js/ui/render/frames.js";
-import { avatarCanvas, drawBall, drawHead, drawShoe, drawWornShoe, shoeCanvas } from "/js/ui/render/art.js";
+import { avatarCanvas, drawBall, emoteCanvas, drawHead, drawShoe, drawWornShoe, shoeCanvas } from "/js/ui/render/art.js";
 import { fx, initRender, render, resize, setMatchCos, setQuality, viewInfo } from "/js/ui/render/render.js";
 import { layerPixels } from "/js/ui/render/layers.js";
 
@@ -53,7 +53,7 @@ function tor(i = 0, e = null, meister = false) {
   Object.assign(st.p[i], { mood: "happy", moodT: 3 }); Object.assign(st.p[1 - i], { mood: "sad", moodT: 3 });
   const id = meister ? "goalfx:m-" + st.p[i].ch : B.w.tor && cosId("tore", B.w.tor);
   if (id) fx.burst("goal", x, y, { col: TEAM[i], fx: id, i, p: st.p });
-  fx.net(1 - i, y, 2.2); fx.shake(26); fx.hype(1); fx.cheer(i); fx.goal({ i, x, y, text: "TOR!", sub: "", ch: st.p[i].ch, mood: "happy", fx: !!id });
+  fx.net(1 - i, y, 2.2); fx.shake(26); fx.cheer(i); fx.goal({ i, x, y, text: "TOR!", sub: "", ch: st.p[i].ch, mood: "happy", fx: !!id });
 }
 const jubeln = (i = 0) => emote(B.st, i, cosId(B.w.emote && jeder("emojis").some(d => d.id === B.w.emote) ? "emojis" : "emotes", B.w.emote || "67"));
 /** Stellung setzen: a, b (Spieler) und ball mit einzelnen Feldern */
@@ -102,6 +102,7 @@ function weiter(s, n = 1, m = 1) { if (!s.statt) { lauf(n, m); return; } for (le
 function standbild(art, id) {
   if (art === "schuhe") shoeCanvas(id, 60);
   if (art === "koepfe") avatarCanvas(id, 60);
+  if (art === "emotes") emoteCanvas(cosById(cosId(art, id)), 60, "kalle");
   if (art === "rahmen") { const c = document.createElement("canvas").getContext("2d"); for (const e of ["back", "front"]) drawFrame(c, cosById("frame:" + id), 60, 60, 30, undefined, e); }
 }
 /** Bis zum Foto der Szene laufen */

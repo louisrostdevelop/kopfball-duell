@@ -1,11 +1,12 @@
 // Prozedurale Grafik: Köpfe, Bälle, Icons. Wird im Spiel und in den Menüs benutzt.
-import { charById } from "../../content/config.js";
+import { charById, COL, FOOT, HR, SR } from "../../content/config.js";
 import { cosById } from "../../content/cosmetics.js";
 import { TAU, shade } from "./paint.js";
 import { drawStyledHead } from "./kopf-werkzeug.js";
 import { drawShoeSkin, drawStdShoe } from "./shoes.js";
 import { drawFrame } from "./frames.js";
 import { drawBallSkin } from "./balls.js";
+import { clamp } from "./layers.js";
 import { drawIcon } from "./powerup-art.js";
 import { bild } from "./inhalt-bilder.js";
 import { setFiguren } from "./figuren.js";
@@ -45,13 +46,62 @@ export function drawWornShoe(ctx, id, x, y, r, dir, team, rot, t) {
   else drawShoe(ctx, x, y, r, dir, team, rot);
 }
 
+/** Gezeichnetes Emoji (js/inhalte/emojis/<id>/bild.js) um (0, 0) mit Radius r; false: es hat nur sein Schriftzeichen */
+export function drawEmojiBild(ctx, cos, r, t) {
+  const male = cos?.kind === "emoji" && cos.bild && bild("emojis", cos.bild); if (!male) return false;
+  ctx.save(); ctx.lineJoin = ctx.lineCap = "round"; male(ctx, r, t); ctx.restore();
+  return true;
+}
+/** Gezeichnetes Emoji als Bild für Karten (Größe gibt .cosic vor, px nur die Schärfe), null ohne Zeichnung */
+export function emojiCanvas(cos, px) {
+  const c = document.createElement("canvas"), n = Math.round(px * Math.min(2, window.devicePixelRatio || 1)), x = c.getContext("2d");
+  c.width = c.height = n; x.translate(n / 2, n / 2);
+  return drawEmojiBild(x, cos, n * 0.47) ? c : null;
+}
+
+const emoteBilder = new Map();
+/** Figur-Emote als Bild für Karten: Kopf ch bei der Pointe (still in daten.js), auf seine Zeichnung zugeschnitten. null: ohne Pointe, die Karte zeigt ihr Zeichen */
+export function emoteCanvas(cos, px, ch) {
+  const male = cos.still !== undefined && bild("emotes", cos.fx); if (!male) return null;
+  const n = Math.round(px * Math.min(2, window.devicePixelRatio || 1)), key = [cos.fx, ch, n].join(), c = document.createElement("canvas"); c.width = c.height = n;
+  if (!emoteBilder.has(key)) emoteBilder.set(key, malEmote(cos, male, n, ch));
+  c.getContext("2d").drawImage(emoteBilder.get(key), 0, 0); return c;
+}
+function malEmote(cos, male, n, ch) {
+  const roh = document.createElement("canvas"), x = roh.getContext("2d", { willReadFrequently: true }), k = n / (HR * 2.8), weite = Math.round(HR * 6 * k);
+  const p = { i: 0, ch, x: 0, y: 0, dir: 1, vx: 0, vy: 0, onG: true, sc: 1 }, schuh = (c, sx, sy, r, dir, rot) => drawShoe(c, sx, sy, r, dir, COL.p1, rot);
+  roh.width = roh.height = weite; x.translate(weite / 2, weite * 0.6); x.scale(k, k);
+  const a = male(x, p, HR, cos.still, 1, cos.still, schuh), { dx = 0, dy = 0, sc = 1, sx = 1, sy = 1 } = a, lage = fn => { x.save(); fn(); x.restore(); };
+  if (a.back) lage(() => a.back(x));
+  lage(() => {
+    x.translate(dx, HR + dy); x.rotate(a.rot || 0); x.scale(sc * sx, sc * sy); x.translate(0, -HR);
+    if (!a.weg) drawHead(x, ch, 0, 0, HR, { dir: a.dir || 1, look: 0, mood: a.mood, blink: a.blink });
+    if (a.face) a.face(x);
+  });
+  if (!a.weg) schuh(x, SR * 0.9, FOOT + (a.feet ? dy : 0), SR * 1.6, 1, 0);
+  if (a.front) lage(() => { x.translate(dx, dy); a.front(x); });
+  const d = x.getImageData(0, 0, weite, weite).data; let x0 = weite, y0 = weite, x1 = 0, y1 = 0;
+  for (let i = 3, q = 0; i < d.length; i += 4, q++) if (d[i] > 40) { const u = q % weite, v = (q - u) / weite; x0 = Math.min(x0, u); x1 = Math.max(x1, u + 1); y0 = Math.min(y0, v); y1 = Math.max(y1, v + 1); }
+  const c = document.createElement("canvas"), b = x1 - x0, h = y1 - y0, m = n / Math.max(b, h); c.width = c.height = n;
+  c.getContext("2d").drawImage(roh, x0, y0, b, h, (n - b * m) / 2, (n - h * m) / 2, b * m, h * m);
+  return c;
+}
+
+/** Schuh oder Ball mit Radius r um (x, y) ganz in ein Bild von w mal h bringen: ragt sein umfang (bild.js, in Radien) darüber
+ *  hinaus, rückt er herein, und ist er zu groß, wird er kleiner. Ohne umfang bleibt alles, wie es ist. Liefert [x, y, r] */
+export function einpassen(umfang, w, h, x, y, r) {
+  if (!umfang) return [x, y, r];
+  const [x0, y0, x1, y1] = umfang; r = Math.min(r, (w - 2) / (x1 - x0), (h - 2) / (y1 - y0));   // 1 px Luft
+  return [clamp(x, 1 - x0 * r, w - 1 - x1 * r), clamp(y, 1 - y0 * r, h - 1 - y1 * r), r];
+}
+
 /** Schuh-Skin als kleines Bild für Karten (Ausrüstung, Kisten, Shop) */
 export function shoeCanvas(skin, px) {
   const c = document.createElement("canvas");
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   c.width = c.height = Math.round(px * dpr); c.style.width = c.style.height = px + "px";
   const x = c.getContext("2d"), r = px * 0.24; x.scale(dpr, dpr);
-  drawShoeSkin(x, skin, px / 2 - r * 0.4, px * 0.56, r, 1, 0);
+  drawShoeSkin(x, skin, ...einpassen(bild("schuhe", skin)?.umfang, px, px, px / 2 - r * 0.4, px * 0.56, r), 1, 0);
   return c;
 }
 
@@ -62,10 +112,11 @@ let showcaseOn = false, showcaseFrames = 0, showcasePaints = 0, showcaseNew = 0;
 const onScreen = c => { const r = c.getBoundingClientRect(); return r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth; };
 const visible = c => (c.checkVisibility ? c.checkVisibility() : c.offsetParent !== null);
 function paintShowcase(c, t) {
-  const { x, w, h, skin } = c._shoe, r = Math.min(w / 3.9, h / 2.6), k = Math.sin(t * 2.2 + c._shoe.ph);
+  const { x, w, h, skin } = c._shoe, r0 = Math.min(w / 3.9, h / 2.6), k = Math.sin(t * 2.2 + c._shoe.ph);
+  const u = bild("schuhe", skin)?.umfang, [sx, sy, r] = einpassen(u && [u[0] - 0.1, u[1] - 0.24, u[2] + 0.1, u[3] + 0.16], w, h, w / 2 - r0 * 0.42, h / 2 + r0 * 0.12, r0);   // Luft fürs Wippen
   x.clearRect(0, 0, w, h);
-  x.fillStyle = "rgba(10,18,48,.22)"; x.beginPath(); x.ellipse(w / 2, h / 2 + r * 1.05, r * 1.55 * (1 - k * 0.04), r * 0.16, 0, 0, TAU); x.fill();
-  drawShoeSkin(x, skin, w / 2 - r * 0.42, h / 2 + r * 0.12 - Math.max(0, k) * r * 0.1, r, 1, -0.05 - k * 0.04, t);
+  x.fillStyle = "rgba(10,18,48,.22)"; x.beginPath(); x.ellipse(sx + r * 0.42, sy + r * 0.93, r * 1.55 * (1 - k * 0.04), r * 0.16, 0, 0, TAU); x.fill();
+  drawShoeSkin(x, skin, sx, sy - Math.max(0, k) * r * 0.1, r, 1, -0.05 - k * 0.04, t);
 }
 function showcaseLoop(ms) {
   let shown = 0;

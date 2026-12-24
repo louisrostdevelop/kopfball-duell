@@ -177,6 +177,7 @@ function kichern(p, r, _, e, s) {
 }
 
 export default {
+  vorschau: [350, 1400],
   dur: ENDE, still: 1.04, hoch: 420, ball: true, react: { opp: nachmachen, me: kichern },
   start(s) {
     // Plätze von der Mitte nach außen: bei Gleichstand gewinnt die Mitte

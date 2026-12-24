@@ -1,6 +1,6 @@
 // Werkzeug für Bälle (js/inhalte/baelle/*/bild.js, angeboten über js/inhalte/zeichnen.js): Glanz, Muster, Flugspuren, 3D-Kugel
-import { circ, TAU } from "./paint.js";
-import { clamp } from "./layers.js";
+import { circ, INK, stroke, TAU } from "./paint.js";
+import { clamp, eo } from "./layers.js";
 import { mix } from "./tor-werkzeug.js";
 
 /** Länge der Spur in Sekunden */
@@ -60,6 +60,34 @@ export function fuenfeckPfad(c, r, [cx, cy, s, rot]) {
   for (let k = 0; k < 5; k++) { const a = rot - Math.PI / 2 + k * TAU / 5; c.lineTo((cx + Math.cos(a) * s) * r, (cy + Math.sin(a) * s) * r); }
   c.closePath();
 }
+// ---------- Figuren-Bälle: Formen, Gesicht, Reaktion auf den Treffer (s wie in draw, s.hit = Sekunden seit dem Aufprall) ----------
+/** Form mit Kontur dahinter: nur die äußere Hälfte bleibt sichtbar (lw = sichtbare Breite, 0: ohne); der Pfad bleibt aktiv, etwa für clip */
+export function ballForm(c, pfad, farbe, lw = 0.055) { c.beginPath(); pfad(c); if (lw) stroke(c, lw * 2); c.fillStyle = farbe; c.fill(); }
+/** Ellipse als eigener Teil eines größeren Pfads, ohne Verbindungslinie zum vorigen Teil */
+export function ovalPfad(c, x, y, a, b = a, rot = 0) { c.moveTo(x + Math.cos(rot) * a, y + Math.sin(rot) * a); c.ellipse(x, y, a, b, rot, 0, TAU); }
+/** Kugel vom Radius r schattieren: Licht oben links, dunkler Rand in der Farbe dunkel */
+export function ballSchattierung(c, r, dunkel = "rgba(60,10,90,.3)", hell = "rgba(255,255,255,.3)") {
+  const g = c.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.2, 0, 0, r);
+  g.addColorStop(0, hell); g.addColorStop(0.5, "rgba(255,255,255,0)"); g.addColorStop(1, dunkel); circ(c, 0, 0, r); c.fillStyle = g; c.fill();
+}
+/** Pupille vom Radius q mit großem Glanzpunkt, auf Wunsch einem kleinen gegenüber */
+export function ballPupille(c, x, y, q, klein = false) {
+  circ(c, x, y, q); c.fillStyle = INK; c.fill();
+  c.fillStyle = "#fff"; circ(c, x - q * 0.33, y - q * 0.38, q * 0.37); c.fill(); if (klein) { circ(c, x + q * 0.36, y + q * 0.36, q * 0.16); c.fill(); }
+}
+/** Blickrichtung [x, y], höchstens Länge 1: im Flug nach vorn, in Ruhe schweift sie langsam umher */
+export function ballBlick(s) { const v = Math.hypot(s.vx, s.vy); return v > 60 ? [s.vx / v, s.vy / v] : [Math.sin(s.t * 1.1) * 0.6, Math.sin(s.t * 0.7) * 0.3]; }
+/** Lidöffnung 0 bis 1: alle paar Sekunden kurz zu, sonst 1 */
+export function blinzeln(t, alle = 3, dauer = 0.2) { return Math.min(1, Math.abs(t % alle - alle + dauer / 2) / (dauer / 2)); }
+/** Stärke des Treffers 0 bis 1: schnell an, kurz gehalten, nach 0,5 s weich vorbei */
+export const trefferStoss = s => (s.hit >= 0 && s.hit < 0.5 ? Math.min(1, 0.3 + s.hit / 0.08) * Math.min(1, (0.5 - s.hit) / 0.25) : 0);
+/** Nachfedern nach dem Treffer, -1 bis 1: tempo = Schwingung, ab = wie schnell es ausklingt */
+export const trefferFeder = (s, tempo = 24, ab = 5, dauer = 0.7) => (s.hit >= 0 && s.hit < dauer ? Math.exp(-s.hit * ab) * Math.sin(s.hit * tempo) : 0);
+/** Wegfliegendes nach dem Treffer: ruft fn(u, weg, gr) nur solange es fliegt; u = Zeit 0..1, weg = Strecke 0..1 (bremst ab), gr = Größe (wächst, schrumpft am Ende) */
+export function trefferFlug(s, fn, dauer = 0.5) { const u = s.hit / dauer; if (u >= 0 && u < 1) fn(u, eo(u), Math.min(1, 0.4 + u * 6, (1 - u) * 2.6)); }
+/** fn mit Deckkraft a (0 bis 1) zeichnen, malgenommen mit der vorhandenen; danach gilt wieder die alte */
+export function mitDeckkraft(c, a, fn) { c.save(); c.globalAlpha *= clamp(a, 0, 1); fn(); c.restore(); }
+
 /** Jeden step-ten sichtbaren Spurpunkt: fn(p, u, i), u = Alter 0..1 */
 export function ballPunkte(pts, step, fn) {
   for (let i = 0; i < pts.length; i++) {
@@ -68,7 +96,7 @@ export function ballPunkte(pts, step, fn) {
     fn(p, u, i);
   }
 }
-/** Band als lückenlose Vierecke (keine Überlappung, sonst entstehen Perlen) */
+/** Band als lückenlose Vierecke (keine Überlappung, sonst entstehen Perlen). Deckende Farbe zweimal malen, sonst scheint an den Fugen der Grund durch */
 export function ballBand(c, pts, wFn, colFn) {
   const n = pts.length; if (n < 2) return;
   const nrm = pts.map((p, i) => { const q = pts[Math.min(n - 1, i + 1)], o = pts[Math.max(0, i - 1)], dx = q.x - o.x, dy = q.y - o.y, d = Math.hypot(dx, dy) || 1; return [-dy / d, dx / d]; });

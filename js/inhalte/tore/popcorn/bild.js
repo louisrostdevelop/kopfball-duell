@@ -220,6 +220,7 @@ function verpuffen(c, q) {
 }
 
 export default {
+  vorschau: [340, 1320],
   dur: ENDE, still: 1.27, hoch: 440, ball: true, react: { opp: mitlachen, me: freude },
   // X ist ein Welt-Abstand zum Tor: Die Pfanne bleibt stehen, auch wenn sich s.gr noch ändert. 34 = Luft bis zum Kopf daneben
   start(s) {

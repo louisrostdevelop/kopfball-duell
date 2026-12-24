@@ -302,3 +302,15 @@ test("Sprechblase: am Handy mindestens 40 px hoch, über dem Kopf und im Bild; a
   const { page } = await openPage(env, VIEW.desktop); await quickMatch(page);
   assert.equal((await at(page)).k, 1);
 });
+
+test("Gegner stumm: auch der Klang seines Emotes bleibt aus, der eigene nicht", async () => {
+  const { page, errors } = await play();
+  const klaenge = i => page.evaluate(async n => {
+    const { provide } = await import("/js/app/services.js"), { emote } = await import("/js/core/physics.js"), echt = await import("/js/adapters/audio/webaudio.js"), l = []; provide({ audio: { ...echt, sfx: k => { l.push(k); } } });
+    emote(window.__kd.st, n, "emote:popcorn"); await new Promise(ok => { setTimeout(ok, 150); }); provide({ audio: echt }); return l.filter(k => k.startsWith("emote"));
+  }, i);
+  assert.deepEqual(await klaenge(1), ["emote", "emote-popcorn"]);
+  await page.keyboard.press("Tab"); await page.click("#emoteBar .mute");
+  assert.deepEqual(await klaenge(1), []); assert.deepEqual(await klaenge(0), ["emote", "emote-popcorn"]);
+  assert.deepEqual(errors, []);
+});

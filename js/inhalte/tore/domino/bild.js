@@ -72,7 +72,7 @@ const masse = s => form(clamp((1 / s.gr - 1) / 0.28, 0, 1) * (1 - smooth(lauf(s.
 /** Punkt des Steins im Feld: v quer, u hoch, n Tiefe (0 vorn, 1 hinten), w Kippwinkel, um: Seite der Reihe. Mitten im Sturz rückt
     der Betrachter heran, die Unterkante bleibt dabei gleich groß: Die Oberkante wächst ihm entgegen */
 const lage = (w, um) => {
-  const co = Math.cos(w), si = Math.sin(w), weit = WEIT - 625 * Math.max(0, Math.sin(2 * w)), nah = WEIT / (WEIT + FERN) * (weit + FERN), dick = DICK * (1 + 0.9 * co);
+  const co = Math.cos(w), si = Math.sin(w), weit = WEIT - 480 * Math.max(0, Math.sin(2 * w)), nah = WEIT / (WEIT + FERN) * (weit + FERN), dick = DICK * (1 + 0.9 * co);
   return (v, u, n = 0) => {
     const d = n * dick, y = u * co + d * si, k = nah / (weit + FERN - u * si + d * co);
     return [(v - um * d * co * 0.5) * k, -AUGE_H - (y - AUGE_H) * k - d * co * 0.4 - um * v * co * 0.05];
@@ -95,7 +95,7 @@ function riese(c, w, um, col, { hoch, halb, loch, mitte }) {
     if (w > 0.1) { c.fillStyle = lin(c, P(0, 0)[1], P(0, hoch)[1], [[0, `rgba(120,62,24,${0.8 * Math.sin(w)})`], [0.85, "rgba(120,62,24,0)"]]); c.fill("evenodd"); }
     strich(c, L + 1, INK);
     const u = mitte + loch + 17, frei = hoch - u;
-    c.fillStyle = INK; c.beginPath(); for (const v of [-0.57, 0.57]) for (const h of [0.27, 0.71]) kreis(P, u + h * frei, frei * 0.19, 0, v * halb)(c); c.fill();
+    c.fillStyle = INK; c.beginPath(); for (const [v, h] of [[-0.6, 0.72], [0, 0.5], [0.6, 0.28]]) kreis(P, u + h * frei, 24, 0, v * halb)(c); c.fill();
     c.beginPath(); c.moveTo(...P(-halb * 0.83, u)); c.lineTo(...P(halb * 0.83, u)); strich(c, 6, INK);
   } else {
     strich(c, L + 1, INK);
@@ -107,14 +107,6 @@ function riese(c, w, um, col, { hoch, halb, loch, mitte }) {
   // heller Kragen: Das Loch bleibt auch hinter dem Kopf des Gegners lesbar
   c.beginPath(); kreis(P, mitte, loch + (vorn ? 12 : 20), n)(c); lochrand(c); c.fillStyle = vorn ? col : ELFENBEIN; c.fill("evenodd"); strich(c, vorn ? 4 : 2.5, INK);
 }
-/** Tempostriche: die Bahn, auf der seine Kanten gerade gefallen sind, hinten spitz */
-function tempostriche(c, w, um, m) {
-  const lang = 0.45 * smooth((w - 0.8) / 0.2) * (1 - smooth((w - 1.15) / 0.3)); if (lang < 0.03) return;
-  for (const f of [-1, 1]) for (const [d, u] of [[22, 1], [40, 0.84], [22, 0.7]]) {
-    const bahn = b => Array.from({ length: 13 }, (_, k) => lage(w - lang * (1 - k / 12), um)(f * (m.halb + d + b * k), m.hoch * u));
-    shape(c, poly([...bahn(-0.35), ...bahn(0.35).reverse()]), "#fff", INK, 3);
-  }
-}
 /** Zeichnet den Riesen; nurVorn: nur den Teil, der vor dem Gegner liegt */
 function riesenstein(c, s, nurVorn) {
   const t = s.t, w = neigung(t), P = lage(w, s.um);
@@ -124,7 +116,7 @@ function riesenstein(c, s, nurVorn) {
     blit(c, layer(`domino-liegt${nurVorn ? "-vorn" : ""}${s.i}`, -260, -80, 260, 90, q => inside(q, box(-260, oben, 520, 200, 0), () => riese(q, w, 1, s.col, form(0)))), 0, -huepf);
   } else if (!nurVorn) {
     const wackeln = s.um * 0.05 * Math.sin(lauf(t, STOSS, HALT) * TAU), m = masse(s);
-    bei(c, 0, 0, wackeln, 1, () => { tempostriche(c, w, s.um, m); riese(c, w, s.um, s.col, m); }, Math.max(0.02, back(t / 0.2)));
+    bei(c, 0, 0, wackeln, 1, () => { riese(c, w, s.um, s.col, m); }, Math.max(0.02, back(t / 0.2)));
   } else if (w > 0.35) inside(c, box(-600, -500, 1200, 500 + P(0, FERN / Math.sin(w))[1], 0), () => riese(c, w, s.um, s.col, masse(s)));
 }
 
@@ -285,6 +277,7 @@ function reiheBauen(s, X) {
 }
 
 export default {
+  vorschau: [130, 1030],
   dur: ENDE, still: 1.33, hoch: 402, ball: true, react: { opp: imLoch, me: kopfball },
   start(s, a) {
     s.calm = a.calm; s.gx = Math.abs(s.pos[1 - s.i] - (s.dir > 0 ? GOAL_W : W - GOAL_W));
@@ -309,7 +302,7 @@ export default {
       c.save(); c.scale(s.um, 1); c.translate(0, HINTEN); reihe(c, s); c.restore();
       goldtafel(c, s);
       aufprall(c, 0, -4, 340, (t - AUF + 0.012) / 0.14, 0.26);
-      const nah = lauf(t, FALL, AUF); if (nah > 0 && nah < 1) shape(c, ell(0, 16 + 14 * nah, 100 + 130 * nah, 14 + 52 * nah), `rgba(8,16,50,${0.3 + 0.35 * nah})`, null);
+      const nah = lauf(t, FALL, AUF); if (nah > 0 && nah < 1) shape(c, ell(0, 18 + 24 * nah, 110 + 160 * nah, 16 + 58 * nah), `rgba(8,16,50,${0.4 + 0.35 * nah})`, null);
       riesenstein(c, s, false);
       abgangswolken(c, t, [[-78, -20, 62, 0], [84, -44, 84, 0.01], [-14, -120, 58, 0.03]], 60);
       [[-70, -60], [48, -120], [-12, -190]].forEach(([x, y], i) => {   // letztes Goldglitzern
