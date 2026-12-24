@@ -20,6 +20,7 @@ import { displayFont, lang, t as trn } from "../../content/i18n.js";
 import { drawBadge, hexA } from "./powerup-art.js";
 import { reducedMotion } from "../motion.js";
 import * as PX from "./powerup-fx.js";
+import { wetterBoden, wetterFreigeben, wetterGrund, wetterMalen, wetterVon } from "./wetter.js";
 
 const TAU = Math.PI * 2;
 const INK = COL.ink;
@@ -251,11 +252,15 @@ function tickParts(dt) {
 let seedN = 1;
 const srand = () => { seedN = (seedN * 16807) % 2147483647; return seedN / 2147483647; };
 
+let wetterName = "";          // Wetter dieses Spiels (js/inhalte/arenen/<id>/wetter.js), "" = Kulisse wie in bild.js
+/** Zum Anpfiff gesetzt; nur Aussehen, unbekannte Namen gelten als "" */
+export function setWetter(name) { wetterName = name || ""; }
+let bgR = null, linien = null;                   // Fläche des Hintergrunds, Farbe seiner Feldlinien
 /** false: Fenster ohne Fläche (eingeklappt), es gibt nichts zu zeichnen */
 function buildBg(arena) {
   if (W !== lastW) { lastW = W; resize(); } // Feldbreite hat sich geändert: Kamera neu ausrichten
   if (!(base.s > 0)) return false;
-  const key = arena + "|" + W + "|" + cw + "x" + ch + "|" + dpr + "|" + base.s + "|" + base.oy + "|" + lang() + (document.fonts ? document.fonts.status : "");   // Sprache, Schrift: Ebenen mit Text
+  const key = arena + "|" + wetterName + "|" + W + "|" + cw + "x" + ch + "|" + dpr + "|" + base.s + "|" + base.oy + "|" + lang() + (document.fonts ? document.fonts.status : "");   // Sprache, Schrift: Ebenen mit Text
   if (key === bgKey && bgCanvas) return true;
   bgKey = key;
   const pad = 60;
@@ -265,18 +270,23 @@ function buildBg(arena) {
   // löscht deshalb nicht erst, das Bild deckt die Fläche samt Wackeln immer ab)
   const b = bgCanvas.getContext("2d", { alpha: false });
   b.setTransform(dpr * base.s, 0, 0, dpr * base.s, (base.ox + pad) * dpr, (base.oy + pad) * dpr);
-  const R = { x0: (-base.ox - pad) / base.s, x1: (cw - base.ox + pad) / base.s, y0: (-base.oy - pad) / base.s, y1: (ch - base.oy + pad) / base.s, ...sicht() };
+  const R = { x0: (-base.ox - pad) / base.s, x1: (cw - base.ox + pad) / base.s, y0: (-base.oy - pad) / base.s, y1: (ch - base.oy + pad) / base.s, ...sicht() }, wetter = wetterVon(arena, wetterName);
   seedN = 12345;
   setLayerScale(dpr * base.s); freeLayers();   // Zwischenbilder der vorigen Arena oder Größe sofort freigeben
+  bgR = R; linien = null; wetterFreigeben(); stand.t = -1;
+  if (!wetter && stand.cv) { stand.cv.width = stand.cv.height = 0; stand.cv = null; }
+  if (wetter) Object.assign(R, { himmel: wetter.himmel, ohne: wetter.ohne });
   arenaBild(arena).bg(b, R);
-  if (quality !== "high") stillLife(b, arena, R);
+  if (wetter) wetterGrund(b, R, wetter);
+  if (quality !== "high") stillLife(b, arena, R, null, wetter);
+  if (wetter) wetterBoden(b, R, wetter, linien && (() => fieldLines(b, linien, R)), !arenaBild(arena)[quality === "high" ? "mid" : "lite"]);
   return true;
 }
 
 /** Kulisse der Arena (mid) ruhend mit in den Hintergrund (Grafik „Schnell“, Vorschaubilder) */
-function stillLife(b, arena, R, st = null) {
+function stillLife(b, arena, R, st = null, wetter = null) {
   const a = arenaBild(arena);
-  if (a.mid) paintDirect(() => { b.save(); a.mid(b, { st, el: 0, t: 2, x0: R.x0, x1: R.x1, y0: R.y0, oben: R.oben, tafel: R.tafel, goalT: 9, goalI: 0, calm: true, still: true }); b.restore(); });
+  if (a.mid) paintDirect(() => { b.save(); a.mid(b, { st, el: 0, t: 2, x0: R.x0, x1: R.x1, y0: R.y0, oben: R.oben, tafel: R.tafel, goalT: 9, goalI: 0, calm: true, still: true, ohne: wetter?.ohne, zwischen: wetter?.zwischen }); b.restore(); });
 }
 
 function pitch(b, R, c1, c2, lines = "rgba(255,255,255,.6)") {
@@ -315,7 +325,7 @@ function fieldLines(b, col, R) {
   const kb = (R.y1 + 20 - VY) / (G - VY), near = (1 / kb - 1) / c - za;   // near: unterer Bildrand (Linien laufen durch)
   const L = GOAL_W, Rr = W - GOAL_W, back = 34 * m;
   b.save(); b.beginPath(); b.rect(R.x0, FT, R.x1 - R.x0, R.y1 - FT); b.clip();
-  b.strokeStyle = col; b.fillStyle = col; b.lineWidth = 3.5; b.lineJoin = "round"; b.lineCap = "round";
+  linien = col; b.strokeStyle = col; b.fillStyle = col; b.lineWidth = 3.5; b.lineJoin = "round"; b.lineCap = "round";
   path([[L, near], [L, back], [Rr, back], [Rr, near]]);               // Torlinien und Seitenlinie
   path([[W / 2, near], [W / 2, back]]);                              // Mittellinie
   arc(W / 2, 0, 9.15 * m, 0, TAU, 96); spot(W / 2, 0);            // Mittelkreis (vorne läuft er unter dem Bildrand weiter)
@@ -354,10 +364,24 @@ const arenaBild = id => ARENEN[id] || ARENEN.stadion;
 /** Leben hinter dem Feld: Kulisse der Arena; view: gezeigter Stand (Wiederholung) */
 function scenery(st, view, t, x0, x1, y0, warm) {
   const a = arenaBild(st.arena), teil = quality === "high" ? "mid" : "lite";
-  if (!a[teil]) return;
-  ctx.save();
-  a[teil](ctx, { st, view, z: view.ix?.arena, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, ...sicht(), goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 });
-  ctx.restore();
+  const wetter = wetterVon(st.arena, wetterName); if (!a[teil] && !wetter) return;
+  const s = { st, view, z: view.ix?.arena, el: view.el ?? st.el, t, x0: x0 - 60, x1: x1 + 60, y0: y0 - 60, ...sicht(), goalT: cheer.t, goalI: cheer.i, calm: reducedMotion(), warm: !!warm, top: warm ? (warm.bar - base.oy) / base.s : hudY() + 56 };
+  if (wetter) Object.assign(s, { ohne: wetter.ohne, zwischen: wetter.zwischen, bild: a, hi: quality === "high", ball: view.b });
+  if (a[teil]) { ctx.save(); a[teil](ctx, s); ctx.restore(); }
+  if (wetter) wetterMalen(ctx, s, bgR, wetter);
+}
+
+// Wetter malt viele weiche, große Flächen. Damit ein Bild im Mittel nicht länger dauert als ohne, entsteht der Hintergrund samt
+// Kulisse und Wetter nur 30-mal je Sekunde und wird dazwischen aufkopiert; Spieler, Ball und Tore laufen mit voller Bildrate
+const stand = { cv: null, t: -1 };
+function wetterStand(t, malen) {
+  if (stand.cv && stand.t >= 0 && t >= stand.t && t - stand.t < 1 / 31) return stand.cv;
+  if (!stand.cv) stand.cv = document.createElement("canvas");
+  if (stand.cv.width !== bgCanvas.width || stand.cv.height !== bgCanvas.height) { stand.cv.width = bgCanvas.width; stand.cv.height = bgCanvas.height; }
+  const main = ctx, c = stand.cv.getContext("2d", { alpha: false }), pad = 60; stand.t = t;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(bgCanvas, 0, 0); c.setTransform(dpr * base.s, 0, 0, dpr * base.s, (base.ox + pad) * dpr, (base.oy + pad) * dpr);
+  ctx = c; try { malen(); } finally { ctx = main; }
+  return stand.cv;
 }
 
 // ---------- Tore ----------
@@ -1096,14 +1120,16 @@ export function render(st, t, opts) {
   const pad = 60;
   ctx.save();
   ctx.translate(ox0 + cam.sx, oy0 + cam.sy); ctx.scale(z, z); ctx.translate(-(cx - W / 2) * base.s - ox0, -(cy - H / 2) * base.s - oy0);
-  ctx.drawImage(bgCanvas, -pad, -pad, cw + pad * 2, ch + pad * 2);
+  // nah dran (Wiederholung) direkt und scharf, sonst aus dem Zwischenstand
+  const kulisse = () => scenery(st, view, t, X1a, X1b, Y1a, opts.warm), fertig = !rep && z < 1.15 && wetterVon(st.arena, wetterName) ? wetterStand(t, kulisse) : null;
+  ctx.drawImage(fertig || bgCanvas, -pad, -pad, cw + pad * 2, ch + pad * 2);
   ctx.restore();
   ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
   // Kamera in Ruhe? Dann dürfen ruhende Tore aus dem Zwischenbild kommen (goalSprite)
   camRest = !rep && Math.abs(z - 1) < 1e-5 && !cam.sx && !cam.sy;
   camLive = !rep;   // Wiederholung (lange und nah): Tore scharf und direkt
   if (camA !== dpr * base.s || camE !== dpr * base.ox || camF !== dpr * base.oy || camW !== W) { camA = dpr * base.s; camE = dpr * base.ox; camF = dpr * base.oy; camW = W; camKey = camA + "|" + camE + "|" + camF + "|" + W; }
-  scenery(st, view, t, X1a, X1b, Y1a, opts.warm);
+  if (!fertig) kulisse();
   if (!opts.still) PX.drawPuSky(ctx, view, t, { x0: X1a, x1: X1b, y0: Y1a }, FT);
   // Aufwärmen: statt des Spielstands steht dort die Tafel mit der Suche (ui/warmhud.js), alle Einblendungen rücken darunter
   const below = px => (px - base.oy) / base.s, under = opts.warm ? Math.max(0, below(opts.warm.under) - hudY() - 56) : 0;

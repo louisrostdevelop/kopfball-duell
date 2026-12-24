@@ -30,8 +30,8 @@ const ALLOWED = {
   bridge: ["bridge", "content", "adapters"],
   "main.js": null,
 };
-const LISTEN = { content: ["daten.js", "texte.js"], core: ["mechanik.js"], ui: ["bilder.js"], adapters: ["toene.js"] };
-const INHALT = { "daten.js": [], "texte.js": [], "ton.js": [], "mechanik.js": ["werkzeug.js"], "bild.js": ["zeichnen.js", "content", "core", "ui"], "werkzeug.js": ["content", "core"], "zeichnen.js": ["content", "core", "ui"] };
+const LISTEN = { content: ["daten.js", "texte.js"], core: ["mechanik.js"], ui: ["bilder.js", "wetter.js"], adapters: ["toene.js"] };
+const INHALT = { "daten.js": [], "texte.js": [], "ton.js": [], "mechanik.js": ["werkzeug.js"], "bild.js": ["zeichnen.js", "content", "core", "ui"], "wetter.js": ["zeichnen.js"], "werkzeug.js": ["content", "core"], "zeichnen.js": ["content", "core", "ui"] };
 
 for (const file of walk(JS)) {
   const from = layer(file), r = relative(JS, file).split("/"), erzeugt = r[1] === "_erzeugt";
