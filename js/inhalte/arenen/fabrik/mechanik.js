@@ -67,7 +67,7 @@ function zug(e) {
 }
 /** Ort des klebenden Balls (Radius r) e Sekunden nach dem Fang */
 function ort(o, z, e, r) {
-  if (o.t === "fabrik-kleb") return { x: o.x + z.dx * dexp(-6 * e), y: o.y - r + 14 * dsin(Math.min(1, e * 6) * 1.5707963) };
+  if (o.t === "fabrik-kleb") return { x: o.x + z.dx * dexp(-6 * e), y: o.y - r + 5 * dsin(Math.min(1, e * 6) * 1.5707963) };
   const s = zug(e) * z.lang, k = dexp(-7 * e);
   return { x: o.x + z.dx * k + z.ux * s, y: clamp(o.y + z.dy * k + z.uy * s, OBEN, G - r) };
 }
