@@ -196,7 +196,8 @@ macht beides), dann die Seite, sonst lehnt der Server den Kauf ab. Die Migration
 gesperrt an (`active = false`); erst der Katalog schaltet die freigegebenen frei, alles andere bleibt gesperrt.
 `VERSION` (`js/app/state.js`) steigt, wenn die letzte schon ausgeliefert ist: Beide Seiten eines Online-Spiels brauchen dieselben Inhalte.
 Ohne Katalog kommen `modi` (Regelsätze, Minispiele, Serie gleich da; ein Boss übernimmt sein Karriere-Spiel) und `toene` aus.
-Ein Rahmen mit `src: "pass"` ist erst zu bekommen, wenn er in einer Saison-Stufe steht (`game.new_season`, eigene Migration).
+Ein Rahmen mit `src: "pass"` ist erst zu bekommen, wenn er in einer Saison-Stufe steht (`game.season_frames`, eigene Migration;
+neue Stufen nur anhängen, denn Abgeholtes zählt nach der Nummer der Stufe).
 
 ## Fertig, wenn
 

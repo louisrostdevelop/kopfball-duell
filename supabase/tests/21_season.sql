@@ -41,7 +41,10 @@ begin
   assert not exists (select 1 from game.seasons a join game.seasons b on b.id = a.id + 1 where a.ends_at <> b.starts_at), 'lückenlos';
   assert (select string_agg(coalesce(pass->8->'free'->>'item', pass->8->'free'->>'chest'), ',' order by id) from game.seasons)
     = 'arena:vulkan,arena:skate,arena:tiefsee,arena:backrooms,ball:galaxie,ball:iceout,ball:orakel,gold', 'letzte Stufe: Arena, dann Ball, danach Gold-Kiste';
-  assert not exists (select 1 from game.seasons where jsonb_array_length(pass) <> 9), 'neun Stufen';
+  assert not exists (select 1 from game.seasons where jsonb_array_length(pass) <> 13), 'neun Stufen und vier mit Rahmen';
+  assert game.season_frames('2026-12-24')->0->'free'->>'item' = 'frame:lichter' and game.season_frames('2027-06-24')->0->'free'->>'coins' = '200', 'Lichterkranz nur im Winter';
+  assert not exists (select 1 from jsonb_array_elements(game.season_frames('2026-12-24')) t cross join lateral (values (t->'free'), (t->'premium')) r(v)
+                      where not exists (select 1 from game.items where id = v->>'item' and active and meta->>'src' = 'pass')), 'Rahmen freigegeben';
   assert not exists (select 1 from game.seasons cross join jsonb_array_elements(pass) t cross join lateral (values (t->'free'), (t->'premium')) r(v)
                       where v ? 'item' and not exists (select 1 from game.items where id = v->>'item')), 'alle Gegenstände im Katalog';
   assert not has_function_privilege('anon', 'game.new_season(boolean)', 'execute')
