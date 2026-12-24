@@ -1,5 +1,5 @@
 // Prozedurale Grafik: Köpfe, Bälle, Icons. Wird im Spiel und in den Menüs benutzt.
-import { charById } from "../../content/config.js";
+import { charById, COL, FOOT, HR, SR } from "../../content/config.js";
 import { cosById } from "../../content/cosmetics.js";
 import { TAU, shade } from "./paint.js";
 import { drawStyledHead } from "./kopf-werkzeug.js";
@@ -57,6 +57,34 @@ export function emojiCanvas(cos, px) {
   const c = document.createElement("canvas"), n = Math.round(px * Math.min(2, window.devicePixelRatio || 1)), x = c.getContext("2d");
   c.width = c.height = n; x.translate(n / 2, n / 2);
   return drawEmojiBild(x, cos, n * 0.47) ? c : null;
+}
+
+const emoteBilder = new Map();
+/** Figur-Emote als Bild für Karten: Kopf ch bei der Pointe (still in daten.js), auf seine Zeichnung zugeschnitten. null: ohne Pointe, die Karte zeigt ihr Zeichen */
+export function emoteCanvas(cos, px, ch) {
+  const male = cos.still !== undefined && bild("emotes", cos.fx); if (!male) return null;
+  const n = Math.round(px * Math.min(2, window.devicePixelRatio || 1)), key = [cos.fx, ch, n].join(), c = document.createElement("canvas"); c.width = c.height = n;
+  if (!emoteBilder.has(key)) emoteBilder.set(key, malEmote(cos, male, n, ch));
+  c.getContext("2d").drawImage(emoteBilder.get(key), 0, 0); return c;
+}
+function malEmote(cos, male, n, ch) {
+  const roh = document.createElement("canvas"), x = roh.getContext("2d", { willReadFrequently: true }), k = n / (HR * 2.8), weite = Math.round(HR * 6 * k);
+  const p = { i: 0, ch, x: 0, y: 0, dir: 1, vx: 0, vy: 0, onG: true, sc: 1 }, schuh = (c, sx, sy, r, dir, rot) => drawShoe(c, sx, sy, r, dir, COL.p1, rot);
+  roh.width = roh.height = weite; x.translate(weite / 2, weite * 0.6); x.scale(k, k);
+  const a = male(x, p, HR, cos.still, 1, cos.still, schuh), { dx = 0, dy = 0, sc = 1, sx = 1, sy = 1 } = a, lage = fn => { x.save(); fn(); x.restore(); };
+  if (a.back) lage(() => a.back(x));
+  lage(() => {
+    x.translate(dx, HR + dy); x.rotate(a.rot || 0); x.scale(sc * sx, sc * sy); x.translate(0, -HR);
+    if (!a.weg) drawHead(x, ch, 0, 0, HR, { dir: a.dir || 1, look: 0, mood: a.mood, blink: a.blink });
+    if (a.face) a.face(x);
+  });
+  if (!a.weg) schuh(x, SR * 0.9, FOOT + (a.feet ? dy : 0), SR * 1.6, 1, 0);
+  if (a.front) lage(() => { x.translate(dx, dy); a.front(x); });
+  const d = x.getImageData(0, 0, weite, weite).data; let x0 = weite, y0 = weite, x1 = 0, y1 = 0;
+  for (let i = 3, q = 0; i < d.length; i += 4, q++) if (d[i] > 40) { const u = q % weite, v = (q - u) / weite; x0 = Math.min(x0, u); x1 = Math.max(x1, u + 1); y0 = Math.min(y0, v); y1 = Math.max(y1, v + 1); }
+  const c = document.createElement("canvas"), b = x1 - x0, h = y1 - y0, m = n / Math.max(b, h); c.width = c.height = n;
+  c.getContext("2d").drawImage(roh, x0, y0, b, h, (n - b * m) / 2, (n - h * m) / 2, b * m, h * m);
+  return c;
 }
 
 /** Schuh oder Ball mit Radius r um (x, y) ganz in ein Bild von w mal h bringen: ragt sein umfang (bild.js, in Radien) darüber

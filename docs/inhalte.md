@@ -112,7 +112,7 @@ Nichts blitzt öfter als 3-mal je Sekunde; bei `s.calm` („Weniger Bewegung“)
   `e` ein- und ausgeblendet 0 bis 1, alle Felder freiwillig. `mood`: `happy sad angry`, `feet`: der Schuh geht mit `dy` mit, `weg`: das Emote zeichnet Kopf (`drawHead` mit `p.ch`)
   und Schuh (`schuh(c, x, y, r, dir, rot)`) selbst; bei Schuss, Sprung und Grätsche zeigt das Spiel wieder die echte Figur. Kopfmitte `p.x`, `p.y`;
   vorn über dem Kopf sitzt die Blase mit `label` (wird nicht übersetzt: kurz und überall verständlich), ohne `label` keine Blase.
-  `still` in `daten.js`: Sekunde, bei der das Bild unter „Weniger Bewegung“ steht; nötig, sobald etwas springt, fliegt oder sich dreht.
+  `still` in `daten.js`: Sekunde, bei der das Bild unter „Weniger Bewegung“ steht; nötig, sobald etwas springt, fliegt oder sich dreht. Dieses Bild zeigt auch die Karte in Ausrüstung und Shop.
 
 ## Ton (`ton.js`)
 

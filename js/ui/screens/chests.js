@@ -4,7 +4,7 @@ import { CHEST_TIERS, CHESTS, COS_KINDS, cosById, levelChest, PITY } from "../..
 import { S, tasks, weekly, xpFor } from "../../app/profile.js";
 import { onSync, openChest } from "../../app/account.js";
 import { App } from "../../app/state.js";
-import { avatarCanvas, emojiCanvas, shoeCanvas } from "../render/art.js";
+import { avatarCanvas, emojiCanvas, emoteCanvas, shoeCanvas } from "../render/art.js";
 import { chestSvg } from "../render/chest-art.js";
 import { refreshTop } from "./home.js";
 import { reducedMotion } from "../motion.js";
@@ -26,11 +26,12 @@ export function chestEl(tier, size = 96) {
 const RC = { basis: "#fff1a0", selten: "#4fc3ff", episch: "#c084ff", legend: "#ffd23f" };
 const RANK = { basis: 0, selten: 1, episch: 2, legend: 3 };
 
-/** Platzhalter-Symbol für Kosmetik: einfache Form in der Farbe des Gegenstands */
+/** Bild für Kosmetik; ohne eigene Zeichnung eine einfache Form in der Farbe des Gegenstands */
 export function cosIcon(id, size = 56) {
   const c = cosById(id), d = document.createElement("span"), art = id.split(":")[0];
   d.className = "cosic k-" + (c ? c.kind : "x"); d.style.setProperty("--col", c ? c.col : "#ccc"); d.style.setProperty("--s", size + "px");
   if (c && c.kind === "emoji") d.append(emojiCanvas(c, size) || c.glyph);
+  else if (c?.kind === "emote" && c.still !== undefined) d.append(emoteCanvas(c, size, S.char));
   else if (c && (c.kind === "emote" || (c.kind === "goalfx" && c.ic))) d.innerHTML = `<svg viewBox="0 0 48 48"><use href="#cos-${c.kind}"/></svg><b class="eic">${esc(c.ic)}</b>`;
   else if (c && c.skin) d.append(shoeCanvas(c.skin, size));
   else d.innerHTML = `<svg viewBox="0 0 48 48"><use href="#cos-${c ? c.kind : art === "emoji" || !COS_KINDS.includes(art) ? "emote" : art}"/></svg><b>${c ? c.n : ""}</b>`;

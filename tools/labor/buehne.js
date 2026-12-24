@@ -8,7 +8,7 @@ import { superMech } from "/js/core/sim/supers.js";
 import { emote, fireSuper, newMatch, tick } from "/js/core/physics.js";
 import { bild } from "/js/ui/render/inhalt-bilder.js";
 import { drawFrame } from "/js/ui/render/frames.js";
-import { avatarCanvas, drawBall, drawHead, drawShoe, drawWornShoe, shoeCanvas } from "/js/ui/render/art.js";
+import { avatarCanvas, drawBall, emoteCanvas, drawHead, drawShoe, drawWornShoe, shoeCanvas } from "/js/ui/render/art.js";
 import { fx, initRender, render, resize, setMatchCos, setQuality, viewInfo } from "/js/ui/render/render.js";
 import { layerPixels } from "/js/ui/render/layers.js";
 
@@ -102,6 +102,7 @@ function weiter(s, n = 1, m = 1) { if (!s.statt) { lauf(n, m); return; } for (le
 function standbild(art, id) {
   if (art === "schuhe") shoeCanvas(id, 60);
   if (art === "koepfe") avatarCanvas(id, 60);
+  if (art === "emotes") emoteCanvas(cosById(cosId(art, id)), 60, "kalle");
   if (art === "rahmen") { const c = document.createElement("canvas").getContext("2d"); for (const e of ["back", "front"]) drawFrame(c, cosById("frame:" + id), 60, 60, 30, undefined, e); }
 }
 /** Bis zum Foto der Szene laufen */
