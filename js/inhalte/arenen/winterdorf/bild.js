@@ -6,7 +6,7 @@ import { FT, G, INK, JUBEL, TAU, W, W0, back, blit, box, clamp, ell, glow, insid
 
 const { abs, atan2, ceil, cos, exp, hypot, max, min, PI, round, sign, sin } = Math;
 const M = W0 / 2, L5 = "#2a2158", DK = "#5a4a9c";   // Konturen: L5 Schneemann und Zuschauer, DK Dorf im Dunst
-const jubel = g => (g < JUBEL ? smooth(g / 0.3) * (1 - smooth((g - JUBEL + 0.6) / 0.6)) : 0);
+const jubel = (g, calm) => (g >= JUBEL ? 0 : calm ? 1 : smooth(g / 0.3) * (1 - smooth((g - JUBEL + 0.6) / 0.6)));   // „Weniger Bewegung“: gleich die Endhaltung
 /** Wie wenig Platz über der Bande ist: 0 am Computer, 1 am Handy quer, 2 dort mit Tasten unter dem Feld. Der Schneemann wird dann kleiner */
 const enge = y0 => clamp((y0 + 205) / 122, 0, 1) + clamp((y0 + 83) / 115, 0, 1);
 const stufe = (a, b, z, e) => (e < 1 ? mix(a, b, e) : mix(b, z, e - 1));
@@ -192,7 +192,7 @@ function pfoten(b, art) {
   for (const e of [-1, 1]) if (F === PFOTE.pinguin) shape(b, ell(e * 27, -2, 9, 16, e * -0.5), F, L5, 4); else { const x = e * (art === "fuchs" ? 19 : 21); shape(b, ell(x, art === "fuchs" ? 0 : 3, 11, 9), F, L5, 4); b.lineWidth = 2.5; b.beginPath(); b.moveTo(x - 3, 5); b.lineTo(x - 3, 10); b.moveTo(x + 4, 5); b.lineTo(x + 4, 10); b.stroke(); }
 }
 function publikum(c, s) {
-  const { goalT: g } = s, j = jubel(g), b = s.ball, froh = j > 0.4;
+  const { goalT: g } = s, j = jubel(g, s.calm), b = s.ball, froh = j > 0.4;
   PUBLIKUM.forEach(([x, art, d, ax, ay], i) => {
     const h = s.calm ? 0 : abs(sin(g * 6 + i * 0.8)) * j; c.save(); c.translate(x, 298 - h * 24);
     if (h) { c.scale(1 - h * 0.035, 1 + h * 0.057); c.rotate(sin(g * 6 + i) * 0.1 * j); }
@@ -241,7 +241,7 @@ let lage = null;
 function neueLage(s0) {
   const s = { ...s0, t: s0.calm ? 2 : s0.t, goalT: s0.wdh ? 9 : s0.goalT, y0: s0.y0 + 60 }, b0 = s.view?.b ?? s.st?.b;   // die Wiederholung zeigt das Spiel, nicht den Jubel
   s.ball = b0 ? { ...b0, x: b0.x - W / 2 + M } : { x: M + 200, y: 300 }; s.F = fanghaende(s);
-  const { t, goalT: g, F, ball: b } = s, e = enge(s.y0), hoch = jubel(g), halt = F.find(o => o.ph === "haelt"), wippt = s.calm ? 0 : 1;
+  const { t, goalT: g, F, ball: b } = s, e = enge(s.y0), hoch = jubel(g, s.calm), halt = F.find(o => o.ph === "haelt"), wippt = s.calm ? 0 : 1;
   const zk = stufe(1, 0.68, 0.45, e), y0 = stufe(68, 159, 226, e), wach = max(hoch, ...F.map(o => o.wach));
   const zur = F.length === 1 ? -F[0].d * max(clamp(F[0].rein, 0, 1), F[0].wach * min(e, 1)) * (1 - F[0].raus) * (1 - hoch) * stufe(64, 164, 172, e) : 0;   // linst am Fäustling vorbei; ist er klein, macht er dem Kranz schon beim Winken Platz
   const nah = clamp(1.35 - hypot(b.x - M - zur, (b.y - y0) * 1.1) / 330, 0, 1) * (1 - hoch), lx = halt ? halt.seite : clamp((b.x - M - zur) / 560, -1, 1), ly = halt ? 0.3 : clamp((b.y - y0 - 80) / 330, -1, 1);

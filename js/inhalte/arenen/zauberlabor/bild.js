@@ -18,7 +18,8 @@ const ebene = (key, r, malen) => layer("zauberlabor-" + key, ...r, malen);
 function stempel(c, l, x, y, k = 1, ky = k) { c.save(); c.translate(x, y); c.scale(k, ky); blit(c, l); c.restore(); }
 function stern(c, x, y, r, a, col, line) { starPath(c, x, y, r, a); if (line) { c.lineWidth = 4; c.strokeStyle = line; c.stroke(); } c.fillStyle = col; c.fill(); }
 const feder = x => (x <= 0 ? 0 : 1 - Math.exp(-5.2 * x) * Math.cos(8.5 * x));
-const sanft = (x, dauer) => (S.calm ? smooth(x / dauer) : Math.min(1.12, feder(x / dauer)));
+// „Weniger Bewegung“: gleich die Endhaltung
+const sanft = (x, dauer) => (S.calm ? +(x > 0) : Math.min(1.12, feder(x / dauer))), vorbei = g => (S.calm ? +(g < ENDE) : 1 - smooth((g - ENDE) / 0.4));
 
 // ---------- Lage des laufenden Bilds ----------
 let S = { t: 0, g: 9, calm: true, fein: false, eng: 0, oben: -70, b: null, z: null, tr: null, obs: [], i: 0 };
@@ -183,7 +184,7 @@ const koerper = lw => b => {
 };
 /** Größe des Froschs: 0 winzig, 1 riesig. Jeder Hickser ändert sie schon ein Stück, beim Tor wird er immer riesig */
 function groesse() {
-  const { tr, g } = S, a = tr.gross ? 1 : 0, b = 1 - a, riese = g < RUHE ? sanft(g, 0.45) * (1 - smooth((g - ENDE) / 0.4)) : 0; let u = b + (a - b) * (0.24 + 0.76 * sanft(tr.ph, 0.6));
+  const { tr, g } = S, a = tr.gross ? 1 : 0, b = 1 - a, riese = g < RUHE ? sanft(g, 0.45) * vorbei(g) : 0; let u = b + (a - b) * (0.24 + 0.76 * sanft(tr.ph, 0.6));
   if (tr.warn) for (let i = 0; i < 3; i++) u += (b - a) * 0.08 * sanft(tr.wt - i * HICKS, 0.2);
   return clamp(u + (1.04 - u) * riese, -0.05, 1.12);
 }
@@ -195,7 +196,7 @@ function buecher(c, u, flach) {
 }
 function frosch(c, u) {
   const { t, g, tr, b: ball, calm, eng } = S, hk = tr.hk, sitz = FT + 10 + 50 * eng, platz = Math.min(0.86, (sitz - S.oben - 10) / 372);   // platz: So hoch darf er werden, ohne unter die Anzeige zu geraten
-  const druck = g < LANDET ? sanft(g, 0.4) * (1 - smooth((g - LANDET + 0.12) / 0.12)) : 0, jub = g > LANDET - 0.05 && g < RUHE ? sanft(g - LANDET + 0.05, 0.5) * (1 - smooth((g - ENDE) / 0.4)) : 0, auf = Math.min(1, jub), flach = Math.min(1, druck);
+  const druck = !S.calm && g < LANDET ? sanft(g, 0.4) * (1 - smooth((g - LANDET + 0.12) / 0.12)) : 0, jub = g > LANDET - 0.05 && g < RUHE ? sanft(g - LANDET + 0.05, 0.5) * vorbei(g) : 0, auf = Math.min(1, jub), flach = Math.min(1, druck);
   const kx = 0.29 + (0.63 - 0.08 * eng) * u + (0.14 - 0.08 * eng) * druck * u, ky = 0.29 + (platz - 0.29) * u + (Math.min(0.4, platz * 0.8) - platz) * druck * u, kk = clamp((0.62 - kx) / 0.33, 0, 1), klein = kk > 0, winz = kx < 0.42, lw = winz ? 14 : klein ? 11 : 7.5;
   const flug = S.z?.flug > 0, spuckt = tr.warn ? clamp(1 - Math.abs(tr.wt - WURF) / 0.32, 0, 1) ** 0.5 : 0, staunt = Math.max(flug ? 1 : 0, spuckt) * (1 - Math.max(auf, flach)), lacht = Math.max(auf, flach * 0.9), atem = calm ? 0 : Math.sin(t * 1.8) * 0.008 + (g < ENDE ? Math.sin(g * 9) * 0.012 : 0);
   const sx = kx * (1 + hk * 0.035 - atem), sy = ky * (1 - hk * 0.05 + atem * 2), hoch = (1 - eng) * 112 * clamp(1 - u, 0, 1.04) + 12 * eng * clamp(1 - u, 0, 1), sprung = !calm && g > LANDET && g < LANDET + 0.42 ? Math.sin((g - LANDET) / 0.42 * Math.PI) * 58 * (1 - eng) : 0;
