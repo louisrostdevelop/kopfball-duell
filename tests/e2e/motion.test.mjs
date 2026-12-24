@@ -65,6 +65,13 @@ test("Ruhig: Kamera steht bei Tor, Super und Wiederholung", async () => {
   const ruhe = await zahl("arena:stadion"); assert.equal(await zahl("super:fire"), ruhe, "Super"); assert.equal(await zahl("tor:normal"), ruhe, "Tor und Wiederholung");
 });
 
+test("Uhr des Spiels läuft nie rückwärts, auch wenn das erste Bild einen alten Zeitstempel hat (sonst fehlt Zeichnungen, die mit ihr laufen, der Radius)", async () => {
+  const { page, errors } = await openPage(env, VIEW.desktop, { init: [() => { const real = window.requestAnimationFrame.bind(window); window.__alt = 5; window.requestAnimationFrame = f => real(t => f(window.__alt-- > 0 ? t - 20000 : t)); }] });
+  assert.ok(await page.evaluate(() => window.__alt) <= 0, "die alten Zeitstempel kamen an");
+  const jetzt = await page.evaluate(async () => (await import("/js/app/loop.js")).simT);
+  assert.ok(jetzt >= 0, "Uhr: " + jetzt); assert.deepEqual(errors, []);
+});
+
 test("Super: beim Zünden legt sich nichts über oder hinter das Feld, die Kamera bleibt weit (alle Köpfe, beide Seiten)", async () => {
   const supers = CHARS.map(c => c.super);
   for (const still of [false, true]) {

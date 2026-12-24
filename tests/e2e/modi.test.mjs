@@ -128,7 +128,7 @@ async function schluss(A, B, s) {
   // die Karte steht nur 3 s: mitzählen statt nachsehen
   for (const p of [A, B]) await kd(p, () => { window.__kd.testTrustFix = true; window.__karten = 0; new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.id === "serienKarte") window.__karten++; }).observe(document.body, { childList: true }); });
   await kd(A, async x => (await import("/js/app/rbnet.js")).rbForce(st => { st.s = x; st.t = 0.2; st.golden = false; st.rules.win = 0; st.ph = "play"; }), s);
-  for (const p of [A, B]) await bis(p, () => window.__kd.screen === "end");
+  for (const p of [A, B]) await bis(p, () => window.__kd.screen === "end").catch(async e => { throw new Error("kein Ergebnis: " + JSON.stringify(await Promise.all([A, B].map(q => kd(q, () => { const k = window.__kd, r = k.rb; return { screen: k.screen, mode: k.mode, warten: !!k.netWait, ph: k.st.ph, t: k.st.t, s: k.st.s, takt: r && [r.peer.frame, r.peer.session.sync, !!r.ended], m: r && r.peer.metrics }; })))), { cause: e }); });
 }
 /** Endstände der laufenden Serie, wie diese Seite sie kennt */
 const stand = p => kd(p, () => window.__kd.serie && window.__kd.serie.stand.spiele.map(g => g.s.join(":")));

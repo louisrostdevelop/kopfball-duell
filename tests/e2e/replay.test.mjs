@@ -14,8 +14,12 @@ afterEach(t => closeAll(env, t));
 after(async () => { await env.close(); });
 
 const audio = page => page.evaluate(() => window.__kdAudio());
-// Der Ton blendet auf seiner eigenen Uhr, nicht im Takt der Bilder: warten, bis er so weit ist, und dann den Stand liefern
-const ton = async (page, ok) => { await page.waitForFunction(`(${ok})(window.__kdAudio())`, null, { timeout: 2000 }).catch(() => {}); return audio(page); };
+// Der Ton blendet auf seiner eigenen Uhr, nicht im Takt der Bilder: warten, bis er so weit ist, und dann den Stand liefern.
+// Auf langsamen Rechnern ist der Jubel bis dahin verklungen, und ohne Klang rechnet der Browser die Regler nicht weiter: noch einmal jubeln
+const ton = async (page, ok) => {
+  await page.evaluate(async () => (await import("/js/adapters/audio/webaudio.js")).sfx("goal"));
+  await page.waitForFunction(`(${ok})(window.__kdAudio())`, null, { timeout: 2000 }).catch(() => {}); return audio(page);
+};
 const game = (page, fn, arg) => page.evaluate(async ([f, a]) => (await import("/js/app/game.js"))[f](a), [fn, arg]);
 const match = page => page.evaluate(async () => {
   (await import("/js/app/game.js")).beginMatch({ mode: "cpu", chars: ["kalle", "yuki"], arena: "stadion", dur: 90, rules: {}, golden: false, diff: 1, names: ["A", "B"], labels: [null, null] });

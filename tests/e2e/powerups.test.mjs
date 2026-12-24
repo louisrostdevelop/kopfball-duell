@@ -36,7 +36,8 @@ const collect = (page, key, who) => page.evaluate(([k, i]) => {
 }, [key, who]);
 const calmBall = page => page.evaluate(() => { const b = window.__kd.st.b; Object.assign(b, { x: 800, y: 640 - b.r, vx: 0, vy: 0 }); });
 const ball = (page, set) => page.evaluate(o => Object.assign(window.__kd.st.b, o), set);
-const banner = page => page.evaluate(async () => (await import("/js/ui/render/powerup-fx.js")).puBannerInfo());
+/** Das Banner kommt, sobald das Symbol gelandet ist, und steht 1,6 s */
+const banner = async page => { const b = () => page.evaluate(async () => (await import("/js/ui/render/powerup-fx.js")).puBannerInfo()); for (let n = 0, x; n < 40; n++) { if ((x = await b())) return x; await page.waitForTimeout(20); } return null; };
 const health = page => page.evaluate(async () => ({ bad: window.__depthBad, n: (await import("/js/ui/render/powerup-fx.js")).puParticles() }));
 
 let W = 0;
@@ -48,7 +49,6 @@ async function allEighteen(page, i) {
     const got = await takeEvents(page, /^pu\d$/, 250);
     assert.deepEqual(got, ["pu" + i], `${k}: eingesammelt von ${i}`);
     await calmBall(page);
-    await page.waitForTimeout(200);
     const bn = await banner(page);
     assert.equal(bn && bn.k, k, `${k}: Banner zeigt das Power-up`);
     // Folge-Ereignisse, damit jede Darstellung einmal läuft
@@ -136,8 +136,9 @@ test("Power-ups am Handy quer mit weniger Bewegung: Banner unter dem HUD, keine 
   for (const k of ["wall", "quake", "portal", "super", "wind", "float"]) {
     await reset(page); await collect(page, k, 0);
     assert.deepEqual(await takeEvents(page, /^pu\d$/, 250), ["pu0"], k);
-    await calmBall(page); await page.waitForTimeout(250);
+    await calmBall(page); if (k !== "float") await page.waitForTimeout(250);
   }
+  assert.ok(await banner(page), "Banner da");
   // Banner (das letzte: Schwerelos) liegt im Bild, nicht über Pause- und Emote-Knopf
   const geo = await page.evaluate(async () => {
     const { puBannerInfo } = await import("/js/ui/render/powerup-fx.js"), { viewInfo } = await import("/js/ui/render/render.js");
@@ -172,7 +173,8 @@ test("Power-ups: Pause hält die Abläufe an, am Spielende blenden Feldwirkungen
   await page.evaluate(async () => (await import("/js/app/game.js")).pause(false));
   await page.waitForTimeout(200);
   assert.equal((await fx()).end, 1);
-  await page.evaluate(() => { const st = window.__kd.st; st.s[0] = 1; st.rules.win = 0; st.t = 0.2; });   // kein Unentschieden (Golden Goal)
+  await page.waitForFunction(() => window.__kd.st.ph === "play");   // nicht mitten in einem Tor
+  await page.evaluate(() => { const st = window.__kd.st; Object.assign(st.b, { x: 800, y: 640 - st.b.r, vx: 0, vy: 0 }); st.s[0] = 1; st.rules.win = 0; st.t = 0.2; });   // kein Unentschieden (Golden Goal)
   await page.waitForFunction(() => window.__kd.st.ph === "end", null, { timeout: 4000 });
   await page.waitForTimeout(700);
   assert.equal((await fx()).end, 0, "am Spielende ausgeblendet");

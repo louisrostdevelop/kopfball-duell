@@ -27,22 +27,33 @@ const drosseln = async (ctx, page) => {
   try { await (await ctx.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: DROSSEL }); } catch (e) { if (!page.isClosed()) throw e; }
 };
 
-/** Uhr des Spiels in ms (simT in js/app/loop.js); null auf Seiten ohne Spiel und in verdeckten Tabs */
-const uhr = page => page.evaluate(async () => (window.__kd && document.visibilityState !== "hidden" ? (await import("/js/app/loop.js")).simT * 1000 : null)).catch(() => null);
+/** Uhr des Spiels in ms (simT in js/app/loop.js) und ob gerade online gespielt wird; null auf Seiten ohne Spiel und in verdeckten Tabs */
+const uhr = page => page.evaluate(async () => (window.__kd && document.visibilityState !== "hidden" ? { t: (await import("/js/app/loop.js")).simT * 1000, online: !!window.__kd.rb } : null)).catch(() => null);
 /**
  * Alle Tests rechnen in Spielzeit: Auf langsamen Rechnern läuft das Spiel in Zeitlupe (höchstens 50 ms je Bild), nach fester
  * echter Zeit wäre es noch nicht so weit. Auf schnellen Rechnern ist beides gleich.
- * - waitForTimeout(ms): mindestens ms echte Zeit UND ms auf der Uhr des Spiels. Seiten ohne Spiel oder ohne Bilder: nur echte Zeit
+ * - waitForTimeout(ms): mindestens ms echte Zeit UND ms auf der Uhr des Spiels. Seiten ohne Spiel oder ohne Bilder: nur echte Zeit,
+ *   ebenso im Online-Spiel (es holt nach einem Hänger auf und läuft deshalb nach echter Zeit)
  * - waitForFunction, waitForSelector mit timeout: Die Frist endet erst, wenn auch im Spiel so viel Zeit vergangen ist
+ * Außerdem wartet waitForFunction auch auf async-Bedingungen (Playwright hält deren Promise sofort für erfüllt).
  */
 function spielzeit(page) {
   const echt = page.waitForTimeout.bind(page);
   page.waitForTimeout = async ms => {
-    const von = await uhr(page); await echt(ms); if (von === null) return;
+    const von = await uhr(page); await echt(ms); if (!von) return;
     // steht die Uhr 3 s still, kommen keine Bilder mehr: nicht ewig warten
-    for (let jetzt = await uhr(page), zuletzt = jetzt, seit = Date.now(); jetzt !== null && jetzt >= von && jetzt - von < ms - 1 && Date.now() - seit < 3000;) {
-      await echt(Math.max(5, ms - (jetzt - von))); jetzt = await uhr(page);
-      if (jetzt !== zuletzt) { zuletzt = jetzt; seit = Date.now(); }
+    for (let u = await uhr(page), zuletzt = -1, seit = performance.now(); u && !u.online && u.t >= von.t && u.t - von.t < ms - 1; u = await uhr(page)) {
+      if (u.t !== zuletzt) { zuletzt = u.t; seit = performance.now(); } else if (performance.now() - seit > 3000) return;
+      await echt(Math.max(5, ms - (u.t - von.t)));
+    }
+  };
+  const direkt = page.waitForFunction.bind(page);
+  page.waitForFunction = async (f, arg, o) => {
+    if (typeof f !== "function" || f.constructor.name !== "AsyncFunction") return direkt(f, arg, o);
+    for (const ende = performance.now() + ((o && o.timeout) || 30000); ;) {
+      if (await page.evaluate(f, arg)) return null;
+      if (performance.now() > ende) throw Object.assign(new Error("waitForFunction: Bedingung nicht erfüllt: " + f), { name: "TimeoutError" });
+      await echt(50);
     }
   };
   for (const [name, stelle] of [["waitForFunction", 2], ["waitForSelector", 1]]) {
@@ -53,8 +64,8 @@ function spielzeit(page) {
       for (;;) {
         try { a[stelle] = { ...o, timeout: rest }; return await warten(...a); }
         catch (e) {
-          const vorher = jetzt; jetzt = await uhr(page); rest = frist - (jetzt - von);
-          if (e.name !== "TimeoutError" || von === null || jetzt === null || jetzt === vorher || rest < 20) throw e;
+          const vorher = jetzt; jetzt = await uhr(page); if (e.name !== "TimeoutError" || !von || !jetzt || jetzt.t === vorher.t) throw e;
+          rest = frist - (jetzt.t - von.t); if (rest < 20) throw e;
         }
       }
     };
@@ -132,14 +143,10 @@ export async function click(page, sel, wait = 250) {
   // Kiste vom Level-Up geht über allem auf: abwarten und schließen
   if (!sel.startsWith("#co") && await page.locator("#chestOpen").isVisible()) { await page.locator("#coDone").waitFor({ state: "visible", timeout: 8000 }); await page.click("#coDone"); await page.waitForTimeout(150); }
   // Ein Dialog kann genau zwischen Prüfung und Klick aufgehen (z. B. Level-Up nach dem Spiel, auf langsamen Rechnern
-  // später): dann schließen. Der Klick selbst hat 30 s
-  for (let n = 0; ; n++) {
-    try { await page.click(sel, { timeout: 4000 }); break; }
-    catch (e) {
-      if (sel !== "#modalOk" && await page.locator("#modal").isVisible()) { await page.click("#modalOk"); await page.waitForTimeout(150); }
-      if (n === 7) throw e;
-    }
-  }
+  // später): dann schließen. Playwright sieht nur nach, solange der Klick noch aussteht
+  const dialog = page.locator("#modal #modalOk");
+  if (sel !== "#modalOk") await page.addLocatorHandler(dialog, () => dialog.click(), { noWaitAfter: true });
+  try { await page.click(sel); } finally { if (sel !== "#modalOk") await page.removeLocatorHandler(dialog); }
   await page.waitForTimeout(wait);
 }
 
@@ -171,7 +178,8 @@ export function pointer(page, sel, type, x, y, id) {
   }, [sel, type, x, y, id]);
 }
 /**
- * Gesten im Takt des Spiels: Schritte [ms Spielzeit seit dem vorigen, Element, Zeigerereignis, x, y, Finger] oder [ms, "keydown"/"keyup", Taste].
+ * Gesten im Takt des Spiels: Schritte [ms Spielzeit seit dem vorigen, Element, Zeigerereignis, x, y, Finger], [ms, "keydown"/"keyup", Taste]
+ * oder [ms, "pad", gedrückte Knöpfe, Lauf-Achse] (Controller; die Seite braucht dafür PAD aus dieser Datei).
  * Läuft ganz in der Seite: Zwischen zwei Schritten kommt auf langsamen Rechnern höchstens ein Bild dazu, keine Wege zum Test.
  */
 export const geste = (page, schritte) => page.evaluate(async liste => {
@@ -179,9 +187,12 @@ export const geste = (page, schritte) => page.evaluate(async liste => {
   for (const [ms, ziel, ...rest] of liste) {
     soll += ms / 1000; while (spiel.simT < soll) await new Promise(ok => { requestAnimationFrame(ok); });
     if (ziel.startsWith("key")) { window.dispatchEvent(new KeyboardEvent(ziel, { code: rest[0], bubbles: true, cancelable: true })); continue; }
+    if (ziel === "pad") { const [an, x = 0] = rest; window.__pad = { connected: true, axes: [x, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: an.includes(i), value: +an.includes(i) })) }; continue; }
     const [typ, x, y, id] = rest; document.querySelector(ziel).dispatchEvent(new PointerEvent(typ, { pointerId: id, clientX: x, clientY: y, bubbles: true, pointerType: "touch" }));
   }
 }, schritte);
+/** Nachgespielter Controller (init): window.__pad ist sein Stand */
+export const PAD = `window.__pad = null; navigator.getGamepads = () => [window.__pad];`;
 /** Taste halten: Spielzeit statt echter Zeit */
 export const tippe = (page, code, ms = 60) => geste(page, [[0, "keydown", code], [ms, "keyup", code]]);
 export async function center(page, sel) {
