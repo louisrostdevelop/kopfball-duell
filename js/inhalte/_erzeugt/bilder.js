@@ -38,6 +38,7 @@ import koepfe_sigma from "../koepfe/sigma/bild.js";
 import koepfe_chad from "../koepfe/chad/bild.js";
 import koepfe_brezel from "../koepfe/brezel/bild.js";
 import koepfe_schneemann from "../koepfe/schneemann/bild.js";
+import koepfe_vampir from "../koepfe/vampir/bild.js";
 import tore_67 from "../tore/67/bild.js";
 import tore_crash from "../tore/crash/bild.js";
 import tore_peak from "../tore/peak/bild.js";
@@ -79,6 +80,7 @@ import tore_schneemann_meister from "../tore/schneemann-meister/bild.js";
 import tore_tauben from "../tore/tauben/bild.js";
 import tore_tornado from "../tore/tornado/bild.js";
 import tore_torte from "../tore/torte/bild.js";
+import tore_vampir_meister from "../tore/vampir-meister/bild.js";
 import tore_vulkan from "../tore/vulkan/bild.js";
 import tore_waschmaschine from "../tore/waschmaschine/bild.js";
 import schuhe_klassiker from "../schuhe/klassiker/bild.js";
@@ -183,6 +185,7 @@ export const BILDER = {
     "chad": koepfe_chad,
     "brezel": koepfe_brezel,
     "schneemann": koepfe_schneemann,
+    "vampir": koepfe_vampir,
   },
   tore: {
     "67": tore_67,
@@ -226,6 +229,7 @@ export const BILDER = {
     "tauben": tore_tauben,
     "tornado": tore_tornado,
     "torte": tore_torte,
+    "vampir-meister": tore_vampir_meister,
     "vulkan": tore_vulkan,
     "waschmaschine": tore_waschmaschine,
   },

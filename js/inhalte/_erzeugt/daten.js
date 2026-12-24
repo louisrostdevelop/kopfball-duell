@@ -43,6 +43,7 @@ export const DATEN = {
     { id: "chad", status: "aktiv", platz: 23, name: "Chin Chad", price: 5200, rarity: "legend", skin: "#e9b98b", hair: "#3a2a1c", acc: "#2f80ed", spd: 1.03, jmp: 1.06, pow: 1.15, super: "rizz", superCol: "#ff4f9a", jubel: "💎", torfx: { mode: "burst", hero: "💎", items: ["💎", "✨"], col: "#2f80ed" } },
     { id: "brezel", status: "aktiv", platz: 24, name: "Brezelini Kickerini", price: 6000, rarity: "legend", skin: "#c87a35", hair: "#8a4515", acc: "#e63946", spd: 1.06, jmp: 1.06, pow: 1.12, super: "brezel", superCol: "#ff7a1a", jubel: "🥨", torfx: { mode: "rain", hero: "🥨", items: ["🥨"], col: "#e63946" } },
     { id: "schneemann", status: "vorrat", name: "Herr Tropf", price: 1800, rarity: "selten", skin: "#f7fbff", hair: "#2f6fe0", acc: "#ff8a1f", spd: 0.99, jmp: 1.02, pow: 1.14, super: "eimer", superCol: "#2f6fe0", jubel: "⛄", torfx: { mode: "orbit", hero: "🏆", items: ["❄️", "🥕"], col: "#2f6fe0" } },
+    { id: "vampir", status: "vorrat", name: "Graf Schlürf", price: 2200, rarity: "selten", skin: "#d8caf0", hair: "#5a2f63", acc: "#f0432b", spd: 1.07, jmp: 1.1, pow: 1.06, super: "halm", superCol: "#f0432b", jubel: "🍅", torfx: { mode: "troete", hero: "​", items: [], col: "#ffc61a" } },
   ],
   tore: [
     { id: "67", status: "aktiv", platz: 1, nr: 1, rarity: "selten", col: "#ff5a4f", ic: "6-7" },
@@ -86,6 +87,7 @@ export const DATEN = {
     { id: "tauben", status: "vorrat", rarity: "episch", col: "#7f93b8", ic: "🐦" },
     { id: "tornado", status: "vorrat", rarity: "episch", col: "#ff8fc0", ic: "🎠" },
     { id: "torte", status: "vorrat", rarity: "legend", col: "#ff6f9c", ic: "🎂" },
+    { id: "vampir-meister", status: "vorrat", rarity: "legend", col: "#ffc61a", ic: "🍅" },
     { id: "vulkan", status: "vorrat", rarity: "selten", col: "#ff6a2b", ic: "🌋" },
     { id: "waschmaschine", status: "vorrat", rarity: "episch", col: "#8a5cf0", ic: "🫧" },
   ],

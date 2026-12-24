@@ -24,6 +24,7 @@ import koepfe_sigma from "../koepfe/sigma/mechanik.js";
 import koepfe_chad from "../koepfe/chad/mechanik.js";
 import koepfe_brezel from "../koepfe/brezel/mechanik.js";
 import koepfe_schneemann from "../koepfe/schneemann/mechanik.js";
+import koepfe_vampir from "../koepfe/vampir/mechanik.js";
 import modi_brauserausch from "../modi/brauserausch/mechanik.js";
 import modi_gewitterschaf from "../modi/gewitterschaf/mechanik.js";
 import modi_hatschi from "../modi/hatschi/mechanik.js";
@@ -66,6 +67,7 @@ export const MECHANIK = {
     "chad": koepfe_chad,
     "brezel": koepfe_brezel,
     "schneemann": koepfe_schneemann,
+    "vampir": koepfe_vampir,
   },
   tore: {
   },

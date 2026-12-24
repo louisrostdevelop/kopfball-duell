@@ -1,5 +1,6 @@
 // ERZEUGT von tools/inhalte.mjs. Nicht von Hand ändern: npm run inhalte
 import koepfe_schneemann from "../koepfe/schneemann/ton.js";
+import koepfe_vampir from "../koepfe/vampir/ton.js";
 import tore_67 from "../tore/67/ton.js";
 import tore_crash from "../tore/crash/ton.js";
 import tore_peak from "../tore/peak/ton.js";
@@ -41,6 +42,7 @@ import tore_schneemann_meister from "../tore/schneemann-meister/ton.js";
 import tore_tauben from "../tore/tauben/ton.js";
 import tore_tornado from "../tore/tornado/ton.js";
 import tore_torte from "../tore/torte/ton.js";
+import tore_vampir_meister from "../tore/vampir-meister/ton.js";
 import tore_vulkan from "../tore/vulkan/ton.js";
 import tore_waschmaschine from "../tore/waschmaschine/ton.js";
 import modi_brauserausch from "../modi/brauserausch/ton.js";
@@ -63,6 +65,7 @@ export const TOENE = {
   },
   koepfe: {
     "schneemann": koepfe_schneemann,
+    "vampir": koepfe_vampir,
   },
   tore: {
     "67": tore_67,
@@ -106,6 +109,7 @@ export const TOENE = {
     "tauben": tore_tauben,
     "tornado": tore_tornado,
     "torte": tore_torte,
+    "vampir-meister": tore_vampir_meister,
     "vulkan": tore_vulkan,
     "waschmaschine": tore_waschmaschine,
   },
