@@ -59,7 +59,7 @@ async function open({ view = VIEW.desktop, save = {}, query = "", blocked = true
 }
 
 test("Start und Spiel mit Werbeblocker: kein Fenster, keine Meldung; nach der Freigabe kommt alles auf den Server", { skip }, async () => {
-  const { page, net } = await open({ save: { level: 3, coins: 900 } });
+  const { page, net } = await open({ save: { level: 3, coins: 900, quality: "low" } });   // „Schnell“: sonst meldet ein langsamer Rechner das Umschalten
   assert.ok(await until(() => net.tries > 0), "Captcha versucht");
   await page.waitForTimeout(1500);
   await click(page, "#btnPlay", 200); await click(page, "#btnKickoff", 3400);
@@ -73,7 +73,7 @@ test("Start und Spiel mit Werbeblocker: kein Fenster, keine Meldung; nach der Fr
 
   net.blocked = false;
   await page.reload();
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForSelector("#loading.done", { state: "attached" });
   const id = await until(() => userId(page));
   assert.ok(id, "nach der Freigabe angemeldet");
   assert.ok(await until(async () => await pending() === 0), "Spiel nachgeschickt");

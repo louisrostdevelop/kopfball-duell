@@ -18,12 +18,16 @@ const emo = page => page.evaluate(() => window.__kd.st.p[0].emo);
 const unlock = page => page.evaluate(() => { window.__kd.emoT = 0; });
 const me = page => page.evaluate(() => { const p = window.__kd.st.p[0]; return { x: p.x, vx: p.vx }; });
 /** Eigenes Tor: Ball fliegt sofort ins rechte Tor */
-const score = async page => { await page.evaluate(() => { const s = window.__kd.st; Object.assign(s.p[1], { x: 900 }); Object.assign(s.p[0], { x: 300 }); Object.assign(s.b, { x: 1650, y: 560, vx: 900, vy: 0 }); s.b.last = 0; }); await page.waitForFunction(() => window.__kd.st.ph === "goal"); };
+const score = async page => { await page.evaluate(() => { const s = window.__kd.st; Object.assign(s.p[1], { x: 900 }); Object.assign(s.p[0], { x: 300 }); Object.assign(s.b, { x: 1650, y: 560, vx: 900, vy: 0, lt: 0, ltk: "kick", shk: null }); }); await page.waitForFunction(() => window.__kd.st.ph === "goal"); };
 /** Spiel gegen den Computer; hold: Ball und Gegner weit weg, damit kein Tor fällt */
 async function play(view = VIEW.desktop, opts = {}, hold = true) {
   const o = await openPage(env, view, opts);
   await quickMatch(o.page); await o.page.waitForFunction(() => window.__kd.st.ph === "play"); await logEvents(o.page);
-  if (hold) await o.page.evaluate(() => { window.__hold = setInterval(() => { const s = window.__kd.st; Object.assign(s.b, { x: 1300, y: 150, vx: 0, vy: 0 }); s.p[1].x = 1400; }, 8); });
+  // Frist der Leiste (2,5 s) und Sperre (3 s) laufen nach performance.now. Hier zählen nur die Pausen des Tests: sonst ginge die
+  // Leiste auf langsamen Rechnern zwischen zwei Schritten zu
+  await o.page.evaluate(() => { window.__uhr = performance.now(); performance.now = () => window.__uhr; });
+  const warte = o.page.waitForTimeout; o.page.waitForTimeout = async ms => { await o.page.evaluate(n => { window.__uhr += n; }, ms); await warte(ms); };
+  if (hold) await o.page.evaluate(() => { window.__hold = setInterval(() => { const s = window.__kd.st; Object.assign(s.b, { x: 1300, y: 150, vx: 0, vy: 0 }); s.p[1].x = 1400; s.puT = 99; }, 8); });
   return o;
 }
 
@@ -89,13 +93,10 @@ test("Tor: Leiste bleibt; Leertaste überspringt nur den Jubel; Hinweis nur beim
   const { page, errors } = await play(VIEW.desktop, {}, false), K = page.keyboard;
   const goal = () => score(page);
   const tips = () => page.locator("#toasts .toast", { hasText: "Tab: Emote" }).count();
-  // Frist der Leiste anhalten: sie läuft nach echter Zeit, der Jubel nach Spielzeit (unter Last langsamer)
-  await page.evaluate(() => { const t = performance.now(); performance.now = () => t; });
   await K.press("Tab"); await goal(); await page.waitForTimeout(80);
   assert.equal(await isOpen(page), true, "Tor schließt nicht"); assert.equal(await tips(), 0, "beim Jubel liegt nichts auf dem Stand");
   await page.waitForFunction(() => window.__kd.st.pt < 2.7);
   await K.press("Space"); await page.waitForFunction(() => window.__kd.st.ph !== "goal", null, { timeout: 2000 }); assert.equal(await isOpen(page), true, "nur der Jubel ist weg");
-  await page.evaluate(() => { delete performance.now; });
   await K.press("Digit3"); assert.equal(await emo(page), "😤");
   await page.waitForFunction(() => window.__kd.st.ph === "play"); await page.waitForTimeout(100); assert.equal(await tips(), 1, "Hinweis nach dem Anstoß");
   await page.locator("#toasts .toast", { hasText: "Tab: Emote" }).waitFor({ state: "detached" }); await goal(); await page.waitForFunction(() => window.__kd.st.ph === "play", null, { timeout: 8000 }); await page.waitForTimeout(100);
@@ -105,7 +106,7 @@ test("Tor: Leiste bleibt; Leertaste überspringt nur den Jubel; Hinweis nur beim
 
 test("Torjubel: ein nach dem Tor selbst gesendetes Emote bleibt stehen, sonst jubelt die Figur", async () => {
   const { page, errors } = await play(VIEW.desktop, {}, false);
-  await page.keyboard.press("Digit3"); await score(page); await page.waitForTimeout(600);
+  await page.keyboard.press("Digit3"); await page.waitForTimeout(50); await score(page); await page.waitForTimeout(600);
   assert.notEqual(await emo(page), "😤", "vor dem Tor gesendet: Jubel kommt");
   await page.waitForFunction(() => window.__kd.st.ph === "play"); await unlock(page); await takeEvents(page, /^$/, 0);
   await score(page); await page.keyboard.press("Digit1");

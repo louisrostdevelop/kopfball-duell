@@ -1,5 +1,5 @@
 // Weniger Bewegung: Schalter (Einstellungen, Pause), Wirkung auf CSS und Zeichnung, Blitze gemessen an echten Bildfolgen
-import test, { after, afterEach, before } from "node:test";
+import { after, afterEach, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { click, closeAll, openPage, quickMatch, SAVE_KEY, start, VIEW } from "./lib.mjs";
 import { aufbauen, messe, oeffne } from "../../tools/motion/szenen.mjs";
@@ -63,6 +63,13 @@ test("Ruhig: Kamera steht bei Tor, Super und Wiederholung", async () => {
   await page.evaluate(async () => { const R = CanvasRenderingContext2D.prototype, real = R.setTransform; window.__zoom = new Set(); R.setTransform = function (a, ...r) { if (this.canvas.id === "cv" && r.length === 5) window.__zoom.add([a, r[3], r[4]].map(v => v.toFixed(2)).join()); return real.call(this, a, ...r); }; });
   const zahl = async n => { await page.evaluate(() => window.__zoom.clear()); await messe(page, n); return page.evaluate(() => window.__zoom.size); };
   const ruhe = await zahl("arena:stadion"); assert.equal(await zahl("super:fire"), ruhe, "Super"); assert.equal(await zahl("tor:normal"), ruhe, "Tor und Wiederholung");
+});
+
+test("Uhr des Spiels läuft nie rückwärts, auch wenn das erste Bild einen alten Zeitstempel hat (sonst fehlt Zeichnungen, die mit ihr laufen, der Radius)", async () => {
+  const { page, errors } = await openPage(env, VIEW.desktop, { init: [() => { const real = window.requestAnimationFrame.bind(window); window.__alt = 5; window.requestAnimationFrame = f => real(t => f(window.__alt-- > 0 ? t - 20000 : t)); }] });
+  assert.ok(await page.evaluate(() => window.__alt) <= 0, "die alten Zeitstempel kamen an");
+  const jetzt = await page.evaluate(async () => (await import("/js/app/loop.js")).simT);
+  assert.ok(jetzt >= 0, "Uhr: " + jetzt); assert.deepEqual(errors, []);
 });
 
 test("Super: beim Zünden legt sich nichts über oder hinter das Feld, die Kamera bleibt weit (alle Köpfe, beide Seiten)", async () => {

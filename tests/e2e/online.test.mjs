@@ -3,7 +3,7 @@
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { start, openPage, closeAll, pickMode } from "./lib.mjs";
+import { start, openPage, closeAll, pickMode, merkeWarten } from "./lib.mjs";
 
 let env;
 before(async () => { env = await start(); });
@@ -34,6 +34,7 @@ test("Online: Lobby bis Revanche", async t => {
 
   await t.test("Gast sieht die Regeln des Hosts", async () => {
     await A.click("#btnLobbyRules"); await A.waitForTimeout(200); await A.click("#rulePresets .preset:nth-child(2)"); await A.waitForTimeout(100); await A.click("#btnRulesDone"); await A.waitForTimeout(400);
+    await B.waitForFunction(r => JSON.stringify(window.__kd.netCfg.rules) === r, await A.evaluate(() => JSON.stringify(window.__kd.netCfg.rules)), { timeout: 5000 }).catch(() => {});
     const [ra, rb] = await Promise.all([A, B].map(p => p.evaluate(() => JSON.stringify(window.__kd.netCfg.rules))));
     assert.equal(rb, ra);
   });
@@ -45,13 +46,14 @@ test("Online: Lobby bis Revanche", async t => {
     assert.ok(oa > 0); assert.equal(ob, oa);
   });
   await t.test("Grätsche und Bombe des Gasts kommen beim Host an", async () => {
-    await B.bringToFront();
+    await B.bringToFront(); for (const p of [A, B]) await p.waitForFunction(() => window.__kd.st.ph === "play");   // im Countdown ist die Steuerung gesperrt
     for (let n = 0; n < 8; n++) { const k = ["ArrowLeft", "ArrowRight"][n % 2]; await B.keyboard.down(k); await B.waitForTimeout(100); await B.keyboard.up(k); }
     await B.keyboard.down("ArrowDown"); await B.waitForTimeout(60); await B.keyboard.up("ArrowDown"); await B.waitForTimeout(500);
     // Bombe erst oben im Sprung (beim Host gesehen; auf einem langsamen Kern dauert das länger als 300 ms)
     await B.keyboard.down("ArrowUp");
     await A.waitForFunction(() => { const p = window.__kd.st.p[1]; return !p.onG && p.vy > -250; }, null, { timeout: 4000 }).catch(() => {});
     await B.keyboard.down("ArrowDown"); await B.waitForTimeout(60); await B.keyboard.up("ArrowDown"); await B.keyboard.up("ArrowUp"); await B.waitForTimeout(600);
+    await A.waitForFunction(() => window.__kd.st.stats[1].slides >= 1 && window.__kd.st.stats[1].bombs >= 1, null, { timeout: 5000 }).catch(() => {});
     const s = await A.evaluate(() => window.__kd.st.stats[1]);
     assert.ok(s.slides >= 1, "Grätschen " + s.slides); assert.ok(s.bombs >= 1, "Bomben " + s.bombs);
   });
@@ -66,8 +68,7 @@ test("Online: Lobby bis Revanche", async t => {
     await A.waitForTimeout(400);
     assert.notEqual(await A.evaluate(() => window.__kd.st.p[1].emo), "GG", "zweites Emote innerhalb von 3 s verworfen");
     await A.evaluate(async () => { (await import("/js/app/game.js")).sendEmote("emoji:5"); });
-    await B.waitForTimeout(400);
-    assert.equal(await B.evaluate(() => window.__kd.st.p[0].emo), "emoji:5", "Host-Emote beim Gast");
+    await B.waitForFunction(() => window.__kd.st.p[0].emo === "emoji:5", null, { timeout: 3000 });   // Host-Emote beim Gast
   });
   await t.test("Gast rechnet dasselbe Spiel mit (Rollback)", async () => {
     const [ra, rb] = await Promise.all([A, B].map(p => p.evaluate(() => ({ mode: window.__kd.mode, ep: window.__kd.rb && window.__kd.rb.ep }))));
@@ -83,18 +84,19 @@ test("Online: Lobby bis Revanche", async t => {
     await Promise.all([A, B].map(p => p.waitForFunction(() => window.__kd.screen === "end", null, { timeout: 20000 })));
     for (const p of [A, B]) if (await p.locator("#modal").isVisible()) await p.click("#modalOk");
     assert.match(await B.textContent("#endNote"), /Tipp auf Revanche, dann fragen wir den Gastgeber/);
-    await B.click("#btnEndAgain"); await A.waitForTimeout(400);
+    await B.click("#btnEndAgain");
     // Host sieht dauerhaft, dass der Gast Revanche will
+    await A.waitForFunction(() => /will eine Revanche/.test(document.getElementById("endNote").textContent), null, { timeout: 8000 }); await A.waitForTimeout(400);
     assert.match(await A.textContent("#endNote"), /will eine Revanche/);
     assert.ok(await A.evaluate(() => document.getElementById("btnEndAgain").classList.contains("wants")), "Knopf hervorgehoben");
-    await A.click("#btnEndAgain"); await A.waitForTimeout(1500);
-    assert.deepEqual(await B.evaluate(() => [window.__kd.mode, ["cd", "play"].includes(window.__kd.st.ph)]), ["guest", true]);
+    await A.click("#btnEndAgain");
+    for (const [p, mode] of [[A, "host"], [B, "guest"]]) await p.waitForFunction(m => window.__kd.mode === m && window.__kd.screen === null && ["cd", "play"].includes(window.__kd.st.ph), mode, { timeout: 8000 });
   });
   await t.test("Host verlässt: beide zurück", async () => {
     await A.click("#btnPause"); await A.waitForTimeout(200); await A.click("#btnQuit");
     assert.match(await A.textContent("#modalCard"), /zählt nicht. Ihr kommt zurück in die Lobby/);
-    await A.click("#modalCancel"); await A.waitForTimeout(800);
-    for (const p of [A, B]) assert.equal(await p.evaluate(() => window.__kd.screen), "lobby");
+    await A.click("#modalCancel");
+    for (const p of [A, B]) await p.waitForFunction(() => window.__kd.screen === "lobby", null, { timeout: 8000 });
   });
   assert.deepEqual([...a.errors.filter(e => !e.includes("TUNNEL")), ...bErr], []);
 });
@@ -242,7 +244,7 @@ test("Online: öffnet einer die Pause, liest der andere es, bis er zurück ist; 
   await pause(B, true); await text(A, "Gast ist im Menü"); assert.equal(await chip(B).isVisible(), false, "nicht bei dem, der selbst im Menü ist");
   assert.deepEqual([await B.textContent("#pauseTitle"), await B.locator("#pauseWarm").innerText()], ["Menü", "Das Spiel läuft weiter!"]);
   // Verbindung reißt dabei ab: danach steht es wieder da
-  await B.evaluate(() => window.__mockDrop()); await A.waitForFunction(() => window.__kd.netWait); await A.waitForFunction(() => !window.__kd.netWait, null, { timeout: 8000 }); await text(A, "Gast ist im Menü");
+  const gewartet = await merkeWarten(A); await B.evaluate(() => window.__mockDrop()); await gewartet(); await A.waitForFunction(() => !window.__kd.netWait, null, { timeout: 8000 }); await text(A, "Gast ist im Menü");
   await pause(B, false); await away(A);
   await pause(A, true); await text(B, "Gastgeber ist im Menü"); await pause(A, false); await away(B);
   // im Menü geblieben bis zum Abpfiff: weg, auch bei der Revanche

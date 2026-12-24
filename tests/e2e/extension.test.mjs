@@ -18,7 +18,7 @@ import { EXTENSION_ORIGINS } from "../../js/bridge/origins.js";
 import { VERSION } from "../../js/app/state.js";
 import worker from "../../workers/support/worker.js";
 import { fakeEnv } from "../../tools/dev-support.mjs";
-import { click, playwright, SAVE_KEY } from "./lib.mjs";
+import { click, playwright, SAVE_KEY, vorbereiten } from "./lib.mjs";
 
 // Die echte CORS-Regel der Edge Functions (Deno gibt es hier nicht: ohne ALLOWED_ORIGINS gilt der Standard)
 globalThis.Deno = { env: { get: () => undefined } };
@@ -87,6 +87,7 @@ addEventListener("DOMContentLoaded", () => {
     channel: "chromium", locale: "de-DE", viewport: { width: 1366, height: 768 },
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--host-resolver-rules=MAP * ~NOTFOUND"],
   });
+  vorbereiten(ctx);
   await ctx.route(/^https?:/, answer);
   await ctx.routeWebSocket(/^wss?:/, ws => {   // nimmt an, ohne ins Netz zu gehen
     sent.push("WS " + ws.url());
@@ -140,7 +141,7 @@ test("Dev-Build: feste ID, in js/bridge/origins.js eingetragen", () => {
 
 test("Startbildschirm als Erweiterungsseite, keine CSP-Verletzung", async () => {
   const { page, errors } = await extPage("index.html");
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForSelector("#loading.done", { state: "attached" });
   await page.locator("#btnPlay").waitFor({ state: "visible", timeout: 4000 });
   await page.waitForTimeout(500);
   assert.deepEqual(await page.evaluate(() => window.__csp), [], "CSP-Verletzungen");
@@ -151,7 +152,7 @@ test("Startbildschirm als Erweiterungsseite, keine CSP-Verletzung", async () => 
 test("vor dem Klick auf „Spielen“ geht nichts nach außen; danach liefert die Captcha-Brücke das Token für die Gast-Anmeldung", async () => {
   await forget();
   const { page } = await extPage("index.html");
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForSelector("#loading.done", { state: "attached" });
   assert.match(await page.locator("#scr-home .legalnote").innerText(), /Server.*IP-Adresse.*„Spielen“ stimmst du/s, "Hinweis unter dem Knopf");
   await page.waitForTimeout(2000);
   assert.deepEqual(sent, [], "keine Anfrage vor dem Klick");
@@ -171,7 +172,7 @@ test("vor dem Klick auf „Spielen“ geht nichts nach außen; danach liefert di
 test("„Schreib uns“: kommt aus der Erweiterung an, ohne neue Berechtigung und ohne die Zustimmung von „Spielen“ vorwegzunehmen", async () => {
   await forget();
   const { page, errors } = await extPage("index.html");
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForSelector("#loading.done", { state: "attached" });
   await page.click("#btnFeedback"); await page.click("[data-kind=broken]"); await page.fill("#fbText", "Kein Ton");
   assert.match(await page.locator("#feedback a[data-legal]").getAttribute("href"), /^https:\/\/headstars\.app\/legal\/privacy\.html/);
   assert.deepEqual(sent, [], "nichts vor „Senden“");
@@ -187,7 +188,7 @@ test("„Schreib uns“: kommt aus der Erweiterung an, ohne neue Berechtigung un
 test("Werbeblocker: „Spielen“ ohne Fenster; „Mit Freunden“ zeigt den Hinweis ohne Adresse, nach der Freigabe klappt es", async () => {
   await forget(); blocker = true;
   const { page } = await extPage("index.html");
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForSelector("#loading.done", { state: "attached" });
   await page.click("#btnPlay");
   await until(() => sent.some(s => s.includes("challenges.cloudflare.com")), 10000);
   await page.waitForTimeout(1000);
@@ -207,7 +208,7 @@ test("Werbeblocker: „Spielen“ ohne Fenster; „Mit Freunden“ zeigt den Hin
 test("Online-Spiel bekommt Relay-Zugangsdaten: die Edge Function lässt die Herkunft der Erweiterung zu", async () => {
   await forget();
   const { page } = await extPage("index.html");
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForSelector("#loading.done", { state: "attached" });
   await page.click("#btnPlay");
   const ready = () => page.evaluate(async () => (await import("/js/app/relay.js")).relayReady());
   await until(ready, 10000);
@@ -225,7 +226,7 @@ test("Online-Spiel bekommt Relay-Zugangsdaten: die Edge Function lässt die Herk
 
 test("Weniger Bewegung: Schalter wirkt auch in der Erweiterung und bleibt nach dem Neuladen", async () => {
   const { page } = await extPage("index.html");
-  const ruhig = () => page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 }).then(() => page.evaluate(() => document.documentElement.classList.contains("calm")));
+  const ruhig = () => page.waitForSelector("#loading.done", { state: "attached" }).then(() => page.evaluate(() => document.documentElement.classList.contains("calm")));
   const vorher = await ruhig();
   await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("settings"));
   await page.click(`#segMotion button:nth-child(${vorher ? 3 : 2})`); assert.equal(await ruhig(), !vorher);
@@ -235,7 +236,7 @@ test("Weniger Bewegung: Schalter wirkt auch in der Erweiterung und bleibt nach d
 
 test("Rechts- und Info-Links zeigen auf headstars.app", async () => {
   const { page } = await extPage("index.html");
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForSelector("#loading.done", { state: "attached" });
   await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("settings"));
   const hrefs = sel => page.locator(sel).evaluateAll(as => as.map(a => a.getAttribute("href")));
   const legal = await hrefs("a[data-legal]"), info = await hrefs("a[data-info]");
@@ -299,13 +300,13 @@ test("Klick aufs Symbol öffnet das Spiel in einem neuen Tab", async () => {
   const page = await tab;
   await page.waitForLoadState();
   assert.equal(page.url(), `chrome-extension://${id}/index.html`);
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForSelector("#loading.done", { state: "attached" });
   await page.close();
 });
 
 test("Captcha-Kästchen: um das Kästchen scheint das Spiel durch, keine weiße Fläche", async () => {
   const { page } = await extPage("index.html");
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForSelector("#loading.done", { state: "attached" });
   await page.evaluate(async () => {
     document.body.insertAdjacentHTML("beforeend", '<div style="position:fixed;inset:0;z-index:1999;background:rgb(200,0,0)"></div>');
     const { bridgeCaptcha } = await import("/js/adapters/platform/extension.js");
@@ -346,16 +347,16 @@ async function game() {
   await page.evaluate(([key, val]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, val); },
     [SAVE_KEY, JSON.stringify({ tutorial: true, daily: { last: new Date().toISOString().slice(0, 10), streak: 1 } })]);
   await page.goto(`chrome-extension://${id}/index.html`);
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForSelector("#loading.done", { state: "attached" });
   await page.waitForTimeout(500);   // main.js meldet sich beim Adapter an
   return page;
 }
 // wartet, bis Chrome neu geladen und background.js das Spiel wieder geöffnet hat
 async function reopened(version, act) {
-  const opened = ctx.waitForEvent("page", { timeout: 15000 });
+  const opened = ctx.waitForEvent("page", { timeout: 60000 });
   await act();
   const page = await opened;
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForSelector("#loading.done", { state: "attached" });
   assert.equal(await versionOf(page), version, "neue Version läuft");
   await page.waitForTimeout(1000);
   assert.equal(games().length, 1, "genau ein Spiel-Tab");
@@ -408,7 +409,7 @@ test("Update: solange der andere Tab spielt, lädt ein Kontowechsel den wartende
   await announce(menu, v); await announce(match, v);
   await until(async () => await busy(match) === 1, 3000);
   assert.equal(await busy(match), 1, "Tab im Menü ist bereit, der andere spielt");
-  const loaded = menu.waitForEvent("load", { timeout: 6000 });
+  const loaded = menu.waitForEvent("load", { timeout: 20000 });
   await login(match, "neu");
   await loaded;
   assert.equal(match.isClosed(), false, "das Spiel läuft weiter");

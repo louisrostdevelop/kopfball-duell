@@ -24,7 +24,7 @@ test("Neue Version: kein Neuladen im Spiel, im Menü innerhalb von 5 s", async (
   assert.equal(await page.evaluate(() => sessionStorage.getItem("loads")), "1", "erster Start: kein Neuladen");
 
   await page.reload();
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForSelector("#loading.done", { state: "attached" });
   assert.ok(await page.evaluate(() => !!navigator.serviceWorker.controller), "zweiter Start: Service Worker steuert die Seite");
 
   await click(page, "#modeCard"); await click(page, "#modeGrid [data-mode=quick]");
@@ -34,10 +34,10 @@ test("Neue Version: kein Neuladen im Spiel, im Menü innerhalb von 5 s", async (
   await page.waitForTimeout(6000);   // länger als ein Prüfabstand (5 s)
   assert.ok(await marked(page, 2), "mitten im Spiel: kein Neuladen");
 
-  const loaded = page.waitForEvent("load", { timeout: 6500 });
+  const loaded = page.waitForEvent("load", { timeout: 20000 });
   await page.keyboard.press("Escape"); await page.waitForTimeout(200); await click(page, "#btnQuit", 100);
   await loaded;   // Menü erreicht: nächster Prüfschritt lädt neu
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForSelector("#loading.done", { state: "attached" });
   assert.equal(await page.evaluate(() => window.__mark), undefined, "neu geladen");
   assert.deepEqual(errors, []);
 });

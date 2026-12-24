@@ -36,7 +36,7 @@ export function createPeer(o) {
     return out;
   };
   const s = createSession({ me, state: o.state, frame0: o.frame0, delay: o.delay, maxPred: o.maxPred, ring: o.ring, tick: step, onRollback: o.onRollback });
-  let acc = 0, sendT = 0, lastFix = -1, ackByRemote = (o.frame0 | 0) + s.delay - 1, lastRemoteFrame = (o.frame0 | 0), remoteAdv = 0, cool = 0, finalDone = o.frame0 | 0;
+  let acc = 0, sendT = 0, lastFix = -1, ackByRemote = (o.frame0 | 0) + s.delay - 1, lastRemoteFrame = (o.frame0 | 0), remoteAdv = 0, cool = 0, finalDone = o.frame0 | 0, ended = false;
   const advHist = [];
   const myHash = new Map(), theirHash = new Map();
   const m = Object.assign(s.metrics, { staleFixes: 0, badFixes: 0, badResyncs: 0, resyncs: 0, slowdowns: 0, packetsIn: 0, packetsOut: 0, desyncs: 0, mid: 0 });
@@ -51,7 +51,11 @@ export function createPeer(o) {
   function flushFinal() {
     while (finalDone < s.sync) {
       const f = finalDone++;
-      if (o.onFinal) o.onFinal(s.eventsAt(f), f, s.stateAt(f + 1));
+      let out = s.eventsAt(f); const after = s.stateAt(f + 1);
+      // Liegt der Abpfiff nach einer Korrektur in einem Takt, der hier schon endgültig war, käme sein Ereignis nie: nachreichen,
+      // sonst bliebe diese Seite ohne Ergebnis stehen
+      if (!ended && after && after.ph === "end") { ended = true; if (!out.some(e => e.t === "end")) out = [...out, { t: "end" }]; }
+      if (o.onFinal) o.onFinal(out, f, after);
       const g = f + 1;   // Prüfsumme über S_g, alle HASH_EVERY Takte (beide Seiten dieselben Takte)
       if (g % HASH_EVERY === 0) {
         const st = s.stateAt(g);

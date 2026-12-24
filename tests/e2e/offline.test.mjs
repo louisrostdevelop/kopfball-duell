@@ -18,8 +18,10 @@ test("Offline starten und spielen", async () => {
 
   await ctx.setOffline(true);
   await page.reload();
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
-  assert.equal(await page.evaluate(() => navigator.onLine), false);
+  await page.waitForSelector("#loading.done", { state: "attached" });
+  // wirklich kein Netz: Auf eine unbekannte Adresse antwortet der Server mit 404, ohne Netz der Zwischenspeicher mit der Startseite.
+  // (navigator.onLine meldet mit einer zweiten CDP-Sitzung, also gedrosselt, nach dem Neuladen wieder „online“)
+  assert.equal(await page.evaluate(() => fetch("/gibt-es-nicht.txt", { cache: "no-store" }).then(r => r.status)), 200);
   await click(page, "#modeCard"); await click(page, "#modeGrid [data-mode=quick]"); await click(page, "#btnPlay", 400);
   if (await page.locator("#btnSelOk").isVisible()) await click(page, "#btnSelOk", 300);
   if (await page.locator("#btnKickoff").isVisible()) await click(page, "#btnKickoff", 600);

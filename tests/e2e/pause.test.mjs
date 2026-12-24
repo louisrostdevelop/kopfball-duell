@@ -1,23 +1,22 @@
 // Pause und Knöpfe im laufenden Spiel: zweiter Finger, Fokus- und Controller-Verlust, Tasten aus der Pause
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { start, openPage, quickMatch, logEvents, takeEvents, center, VIEW, closeAll } from "./lib.mjs";
+import { start, openPage, quickMatch, logEvents, takeEvents, center, geste, PAD, VIEW, closeAll } from "./lib.mjs";
 
 let env;
 before(async () => { env = await start(); });
 afterEach(t => closeAll(env, t));
 after(async () => { await env.close(); });
 
-const PAD = `window.__pad = null; navigator.getGamepads = () => [window.__pad];`;
 const setPad = (page, b, x = 0) => page.evaluate(([bs, ax]) => { window.__pad = bs && { connected: true, axes: [ax, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: bs.includes(i), value: bs.includes(i) ? 1 : 0 })) }; }, [b, x]);
-const pressPad = async (page, b) => { await setPad(page, [b]); await page.waitForTimeout(120); await setPad(page, []); await page.waitForTimeout(120); };
+const pressPad = async (page, b) => { await geste(page, [[0, "pad", [b]], [120, "pad", []]]); await page.waitForTimeout(120); };
 const screen = page => page.evaluate(() => window.__kd.screen);
 const acts = page => takeEvents(page, /^(slide|swing|jump|bomb|arm)0$/, 400);
 /** Schnelles Spiel, Ball und Gegner weit weg */
 async function play(view, opts) {
   const o = await openPage(env, view, opts);
   await quickMatch(o.page); await o.page.waitForFunction(() => window.__kd.st.ph === "play"); await logEvents(o.page);
-  await o.page.evaluate(() => { setInterval(() => { const s = window.__kd.st; Object.assign(s.b, { x: 1300, y: 150, vx: 0, vy: 0 }); s.p[1].x = 1400; }, 8); });
+  await o.page.evaluate(() => { setInterval(() => { const s = window.__kd.st; Object.assign(s.b, { x: 1300, y: 150, vx: 0, vy: 0 }); s.p[1].x = 1400; s.puT = 99; }, 8); });
   return o;
 }
 
@@ -72,7 +71,7 @@ test("Controller: „Weiter“ braucht einen Druck auf A und löst keinen Sprung
   await takeEvents(page, /./, 50);
   await pressPad(page, 0); assert.equal(await screen(page), null, "ein Druck auf A reicht");
   assert.deepEqual(await acts(page), [], "kein Sprung");
-  await pressPad(page, 0); assert.deepEqual(await acts(page), ["jump0"], "danach springt A wieder");
+  await pressPad(page, 0); assert.deepEqual(await acts(page), ["jump0"], "danach springt A wieder: " + await page.evaluate(() => { const k = window.__kd, p = k.st.p[0]; return JSON.stringify([k.screen, k.st.ph, p.onG, p.y, p.jHeld]); }));
   assert.deepEqual(errors, []);
 });
 

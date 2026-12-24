@@ -357,7 +357,7 @@ test("Konto: sichern und auf anderem Gerät anmelden, beides mit Code", { skip: 
   const jwt = "x." + Buffer.from(JSON.stringify({ sub: id })).toString("base64url") + ".y";
   await A.goto(env.url + "/index.html" + q + "#access_token=" + jwt + "&refresh_token=r&expires_in=3600&type=email_change");
   await A.reload();   // goto allein springt nur innerhalb der Seite (gleiche Adresse bis auf #), kein Neustart
-  await A.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await A.waitForSelector("#loading.done", { state: "attached" });
   assert.ok(await until(async () => /schon mit diesem Konto/.test(await A.textContent("#toasts")) || null, 4000), "Hinweis: schon angemeldet");
   assert.equal(await A.locator("#modalCard.foreignlink").count(), 0, "kein Dialog");
   assert.deepEqual([...a.errors, ...b.errors].filter(e => !/40[03]|422|otp/.test(e)), []);

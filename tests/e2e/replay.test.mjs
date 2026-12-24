@@ -14,6 +14,12 @@ afterEach(t => closeAll(env, t));
 after(async () => { await env.close(); });
 
 const audio = page => page.evaluate(() => window.__kdAudio());
+// Der Ton blendet auf seiner eigenen Uhr, nicht im Takt der Bilder: warten, bis er so weit ist, und dann den Stand liefern.
+// Auf langsamen Rechnern ist der Jubel bis dahin verklungen, und ohne Klang rechnet der Browser die Regler nicht weiter: noch einmal jubeln
+const ton = async (page, ok) => {
+  await page.evaluate(async () => (await import("/js/adapters/audio/webaudio.js")).sfx("goal"));
+  await page.waitForFunction(`(${ok})(window.__kdAudio())`, null, { timeout: 2000 }).catch(() => {}); return audio(page);
+};
 const game = (page, fn, arg) => page.evaluate(async ([f, a]) => (await import("/js/app/game.js"))[f](a), [fn, arg]);
 const match = page => page.evaluate(async () => {
   (await import("/js/app/game.js")).beginMatch({ mode: "cpu", chars: ["kalle", "yuki"], arena: "stadion", dur: 90, rules: {}, golden: false, diff: 1, names: ["A", "B"], labels: [null, null] });
@@ -33,14 +39,14 @@ test("Wiederholung: Musik, Jubel darunter, Überspringen, Pause, Menü, Musik au
   await page.waitForFunction(() => window.__kdAudio().stingFiles === 5, null, { timeout: 8000 });
 
   await goal(page);
-  let a = await audio(page);
+  let a = await ton(page, x => !x.sting || (x.cheer < 0.6 && x.crowdDuck < 0.6 && x.cheerTone < 8000));
   assert.ok(a.sting, "Musik läuft in der Wiederholung");
   assert.ok(a.cheer < 0.6 && a.crowdDuck < 0.6 && a.cheerTone < 8000, "Jubel und Publikum leiser und dunkler: " + JSON.stringify(a));
   const first = a.stingN;
   await page.keyboard.press("Space"); await page.waitForTimeout(150);
   assert.equal((await audio(page)).sting, false, "Überspringen beendet die Musik");
   await page.waitForTimeout(1500);
-  a = await audio(page); assert.ok(a.cheer > 0.9 && a.crowdDuck > 0.9 && a.cheerTone > 12000, "Jubel wieder normal: " + JSON.stringify(a));
+  a = await ton(page, x => x.cheer > 0.9 && x.crowdDuck > 0.9 && x.cheerTone > 12000); assert.ok(a.cheer > 0.9 && a.crowdDuck > 0.9 && a.cheerTone > 12000, "Jubel wieder normal: " + JSON.stringify(a));
 
   await goal(page);
   a = await audio(page); assert.ok(a.sting); assert.notEqual(a.stingN, first, "nicht zweimal dasselbe Stück");

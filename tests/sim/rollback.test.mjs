@@ -306,6 +306,18 @@ test("Spielende: genau ein endgültiger Abpfiff je Seite, im selben Takt, mit gl
   assert.equal(res.fin[0].get(f), res.fin[1].get(f), "gleicher Zustand beim Abpfiff");
 });
 
+test("Korrektur kommt erst an, wenn der Gast über den neuen Abpfiff schon hinaus ist: Er bekommt ihn trotzdem, genau einmal", () => {
+  const init = P.newMatch({ chars: ["kalle", "yuki"], arena: "stadion", dur: 60, seed: 3 }); init.ph = "play"; init.pt = 0;
+  const ende = [[], []], peers = [], halten = [];
+  for (const me of [0, 1]) peers.push(createPeer({ me, state: JSON.parse(JSON.stringify(init)), delay: 2, mid: 1, step: (st, inputs) => gameTick(st, inputs), send: m => peers[1 - me]?.onMessage(m), sendSafe: m => (m.t === "rs" ? halten.push(m) : peers[1 - me]?.onMessage(m)),
+    onFinal: (evs, _f, after) => { for (const e of evs) if (e.t === "end") ende[me].push(after.s.join(":")); } }));
+  const lauf = n => { for (let i = 0; i < n; i++) for (const p of peers) p.update(1 / 60, () => 0); };
+  lauf(60); peers[0].force(st => { st.s = [2, 1]; st.t = 0.1; }); const vor = peers[1].session.sync; lauf(40);
+  assert.ok(peers[1].session.sync > vor + 30 && !ende[1].length, "Gast ist über den Abpfiff hinaus"); assert.deepEqual(ende[0], ["2:1"]);
+  peers[1].onMessage(halten[0]); lauf(60);
+  assert.deepEqual(ende, [["2:1"], ["2:1"]]);
+});
+
 test("Korrektur: zu alter Takt wird abgelehnt (kein Stillstand), Takt in der Zukunft springt vor", () => {
   const init = P.newMatch({ chars: ["kalle", "tank"], arena: "stadion", seed: 2 });
   const s = RB.createSession({ me: 1, state: init, delay: 2, maxPred: 8, ring: 16, tick: (st, i) => gameTick(st, i) });

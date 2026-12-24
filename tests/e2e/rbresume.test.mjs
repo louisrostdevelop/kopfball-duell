@@ -3,7 +3,7 @@
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { start, openPage, closeAll, pickMode } from "./lib.mjs";
+import { start, openPage, closeAll, pickMode, merkeWarten } from "./lib.mjs";
 
 let env;
 before(async () => { env = await start(); });
@@ -44,6 +44,8 @@ async function match(patch = "st.s = [2, 1]; st.t = 50;") {
 }
 async function reopen(ctx) {
   const P = await ctx.newPage(); const err = []; P.on("pageerror", e => err.push(e.message));
+  // Texte der Warte-Leiste mitschreiben: Die Verbindung kann schneller zurück sein, als der Test nachsieht
+  await P.addInitScript(() => { window.__warte = []; new MutationObserver(() => { const b = document.getElementById("netWaitBox"); if (b && !b.hidden) window.__warte.push(document.getElementById("netWaitTxt").textContent); }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"], characterData: true }); });
   await P.goto(env.url + "/index.html"); return { P, err };
 }
 
@@ -51,8 +53,9 @@ test("Rollback: Verbindung reißt ab und kommt zurück (ohne Neustart)", async (
   const { a, A, B, bErr } = await match();
   const pre = [await stats(A), await stats(B)];
   const ep0 = pre[0].ep;
+  const gewartet = await merkeWarten(A);
   await B.evaluate(() => window.__mockDrop());
-  await A.waitForFunction(() => !!window.__kd.netWait, null, { timeout: 5000 });
+  await gewartet();
   await playing(A); await playing(B);
   const [sa, sb] = [await stats(A), await stats(B)];
   assert.equal(sa.ep, ep0, "dieselbe Sitzung läuft weiter"); assert.equal(sb.ep, ep0);
@@ -84,8 +87,7 @@ test("Rollback: Host startet die App neu, Stand und Zeit bleiben", async () => {
   await A.close();
   const { P: D, err } = await reopen(a.ctx);
   await D.waitForFunction(() => window.__kd.mode === "host" && window.__kd.st && window.__kd.st.s[0] === 3, null, { timeout: 15000 });
-  await D.waitForSelector("#netWaitBox", { state: "visible", timeout: 3000 });   // wartet auf den Gast
-  assert.match(await D.textContent("#netWaitTxt"), /Verbinde neu/);   // selbst neu gestartet
+  await D.waitForFunction(() => window.__warte.some(x => /Verbinde neu/.test(x)), null, { timeout: 3000 });   // wartet auf den Gast, selbst neu gestartet
   await playing(D); await playing(B);
   await D.waitForSelector("#netWaitBox", { state: "hidden", timeout: 3000 });
   for (const p of [D, B]) assert.deepEqual(await p.evaluate(() => window.__kd.st.s), [3, 2], "Stand erhalten");

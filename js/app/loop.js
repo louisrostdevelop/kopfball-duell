@@ -40,7 +40,7 @@ export function loop(now) {
   if (PH) PH.end();
 }
 function frame(now) {
-  const raw = (now - lastT) / 1000;
+  const raw = Math.max(0, (now - lastT) / 1000);   // der Zeitstempel des ersten Bilds kann vor dem Laden liegen: nie rückwärts
   const dt = Math.min(0.05, raw); lastT = now; simT += dt;
   if (S.quality === "high" && inGame() && raw < 0.5) {
     perf.t += raw; perf.n++;
