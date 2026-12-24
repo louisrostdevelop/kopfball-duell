@@ -2,7 +2,7 @@
 // Normalgröße des Felds), per Takt der Fahrten, erst Sekunden bis zur ersten Ausfahrt, ladung von vorn nach hinten.
 // Der Zug steht vor der Rinne, damit die Rinne über ihm gezeichnet wird
 export default {
-  id: "kinderzimmer", status: "vorrat",
+  id: "kinderzimmer", status: "aktiv", platz: 16,
   price: 2500, rarity: "episch",
   g: 1, bounce: 0.68, grip: 1, roll: 0.96, spd: 1, maxB: 1, ballDrag: 0.12,
   farben: { plat: "#e8a33d", edge: "#ffe9b8", block: "#d9574a", bump: "#4a8fd9" },

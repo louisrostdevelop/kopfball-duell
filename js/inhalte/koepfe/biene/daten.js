@@ -1,5 +1,5 @@
 export default {
-  id: "biene", status: "vorrat",
+  id: "biene", status: "aktiv", platz: 25,
   name: "Königin Summ",
   price: 2800, rarity: "episch",
   skin: "#ffdb70", hair: "#ffb31f", acc: "#8b3fe0",

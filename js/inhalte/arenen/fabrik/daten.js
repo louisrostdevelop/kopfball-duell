@@ -1,5 +1,5 @@
 export default {
-  id: "fabrik", status: "vorrat",
+  id: "fabrik", status: "aktiv", platz: 15,
   price: 2500, rarity: "episch",
   g: 1, bounce: 0.7, grip: 1, roll: 0.97, spd: 1, maxB: 1, ballDrag: 0.12,
   farben: { plat: "#ffc63f", edge: "#fffaf0", block: "#27b9b7", bump: "#ff4fa3" },

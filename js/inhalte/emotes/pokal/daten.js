@@ -1,4 +1,4 @@
 export default {
-  id: "pokal", status: "vorrat",
+  id: "pokal", status: "aktiv", platz: 15,
   rarity: "legend", col: "#ffc21f", ic: "🏆", still: 1.15,
 };

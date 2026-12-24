@@ -1,5 +1,5 @@
 export default {
-  id: "zauberlabor", status: "vorrat",
+  id: "zauberlabor", status: "aktiv", platz: 22,
   price: 2500, rarity: "episch",
   g: 1, bounce: 0.68, grip: 1, roll: 0.96, spd: 1, maxB: 1, ballDrag: 0.12,
   farben: { plat: "#7a5a3c", edge: "#d9b25a", block: "#3d3a55", bump: "#7be04b" },

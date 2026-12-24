@@ -1,5 +1,5 @@
 export default {
-  id: "kopfueber", status: "vorrat", typ: "regeln",
+  id: "kopfueber", status: "aktiv", platz: 6, typ: "regeln",
   c1: "#ffc56b", c2: "#6a3fa0",
   g: 1, bounce: 0.68, grip: 1, roll: 0.97, spd: 1, maxB: 1, ballDrag: 0.12,
   decke: 160, jubel: 2,

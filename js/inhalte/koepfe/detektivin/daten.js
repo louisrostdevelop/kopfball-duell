@@ -1,5 +1,5 @@
 export default {
-  id: "detektivin", status: "vorrat",
+  id: "detektivin", status: "aktiv", platz: 26,
   name: "Frida Fährte",
   price: 3000, rarity: "episch",
   skin: "#ffd9b8", hair: "#e8551f", acc: "#ffc531",

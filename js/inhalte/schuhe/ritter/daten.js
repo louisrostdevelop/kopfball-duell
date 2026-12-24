@@ -1,4 +1,4 @@
 export default {
-  id: "ritter", status: "vorrat",
+  id: "ritter", status: "aktiv", platz: 21,
   rarity: "legend", col: "#8fa6dc",
 };

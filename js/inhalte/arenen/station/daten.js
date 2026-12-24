@@ -1,5 +1,5 @@
 export default {
-  id: "station", status: "vorrat",
+  id: "station", status: "aktiv", platz: 19,
   price: 2500, rarity: "episch",
   g: 1, bounce: 0.7, grip: 1, roll: 0.97, spd: 1, maxB: 1, ballDrag: 0.12,
   farben: { plat: "#ffc95c", edge: "#fff1d6", block: "#e58a26", bump: "#4fd0c8" },

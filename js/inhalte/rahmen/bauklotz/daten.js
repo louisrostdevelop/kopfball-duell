@@ -1,4 +1,4 @@
 export default {
-  id: "bauklotz", status: "vorrat",
+  id: "bauklotz", status: "aktiv", platz: 16,
   rarity: "selten", src: "pass", col: "#ffc928",
 };

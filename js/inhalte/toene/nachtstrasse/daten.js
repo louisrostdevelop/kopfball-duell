@@ -1,3 +1,3 @@
 export default {
-  id: "nachtstrasse", status: "vorrat",
+  id: "nachtstrasse", status: "aktiv", platz: 4,
 };

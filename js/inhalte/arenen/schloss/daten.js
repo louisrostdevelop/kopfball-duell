@@ -1,5 +1,5 @@
 export default {
-  id: "schloss", status: "vorrat",
+  id: "schloss", status: "aktiv", platz: 18,
   price: 2500, rarity: "episch",
   g: 1, bounce: 0.69, grip: 1, roll: 0.965, spd: 1, maxB: 1, ballDrag: 0.12,
   farben: { plat: "#7a4a86", edge: "#f5b83d", block: "#8a4f3e", bump: "#c9f9e2" },

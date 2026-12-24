@@ -1,4 +1,4 @@
 export default {
-  id: "zahnrad", status: "vorrat",
+  id: "zahnrad", status: "aktiv", platz: 26,
   rarity: "selten", src: "pass", col: "#ffc933",
 };

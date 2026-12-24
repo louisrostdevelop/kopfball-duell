@@ -1,3 +1,3 @@
 export default {
-  id: "schiff", status: "vorrat",
+  id: "schiff", status: "aktiv", platz: 5,
 };

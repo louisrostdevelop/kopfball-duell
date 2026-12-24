@@ -1,5 +1,5 @@
 export default {
-  id: "drache", status: "vorrat",
+  id: "drache", status: "aktiv", platz: 27,
   name: "Happs",
   price: 4500, rarity: "legend",
   skin: "#e2316b", hair: "#c9f5ea", acc: "#ffb067",

@@ -1,4 +1,4 @@
 export default {
-  id: "hamster", status: "vorrat",
+  id: "hamster", status: "aktiv", platz: 27,
   rarity: "episch", col: "#ffb52e", ic: "🐹",
 };
