@@ -9,7 +9,7 @@ import { unlockModal } from "../modals.js";
 import { registerScreen, showScreen } from "../nav.js";
 import { refreshTop } from "./home.js";
 import { audio as A } from "../../app/services.js";
-import { HEAD_COST, online as serverOn, shardsToHeadXp, upgradeCost, upgradeHead } from "../../app/account.js";
+import { buyErrText, HEAD_COST, online as serverOn, shardsToHeadXp, upgradeCost, upgradeHead } from "../../app/account.js";
 import { headLevel } from "../../app/game.js";
 import { lang, t } from "../../content/i18n.js";
 
@@ -93,7 +93,7 @@ function levelBox(c, locked) {
   const go = async () => {
     btn.disabled = true;
     try { await upgradeHead(c.id, gems); A.sfx("levelup"); toast(t("head.upgraded", { name: c.name, n: headLevel(c.id) }), "i-star", true); refreshTop(); selectScreen({ ...selCtx, cur: c.id }); App.stack.pop(); }
-    catch (e) { toast(t("head.upgradeFailed"), "i-close"); btn.disabled = false; }
+    catch (e) { toast(buyErrText(e, "head.upgradeFailed"), "i-close"); btn.disabled = false; }
   };
   // Immer erst zeigen, was es bringt und kostet; reicht es nicht, was fehlt
   btn.onclick = () => {
@@ -113,7 +113,7 @@ function levelBox(c, locked) {
     const swap = async () => {
       sb.disabled = true;
       try { const r = await shardsToHeadXp(c.id); A.sfx("shards"); toast(t("head.shardDone", { n: r.xp, name: c.name }), "i-shard"); selectScreen({ ...selCtx, cur: c.id }); App.stack.pop(); }
-      catch (e) { toast(t("head.upgradeFailed"), "i-close"); sb.disabled = false; }
+      catch (e) { toast(buyErrText(e, "head.upgradeFailed"), "i-close"); sb.disabled = false; }
     };
     sb.onclick = () => { A.sfx("click"); modal({ title: t("head.xpTitle"), ribbon: "blue", cls: "askcost", dismiss: true, body: `<p>${t("head.askShards", { n: use, xp: Math.min(use * HEAD_COST.shardXp, cost.missing), name: c.name })}</p>`, btn: t("head.swap"), onOk: swap, cancel: t("ui.cancel") }); };
     box.append(sb);

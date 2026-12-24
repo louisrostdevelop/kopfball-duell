@@ -10,6 +10,7 @@ import { auth, has, server } from "./services.js";
 import { t, lang } from "../content/i18n.js";
 import { CAREER } from "../content/career.js";
 import { toast } from "../ui/dom.js";
+import { askedHere, confirmWaiting, onConfirm } from "../ui/captcha.js";
 import { refused } from "./netcode.js";
 
 const KINDS = { chars: "head", balls: "ball", arenas: "arena" };
@@ -135,12 +136,12 @@ function apply(st) {
   const rq = st[REQ];
   if (rq && rq.n > appliedReq) appliedReq = rq.n;
   stateSeq++;
-  const held = waitingReports(), fresh = newsOf(st);
+  const held = waitingReports(), fresh = newsOf(st), due = rebook(st);
   last = { ...(last || {}), ...st };
   if (typeof st.cpuCoinsToday === "number") capDay = today();
   setStatus();
   if (typeof st.gems === "number") S.gems = st.gems;
-  if (typeof st.coins === "number") S.coins = held ? Math.max(S.coins, st.coins) : st.coins;
+  if (typeof st.coins === "number") { const c = Math.max(0, st.coins - due); S.coins = held ? Math.max(S.coins, c) : c; }
   if (typeof st.level === "number" && !(held && (S.level > st.level || (S.level === st.level && S.xp > st.xp)))) { S.level = st.level; if (typeof st.xp === "number") S.xp = st.xp; }
   if (!held && Array.isArray(st.tasks) && st.tasks.length) S.tasks = { date: today(), list: st.tasks.filter(knownTask).map(({ id, n, prog, done, reward }) => ({ id, n, prog, done, reward })) };
   if (!held && typeof st.challengeDone === "boolean" && st.challengeDone !== (S.chDone === today())) S.chDone = st.challengeDone ? today() : "";
@@ -148,6 +149,7 @@ function apply(st) {
   if (st.stats && typeof st.stats === "object") S.srvStats = { ...st.stats };
   if (Array.isArray(st.items)) for (const [kind, pre] of Object.entries(KINDS)) {
     const mine = st.items.filter(i => i.startsWith(pre + ":")).map(i => i.slice(pre.length + 1));
+    for (const b of queued) if (b.kind === kind) mine.push(b.id);
     S[kind] = mine;
     const sel = { chars: "char", balls: "ball", arenas: "arena" }[kind];
     if (mine.length && !owns(kind, S[sel])) S[sel] = mine[0];   // freie Arenen stehen nicht im Besitz auf dem Server
@@ -208,6 +210,7 @@ export function initAccount() {
   globalThis.addEventListener?.("online", () => { setNet(false); syncPending(); watchSeason(); });
   // Gast -> Konto (Code eingegeben oder woanders per Link bestätigt): Stand neu holen, schaltet Ranked und Co. frei
   let wasGuest = !auth.user() || auth.user().guest;
+  onConfirm(() => { if (spending && confirmWaiting()) askConfirm(); });
   auth.onChange(u => { if (wasGuest && u && !u.guest) server.state().then(applyState).catch(() => {}); wasGuest = !u || u.guest; });
   globalThis.document?.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { if (netDown) retryState(); else watchSeason(); syncPending(); } });
 }
@@ -222,8 +225,12 @@ export function retryState() {
   return retrying;
 }
 
-/** Ohne Verbindung keine Münz-Käufe: der Server würde sie später zurückdrehen */
+/** Hier wartet jemand auf den Klick im Kästchen */
+function askConfirm() { askedHere(); toast(t("confirm.human"), "i-user"); }
+
+/** Ohne Verbindung und ohne den Klick im Kästchen keine Münz-Käufe: der Server würde sie später zurückdrehen */
 function canBuy() {
+  if (confirmWaiting()) { askConfirm(); return false; }
   if (reachable()) return true;
   retryState();   // für den nächsten Versuch
   toast(t("sync.buyOffline"), "i-lock");
@@ -255,8 +262,13 @@ export function syncPending() {
 }
 
 /** Beim Start: Stand holen, einmalig den alten lokalen Spielstand übernehmen, liegengebliebene Meldungen senden */
-export async function syncOnStart() {
-  if (!online()) return null;
+export function syncOnStart() {
+  if (!online()) return Promise.resolve(null);
+  starting = firstSync().finally(() => { starting = null; });
+  return starting;
+}
+let starting = null;
+async function firstSync() {
   let st;
   try { st = await server.state(); } catch (e) { setNet(true); throw e; }
   applyState(st);
@@ -266,17 +278,55 @@ export async function syncOnStart() {
 }
 const hasLocalProgress = () => S.coins > 150 || S.level > 1 || S.chars.length > 3 || S.balls.length > 1 || S.arenas.length > 2 || Object.keys(S.career || {}).length > 0;
 
+/** Was vor einem Kauf beim Server sein muss, sonst fehlen ihm Münzen und Level daraus: der erste Stand und die gespielten
+ *  Spiele. null = nichts offen */
+function settled() {
+  if (!starting && !importing && !waitingReports()) return null;
+  return (async () => {
+    if (starting) await starting.catch(() => {});
+    if (importing) await importing;
+    if (waitingReports()) await syncPending();
+  })();
+}
+// Hier schon gebucht, aber noch nicht abgeschickt (settled): kein Server-Stand kennt diese Käufe
+const queued = new Set();
+/** Neuer Stand st: noch nicht abgeschickte Käufe darin wieder abziehen. Ergibt ihren Preis */
+function rebook(st) {
+  let due = 0;
+  for (const b of queued) {
+    if (Array.isArray(st.items) && st.items.includes(b.item)) { queued.delete(b); b.done = true; continue; }   // mit dem alten Spielstand übernommen
+    b.seq = stateSeq; due += b.price;
+  }
+  return due;
+}
+const BUY_ERR = { confirm: "confirm.human", offline: "sync.buyOffline", unknown_item: "shop.gone" };
+/** Text, wenn der Server beim Kaufen, Herstellen oder Öffnen nein sagt; fallback: Textschlüssel für alles Übrige */
+export const buyErrText = (e, fallback = "shop.buyFailed") => t(BUY_ERR[e && e.code] || fallback);
+
+let spending = 0;   // Anfragen, auf die der Spieler gerade wartet
+/** job gibt etwas aus: erst, wenn der Server alles Gespielte kennt */
+async function spend(job) {
+  if (confirmWaiting()) askedHere();
+  if (confirmWaiting() || !reachable()) { const code = confirmWaiting() ? "confirm" : "offline"; throw Object.assign(new Error(code), { code }); }
+  spending++;
+  try { await settled(); return await job(); } finally { spending--; }
+}
+
 /** Kaufen mit Münzen: lokal schon gebucht (sofortige Anzeige), Server bestätigt oder es wird zurückgedreht */
-export function confirmBuy(kind, id, undo) {
+export function confirmBuy(kind, id, undo, price = 0) {
   if (!online()) return;
-  const seq = stateSeq;
-  server.buy(itemId(kind, id), "coins").then(r => applyState(r.state))
+  const b = { kind, id, item: itemId(kind, id), price, seq: stateSeq, done: false }, wait = settled();
+  const send = () => { queued.delete(b); return b.done ? null : server.buy(b.item, "coins"); };
+  if (wait) queued.add(b);
+  spending++;
+  (wait ? wait.then(send) : send() || Promise.resolve(null)).then(r => { if (r) applyState(r.state); })
     .catch(e => {
       // zurückdrehen nur, wenn seit dem Kauf kein Server-Stand kam (der hat Münzen und Besitz schon richtig gesetzt)
-      if (stateSeq === seq) undo();
+      if (stateSeq === b.seq) undo();
       if (!(e && e.status)) setNet(true);
+      if (!e || e.code !== "already_owned") toast(buyErrText(e), "i-close");
       server.state().then(applyState).catch(() => {});
-    });
+    }).finally(() => { spending--; });
 }
 
 /** Tagesbonus vom Server; null = heute schon abgeholt oder offline */
@@ -305,7 +355,7 @@ export const serverMode = mode => ({ cpu: "cpu", cup: "cpu", career: "career", e
 // ---------- Juwelen und Echtgeld ----------
 /** Kopf mit Juwelen kaufen. Gibt true zurück, wenn der Server gebucht hat. */
 export async function buyWithGems(kind, id) {
-  const r = await server.buy(itemId(kind, id), "gems");
+  const r = await spend(() => server.buy(itemId(kind, id), "gems"));
   applyState(r.state);
   if (!S[kind].includes(id)) S[kind].push(id);
   save();
@@ -316,9 +366,8 @@ export const cosOfferNow = () => (online() && last && Array.isArray(last.offer) 
 /** Kosmetik aus dem Wochenangebot kaufen (Münzen oder Juwelen) */
 export async function buyCos(id, currency = "coins") {
   if (!online()) { if (currency !== "coins" || !buyCosLocal(id)) throw new Error("buy"); return true; }
-  if (!reachable()) throw Object.assign(new Error("offline"), { code: "offline" });
   let r;
-  try { r = await server.buy(id, currency); }
+  try { r = await spend(() => server.buy(id, currency)); }
   catch (e) {
     // Angebot hat sich geändert (neue Woche, oder der Server kennt die Schuhe im Shop noch nicht): Stand neu holen
     if (e && e.code === "not_in_offer") { try { applyState(await server.state()); } catch (_) { /* bleibt beim alten Angebot */ } }
@@ -352,12 +401,12 @@ export function upgradeCost(id, maxLevel) {
 }
 /** Fehlende Kopf-XP bis zum nächsten Level mit Splittern füllen (so weit sie reichen). { shards, xp } */
 export async function shardsToHeadXp(id) {
-  const r = await server.shardsToHeadXp("head:" + id);
+  const r = await spend(() => server.shardsToHeadXp("head:" + id));
   applyState(r.state);
   return r;
 }
 export async function upgradeHead(id, withGems) {
-  const r = await server.upgradeHead("head:" + id, withGems);
+  const r = await spend(() => server.upgradeHead("head:" + id, withGems));
   applyState(r.state);
   return r;
 }
@@ -404,8 +453,7 @@ export const deleteAccount = () => server.deleteAccount();
 /** Kiste öffnen: mit Server würfelt der Server, sonst lokal. Ergebnis: { tier, coins, gems, shards, items } */
 export async function openChest(id) {
   if (!online()) return openChestLocal(id);
-  if (!reachable()) throw Object.assign(new Error("offline"), { code: "offline" });
-  const r = await server.openChest(id);
+  const r = await spend(() => server.openChest(id));
   applyChestItems(r.result.items || []);
   applyState(r.state);
   S.chests = S.chests.filter(c => c.id !== id);
@@ -415,8 +463,7 @@ export async function openChest(id) {
 /** Kosmetik mit Splittern herstellen */
 export async function craft(id) {
   if (!online()) return craftLocal(id);
-  if (!reachable()) throw Object.assign(new Error("offline"), { code: "offline" });
-  const r = await server.craftItem(id);
+  const r = await spend(() => server.craftItem(id));
   if (!S.cos.includes(id)) S.cos.push(id);
   applyState(r.state); save();
   return true;

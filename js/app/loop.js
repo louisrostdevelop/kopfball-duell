@@ -49,7 +49,7 @@ function frame(now) {
   I.pollPads();
   let st = App.st;
   const rotated = I.isTouch && window.innerHeight > window.innerWidth && inGame();
-  $("rotate").hidden = !rotated;
+  if ($("rotate").hidden === rotated) $("rotate").hidden = !rotated;   // nur bei Änderung: jedes Schreiben weckt die Beobachter (ui/captcha.js)
   watchNet(now);
   const netWait = netWaitTick(now);   // Verbindung weg: Spiel steht, bis der andere zurück ist oder die Zeit um ist
   if (PH) PH.simStart();

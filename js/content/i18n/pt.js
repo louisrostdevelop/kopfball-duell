@@ -1002,6 +1002,7 @@ export default {
   "shop.fromSeason": "depois da temporada {n}",
   "shop.gems": "{n} joias",
   "shop.gemsPlus": "+{n} joias",
+  "shop.gone": "Não está mais disponível. Recarregue a página.",
   "shop.morePerEuro": "{n} % a mais por euro",
   "shop.offerChanged": "A oferta da semana acabou de mudar.",
   "shop.needAccount": "Você precisa de uma conta para comprar, assim nada se perde.",

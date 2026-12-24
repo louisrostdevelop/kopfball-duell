@@ -100,7 +100,8 @@ test("verspätete Antwort (ältere Anfrage) überschreibt keinen neueren Stand; 
   assert.equal(calls.state.length, 1, "verspätete reine Abfrage: nichts nachzuholen");
 });
 
-test("zwei abgelehnte Käufe: Server-Stand dazwischen -> der zweite wird nicht nochmal zurückgedreht", async () => {
+test("zwei abgelehnte Käufe: Server-Stand dazwischen -> der zweite wird nicht nochmal zurückgedreht", async tt => {
+  const dom = toasts(); tt.after(dom.off);
   reset(); S.serverSynced = true; S.coins = 99999; S.level = 99;
   assert.ok(prof.buy("chars", "flummi", 2000)); assert.ok(prof.buy("chars", "nala", 1800));
   calls.buy[0].j(err("not_enough_coins", 400)); await tick();
@@ -112,6 +113,52 @@ test("zwei abgelehnte Käufe: Server-Stand dazwischen -> der zweite wird nicht n
   calls.state[1].j(err("offline", 0)); await tick();
   assert.equal(S.coins, 85, "auch wenn der nächste Abruf scheitert");
   assert.ok(!S.chars.includes("nala") && !S.chars.includes("flummi"));
+});
+
+/** Hinweise mitlesen (ohne Browser gibt es kein DOM) */
+function toasts() {
+  const said = [], el = () => ({ style: {}, remove() {}, set innerHTML(v) { said.push(v.replace(/<[^>]*>/g, "")); } });
+  globalThis.document = { createElement: el, getElementById: () => ({ append() {}, children: [] }) };
+  return { said, off() { delete globalThis.document; } };
+}
+
+test("Kauf wartet, bis der Server die gespielten Spiele kennt; ein Stand dazwischen nimmt ihn in der Anzeige nicht weg", async () => {
+  reset(); S.serverSynced = true; S.level = 99; S.coins = 1000; S.balls = ["klassik"]; waiting = 1;
+  const sent = defer(); server.flush = () => sent.p;
+  try {
+    assert.ok(prof.buy("balls", "carbon", 500)); S.ball = "carbon"; await tick();
+    assert.equal(calls.buy.length, 0, "erst die Spielmeldung, sonst fehlen dem Server die Münzen daraus");
+    waiting = 0; sent.r({ sent: 1, rejected: 0, results: [], left: 0 }); await tick();
+    calls.state[0].r(st({ coins: 1000, items: ["head:kalle", "ball:klassik"] }, true)); await tick();
+    assert.equal(calls.buy.length, 1, "jetzt der Kauf");
+    assert.deepEqual([S.coins, S.balls, S.ball], [500, ["klassik", "carbon"], "carbon"]);
+    calls.buy[0].r({ state: st({ coins: 500 }) }); await tick();
+    assert.deepEqual([S.coins, S.balls], [500, ["klassik", "carbon"]]);
+  } finally { waiting = 0; delete server.flush; }
+});
+
+test("Kauf gleich beim Start wartet auf den ersten Stand", async () => {
+  reset(); S.serverSynced = true; S.level = 99; S.coins = 1000; S.balls = ["klassik"];
+  const p = acc.syncOnStart();
+  assert.ok(prof.buy("balls", "carbon", 500)); await tick();
+  assert.equal(calls.buy.length, 0);
+  calls.state[0].r(st({ coins: 1000, items: ["ball:klassik"] }, true)); await p; await tick();
+  assert.equal(calls.buy.length, 1); assert.equal(S.coins, 500);
+  calls.buy[0].r({ state: st({ coins: 500 }) }); await tick();
+});
+
+test("Abgelehnter Kauf sagt Bescheid: nicht mehr im Spiel, keine Verbindung, alles Übrige", async () => {
+  const { t } = await import("../../js/content/i18n.js"), dom = toasts();
+  try {
+    for (const [e, key] of [[err("unknown_item", 400), "shop.gone"], [err("offline", 0), "sync.buyOffline"], [err("not_enough_coins", 400), "shop.buyFailed"], [err("already_owned", 400), null]]) {
+      reset(); dom.said.length = 0; S.serverSynced = true; S.level = 99; S.coins = 1000; S.balls = ["klassik"];
+      acc.applyState(st({ coins: 1000 }));
+      assert.ok(prof.buy("balls", "carbon", 500)); calls.buy[0].j(e); await tick();
+      assert.deepEqual(dom.said, key ? [t(key)] : [], e.code);
+      assert.deepEqual([S.coins, S.balls], [1000, ["klassik"]], "zurückgebucht");
+      calls.state[0].r(st({ coins: 1000 }, true)); await tick();
+    }
+  } finally { dom.off(); }
 });
 
 test("offener Tab am Saisonwechsel: voller Stand einmal je Saison, verteilt nach dem Ende, nach Fehlschlag später nochmal", async tt => {

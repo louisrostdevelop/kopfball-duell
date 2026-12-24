@@ -14,7 +14,7 @@ import { refreshTop } from "./home.js";
 import { audio as A } from "../../app/services.js";
 import { registerScreen, showScreen } from "../nav.js";
 import { equip as wear, isEquipped } from "../../app/cosmetics.js";
-import { buyCos, buyWithGems, cosOfferNow, online as serverOn, retryState, shopProducts, startCheckout } from "../../app/account.js";
+import { buyCos, buyErrText, buyWithGems, cosOfferNow, online as serverOn, retryState, shopProducts, startCheckout } from "../../app/account.js";
 import { legalHref, money, num, t } from "../../content/i18n.js";
 import { today } from "../../core/economy.js";
 
@@ -110,7 +110,7 @@ function shopGrid() {
       bg.onclick = () => askBuy(it.name, () => itemPic(kind, it.id), gp, "gems", async () => {
         bg.disabled = true; bc.disabled = true;   // während der Anfrage beide Knöpfe sperren
         try { await buyWithGems(kind, it.id); A.sfx("levelup"); pickItem(kind, it.id); unlockModal(it); refreshTop(); shopScreen(); }
-        catch (_) { toast(t("shop.buyFailed"), "i-close"); bg.disabled = false; bc.disabled = S.coins < it.price; }
+        catch (e) { toast(buyErrText(e), "i-close"); bg.disabled = false; bc.disabled = S.coins < it.price; }
       });
       row.append(bc, bg); d.append(row);
       if (PAYMENTS) d.insertAdjacentHTML("beforeend", `<small class="euro">≈ ${gemsInEuro(gp)}</small>`);
@@ -180,7 +180,7 @@ function cosBuyRow(c, done) {
     try { await buyCos(c.id, cur); A.sfx("levelup"); if (done) done(); toast(t("shop.bought", { name: c.name }), "i-star", true); refreshTop(); shopScreen(); }
     catch (e) {
       const code = e && e.code;
-      toast(t(code === "offline" ? "sync.buyOffline" : code === "not_in_offer" ? (c.kind === "shoes" ? "shop.notYet" : "shop.offerChanged") : "shop.buyFailed"), "i-close");
+      toast(code === "not_in_offer" ? t(c.kind === "shoes" ? "shop.notYet" : "shop.offerChanged") : buyErrText(e), "i-close");
       if (code === "not_in_offer") shopScreen(); else btns.forEach((x, i) => { x.disabled = was[i]; });
     }
   };
