@@ -30,6 +30,8 @@ export function fxPreview(id, who = actor()) {
   p.zeige([id], who, S.equip.shoes);
   return p.cv;
 }
+/** Eine gesperrte auf der Bühne zeigen, bis neu gezeichnet wird; gewählt bleibt, was gewählt war */
+export function fxShow(id) { stage.zeige([id], actor(), S.equip.shoes); $("lockerTitle").textContent = name(id); }
 
 /** Kopf antippen: „Nur für …“ */
 function askHead(render) {

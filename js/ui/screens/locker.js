@@ -8,7 +8,7 @@ import { App } from "../../app/state.js";
 import { emoteSlots, equip, isEquipped } from "../../app/cosmetics.js";
 import { avatarCanvas } from "../render/art.js";
 import { cosIcon } from "./chests.js";
-import { fxCards, fxPicked, fxPreview, fxScope, pickFx, startFx } from "./locker-fx.js";
+import { fxCards, fxPicked, fxPreview, fxScope, fxShow, pickFx, startFx } from "./locker-fx.js";
 import { selCtx } from "./select.js";
 import { askItem, ballCanvas, isPicked, lockedWhy, pickItem } from "./shop.js";
 import { $, $$, emptyState, esc, toast } from "../dom.js";
@@ -39,6 +39,7 @@ function price(c) {
 function askGet(c) {
   const shards = SHARDS.craft[c.rarity], offer = coinPrice(c), need = shopLevel("cos", c.id), coins = S.level >= need ? offer : null;
   const canBuy = coins && S.coins >= coins, canCraft = (S.shards || 0) >= shards;
+  if (!canBuy && !canCraft && c.kind === "goalfx") fxShow(c.id);   // sonst zeigt sie die Rückfrage
   if (!canBuy && !canCraft) { toast(coins ? t("locker.needBoth", { coins, shards }) : offer ? t("locker.needLevel", { n: need, shards }) : t("locker.needShards", { n: shards }), "i-lock"); return; }
   const get = async (fn, done, failed) => {
     if (busy) return;   // zweiter Tipp während der Anfrage: sonst „hat nicht geklappt“, obwohl es geklappt hat
