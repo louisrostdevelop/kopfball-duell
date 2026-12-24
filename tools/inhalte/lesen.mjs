@@ -19,6 +19,8 @@ export const ARTEN = {
   modi:    { pflicht: ["daten.js", "texte.js", "bild.js"], darf: ["mechanik.js", "ton.js"] },   // Spielmodi, Minispiele, Bosse: eigene Bühne mit Regeln
   toene:   { pflicht: ["daten.js", "ton.js"], darf: [] },
 };
+/** Felder in daten.js, die einen anderen Inhalt nennen: ohne ihn fehlte der Auslieferung der Umgebungston bzw. der gezeichnete Kopf */
+export const BRAUCHT = { ton: "toene", kopf: "koepfe" };
 export const SPRACHEN = ["de", "en", "es", "pt", "uk", "ru"];
 
 /** Alle Inhalte: { art, id, pfad, dateien, status }, Reihenfolge: Art, dann id (unabhängig vom Dateisystem) */

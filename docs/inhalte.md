@@ -27,7 +27,7 @@ laufen lassen (vorher ist der Lint rot), die Dateien in `_erzeugt/` nie von Hand
 |---|---|---|
 | `arenen` | daten, texte, bild, (mechanik, ton) | `price rarity g bounce grip roll spd maxB ballDrag farben layouts` (genau 3); freiwillig `himmel` (`aussen innen weltraum`), `ton`, `vDrag` |
 | `koepfe` | daten, texte, bild, mechanik, (ton) | `name price rarity skin hair acc spd jmp pow superCol jubel torfx` |
-| `tore` | daten, texte, bild, (ton) | `rarity col ic` |
+| `tore` | daten, texte, bild, (ton) | `rarity col ic`; zeichnet es einen bestimmten Kopf: `kopf: "<id>"` |
 | `schuhe` / `baelle` | daten, texte, bild | `rarity col` / `rarity` |
 | `rahmen` | daten, texte, (bild) | `rarity src col`; ohne `bild.js`: `style: "<id>"` nimmt die Zeichnung eines anderen. `src`: `pass` (dazu in eine Saison-Stufe), `league`, `ach` |
 | `emotes` / `emojis` | daten, texte, bild, (ton) / daten, (texte, bild) | `rarity col ic`, freiwillig `label still` / `rarity col glyph`; gezeichnet (wie die Vorlage): dazu `gezeichnet: true`, bild, texte |
@@ -179,8 +179,8 @@ dazu `<id>-auftritt`, Serie `<id>-karte` und `<id>-sieg`. Umgebung (`toene`): `{
 Jeder Inhalt einzeln, in beliebiger Auswahl und Reihenfolge:
 
 ```sh
-npm run inhalte -- aktiv baelle donut igel     # eine Art, eine oder mehrere ids; eine Arena nimmt ihren Umgebungston mit
-npm run inhalte -- vorschau                    # nur bei Köpfen und Arenen: Bilder für die Infoseiten
+npm run inhalte -- aktiv baelle donut igel     # eine Art, eine oder mehrere ids; eine Arena nimmt ihren Umgebungston mit, ein Meister-Tor seinen Kopf
+npm run inhalte -- vorschau && npm run seo     # nur bei Köpfen und Arenen: Bilder und Text der Infoseiten
 npm run inhalte -- vorrat baelle igel          # wieder zurück (nur vor dem Ausliefern)
 ```
 

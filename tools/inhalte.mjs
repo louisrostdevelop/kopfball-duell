@@ -3,12 +3,12 @@
 //   npm run inhalte -- vorschau [koepfe/<id> …]  Vorschaubilder für die Infoseiten: fehlende, oder die genannten neu
 //   npm run inhalte -- --pruefen         nur prüfen (läuft im Lint)
 //   npm run inhalte -- neu <art> <id>    neuen Ordner aus der Vorlage anlegen (auf Vorrat)
-//   npm run inhalte -- aktiv <art> <id> …  freischalten: nächster freier Platz, samt Umgebungston (zurück: vorrat <art> <id> …)
+//   npm run inhalte -- aktiv <art> <id> …  freischalten: nächster freier Platz, samt Umgebungston bzw. Kopf (zurück: vorrat <art> <id> …)
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ARTEN, inhalte } from "./inhalte/lesen.mjs";
+import { ARTEN, BRAUCHT, inhalte } from "./inhalte/lesen.mjs";
 import { listen } from "./inhalte/erzeugen.mjs";
 import { pruefe } from "./inhalte/pruefen.mjs";
 
@@ -26,21 +26,20 @@ function entzerre() {
 }
 
 if (befehl === "neu") { const { neu } = await import("./inhalte/vorlage.mjs"); neu(art, ids[0]); }
-/** Einen Inhalt freigeben oder zurücklegen; vorher: Datei -> alter Text, falls danach etwas nicht passt */
+/** Einen Inhalt samt allem, was er braucht, freigeben oder zurücklegen; vorher: Datei -> alter Text, falls danach etwas nicht passt */
 function stelle(a, id, status, vorher) {
-  const alle = inhalte(), x = alle.find(q => q.art === a && q.id === id);
-  const f = daten(x), s = readFileSync(f, "utf8"), ton = /\bton: "([^"]+)"/.exec(s)?.[1]; if (!vorher.has(f)) vorher.set(f, s);
-  const platz = Math.max(0, ...alle.filter(q => q.art === a && q.id !== id).map(platzVon)) + 1;
+  const alle = inhalte(), x = alle.find(q => q.art === a && q.id === id); if (!x || x.status === status) return;
+  const f = daten(x), s = readFileSync(f, "utf8"), platz = Math.max(0, ...alle.filter(q => q.art === a).map(platzVon)) + 1; vorher.set(f, s);
   writeFileSync(f, s.replace(/status: "(?:aktiv|vorrat)"(?:, platz: \d+)?/, () => (status === "vorrat" ? 'status: "vorrat"' : `status: "aktiv", platz: ${platz}`)));
-  // Die Auslieferung lässt den Vorrat weg: ohne ihren Umgebungston klänge die Arena wie das Stadion
-  if (status === "aktiv" && ton && alle.some(q => q.art === "toene" && q.id === ton && q.status === "vorrat")) stelle("toene", ton, "aktiv", vorher);
+  if (status === "aktiv") for (const [feld, dort] of Object.entries(BRAUCHT)) { const m = new RegExp(`\\b${feld}: "([^"]+)"`).exec(s); if (m) stelle(dort, m[1], status, vorher); }
 }
 if (befehl === "aktiv" || befehl === "vorrat") {
   if (!ids.length) ende(`Welche? npm run inhalte -- ${befehl} <art> <id> …`);
   for (const id of ids) if (!inhalte().some(q => q.art === art && q.id === id)) ende(`Gibt es nicht: ${art}/${id}`);
   const vorher = new Map(); for (const id of ids) stelle(art, id, befehl, vorher);
   const maengel = await pruefe(); if (maengel.length) { for (const [f, s] of vorher) writeFileSync(f, s); ende("Alles bleibt, wie es war:\n  " + maengel.join("\n  ")); }
-  console.log(ids.map(id => `${art}/${id}: ${befehl}`).join("\n"));
+  for (const f of vorher.keys()) console.log(`${f.split(/[\\/]/).slice(-3, -1).join("/")}: ${befehl}`);
+  console.log("Vor dem Ausliefern: docs/inhalte.md, „Freigeben“ (Katalog, VERSION).");
 }
 if (befehl && !["neu", "aktiv", "vorrat", "vorschau", "--pruefen"].includes(befehl)) ende(`Unbekannt: ${befehl}\nArten: ${Object.keys(ARTEN).join(", ")}`);
 
