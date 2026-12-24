@@ -48,6 +48,12 @@ beide("nah am Tor: keine Finte, gleich ansagen; am eigenen Tor nie ins eigene Ne
   const nah = lauf({ i, x0: C.W - C.GOAL_W - 200, ox: 300 }); assert.equal(nah.tor, 1); assert.ok(nah.T < 0.8, `Dauer ${nah.T}`);
   for (const x0 of [C.GOAL_W + 30, C.GOAL_W + 90, 240]) for (const y0 of [420, 600]) { const r = lauf({ i, x0, y0 }); assert.equal(r.eigen, 0); assert.equal(r.tor, 1, `ab ${x0}`); assert.ok(Math.min(...r.bahn.map(q => q[0])) > C.GOAL_W + 20); }
 });
+beide("Gegner hinter oder dicht vor Opa: Bis zum Schuss berührt ihn keiner, nie prallt der Ball ins eigene Tor", i => {
+  for (const x0 of [490, 650, 810, 970, 1130]) for (const ab of [-60, 60, 90, 110, 130, 150, 190]) for (const spring of [false, true]) {
+    if (x0 - 80 - ab < 80) continue; const r = lauf({ i, x0, ox: x0 - 80 - ab, eingabe: T => ({ j: spring && T > 0.5 }) }), wo = `ab ${x0}, Gegner ${ab} hinter Opa${spring ? ", springt" : ""}`;
+    assert.equal(r.eigen, 0, wo); if (ab > 0) { assert.equal(r.parade, 0, wo); assert.equal(r.tor, 1, wo); }
+  }
+});
 beide("kleines Feld, kleines und großes Tor, Mond, Eis, Tiefsee: trifft und berührt nie die Latte", i => {
   for (const o of [{ rules: { field: 0.8 }, x0: 500, ox: 700 }, { rules: { goal: 0.7 }, ox: 80 }, { rules: { goal: 1.3 } }, { arena: "mond" }, { arena: "tiefsee" }, { rules: { floor: "ice" } }]) { const r = lauf({ i, ...o }); assert.equal(r.tor, 1, JSON.stringify(o)); assert.equal(r.eigen, 0); assert.equal(r.parade, 0); }
   P.newMatch({ chars: ["kalle", "kalle"], arena: "stadion", dur: 90, seed: 1 });   // Feldbreite zurück
