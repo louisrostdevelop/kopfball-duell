@@ -88,7 +88,7 @@ export function seriesKey() {
 }
 
 export function seriesText() {
-  if (App.cfg.serie && App.serie) { const [a, b] = siege(App.serie.stand); return t("serie.stand", { a, b }); }
+  if (App.cfg?.serie && App.serie) { const [a, b] = siege(App.serie.stand); return t("serie.stand", { a, b }); }
   const k = seriesKey(); if (!k || !App.series[k]) return "";
   const s = App.series[k]; if (s[0] + s[1] === 0) return "";
   return t("end.series", { a: s[0], b: s[1] });
