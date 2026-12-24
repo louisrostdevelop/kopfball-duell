@@ -190,7 +190,8 @@ npm run inhalte -- vorschau && npm run seo     # nur bei Köpfen und Arenen: Bil
 npm run inhalte -- vorrat baelle igel          # wieder zurück (nur vor dem Ausliefern)
 ```
 
-Damit stehen sie im Spiel und in `supabase/catalog.sql`. Ausliefern in dieser Reihenfolge: Migrationen, Katalog (`supabase/ops/deploy.sh`
+Damit stehen sie im Spiel und in `supabase/catalog.sql`. Prüfen: `npm test && npm run build:site && npm run build:extension`; gebaut sind die
+Inhalte zu einer Datei gebündelt, darum gehört der Bau dazu. Ausliefern in dieser Reihenfolge: Migrationen, Katalog (`supabase/ops/deploy.sh`
 macht beides), dann die Seite, sonst lehnt der Server den Kauf ab. Die Migration `…_stock_night2.sql` legt die Inhalte vom Dezember 2026
 gesperrt an (`active = false`); erst der Katalog schaltet die freigegebenen frei, alles andere bleibt gesperrt.
 `VERSION` (`js/app/state.js`) steigt, wenn die letzte schon ausgeliefert ist: Beide Seiten eines Online-Spiels brauchen dieselben Inhalte.
