@@ -33,8 +33,11 @@ Bild: `2-koepfe.jpg`
 | 1 | Herr Tropf | Freundlicher Schneemann: Der Ball rutscht im Eimer aufs Tor, wer nicht zurücktritt, steckt mit dem Fuß darin. | Favorit, den Eimer sieht man sofort und lacht (1) | ja | `schneemann` |
 | 2 | Graf Schlürf | Vampir, der nur Tomatensaft trinkt: Der Ball saust durch einen Riesenhalm und schießt vor dem Tor heraus. | witzig, Tomate und Strohhalm auch klein zu sehen (2) | ja | `vampir` |
 | 3 | Opa Zwirbel | Opa mit Riesenschnurrbart, der den Ball wie eine Schleuder spannt. | großartig, der Schnurrbart ist sofort zu erkennen (1) | ja | `opa` |
+| 4 | Happs | Kleiner Drache in der Eierschale: frisst den Ball und rülpst ihn ins Tor. | frisst den Ball und rülpst, witzig; klein sofort zu erkennen (2) | ja | `drache` |
+| 5 | Frida Fährte | Detektivin mit Riesenlupe: Drei Nadeln, ein roter Faden, daran saust der Ball um den Gegner herum. | roter Faden spannend, aber schnell weg; Wirkung nur halb verstanden (3) | ja | `detektivin` |
+| 6 | Königin Summ | Bienenkönigin: zieht dem Gegner einen Honigteppich unter den Füßen weg. | Bienen tröten, Honig rollt aus, sehr lustig (2) | ja | `biene` |
 
-Alles Empfohlene freigeben: `npm run inhalte -- aktiv koepfe schneemann vampir opa`
+Alles Empfohlene freigeben: `npm run inhalte -- aktiv koepfe schneemann vampir opa drache detektivin biene`
 
 ## 3. Spielmodi, Minispiele, Bosse, Serie
 
@@ -47,8 +50,8 @@ Bild: `3-modi.jpg`
 | 3 | Tresorknacker | Nach 15 Sekunden sinken die Tresortüren vor den Toren, das erste Tor gewinnt. | kurz und spannend, will gleich Revanche (1) | ja | `tresorknacker` |
 | 4 | Schnarchriese | Der schlafende Riese atmet ein und aus, das zieht und schiebt den Ball. | sieht super aus, Wind sofort verstanden (1) | ja | `schnarchriese` |
 | 5 | Kopfüber | Dreimal tickt es, dann spielen alle an der Decke weiter. | Liebling, alles kippt, die Pfeile warnen gut (1) | ja | `kopfueber` |
-| 6 | Hatschi! | Bälle halten, die ein erkälteter Drache niest. | Liebling der Zehnjährigen, „Gesundheit!“ sehr lustig (1) | ja | `hatschi` |
-| 7 | Ringelschlange | Den Ball der Reihe nach durch die Ringe der Seeschlange köpfen. | hübsch, war vor dem Umbau zu schwer (3) | ja | `ringelschlange` |
+| 6 | Hatschi! | Bälle halten, die ein erkälteter Drache niest. | Liebling der ersten Zehnjährigen; Nichtstun lohnt nicht mehr (2) | ja | `hatschi` |
+| 7 | Ringelschlange | Den Ball der Reihe nach durch die Ringe der Seeschlange köpfen. | nach dem Umbau sofort klar, Schlange wird länger (vorher zu schwer) (2) | ja | `ringelschlange` |
 | 8 | Weck das Haus | Fensterläden abschießen, bis das ganze Haus wach ist. | gemütlich und lustig, will es besser machen (2) | ja | `weckdashaus` |
 | 9 | Bis die Laterne angeht | Bis fünf Siege gegen dieselbe Freundin, denselben Freund, von Nachmittag bis die Laterne angeht. | Serie und Wiederbeitritt klappten, nur bis 2:0 gespielt (2) | ja | `hof` |
 | 10 | Der Schrottkran | Boss Magnus: Sein Magnet klaut den Ball, hochspringen und losköpfen. | Magnet mit Augen, Katze im Kran super; rosa Kreis unklar (2) | ja | `schrottkran` |
@@ -88,7 +91,7 @@ Bild: `4-toranimationen.jpg`
 | 23 | Vulkan | Ein lachender Vulkan spuckt den Ball aus. | nett, etwas klein (3) | nein | `vulkan` |
 | 24 | Schleudergang | Eine Waschmaschine schleudert, alle kommen flauschig heraus. | was ist das Ding? (4) | nein | `waschmaschine` |
 
-Dazu je ein Meister-Tor der neuen Köpfe, nicht im Bogen: `schneemann-meister`, `vampir-meister`, `opa-meister` (nehmen ihren Kopf mit).
+Dazu je ein Meister-Tor der neuen Köpfe, nicht im Bogen: `schneemann-meister`, `vampir-meister`, `opa-meister`, `drache-meister`, `detektivin-meister`, `biene-meister` (nehmen ihren Kopf mit).
 
 Alles Empfohlene freigeben: `npm run inhalte -- aktiv tore dino eisberg feuerwerk hungertor kanone klo krake kuh meteor phoenix pinguine rakete tauben torte`
 
