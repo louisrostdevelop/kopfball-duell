@@ -295,11 +295,7 @@ function vorderseite(c, x, y, r, dir, lw, o) {
 const kopf = {
   face: { eye: "shades", brow: "none", blush: false, mouth() {} },   // Gesicht zeichnet front selbst
   back(c, d, x, y, r, dir, lw, o) { const H = haltung(c, x, y, r, dir, o); /* nur das hintere: vorn liegt der Halm */ lokal(c, x, y, dir, () => { ohr(c, r, lw, -1, H.kipp, 1.04, H.stufe); }); },
-  front(c, d, x, y, r, dir, lw, o) {
-    // Groß im Schrägband des Supers (keine Lage vom Feld): der ganze Kopf ist ein Bild aus dem Speicher
-    if (r > 60 && o.mood === "angry" && !o.szene && !lage(x, y, o.t) && groesse(c, r) > 20) { c.save(); c.translate(x, y); teil(c, "band" + dir, r, lw, [-1.9, -2, 1.9, 1.5], (b, R, l) => vorderseite(b, 0, 0, R, dir, l, { ...o, t: 0 })); c.restore(); return; }
-    vorderseite(c, x, y, r, dir, lw, o);
-  },
+  front(c, d, x, y, r, dir, lw, o) { vorderseite(c, x, y, r, dir, lw, o); },
 };
 
 // ---------- Riesenhalm ----------
@@ -366,13 +362,6 @@ function riesenhalm(c, z, i, calm, hi) {
   if (a < 20) { shape(c, ell(z.x, Math.max(z.y, OBEN) - 8, B * 0.58, 10), "#ff8f73", INK, 5); shape(c, ell(z.x, Math.max(z.y, OBEN) - 6, B * 0.42, 6), "#7b1826", null); }
   c.globalAlpha = 1;
 }
-/** Flacher Bildschirm: dort reicht das Schrägband mit dem Namen des Supers (moments.js, bis knapp 0,45 s) über den Halm. Er
- *  kommt dann darunter hervor, statt Schrift und Augen zu verdecken */
-function unterBand(c, i, t) {
-  const w = c.canvas.width, h = c.canvas.height; if (w < h * 1.95 || t > 0.44) return;
-  const m = c.getTransform(), y = h * 0.485 * (1 - smooth((t - 0.26) / 0.18)), s = (i ? -1 : 1) * 0.035 * w;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.moveTo(0, y + s); c.lineTo(w, y - s); c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.clip(); c.setTransform(m);
-}
 /** Saftklecks: rundlich mit kleinen Nasen, hellem Glanz und Kernen (Tomatensaft, nichts anderes) */
 function klecks(c, x, y, r, saat, lw = 4) {
   if (r < 1) return;
@@ -413,7 +402,7 @@ const KONF = [TOMATE, CREME, BLATT, GOLD, "#f59ac0"];
 function feld(c, { z, p, i, t, calm, hi }) {
   const k = seitTor(p), riese = (z.an === 1 || z.an === 2) && !z.ohne;
   LAGE[i] = { x: p.x, y: p.y, t, i, vx: p.vx, vy: p.onG ? 0 : p.vy, mood: p.mood, k: calm && k >= 0 && k < SZENE ? 1.6 : k, calm, riese: riese || (!!z.ohne && z.an === 1), backen: z.an === 1 || z.an === 2 ? backen(z) : null, rohr: z.an === 1 && !z.ohne ? [z.x, Math.max(z.y, OBEN)] : null };
-  if (z.an && !z.ohne) { c.save(); if (z.an === 1) unterBand(c, i, z.t); riesenhalm(c, z, i, calm, hi); c.restore(); }
+  if (z.an && !z.ohne) { riesenhalm(c, z, i, calm, hi); }
   if (k < 0 || k >= SZENE) return;
   const r = 52 * (p.sc || 1), e = clamp((SZENE - k) / 0.25, 0, 1);
   if (p.mood === "happy") {   // Konfetti aus der Tröte, Töne aus dem Trichter

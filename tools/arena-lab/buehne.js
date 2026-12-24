@@ -46,6 +46,6 @@ export function tor(i, y = 520) {
   fx.net(i ? 0 : 1, y, 2.2); fx.shake(26); fx.cheer(i);
   fx.goal({ i, x: i ? GOAL_W / 2 : W - GOAL_W / 2, y: Math.min(y, G - 60), text: trn("goal.goal"), sub: trn("goal.lead"), ch: stage.st.p[i].ch, mood: "happy" });
 }
-function superSchuss(e) { fx.burst("super", e.x, e.y, { col: SUPERS[e.k].col }); fx.shake(18); fx.super({ i: e.i, k: e.k, x: e.x, y: e.y }); }
+function superSchuss(e) { fx.burst("super", e.x, e.y, { col: SUPERS[e.k].col }); fx.shake(18); }
 export function superStart(i = 0, k = "fire") { const { st } = stage, p = st.p[i]; Object.assign(st.b, { x: p.x + p.dir * 88, y: 548, vx: 0, vy: 0 }); fireSuper(st, p, k); superSchuss({ i, k, x: st.b.x, y: st.b.y }); st.ev = st.ev.filter(e => e.t !== "super"); }
 export { E, LAB, fx, clearLayers, layerPixels, W, G };

@@ -35,7 +35,7 @@ const szenenVon = id => bild("modi", id)({}).szenen || [];
 /** Ereignisse der Physik, soweit man sie sieht (Ton und Texte macht im Spiel js/app/effects.js) */
 function ereignis(e) {
   B.letzte.push(e.t + (e.k ? ":" + e.k : "")); if (B.letzte.length > 200) B.letzte.shift();
-  if (e.t === "super") { fx.burst("super", e.x, e.y, { col: SUPERS[e.k].col }); fx.shake(18); fx.super({ i: e.i, k: e.k, x: e.x, y: e.y }); }
+  if (e.t === "super") { fx.burst("super", e.x, e.y, { col: SUPERS[e.k].col }); fx.shake(18); }
   if (e.t === "zap" || e.t === "quake") fx.burst(e.t, e.x, e.y);
   if (e.t === "goal") tor(e.i, e);
   if (e.t === "modus") fx.buehne(e, B.st);

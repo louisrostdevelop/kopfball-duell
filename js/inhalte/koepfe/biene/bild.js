@@ -28,7 +28,6 @@ function haltung(c, x, y, r, dir, lw, o) {
     if (q.luft) h.fl += clamp(q.vy / 1400, -0.25, 0.45); else if (Math.abs(q.vx) > 60) h.fl += Math.sin(t * 15) * 0.09;
     if (q.k !== null) (m === "happy" ? tor : m === "sad" ? gegentor : () => {})(h, q.calm ? 0.95 : q.k, q.calm);
   } else if (o.t === undefined) { h.hoch = Math.min(1, h.hoch) * 0.74; h.krY = -0.09; h.menue = true; }   // Karten in den Menüs schneiden bei 1,85 r ab
-  h.vorrat = h.spiel ? 1 : o.t && m === "angry" && r > 90 ? 2.6 : 0;
   if (P) Object.assign(h, P);
   return h;
 }
@@ -55,10 +54,10 @@ function gegentor(h, k, calm) {
 }
 
 // ---------- Teile auf Vorrat ----------
-/** Teil des Kopfs: im Spiel und im Namensband des Supers (h.vorrat = Auflösung) einmal gemalt und dann aufkopiert (die feinen Linien kosten sonst zu viel), sonst direkt */
+/** Teil des Kopfs: im Spiel einmal gemalt und dann aufkopiert (die feinen Linien kosten sonst zu viel), sonst direkt */
 function teil(c, h, name, [x0, y0, x1, y1], malen) {
-  if (!h.vorrat) { malen(c); return; }
-  const l = layer(`biene-${name}-${h.klein ? 0 : h.fein ? 2 : 1}${h.dir}${h.spiel ? "" : "-band"}`, x0 * 54, y0 * 54, x1 * 54, y1 * 54, q => { q.scale(54, 54); malen(q); }, h.vorrat);
+  if (!h.spiel) { malen(c); return; }
+  const l = layer(`biene-${name}-${h.klein ? 0 : h.fein ? 2 : 1}${h.dir}`, x0 * 54, y0 * 54, x1 * 54, y1 * 54, q => { q.scale(54, 54); malen(q); });
   c.save(); c.scale(1 / 54, 1 / 54); blit(c, l); c.restore();
 }
 
@@ -155,7 +154,7 @@ function korb(c, h, R) {
   const L = h.L;
   shape(c, q => { for (let k = 0; k < 3; k++) { const a = R[k], b = R[k + 1], w = b.w * 0.93; q.rect((a.x + b.x) / 2 - w, b.y, w * 2, a.y - b.y); } }, h.licht > 0.05 ? "#fffbe0" : BRAUN, INK, L * 0.8);
   for (let k = 3; k >= 0; k--) anStufe(c, R[k], () => {
-    if (!h.vorrat) { stufeMalen(c, h, R[k], k); return; }
+    if (!h.spiel) { stufeMalen(c, h, R[k], k); return; }
     const w = BREITE[k], q = HOCH[k]; c.scale(R[k].w / w, R[k].q / q); teil(c, h, "stufe" + k, [-w - 0.08, -q - 0.08, w + 0.08, q + 0.08], c2 => stufeMalen(c2, h, { w, q }, k));
   });
 }

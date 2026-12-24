@@ -83,13 +83,10 @@ export function onEvent(e) {
     case "bounce": App.jug.n = 0; if (e.v > 300) fx.ballHit(Math.PI / 2, e.v / 1400); if (e.v > 400) fx.burst("dust", e.x, e.y, { n: 4, col: "rgba(255,255,255,.35)" }); snd("bounce", e.v); break;
     case "post": fx.bar(e.x < W / 2 ? 0 : 1); fx.burst("post", e.x, e.y); snd("post"); snd("ohh"); fx.shake(7); fx.burst("text", e.x, e.y - 30, { text: t("fx.bar"), col: "#fff", size: 28 }); break;
     case "goal": onGoal(e); break;
-    case "super": {
-      const sc = SUPERS[e.k].col;
-      fx.burst("super", e.x, e.y, { col: sc }); snd("super"); snd("super-" + st.p[e.i].ch); fx.shake(18);   // eigener Klang des Kopfs dazu (ton.js)
-      if (!demo) fx.super({ i: e.i, k: e.k, x: e.x, y: e.y });
+    case "super":
+      fx.burst("super", e.x, e.y, { col: SUPERS[e.k].col }); snd("super"); snd("super-" + st.p[e.i].ch); fx.shake(18);   // eigener Klang des Kopfs dazu (ton.js)
       if (isHuman(e.i)) I.vibrate(60);
       break;
-    }
     case "arm": snd("arm"); { const p = st.p[e.i]; fx.burst("text", p.x, p.y - 90, { text: t("fx.superReady"), col: COL.gold, size: 22 }); } break;
     case "full": if (isHuman(e.i) || App.mode === "local") { snd("full"); const p = st.p[e.i]; fx.burst("text", p.x, p.y - 80, { text: t("fx.super"), col: COL.gold, size: 26 }); } break;
     case "launch": snd("launch"); break;

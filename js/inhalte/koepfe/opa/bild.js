@@ -319,12 +319,7 @@ export default {
       buschel(c); strich(c, lw * 3.6, "#fff"); strich(c, lw * 2, INK); fuelle(c, "#dbe2f1"); c.restore();
     },
     front(c, d, x, y, r, dir, lw, o) {
-      const w = lage(x, y, o), m = c.getTransform(), q = r * Math.hypot(m.a, m.b), E = 50, feld = layer("opa-mass", 0, 0, 1, 1, () => {}).sc; c.save(); c.translate(x, y);
-      if (feld && !w && r > 60 && o.mood === "angry" && q > 36) {   // groß im Schrägband des Supers: der ganze Kopf ist ein Bild aus dem Speicher
-        const n = Math.ceil(Math.log(q) / Math.log(1.25)); c.scale(r / E, r / E);
-        blit(c, layer(`opa-band${dir}-${n}`, -2.1 * E, -1.8 * E, 2.1 * E, 1.4 * E, b => gesicht(b, E, dir, E * lw / r, { ...o, t: 0 }, null), 1.25 ** n / E / feld));
-      } else gesicht(c, r, dir, lw, o, w);
-      c.restore();
+      const w = lage(x, y, o); c.save(); c.translate(x, y); gesicht(c, r, dir, lw, o, w); c.restore();
     },
   },
 
