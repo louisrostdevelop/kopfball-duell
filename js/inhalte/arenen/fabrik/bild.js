@@ -34,6 +34,7 @@ export default ({ pitch, fieldLines, front }) => ({
     b.save(); b.globalCompositeOperation = "lighter"; glow(b, M, 40, 720, "255,226,170", 0.3); b.restore();
     for (const d of [-1, 1]) { saeule(b, M + d * 478, R.y0); glas(b, M + d * 800, d); }
     b.fillStyle = lin(b, R.y0, R.y0 + 180, [[0, "rgba(96,44,40,.42)"], [1, "rgba(96,44,40,0)"]]); b.fillRect(R.x0, R.y0, w, 180);
+    b.fillStyle = "rgba(120,58,96,.2)"; b.fillRect(R.x0, R.y0, w, FT - R.y0);   // Wand im Schatten: davor bleibt der weiße Ball klar
     boden(b, R, { pitch, fieldLines, front });
   },
   mid(c, s) { kulisse(c, s, false); },
@@ -174,6 +175,7 @@ function maschine(c, s, t, el, g, teile, sparsam) {
   gesicht(c, { klebt: vorn && gm.z.an, t, g, tor, blas, spuck, blick, pop, still, by: ballJetzt ? (ballJetzt.y - SOCKEL) / k : 60, bx: bx / k });
   c.restore();
   blit(c, layer("fabrik-fuss", -282, -34, 282, 6, b => { shape(b, box(-276, -30, 552, 34, 11), lin(b, -30, 4, [[0, PFL], [1, PFLD]]), L, 7); b.fillStyle = "rgba(255,255,255,.16)"; b.fillRect(-262, -24, 524, 5); }));
+  if (pop < 1.5 && !tor && !spuck && blas <= 0.1) { const gr = (0.5 + 0.5 * clamp(pop / 0.16, 0, 1)) * (1 - smooth((pop - 1.05) / 0.45)); if (gr > 0.02) { c.save(); c.translate(0, MUND); c.rotate(still ? 0 : Math.sin(pop * 13) * 0.1 * (1 - pop / 1.5)); c.scale(gr, gr * (still ? 1 : 1 + 0.1 * Math.sin(pop * 17) * (1 - pop / 1.5))); blit(c, layer("fabrik-klebemund", -68, -24, 68, 118, klebemund)); c.restore(); } }
   c.restore();
   if (tor && !still) fontaene(c, g, s.goalI, hoerner);
   if (tor) torkugel(c, s, g, still);
@@ -243,18 +245,23 @@ function gesicht(c, m) {
   const y = MUND;
   if (tor) { const o = m.still ? 0.9 : 0.75 + 0.25 * Math.abs(Math.sin(g * 7)); shape(c, ell(0, y, 66, 46 * o), "#f0705a", L, 6); shape(c, ell(0, y, 51, 34 * o), "#4e1b52", L, 4); inside(c, ell(0, y, 49, 32 * o), () => oval(c, 0, y + 28 * o, 34, 18, "#f58a72")); }
   else if (blas > 0.1 || spuck) { const r = spuck ? 26 + spuck * 12 : m.klebt ? LIPPE : 25; shape(c, ell(0, y, r * 1.2, r), "#f0705a", L, 6); shape(c, ell(0, y + 1, r * 0.6, r * 0.5), "#4e1b52", L, 4); }
-  else if (verdutzt) { // Kaugummi klebt im Gesicht, dann holt ihn der Mund zurück
-    const k = clamp(pop / 0.16, 0, 1), z = (0.5 + 0.5 * k) * (0.3 + 0.7 * (1 - smooth((pop - 1.05) / 0.45)));
-    shape(c, ell(0, y, 30, 22), "#4e1b52", L, 5); c.save(); c.translate(0, y - 12); c.scale(z, z); blit(c, layer("fabrik-klecks", -120, -90, 120, 90, b => klecks(b, 98))); c.restore();
+  else if (verdutzt) { // staunt, die geplatzte Blase hängt ihm aus dem Mund (maschine)
+    shape(c, ell(0, y - 6, 27, 23), "#f0705a", L, 6); shape(c, ell(0, y - 6, 15, 12), "#4e1b52", L, 4);
   } else {
     const p = q => { q.moveTo(-50, y - 10); q.quadraticCurveTo(0, y + 4, 50, y - 10); q.quadraticCurveTo(38, y + 40, 0, y + 40); q.quadraticCurveTo(-38, y + 40, -50, y - 10); q.closePath(); };
     shape(c, p, "#4e1b52", L, 6); inside(c, p, () => { c.fillStyle = "#fffaf0"; c.fillRect(-60, y - 14, 120, 19); punkt(c, 0, y + 46, 26, "#f58a72"); }); shape(c, p, null, L, 6); strich(c, q => { for (const d of [-1, 1]) { q.moveTo(d * 58, y - 16); q.quadraticCurveTo(d * 52, y - 7, d * 44, y - 9); } }, [[6, L]]);
   }
 }
-function klecks(b, r) {
-  const z = rng(5), n = 16, pts = []; for (let k = 0; k < n; k++) { const a = k / n * TAU, q = k % 2 ? r * z(0.92, 1.22) : r * z(0.55, 0.62); pts.push([Math.cos(a) * q, Math.sin(a) * q * 0.72]); }
-  shape(b, c => { for (let k = 0; k <= n; k++) { const p = pts[k % n], q = pts[(k + 1) % n], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2; if (k) c.quadraticCurveTo(p[0], p[1], x, y); else c.moveTo(x, y); } c.closePath(); }, GUM, L, 6);
-  oval(b, -r * 0.3, -r * 0.24, r * 0.2, r * 0.08, "rgba(255,255,255,.75)", -0.3);
+/** Geplatzte Blase, hängt vom staunenden Mund (0,0) über den Sockel: schlappe, glänzende Haut mit ausgefranstem Rand und Fäden */
+function klebemund(b) {
+  strich(b, c => { for (const [x, y, u, v] of [[-33, 62, -40, 88], [6, 70, 3, 101], [36, 56, 44, 78]]) { c.moveTo(x, y); c.quadraticCurveTo(x, (y + v) / 2, u, v); } }, [[12, L], [5, GUM]]);
+  for (const [x, y, r] of [[-40, 90, 8], [3, 102, 9.5], [44, 80, 7]]) { shape(b, ell(x, y, r * 0.9, r), GUM, L, 4.5); oval(b, x - 2.5, y - 3, 2.4, 2.8, "#fff"); }
+  shape(b, c => {
+    c.moveTo(-11, -12); c.bezierCurveTo(-13, 14, -62, 14, -57, 48); c.quadraticCurveTo(-55, 62, -46, 50); c.quadraticCurveTo(-40, 80, -28, 60); c.quadraticCurveTo(-20, 48, -14, 62); c.quadraticCurveTo(4, 92, 14, 64); c.quadraticCurveTo(20, 50, 27, 60);
+    c.quadraticCurveTo(40, 76, 44, 48); c.quadraticCurveTo(54, 58, 56, 40); c.bezierCurveTo(58, 12, 14, 14, 11, -12); c.quadraticCurveTo(0, -20, -11, -12); c.closePath();
+  }, lin(b, -10, 76, [[0, GUMD], [0.25, GUM], [0.5, GUMH], [0.75, GUM], [1, GUMD]]), L, 6);
+  strich(b, c => { c.moveTo(-20, 26); c.quadraticCurveTo(-26, 38, -25, 50); c.moveTo(16, 24); c.quadraticCurveTo(23, 36, 22, 50); }, [[4, GUMD]]);
+  strich(b, c => { c.moveTo(-46, 42); c.quadraticCurveTo(-46, 28, -32, 23); c.moveTo(4, 20); c.quadraticCurveTo(6, 36, 3, 50); }, [[7, "#fff"]]); oval(b, 42, 34, 3.5, 6, "#fff", -0.4);
 }
 function fontaene(c, g, seite, hoerner) { // Tor: Kugeln in der Farbe des Schützen aus Mund und Trompeten. Liegt hinter Ball und Köpfen
   const y0 = mundY();
@@ -340,9 +347,17 @@ function klebblock(c, o, el, _t, calm) { // Block, auf den die Maschine Kaugummi
     shape(b, box(-hw - 4, G - y - 14, o.w + 8, 20, 7), PFL, INK, 5); for (const d of [-1, 0, 1]) shape(b, ell(d * 42, LAMPE, 8.5), "#0a3b4a", INK, 3.5);
   }), x, y);
   // Drei Lampen zählen herunter, bis es wieder klebt; dazu der blasse Umriss des Kaugummis, der gleich kommt
-  const uhr = voll ? 3 : seit / o.pause * 3; for (const i of [0, 1, 2]) { const an = clamp((uhr - i) * 4 - 2.6, 0, 1); if (an > 0) { c.globalAlpha = an; punkt(c, x + (i - 1) * 42, y + LAMPE, 6.7, GUM); punkt(c, x + (i - 1) * 42 - 2, y + LAMPE - 2.5, 2.2, "#fff"); c.globalAlpha = 1; } }
-  if (!voll) { const an = 0.35 + 0.65 * seit / o.pause; c.save(); c.globalAlpha = an; c.setLineDash([9, 8]); shape(c, guss(x, y, hw, 1, y - 12, 0), "rgba(255,79,163,.24)", "#ff8cc6", 4); c.restore(); }
-  const flug = seit - (o.pause - 0.8);   // Spucke: 0,55 s im Bogen vom Mund auf den Block, dann breitet sie sich aus
+  const uhr = voll ? 3 : seit / o.pause * 3; for (const i of [0, 1, 2]) { const an = clamp((uhr - i) * 4 - 2.6, 0, 1); if (an > 0) { c.globalAlpha = an; punkt(c, x + (i - 1) * 42, y + LAMPE, 12.5, "#fff3fa"); punkt(c, x + (i - 1) * 42, y + LAMPE, 8.5, GUM); punkt(c, x + (i - 1) * 42 - 2, y + LAMPE - 2.5, 2.2, "#fff"); c.globalAlpha = 1; } }
+  const flug = seit - (o.pause - 0.8), nah = clamp(1 + flug / 0.7, 0, 1);   // nah: die letzten anderthalb Sekunden
+  if (!voll) {
+    const form = guss(x, y, hw, 1, y - 12, 0); c.save(); c.globalAlpha = 0.45 + 0.55 * nah; shape(c, form, `rgba(255,79,163,${0.22 + 0.4 * nah})`, null);
+    c.setLineDash([12, 8]); c.lineCap = "butt"; for (const [w, col] of [[10, "rgba(58,10,60,.85)"], [5, "#ffd3e8"]]) { c.beginPath(); form(c); c.lineWidth = w; c.strokeStyle = col; c.stroke(); } c.restore();
+    if (nah > 0 && flug < 0.35) for (const n of [0, 1]) {   // Pfeile zeigen auf den Block: hier klebt es gleich
+      const u = calm ? 0.35 + n * 0.4 : (seit * 1.3 + n / 2) % 1; c.globalAlpha = Math.min(1, nah * 4, u * 5, (1 - u) * 5, (0.35 - flug) * 8);
+      strich(c, q => { const yy = y - 92 + u * 54; q.moveTo(x - 26, yy); q.lineTo(x, yy + 17); q.lineTo(x + 26, yy); }, [[18, INK], [9, GUMH]]); c.globalAlpha = 1;
+    }
+  }
+  // Spucke: 0,55 s im Bogen vom Mund auf den Block, dann breitet sie sich aus
   if (!voll && flug > 0 && flug < 0.55) { const u = flug / 0.55, my = mundY(), r = 16 + 14 * u, yy = my + (y - my) * u * u - 60 * u * (1 - u) * 2; oval(c, x, y - 2, 40 * u, 5, "rgba(20,4,40,.3)"); c.save(); c.translate(x, yy); c.scale(1 - 0.12 * u, 1 + 0.2 * u); shape(c, ell(0, 0, r), lin(c, -r, r, [[0, GUMH], [1, GUM]]), INK, 5); oval(c, -r * 0.35, -r * 0.4, r * 0.28, r * 0.17, "rgba(255,255,255,.9)", -0.6); c.restore(); }
   const auf = voll ? 1 : smooth((flug - 0.5) / 0.3); if (auf > 0) {
     const w = hw * (0.35 + 0.65 * auf), wab = calm ? 0 : !voll ? Math.sin(auf * 9) * 5 * (1 - auf) : 0, top = y - 12 * auf - wab;
@@ -366,6 +381,9 @@ function plopp(c, x, y, e, z = 1) {
   const u = e / 0.45, r = (34 + 92 * (1 - (1 - u) ** 2)) * z; c.save(); c.globalAlpha = 1 - u * u * u;
   const lang = layer("fabrik-fetzen", -52, -22, 24, 22, b => { shape(b, w => { w.arc(0, 0, 16, -1.75, 1.75); w.quadraticCurveTo(-14, 9, -46, 1); w.quadraticCurveTo(-14, -9, -3, -16); w.closePath(); }, lin(b, -16, 16, [[0, GUMH], [0.5, GUM], [1, GUMD]]), null); strich(b, w => w.arc(0, 0, 16, -1.75, 1.75), [[4, INK]]); oval(b, 3, -7, 5, 3, "#fff", 0.3); });
   const rund = layer("fabrik-tropfen", -22, -22, 22, 22, b => { shape(b, ell(0, 0, 16, 14), GUM, INK, 4); oval(b, -4, -5, 5, 3, "#fff", -0.5); });
+  if (u < 0.7) {   // Fäden reißen zwischen Mitte und Fetzen
+    const d = 1 - u / 0.7; strich(c, w => { for (const [a, , weit, schweif] of FETZEN) if (schweif) { const aus = r * weit - 14 * z, i = aus * u, s = Math.sin(a * 5) * 0.16; w.moveTo(x + Math.cos(a) * i, y + Math.sin(a) * i); w.quadraticCurveTo(x + Math.cos(a + s) * (i + aus) / 2, y + Math.sin(a + s) * (i + aus) / 2 + 10, x + Math.cos(a) * aus, y + Math.sin(a) * aus + u * u * 70); } }, [[(9 * d + 3) * z, INK], [(6 * d + 1) * z, GUMH]]);
+  }
   for (const [a, q, weit, schweif] of FETZEN) { const g = q * (1.05 - u * 0.6), rr = r * weit; c.save(); c.translate(x + Math.cos(a) * rr, y + Math.sin(a) * rr + u * u * 70); if (schweif) c.rotate(a); c.scale(g, g); blit(c, schweif ? lang : rund); c.restore(); }
   c.globalAlpha = 1 - u; c.lineCap = "round"; c.strokeStyle = "#fffaf0"; c.lineWidth = 4 * (1 - u) + 1; for (const [a, l] of [[0.3, 0.9], [1.6, 0.5], [2.4, 1.1], [4, 0.6], [5, 0.8]]) { c.beginPath(); c.arc(x, y, r * 0.8, a, a + l); c.stroke(); } c.restore();
 }
