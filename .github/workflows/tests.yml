@@ -108,7 +108,8 @@ jobs:
   # Gesamtergebnis: grün nur, wenn alles davor grün ist. Ein roter, abgebrochener oder ausgefallener Teil macht den Workflow rot,
   # dann veröffentlicht pages.yml nicht. Ohne betroffene Browser-Tests ist „übersprungen“ in Ordnung.
   browser:
-    name: Browser (Menüs, Steuerung, Online, Server, Handy-Layout, Erweiterung)
+    # ein Handlauf mit Auswahl oder Drossel heißt anders: Er sagt nichts über den vollen Lauf
+    name: ${{ (inputs.tests || (inputs.drossel || '1') != '1') && 'Browser (von Hand, Auswahl oder gedrosselt)' || 'Browser (Menüs, Steuerung, Online, Server, Handy-Layout, Erweiterung)' }}
     needs: [spiellogik, auswahl, browser-teil]
     if: always()
     runs-on: ubuntu-latest
