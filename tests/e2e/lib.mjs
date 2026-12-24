@@ -170,6 +170,20 @@ export function pointer(page, sel, type, x, y, id) {
     document.querySelector(s).dispatchEvent(new PointerEvent(ty, { pointerId: pid, clientX: px, clientY: py, bubbles: true, pointerType: "touch" }));
   }, [sel, type, x, y, id]);
 }
+/**
+ * Gesten im Takt des Spiels: Schritte [ms Spielzeit seit dem vorigen, Element, Zeigerereignis, x, y, Finger] oder [ms, "keydown"/"keyup", Taste].
+ * Läuft ganz in der Seite: Zwischen zwei Schritten kommt auf langsamen Rechnern höchstens ein Bild dazu, keine Wege zum Test.
+ */
+export const geste = (page, schritte) => page.evaluate(async liste => {
+  const spiel = await import("/js/app/loop.js"); let soll = spiel.simT;
+  for (const [ms, ziel, ...rest] of liste) {
+    soll += ms / 1000; while (spiel.simT < soll) await new Promise(ok => { requestAnimationFrame(ok); });
+    if (ziel.startsWith("key")) { window.dispatchEvent(new KeyboardEvent(ziel, { code: rest[0], bubbles: true, cancelable: true })); continue; }
+    const [typ, x, y, id] = rest; document.querySelector(ziel).dispatchEvent(new PointerEvent(typ, { pointerId: id, clientX: x, clientY: y, bubbles: true, pointerType: "touch" }));
+  }
+}, schritte);
+/** Taste halten: Spielzeit statt echter Zeit */
+export const tippe = (page, code, ms = 60) => geste(page, [[0, "keydown", code], [ms, "keyup", code]]);
 export async function center(page, sel) {
   const b = await page.locator(sel).boundingBox();
   return [b.x + b.width / 2, b.y + b.height / 2];

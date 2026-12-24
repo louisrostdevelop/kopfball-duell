@@ -380,7 +380,7 @@ test("Gegnersuche: Gast verlangt einen alten Stand (ohne Abriss bzw. nach eigene
   // Anfrage über die laufende Verbindung (mehrfach) bleibt unbeantwortet, das Spiel läuft weiter
   const { host, guest, m } = await pairUp("y");
   await score(host, guest, [2, 0]);
-  const ep0 = await host.evaluate(() => window.__kd.rb.ep);
+  const look = () => host.evaluate(() => { const A = window.__kd; return { mm: !!A.mm, ep: A.rb && A.rb.ep, s: [...A.st.s], f: A.rb ? A.rb.peer.session.sync : 0 }; }), vor = await look();
   for (let k = 0; k < 5; k++) {
     await guest.evaluate(async () => {
       const on = await import("/js/app/online.js"), peer = await import("/js/adapters/net/peerjs.js"), A = window.__kd;
@@ -390,8 +390,9 @@ test("Gegnersuche: Gast verlangt einen alten Stand (ohne Abriss bzw. nach eigene
     await guest.waitForTimeout(600);
   }
   await guest.waitForTimeout(1500);
-  const h = await host.evaluate(() => ({ mm: !!window.__kd.mm, ep: window.__kd.rb && window.__kd.rb.ep, s: window.__kd.st.s }));
-  assert.deepEqual(h, { mm: true, ep: ep0, s: [2, 0] }, "Host: keine neue Sitzung, Stand bleibt");
+  const h = await look();
+  assert.deepEqual([vor.s, h.mm, h.ep], [[2, 0], true, vor.ep], "Host: keine neue Sitzung");
+  assert.ok(h.f > vor.f + 100 && h.s.every((n, k) => n >= vor.s[k]), "Stand bleibt, das Spiel läuft weiter: " + JSON.stringify([vor, h]));   // ein Zufallstor darf fallen
   assert.ok(await guest.evaluate(() => !!window.__kd.mm && window.__kd.rb.ep), "Gast spielt weiter");
   assert.equal((await status(m.id)).status, "open", "Spiel läuft weiter");
   // nach einem eigenen Abriss (neue Verbindung): ein Stand weit hinter dem endgültigen Takt des Hosts → ungültig

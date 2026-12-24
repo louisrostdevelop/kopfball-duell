@@ -80,6 +80,7 @@ jobs:
     timeout-minutes: ${{ (inputs.drossel || '1') == '1' && 35 || 150 }}
     strategy:
       fail-fast: false   # ein roter Teil bricht die anderen nicht ab
+      max-parallel: ${{ (inputs.drossel || '1') == '1' && 20 || 8 }}   # gedrosselt: Platz lassen für PRs und main
       matrix:
         teil: ${{ fromJSON(needs.auswahl.outputs.teile) }}
     steps:
