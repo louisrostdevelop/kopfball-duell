@@ -350,7 +350,7 @@ export default {
   "end.bookingRating": "Обновляем рейтинг…",
   "end.bookingResult": "Записываем результат…",
   "end.draw": "Ничья",
-  "end.hostStarts": "Хост начнёт следующий раунд.",
+  "end.hostStarts": "Нажми «Реванш», и мы спросим хоста.",
   "end.leave": "Выйти",
   "end.lobby": "Лобби",
   "end.loss": "Поражение",

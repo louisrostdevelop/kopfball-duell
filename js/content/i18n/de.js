@@ -350,7 +350,7 @@ export default {
   "end.bookingRating": "Wertung wird gebucht…",
   "end.bookingResult": "Ergebnis wird gebucht…",
   "end.draw": "Unentschieden",
-  "end.hostStarts": "Der Gastgeber startet die nächste Runde.",
+  "end.hostStarts": "Tipp auf Revanche, dann fragen wir den Gastgeber.",
   "end.leave": "Verlassen",
   "end.lobby": "Lobby",
   "end.loss": "Niederlage",

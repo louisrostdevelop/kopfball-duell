@@ -349,7 +349,7 @@ export default {
   "end.bookingRating": "Updating rating…",
   "end.bookingResult": "Recording result…",
   "end.draw": "Draw",
-  "end.hostStarts": "The host starts the next round.",
+  "end.hostStarts": "Tap Rematch and we’ll ask the host.",
   "end.leave": "Leave",
   "end.lobby": "Lobby",
   "end.loss": "Defeat",

@@ -349,7 +349,7 @@ export default {
   "end.bookingRating": "Atualizando pontuação…",
   "end.bookingResult": "Registrando resultado…",
   "end.draw": "Empate",
-  "end.hostStarts": "O anfitrião começa a próxima rodada.",
+  "end.hostStarts": "Toque em Revanche e a gente chama o anfitrião.",
   "end.leave": "Sair",
   "end.lobby": "Sala",
   "end.loss": "Derrota",

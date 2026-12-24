@@ -82,6 +82,7 @@ test("Online: Lobby bis Revanche", async t => {
     await force(A, B, [2, 1], 0.5);
     await Promise.all([A, B].map(p => p.waitForFunction(() => window.__kd.screen === "end", null, { timeout: 20000 })));
     for (const p of [A, B]) if (await p.locator("#modal").isVisible()) await p.click("#modalOk");
+    assert.match(await B.textContent("#endNote"), /Tipp auf Revanche, dann fragen wir den Gastgeber/);
     await B.click("#btnEndAgain"); await A.waitForTimeout(400);
     // Host sieht dauerhaft, dass der Gast Revanche will
     assert.match(await A.textContent("#endNote"), /will eine Revanche/);
