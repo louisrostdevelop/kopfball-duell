@@ -23,6 +23,7 @@ function dripPath(c, q) {
 }
 
 export default {
+  umfang: [-1.16, -1.16, 1.16, 1.95],
   wobble: true, shade: 0.6,
   path(c, r, s) {
     c.moveTo(r, 0); c.arc(0, 0, r, 0, TAU, true); // gleicher Drehsinn wie die Tropfen, sonst Loch in der Vereinigung
