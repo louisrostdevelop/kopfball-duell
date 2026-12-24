@@ -2,6 +2,7 @@
 // eine echte Schraube: hintere Hälften, Ball, vordere Hälften. Beim Wechsel schlängelt er sich auf derselben Bahn ins Wasser
 // und wieder heraus. Alles steht in den Maßen des Felds (1400 breit), im breiteren Vorschaubild vergrößert.
 import { COL, G, INK, TAU, W, back, bigText, blit, box, clamp, displayFont, ell, eo, glow, inside, layer, lin, linX, poly, rng, shape, smooth, star, trn } from "../../zeichnen.js";
+import { ballG } from "../../../core/sim/rules.js";
 
 const BREIT = 1400, HORIZONT = 378, WASSER = 576, KANTE = 582, VORN = 662;   // Meer, Wasserlinie am Körper, Steg hinten und vorn
 const SCHNAPP = 1.85, TAUCH = 1.15, MAUL = 0.3;                   // Wechsel wie in mechanik.js
@@ -204,12 +205,12 @@ function laeufe(B, z, a, b, fn, ab) {
   if (i0 >= 0 && B.m - 1 > i0) fn(i0, B.m - 1, k0 & 1, k0 >> 1);
 }
 const flosse = gr => layer("ringelschlange-flosse" + gr, -34, -50, 40, 12, b => { const k = gr; shape(b, q => { q.moveTo(-23 * k, 10); q.quadraticCurveTo(-20 * k, -26 * k, 27 * k, -40 * k); q.quadraticCurveTo(12 * k, -20 * k, 24 * k, 10); q.closePath(); }, "#22c8b4", INK, 4.6); b.strokeStyle = "rgba(6,90,110,.55)"; b.lineWidth = 3; b.beginPath(); b.moveTo(-9 * k, 6); b.quadraticCurveTo(-4 * k, -14 * k, 14 * k, -28 * k); b.moveTo(5 * k, 6); b.quadraticCurveTo(6 * k, -8 * k, 14 * k, -16 * k); b.stroke(); b.strokeStyle = "rgba(220,255,240,.75)"; b.lineWidth = 3; b.beginPath(); b.moveTo(-17 * k, 0); b.quadraticCurveTo(-12 * k, -20 * k, 8 * k, -31 * k); b.stroke(); });
-/** Der nächste offene Ring: dorthin schimmert es */
+/** Der nächste offene Ring, wenn die Mechanik keinen nennt (der Ball fliegt schon hindurch): dorthin schimmert es */
 function naechster(z, bx, by) { let w = -1, m = 1e9; z.ringe.forEach((r, i) => { const d = Math.hypot(r.x - bx, (r.y - by) * 0.4); if (!r.nr && d < m) { m = d; w = i; } }); return w; }
 
 /** Ringöffnungen: offene liegen im Schatten, der nächste schimmert, goldene leuchten */
 function oeffnungen(c, z, s, bx, by) {
-  const nah = s.schau ? 3 : naechster(z, bx, by), t = s.calm ? 0.8 : s.t;
+  const nah = s.schau ? 3 : z.naechst >= 0 ? z.naechst : naechster(z, bx, by), t = s.calm ? 0.8 : s.t;
   z.ringe.forEach((r, k) => {
     const x = z.d < 0 ? BREIT - r.x : r.x, i = scheitel(k), a = clamp(Math.atan2(NY[i], NX[i]) - Math.PI / 2, -1, 1);
     c.save();
@@ -363,11 +364,26 @@ function glanz(c, z, s, B) {
   });
 }
 
+/** Wegweiser: Pfeile zeigen den Kopfball in den nächsten Ring, der Fleck auf dem Steg, wo man dafür steht */
+function weg(c, z, s) {
+  if (!(z.naechst >= 0) || z.fest > 0 || s.st?.ph !== "play") return;
+  const r = z.ringe[z.naechst], g = ballG(s.st), auf = Math.sqrt(450 / g), a = clamp((z.kopf - 0.12) / 0.2, 0, 1), lauf = s.calm ? 0 : (s.t * 1.6) % 1; if (a <= 0) return;
+  c.save(); c.lineCap = c.lineJoin = "round"; c.globalAlpha *= a;
+  c.setLineDash([17, 15]); c.beginPath(); c.ellipse(z.steh, VORN - 24, 58, 12, 0, 0, TAU); for (const [w, col] of [[11, INK], [5.5, "#ffd92e"]]) { c.lineWidth = w; c.strokeStyle = col; c.stroke(); } c.setLineDash([]);
+  for (let i = 0; i < 9; i++) {
+    const t = (0.12 + (i + lauf) * 0.15) * auf, px = z.land + z.wurf * t, py = 262 + g * (t - auf) ** 2 / 2;
+    if (Math.abs(px - r.x) < 34 && Math.abs(py - r.y) < 50) break;
+    c.save(); c.translate(px, py); c.rotate(Math.atan2(g * (t - auf), z.wurf)); c.globalAlpha *= clamp((i + lauf) * 1.5, 0, 1);
+    c.beginPath(); c.moveTo(-6, -10); c.lineTo(6, 0); c.lineTo(-6, 10); for (const [w, col] of [[12, INK], [6.5, "#ffd92e"]]) { c.lineWidth = w; c.strokeStyle = col; c.stroke(); } c.restore();
+  }
+  c.restore();
+}
+
 /** Alles, was sich hinter dem Spieler bewegt */
 function kulisse(c, s) {
   const z = s.z || SCHAU, B = s.view?.b || { x: 700, y: 250 }, x0 = s.x0 / (W / BREIT) - 40, x1 = s.x1 / (W / BREIT) + 40, froh = z.fest > 0 && !(s.st?.ph === "cd");
   if (!s.nurSchlange) { wellen(c, s, Math.max(x0, -900), Math.min(x1, 2300)); boot(c, s); }
-  schlange(c, s, z, B);
+  schlange(c, s, z, B); weg(c, z, s);
   moewe(c, s, 22, 0, froh, B.x, B.y); moewe(c, s, BREIT - 22, 1, froh, B.x, B.y); krabbe(c, s, froh, B.x, B.y);
 }
 

@@ -38,3 +38,36 @@ test("Kopfbälle bleiben im Bild", () => {
     assert.ok(oben > hoechst && oben < 300, `Gipfel ${oben}`);
   }
 });
+
+/** Ganzes Spiel; bot(st, p, z) liefert die Eingabe. erst: Spielzeit bis zum ersten Ring, abseits: so lange lag der Ball höchstens am Stück neben der Schlange */
+function spiel(bot, seed) {
+  const st = P.newMatch({ ...modusSpiel("ringelschlange", { rekord: 0 }), chars: ["kalle", "yuki"], seed }), z = st.ix.arena; let erst = 45, abseits = 0, weg = 0;
+  st.p[0].x += (seed % 7 - 3) * 45;   // im Spiel mit festem Zufall unterscheidet nur der Startplatz die Läufe
+  for (let f = 0; st.ph !== "end" && f < 9000; f++) {
+    P.tick(st, [bot(st, st.p[0], z, f), {}]); if (st.ev.splice(0).some(e => e.k === "ringelschlange-gold")) erst = Math.min(erst, 45 - z.t);
+    const xs = z.ringe.map(r => r.x), aussen = st.ph === "play" && !z.fest && (st.b.x < Math.min(...xs) - 90 || st.b.x > Math.max(...xs) + 90);
+    weg = aussen ? weg + 1 / 60 : 0; abseits = Math.max(abseits, weg);
+  }
+  return { punkte: z.punkte, erst, abseits };
+}
+const nach = (p, x, tol = 14) => ({ r: p.x < x - tol, l: p.x > x + tol }), saat = [1, 2, 3, 4, 5, 6, 7], laufe = bot => saat.map(s => spiel(bot, s));
+const mitte = l => l.toSorted((a, b) => a - b)[l.length >> 1];
+
+test("Mitspielen lohnt sich: erste Ringe nach Sekunden, der Ball liegt nie lange abseits, Dastehen bringt nichts", () => {
+  const nichts = laufe(() => ({})), einfach = laufe((st, p) => nach(p, st.b.x)), fleck = laufe((st, p, z) => nach(p, z.steh, 6));
+  // träge: schaut nur viermal je Sekunde hin und läuft bis zu 40 daneben
+  let x = 700; const traege = laufe((st, p, z, f) => { if (f % 15 === 0) x = st.b.x + (f * 7 % 81) - 40; return nach(p, x, 20); });
+  const wo = JSON.stringify({ nichts, einfach, fleck, traege });
+  assert.ok(nichts.every(r => r.punkte <= 2), wo);
+  for (const l of [einfach, fleck]) { assert.ok(l.every(r => r.erst < 6), wo); assert.ok(mitte(l.map(r => r.punkte)) >= 15, wo); }
+  assert.ok(mitte(fleck.map(r => r.punkte)) > mitte(einfach.map(r => r.punkte)), "der gelbe Fleck auf dem Steg führt durch die Ringe, " + wo);
+  assert.ok(mitte(traege.map(r => r.punkte)) >= 8 && mitte(traege.map(r => r.erst)) < 5, wo);
+  for (const l of [nichts, einfach, fleck, traege]) assert.ok(mitte(l.map(r => r.abseits)) <= 2.2 && l.every(r => r.abseits <= 3), wo);
+});
+
+test("ein Ball in der Ecke lässt sich nicht festklemmen", () => {
+  for (const [x, q] of [[54, 24], [1346, 1376]]) {
+    const { st } = neu(); st.p[0].x = x; Object.assign(st.b, { x: q, y: 610, vx: 0, vy: 0 });
+    for (let i = 0; i < 90; i++) P.tick(st, [{ l: x < 700, r: x > 700 }, {}]); assert.ok(Math.abs(st.b.x - q) > 150, `Ball bei ${st.b.x}`);
+  }
+});

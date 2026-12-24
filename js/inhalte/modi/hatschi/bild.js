@@ -3,7 +3,7 @@
 // gezeichnet und wächst mit W, damit auch das Vorschaubild (dort gilt eine andere Feldbreite) stimmt
 import { back, bei, blit, box, clamp, COL, displayFont, drawBall, drawHead, ell, eo, FT, G, glow, INK, inside, layer, lin, linX, mix, poly, rng, shade, shape, smooth, star, streu, TAU, trn, W, bigText } from "../../zeichnen.js";
 
-const BREIT = 1287, GRUND = 640;
+const BREIT = 1287, GRUND = 640, STRAFE = 4;   // STRAFE wie in mechanik.js
 const EIS = ["#eafffd", "#5cecf0", "#0fa3c4"], FEUER = ["#fff0b8", "#ff9a3d", "#f0452b"], SCHNEE = "#eaf4ff";
 const gruen = ["#7bebbd", "#2fc48d", "#168a68"], RED = "#e23b57";
 const T = (k, o) => trn("modus.hatschi." + k, o);
@@ -882,6 +882,8 @@ function leiste(c, s) {
   c.arc(x0 + 28, y + 27, 13, -Math.PI / 2, -Math.PI / 2 + TAU * anteil);
   c.stroke();
   zahl(rest, x0 + 52, 32, rest <= 10 ? "#ff9d9d" : "#fff");
+  // Gegentor: die verlorenen Sekunden fallen unter der Uhr heraus (beim Riesennieser kostet es keine mehr)
+  if (z.netz < 1 && !z.gross && z.ph !== 4) { c.globalAlpha = clamp((1 - z.netz) * 4, 0, 1); bigText(c, `-${STRAFE}`, x0 + 62, y + 84 + (s.calm ? 0 : 16 * z.netz), 46, "#ff8a8f", 0, s.calm ? 1 : back(clamp(z.netz / 0.16, 0, 1))); c.globalAlpha = 1; c.textBaseline = "middle"; c.textAlign = "left"; }
   const hup = !s.calm && z.halt < 0.2 ? 1 + 0.25 * Math.sin(z.halt / 0.2 * Math.PI) : 1;
   pille(x0 + 120, 122);
   drawBall(c, "klassik", x0 + 149, y + 27, 16, 0, 1, null, { t: 0, vx: 0, vy: 0, hit: 9 });

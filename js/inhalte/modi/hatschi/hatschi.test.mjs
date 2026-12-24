@@ -42,3 +42,12 @@ test("blindes Hämmern bringt höchstens 60 % von dem, was hinsehen bringt", () 
     assert.ok(blind <= liest * 0.6, `${jeSekunde}-mal je Sekunde: ${blind} Punkte, mit Hinsehen ${liest}`);
   }
 });
+
+test("dastehen bringt wenig und ist bald vorbei, einfaches Mitspielen viel mehr", () => {
+  const saat = [1, 2, 3, 4, 5, 6, 7, 8, 9], lauf = taste => { const l = saat.map(s => spiel("kalle", s, taste)); return { punkte: mitte(l.map(r => r.z.punkte)), dauer: mitte(l.map(r => r.dauer)) }; };
+  // halb: springt grob ab und nur nach jeder zweiten hohen Wolke, wie beim ersten Versuch
+  const wahl = new WeakMap(); let n = 0; const halb = (b, rest) => { if (b.hoch && !wahl.has(b)) wahl.set(b, n++ % 2); return wahl.get(b) ? springt(b, rest) : null; };
+  const nix = lauf(nichts), erst = lauf(halb), einfach = lauf(springt), gut = lauf(schiesst), wo = JSON.stringify({ nix, erst, einfach, gut });
+  assert.ok(nix.punkte <= 10 && nix.dauer <= 36, wo); assert.ok(erst.punkte >= nix.punkte * 1.4 && erst.dauer > nix.dauer, wo);
+  assert.ok(einfach.punkte >= nix.punkte * 4, wo); assert.ok(gut.punkte >= einfach.punkte + 10, wo);
+});
