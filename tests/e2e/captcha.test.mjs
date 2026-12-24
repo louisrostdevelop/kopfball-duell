@@ -257,8 +257,19 @@ test("Aufwärm-Pause: Karte und Kästchen stehen still", async () => {
     await toEnd(page); await page.waitForTimeout(100);
     assert.deepEqual(await covers(page), [], `${width}x${height}`);
   }
+  const room = () => page.evaluate(() => document.body.classList.contains("confirmroom"));
+  await page.setViewportSize({ width: 1280, height: 720 }); await page.waitForTimeout(400);
+  assert.equal(await room(), true);
+  await page.setViewportSize({ width: 1366, height: 900 }); await page.waitForTimeout(400);
+  assert.equal(await room(), false, "großes Fenster: die Karte rückt zurück");
+  const writes = await page.evaluate(async () => {
+    let n = 0; const o = new MutationObserver(l => { n += l.length; });
+    o.observe(document.getElementById("rotate"), { attributes: true });
+    await new Promise(r => { setTimeout(r, 1000); }); o.disconnect(); return n;
+  });
+  assert.equal(writes, 0, "„Handy drehen“ wird nur bei Änderung geschrieben");
   await page.evaluate(async () => (await import("/js/app/game.js")).pause(false));
-  assert.equal(await page.evaluate(() => document.body.classList.contains("confirmroom")), false, "im Spiel kein Platz dafür");
+  assert.equal(await room(), false, "im Spiel kein Platz dafür");
 });
 
 test("Kaufen, solange der Klick fehlt: Hinweis und Kästchen statt einer Buchung, die später still verschwindet", async () => {

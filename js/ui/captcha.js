@@ -52,12 +52,15 @@ function area() {
   return card ? [0, card.bottom + GAP, innerWidth, innerHeight - GAP] : null;
 }
 
+let roomFor = "";   // Bildschirm und Fenstergröße, für die Platz gemacht ist
 /** @type {import("../ports/platform.js").CaptchaHooks["spot"]} */
 export function confirmSpot({ asks, sizes }) {
+  const view = [App.screen, innerWidth, innerHeight].join();
+  if (asks && view !== roomFor) { roomFor = view; mark(ROOM, false); }   // neu messen, ohne den alten Platz
   const wanted = (!!App.screen && asked === App.screen) || App.mode === "warm", hide = onField() || ((!wanted || (patient && App.mode !== "warm")) && covered()), a = hide ? null : area();
   // Kästchen sind mindestens so breit, wie das Panel am schmalsten Handy außen ist: auf ein paar Pixel kommt es nicht an
   const fit = a && Object.entries(sizes).find(([, [w, h]]) => a[2] - a[0] >= w - 20 && a[3] - a[1] >= h);
-  // Der gewonnene Platz bleibt, solange jemand wartet: mit ihm passt es ja, ohne ihn wieder nicht
+  // Der gewonnene Platz bleibt auf diesem Bildschirm, solange jemand wartet: mit ihm passt es ja, ohne ihn wieder nicht
   if (asks) { mark(ROOM, !hide && wanted && (!fit || has(ROOM))); mark(HINT, !hide && wanted); }
   if (fit) {
     const [size, [w, h]] = fit;
