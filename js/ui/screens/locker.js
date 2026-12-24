@@ -20,6 +20,7 @@ import { num, t } from "../../content/i18n.js";
 
 const TABS = [["shoes", ["shoes"]], ["balls", []], ["goalfx", ["goalfx"]], ["emotes", ["emote", "emoji"]], ["title", ["title"]], ["frame", ["frame"]]];
 let tab = "shoes", slot = 0, busy = false;
+let hint = null;   // letzter Hinweis zu Gesperrtem: der nächste ersetzt ihn, gestapelt deckten sie quer Bühne und Namen zu
 let tapped = null;   // in der Kopf-Auswahl angetippter Kopf: mit ihm geht die Ausrüstung auf
 
 function slotLabel(e) {
@@ -40,7 +41,7 @@ function askGet(c) {
   const shards = SHARDS.craft[c.rarity], offer = coinPrice(c), need = shopLevel("cos", c.id), coins = S.level >= need ? offer : null;
   const canBuy = coins && S.coins >= coins, canCraft = (S.shards || 0) >= shards;
   if (!canBuy && !canCraft && c.kind === "goalfx") fxShow(c.id);   // sonst zeigt sie die Rückfrage
-  if (!canBuy && !canCraft) { toast(coins ? t("locker.needBoth", { coins, shards }) : offer ? t("locker.needLevel", { n: need, shards }) : t("locker.needShards", { n: shards }), "i-lock"); return; }
+  if (!canBuy && !canCraft) { hint?.remove(); hint = toast(coins ? t("locker.needBoth", { coins, shards }) : offer ? t("locker.needLevel", { n: need, shards }) : t("locker.needShards", { n: shards }), "i-lock"); return; }
   const get = async (fn, done, failed) => {
     if (busy) return;   // zweiter Tipp während der Anfrage: sonst „hat nicht geklappt“, obwohl es geklappt hat
     busy = true;

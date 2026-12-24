@@ -309,6 +309,7 @@ test("Gesperrte Torexplosion antippen: Szene und Name auf der Bühne, der Hinwei
     for (const id of ["goalfx:14", "goalfx:9"]) {
       await click(page, `#lockerGrid [data-id="${id}"]`, 200); bilder.add(await bild());
       assert.equal(await titel(), await page.textContent(`#lockerGrid [data-id="${id}"] > b`)); assert.match(await page.textContent("#toasts .toast:last-child"), /Splitter/);
+      assert.ok(await page.evaluate(() => document.querySelector("#toasts .toast").getBoundingClientRect().top >= document.getElementById("lockerTitle").getBoundingClientRect().bottom), "Hinweis lässt den Namen frei");
     }
     assert.equal(bilder.size, 3, "jede zeigt ihr eigenes Bild"); assert.equal((await S(page)).equip.goalfx, "goalfx:1"); assert.equal(await page.getAttribute("#lockerGrid .lcard.on", "data-id"), "goalfx:1");
     await click(page, '#lockerTabs [data-tab="shoes"]'); await click(page, '#lockerTabs [data-tab="goalfx"]', 200); assert.equal(await titel(), name, "wieder die gewählte");
