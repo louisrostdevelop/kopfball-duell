@@ -5,7 +5,8 @@
 //                      ungebremst hindurch.
 // Zustand am Fäustling (o.z): takt = Beginn des Takts, fang = Zeitpunkt des Fangs (-1 keiner), hand = welche Hand (1 rechts,
 //   -1 links, nur Optik), ruht = 1, solange der Ball nicht im Spiel ist, seite = wohin er wirft (-1 links, 1 rechts, 0 kein Fang).
-//   Für die Zeichnung: ph = ruhe | winkt | da | haelt | weg, k = Fortschritt darin (0 bis 1)
+//   Für die Zeichnung: ph = ruhe | winkt | da | haelt | weg, k = Fortschritt darin (0 bis 1); solange er hält auch die Bahn des
+//   Wurfs: vx, vy = Tempo beim Loslassen, fall = Schwerkraft, die der Ball dabei spürt
 // Merker am Ball: wdH = 1 in der Hand, wdT = Spielzeit, zu der der Halt bzw. danach die Sperre endet, wdD Wurfseite,
 //   wdS Tempo im Schnee (0 draußen, -1 vom Schnee freigegeben). Sie stehen am Ball, weil der Bot die Bahn auf einer Kopie
 //   vorausrechnet und dabei nur den Ball ändern darf; takt räumt auf, was nach einer Korrektur nicht stimmen kann.
@@ -16,6 +17,7 @@ import { FIELD_REF, G, GOAL_W, STEP, W, ballG, dhypot, ev } from "../../werkzeug
 const HAND = { ruhe: 2.6, winkt: 1.6, da: 4, weg: 0.5, haelt: 0.6, ziel: 300, flug: 1.05, sperre: 4, oben: 130 };
 // Schneehaufen: Tempoverlust je s, Resttempo danach, sanft heraus bis zu diesem Tempo, Beschleunigung dabei
 const SCHNEE = { zaeh: 5.5, rest: 190, raus: 150, acc: 420 };
+const SCHWER = { light: 0.78, heavy: 1.25 };   // Schwerkraft eines leichten und schweren Balls wie WEIGHT in js/core/sim/rules.js (Test)
 const OFFEN = HAND.ruhe + HAND.winkt, ZU = OFFEN + HAND.da, TAKT = ZU + HAND.weg, EPS = 1e-9, LANG = 1e4;
 
 // nur in der Zeit „da“ fängt er
@@ -37,10 +39,13 @@ const amFaeustling = (b, o, m) => dhypot(b.x - o.x, b.y - o.hoehe) < m;
 
 // Ball sitzt in der Hand, keiner kommt dran (ghost)
 function festhalten(b, o) { b.x = o.x; b.y = o.hoehe; b.vx = 0; b.vy = 0; b.spin = 0; b.ghost = 0.05; }
-// Wurf in hohem Bogen: landet nach HAND.flug auf der Seite wdD (Abstand wächst mit der Feldbreite wie in layouts.js)
+/** Tempo des Wurfs in hohem Bogen: landet nach HAND.flug auf der Seite (Abstand wächst mit der Feldbreite wie in layouts.js) */
+function wurf(st, b, o, seite) {
+  const T = HAND.flug, tx = W / 2 + seite * HAND.ziel * (W - 2 * GOAL_W - 240) / (FIELD_REF - 2 * GOAL_W - 240);
+  return { vx: (tx - o.x) / T, vy: (G - b.r - o.hoehe) / T - ballG(st) * T / 2 };
+}
 function werfen(st, b, o) {
-  const T = HAND.flug, tx = W / 2 + b.wdD * HAND.ziel * (W - 2 * GOAL_W - 240) / (FIELD_REF - 2 * GOAL_W - 240);
-  b.vx = (tx - o.x) / T; b.vy = (G - b.r - o.hoehe) / T - ballG(st) * T / 2;
+  Object.assign(b, wurf(st, b, o, b.wdD));
   b.wdH = 0; b.wdT = st.el + HAND.sperre;
   ev(st, { t: "obs", x: b.x, y: b.y, v: 700, k: "winterdorf-wurf" });
 }
@@ -103,8 +108,8 @@ export default {
   },
   hindernisse: {
     "winterdorf-hand": {
-      grenzen: { takt: [0, LANG], fang: [-1, LANG], hand: { eins: [1, -1] }, ruht: true, seite: { eins: [-1, 0, 1] }, ph: { eins: ["ruhe", "winkt", "da", "haelt", "weg"] }, k: [0, 1] },
-      start(st, o) { o.cy = o.hoehe; o.y = o.hoehe - HAND.oben; o.z = { takt: 0, fang: -1, hand: o.sign, ruht: 1, seite: 0, ph: "ruhe", k: 0 }; },
+      grenzen: { takt: [0, LANG], fang: [-1, LANG], hand: { eins: [1, -1] }, ruht: true, seite: { eins: [-1, 0, 1] }, ph: { eins: ["ruhe", "winkt", "da", "haelt", "weg"] }, k: [0, 1], vx: [-4000, 4000], vy: [-4000, 4000], fall: [0, 4000] },
+      start(st, o) { o.cy = o.hoehe; o.y = o.hoehe - HAND.oben; o.z = { takt: 0, fang: -1, hand: o.sign, ruht: 1, seite: 0, ph: "ruhe", k: 0, vx: 0, vy: 0, fall: 0 }; },
       takt(st, o) {   // ruht bis zum Anpfiff und beginnt nach jedem Anstoß neu
         const z = o.z, b = st.b;
         aufraeumen(st, b); o.y = o.hoehe - (st.ph === "play" ? 0 : HAND.oben);
@@ -114,6 +119,7 @@ export default {
         const p = st.el - z.takt;
         if (z.fang >= 0 ? st.el - z.fang >= HAND.haelt + HAND.weg : p >= TAKT) { z.takt = st.el; z.fang = -1; z.seite = 0; z.hand = -z.hand; }
         phase(z, st.el);
+        if (z.ph === "haelt") { Object.assign(z, wurf(st, b, o, z.seite)); z.fall = ballG(st) * (SCHWER[st.rules.weight] || 1); }
         if (z.fang < 0 && p >= HAND.ruhe && p - HAND.ruhe < STEP - EPS) ev(st, { t: "obs", x: o.x, y: o.hoehe, v: 500, k: "winterdorf-winkt", i: -1 });
       },
     },

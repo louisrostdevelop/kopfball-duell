@@ -1,9 +1,11 @@
 // Winterdorf: Fäustling und Schneehaufen, Layouts, Spiegelung, Bot, Rollback mit Ball in der Hand, Korrektur, Power-ups
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { rolle } from "../../../../tests/lib/inhalte.mjs";
 const P = await import("../../../core/physics.js"), C = await import("../../../content/config.js"), LY = await import("../../../content/layouts.js");
 const RB = await import("../../../core/rollback.js"), { gameTick } = await import("../../../core/rbgame.js"), { fixOk } = await import("../../../core/rbfix.js");
+const { WEIGHT } = await import("../../../core/sim/rules.js");
 const { ballEnv, ballPath } = await import("../../../core/bot/world.js"), { portalSpots } = await import("../../../core/sim/powerups.js");
 const { W, G } = C, DT = C.STEP, J = o => JSON.parse(JSON.stringify(o)), LAY = [0, 1, 2], NIX = [{}, {}];
 const HAND = "winterdorf-hand", HAUFEN = "winterdorf-haufen", WURF = "winterdorf-wurf", WINKT = "winterdorf-winkt";
@@ -181,4 +183,23 @@ test("Fuzz: kein NaN, Ball nie im Boden, nie länger als der Halt in der Hand (a
       }
     }
   } finally { C.setFieldW(C.W0); }
+});
+
+test("die gezeichnete Wurfbahn ist die des Balls: jede Feldbreite, Schwerkraft, Ballgröße und jedes Gewicht", async () => {
+  const aus = async js => (await import("data:text/javascript,export default " + encodeURIComponent(js))).default;
+  const bild = readFileSync(new URL("./bild.js", import.meta.url), "utf8"), ort = await aus(/const wurfort = (.*);/.exec(bild)[1]);
+  const mech = readFileSync(new URL("./mechanik.js", import.meta.url), "utf8"), wert = (q, n) => new RegExp(`\\b${n}(?: =|:) ([\\d.]+)`).exec(q)[1];
+  assert.equal(wert(bild, "WINKEN"), wert(/HAND = .*/.exec(mech)[0], "winkt")); assert.equal(wert(bild, "DA"), wert(/HAND = .*/.exec(mech)[0], "da"));
+  for (const li of LAY) for (const [mod, rules] of [[null, {}], [null, { field: 0.82 }], [null, { field: 1.18, grav: 0.55 }], [null, { grav: 1.35 }], ["lowgrav", {}], ["bigball", { field: 0.82 }], [null, { weight: "light" }], [null, { weight: "heavy", ball: 1.4 }]]) for (const vx of [-300, 300]) {
+    const st = neu({ pus: false, golden: false, mod, rules: { ...rules, obs: li } }), Wb = C.W; Object.assign(st, { ph: "play", pt: 0 });
+    const tick = () => { st.p[0].x = 60; st.p[1].x = Wb - 60; P.step(st, DT, NIX); return st.ev.splice(0); }, b = st.b, o = st.obs[0], wo = `Layout ${li + 1}, ${mod}, ${JSON.stringify(rules)}, von ${vx}`;
+    for (let n = 0; n < 1200 && o.z.ph !== "da"; n++) { Object.assign(b, { x: 300, y: G - b.r, vx: 0, vy: 0 }); tick(); }
+    Object.assign(b, { x: o.x, y: o.hoehe, vx, vy: 0 }); let z = null;
+    for (let n = 0; n < 200 && !tick().some(e => e.k === WURF); n++) if (o.z.ph === "haelt") z = { ...o.z, x: o.x, y: o.hoehe };
+    assert.ok(z && b.vx * vx <= 0, wo); let t = 0;
+    for (; t < 1.05 && b.y + b.r < G - 12; t += DT) { const [x, y] = ort(z, t); assert.ok(Math.abs(x - b.x) < 10 && Math.abs(y - b.y) < 10, `${wo}: nach ${t.toFixed(2)} s gezeichnet ${x | 0}, ${y | 0}, Ball ${b.x | 0}, ${b.y | 0}`); tick(); }
+    assert.ok(t > 0.7, wo);
+  }
+  neu({});   // Feldbreite zurück
+  assert.deepEqual(await aus(/SCHWER = ({.*?});/.exec(mech)[1]), { light: WEIGHT.light.grav, heavy: WEIGHT.heavy.grav });
 });
