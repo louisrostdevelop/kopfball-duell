@@ -89,7 +89,7 @@ export function ueberspringeAuftritt() {
 /** r: { id, punkte, alt bisheriger Rekord, neu } */
 export function zeigeMini(r) {
   const m = modusById(r.id), scr = einmal("scr-mini", () => { const s = el("section", "screen"); $("scr-end").after(s); return s; });
-  const zeile = r.neu ? `<b>${esc(t("modus.neuerRekord"))}</b>` + (r.alt ? ` ${esc(t("modus.bisher", { n: r.alt }))}` : "") : r.alt ? esc(t("modus.rekord", { n: r.alt })) : "";
+  const zeile = r.neu ? `<b>${esc(t("modus.neuerRekord"))}</b>` + ` ${esc(t("modus.bisher", { n: r.alt }))}` : r.alt ? esc(t("modus.rekord", { n: r.alt })) : "";
   scr.innerHTML = `<div class="endcard miniend" data-tone="${r.neu ? "gold" : "win"}" tabindex="-1">
     <h2 class="ribbon${r.neu ? " gold" : ""}">${esc(m.name)}</h2>
     <div class="miniwert"><div class="miniav"></div><div class="minipkt">${r.punkte}</div></div>

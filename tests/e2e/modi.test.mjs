@@ -76,7 +76,7 @@ test("Minispiel im Training: bis zum Rekord, sofort noch einmal, sauber zurück"
   await bis(page, () => window.__kd.auftritt?.t > 0.3); await page.click("#modusKarte"); await bis(page, () => window.__kd.st.ph === "play");
   await ende(7); await page.waitForSelector("#scr-mini .minipkt");
   assert.deepEqual(await kd(page, async () => { const { S } = await import("/js/app/profile.js"); return [document.querySelector(".minipkt").textContent, S.minis, S.coins, getComputedStyle(document.getElementById("cv")).filter]; }), ["7", { [MINI.id]: 7 }, muenzen, "none"]);
-  assert.match(await page.textContent("#scr-mini p"), /Neuer Rekord/);
+  assert.equal(await page.textContent("#scr-mini p"), "", "das erste Ergebnis wird still gemerkt");
   // sofort weiter: keine Karte, kurzer Countdown; weniger Punkte ändern den Rekord nicht
   await page.click("#miniNochmal"); assert.deepEqual(await kd(page, () => [!!window.__kd.auftritt, !!document.getElementById("modusKarte"), window.__kd.st.pt <= 1, window.__kd.st.rules.rekord]), [false, false, true, 7]);
   await bis(page, () => window.__kd.st.ph === "play", null, 5000);
@@ -84,10 +84,10 @@ test("Minispiel im Training: bis zum Rekord, sofort noch einmal, sauber zurück"
   // Neustart im Fenster zwischen Abpfiff und Ergebnis: der neue Rekord gilt schon
   await page.click("#miniNochmal"); await bis(page, () => window.__kd.st.ph === "play", null, 5000);
   await kd(page, async () => { (await import("/js/app/game.js")).pause(true); }); assert.equal(await page.locator("#btnPauseMute").isVisible(), false, "ohne Gegner keine Gegner-Emotes"); await ende(9); await page.click("#btnRestart"); assert.equal(await kd(page, () => window.__kd.st.rules.rekord), 9);
-  await bis(page, () => window.__kd.st.ph === "play", null, 5000); await ende(0); await page.waitForSelector("#scr-mini .minipkt");
+  await bis(page, () => window.__kd.st.ph === "play", null, 5000); await ende(12); await page.waitForSelector("#scr-mini .minipkt"); assert.match(await page.textContent("#scr-mini p"), /Neuer Rekord.*Bisher 9/);
   // Escape räumt das Spiel weg; der Rekord steht auf der Kachel
   await page.keyboard.press("Escape"); assert.deepEqual(await kd(page, () => [window.__kd.screen, window.__kd.mode, document.body.classList.contains("ingame")]), ["home", "demo", false]);
-  await einstellung(page, "train"); assert.match(await page.textContent(`#modusReihe [data-modus="${MINI.id}"]`), /Rekord 9/);
+  await einstellung(page, "train"); assert.match(await page.textContent(`#modusReihe [data-modus="${MINI.id}"]`), /Rekord 12/);
   assert.deepEqual(errors, []);
 });
 

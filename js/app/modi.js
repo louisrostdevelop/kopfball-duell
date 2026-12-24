@@ -25,10 +25,10 @@ export function startMini(id, nochmal = false) {
   settlePending();   // ein eben beendetes zählt noch für den Rekord
   beginMatch({ mode: "train", mini: id, ...modusSpiel(id, { rekord: rekord(id) }), chars: [S.char, CHARS.find(c => c.id !== S.char).id], names: [S.name || t("ui.you"), ""], labels: [null, null], ball: S.ball, auftritt: !nochmal, nochmal });
 }
-/** Abgepfiffen: Rekord auf diesem Gerät festhalten. Bringt keine Münzen und geht nicht an den Server */
+/** Abgepfiffen: Rekord auf diesem Gerät festhalten. Das erste Ergebnis wird still gemerkt; neu (gefeiert) ist erst, wer es überbietet. Bringt keine Münzen und geht nicht an den Server */
 export function miniErgebnis() {
-  const id = App.cfg.mini, punkte = Math.max(0, Math.floor(App.st.ix.arena.punkte)), alt = rekord(id), neu = punkte > alt;
-  if (neu) { S.minis = { ...S.minis, [id]: punkte }; save(); }
+  const id = App.cfg.mini, punkte = Math.max(0, Math.floor(App.st.ix.arena.punkte)), alt = rekord(id), neu = alt > 0 && punkte > alt;
+  if (punkte > alt) { S.minis = { ...S.minis, [id]: punkte }; save(); }
   A.sfx(neu ? "win" : "whistle1");
   return { id, punkte, alt, neu };
 }
