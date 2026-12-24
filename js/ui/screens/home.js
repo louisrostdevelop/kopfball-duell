@@ -1,5 +1,6 @@
 // Startseite mit Bühne (jonglierender Kopf), Tageskarten und Kopfzeile
 import { charById, CHARS, DIFFS, MODES, PAYMENTS, RARITY, rarityOf, SUPERS } from "../../content/config.js";
+import { cosById } from "../../content/cosmetics.js";
 import { today } from "../../core/economy.js";
 import { onSync, onSyncStatus, online as serverOn, passView, retryState, syncStatus } from "../../app/account.js";
 import { reducedMotion } from "../motion.js";
@@ -64,7 +65,7 @@ export function homeScreen() {
   modeLine(m);
   $("mcIcon").innerHTML = svg(m.icon);
   $("mcIcon").style.background = `linear-gradient(${m.c1}, ${m.c2})`;
-  const pf = $("pfAv"); pf.innerHTML = ""; pf.append(avatarCanvas(S.char, 50, { fill: true }));
+  const pf = $("pfAv"), rahmen = cosById(S.equip.frame) ? S.equip.frame : null; pf.classList.toggle("framed", !!rahmen); pf.replaceChildren(avatarCanvas(S.char, rahmen ? 72 : 50, { fill: true, frame: rahmen }));
   $("pfName").textContent = S.name || tx("ui.player");
   $("pfGuest").hidden = accountState().kind !== "guest" && accountState().kind !== "pending";   // Gast mit Server: sichtbar, dass der Spielstand nicht gesichert ist
   // Tages-Challenge

@@ -129,9 +129,11 @@ function draw() {
   }
 }
 
-/** Aus dem Shop: Reiter „Emotes“ mit der Karte dieses Emotes im Bild; den Platz wählt man selbst */
-export function openEmote(id) {
-  tab = "emotes"; showScreen("locker");
+/** Aus dem Shop: Emote auf den ersten Platz mit einem Standard-Gesicht legen, sonst auf den gewählten, und ihn zeigen;
+ *  einen anderen Platz wählt man dort */
+export function wearEmote(id) {
+  const frei = emoteSlots().findIndex(e => !cosById(e)); if (frei >= 0) slot = frei;
+  equip(id, slot); tab = "emotes"; showScreen("locker");
   const c = $$("#lockerGrid [data-id]").find(e => e.dataset.id === id); if (c) { c.scrollIntoView({ block: "center" }); c.focus({ preventScroll: true }); }
 }
 

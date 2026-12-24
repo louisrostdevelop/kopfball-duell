@@ -144,8 +144,9 @@ test("Kosmetik-Shop: Torexplosion ist gekauft gleich getragen, ein Emote bekommt
   await kauf(fx); assert.equal((await S(page)).equip.goalfx, fx, "gleich getragen"); assert.match(await page.textContent(karte(fx)), /Getragen/);
   await kauf(emo); assert.ok(!((await S(page)).equip.emotes || []).includes(emo), "kein Platz ungefragt belegt"); assert.match(await page.textContent(karte(emo)), /Tragen/);
   await click(page, karte(emo) + " .btn.green", 300); assert.equal(await page.getAttribute("#lockerTabs .on", "data-tab"), "emotes");
+  assert.equal((await S(page)).equip.emotes[0], emo, "liegt gleich auf dem ersten freien Platz"); assert.equal(await page.locator("#lockerSlots .eslot:nth-child(1).on").count(), 1, "Platz hervorgehoben"); assert.match(await page.textContent(`#lockerGrid [data-id="${emo}"]`), /Getragen/);
   assert.ok(await page.evaluate(id => { const [r, g] = [`#lockerGrid [data-id="${id}"]`, "#lockerGrid"].map(q => document.querySelector(q).getBoundingClientRect()); return r.top >= g.top - 1 && r.bottom <= g.bottom + 1; }, emo), "Karte im Bild");
-  await click(page, "#lockerSlots .eslot:nth-child(3)"); await click(page, `#lockerGrid [data-id="${emo}"]`); assert.equal((await S(page)).equip.emotes[2], emo);
+  await click(page, "#lockerSlots .eslot:nth-child(3)"); await click(page, `#lockerGrid [data-id="${emo}"]`); assert.equal((await S(page)).equip.emotes[2], emo, "anderer Platz"); assert.equal(await page.locator("#lockerSlots .eslot:nth-child(1) .stdemo").count(), 1, "getauscht mit dem Gesicht");
   await click(page, "#scr-locker [data-back]", 400); assert.match(await page.textContent(karte(emo)), /Getragen/); assert.deepEqual(errors, []);
 });
 
@@ -156,6 +157,31 @@ test("Figur-Emotes: jede Karte zeigt die Figur, keine sieht aus wie eine andere"
     return { n: l.length, ohne: l.filter(x => !x[1]).map(x => x[0]), bilder: new Set(l.map(x => x[1])).size };
   });
   assert.deepEqual([r.ohne, r.bilder], [[], r.n]); assert.ok(r.n >= 8); assert.deepEqual(errors, []);
+});
+
+test("Emote-Leiste im Spiel: Figur-Emotes zeigen dieselbe Figur wie ihre Karte, gezeichnet nur zum Anpfiff", async () => {
+  const { page, errors } = await openPage(env, VIEW.phone, { save: { cos: ["emote:7", "emoji:3", "emote:m-kalle"], equip: { emotes: ["emote:7", "emoji:3", "emote:m-kalle", null] } } });
+  const r = await page.evaluate(async () => {
+    const g = await import("/js/app/game.js"), { emoteCanvas } = await import("/js/ui/render/art.js"), { cosById } = await import("/js/content/cosmetics.js");
+    g.beginMatch({ mode: "cpu", chars: ["yuki", "nala"], arena: "stadion", dur: 90, rules: {}, golden: false, diff: 1, names: ["Du", "Gegner"], labels: [null, null] });
+    const cv = [...document.querySelectorAll("#emoteBar button canvas")], url = () => cv.map(c => c.toDataURL()), soll = id => { const c = document.createElement("canvas"); c.width = c.height = cv[0].width; c.getContext("2d").drawImage(emoteCanvas(cosById(id), 64, "yuki"), 0, 0, c.width, c.height); return c.toDataURL(); };
+    const a = url(); let neu = 0; for (const c of cv) { const x = c.getContext("2d"), f = x.drawImage; x.drawImage = function (...v) { neu++; return f.apply(this, v); }; }
+    for (let i = 0; i < 10; i++) await new Promise(ok => { requestAnimationFrame(ok); });
+    return { mog: a[0] === soll("emote:7"), meister: a[2] === soll("emote:m-kalle"), n: new Set(a).size, neu };
+  });
+  assert.deepEqual(r, { mog: true, meister: true, n: 4, neu: 0 }); assert.deepEqual(errors, []);
+});
+
+test("Startseite: getragener Rahmen am Profilbild, die Kopfleiste verschiebt sich nicht", async () => {
+  for (const view of [{ ...VIEW.phone, viewport: { width: 568, height: 320 } }, VIEW.portrait, VIEW.desktop]) {
+    const { page, errors } = await openPage(env, view, { save: { name: "Jo", cos: ["frame:medal-gold"] } });
+    const lage = () => page.evaluate(() => [...document.querySelectorAll(".hud-top > *, #pfAv, #pfName, #lvlNum")].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }));
+    const bild = () => page.evaluate(() => { const c = document.querySelector("#pfAv canvas"), r = c.getBoundingClientRect(); return { gross: Math.round(r.width), links: r.left >= 0, url: c.toDataURL() }; });
+    const vor = await lage(), ohne = await bild();
+    await page.evaluate(async () => { (await import("/js/app/cosmetics.js")).equip("frame:medal-gold"); const N = await import("/js/ui/nav.js"); N.showScreen("shop"); N.showScreen("home", true); });
+    const mit = await bild(); assert.deepEqual(await lage(), vor); assert.notEqual(mit.url, ohne.url); assert.ok(mit.gross > ohne.gross && mit.links, "Rahmen hat Platz: " + mit.gross);
+    assert.deepEqual(errors, []);
+  }
 });
 
 const asking = page => page.evaluate(() => !document.getElementById("modal").hidden && document.getElementById("modalCard").classList.contains("askcost"));

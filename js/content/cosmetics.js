@@ -15,7 +15,7 @@ export const OWN_KINDS = [...COS_KINDS, "title", "frame"];
 const ART = { shoes: "schuhe", goalfx: "tore", emote: "emotes", emoji: "emojis" };
 const TEXT = { shoes: "shoe", goalfx: "goalfx", emote: "emote", emoji: "emojis" };
 /** Animationen der Meister-Emotes: fest die ersten, sonst änderten sich verdiente mit jedem neuen Emote */
-const MEISTER_EMOTES = jeder("emotes").filter(d => d.nr).map(d => ({ fx: d.id, label: d.label, ic: d.ic }));
+const MEISTER_EMOTES = jeder("emotes").filter(d => d.nr).map(d => ({ fx: d.id, label: d.label, ic: d.ic, still: d.still }));
 /** Torexplosionen (Szene: bild.js in js/inhalte/tore/<id>) */
 export const GOALFX_DEFS = imSpiel("tore").map(d => ({ fx: d.id, ic: d.ic, rarity: d.rarity }));
 /** Statt einer id wählbar: jedes Tor eine andere (aus allen eigenen), oder keine (nur je Kopf: trotz gemeinsamer Wahl) */

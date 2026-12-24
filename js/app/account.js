@@ -3,6 +3,7 @@
 // Ohne Server passiert hier nichts, das Spiel läuft lokal wie bisher.
 import { applyChestItems, buyCosLocal, craftLocal, openChestLocal, owns, S, save, setHooks } from "./profile.js";
 import { PAYMENTS } from "../content/config.js";
+import { slotOk } from "./cosmetics.js";
 import { capCoins, cleanEquip, cosOffer, TASKS, today, weekOf } from "../core/economy.js";
 import { GOALFX_NONE, GOALFX_RANDOM, OWN_KINDS } from "../content/cosmetics.js";
 import { auth, has, server } from "./services.js";
@@ -157,7 +158,7 @@ function apply(st) {
     // Ausgerüstetes, das man nicht (mehr) hat, ablegen
     for (const k of ["shoes", "goalfx", "title", "frame"]) if (S.equip[k] && S.equip[k] !== GOALFX_RANDOM && !S.cos.includes(S.equip[k])) S.equip[k] = null;
     for (const [h, v] of Object.entries(S.equip.heads)) if (![GOALFX_RANDOM, GOALFX_NONE].includes(v.goalfx) && !S.cos.includes(v.goalfx)) delete S.equip.heads[h];
-    S.equip.emotes = S.equip.emotes.map(e => (e && S.cos.includes(e) ? e : null));
+    S.equip.emotes = S.equip.emotes.map(e => (slotOk(e) ? e : null));
   }
   if (Array.isArray(st.chests)) S.chests = st.chests.map(c => ({ id: c.id, tier: c.tier, source: c.source, ref: c.ref, sure: c.sure || null }));
   if (typeof st.shards === "number") S.shards = st.shards;

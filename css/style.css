@@ -154,6 +154,10 @@ html.calm .btn-play, html.calm .btn-play::after { animation: none; }
 .pf-av { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(var(--blue), var(--blue-d)); border: 3px solid #fff; display: grid; place-items: center; overflow: hidden; }
 .pf-av canvas { width: 100% !important; height: 100% !important; }
 .pf-avw { position: relative; display: grid; }
+
+/* Mit Rahmen: seine Zeichnung statt des weißen Rings, Flügel und Strahlen ragen über den Kreis, der Platz bleibt gleich */
+.pf-av.framed { position: relative; overflow: visible; border-color: transparent; background: none; }
+.profile .pf-av.framed canvas { position: absolute; left: 50%; top: 50%; width: 180% !important; height: 180% !important; translate: -50% -53%; }
 .pf-sync { position: absolute; pointer-events: none; }
 .pf-sync[data-s="syncing"] { inset: -5px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--cyan); border-left-color: var(--cyan); animation: pfSpin 1s linear infinite; }
 .pf-sync[data-s="syncing"] svg { display: none; }
@@ -1208,6 +1212,7 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms
 @media (max-height: 340px) and (orientation: landscape) {
   .sitem .prev { height: 66px !important; }
   .sitem .prev canvas { max-height: 62px; }
+  .sitem .prev .cosic { --s: 54px !important; }   /* ragte sonst über den Namen */
   .sitem .prev canvas.shoeprev { width: auto !important; height: 60px !important; }
   .sitem small:not(.euro) { display: none; }
 }
@@ -1256,6 +1261,7 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms
   .shopgrid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .sitem b { font-size: 14px; } .sitem small { font-size: 10px; }
   .sitem .prev { height: 84px !important; } .sitem .prev canvas { max-height: 78px; width: auto !important; }
+  .sitem .prev .cosic { --s: 72px !important; }
   .sitem .btn.small { font-size: 12px; padding: 4px 8px 6px; }
   .detail { gap: 6px; padding-bottom: 10px; }
   .detail h3 { font-size: 24px; }
