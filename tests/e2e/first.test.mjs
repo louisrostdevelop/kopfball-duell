@@ -112,8 +112,8 @@ test("Pause und Tab-Wechsel halten an, Neuladen beginnt von vorn, Aufgeben über
 
 test("Bestandsspieler sehen es nie: Anleitung gesehen, schon gespielt, Level 2 oder Stand vom Server", async () => {
   for (const save of [{ tutorial: true }, { stats: { games: 1 } }, { level: 2 }, { srvStats: { games: 4 } }]) {
-    const { page } = await fresh(PC, { save });
-    await click(page, "#btnPlay"); assert.equal((await app(page)).screen, "setup", JSON.stringify(save));
+    const { page } = await fresh(PC, { save: { ...save, daily: { last: new Date().toISOString().slice(0, 10), streak: 1 } } });   // kein Tagesbonus-Fenster davor
+    await page.click("#btnPlay"); assert.equal((await app(page)).screen, "setup", JSON.stringify(save));
   }
 });
 
