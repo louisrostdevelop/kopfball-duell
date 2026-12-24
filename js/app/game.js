@@ -77,7 +77,7 @@ export function beginMatch(cfg, { resume = false } = {}) {
   const me = cfg.mode === "guest" ? 1 : 0;
   setMatchCos(cfg.cos, [0, 1].map(i => i !== me && cfg.mode !== "local" && !!S.muteOpp));
   App.emoT = 0;
-  setEmotes(matchEmotes(cfg));
+  setEmotes(matchEmotes(cfg), cfg.chars[me]);
   showScreen(null);
   if (App.mm && App.mm.warmed) softCut();   // aus der Gegnersuche ins Aufwärmen und danach ins echte Spiel
   I.setLayout(cfg.mode === "local" ? "split" : "single");

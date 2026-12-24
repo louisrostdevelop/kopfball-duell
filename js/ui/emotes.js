@@ -10,7 +10,7 @@ import { audio as A, input as I } from "../app/services.js";
 import { App, inGame, myIdx } from "../app/state.js";
 import { $, onTap, toast } from "./dom.js";
 import { reducedMotion } from "./motion.js";
-import { drawEmojiBild } from "./render/art.js";
+import { drawEmojiBild, emoteCanvas } from "./render/art.js";
 import { bubbleAt, holdBubble, setMuted, viewInfo, viewStamp } from "./render/render.js";
 
 const ARROWS = ["↑", "→", "↓", "←"], GLYPH = 64, FLY_MS = 180;
@@ -23,10 +23,11 @@ export const playing = () => inGame() && !App.netWait && $("modal").hidden && $(
 const allowed = () => playing() && App.mode !== "local" && !App.paused && App.st.ph !== "end";
 export const emotesOpen = () => st.open;
 
-function draw(cv, e) {
+/** Bild eines Platzes, einmal zum Anpfiff: Figur-Emotes wie auf ihrer Karte, mit dem eigenen Kopf ch */
+function draw(cv, e, ch) {
   const c = cosById(e), txt = c ? (c.kind === "emoji" ? c.glyph : c.ic) : e, px = Math.round(GLYPH * Math.min(3, Math.max(1.5, window.devicePixelRatio || 1)));
   cv.width = cv.height = px;
-  const x = cv.getContext("2d");
+  const x = cv.getContext("2d"), figur = c?.kind === "emote" && emoteCanvas(c, GLYPH, ch); if (figur) { x.drawImage(figur, 0, 0, px, px); return; }
   x.save(); x.translate(px / 2, px / 2); const gemalt = drawEmojiBild(x, c, px * 0.42); x.restore(); if (gemalt) return;
   x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#15112e";
   const font = n => { x.font = /^[\w-]+$/.test(txt) ? `${n}px ${displayFont()}` : `${n}px system-ui, "Apple Color Emoji", "Segoe UI Emoji"`; };
@@ -36,12 +37,12 @@ function draw(cv, e) {
 }
 
 /** Zum Anpfiff: die vier Plätze beschriften */
-export function setEmotes(list) {
+export function setEmotes(list, ch) {
   hideEmotes(); slots = list; view = -1;
   btns.forEach((b, n) => {
     const e = list[n], c = cosById(e);
     b.hidden = !e; if (!e) return;
-    draw(b.firstChild, e);
+    draw(b.firstChild, e, ch);
     b.setAttribute("aria-label", `${c ? c.name : e}, ${t("hud.emoteKey", { n: n + 1 })}`);
   });
   bar.setAttribute("aria-label", t("ctl.emotes"));

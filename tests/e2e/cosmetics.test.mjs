@@ -159,6 +159,19 @@ test("Figur-Emotes: jede Karte zeigt die Figur, keine sieht aus wie eine andere"
   assert.deepEqual([r.ohne, r.bilder], [[], r.n]); assert.ok(r.n >= 8); assert.deepEqual(errors, []);
 });
 
+test("Emote-Leiste im Spiel: Figur-Emotes zeigen dieselbe Figur wie ihre Karte, gezeichnet nur zum Anpfiff", async () => {
+  const { page, errors } = await openPage(env, VIEW.phone, { save: { cos: ["emote:7", "emoji:3", "emote:m-kalle"], equip: { emotes: ["emote:7", "emoji:3", "emote:m-kalle", null] } } });
+  const r = await page.evaluate(async () => {
+    const g = await import("/js/app/game.js"), { emoteCanvas } = await import("/js/ui/render/art.js"), { cosById } = await import("/js/content/cosmetics.js");
+    g.beginMatch({ mode: "cpu", chars: ["yuki", "nala"], arena: "stadion", dur: 90, rules: {}, golden: false, diff: 1, names: ["Du", "Gegner"], labels: [null, null] });
+    const cv = [...document.querySelectorAll("#emoteBar button canvas")], url = () => cv.map(c => c.toDataURL()), soll = id => { const c = document.createElement("canvas"); c.width = c.height = cv[0].width; c.getContext("2d").drawImage(emoteCanvas(cosById(id), 64, "yuki"), 0, 0, c.width, c.height); return c.toDataURL(); };
+    const a = url(); let neu = 0; for (const c of cv) { const x = c.getContext("2d"), f = x.drawImage; x.drawImage = function (...v) { neu++; return f.apply(this, v); }; }
+    for (let i = 0; i < 10; i++) await new Promise(ok => { requestAnimationFrame(ok); });
+    return { mog: a[0] === soll("emote:7"), meister: a[2] === soll("emote:m-kalle"), n: new Set(a).size, neu };
+  });
+  assert.deepEqual(r, { mog: true, meister: true, n: 4, neu: 0 }); assert.deepEqual(errors, []);
+});
+
 const asking = page => page.evaluate(() => !document.getElementById("modal").hidden && document.getElementById("modalCard").classList.contains("askcost"));
 
 test("Shop: jeder Reiter fragt vor dem Kauf; Doppelklick kauft nicht, Escape bricht ab, die Tastatur kauft einmal", async () => {
