@@ -11,12 +11,13 @@ import { LATCH_MAX } from "./sim/match.js";
 import { REBOUND, TOSS } from "./sim/obstacles.js";
 import { GLIDE } from "./sim/player.js";
 import { PU } from "./sim/tuning.js";
-import { eigenOk } from "./sim/eigen.js";
+import { eigenOk, eigenSchluss } from "./sim/eigen.js";
+import { GOAL_S } from "./sim/goal.js";
 import { superMech } from "./sim/supers.js";
 
 /** so weit dürfen Restzeit und Phasen-Zeit abweichen (die Rechnung läuft höchstens gut eine Sekunde auseinander) */
 export const FIX_DT = 2.5;
-const PT_MAX = { cd: 3, ko: 1, goal: 3.7 };
+const PT_MAX = { cd: 3, ko: 1, goal: GOAL_S };
 // höchste Werte, die das Spiel selbst setzt (sim/*.js), mit etwas Luft; Wirkdauern der Power-ups aus config.js
 // (POWERUPS[k].dur) und PU, damit eine neue Dauer nicht als Betrug gilt
 const D = k => POWERUPS[k].dur;
@@ -135,8 +136,9 @@ function phaseOk(a, b, d) {
   const fresh = s => s.ph in PT_MAX && PT_MAX[s.ph] - s.pt <= FIX_DT;   // erst seit Kurzem in dieser Phase
   const late = s => s.ph in PT_MAX && s.pt <= FIX_DT;                  // bald vorbei
   if (a.ph === b.ph) return d === 0 && (!(a.ph in PT_MAX) || Math.abs(a.pt - b.pt) <= FIX_DT);
-  if (b.ph === "end") return d >= 0 && endOk(b) && (a.ph === "goal" || a.t <= FIX_DT);
-  if (a.ph === "end") return d <= 0 && endOk(a) && (b.ph === "goal" || b.t <= FIX_DT);
+  // (schluss einer Bühne hängt an ihrem Zustand, den eigenOk geprüft hat, nicht an der Restzeit)
+  if (b.ph === "end") return d >= 0 && (eigenSchluss(b) || (endOk(b) && (a.ph === "goal" || a.t <= FIX_DT)));
+  if (a.ph === "end") return d <= 0 && (eigenSchluss(a) || (endOk(a) && (b.ph === "goal" || b.t <= FIX_DT)));
   if (d === 1) return a.ph === "play" && b.ph === "goal" && fresh(b);    // Tor beim Host, das der Gast nicht hatte
   if (d === -1) return a.ph === "goal" && b.ph === "play" && fresh(a);   // Tor beim Gast, das der Host nicht hatte
   if (d !== 0) return false;

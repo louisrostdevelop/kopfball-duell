@@ -269,7 +269,7 @@ function inhaltTon(kind, v) {
   const [, was, id] = m, hol = art => (Object.hasOwn(TOENE[art], id) ? TOENE[art][id] : null);
   if (was === "gfx") return klang(hol("tore"), v);
   if (was === "emote") return klang(hol("emotes"), v);
-  if (was === "obs") return klang(Object.values(TOENE.arenen).map(a => a[id]).find(Boolean), v);
+  if (was === "obs") return klang([...Object.values(TOENE.arenen), ...Object.values(TOENE.modi)].map(a => a[id]).find(Boolean), v);
   const kopf = hol("koepfe"); return !!kopf && klang(kopf[{ "gfx-m": "meister", super: "super", treffer: "treffer" }[was]], v);
 }
 

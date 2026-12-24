@@ -1,4 +1,9 @@
 // ERZEUGT von tools/inhalte.mjs. Nicht von Hand ändern: npm run inhalte
+import arenen_fabrik from "../arenen/fabrik/mechanik.js";
+import arenen_kinderzimmer from "../arenen/kinderzimmer/mechanik.js";
+import arenen_schiff from "../arenen/schiff/mechanik.js";
+import arenen_winterdorf from "../arenen/winterdorf/mechanik.js";
+import arenen_wolkenreich from "../arenen/wolkenreich/mechanik.js";
 import koepfe_kalle from "../koepfe/kalle/mechanik.js";
 import koepfe_yuki from "../koepfe/yuki/mechanik.js";
 import koepfe_bolt from "../koepfe/bolt/mechanik.js";
@@ -23,9 +28,29 @@ import koepfe_crypto from "../koepfe/crypto/mechanik.js";
 import koepfe_sigma from "../koepfe/sigma/mechanik.js";
 import koepfe_chad from "../koepfe/chad/mechanik.js";
 import koepfe_brezel from "../koepfe/brezel/mechanik.js";
+import koepfe_opa from "../koepfe/opa/mechanik.js";
+import koepfe_schneemann from "../koepfe/schneemann/mechanik.js";
+import koepfe_vampir from "../koepfe/vampir/mechanik.js";
+import modi_brauserausch from "../modi/brauserausch/mechanik.js";
+import modi_gewitterschaf from "../modi/gewitterschaf/mechanik.js";
+import modi_hatschi from "../modi/hatschi/mechanik.js";
+import modi_hof from "../modi/hof/mechanik.js";
+import modi_kerzenknall from "../modi/kerzenknall/mechanik.js";
+import modi_kopfueber from "../modi/kopfueber/mechanik.js";
+import modi_ringelschlange from "../modi/ringelschlange/mechanik.js";
+import modi_schnarchriese from "../modi/schnarchriese/mechanik.js";
+import modi_schrottkran from "../modi/schrottkran/mechanik.js";
+import modi_teppich from "../modi/teppich/mechanik.js";
+import modi_tresorknacker from "../modi/tresorknacker/mechanik.js";
+import modi_weckdashaus from "../modi/weckdashaus/mechanik.js";
 /** Mechanik je Art und id, nur für js/core/sim */
 export const MECHANIK = {
   arenen: {
+    "fabrik": arenen_fabrik,
+    "kinderzimmer": arenen_kinderzimmer,
+    "schiff": arenen_schiff,
+    "winterdorf": arenen_winterdorf,
+    "wolkenreich": arenen_wolkenreich,
   },
   koepfe: {
     "kalle": koepfe_kalle,
@@ -52,6 +77,9 @@ export const MECHANIK = {
     "sigma": koepfe_sigma,
     "chad": koepfe_chad,
     "brezel": koepfe_brezel,
+    "opa": koepfe_opa,
+    "schneemann": koepfe_schneemann,
+    "vampir": koepfe_vampir,
   },
   tore: {
   },
@@ -64,6 +92,20 @@ export const MECHANIK = {
   emotes: {
   },
   emojis: {
+  },
+  modi: {
+    "brauserausch": modi_brauserausch,
+    "gewitterschaf": modi_gewitterschaf,
+    "hatschi": modi_hatschi,
+    "hof": modi_hof,
+    "kerzenknall": modi_kerzenknall,
+    "kopfueber": modi_kopfueber,
+    "ringelschlange": modi_ringelschlange,
+    "schnarchriese": modi_schnarchriese,
+    "schrottkran": modi_schrottkran,
+    "teppich": modi_teppich,
+    "tresorknacker": modi_tresorknacker,
+    "weckdashaus": modi_weckdashaus,
   },
   toene: {
   },

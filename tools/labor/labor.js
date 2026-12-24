@@ -3,7 +3,7 @@ import { jeder } from "/js/content/bestand.js";
 import * as A from "/js/adapters/audio/webaudio.js";
 
 const $ = id => document.getElementById(id), el = (tag, text, o = {}) => Object.assign(document.createElement(tag), { textContent: text ?? "" }, o);
-const ARTEN = { arenen: "Arenen", koepfe: "Köpfe", tore: "Tore", schuhe: "Schuhe", baelle: "Bälle", rahmen: "Rahmen", emotes: "Emotes", emojis: "Emojis", toene: "Töne" };
+const ARTEN = { arenen: "Arenen", modi: "Spielmodi", koepfe: "Köpfe", tore: "Tore", schuhe: "Schuhe", baelle: "Bälle", rahmen: "Rahmen", emotes: "Emotes", emojis: "Emojis", toene: "Töne" };
 const GROESSEN = { "1280x720": [1280, 720], "844x390 Handy": [844, 390], "568x320 klein": [568, 320], "1024x768 Tablet": [1024, 768], "390x844 hochkant": [390, 844] };
 const W = JSON.parse(sessionStorage.getItem("labor") || "null") || { art: "arenen", id: "stadion", groesse: "1280x720", links: "kalle", rechts: "nala", arena: "stadion", layout: "off", ball: "klassik", schuhe: "", tor: "", emote: "67", hoch: true, ruhig: false, seite: 0, tempo: 1, szene: 0 };
 let laeuft = true, spielt = false, szene = null, ms = 0;
@@ -27,7 +27,7 @@ function oeffne() {
   if (szene) { l.beginne(szene, { ...wahl(), ...szene.w, hoch: W.hoch }); l.B.an = false; }
   knoepfe(); liste();
 }
-function spiele(bot) { spielt = true; szene = null; const l = L(); l.offen({ ...wahl(), ...(W.art === "arenen" ? { arena: W.id } : W.art === "koepfe" ? { koepfe: [W.id, W.rechts] } : {}), bots: bot ? [2, 2] : [null, 1] }); l.B.an = !bot; rahmen.contentWindow.focus(); }
+function spiele(bot) { spielt = true; szene = null; const l = L(); l.offen({ ...wahl(), ...(["arenen", "modi"].includes(W.art) ? { arena: W.id, layout: W.art === "modi" ? "off" : wahl().layout } : W.art === "koepfe" ? { koepfe: [W.id, W.rechts] } : {}), bots: bot ? [2, 2] : [null, 1] }); l.B.an = !bot; rahmen.contentWindow.focus(); }
 const TASTEN = { a: "l", d: "r", w: "j", s: "d", " ": "k", e: "s", ArrowLeft: "l", ArrowRight: "r", ArrowUp: "j", ArrowDown: "d", Enter: "k", Shift: "s" };
 function taste(e) { const k = TASTEN[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (k && spielt) { L().B.tasten[k] = e.type === "keydown"; e.preventDefault(); } }
 addEventListener("keydown", taste); addEventListener("keyup", taste);

@@ -7,7 +7,7 @@ import { ARTEN, ORDNER, SPRACHEN } from "./lesen.mjs";
 const ROOT = fileURLToPath(new URL("../..", import.meta.url)), VORLAGEN = fileURLToPath(new URL("./vorlagen", import.meta.url));
 /** Wort, an dem pruefen.mjs einen nicht ausgefüllten Text erkennt */
 export const OFFEN = "VORLAGE";
-const KURZ = { arenen: ["name", "desc", ...[0, 1, 2].flatMap(i => [`layout.${i}.name`, `layout.${i}.desc`])], koepfe: ["super.name", "super.desc", "super.treffer"] };
+const KURZ = { arenen: ["name", "desc", ...[0, 1, 2].flatMap(i => [`layout.${i}.name`, `layout.${i}.desc`])], koepfe: ["super.name", "super.desc", "super.treffer"], modi: ["name", "desc"] };
 
 export function neu(art, id) {
   const no = t => { console.error(t); process.exit(1); };

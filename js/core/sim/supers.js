@@ -1,6 +1,6 @@
 // Spezialschüsse und was passiert, wenn jemand den Ball berührt (abwehren, auslösen). Was ein Super tut, steht in
 // js/inhalte/koepfe/<id>/mechanik.js (Feld super, Vertrag: docs/inhalte.md); hier steht nur, was für alle gilt
-import { charById, KOEPFE } from "../../content/config.js";
+import { arenaById, charById, KOEPFE } from "../../content/config.js";
 import { ev, pr, shielded, unstick } from "./base.js";
 import { dhypot } from "../../content/dmath.js";
 import { MECHANIK } from "../../inhalte/_erzeugt/mechanik.js";
@@ -27,9 +27,10 @@ export function handleSuper(st, p, c) {
   const press = c.s && !p.lastS; p.lastS = !!c.s;
   if (!press || p.frz > 0 || p.stun > 0) return;
   if (p.full && p.armed <= 0) {
+    const b = st.b, nah = dhypot(b.x - p.x, b.y - p.y) < pr(p) + b.r + 90;
+    if (!nah && arenaById(st.arena).eigeneLeiste) return;   // dort bleibt die Leiste voll, statt scharf zu stellen
     p.full = false; p.meter = 0;
-    const b = st.b;
-    if (dhypot(b.x - p.x, b.y - p.y) < pr(p) + b.r + 90) fireSuper(st, p, charById(p.ch).super);
+    if (nah) fireSuper(st, p, charById(p.ch).super);
     else { p.armed = 4; ev(st, { t: "arm", i: p.i }); }
   }
 }

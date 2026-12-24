@@ -52,13 +52,13 @@ export async function kontaktbogen(page, liste, ziel, spalten = Math.min(5, Math
 }
 /**
  * Rechenzeit je Bild (Median), abwechselnd mit allen anderen gemessen, geteilt durch den Median der vorhandenen Inhalte
- * derselben Art. ids: zu messende; Vergleich: höchstens sechs aktive
+ * derselben Art (Spielmodi: der Arenen). ids: zu messende; Vergleich: höchstens sechs aktive
  */
 export async function messen(page, art, ids, runden = 5) {
-  const andere = inhalte().filter(x => x.art === art && x.status === "aktiv" && !ids.includes(x.id)).map(x => x.id), mass = andere.filter((_, i) => i % Math.max(1, Math.ceil(andere.length / 6)) === 0);
+  const andere = inhalte().filter(x => x.art === (art === "modi" ? "arenen" : art) && x.status === "aktiv" && !ids.includes(x.id)).map(x => x.id), mass = andere.filter((_, i) => i % Math.max(1, Math.ceil(andere.length / 6)) === 0);
   const ms = await page.evaluate(async ([a, alle, n]) => {
     const L = window.labor, jetzt = window.labEcht || performance.now.bind(performance), px = L.cv.getContext("2d"), werte = Object.fromEntries(alle.map(i => [i, []])), med = l => l.toSorted((x, y) => x - y)[l.length >> 1];
-    for (let r = 0; r <= n; r++) for (const id of alle) for (const s of L.szenen(a, id)) {
+    for (let r = 0; r <= n; r++) for (const id of alle) for (const s of L.szenen(a === "modi" && !L.jeder(a).some(d => d.id === id) ? "arenen" : a, id)) {
       L.beginne(s); L.weiter(s, Math.max(1, s.bild - 10), 4); px.getImageData(0, 0, 1, 1);
       const t = jetzt(); for (let k = 0; k < 10; k++) L.weiter(s, 1, 1); px.getImageData(0, 0, 1, 1); if (r) werte[id].push((jetzt() - t) / 10);
       await new Promise(ok => { setTimeout(ok, 0); });

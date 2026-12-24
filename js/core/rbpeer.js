@@ -28,7 +28,7 @@ export function createPeer(o) {
     const out = o.step(st, inp, f) || [];
     for (const e of out) {
       if (FINAL_ONLY.has(e.t)) continue;
-      const k = e.t + "|" + (e.i ?? "");
+      const k = e.t + "|" + (e.i ?? "") + (e.t === "modus" ? "|" + e.k : "");   // Bühnen melden Verschiedenes unter einem Namen
       if (played.some(p => p.k === k && Math.abs(p.f - f) <= 2)) continue;
       played.push({ k, f }); if (played.length > 64) played.shift();
       if (o.onSpec) o.onSpec(e, f);

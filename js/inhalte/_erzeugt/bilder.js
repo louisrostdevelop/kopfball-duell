@@ -13,6 +13,11 @@ import arenen_vulkan from "../arenen/vulkan/bild.js";
 import arenen_skate from "../arenen/skate/bild.js";
 import arenen_tiefsee from "../arenen/tiefsee/bild.js";
 import arenen_backrooms from "../arenen/backrooms/bild.js";
+import arenen_fabrik from "../arenen/fabrik/bild.js";
+import arenen_kinderzimmer from "../arenen/kinderzimmer/bild.js";
+import arenen_schiff from "../arenen/schiff/bild.js";
+import arenen_winterdorf from "../arenen/winterdorf/bild.js";
+import arenen_wolkenreich from "../arenen/wolkenreich/bild.js";
 import koepfe_kalle from "../koepfe/kalle/bild.js";
 import koepfe_yuki from "../koepfe/yuki/bild.js";
 import koepfe_bolt from "../koepfe/bolt/bild.js";
@@ -37,6 +42,9 @@ import koepfe_crypto from "../koepfe/crypto/bild.js";
 import koepfe_sigma from "../koepfe/sigma/bild.js";
 import koepfe_chad from "../koepfe/chad/bild.js";
 import koepfe_brezel from "../koepfe/brezel/bild.js";
+import koepfe_opa from "../koepfe/opa/bild.js";
+import koepfe_schneemann from "../koepfe/schneemann/bild.js";
+import koepfe_vampir from "../koepfe/vampir/bild.js";
 import tore_67 from "../tore/67/bild.js";
 import tore_crash from "../tore/crash/bild.js";
 import tore_peak from "../tore/peak/bild.js";
@@ -70,13 +78,16 @@ import tore_maschine from "../tore/maschine/bild.js";
 import tore_maulwurf from "../tore/maulwurf/bild.js";
 import tore_meteor from "../tore/meteor/bild.js";
 import tore_oma from "../tore/oma/bild.js";
+import tore_opa_meister from "../tore/opa-meister/bild.js";
 import tore_phoenix from "../tore/phoenix/bild.js";
 import tore_pinguine from "../tore/pinguine/bild.js";
 import tore_popcorn from "../tore/popcorn/bild.js";
 import tore_rakete from "../tore/rakete/bild.js";
+import tore_schneemann_meister from "../tore/schneemann-meister/bild.js";
 import tore_tauben from "../tore/tauben/bild.js";
 import tore_tornado from "../tore/tornado/bild.js";
 import tore_torte from "../tore/torte/bild.js";
+import tore_vampir_meister from "../tore/vampir-meister/bild.js";
 import tore_vulkan from "../tore/vulkan/bild.js";
 import tore_waschmaschine from "../tore/waschmaschine/bild.js";
 import schuhe_klassiker from "../schuhe/klassiker/bild.js";
@@ -191,6 +202,18 @@ import emojis_staunen from "../emojis/staunen/bild.js";
 import emojis_sterne from "../emojis/sterne/bild.js";
 import emojis_weinen from "../emojis/weinen/bild.js";
 import emojis_wut from "../emojis/wut/bild.js";
+import modi_brauserausch from "../modi/brauserausch/bild.js";
+import modi_gewitterschaf from "../modi/gewitterschaf/bild.js";
+import modi_hatschi from "../modi/hatschi/bild.js";
+import modi_hof from "../modi/hof/bild.js";
+import modi_kerzenknall from "../modi/kerzenknall/bild.js";
+import modi_kopfueber from "../modi/kopfueber/bild.js";
+import modi_ringelschlange from "../modi/ringelschlange/bild.js";
+import modi_schnarchriese from "../modi/schnarchriese/bild.js";
+import modi_schrottkran from "../modi/schrottkran/bild.js";
+import modi_teppich from "../modi/teppich/bild.js";
+import modi_tresorknacker from "../modi/tresorknacker/bild.js";
+import modi_weckdashaus from "../modi/weckdashaus/bild.js";
 /** Zeichnung je Art und id, nur für js/ui */
 export const BILDER = {
   arenen: {
@@ -208,6 +231,11 @@ export const BILDER = {
     "skate": arenen_skate,
     "tiefsee": arenen_tiefsee,
     "backrooms": arenen_backrooms,
+    "fabrik": arenen_fabrik,
+    "kinderzimmer": arenen_kinderzimmer,
+    "schiff": arenen_schiff,
+    "winterdorf": arenen_winterdorf,
+    "wolkenreich": arenen_wolkenreich,
   },
   koepfe: {
     "kalle": koepfe_kalle,
@@ -234,6 +262,9 @@ export const BILDER = {
     "sigma": koepfe_sigma,
     "chad": koepfe_chad,
     "brezel": koepfe_brezel,
+    "opa": koepfe_opa,
+    "schneemann": koepfe_schneemann,
+    "vampir": koepfe_vampir,
   },
   tore: {
     "67": tore_67,
@@ -269,13 +300,16 @@ export const BILDER = {
     "maulwurf": tore_maulwurf,
     "meteor": tore_meteor,
     "oma": tore_oma,
+    "opa-meister": tore_opa_meister,
     "phoenix": tore_phoenix,
     "pinguine": tore_pinguine,
     "popcorn": tore_popcorn,
     "rakete": tore_rakete,
+    "schneemann-meister": tore_schneemann_meister,
     "tauben": tore_tauben,
     "tornado": tore_tornado,
     "torte": tore_torte,
+    "vampir-meister": tore_vampir_meister,
     "vulkan": tore_vulkan,
     "waschmaschine": tore_waschmaschine,
   },
@@ -400,6 +434,20 @@ export const BILDER = {
     "sterne": emojis_sterne,
     "weinen": emojis_weinen,
     "wut": emojis_wut,
+  },
+  modi: {
+    "brauserausch": modi_brauserausch,
+    "gewitterschaf": modi_gewitterschaf,
+    "hatschi": modi_hatschi,
+    "hof": modi_hof,
+    "kerzenknall": modi_kerzenknall,
+    "kopfueber": modi_kopfueber,
+    "ringelschlange": modi_ringelschlange,
+    "schnarchriese": modi_schnarchriese,
+    "schrottkran": modi_schrottkran,
+    "teppich": modi_teppich,
+    "tresorknacker": modi_tresorknacker,
+    "weckdashaus": modi_weckdashaus,
   },
   toene: {
   },

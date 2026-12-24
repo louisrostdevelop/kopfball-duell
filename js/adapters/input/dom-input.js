@@ -23,7 +23,7 @@ function used(kind) { if (kind !== lastInput) { lastInput = kind; document.body.
 const REAL_KEY = /^(Key[A-Z]|Digit\d|Numpad\w+|Arrow\w+|Shift\w+|Space|Enter|Tab|Escape)$/;
 
 // Beschriftungen kommen aus der Oberfläche (Sprache); ohne Angabe deutsch
-const LABELS = { super: "SUPER", slide: "GRÄTSCHE", bomb: "BOMBE", jump: "SPRUNG", shoot: "SCHUSS", hint: "Hier ziehen zum Laufen", hintSub: "Hoch = Sprung · Runter = Grätsche, in der Luft Bombe" };
+const LABELS = { super: "SUPER", slide: "GRÄTSCHE", bomb: "BOMBE", jump: "SPRUNG", shoot: "SCHUSS", hint: "Hier ziehen zum Laufen", hintSub: "Hoch = Sprung · Runter = Grätsche, in der Luft Bombe", hintKopf: "Hoch = Sprung, auch kopfüber" };
 let label = k => LABELS[k];
 const escT = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -136,7 +136,7 @@ function stickZone(pi) {
   const z = el("div", "stickzone"), base = el("div", "stick"), knob = el("div", "knob");
   base.innerHTML = '<i class="sk-up">▲</i><i class="sk-dn">▼</i>';
   base.append(knob); z.append(base); root.append(z);
-  const hint = el("div", "stickhint"); hint.innerHTML = `<span class="sh-pad">◀ ▶</span><span>${escT(label("hint"))}<small>${escT(label("hintSub"))}</small></span>`; z.append(hint);
+  const hint = el("div", "stickhint"); hint.innerHTML = `<span class="sh-pad">◀ ▶</span><span>${escT(label("hint"))}<small>${escT(label("hintSub"))}</small><small class="nur-kopf">${escT(label("hintKopf"))}</small></span>`; z.append(hint);
   let id = null, ax = 0, ay = 0;
   // Sprung: schon schräg nach oben (ab ca. 27°) reicht, damit man im Laufen springen kann.
   // Einmal ausgelöst, bleibt er gehalten, bis der Daumen fast wieder unten ist (sonst wird aus dem hohen Sprung ein halber).
@@ -214,7 +214,7 @@ function buttons(pi, side, big) {
   const dist = (act, x, y) => { const r = btn[act].getBoundingClientRect(); return Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) / (r.width / 2); };
   const nearest = (x, y) => {
     let best = null, bd = 1e9;
-    for (const act in btn) { const d = dist(act, x, y); if (d < bd) { bd = d; best = act; } }
+    for (const act in btn) { if (btn[act].classList.contains("aus")) continue; const d = dist(act, x, y); if (d < bd) { bd = d; best = act; } }
     // allein: die ganze rechte Hälfte ist Schuss, außer man trifft die Super-Taste
     return big || bd < 2.6 ? best : null;
   };
@@ -234,14 +234,14 @@ function buttons(pi, side, big) {
   zone.addEventListener("pointerup", off); zone.addEventListener("pointercancel", off); zone.addEventListener("lostpointercapture", off);
 }
 
-// Super-Button leuchtet, wenn bereit; Grätsche/Bombe je nach Lage
-export function touchHud(st) {
+// Super-Button leuchtet, wenn bereit; Grätsche/Bombe je nach Lage. ohneSuper: Der Spielmodus kennt keine Spezialschüsse
+export function touchHud(st, ohneSuper = false) {
   if (!root || !isTouch || layout === "none") return;
   root.querySelectorAll(".tbtns").forEach(w => {
     const pi = w.classList.contains("p2") ? 1 : 0, p = st.p[pi];
     if (!p) return;
     const sup = w.querySelector(".sup");
-    if (sup) { sup.classList.toggle("ready", !!p.full); sup.style.setProperty("--m", (p.full ? 100 : p.meter) + "%"); sup.classList.toggle("armed", p.armed > 0); }
+    if (sup) { sup.classList.toggle("aus", ohneSuper); sup.classList.toggle("ready", !!p.full); sup.style.setProperty("--m", (p.full ? 100 : p.meter) + "%"); sup.classList.toggle("armed", p.armed > 0); }
     const dw = w.querySelector(".dwn span"), lab = label(p.onG ? "slide" : "bomb");
     if (dw && dw.textContent !== lab) dw.textContent = lab;
   });

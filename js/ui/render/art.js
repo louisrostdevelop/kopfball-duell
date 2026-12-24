@@ -169,4 +169,4 @@ export function avatarCanvas(chId, px, opts = {}) {
   return c;
 }
 
-setFiguren({ drawHead, drawBall });
+setFiguren({ drawHead, drawBall, drawShoe });

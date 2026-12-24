@@ -1,5 +1,5 @@
 // Spieler: Laufen, Springen, Spieler gegen Spieler
-import { W, G, GOAL_W, BAR_T, arenaById, clamp } from "../../content/config.js";
+import { PARKPLATZ, W, G, GOAL_W, BAR_T, arenaById, clamp } from "../../content/config.js";
 import { barY, ev, pr } from "./base.js";
 import { SPRING_JUMP, obsPlayer } from "./obstacles.js";
 import { gMul, headStats } from "./rules.js";
@@ -47,6 +47,7 @@ export const wirkungVon = p => (p.wk && superMech(p.wk.k)?.wirkung) || null;
 export const sprunglos = p => p.yarnT > 0 || wirkungVon(p)?.sprung === 0;
 
 export function movePlayer(st, p, c, dt, frozenPhase) {
+  if (p.x <= PARKPLATZ) return;   // Minispiel ohne Gegner: die zweite Figur bleibt weg, auch beim Countdown
   const ar = arenaById(st.arena), ch = headStats(st, p);
   // Timer
   p.hc = Math.max(0, p.hc - dt); p.sc2 = Math.max(0, p.sc2 - dt); p.pushCD = Math.max(0, p.pushCD - dt); p.knock = Math.max(0, p.knock - dt);
@@ -153,7 +154,7 @@ export function movePlayer(st, p, c, dt, frozenPhase) {
   }
   p.x = clamp(p.x, r, W - r);
   // Latte: von unten Kopf stoßen, von oben drauf landen
-  for (let side = 0; side < 2; side++) {
+  for (let side = 0; side < 2 && !ar.ohneTore; side++) {
     const by = barY(st, side), x0 = side ? W - GOAL_W - 6 : 0, x1 = side ? W : GOAL_W + 6;
     if (p.x + r * 0.7 < x0 || p.x - r * 0.7 > x1) continue;
     const foot = p.y + footH(p);
@@ -170,7 +171,7 @@ export function movePlayer(st, p, c, dt, frozenPhase) {
 export function onBar(st, p) {
   const foot = p.y + footH(p), r = pr(p);
   if (st.obs) for (const o of st.obs) if (o.t === "plat" && p.x + r * 0.8 > o.x - o.w / 2 && p.x - r * 0.8 < o.x + o.w / 2 && Math.abs(foot - o.y) < 4) return true;
-  for (let side = 0; side < 2; side++) {
+  for (let side = 0; side < 2 && !arenaById(st.arena).ohneTore; side++) {
     const by = barY(st, side), x0 = side ? W - GOAL_W - 6 : 0, x1 = side ? W : GOAL_W + 6;
     if (p.x + r * 0.7 >= x0 && p.x - r * 0.7 <= x1 && Math.abs(foot - (by - BAR_T / 2)) < 3) return true;
   }

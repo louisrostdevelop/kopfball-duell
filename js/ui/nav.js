@@ -3,7 +3,7 @@
 //   show   – wird beim Anzeigen aufgerufen (Inhalt neu aufbauen)
 //   back   – eigenes Verhalten beim Zurück; true = erledigt, sonst geht es normal zum vorigen Bildschirm
 //   resume – wird aufgerufen, wenn man per Zurück wieder hier landet
-import { App } from "../app/state.js";
+import { App, ON_PITCH } from "../app/state.js";
 import { $, $$, dropModal } from "./dom.js";
 import { closeFeedback } from "./feedback.js";
 import { audio as A, input as I } from "../app/services.js";
@@ -13,7 +13,7 @@ const screens = {};
 export function registerScreen(id, hooks) { screens[id] = { ...screens[id], ...hooks }; }
 
 export function showScreen(id, root) {
-  if (id && !root && App.screen && App.screen !== id && !["end", "pause"].includes(App.screen)) App.stack.push(App.screen);
+  if (id && !root && App.screen && App.screen !== id && !ON_PITCH.includes(App.screen)) App.stack.push(App.screen);
   if (root) App.stack = [];
   dropModal("leaveask");   // „Spiel verlassen?“ (hud.js): das Spiel ist inzwischen von selbst vorbei
   dropModal("askcost");    // Rückfrage vor dem Ausgeben: gehört zum Bildschirm davor (z. B. Gegner gefunden)

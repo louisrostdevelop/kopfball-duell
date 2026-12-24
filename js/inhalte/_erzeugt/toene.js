@@ -1,4 +1,12 @@
 // ERZEUGT von tools/inhalte.mjs. Nicht von Hand ändern: npm run inhalte
+import arenen_fabrik from "../arenen/fabrik/ton.js";
+import arenen_kinderzimmer from "../arenen/kinderzimmer/ton.js";
+import arenen_schiff from "../arenen/schiff/ton.js";
+import arenen_winterdorf from "../arenen/winterdorf/ton.js";
+import arenen_wolkenreich from "../arenen/wolkenreich/ton.js";
+import koepfe_opa from "../koepfe/opa/ton.js";
+import koepfe_schneemann from "../koepfe/schneemann/ton.js";
+import koepfe_vampir from "../koepfe/vampir/ton.js";
 import tore_67 from "../tore/67/ton.js";
 import tore_crash from "../tore/crash/ton.js";
 import tore_peak from "../tore/peak/ton.js";
@@ -32,13 +40,16 @@ import tore_maschine from "../tore/maschine/ton.js";
 import tore_maulwurf from "../tore/maulwurf/ton.js";
 import tore_meteor from "../tore/meteor/ton.js";
 import tore_oma from "../tore/oma/ton.js";
+import tore_opa_meister from "../tore/opa-meister/ton.js";
 import tore_phoenix from "../tore/phoenix/ton.js";
 import tore_pinguine from "../tore/pinguine/ton.js";
 import tore_popcorn from "../tore/popcorn/ton.js";
 import tore_rakete from "../tore/rakete/ton.js";
+import tore_schneemann_meister from "../tore/schneemann-meister/ton.js";
 import tore_tauben from "../tore/tauben/ton.js";
 import tore_tornado from "../tore/tornado/ton.js";
 import tore_torte from "../tore/torte/ton.js";
+import tore_vampir_meister from "../tore/vampir-meister/ton.js";
 import tore_vulkan from "../tore/vulkan/ton.js";
 import tore_waschmaschine from "../tore/waschmaschine/ton.js";
 import emotes_blase from "../emotes/blase/ton.js";
@@ -53,12 +64,38 @@ import emotes_schlaf from "../emotes/schlaf/ton.js";
 import emotes_tanz from "../emotes/tanz/ton.js";
 import emotes_trampolin from "../emotes/trampolin/ton.js";
 import emotes_vorhang from "../emotes/vorhang/ton.js";
+import modi_brauserausch from "../modi/brauserausch/ton.js";
+import modi_gewitterschaf from "../modi/gewitterschaf/ton.js";
+import modi_hatschi from "../modi/hatschi/ton.js";
+import modi_hof from "../modi/hof/ton.js";
+import modi_kerzenknall from "../modi/kerzenknall/ton.js";
+import modi_kopfueber from "../modi/kopfueber/ton.js";
+import modi_ringelschlange from "../modi/ringelschlange/ton.js";
+import modi_schnarchriese from "../modi/schnarchriese/ton.js";
+import modi_schrottkran from "../modi/schrottkran/ton.js";
+import modi_teppich from "../modi/teppich/ton.js";
+import modi_tresorknacker from "../modi/tresorknacker/ton.js";
+import modi_weckdashaus from "../modi/weckdashaus/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
+import toene_fabrik from "../toene/fabrik/ton.js";
+import toene_kinderzimmer from "../toene/kinderzimmer/ton.js";
+import toene_nachtstrasse from "../toene/nachtstrasse/ton.js";
+import toene_schiff from "../toene/schiff/ton.js";
+import toene_winterdorf from "../toene/winterdorf/ton.js";
+import toene_wolkenreich from "../toene/wolkenreich/ton.js";
 /** Klang je Art und id, nur für js/adapters/audio */
 export const TOENE = {
   arenen: {
+    "fabrik": arenen_fabrik,
+    "kinderzimmer": arenen_kinderzimmer,
+    "schiff": arenen_schiff,
+    "winterdorf": arenen_winterdorf,
+    "wolkenreich": arenen_wolkenreich,
   },
   koepfe: {
+    "opa": koepfe_opa,
+    "schneemann": koepfe_schneemann,
+    "vampir": koepfe_vampir,
   },
   tore: {
     "67": tore_67,
@@ -94,13 +131,16 @@ export const TOENE = {
     "maulwurf": tore_maulwurf,
     "meteor": tore_meteor,
     "oma": tore_oma,
+    "opa-meister": tore_opa_meister,
     "phoenix": tore_phoenix,
     "pinguine": tore_pinguine,
     "popcorn": tore_popcorn,
     "rakete": tore_rakete,
+    "schneemann-meister": tore_schneemann_meister,
     "tauben": tore_tauben,
     "tornado": tore_tornado,
     "torte": tore_torte,
+    "vampir-meister": tore_vampir_meister,
     "vulkan": tore_vulkan,
     "waschmaschine": tore_waschmaschine,
   },
@@ -126,7 +166,27 @@ export const TOENE = {
   },
   emojis: {
   },
+  modi: {
+    "brauserausch": modi_brauserausch,
+    "gewitterschaf": modi_gewitterschaf,
+    "hatschi": modi_hatschi,
+    "hof": modi_hof,
+    "kerzenknall": modi_kerzenknall,
+    "kopfueber": modi_kopfueber,
+    "ringelschlange": modi_ringelschlange,
+    "schnarchriese": modi_schnarchriese,
+    "schrottkran": modi_schrottkran,
+    "teppich": modi_teppich,
+    "tresorknacker": modi_tresorknacker,
+    "weckdashaus": modi_weckdashaus,
+  },
   toene: {
     "stadion": toene_stadion,
+    "fabrik": toene_fabrik,
+    "kinderzimmer": toene_kinderzimmer,
+    "nachtstrasse": toene_nachtstrasse,
+    "schiff": toene_schiff,
+    "winterdorf": toene_winterdorf,
+    "wolkenreich": toene_wolkenreich,
   },
 };

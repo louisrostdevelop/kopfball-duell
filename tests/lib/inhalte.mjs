@@ -14,7 +14,7 @@ export function spieler(seed, i) {
     return cur;
   };
 }
-const start = (c, seed) => { const st = P.newMatch({ chars: c.chars, arena: c.arena, dur: 60, golden: true, mod: c.mod || null, rules: c.rules, seed }); st.pt = 0.2; return JSON.parse(JSON.stringify(st)); };
+const start = (c, seed) => { const st = P.newMatch({ chars: c.chars, arena: c.arena, dur: 60, golden: true, mod: c.mod || null, rules: c.rules, train: c.train, seed }); st.pt = 0.2; return JSON.parse(JSON.stringify(st)); };
 
 /** n Takte; json: nach jedem Takt über JSON kopieren (wie über das Netz), pruefe(st) alle 60 Takte */
 export function spiele(c, n, seed, { json = false, pruefe = null } = {}) {

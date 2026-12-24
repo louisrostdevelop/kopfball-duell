@@ -10,7 +10,7 @@ import { rolle, spiele } from "../lib/inhalte.mjs";
 const P = await import("../../js/core/physics.js"), RB = await import("../../js/core/rollback.js");
 const { fixOk } = await import("../../js/core/rbfix.js"), { gameTick } = await import("../../js/core/rbgame.js");
 const { fireSuper, superMech } = await import("../../js/core/sim/supers.js");
-const { eigenBall } = await import("../../js/core/sim/eigen.js"), { obsBall } = await import("../../js/core/sim/obstacles.js");
+const { eigenBall, eigenOk } = await import("../../js/core/sim/eigen.js"), { obsBall } = await import("../../js/core/sim/obstacles.js");
 const { ballEnv, ballPath } = await import("../../js/core/bot/world.js");
 const { MECHANIK } = await import("../../js/inhalte/_erzeugt/mechanik.js");
 const { jeder, imSpiel } = await import("../../js/content/bestand.js");
@@ -31,6 +31,7 @@ test("im Spiel sind nur aktive Inhalte, der Vorrat lässt sich nachschlagen", ()
   }
   for (const c of jeder("koepfe")) assert.equal(C.charById(c.id).id, c.id);
   for (const a of jeder("arenen")) { assert.equal(C.arenaById(a.id).id, a.id); assert.equal(L.layoutsFor(a.id).length, 3); }
+  for (const m of jeder("modi")) { assert.equal(C.arenaById(m.id).id, m.id); assert.ok(!C.ARENAS.some(a => a.id === m.id), "Bühne eines Modus ist keine wählbare Arena"); }
   for (const list of [C.CHARS, C.ARENAS, C.BALLS, K.COSMETICS, K.FRAMES]) assert.equal(new Set(list.map(x => x.id)).size, list.length);
 });
 
@@ -89,10 +90,11 @@ for (const d of jeder("koepfe")) if (dran("koepfe", d.id)) test(`Kopf ${d.id}: S
 const FAELLE = [
   ...jeder("koepfe").filter(d => dran("koepfe", d.id)).map(d => ({ name: `Kopf ${d.id}`, eigen: MECHANIK.koepfe[d.id], chars: [d.id, "kalle"], arena: "stadion", rules: {}, mod: "superfast" })),
   ...jeder("arenen").filter(d => dran("arenen", d.id)).flatMap(d => [0, 1, 2].map(i => ({ name: `Arena ${d.id}, Layout ${i + 1}`, eigen: MECHANIK.arenen[d.id], chars: ["tank", "bolt"], arena: d.id, rules: { obs: i } }))),
+  ...jeder("modi").filter(d => dran("modi", d.id)).map(d => ({ name: `Modus ${d.id}`, eigen: MECHANIK.modi[d.id], chars: ["tank", "bolt"], arena: d.id, rules: d.regeln, train: d.typ === "mini" })),
 ];
 for (const c of FAELLE) {
   test(`${c.name}: zwei Rechnungen und ein Umweg über JSON ergeben dasselbe Spiel, der Zustand bleibt im Rahmen`, () => {
-    const a = spiele(c, 1200, 77, { pruefe: st => assert.ok(fixOk(st, J(st), [], {}), "eigener Stand gilt als Korrektur: " + grund(st)) });
+    const a = spiele(c, 1200, 77, { pruefe: st => (c.train ? assert.ok(eigenOk(st, J(st)), "Zustand außerhalb von grenzen: " + JSON.stringify(st.ix)) : assert.ok(fixOk(st, J(st), [], {}), "eigener Stand gilt als Korrektur: " + grund(st))) });
     const b = spiele(c, 1200, 77, { json: true });
     assert.equal(a.hash, b.hash); assert.ok(endlich(a.st));
   });
@@ -101,13 +103,13 @@ for (const c of FAELLE) {
 const fz = o => { if (o && typeof o === "object") { Object.values(o).forEach(fz); Object.freeze(o); } return o; };
 const grund = st => { const w = []; fixOk(st, J(st), [], { why: w }); return w.join(); };
 
-for (const [art, mods] of [["koepfe", MECHANIK.koepfe], ["arenen", MECHANIK.arenen]]) for (const [id, m] of Object.entries(mods)) {
+for (const [art, mods] of [["koepfe", MECHANIK.koepfe], ["arenen", MECHANIK.arenen], ["modi", MECHANIK.modi]]) for (const [id, m] of Object.entries(mods)) {
   if (!dran(art, id) || !(m.zustand || m.ball || m.hindernisse)) continue;
   test(`${art}/${id}: eigener Zustand steht in grenzen, ball() ändert nur den Ball, Fremdes in der Korrektur fällt auf`, () => {
     assert.ok(!m.zustand || m.grenzen, "zustand braucht grenzen");
-    const chars = art === "koepfe" ? [id, id] : ["kalle", "yuki"], arena = art === "arenen" ? id : "stadion";
-    for (const obs of ["off", 0, 1, 2]) {
-      const st = P.newMatch({ chars, arena, dur: 60, seed: 9, rules: { obs }, bots: [2, 2] });
+    const chars = art === "koepfe" ? [id, id] : ["kalle", "yuki"], arena = art === "koepfe" ? "stadion" : id;
+    for (const obs of art === "modi" ? ["off"] : ["off", 0, 1, 2]) {
+      const st = P.newMatch({ chars, arena, dur: 60, seed: 9, rules: { ...(art === "modi" && jeder(art).find(d => d.id === id).regeln), obs }, bots: [2, 2] });
       for (let k = 0; k < 10; k++) {   // zehnmal in 50 s, jedes Mal quer über das Feld
         for (let f = 0; f < 300; f++) gameTick(st, [0, 0]);
         const fest = fz(J(st)), umfeld = { ...fest, ev: [] };   // eingefroren: wer in ball() etwas anderes als den Ball ändert, fällt auf
@@ -123,13 +125,13 @@ for (const [art, mods] of [["koepfe", MECHANIK.koepfe], ["arenen", MECHANIK.aren
   });
 }
 
-for (const d of jeder("arenen")) if (dran("arenen", d.id)) test(`Arena ${d.id}: Bauteile bekannt, eigene Mechanik für beide Seiten gleich`, () => {
-  const m = MECHANIK.arenen[d.id] || {}, eigene = Object.keys(m.hindernisse || {});
+for (const [art, d] of [...jeder("arenen").map(x => ["arenen", x]), ...jeder("modi").filter(x => x.typ === "regeln").map(x => ["modi", x])]) if (dran(art, d.id)) test(`${art}/${d.id}: Bauteile bekannt, eigene Mechanik für beide Seiten gleich`, () => {
+  const m = MECHANIK[art][d.id] || {}, eigene = Object.keys(m.hindernisse || {});
   for (const t of eigene) assert.ok(!L.BAUTEILE.has(t) && t.startsWith(d.id), `eigenes Bauteil „${t}“ muss mit der id beginnen`);
-  for (const l of d.layouts) for (const it of l.items) assert.ok(L.BAUTEILE.has(it.t) || eigene.includes(it.t), `Bauteil „${it.t}“ gibt es nicht`);
+  for (const l of d.layouts || []) for (const it of l.items) assert.ok(L.BAUTEILE.has(it.t) || eigene.includes(it.t), `Bauteil „${it.t}“ gibt es nicht`);
   if (!m.zustand && !m.ball && !eigene.length) return;
-  for (const obs of ["off", 0, 1, 2]) for (const [x, y, vx] of [[0.3, 260, 380], [0.42, 420, -260], [0.2, 560, 700]]) {
-    const [l, r] = [0, 1].map(i => { const st = P.newMatch({ chars: ["kalle", "kalle"], arena: d.id, dur: 90, seed: 4, pus: false, rules: { obs } }); Object.assign(st, { ph: "play", pt: 0 }); st.p[0].x = 60; st.p[1].x = C.W - 60; Object.assign(st.b, { x: i ? C.W * (1 - x) : C.W * x, y, vx: i ? -vx : vx, vy: 0 }); return st; }), rng = l.rng;
+  for (const obs of d.layouts ? ["off", 0, 1, 2] : ["off"]) for (const [x, y, vx] of [[0.3, 260, 380], [0.42, 420, -260], [0.2, 560, 700]]) {
+    const [l, r] = [0, 1].map(i => { const st = P.newMatch({ chars: ["kalle", "kalle"], arena: d.id, dur: 90, seed: 4, pus: false, rules: { ...d.regeln, obs } }); Object.assign(st, { ph: "play", pt: 0 }); st.p[0].x = 60; st.p[1].x = C.W - 60; Object.assign(st.b, { x: i ? C.W * (1 - x) : C.W * x, y, vx: i ? -vx : vx, vy: 0 }); return st; }), rng = l.rng;
     for (let n = 0; n < 1200 && l.ph === "play" && r.ph === "play"; n++) {
       P.tick(l, NIX); P.tick(r, NIX); if (l.rng !== rng || r.rng !== rng) break;   // ab hier entscheidet der Zufall
       if (Math.abs(l.b.x - (C.W - r.b.x)) > 1 || Math.abs(l.b.y - r.b.y) > 1) assert.fail(`Hindernisse ${obs}: nicht spiegelbildlich nach ${(n / 60).toFixed(1)} s (links ${l.b.x.toFixed(0)}, rechts ${(C.W - r.b.x).toFixed(0)}). Wechselt die Seite mit Absicht, dann über rnd(st)`);
@@ -148,6 +150,7 @@ test("jeder Klang lässt sich spielen: bekannte Werkzeuge, endliche Werte", () =
       if (m.takt) { assert.ok(m.dauer >= 0.5, wo + ": dauer (Sekunden) fehlt"); for (let k = 0; k < 8; k++) m.takt(kasten, k); }
     } else if (art === "koepfe") for (const k of Object.keys(m)) { assert.ok(["super", "treffer", "meister"].includes(k), `${wo}: ${k} gibt es nicht`); spiel(m[k], `${wo}: ${k}`); }
     else if (art === "arenen") for (const k of Object.keys(m)) { assert.ok(k in (MECHANIK.arenen[id]?.hindernisse || {}), `${wo}: ${k} ist kein eigenes Bauteil`); spiel(m[k], `${wo}: ${k}`); }
+    else if (art === "modi") for (const k of Object.keys(m)) { assert.ok(k.startsWith(id + "-"), `${wo}: ${k} muss mit der id beginnen`); spiel(m[k], `${wo}: ${k}`); }
     else spiel(m, wo);
   }
 });

@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 
 /** Online-Tests: zwei Tabs, nachgespieltes Netz, Zeitabhängigkeiten. Laufen nacheinander (gegenseitig zu empfindlich). */
-export const NET = ["online", "resume", "rollback", "rbresume", "matchmaking", "server", "admin", "track", "friends", "rewards"];
+export const NET = ["online", "resume", "rollback", "rbresume", "matchmaking", "server", "admin", "track", "friends", "rewards", "modi"];
 /** Oberfläche: läuft bei jeder Änderung an Oberfläche, Texten oder Ablauf mit (deckt jeden Modus einmal ab) */
 const UI = ["ui", "layout", "menus", "modes", "i18n"];
 const PLAY = ["offline", "controls", "career", "shoe", "bot", "powerups", "ui"];
@@ -41,6 +41,7 @@ const RULES = [
   [/^js\/ui\/render\/parts\.js$/, ["cosmetics", "powerups", "ui"]],
   [/^js\/ui\/render\/balls/, ["balls", "ui"]],
   [/^js\/ui\/render\/(powerup-|render\.js$|art\.js$)|^js\/app\/(effects|loop|rbnet)\.js$|^js\/adapters\/audio\//, ["powerups"]],   // Power-ups: Darstellung und Ton
+  [/^js\/((app|core|ui\/screens)\/modi|app\/(online|results|game|loop|modes|session)|ui\/(controls|hud|screens\/(setup|online|career)))\.js$|^js\/inhalte\/modi\//, ["modi"]],   // Spielmodi, Minispiele, Bosse, Freunde-Serie
   [/^js\/inhalte\/_erzeugt\//, []],   // erzeugt: zählt über die Inhalte selbst
   [/^js\/inhalte\/[a-z]+\/[^/]+\/(bild|ton|daten|texte)\.js$|^tools\/(labor|inhalte)/, ["inhalte", "ui"]],
   [/^js\/inhalte\/([a-z]+\/[^/]+\/mechanik|werkzeug)\.js$/, ["inhalte", "ui", "bot", "rollback"]],

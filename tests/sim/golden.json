@@ -236,5 +236,12 @@
   "frames": 4200,
   "events": "bounce=31 bump=2 burn=2 full=3 go=5 goal=4 head=18 jump=22 kick=15 ko=4 land=22 post=3 pu=2 puGone=2 puSpawn=5 save=2 super=2 swing=26",
   "trace": "319fbb04"
+ },
+ {
+  "case": "34 stadion {\"ball\":1.8}",
+  "score": "2:2",
+  "frames": 4200,
+  "events": "bounce=29 bump=2 full=2 go=5 goal=4 head=26 jump=30 kick=21 ko=4 land=29 post=4 pu=4 puSpawn=4 save=1 super=2 swing=40 ten=1",
+  "trace": "e17e3d2b"
  }
 ]
