@@ -115,6 +115,7 @@ function erdreich(b, R, F, nacht) {
   for (const d of [-1, 1]) { const x = M + W * STUBE.u * d; glow(b, x, y0 + 78, 128, "255,196,104", 0.85, 0.5); lampe(STUBE.u * d - 0.047 * d, 52, 1); lampe(0.115 * d, 62, 0.85); lampe(0.45 * d, 54, 0.85); lampe(0.375 * d, 104, 0.7); lampe(0.29 * d, 176, 0.7); glow(b, M + W * 0.415 * d, y0 + 152, 110, "255,186,96", 0.55, 0.5); }
   if (nacht) { glow(b, M, y0 + 152, 210, "120,210,255", 0.75, 0.5); for (const [u, y, k] of [[-0.055, 172, 0.95], [0, 177, 1.4], [0.052, 173, 1.05], [-0.44, 176, 1], [-0.4, 178, 0.8], [0.385, 176, 0.85], [0.43, 177, 1.05]]) kristall(b, M + W * u, y0 + y, k); }
   else { glow(b, M, y0 + 150, 200, "255,196,104", 0.75, 0.5); pilze(b, M - 82, y0 + 173); pilze(b, M + 88, y0 + 172); schnecke(b, M + 4, y0 + 157); schatz(b, M - W * 0.42, y0 + 152); knochen(b, M + W * 0.41, y0 + 162); }
+  b.fillStyle = "rgba(14,6,38,.34)"; b.fillRect(R.x0, y0, breit, tief - y0);   // gedämpft: Der Blick bleibt auf dem Feld
   // Wurzeln hängen aus der Wiese bis in die Gänge
   b.strokeStyle = nacht ? "#7d62c4" : "#7a4630"; for (let i = 0; i < 15; i++) { const x = r(R.x0, R.x1), l = r(26, 62), q = r(-22, 22); for (const [dx, k] of [[0, 1], [q * 0.8, 0.6]]) { b.lineWidth = 6 * k; b.beginPath(); b.moveTo(x, y0 + 10); b.quadraticCurveTo(x + dx * 0.2 + 4, y0 + 10 + l * k * 0.6, x + q * 0.4 + dx, y0 + 12 + l * k); b.stroke(); } }
   // Grasnarbe mit gewelltem Rand
@@ -148,7 +149,7 @@ function liegendesTor(c, h) {
 function licht(c, s, z) {
   const p = smooth(warnung(z)), neu = clamp(z.k / 0.4, 0, 1), x = s.x0 - 60, w = s.x1 - s.x0 + 120;
   for (const seite of [0, 1]) auf(c, seite, () => {
-    const an = seite === z.side ? neu : 1 - neu, dunkel = 0.42 * (1 - an) * (1 - 0.85 * p);
+    const an = seite === z.side ? neu : 1 - neu, dunkel = 0.66 * (1 - an) * (1 - 0.85 * p);
     if (dunkel > 0.01) { c.fillStyle = `rgba(22,14,62,${dunkel})`; c.fillRect(x, HK - 2, w, KANTE - HK + 34); }
     const hell = Math.max(an * 0.3, (1 - an) * p);
     if (hell > 0.01) { c.globalAlpha = hell; blit(c, layer("kopfueber-schein" + seite, x, HK - 60, x + w, KANTE, b => { b.fillStyle = lin(b, HK - 60, KANTE, [[0, `rgba(${FARBSATZ[seite].schein},0)`], [0.36, `rgba(${FARBSATZ[seite].schein},.62)`], [1, `rgba(${FARBSATZ[seite].schein},.1)`]]); b.fillRect(x, HK - 60, w, KANTE - HK + 60); }, 0.25)); c.globalAlpha = 1; }
@@ -182,7 +183,7 @@ function schafe(c, s, z, flug) {
 // ---------- Maulwürfe ----------
 /** Maulwurf auf 0,0 stehend. tut: 0 schläft, 1 schaut zu (Pupillen je Bild), 2 jubelt */
 function maulBild(b, nacht, tut) {
-  const fell = nacht ? "#a899ec" : "#c99a88", hell = nacht ? "#e2d9ff" : "#ffdcc4", rosa = "#ff8fa8"; b.lineCap = b.lineJoin = "round";
+  const fell = nacht ? "#8577c8" : "#a87a6a", hell = nacht ? "#bdb2e4" : "#dcb8a0", rosa = "#d9748f"; b.lineCap = b.lineJoin = "round";
   const pfote = (x, y, a) => { b.save(); b.translate(x, y); b.rotate(a); for (const dx of [-7, 0, 7]) shape(b, ell(dx, -9, 3.6, 6), "#fff", INK, 3); shape(b, ell(0, 0, 13, 11), rosa, INK, 4); b.restore(); };
   if (tut === 2) for (const d of [-1, 1]) { b.strokeStyle = INK; b.lineWidth = 21; b.beginPath(); b.moveTo(d * 32, -30); b.lineTo(d * 50, -62); b.stroke(); b.strokeStyle = fell; b.lineWidth = 13; b.stroke(); pfote(d * 52, -68, d * 0.4); }
   shape(b, c => { c.moveTo(-42, 2); c.bezierCurveTo(-50, -44, -36, -82, 0, -82); c.bezierCurveTo(36, -82, 50, -44, 42, 2); c.closePath(); }, fell, INK, 5);
@@ -193,8 +194,8 @@ function maulBild(b, nacht, tut) {
   shape(b, ell(0, -34, 23, 13), hell, INK, 4); shape(b, ell(0, -42, 11, 8.5), rosa, INK, 4); b.fillStyle = "rgba(255,255,255,.8)"; b.beginPath(); b.ellipse(-4, -45, 3.4, 2.2, -0.4, 0, TAU); b.fill();
   if (tut === 1) shape(b, box(-6, -23, 12, 9, 2), "#fff", INK, 3);
   if (tut < 2) for (const d of [-1, 1]) pfote(d * 29, -7, d * 0.2);
-  if (nacht) { shape(b, c => { c.moveTo(-33, -68); c.quadraticCurveTo(-14, -112, 34, -106); c.quadraticCurveTo(52, -102, 58, tut ? -98 : -76); c.quadraticCurveTo(38, -90, 33, -68); c.closePath(); }, "#5fb8ff", INK, 4.5); shape(b, box(-38, -74, 76, 13, 6), "#fff", INK, 4); shape(b, ell(58, tut ? -96 : -72, 8.5), "#fff", INK, 4); }
-  else { shape(b, c => { c.arc(0, -68, 34, Math.PI, TAU); c.closePath(); }, "#ffd23f", INK, 4.5); shape(b, box(-41, -73, 82, 11, 5), "#ffb020", INK, 4); shape(b, ell(0, -90, 10), "#fffbe0", INK, 4); }
+  if (nacht) { shape(b, c => { c.moveTo(-33, -68); c.quadraticCurveTo(-14, -112, 34, -106); c.quadraticCurveTo(52, -102, 58, tut ? -98 : -76); c.quadraticCurveTo(38, -90, 33, -68); c.closePath(); }, "#4a93d6", INK, 4.5); shape(b, box(-38, -74, 76, 13, 6), "#d5d8f2", INK, 4); shape(b, ell(58, tut ? -96 : -72, 8.5), "#fff", INK, 4); }
+  else { shape(b, c => { c.arc(0, -68, 34, Math.PI, TAU); c.closePath(); }, "#dcae2c", INK, 4.5); shape(b, box(-41, -73, 82, 11, 5), "#cf8c1a", INK, 4); shape(b, ell(0, -90, 10), "#fffbe0", INK, 4); }
 }
 /** In den Stuben: Wo gespielt wird, sind sie wach, verfolgen den Ball und jubeln; drüben schlafen sie, bis es dort tickt */
 function maulwuerfe(c, s, z, leben) {
@@ -223,15 +224,15 @@ function ballonBild(b) {
   });
   shape(b, p, null, INK, 4); shape(b, box(-17, 40, 34, 8, 4), "#ffc93d", INK, 3);
 }
-const RING = 124;
-/** Uhr bis zum Dreh: Der Ring füllt sich; mit jedem Tick kippt der Ballon weiter und wackelt, dann schlägt er ganz um */
-function ballon(c, s, z) {
+const RING = 86;
+/** Uhr bis zum Dreh, blass hinter dem Spiel und erst in der Vorwarnung kräftig: Der Ring füllt sich; mit jedem Tick kippt der Ballon weiter und wackelt, dann schlägt er ganz um */
+function ballon(c, s, z, deckt = 0.5 + 0.4 * smooth(warnung(z))) {
   const t = s.t, p = warnung(z), M = W / 2, ruhig = s.calm, [n, seit] = tick(z), feder = n ? 1 - Math.exp(-seit * 7) * Math.cos(seit * 22) : 0, kipp = 0.4;
   const neigung = ruhig || !n ? 0 : kipp * (n - 1 + feder) + Math.sin(t * 15) * 0.05 * p, a = ruhig ? z.side * Math.PI : z.k < 0.8 ? Math.PI * (z.side + 1) + kipp * 3 + (Math.PI - kipp * 3) * back(z.k / 0.8) : z.side * Math.PI + neigung;
-  c.save(); c.translate(M, OBEN / 2 + (ruhig ? 0 : Math.sin(t * 0.9) * 4 * (1 - p)));
-  const voll = z.t <= 0 ? 1 : 1 - z.t / z.d; c.lineCap = "round"; c.lineWidth = 17; c.strokeStyle = "rgba(34,16,80,.5)"; c.beginPath(); c.arc(0, 0, RING, 0, TAU); c.stroke();
-  if (voll > 0.004) { c.lineWidth = 9 + 3 * p; c.strokeStyle = "#ffd23f"; c.beginPath(); c.arc(0, 0, RING, -Math.PI / 2, -Math.PI / 2 + TAU * voll); c.stroke(); }
-  c.rotate(a); const gr = 1.55 + (n && !ruhig ? 0.14 * Math.exp(-seit * 7) : 0); c.scale(gr, gr); blit(c, layer("kopfueber-ballon", -56, -78, 56, 84, ballonBild, 1.6)); c.restore();
+  c.save(); c.globalAlpha = deckt; c.translate(M, OBEN / 2 + (ruhig ? 0 : Math.sin(t * 0.9) * 4 * (1 - p)));
+  const voll = z.t <= 0 ? 1 : 1 - z.t / z.d; c.lineCap = "round"; c.lineWidth = 9; c.strokeStyle = "rgba(34,16,80,.42)"; c.beginPath(); c.arc(0, 0, RING, 0, TAU); c.stroke();
+  if (voll > 0.004) { c.lineWidth = 5 + 3 * p; c.strokeStyle = "#ffe27a"; c.beginPath(); c.arc(0, 0, RING, -Math.PI / 2, -Math.PI / 2 + TAU * voll); c.stroke(); }
+  c.rotate(a); const gr = 1.04 + (n && !ruhig ? 0.14 * Math.exp(-seit * 7) : 0); c.scale(gr, gr); blit(c, layer("kopfueber-ballon", -56, -78, 56, 84, ballonBild, 1.5)); c.restore();
 }
 const pfeilBild = an => layer("kopfueber-pfeil" + an, -62, -40, 62, 44, b => { const p = poly([[-50, 14], [0, -30], [50, 14], [50, 34], [0, -8], [-50, 34]]); shape(b, p, null, INK, 14); shape(b, p, an ? "#ffd23f" : "#fff3dc", an ? "#ffd23f" : "#fff3dc", 3); if (an) { b.fillStyle = "rgba(255,255,255,.6)"; b.beginPath(); poly([[-50, 14], [0, -30], [50, 14], [50, 19], [0, -24], [-50, 19]])(b); b.fill(); } });
 /** Vorwarnung: Große Pfeile zeigen, wohin gleich alles fällt (je Tick leuchtet eine Reihe mehr), auf der Zielwiese steht das Wort */
@@ -297,7 +298,7 @@ function muehle(c, t) {
 function schaubild(c, s) {
   const [a, b] = s.st.p, M = W / 2, r = HR * 2.3;
   auf(c, 1, () => liegendesTor(c, 1));
-  ballon(c, { ...s, calm: true }, { side: 0, t: 5, d: 12, k: 9, w: 0 });
+  c.save(); c.translate(M, OBEN / 2); c.scale(1.45, 1.45); c.translate(-M, -OBEN / 2); ballon(c, { ...s, calm: true }, { side: 0, t: 5, d: 12, k: 9, w: 0 }, 1); c.restore();
   for (const [x, y, w] of [[W * 0.17, 330, 0.5], [W * 0.8, 520, 2.6]]) { c.save(); c.translate(x, y); c.rotate(w); c.scale(1.7, 1.7); blit(c, schaf(y < 400 ? 1 : 0)); c.restore(); }
   c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = 7; c.lineCap = "round"; c.beginPath(); for (const [dx, l] of [[-70, 60], [-26, 100], [24, 84], [68, 52]]) { c.moveTo(M - W * 0.2 + dx, 560); c.lineTo(M - W * 0.2 + dx, 560 + l); } c.stroke();
   c.save(); c.translate(M - W * 0.2, 455); c.rotate(-0.7); drawHead(c, a.ch, 0, 0, r, { dir: 1, mood: "happy", look: -0.4 }); c.restore();
