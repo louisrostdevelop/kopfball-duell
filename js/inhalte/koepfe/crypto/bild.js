@@ -1,42 +1,90 @@
-// Crypto Bro: Föhnwelle, Sonnenbrille mit Laser-Augen beim Schuss, Goldkette mit Pfeil nach oben
-import { INK, TAU, circ, shade, stroke, box, poly, shape, blob, chain, stuecke, kern, gedreht, ballScheibe, mouthStd } from "../../zeichnen.js";
+// Crypto Bro: Föhnwelle, lila Verlaufsbrille, Goldkette mit Pfeil. Sein Gesicht ist der Börsenkurs: Die Linie in den Gläsern und der
+// Anhänger zeigen nach oben oder unten, die Föhnwelle steigt und fällt mit. Erschrickt er, rutscht die Brille und die Augen schauen
+// darüber; beim Super glühen die Gläser.
+import { augenpaar, ballScheibe, box, brauen, clamp, drin, flaeche, gedreht, INK, kern, kopfLinie, oval, poly, shade, shape, stuecke, svgPfad, TAU, teil } from "../../zeichnen.js";
+
+const FORM = "M0 -.95 Q.93 -.95 .93 -.1 Q.94 .4 .66 .7 Q.4 .97 .08 .97 Q-.3 .97 -.62 .74 Q-.96 .42 -.93 -.1 Q-.93 -.95 0 -.95 Z";
+const HAAR = "M-.95 -.02 Q-1.16 -.62 -.8 -.94 Q-.5 -1.18 -.06 -1.12 Q.5 -1.16 .84 -.9 Q1.02 -.72 .94 -.46 Q.78 -.66 .5 -.62 Q.1 -.48 -.34 -.58 Q-.74 -.52 -.95 -.02 Z";
+// Föhnwelle um ihren Ansatz am Hinterkopf (WURZEL): vorn mit Kontur, hinten läuft sie offen in die Haare
+const WELLE = "M0 0 Q.22 -.3 .68 -.32 Q1.12 -.34 1.34 -.12 Q1.5 .02 1.7 -.06 Q1.64 .24 1.32 .28 Q1.18 .28 1.1 .2 Q.92 .4 .6 .4", UNTEN = "M1.7 -.06 Q1.64 .24 1.32 .28 Q1.18 .28 1.1 .2 Q.92 .4 .7 .4", WURZEL = [-0.58, -1.06];
+const KETTE = "M-.7 .74 Q0 1.34 .74 .74", GOLD = "#ffd43b", E = { x: 0.29, y: -0.12, rx: 0.2, ry: 0.23 };
+const GLAS = s => svgPfad(s < 0 ? "M-.6 -.2 L-.05 -.2 Q-.02 .22 -.3 .23 Q-.62 .22 -.6 -.2 Z" : "M.05 -.2 L.56 -.2 Q.58 .22 .3 .23 Q.02 .22 .05 -.2 Z");
+const TIEF = "#2a2350", LILA = "#8b4cf0", RAUF = "#4dff9e", RUNTER = "#ff5a7a", GLUT = "#ff3b4e", BRAUE = { x: 0.31, y: -0.36, l: 0.26, h: 0.11, col: "#b8892b" };
+
+/** Eigene Lage aus der Miene: kurs −1 (Absturz) bis 1, rutsch: Brille hängt tiefer, kipp: sie hängt schräg, glut: Laserblick, welle: Drehung der Föhnwelle */
+function lage(M) {
+  const traurig = clamp(-M.lidT / 0.6, 0, 1), kampf = clamp((M.lidT - 0.1) / 0.6, 0, 1), pfosten = clamp(-M.s * M.o * 1.2 - 0.2, 0, 1), gespannt = clamp((M.pup - 1) * 7, 0, 1);
+  return {
+    kurs: clamp(0.25 + M.bogen + gespannt * 0.4 + M.atem * 0.25 + kampf * 0.35 + M.kneif * 0.65 - M.tropfen * 0.95 - M.striche * 0.75 - M.wirbel * 0.25 - traurig * 1.45 - pfosten * 1.25, -1.2, 1.25),
+    rutsch: clamp(M.tropfen * 0.5 + M.striche * 1.05 + pfosten + traurig * 0.15 + M.wirbel * 0.9, 0, 1.1), kipp: pfosten - M.wirbel, glut: Math.max(kampf, M.kneif * 0.75),
+    welle: M.tropfen * 0.12 + traurig * 0.36 + pfosten * 0.16 + M.atem * 0.06 + M.wirbel * 0.22 - gespannt * 0.1 - M.bogen * 0.26 - kampf * 0.16 - M.striche * 0.34 - M.kneif * 0.08,
+  };
+}
+/** Kurslinie im Glas: läuft langsam durch, beim Blinzeln liegt sie flach */
+function kurslinie(K, kurs, s) {
+  const p = new Path2D(), lauf = K.ruhig ? 0 : K.t * 0.9, zack = 0.07 * (1 - K.M.oben) * (1 - Math.min(1, Math.abs(kurs)) * 0.4);
+  for (let i = 0; i <= 5; i++) {
+    const u = i / 2.5 - 1, h = Math.sin((i + Math.floor(lauf * 2.5) + s) * 2.4) * zack;
+    p.lineTo(s * 0.31 + u * 0.19, -kurs * u * 0.12 + h);
+  }
+  return p;
+}
 
 export default {
   kopf: {
-    face: {
-      eye: "shades", eyeY: -0.04,
-      mienen: { ruhe: { s: 0.5, schief: 0.7, w: 0.95 }, jubel: { z: 1, w: 1.6, o: 0.8, hoch: 0.4 }, kampf: { w: 1.55, o: 0.7, schief: 0.3 }, traurig: { traene: 0, w: 1.15 } },
-      mouth(ctx, c, x, y, r, dir, lw, o, P) { mouthStd(ctx, P.fx, y + r * 0.42, r, dir, lw, P.M, 1); },
+    form: FORM,
+    mienen: {
+      ruhe: { oben: 0, s: 0.5, schief: 0.7, w: 0.95 },
+      gespannt: { schief: 0.4 },
+      jubel: { z: 1, w: 1.55, o: 0.85, hoch: 0.4 },
+      traurig: { traene: 0, w: 1.1, oben: 0 },
+      pfosten: { hoch: 0.2 },
+      kampf: { w: 1.5, o: 0.72, schief: 0.3 },
+      schreck: { hoch: 0.6 },
     },
-    front(ctx, c, x, y, r, dir, lw, o) {
-      ctx.beginPath(); ctx.moveTo(x - dir * r * 0.97, y - r * 0.15);
-      ctx.quadraticCurveTo(x - dir * r * 1.0, y - r * 1.05, x - dir * r * 0.1, y - r * 1.12);
-      ctx.quadraticCurveTo(x + dir * r * 0.75, y - r * 1.45, x + dir * r * 1.02, y - r * 0.82);
-      ctx.quadraticCurveTo(x + dir * r * 0.5, y - r * 0.95, x + dir * r * 0.35, y - r * 0.62);
-      ctx.quadraticCurveTo(x - dir * r * 0.1, y - r * 0.7, x - dir * r * 0.97, y - r * 0.15);
-      ctx.fillStyle = c.hair; ctx.fill(); stroke(ctx, lw);
-      ctx.beginPath(); ctx.moveTo(x - dir * r * 0.2, y - r * 1.0); ctx.quadraticCurveTo(x + dir * r * 0.4, y - r * 1.2, x + dir * r * 0.8, y - r * 0.92); ctx.strokeStyle = shade(c.hair, 0.4); ctx.lineWidth = lw * 0.8; ctx.stroke();
-      const fx = x + dir * r * 0.14, ey = y - r * 0.06, gap = r * 0.27, mood = o.mood;
-      ctx.beginPath(); ctx.moveTo(fx - gap - r * 0.32, ey - r * 0.12); ctx.lineTo(fx + gap + r * 0.32, ey - r * 0.12); stroke(ctx, lw * 1.2);
-      [-1, 1].forEach(s => {
-        const ex = fx + s * gap;
-        ctx.beginPath(); ctx.moveTo(ex - r * 0.25, ey - r * 0.13); ctx.lineTo(ex + r * 0.25, ey - r * 0.13); ctx.quadraticCurveTo(ex + r * 0.24, ey + r * 0.2, ex, ey + r * 0.18); ctx.quadraticCurveTo(ex - r * 0.24, ey + r * 0.2, ex - r * 0.25, ey - r * 0.13);
-        const g = ctx.createLinearGradient(0, ey - r * 0.13, 0, ey + r * 0.2); g.addColorStop(0, "#2a2350"); g.addColorStop(1, "#7b3fe4");
-        ctx.fillStyle = g; ctx.fill(); stroke(ctx, lw * 0.8);
-        ctx.beginPath(); ctx.moveTo(ex - r * 0.14, ey - r * 0.05); ctx.lineTo(ex - r * 0.02, ey - r * 0.08); ctx.strokeStyle = c.acc; ctx.lineWidth = lw * 0.8; ctx.stroke();
-        if (mood === "angry") { // Laser-Augen
-          ctx.save(); ctx.globalCompositeOperation = "lighter";
-          const gg = ctx.createRadialGradient(ex, ey + r * 0.03, 1, ex, ey + r * 0.03, r * 0.3); gg.addColorStop(0, "rgba(255,80,60,1)"); gg.addColorStop(1, "rgba(255,40,40,0)");
-          ctx.fillStyle = gg; circ(ctx, ex, ey + r * 0.03, r * 0.3); ctx.fill();
-          ctx.beginPath(); ctx.moveTo(ex, ey + r * 0.03); ctx.lineTo(ex + dir * r * 1.6, ey + r * 0.03 - r * 0.08); ctx.strokeStyle = "rgba(255,70,50,.85)"; ctx.lineWidth = r * 0.07; ctx.stroke();
-          ctx.restore();
+    augen: E, mund: { y: 0.52, b: 0.28, h: 0.42, unten: 0.84 }, braue: BRAUE,
+    umriss: () => [svgPfad(HAAR), [svgPfad(KETTE), 0.11]],
+    vorn(K) {
+      const { c, w } = K, k = svgPfad(KETTE);
+      kopfLinie(c, k, 0.11 + w * 1.5); kopfLinie(c, k, 0.11, "#f2b01e"); if (!K.klein) kopfLinie(c, svgPfad(K.li < 0 ? "M-.5 .86 Q-.34 .97 -.14 1.01" : "M.66 .79 Q.44 .95 .22 1"), 0.05, "#fff3a8");
+      teil(K, svgPfad(HAAR), K.C.hair, 1, 0.13);
+      if (!K.klein) for (const d of ["M-.78 -.66 Q-.58 -.84 -.3 -.84", "M-.7 -.5 Q-.5 -.7 -.2 -.7"]) kopfLinie(c, svgPfad(d), 0.05, "#fff0b4");
+    },
+    bewegt(K) {
+      const { c } = K, L = lage(K.M), zeit = K.ruhig ? 0 : K.t, wo = new DOMMatrix().translate(...WURZEL).rotate((L.welle * 0.5 + Math.sin(zeit * 2.6) * 0.018) * 57.3), an = new DOMMatrix().translate(-0.76 + Math.sin(zeit * 2.2) * 0.02, 0.84);
+      const welle = new Path2D(), muenze = new Path2D(); welle.addPath(svgPfad(WELLE), wo); muenze.addPath(oval(0, 0, 0.21), an);
+      return { rand: [welle, muenze], malen() {
+        flaeche(c, welle, K.C.hair);
+        if (!K.klein) { drin(c, welle, () => { c.transform(wo.a, wo.b, wo.c, wo.d, wo.e, wo.f); kopfLinie(c, svgPfad(UNTEN), 0.2, shade(K.C.hair, -0.24)); kopfLinie(c, svgPfad("M.2 -.06 Q.5 -.22 .88 -.16 Q1.1 -.12 1.24 0"), 0.055, "#fff0b4"); }); }
+        kopfLinie(c, welle, K.w * (K.klein ? 0.62 : 1));
+        // Anhänger, zur Seite gerutscht, damit ihn der Schuh nicht verdeckt: der Pfeil dreht sich mit dem Kurs
+        teil(K, muenze, GOLD, 0.9, 0.05); c.save(); c.translate(an.e, an.f); c.rotate(Math.min(1, Math.max(0, 0.4 - L.kurs)) * Math.PI);
+        kopfLinie(c, svgPfad("M0 .11 L0 -.1 M-.09 0 L0 -.11 L.09 0"), K.w * 0.8, "#9a5200"); c.restore();
+      } };
+    },
+    gesicht: {
+      augen(K) {
+        const { c, M, w, gx } = K, L = lage(M), frei = L.rutsch > 0.25, farbe = L.kurs > 0.55 ? RAUF : L.kurs < -0.4 ? RUNTER : K.C.acc;
+        if (frei) augenpaar(K, E, K.C);
+        c.save(); c.translate(gx, -0.05 + L.rutsch * 0.24 - M.hoch * 0.02); c.rotate(L.kipp * 0.13);
+        for (const s of [-1, 1]) {
+          const p = GLAS(s), g = c.createLinearGradient(0, -0.2, 0, 0.23); g.addColorStop(0, L.glut > 0.5 ? "#a3123a" : TIEF); g.addColorStop(1, L.glut > 0.5 ? "#ff7a4a" : LILA);
+          flaeche(c, p, g);
+          if (L.glut > 0.5) { flaeche(c, oval(s * 0.31, 0, 0.13, 0.1), "#ffd0a0"); flaeche(c, oval(s * 0.31, 0, 0.075, 0.055), "#fff"); }
+          else kopfLinie(c, kurslinie(K, L.kurs, s), K.klein ? 0.085 : 0.06, farbe);
+          if (!K.klein) kopfLinie(c, svgPfad(`M${s * 0.31 + K.li * 0.17} -.1 L${s * 0.31 + K.li * 0.1} -.13`), 0.05, "rgba(255,255,255,.75)");
+          kopfLinie(c, p, w);
         }
-      });
-      const m = chain(ctx, x, y, r, dir, lw, r * 0.075, "#ffd43b", false);
-      blob(ctx, () => circ(ctx, m.px, m.py, r * 0.11), "#ffd43b", lw * 0.6, true);
-      ctx.beginPath(); ctx.moveTo(m.px, m.py + r * 0.05); ctx.lineTo(m.px, m.py - r * 0.055); ctx.moveTo(m.px - r * 0.04, m.py - r * 0.01); ctx.lineTo(m.px, m.py - r * 0.055); ctx.lineTo(m.px + r * 0.04, m.py - r * 0.01);
-      stroke(ctx, lw * 0.55);
+        kopfLinie(c, svgPfad("M-.66 -.2 L.62 -.2 M-.66 -.2 L-1 -.14"), w * 1.5);
+        if (L.glut > 0.85) { // Laserblick: läuft vor dem Kopf aus
+          const l = 0.75 + (K.ruhig ? 0 : Math.sin(K.t * 9) * 0.05), strahl = svgPfad("M.4 -.08 L1 -.045 L1 .045 L.4 .08 Z"); c.translate(0.02, 0); c.scale(l * 2, 1);
+          flaeche(c, strahl, GLUT); flaeche(c, svgPfad("M.4 -.035 L.96 -.018 L.96 .018 L.4 .035 Z"), "#fff");
+        }
+        c.restore();
+      },
+      brauen(K) { const { c, M } = K; c.save(); c.translate(0, M.oben * 0.05 - (lage(M).rutsch > 0.25 ? 0.05 : 0)); brauen(K, BRAUE); c.restore(); },
     },
+    nase({ c, w, gx, M }) { if (lage(M).rutsch < 0.4) kopfLinie(c, svgPfad(`M${(gx - 0.03).toFixed(2)} .27 Q${(gx + 0.1).toFixed(2)} .33 ${gx.toFixed(2)} .37`), w * 0.75); },
   },
   // Kryptoball: Kerzen steigen grün, stürzen rot
   spur(c, o) {
