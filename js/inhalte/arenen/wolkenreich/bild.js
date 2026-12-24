@@ -8,7 +8,7 @@ import { FT, INK, G, TAU, TEAMFARBE, W, W0, back, blit, box, clamp, ell, eo, glo
 const M = W0 / 2;
 const mittig = c => { const dx = W / 2 - M; c.translate(dx, 0); return dx; };
 const OUT = "#3b2a6e", DUNST = "#7b77cf", SAUM = "#ffe3a6", FACE = "#7a62b4", FACE2 = "#5b4598";   // Kulissenkontur, Kontur in der Ferne, Sonnensaum, Gesicht
-const WOLLE = ["#fff4de", "#eebfa4"];                 // warmes Creme: Reinweiß haben nur Ball und Lämmer
+const WOLLE = ["#fff4de", "#eebfa4"];                 // warmes Creme: Reinweiß hat nur der Ball
 const TX = 385, TY = 124, KB = FT + 20, AX = 480;     // Wolles Kopf, Auflage ihres Körpers, um AX und FT wird sie kleiner
 const JUBEL = 3.6, HOCH = 1.4;                        // so lange feiert die Kulisse; Höhepunkt, wenn das Torband weg ist
 /** Vorgezeichnetes Bild, auf seinen Rahmen beschnitten (Vorschaubilder malen es ohne eigenen Canvas direkt ins Ziel) */
@@ -155,8 +155,13 @@ function brust(b) {
 /** Jubel: kleine Wipper unter dem Banner, dann reckt sich Wolle hoch, hält lachend oben und sinkt weich zurück. Hufe bleiben stehen. */
 const recken = (g, eng) => (g < 0.2 || g > JUBEL ? 0 : (Math.abs(Math.sin((g - 0.2) * 7)) * 18 * clamp(HOCH - g, 0, 1) + (back((g - HOCH) / 0.45) * 84 + Math.sin(g * 11) * 7 * clamp(g - HOCH - 0.25, 0, 1)) * (g > HOCH ? 1 : 0) * (1 - smooth((g - 2.8) / 0.6))) * eng);
 
+/** Wolle macht dem Ballon Platz: Solange er vor ihrer Brust schwebt, hebt sie den Kopf (0 bis 1), Tuch und Glocke bleiben zu sehen. Am Handy nur bis unter den Bildrand */
+function platz({ st, k, dx }) {
+  const o = st?.obs?.find(q => q.t === "wolkenreich-ballon"), z = o?.z; if (!z?.ph) return 0;
+  return (z.ph === 1 ? smooth(z.k * 1.4) : z.ph === 3 ? 1 - smooth(z.k) : 1) * (1 - smooth((Math.abs(o.x - dx - AX - (TX - AX) * k) - 70) / 110));
+}
 function schaf(c, z) {
-  const { t, g, calm } = z, hy = calm ? 0 : recken(g, z.k ** 3), sy = 1 + hy / 1100;
+  const { t, g, calm } = z, hy = Math.max(calm ? 0 : recken(g, z.k ** 3), platz(z) * clamp((FT - z.oben) / z.k - 372, 0, 52)), sy = 1 + hy / 1100;
   c.save(); c.translate(0, KB * (1 - sy)); c.scale(1, sy);
   c.save(); c.translate(1272, 262); c.rotate(-0.12 + (g < JUBEL && !calm ? Math.sin(g * 15) * 0.32 : Math.sin(t * 2.6) * 0.16)); blit(c, ebene("schwanz", -40, -60, 110, 60, b => wolle(b, [[58, 0, 22], [34, -12, 30], [6, 4, 30]], OUT, 6, "#fff6e2", "#e3b7bb", "#ffcf73"))); c.restore();
   blit(c, ebene("koerper", 480, 40, 1310, FT + 3, koerper));
@@ -305,7 +310,7 @@ function lamm(c, o, q, t, { bx, jubelt, huepft, calm }) {
 function lammbild(c, { d, dx, wach, lade, froh, dr, i, gang, wipp, schal, eng, mama }) {
   for (const [x, q] of [[-52, 1], [-24, -1], [30, 1], [56, -1]]) { c.save(); c.translate(x, 28); c.rotate(gang * q + dr * 0.7 * Math.sign(x)); blit(c, ebene("bein", -12, -4, 12, 36, b => shape(b, box(-7, 0, 14, 28, 6), "#4a3a86", INK, 4.5))); c.restore(); }
   blit(c, ebene("lamm", -128, -60, 128, 56, b => {
-    const l = [[-34, -14, 36], [36, -14, 36], [0, -18, 36], [78, 0, 28], [-78, 0, 28], [46, 14, 28], [-46, 14, 28], [0, 15, 32]]; wolle(b, l, INK, 5, "#ffffff", "#a9c4f7", "#ffdf8a", 0.12);
+    const l = [[-34, -14, 36], [36, -14, 36], [0, -18, 36], [78, 0, 28], [-78, 0, 28], [46, 14, 28], [-46, 14, 28], [0, 15, 32]]; wolle(b, l, INK, 5, "#d9ddf8", "#8f9fe0", "#f0d08e", 0.12);
     // kühler Bauch und fliederfarbene Schattenseite, damit der weiße Rand der Spieler davor steht
     inside(b, () => { for (const [x, y, r] of l) { b.moveTo(x + r, y); b.arc(x, y, r, 0, TAU); } }, () => { b.fillStyle = lin(b, 2, 50, [[0, "rgba(78,78,186,0)"], [1, "rgba(78,78,186,.62)"]]); b.fillRect(-130, -60, 260, 120); b.fillStyle = linX(b, -118, -20, [[0, "rgba(134,96,200,.42)"], [1, "rgba(134,96,200,0)"]]); b.fillRect(-130, -60, 260, 120); });
   }));
@@ -328,19 +333,19 @@ function tuch(c, d, dx, wach, wipp, lade) {
 function lammkopf(c, d, auf, froh, dr, eng, mama) {
   c.save(); c.translate(d * 104, -2 + dr * 10); c.scale(d * eng, 1); c.rotate(auf * -0.16 + dr * 0.2);
   for (const e of [-1, 1]) { c.save(); c.translate(e * 24, -4); c.rotate(e * (0.5 - auf * 0.8)); shape(c, ell(e * 11, 0, 14, 8), "#ffa9bd", INK, 4); c.restore(); }
-  blit(c, ebene("lammkopf", -36, -48, 36, 36, b => { shape(b, ell(0, 0, 27, 29), "#ffc3cf", INK, 5); wolle(b, [[11, -27, 11], [-11, -27, 11], [0, -31, 12]], INK, 4, "#fff", "#cbe8ff"); shape(b, ell(0, 9, 5, 3.5), "#d94f7a", null); b.fillStyle = "rgba(255,110,150,.5)"; for (const e of [-1, 1]) { b.beginPath(); b.arc(e * 17, 8, 5, 0, TAU); b.fill(); } }));
+  blit(c, ebene("lammkopf", -36, -48, 36, 36, b => { shape(b, ell(0, 0, 27, 29), "#f0adc0", INK, 5); wolle(b, [[11, -27, 11], [-11, -27, 11], [0, -31, 12]], INK, 4, "#e2e5fb", "#b4c4f0", "#f0d08e"); shape(b, ell(0, 9, 5, 3.5), "#d94f7a", null); b.fillStyle = "rgba(255,110,150,.5)"; for (const e of [-1, 1]) { b.beginPath(); b.arc(e * 17, 8, 5, 0, TAU); b.fill(); } }));
   c.strokeStyle = INK; c.lineWidth = 4; for (const e of [-1, 1]) if (froh || auf < 0.3) { c.beginPath(); c.arc(e * 11, froh ? 0 : -5, 6, froh ? Math.PI + 0.2 : 0.3, froh ? TAU - 0.2 : Math.PI - 0.3); c.stroke(); } else { shape(c, ell(e * 11, -3, 6, 7), INK, null); shape(c, ell(e * 11 + 2, -6, 2.2), "#fff", null); }
   if (froh) shape(c, ell(0, 18, 6, 6), "#a8325c", INK, 3); else { c.beginPath(); c.lineWidth = 3.5; c.arc(0, 14, 5, 0.3, Math.PI - 0.3); c.stroke(); }
   if (mama) { for (const e of [-1, 1]) shape(c, poly([[-14, -36], [-14 + e * 20, -48], [-14 + e * 20, -26]]), "#ffc83f", INK, 4); shape(c, ell(-14, -37, 6), "#ffe27a", INK, 3.5); }   // Schleife für Mama Schaf
   c.restore();
 }
 
-/** Der Ballon im Spiel: Hülle genau auf dem Kreis, an dem der Ball abprallt. Kommt klein und blass aus der Ferne, Pfeile zeigen seinen Weg */
+/** Der Ballon im Spiel: Hülle genau auf dem Kreis, an dem der Ball abprallt. Steigt klein und blass vor Wolles Wolkenkante auf, Pfeile zeigen seinen Weg */
 function spielballon(c, o, q, t, calm) {
   const z = o.z || {}, fest = z.ph === 2, karte = !z.ph; if (karte && t) return;
   const nah = z.ph === 1 ? z.k : z.ph === 3 ? 1 - z.k : 1, ruck = z.ruck || 0, x = q.x, y = karte ? o.hoehe : q.y, k = o.r / 112 * (0.45 + 0.55 * eo(nah));
   if (z.ph === 1) for (const n of [0, 1, 2]) { const an = calm ? 0.8 : clamp(1.4 - Math.abs(((t * 1.4) % 1) * 4 - n - 0.5), 0.25, 1); c.save(); c.globalAlpha = an * Math.min(1, z.k * 4); c.translate(x + z.dir * (o.r + 34 + n * 34), y); c.scale(z.dir, 1); blit(c, ebene("weg", -20, -24, 24, 24, b => { for (const [lw, col] of [[15, INK], [7, "#ffe14d"]]) { b.lineWidth = lw; b.strokeStyle = col; b.beginPath(); b.moveTo(-6, -13); b.lineTo(8, 0); b.lineTo(-6, 13); b.stroke(); } })); c.restore(); }
-  c.save(); c.globalAlpha = fest || karte ? 1 : 0.25 + 0.6 * nah; c.translate(x + (z.rx || 0) * ruck * 12, y - (1 - nah) * 60 + (z.ry || 0) * ruck * 12);
+  c.save(); c.globalAlpha = fest || karte ? 1 : 0.25 + 0.6 * nah; c.translate(x + (z.rx || 0) * ruck * 12, y + (z.ph === 1 ? 70 : -60) * (1 - nah) + (z.ry || 0) * ruck * 12);
   if (ruck > 0) { const a = Math.atan2(z.ry, z.rx); c.rotate(a); c.scale(1 - ruck * 0.16, 1 + ruck * 0.1); c.rotate(-a); }
   c.rotate(calm ? 0 : Math.sin(t * 1.1) * 0.03 + (z.rx || 0) * ruck * Math.sin(ruck * 12) * 0.14); c.scale(k, k); c.translate(0, 34);
   ballon(c, "spiel", SPIELBALLON, t, ruck > 0.3 || (t * 0.4) % 1 < 0.25 ? 0.8 : 0, ruck > 0.05); c.restore();
@@ -372,7 +377,7 @@ let lage = { bx: 0, jubelt: -1, calm: true };         // je Bild neu von mid ode
 function neueLage(s, dx) {
   const calm = !!(s.calm || s.still), g = s.still ? 99 : s.goalT, b = s.view?.b || s.st?.b, oben = s.top === undefined || s.warm ? s.y0 + 110 : s.top - 88, top = s.top ?? oben + 90, k = clamp(Math.min((FT - oben - 4) / 396, (FT - top + 8) / 315), 0.55, 1), auf = x => AX + (x - dx - AX) / k;
   const x0 = s.x0 - dx, x1 = s.x1 - dx, fest = g < JUBEL && s.st?.ph === "goal";
-  lage = { t: calm ? 2 : s.t, g, gi: s.goalI, st: s.st, calm, oben, top, k, x0, x1, bx: b ? auf(b.x) : M, by: b ? FT + (b.y - FT) / k : 300, ballX: b?.x ?? W / 2, jubelt: fest ? s.goalI : -1, huepft: fest && !calm && !s.wdh, hoch: g < JUBEL && !calm ? Math.sin(clamp(g / JUBEL, 0, 1) * Math.PI) : 0 };
+  lage = { dx, t: calm ? 2 : s.t, g, gi: s.goalI, st: s.st, calm, oben, top, k, x0, x1, bx: b ? auf(b.x) : M, by: b ? FT + (b.y - FT) / k : 300, ballX: b?.x ?? W / 2, jubelt: fest ? s.goalI : -1, huepft: fest && !calm && !s.wdh, hoch: g < JUBEL && !calm ? Math.sin(clamp(g / JUBEL, 0, 1) * Math.PI) : 0 };
   return lage;
 }
 /** Wolle mit allem, was auf ihr sitzt, davor die Wolkenkante und ihre Hufe */
