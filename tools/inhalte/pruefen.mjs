@@ -58,6 +58,8 @@ export async function pruefe() {
     if (x.art === "emojis") { if (!!d.gezeichnet !== x.dateien.includes("bild.js") || !!d.gezeichnet !== !!x.texte) no("gezeichnet: true, bild.js und texte.js gehören zusammen"); if ([...new Intl.Segmenter("de").segment(d.glyph)].length !== 1) no("daten.js: glyph ist genau ein Zeichen"); if (glyphen.has(d.glyph)) no(`daten.js: ${d.glyph} hat schon ${glyphen.get(d.glyph)}`); glyphen.set(d.glyph, x.id); }
     if (x.art === "arenen") {
       if (d.ton !== undefined && !toene.has(d.ton)) no(`daten.js: ton „${d.ton}“ gibt es nicht in js/inhalte/toene`);
+      if (d.stoff !== undefined) for (const [k, felder] of Object.entries({ tor: ["farbe", "dunkel", "hell", "muster", "ton"], boden: ["krone", "hoch", "dauer", "hell", "dunkel", "tusche", "teil", "farben", "n", "flug", "g"] })) for (const v of felder) if (d.stoff[k]?.[v] === undefined) no(`daten.js: stoff.${k}.${v} fehlt (Felder: js/ui/render/arena-stoff.js)`);
+      if (d.stoff !== undefined) for (const k of ["netz", "bruch", "schatten", "rand"]) if (!d.stoff[k]) no(`daten.js: stoff.${k} fehlt (Felder: js/ui/render/arena-stoff.js)`);
       if (d.himmel !== undefined && !["aussen", "innen", "weltraum"].includes(d.himmel)) no("daten.js: himmel ist aussen, innen oder weltraum");
     }
     if (x.art === "koepfe") {
