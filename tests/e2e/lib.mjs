@@ -17,11 +17,29 @@ export const VIEW = {
   portrait: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: "de-DE" },
 };
 
+/**
+ * KD_E2E_DROSSEL=4: jede Seite rechnet nur mit einem Viertel der CPU (CDP), wie auf einem langsamen Rechner. Findet Tests, die an
+ * festen Zeiten hängen; auf GitHub von Hand über den Workflow „Tests“ (Eingabe „drossel“). Sonst ohne Wirkung.
+ */
+const DROSSEL = Number(process.env.KD_E2E_DROSSEL) || 1;
+export function drosseln(ctx) {
+  if (DROSSEL <= 1) return ctx;
+  const langsam = new WeakMap(), an = p => {
+    if (!langsam.has(p)) langsam.set(p, ctx.newCDPSession(p).then(c => c.send("Emulation.setCPUThrottlingRate", { rate: DROSSEL })).catch(e => { if (!p.isClosed()) throw e; }));
+    return langsam.get(p);
+  };
+  const neu = ctx.newPage.bind(ctx);
+  ctx.newPage = async () => { const p = await neu(); await an(p); return p; };
+  ctx.on("page", an); ctx.pages().forEach(an);
+  return ctx;
+}
+
 /** gebaut: Seite wie ausgeliefert, mit gebündelten Inhalten (offline, neue Version) */
 export async function start({ gebaut = false } = {}) {
   const { chromium } = await playwright();
   const { server, url } = await serve(0, { gebaut });
   const browser = await chromium.launch();
+  if (DROSSEL > 1) { const B = Object.getPrototypeOf(browser), neu = B.newContext; B.newContext = async function (...a) { return drosseln(await neu.apply(this, a)); }; }   // am Prototyp: einzelne Tests überschreiben newContext und löschen es wieder
   return { browser, url, ctxs: [], async close() { await browser.close(); server.close(); } };
 }
 

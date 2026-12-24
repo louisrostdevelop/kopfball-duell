@@ -18,7 +18,7 @@ import { EXTENSION_ORIGINS } from "../../js/bridge/origins.js";
 import { VERSION } from "../../js/app/state.js";
 import worker from "../../workers/support/worker.js";
 import { fakeEnv } from "../../tools/dev-support.mjs";
-import { click, playwright, SAVE_KEY } from "./lib.mjs";
+import { click, drosseln, playwright, SAVE_KEY } from "./lib.mjs";
 
 // Die echte CORS-Regel der Edge Functions (Deno gibt es hier nicht: ohne ALLOWED_ORIGINS gilt der Standard)
 globalThis.Deno = { env: { get: () => undefined } };
@@ -87,6 +87,7 @@ addEventListener("DOMContentLoaded", () => {
     channel: "chromium", locale: "de-DE", viewport: { width: 1366, height: 768 },
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--host-resolver-rules=MAP * ~NOTFOUND"],
   });
+  drosseln(ctx);
   await ctx.route(/^https?:/, answer);
   await ctx.routeWebSocket(/^wss?:/, ws => {   // nimmt an, ohne ins Netz zu gehen
     sent.push("WS " + ws.url());

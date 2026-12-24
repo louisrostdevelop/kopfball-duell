@@ -7,10 +7,19 @@ on:
   pull_request:
     paths-ignore: ["**.md", "tools/sound-lab/**", "tools/brand/**", "tools/botlab.mjs"]
   workflow_dispatch:
+    inputs:
+      drossel:
+        description: "CPU-Drossel: 1 = normal, 4 oder 8 = so viel langsamer (findet Tests, die an festen Zeiten hängen)"
+        type: choice
+        options: ["1", "4", "8"]
+        default: "1"
+      tests:
+        description: "Nur diese Browser-Tests, mit Leerzeichen getrennt (leer = alle)"
+        default: ""
 permissions:
   contents: read
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.ref }}${{ inputs.drossel && format('-{0}', inputs.drossel) || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -47,8 +56,10 @@ jobs:
         id: auswahl
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
+          NUR: ${{ inputs.tests }}
+          TEILE: ${{ (inputs.drossel || '1') == '1' && '6' || '12' }}   # höchstens so viele Teile
         run: |
-          if [ -z "$BASE" ]; then out=$(node tools/e2e.mjs --list)
+          if [ -z "$BASE" ]; then read -ra nur <<< "$NUR"; out=$(node tools/e2e.mjs --list "${nur[@]}")
           elif ! out=$(node tools/e2e.mjs --changed "$BASE" --list); then
             echo "::warning::Auswahl gegen $BASE fehlgeschlagen, es laufen alle Browser-Tests"; out=$(node tools/e2e.mjs --list)
           fi
@@ -56,7 +67,7 @@ jobs:
           tests=$(echo "$out" | sed -n 's/^Browser-Tests: //p' | tr -d ',')
           [ -n "$tests" ]
           if [ "$tests" = keine ]; then tests=; fi
-          n=$(echo "$tests" | wc -w); if [ "$n" -gt 6 ]; then n=6; fi   # höchstens 6 Teile
+          n=$(echo "$tests" | wc -w); if [ "$n" -gt "$TEILE" ]; then n=$TEILE; fi
           { echo "tests=$tests"; echo "anzahl=$n"; echo "teile=[$(seq -s, 1 "$n")]"; } >> "$GITHUB_OUTPUT"
 
   # Verteilt nach Dauer (DAUER in tools/test-map.mjs): der längste Teil ist matchmaking allein mit gut 20 min, alle anderen sind kürzer.
@@ -66,7 +77,7 @@ jobs:
     needs: [spiellogik, auswahl]   # nur wenn die schnellen Tests grün sind
     if: needs.auswahl.outputs.anzahl != '0'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: ${{ (inputs.drossel || '1') == '1' && 35 || 150 }}
     strategy:
       fail-fast: false   # ein roter Teil bricht die anderen nicht ab
       matrix:
@@ -86,6 +97,7 @@ jobs:
       - env:
           TESTS: ${{ needs.auswahl.outputs.tests }}
           TEIL: ${{ matrix.teil }}/${{ needs.auswahl.outputs.anzahl }}
+          KD_E2E_DROSSEL: ${{ inputs.drossel || '1' }}
         run: read -ra t <<< "$TESTS" && exec node tools/e2e.mjs --teil "$TEIL" "${t[@]}"
 
   # Gesamtergebnis: grün nur, wenn alles davor grün ist. Ein roter, abgebrochener oder ausgefallener Teil macht den Workflow rot,
