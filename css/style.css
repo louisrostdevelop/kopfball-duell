@@ -2696,6 +2696,7 @@ body.replay .touch * { pointer-events: none; }
 .miniend .row { align-self: stretch; margin-top: 6px; }
 .miniwert { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .minipkt { font-family: var(--display); font-size: 84px; line-height: 1; }
+.miniwas { font-size: 20px; font-weight: 900; line-height: 1.2; }
 .miniend p { min-height: 1.3em; font-size: 17px; font-weight: 800; line-height: 1.3; }
 .miniend p b { color: var(--green-d); }
 
@@ -2711,6 +2712,7 @@ body.replay .touch * { pointer-events: none; }
   .moduskarte b { font-size: 20px; }
   .moduskarte span { font-size: 13px; }
   .minipkt { font-size: 56px; }
+  .miniwas { font-size: 16px; }
   .miniend { gap: 4px; }
   .miniend .row .btn { min-height: 42px; }
   .miniend p { font-size: 14px; }

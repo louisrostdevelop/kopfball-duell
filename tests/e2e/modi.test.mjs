@@ -76,7 +76,7 @@ test("Minispiel im Training: bis zum Rekord, sofort noch einmal, sauber zurück"
   await bis(page, () => window.__kd.auftritt?.t > 0.3); await page.click("#modusKarte"); await bis(page, () => window.__kd.st.ph === "play");
   await ende(7); await page.waitForSelector("#scr-mini .minipkt");
   assert.deepEqual(await kd(page, async () => { const { S } = await import("/js/app/profile.js"); return [document.querySelector(".minipkt").textContent, S.minis, S.coins, getComputedStyle(document.getElementById("cv")).filter]; }), ["7", { [MINI.id]: 7 }, muenzen, "none"]);
-  assert.equal(await page.textContent("#scr-mini p"), "", "das erste Ergebnis wird still gemerkt");
+  assert.equal(await page.textContent("#scr-mini p"), "", "das erste Ergebnis wird still gemerkt"); assert.equal(await page.textContent(".miniwas"), "Punkte");
   // sofort weiter: keine Karte, kurzer Countdown; weniger Punkte ändern den Rekord nicht
   await page.click("#miniNochmal"); assert.deepEqual(await kd(page, () => [!!window.__kd.auftritt, !!document.getElementById("modusKarte"), window.__kd.st.pt <= 1, window.__kd.st.rules.rekord]), [false, false, true, 7]);
   await bis(page, () => window.__kd.st.ph === "play", null, 5000);

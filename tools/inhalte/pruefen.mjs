@@ -21,7 +21,7 @@ const FELDER = {
   rahmen: { rarity: selten, src: text, col: farbe }, emotes: { rarity: selten, col: farbe, ic: text, label: v => v === undefined || text(v), still: v => v === undefined || zahl(0, 2.2)(v) }, emojis: { rarity: selten, col: farbe, glyph: text }, toene: {},
   modi: { typ: v => TYPEN.includes(v), g: zahl(0.4, 1.5), bounce: zahl(0.3, 0.95), grip: zahl(0.1, 1.5), roll: zahl(0.85, 1), spd: zahl(0.8, 1.2), maxB: zahl(0.8, 1.2), ballDrag: zahl(0, 0.6), farben, c1: farbe, c2: farbe, regeln: v => !!v && typeof v === "object" },
 };
-const TEXTE = { arenen: d => ["name", "desc", ...d.layouts.flatMap((_, i) => [`layout.${i}.name`, `layout.${i}.desc`])], koepfe: () => ["super.name", "super.desc"], modi: () => ["name", "desc"] };
+const TEXTE = { arenen: d => ["name", "desc", ...d.layouts.flatMap((_, i) => [`layout.${i}.name`, `layout.${i}.desc`])], koepfe: () => ["super.name", "super.desc"], modi: d => ["name", "desc", ...(d.typ === "mini" ? ["wert"] : [])] };
 const platzhalter = v => [...v.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join();
 
 /** Verstöße als Liste von Sätzen (leer: alles gut) */

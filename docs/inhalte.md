@@ -39,7 +39,7 @@ Sekunden, trage `labor: [{ name: "flut", nach: 10, layout: 0 }]` ein: nur Szenen
 
 **`texte.js`**: `{ de, en, es, pt, uk, ru }`, jede Sprache mit denselben Schlüsseln. Überall `name`; Arena dazu `desc` und
 `"layout.0.name"`, `"layout.0.desc"` bis 2; Kopf `"super.name"`, `"super.desc"`, bei `wirkung` `"super.treffer"` (kurzes Wort am
-Getroffenen) und `name` nur, wenn er je Sprache anders heißt.
+Getroffenen) und `name` nur, wenn er je Sprache anders heißt; Minispiel dazu `wert` (was die Zahl im Endbild zählt: „Punkte“, „Ringe“).
 
 ## Mechanik (`mechanik.js`): Köpfe und Arenen
 
