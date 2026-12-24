@@ -2727,3 +2727,31 @@ body.replay .touch * { pointer-events: none; }
   .miniend p { font-size: 14px; }
   .miniav canvas { width: 62px; height: 62px; }
 }
+
+/* Handy quer mit Spielmodi: Die Reihe kommt dazu, „Anpfiff“ bleibt trotzdem ohne Scrollen im Bild */
+@media (max-height: 520px) and (orientation: landscape) {
+  .modusreihe { grid-auto-columns: minmax(114px, 150px); }
+  .modusreihe .atile { aspect-ratio: 16 / 7; }
+  .setupgrid:has(.modusreihe:not([hidden])) #optRules h4 { display: none; }   /* „Standard · Erster bis 3 | Anpassen“ erklärt sich selbst */
+  #scr-lobby .lobbyopts .opt h4 { width: 96px; }
+  .modusreihe .atile .lock { white-space: nowrap; }
+  #optModus ~ .opt:has(#segLobbyObs) { flex: 1 1 190px; }   /* Hindernisse und Regeln in einer Zeile, wie Spielmodus und Serie */
+  #optModus ~ .opt:has(#btnLobbyRules) { flex: 0 1 44%; }
+  #optModus ~ .opt:has(#btnLobbyRules) h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+@media (max-height: 380px) and (orientation: landscape) {
+  .endcard .rewards { padding-block: 4px; gap: 3px; }
+  .rw-sum { padding-bottom: 2px; }
+  #btnKickoff { position: sticky; bottom: 6px; z-index: 1; }   /* sehr flach oder lange Regeln: „Anpfiff“ bleibt im Bild */
+}
+
+/* kleine Handys quer: „Wechseln“ steht oben rechts, die Angabe hat die ganze Breite und braucht höchstens zwei Zeilen */
+@media (max-height: 400px) and (orientation: landscape) {
+  .modecard { position: relative; }
+  .modecard .mc-chev { position: absolute; top: 5px; right: 9px; padding: 4px 8px; }
+  .modecard .mc-txt :is(b, small) { padding-right: 84px; }
+}
+
+/* Handy hochkant: die längste Tages-Challenge passt auch auf Russisch in zwei Zeilen */
+@media (max-width: 440px) and (orientation: portrait) { .hd-txt em { font-size: 12px; } }

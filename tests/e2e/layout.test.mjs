@@ -378,7 +378,8 @@ test("Aufwärmen im Stadion: Videowürfel ohne Spielstand, Einblendungen unter d
   const { page, errors } = await openPage(env, { viewport: { width: 1280, height: 720 }, reducedMotion: "no-preference" });
   await page.evaluate(() => { window.__drawn = []; const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (s, ...a) { window.__drawn.push(String(s)); return f.call(this, s, ...a); }; });
   await startWarmup(page);
-  await page.evaluate(() => { const s = window.__kd.st; window.__drawn = []; s.arena = "stadion"; s.s = [3, 1]; }); await page.waitForTimeout(300);
+  await page.evaluate(() => { const s = window.__kd.st; window.__drawn = []; s.arena = "stadion"; s.s = [3, 1]; s.p[1].ch = s.p[1].ch === "nala" ? "yuki" : "nala"; });   // anderer Kopf: war das Aufwärmen schon im Stadion, steht der Würfel sonst fertig im Zwischenspeicher
+  await page.waitForFunction(() => window.__drawn.includes("VS"), null, { timeout: 6000 }).catch(() => {});
   const drawn = await page.evaluate(() => window.__drawn);
   assert.ok(drawn.includes("VS"), "Würfel ist da"); assert.deepEqual(drawn.filter(x => /^\d+:\d+$|^\d$/.test(x)), []);
   const [top, bar] = await page.evaluate(async () => {
@@ -569,6 +570,14 @@ test("Ergebnis: Meldungen liegen nicht auf den Knöpfen", async () => {
 test("Modus-Karte auf der Startseite: Angabe ganz zu lesen, Karte frei von Kopfzeile und Spielen-Knopf", async () => {
   for (const [w, h] of [[568, 320], [667, 375], [844, 390], [360, 640]]) for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) for (const mode of ["quick", "daily"]) {
     const { page, ctx } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { save: { lang, mode, stats: { games: 4 } } });
+    if (mode === "daily") {   // der Tag mit der längsten Angabe, nicht der, an dem der Test gerade läuft
+      const day = await page.evaluate(async () => {
+        const { challengeFor } = await import("/js/core/economy.js"), { charById } = await import("/js/content/config.js"); let best = "", max = 0;
+        for (let d = 0; d < 3000; d++) { const date = new Date(Date.UTC(2026, 0, 1) + d * 864e5).toISOString().slice(0, 10), c = challengeFor(date), l = (charById(c.opp).name + c.presetName).length; if (l > max) { max = l; best = date; } }
+        return best;
+      });
+      await page.clock.setFixedTime(new Date(day + "T12:00:00Z")); await page.evaluate(async () => (await import("/js/ui/screens/home.js")).homeScreen());
+    }
     const bad = await page.evaluate(() => {
       const e = document.querySelector("#mcSub"), box = q => document.querySelector(q).getBoundingClientRect(), c = box("#modeCard"), out = [];
       if (e.scrollWidth > e.clientWidth + 1) out.push("abgeschnitten: " + e.textContent);
@@ -577,6 +586,20 @@ test("Modus-Karte auf der Startseite: Angabe ganz zu lesen, Karte frei von Kopfz
       return out;
     });
     assert.deepEqual(bad, [], `${w}x${h} ${lang} ${mode}`); await ctx.close();
+  }
+});
+
+test("Einstellung quer mit Spielmodi: „Anpfiff“ ganz im Bild (alle Sprachen, jede Spielart)", async () => {
+  for (const [w, h] of [[568, 320], [640, 360], [667, 375], [780, 360], [844, 390]]) for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) {
+    const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { save: { lang } });
+    for (const mode of ["cpu", "local", "train"]) {
+      const frei = await page.evaluate(async m => {
+        (await import("/js/ui/screens/setup.js")).setupScreen({ mode: m }); await new Promise(r => { setTimeout(r, 200); });
+        const b = document.querySelector("#btnKickoff"), r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 4));
+      }, mode);
+      assert.ok(frei, `${w}x${h} ${lang} ${mode}`);
+    }
+    assert.deepEqual(errors, []); await ctx.close();
   }
 });
 

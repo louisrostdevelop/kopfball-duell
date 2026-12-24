@@ -1,5 +1,9 @@
 // Hilfen für Browser-Tests: eigener statischer Server, Chromium, Seiten mit vorbereitetem Spielstand
 import { serve } from "../../tools/serve.mjs";
+import { inhalte } from "../../tools/inhalte/lesen.mjs";
+
+/** So viele Inhalte dieser Art sind freigegeben (js/inhalte): Tests zählen damit mit, wenn neue dazukommen */
+export const aktiv = art => inhalte().filter(x => x.art === art && x.status === "aktiv").length;
 
 export async function playwright() {
   try { return await import("playwright"); }

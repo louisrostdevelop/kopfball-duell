@@ -36,7 +36,7 @@ test("Tab, Ziffer, Tab-Tab, Frist und Sperre", async () => {
   await K.press("Tab"); await K.press("Digit1");
   assert.equal(await isOpen(page), true, "gesperrt: bleibt offen");
   const bar = () => page.evaluate(() => { const b = document.querySelector("#emoteBar"), w = b.querySelector(".lockbar i").getBoundingClientRect().width; return { w, locked: b.classList.contains("locked"), last: [...b.querySelectorAll(".last")].map(x => x.getAttribute("aria-label")), dis: b.querySelector("button").getAttribute("aria-disabled") }; });
-  const a = await bar(); await page.waitForTimeout(150); const b = await bar();
+  const a = await bar(); await page.waitForFunction(w => document.querySelector("#emoteBar .lockbar i").getBoundingClientRect().width < w, a.w); const b = await bar();
   assert.ok(a.locked && a.w > b.w && b.w > 0, `Restzeit ${a.w} → ${b.w}`); assert.equal(a.dis, "true"); assert.deepEqual(a.last, ["🔥, Taste 2"]);
   await K.press("Tab"); assert.equal(await sent(page), 0, "Tab-Tab in der Sperre");
   await page.waitForTimeout(2500); assert.equal(await isOpen(page), false, "nach 2,5 s zu"); await page.waitForTimeout(700); assert.equal(await sent(page), 0, "nichts vorgemerkt");

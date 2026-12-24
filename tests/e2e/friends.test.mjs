@@ -262,6 +262,8 @@ test("Einladung ist beim Annehmen schon weg: die Suche läuft weiter", skip, asy
   const { A, B, errors } = await two();
   await befriend(); await db("update game.players set level = 3");
   await invite(A, "Оля"); await search(B); await sees(B, "#ivTxt", /Tim lädt dich ein/);
+  // die nächste Abfrage nähme die Einladung schon vor dem Tipp vom Bildschirm
+  await B.evaluate(async () => (await import("/js/app/friends.js")).syncFriends()); await slow(B, "friend_sync", 15000);
   await db("delete from game.friend_invites"); await B.click("#ivYes");
   await sees(B, "#toasts", /Einladung ist abgelaufen/); await B.waitForFunction(() => window.__kd.mm && window.__kd.mm.state === "search");
   await B.waitForTimeout(500); assert.equal(await queued(), 1);

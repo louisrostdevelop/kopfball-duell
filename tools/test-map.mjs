@@ -6,10 +6,10 @@ import { execFileSync } from "node:child_process";
 export const NET = ["online", "resume", "rollback", "rbresume", "matchmaking", "server", "admin", "track", "friends", "rewards", "modi"];
 /** Dauer je Datei auf GitHub in Sekunden (Übersicht am Ende eines Laufs), nur zum Verteilen: Fehlendes zählt als 120 */
 export const DAUER = {
-  matchmaking: 1300, inhalte: 900, layout: 380, friends: 300, resume: 290, modi: 250, online: 230, audio: 190, emotes: 180, cosmetics: 150, extension: 150, first: 150,
-  feedback: 120, rewards: 120, rollback: 120, server: 110, ui: 110, runs: 100, rbresume: 70, career: 65, powerups: 65, replay: 60, motion: 60, controls: 50, track: 50,
-  consent: 45, pause: 45, gate: 40, chests: 35, arenas: 35, balls: 25, i18n: 25, modes: 25, menus: 25, update: 20, captcha: 20, bot: 20, admin: 20, shoe: 15, juggle: 15,
-  offline: 12, install: 10, support: 5, sync: 5,
+  matchmaking: 1390, layout: 810, cosmetics: 450, resume: 430, friends: 370, feedback: 270, online: 250, inhalte: 235, audio: 225, emotes: 205, extension: 140, rollback: 135,
+  runs: 125, motion: 125, rewards: 120, first: 120, server: 115, ui: 115, modi: 115, controls: 95, rbresume: 85, powerups: 75, career: 65, track: 60, pause: 60, consent: 50,
+  admin: 45, replay: 45, i18n: 40, modes: 40, chests: 35, gate: 30, bot: 25, menus: 25, balls: 25, arenas: 60, update: 20, captcha: 20, shoe: 15, install: 15, juggle: 12,
+  offline: 12, support: 5, sync: 5,
 };
 export const dauer = t => DAUER[t] ?? 120;
 /** Tests auf n Teile verteilen: Längste zuerst, jeweils in den bis dahin kürzesten Teil. Oberfläche zählt halb, sie läuft zu zweit nebeneinander */

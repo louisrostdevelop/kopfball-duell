@@ -7,7 +7,7 @@ import { existsSync, mkdtempSync, rmSync, readdirSync, chmodSync } from "node:fs
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { start, openPage, click, VIEW, closeAll } from "./lib.mjs";
+import { start, openPage, click, VIEW, closeAll, aktiv } from "./lib.mjs";
 
 const hasPg = existsSync("/usr/lib/postgresql") && readdirSync("/usr/lib/postgresql").length > 0;
 const DB_SCRIPT = new URL("../../supabase/local/start-db.sh", import.meta.url).pathname;
@@ -286,7 +286,7 @@ test("Schuhe mit Server: immer kaufbar (Münzen und Juwelen), gleich getragen; W
   assert.ok(!(await page.evaluate(async () => (await import("/js/app/account.js")).cosOfferNow())).some(x => x.startsWith("shoes:")), "Angebot vom Server ohne Schuhe");
   await page.evaluate(async () => { (await import("/js/ui/nav.js")).showScreen("shop", true); (await import("/js/ui/screens/shop.js")).setShopTab("shoes"); });
   await page.waitForTimeout(300);
-  assert.equal(await page.locator("#shopGrid .sitem.shoe").count(), 10);
+  assert.equal(await page.locator("#shopGrid .sitem.shoe").count(), aktiv("schuhe"));
   // während der Anfrage sind beide Kaufknöpfe der Karte gesperrt
   const locked = await page.evaluate(() => { const card = document.querySelector('#shopGrid [data-id="shoes:4"]'); card.querySelector(".btn.yellow").click(); document.getElementById("modalOk").click(); return [...card.querySelectorAll(".buy2 button")].map(b => b.disabled); });
   assert.deepEqual(locked, [true, true], "beide Knöpfe gesperrt");
