@@ -102,6 +102,29 @@ test("Ohne Server: Aufgaben, Erfolge und Level stehen mit in der Summe; sofort g
   assert.deepEqual(errors, []);
 });
 
+test("Eigentore des Gegners: eigene Zeile, Summe gleich, Mehrzahl in allen Sprachen", async () => {
+  const { page, errors } = await openPage(env, VIEW.phone);
+  /** Zeilen mit Toren nach einem Spiel mit so vielen Toren, davon geschenkt */
+  const goals = async (n, gifted) => {
+    const c0 = (await S(page)).coins;
+    await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("home"));
+    await match(page, [n, n + 1], { goals: n - gifted, ownGoals: 0 });
+    await page.evaluate(g => { window.__kd.st.stats[1].ownGoals = g; }, gifted); await ended(page);
+    assert.equal(await total(page), (await S(page)).coins - c0, "Summe = Buchung"); assert.equal(await sources(page), await total(page), "jede Münze mit Herkunft");
+    return (await page.locator("#endRewards .rw-line").allInnerTexts()).map(x => x.replace(/\s+/g, " ").trim()).filter(x => /Tore?|Eigentore?/.test(x) && !/Schieß|Aufgabe/.test(x));
+  };
+  assert.deepEqual(await goals(2, 1), ["+5 1 Tor", "+5 1 Eigentor vom Gegner"]);
+  assert.deepEqual(await goals(2, 2), ["+10 2 Eigentore vom Gegner"], "nur geschenkte: keine Zeile mit 0 Toren");
+  assert.deepEqual(await goals(3, 0), ["+15 3 Tore"]);
+  const all = await page.evaluate(async () => { const i = await import("/js/content/i18n.js"); return Object.fromEntries(Object.keys(i.LANGS).map(l => { i.setLang(l); return [l, [1, 2, 5].map(n => i.t("rw.ownGoals", { n }))]; })); });
+  assert.deepEqual(all, {
+    de: ["1 Eigentor vom Gegner", "2 Eigentore vom Gegner", "5 Eigentore vom Gegner"], en: ["1 own goal by opponent", "2 own goals by opponent", "5 own goals by opponent"],
+    es: ["1 gol en propia del rival", "2 goles en propia del rival", "5 goles en propia del rival"], pt: ["1 gol contra do rival", "2 gols contra do rival", "5 gols contra do rival"],
+    uk: ["1 автогол суперника", "2 автоголи суперника", "5 автоголів суперника"], ru: ["1 автогол соперника", "2 автогола соперника", "5 автоголов соперника"],
+  });
+  assert.deepEqual(errors, []);
+});
+
 test("Volles Ergebnis passt aufs Handy, Knöpfe im Bild (alle Sprachen)", async () => {
   const bad = [];
   for (const [w, h] of [[844, 390], [667, 375], [568, 320], [390, 844], [1280, 720]]) for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) {
@@ -111,7 +134,7 @@ test("Volles Ergebnis passt aufs Handy, Knöpfe im Bild (alle Sprachen)", async 
       for (const s of App.st.stats) Object.assign(s, { shots: 16, heads: 21, supers: 2, pus: 13, stomps: 4 });
       const task = (k, prog, n) => ({ text: t(k, { n }), prog, n, done: prog >= n });
       (await import("/js/ui/screens/end.js")).showEnd({ win: true, me: 0, runInfo: null, rewards: { gems: 20, headXp: 60, chests: ["bronze", "silver", "silver"], levelChest: true, levels: [5], level: { n: 5, xp: 120, need: 360, chest: "bronze" }, pass: { gain: 10, points: 130, next: 140, open: 0 }, items: [t("career.newStars", { n: 3 }), t("mastery.titleFan", { name: "Kalle" })],
-        lines: [{ text: t("rw.win"), coins: 24 }, { text: t("rw.goals", { n: 4 }), coins: 20 }, { text: t("rw.cleanSheet"), coins: 12 }, { text: t("task.supers", { n: 5 }), coins: 50, icon: "i-tasks" }, { text: t("rw.achs", { n: 4, list: ACHIEVEMENTS.slice(0, 4).map(a => a.name).join(", ") }), coins: 330, icon: "i-star", wide: true }, { text: t("level.title", { n: 5 }), coins: 50, icon: "i-crown" }],
+        lines: [{ text: t("rw.win"), coins: 24 }, { text: t("rw.goals", { n: 2 }), coins: 10 }, { text: t("rw.ownGoals", { n: 2 }), coins: 10 }, { text: t("rw.cleanSheet"), coins: 12 }, { text: t("task.supers", { n: 5 }), coins: 50, icon: "i-tasks" }, { text: t("rw.achs", { n: 4, list: ACHIEVEMENTS.slice(0, 4).map(a => a.name).join(", ") }), coins: 330, icon: "i-star", wide: true }, { text: t("level.title", { n: 5 }), coins: 50, icon: "i-crown" }],
         tasks: [task("task.goals", 5, 8), task("task.headGoals", 1, 3), task("week.heads", 2, 3)] } });
       await new Promise(r => { setTimeout(r, 250); });
       const box = s => document.querySelector(s).getBoundingClientRect(), rw = document.getElementById("endRewards"), card = box(".endcard"), b = rw.getBoundingClientRect();

@@ -904,6 +904,7 @@ export default {
   "rw.daily": "Desafio diário",
   "rw.endlessRun": "Sequência Sem Fim",
   "rw.goals": p => (p.n === 1 ? "1 gol" : `${p.n} gols`),
+  "rw.ownGoals": p => (p.n === 1 ? "1 gol contra do rival" : `${p.n} gols contra do rival`),
   "rw.local": "Partida a dois",
   "rw.online": "Partida online",
   "rw.onlineWin": "Vitória online",

@@ -146,8 +146,12 @@ export function matchEnd(key = App.matchKey) {
     case "local": add(t("rw.local"), 12); break;
   }
   // Wie api.report_cpu_match: Tore zählen gegen den Computer und zu zweit, online gibt es nur Sieg/Niederlage (game.settle)
-  // Münzen für jedes Tor auf der Anzeige; Eigentore des Gegners zählen sonst nirgends als eigene (myS.goals ist ohne sie)
-  if (me >= 0 && st.s[me] && !["host", "guest"].includes(App.mode)) add(t("rw.goals", { n: st.s[me] }), st.s[me] * 5);
+  // Münzen für jedes Tor auf der Anzeige; Eigentore des Gegners zählen sonst nirgends als eigene (myS.goals ist ohne sie),
+  // deshalb stehen sie in einer eigenen Zeile
+  if (me >= 0 && !["host", "guest"].includes(App.mode)) {
+    const gifted = Math.min(st.s[me], cleanStats(st.stats)[op].ownGoals), own = st.s[me] - gifted;
+    add(t("rw.goals", { n: own }), own * 5); add(t("rw.ownGoals", { n: gifted }), gifted * 5);
+  }
   if (win && st.s[op] === 0 && !["host", "guest"].includes(App.mode)) add(t("rw.cleanSheet"), 12);
   // Tagesdeckel: nur zeigen, was der Server heute noch bucht. Alter Server ohne Freunde-Spiele: nichts versprechen
   const full = coins;
