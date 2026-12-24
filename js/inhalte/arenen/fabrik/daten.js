@@ -24,7 +24,7 @@ export default {
   layouts: [
     { items: [
       { t: "fabrik-band", dx: 270, w: 300, tempo: 120, per: 8, ansage: 1.4 },
-      { t: "fabrik-gum", dx: 0, y: 362, r: 76, per: 9, ph: 2.6, wachs: 1.4, auf: 4.4, ein: 0.6, halt: 0.9, zug: [170, 0.12, 280], aus: "mund" },
+      { t: "fabrik-gum", dx: 0, y: 376, r: 76, per: 9, ph: 2.6, wachs: 1.4, auf: 4.4, ein: 0.6, halt: 0.9, zug: [170, 0.12, 280], aus: "mund" },
     ] },
     { items: [
       { t: "fabrik-band", dx: 140, w: 270, tempo: 90, per: 0, ansage: 1.4 },
