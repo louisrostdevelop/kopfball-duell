@@ -267,7 +267,7 @@ function tickParts(dt) {
 }
 /** Die Schwerkraft hat gekippt: Teilchen, Spur und Schwünge bleiben im Bild, wo sie sind, und fallen ab jetzt zur anderen Wiese */
 function drehEffekte() {
-  parts.flip(KOPF);
+  parts.flip(KOPF); schuhSpurLeer();
   for (const l of [trail, swoosh]) for (const q of l) q.y = KOPF - q.y;
 }
 /** Schrift bleibt lesbar, auch wenn alles andere auf dem Kopf steht: jede Zeile an ihrem Platz wieder aufrecht */
@@ -726,7 +726,7 @@ function drawBubble(p) {
   ctx.fillStyle = "#fff"; ctx.fillRect(-p.dir * 6 - 6, 17, 16, 6);
   ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = INK;
   if (txt && /^\p{Extended_Pictographic}/u.test(txt)) ctx.font = "30px system-ui, 'Apple Color Emoji', 'Segoe UI Emoji'";
-  ctx.save(); ctx.translate(0, -2); const gemalt = drawEmojiBild(ctx, ec, 21, reducedMotion() ? undefined : 2.2 - p.emoT); ctx.restore();   // Mitte der Blase
+  ctx.save(); ctx.translate(0, -2); if (kopf) ctx.scale(1, -1); const gemalt = drawEmojiBild(ctx, ec, 21, reducedMotion() ? undefined : 2.2 - p.emoT); ctx.restore();   // Mitte der Blase
   if (gemalt) { ctx.restore(); return; }
   const glyph = ec ? ec.glyph : p.emo;
   // Einzelnes Emoji als Bild: Farbschrift bei fahrender Kamera jedes Bild in neuer Größe zu rastern ist teuer
