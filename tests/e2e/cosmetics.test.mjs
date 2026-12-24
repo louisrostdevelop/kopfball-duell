@@ -135,6 +135,29 @@ test("Schuh-Shop (ohne Server): alle 10 immer da, Level-Sperre, kaufen trägt gl
   assert.deepEqual(errors, []);
 });
 
+test("Kosmetik-Shop: Torexplosion ist gekauft gleich getragen, ein Emote bekommt in der Ausrüstung seinen Platz", async () => {
+  const { page, errors } = await openPage(env, VIEW.phone, { save: { coins: 9000, level: 12, cos: ["goalfx:1"] } });
+  await page.clock.setFixedTime(new Date("2026-11-11T12:00:00Z"));   // Woche mit Torexplosion und Emote im Angebot
+  await click(page, "#navShop", 400); await click(page, '#shopTabs [data-tab="cos"]', 400);
+  const ids = await page.locator("#shopGrid [data-id]").evaluateAll(l => l.map(e => e.dataset.id)), fx = ids.find(x => x.startsWith("goalfx:") && x !== "goalfx:1"), emo = ids.find(x => x.startsWith("emo"));
+  const karte = id => `#shopGrid [data-id="${id}"]`, kauf = async id => { await click(page, karte(id) + " .btn.yellow", 400); await click(page, "#modalOk", 400); };
+  await kauf(fx); assert.equal((await S(page)).equip.goalfx, fx, "gleich getragen"); assert.match(await page.textContent(karte(fx)), /Getragen/);
+  await kauf(emo); assert.ok(!((await S(page)).equip.emotes || []).includes(emo), "kein Platz ungefragt belegt"); assert.match(await page.textContent(karte(emo)), /Tragen/);
+  await click(page, karte(emo) + " .btn.green", 300); assert.equal(await page.getAttribute("#lockerTabs .on", "data-tab"), "emotes");
+  assert.ok(await page.evaluate(id => { const [r, g] = [`#lockerGrid [data-id="${id}"]`, "#lockerGrid"].map(q => document.querySelector(q).getBoundingClientRect()); return r.top >= g.top - 1 && r.bottom <= g.bottom + 1; }, emo), "Karte im Bild");
+  await click(page, "#lockerSlots .eslot:nth-child(3)"); await click(page, `#lockerGrid [data-id="${emo}"]`); assert.equal((await S(page)).equip.emotes[2], emo);
+  await click(page, "#scr-locker [data-back]", 400); assert.match(await page.textContent(karte(emo)), /Getragen/); assert.deepEqual(errors, []);
+});
+
+test("Figur-Emotes: jede Karte zeigt die Figur, keine sieht aus wie eine andere", async () => {
+  const { page, errors } = await openPage(env, VIEW.desktop);
+  const r = await page.evaluate(async () => {
+    const { COSMETICS } = await import("/js/content/cosmetics.js"), { cosIcon } = await import("/js/ui/screens/chests.js"), l = COSMETICS.filter(c => c.kind === "emote").map(c => [c.id, cosIcon(c.id, 64).querySelector("canvas")?.toDataURL()]);
+    return { n: l.length, ohne: l.filter(x => !x[1]).map(x => x[0]), bilder: new Set(l.map(x => x[1])).size };
+  });
+  assert.deepEqual([r.ohne, r.bilder], [[], r.n]); assert.ok(r.n >= 8); assert.deepEqual(errors, []);
+});
+
 const asking = page => page.evaluate(() => !document.getElementById("modal").hidden && document.getElementById("modalCard").classList.contains("askcost"));
 
 test("Shop: jeder Reiter fragt vor dem Kauf; Doppelklick kauft nicht, Escape bricht ab, die Tastatur kauft einmal", async () => {
@@ -276,6 +299,32 @@ test("Torexplosion je Kopf: für alle oder nur für einen, Vorschau läuft, gilt
     assert.equal((await cfg("kalle"))[0].goalfx, "goalfx:14"); const z = await cfg("bolt"); assert.deepEqual([...z[0].goalfxs].sort(), ["goalfx:1", "goalfx:14"]); assert.deepEqual(z[1], {}, "Spieler 2 und Computer ohne");
     assert.deepEqual(errors, []);
   }
+});
+
+test("Gesperrte Torexplosion antippen: Szene und Name auf der Bühne, der Hinweis bleibt, gewählt wird nichts", async () => {
+  for (const view of [{ ...VIEW.phone, viewport: { width: 568, height: 320 } }, VIEW.portrait]) {
+    const { page, errors } = await openPage(env, view, { save: { cos: ["goalfx:1"], equip: { goalfx: "goalfx:1" } } });
+    await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker")); await click(page, '#lockerTabs [data-tab="goalfx"]', 300);
+    const bild = () => page.evaluate(() => document.querySelector("#lockerPreview canvas").toDataURL()), titel = () => page.textContent("#lockerTitle"), name = await titel(), bilder = new Set([await bild()]);
+    for (const id of ["goalfx:14", "goalfx:9"]) {
+      await click(page, `#lockerGrid [data-id="${id}"]`, 200); bilder.add(await bild());
+      assert.equal(await titel(), await page.textContent(`#lockerGrid [data-id="${id}"] > b`)); assert.match(await page.textContent("#toasts .toast:last-child"), /Splitter/);
+      assert.ok(await page.evaluate(() => document.querySelector("#toasts .toast").getBoundingClientRect().top >= document.getElementById("lockerTitle").getBoundingClientRect().bottom), "Hinweis lässt den Namen frei");
+    }
+    assert.equal(bilder.size, 3, "jede zeigt ihr eigenes Bild"); assert.equal((await S(page)).equip.goalfx, "goalfx:1"); assert.equal(await page.getAttribute("#lockerGrid .lcard.on", "data-id"), "goalfx:1");
+    await click(page, '#lockerTabs [data-tab="shoes"]'); await click(page, '#lockerTabs [data-tab="goalfx"]', 200); assert.equal(await titel(), name, "wieder die gewählte");
+    assert.deepEqual(errors, []);
+  }
+});
+
+test("Ausrüstung: nur die Karten scrollen, nach dem Antippen bleibt die Stelle, ein anderer Reiter beginnt oben; Münzen und Splitter oben", async () => {
+  const { page, errors } = await openPage(env, VIEW.phone, { save: { coins: 700, shards: 1230 } });
+  await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker")); await click(page, '#lockerTabs [data-tab="balls"]');
+  assert.match(await page.innerText("#scr-locker .bar"), /1\.230\s*Splitter\s*700/);
+  const oben = () => page.evaluate(() => document.getElementById("lockerGrid").scrollTop);
+  await page.locator("#lockerGrid .lcard").last().scrollIntoViewIfNeeded(); const y = await oben(); assert.ok(y > 100, "gescrollt: " + y);
+  await page.locator("#lockerGrid .lcard").last().click(); assert.equal(await oben(), y);
+  await click(page, '#lockerTabs [data-tab="emotes"]'); assert.equal(await oben(), 0); assert.deepEqual(errors, []);
 });
 
 test("Vorschau der Torexplosion: eigener Ausschnitt einer Szene, danach wieder genau das übliche Bild", async () => {

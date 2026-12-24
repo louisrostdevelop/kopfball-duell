@@ -330,6 +330,7 @@ export default {
   "chest.oddsNote": "Garantías: como máximo cada {epic} cofres, al menos uno épico; cada {legend}, uno legendario; tras {head} cofres, una cabeza nueva; tras {lhead}, una cabeza legendaria. Los cosméticos repetidos se vuelven fragmentos y las cabezas repetidas, XP de cabeza.",
   "chest.openNext": "Abrir siguiente",
   "chest.pity": "Garantía: épico en máx. {epic} cofres, legendario en máx. {legend}",
+  "chest.shards": "fragmentos",
   "chest.shardsTitle": "Fragmentos: crea cosméticos o sube XP de cabeza",
   "chest.silver": "Cofre de plata",
   "chest.tapToOpen": "Toca un cofre para abrirlo",

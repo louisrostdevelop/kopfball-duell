@@ -8,6 +8,7 @@ import { bild } from "../render/inhalt-bilder.js";
 import { arenaThumb } from "../render/render.js";
 import { $, $$, RCOL, svg, toast } from "../dom.js";
 import { askCost, unlockModal } from "../modals.js";
+import { openEmote } from "./locker.js";
 import { fxPreview } from "./locker-fx.js";
 import { refreshTop } from "./home.js";
 import { audio as A } from "../../app/services.js";
@@ -189,18 +190,24 @@ function cosBuyRow(c, done) {
   return row;
 }
 const lockedBtn = html => { const b = document.createElement("button"); b.className = "btn ghost small"; b.innerHTML = html; b.disabled = true; return b; };
+/** Knopf für Eigenes: „Getragen“ oder „Tragen“. Emotes und Emojis brauchen einen Platz, den wählt man in der Ausrüstung */
+function wearBtn(c) {
+  if (isEquipped(c.id)) return lockedBtn(svg("i-check") + t("locker.worn"));
+  const b = document.createElement("button"); b.className = "btn green small"; b.textContent = t("locker.wear");
+  b.onclick = () => { A.sfx("click"); if (c.kind === "emote" || c.kind === "emoji") openEmote(c.id); else { wear(c.id); shopScreen(); } };
+  return b;
+}
 
 // Schuhe: immer alle im Shop (nicht im Wochenangebot), gekauft gleich getragen
 function shoeShop() {
   const g = $("shopGrid"); g.innerHTML = "";
   for (const c of COSMETICS.filter(x => x.kind === "shoes")) {
     const d = document.createElement("div"); d.className = "sitem shoe"; d.style.setProperty("--rc", RCOL[c.rarity]); d.dataset.id = c.id;
-    const own = S.cos.includes(c.id), on = own && isEquipped(c.id), need = shopLevel("cos", c.id);
-    d.classList.toggle("eq", on);
+    const own = S.cos.includes(c.id), need = shopLevel("cos", c.id);
+    d.classList.toggle("eq", own && isEquipped(c.id));
     const prev = document.createElement("div"); prev.className = "prev"; prev.append(shoeShowcase(c.skin, 160, 100)); d.append(prev);
     d.insertAdjacentHTML("beforeend", `<span class="rarity" style="--rc:${RCOL[c.rarity]}">${RARITY[c.rarity]}</span><b>${c.name}</b><small>${t("shop.shoeSub")}</small>`);
-    if (on) d.append(lockedBtn(svg("i-check") + t("locker.worn")));
-    else if (own) { const b = document.createElement("button"); b.className = "btn green small"; b.textContent = t("locker.wear"); b.onclick = () => { A.sfx("click"); wear(c.id); shopScreen(); }; d.append(b); }
+    if (own) d.append(wearBtn(c));
     else if (S.level < need) d.append(lockedBtn(svg("i-lock") + t("shop.fromLevel", { n: need })));
     else d.append(cosBuyRow(c, () => { if (!isEquipped(c.id)) wear(c.id); }));
     g.append(d);
@@ -208,7 +215,7 @@ function shoeShop() {
   $$(".coinNum").forEach(e => e.textContent = S.coins);
 }
 
-// Kosmetik: 6 Angebote pro Woche, für Münzen oder Juwelen (Kisten gibt es hier nie; Schuhe haben ihren eigenen Reiter)
+// Kosmetik: 6 Angebote pro Woche, für Münzen oder Juwelen, eine Torexplosion ist gekauft gleich getragen (Kisten gibt es hier nie; Schuhe haben ihren eigenen Reiter)
 function cosShop() {
   const g = $("shopGrid"); g.innerHTML = "";
   g.insertAdjacentHTML("beforeend", `<div class="sitem sinfo">${svg("i-cal")}<b>${t("shop.cosWeek")}</b></div>`);
@@ -217,10 +224,10 @@ function cosShop() {
     const d = document.createElement("div"); d.className = "sitem"; d.style.setProperty("--rc", RCOL[c.rarity]); d.dataset.id = id;
     const prev = document.createElement("div"); prev.className = "prev"; prev.append(cosIcon(id, 84)); d.append(prev);
     d.insertAdjacentHTML("beforeend", `<span class="rarity" style="--rc:${RCOL[c.rarity]}">${RARITY[c.rarity]}</span><b>${c.name}</b><small>${t("cos.kind." + c.kind)}</small>`);
-    const own = S.cos.includes(id), need = shopLevel("cos", id);
-    if (own) d.append(lockedBtn(svg("i-check") + t("shop.owned")));
+    const own = S.cos.includes(id), need = shopLevel("cos", id); d.classList.toggle("eq", own && isEquipped(id));
+    if (own) d.append(wearBtn(c));
     else if (S.level < need) d.append(lockedBtn(svg("i-lock") + t("shop.fromLevel", { n: need })));
-    else d.append(cosBuyRow(c));
+    else d.append(cosBuyRow(c, () => { if (c.kind === "goalfx" && !isEquipped(id)) wear(id); }));
     g.append(d);
   }
   $$(".coinNum").forEach(e => e.textContent = S.coins);

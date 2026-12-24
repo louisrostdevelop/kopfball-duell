@@ -8,7 +8,7 @@ import { App } from "../../app/state.js";
 import { emoteSlots, equip, isEquipped } from "../../app/cosmetics.js";
 import { avatarCanvas } from "../render/art.js";
 import { cosIcon } from "./chests.js";
-import { fxCards, fxPicked, fxPreview, fxScope, pickFx, startFx } from "./locker-fx.js";
+import { fxCards, fxPicked, fxPreview, fxScope, fxShow, pickFx, startFx } from "./locker-fx.js";
 import { selCtx } from "./select.js";
 import { askItem, ballCanvas, isPicked, lockedWhy, pickItem } from "./shop.js";
 import { $, $$, emptyState, esc, toast } from "../dom.js";
@@ -20,6 +20,7 @@ import { num, t } from "../../content/i18n.js";
 
 const TABS = [["shoes", ["shoes"]], ["balls", []], ["goalfx", ["goalfx"]], ["emotes", ["emote", "emoji"]], ["title", ["title"]], ["frame", ["frame"]]];
 let tab = "shoes", slot = 0, busy = false;
+let hint = null;   // letzter Hinweis zu Gesperrtem: der nächste ersetzt ihn, gestapelt deckten sie quer Bühne und Namen zu
 let tapped = null;   // in der Kopf-Auswahl angetippter Kopf: mit ihm geht die Ausrüstung auf
 
 function slotLabel(e) {
@@ -39,7 +40,8 @@ function price(c) {
 function askGet(c) {
   const shards = SHARDS.craft[c.rarity], offer = coinPrice(c), need = shopLevel("cos", c.id), coins = S.level >= need ? offer : null;
   const canBuy = coins && S.coins >= coins, canCraft = (S.shards || 0) >= shards;
-  if (!canBuy && !canCraft) { toast(coins ? t("locker.needBoth", { coins, shards }) : offer ? t("locker.needLevel", { n: need, shards }) : t("locker.needShards", { n: shards }), "i-lock"); return; }
+  if (!canBuy && !canCraft && c.kind === "goalfx") fxShow(c.id);   // sonst zeigt sie die Rückfrage
+  if (!canBuy && !canCraft) { hint?.remove(); hint = toast(coins ? t("locker.needBoth", { coins, shards }) : offer ? t("locker.needLevel", { n: need, shards }) : t("locker.needShards", { n: shards }), "i-lock"); return; }
   const get = async (fn, done, failed) => {
     if (busy) return;   // zweiter Tipp während der Anfrage: sonst „hat nicht geklappt“, obwohl es geklappt hat
     busy = true;
@@ -96,7 +98,7 @@ function draw() {
   const tabs = $("lockerTabs"); tabs.innerHTML = "";
   for (const [id] of TABS) {
     const b = document.createElement("button"); b.className = id === tab ? "on" : ""; b.textContent = t(id === "balls" ? "html.shop.baelle" : "locker.tab." + id); b.dataset.tab = id;
-    b.onclick = () => { A.sfx("click"); tab = id; render(); };
+    b.onclick = () => { A.sfx("click"); tab = id; render(); $("lockerGrid").scrollTop = 0; };
     tabs.append(b);
   }
   fxScope(tab === "goalfx", render);
@@ -125,6 +127,12 @@ function draw() {
       render();
     });
   }
+}
+
+/** Aus dem Shop: Reiter „Emotes“ mit der Karte dieses Emotes im Bild; den Platz wählt man selbst */
+export function openEmote(id) {
+  tab = "emotes"; showScreen("locker");
+  const c = $$("#lockerGrid [data-id]").find(e => e.dataset.id === id); if (c) { c.scrollIntoView({ block: "center" }); c.focus({ preventScroll: true }); }
 }
 
 export function initLocker() {

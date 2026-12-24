@@ -330,6 +330,7 @@ export default {
   "chest.oddsNote": "Guarantees: at least epic every {epic}th chest at the latest, legendary every {legend}th, a new head after {head} chests, a legendary head after {lhead}. Duplicate cosmetics become shards, duplicate heads become head XP.",
   "chest.openNext": "Open next",
   "chest.pity": "Guarantee: epic within {epic} chests, legendary within {legend}",
+  "chest.shards": "shards",
   "chest.shardsTitle": "Shards: craft cosmetics or fill up head XP",
   "chest.silver": "Silver chest",
   "chest.tapToOpen": "Tap a chest to open it",

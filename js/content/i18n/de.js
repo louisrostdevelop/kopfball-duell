@@ -331,6 +331,7 @@ export default {
   "chest.oddsNote": "Garantien: spätestens jede {epic}. Kiste mindestens Episch, jede {legend}. Legendär, nach {head} Kisten ein neuer Kopf, nach {lhead} ein legendärer Kopf. Doppelte Kosmetik wird zu Splittern, doppelte Köpfe zu Kopf-XP.",
   "chest.openNext": "Nächste öffnen",
   "chest.pity": "Garantie: Episch spätestens in {epic} Kisten, Legendär in {legend}",
+  "chest.shards": "Splitter",
   "chest.shardsTitle": "Splitter: damit stellst du Kosmetik her oder füllst Kopf-XP auf",
   "chest.silver": "Silber-Kiste",
   "chest.tapToOpen": "Tippe auf eine Kiste zum Öffnen",

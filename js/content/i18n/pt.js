@@ -330,6 +330,7 @@ export default {
   "chest.oddsNote": "Garantias: no mínimo épico a cada {epic} baús, lendário a cada {legend}, uma cabeça nova depois de {head} baús, uma cabeça lendária depois de {lhead}. Cosméticos repetidos viram fragmentos, cabeças repetidas viram XP de cabeça.",
   "chest.openNext": "Abrir próximo",
   "chest.pity": "Garantia: épico em até {epic} baús, lendário em até {legend}",
+  "chest.shards": "fragmentos",
   "chest.shardsTitle": "Fragmentos: crie cosméticos ou complete o XP de cabeça",
   "chest.silver": "Baú de prata",
   "chest.tapToOpen": "Toque em um baú para abrir",
