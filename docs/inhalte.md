@@ -90,7 +90,8 @@ Nichts blitzt öfter als 3-mal je Sekunde; bei `s.calm` („Weniger Bewegung“)
   Bauteile immer selbst zeichnen, Wind zeigt `mid` (Vorbild `arenen/zug`). Braucht `mid`, `lite` oder `air` den Zustand eines Bauteils:
   `bauteile(s, "<id>-kissen")` liefert sie mit dem `z` des gezeigten Bilds, in der Wiederholung
   also dem von damals. `air`: Teilchen vor den Spielern.
-  `s.goalT`, `s.goalI`: Sekunden seit dem Tor und wer traf; `s.el` Spielzeit, `s.top` Unterkante der Anzeige,
+  `s.goalT`, `s.goalI`: Sekunden seit dem Tor und wer traf; `s.el` Spielzeit, `s.top` Unterkante der Anzeige (in flachen Fenstern
+  tiefer als `FT`: Höhen daraus immer nach unten begrenzen),
   `s.z` dein Zustand (fehlt in Vorschaubildern: `s.z?.uhr ?? 0`). Aus `s.z` und `s.el` zeichnen, dann stimmt auch die Wiederholung.
 - **Kopf** `{ kopf: { back, face, front }, spur(c, o), dazu(c, b, t, o), kleid(c, r, b, t), wirkung(c, p, r, t) }`. `back` und
   `front(c, d, x, y, r, dir, lw, o)`: `d` = daten.js, `dir` ±1, `lw` Kontur, `o` = `{ look, mood, blink, effort, frozen, t }` (`t` kann

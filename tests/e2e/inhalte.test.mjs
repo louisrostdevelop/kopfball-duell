@@ -60,6 +60,41 @@ for (const [art] of Object.entries(ARTEN)) {
   });
 }
 
+// Bildmaße, in denen die Anzeige tief ins Bild reicht oder kaum Himmel bleibt: Breite, Höhe, Knöpfe unter dem Feld, sicherer
+// Bereich oben, weniger Bewegung
+const MASSE = [[1280, 170, 0, 0, false], [1280, 170, 0, 0, true], [844, 330, 104, 0, false], [568, 170, 0, 0, true], [2400, 300, 0, 0, false], [390, 844, 104, 59, false], [160, 90, 0, 0, true]];
+/** Alle Augenblicke eines Spiels in einem Bildmaß: Ruhe, Jubel beider Seiten, Aufwärmen, Wiederholung, Standbild, Vorschau */
+const AUGENBLICKE = ([liste, knoepfe, oben, stufen]) => {
+  const L = window.labor, out = [], P = CanvasRenderingContext2D.prototype; let krumm = null;
+  // Werte, die keine Zahl sind, verschluckt der Canvas ohne Fehler: dann fehlt etwas im Bild
+  if (!window.labWache) { window.labWache = { an: null }; for (const n of Object.getOwnPropertyNames(P)) { const d = Object.getOwnPropertyDescriptor(P, n); if (typeof d.value === "function") P[n] = function (...a) { if (a.some(v => typeof v === "number" && !Number.isFinite(v))) window.labWache.an?.(`${n}(${a.join(", ")})`); return d.value.apply(this, a); }; } }
+  window.labWache.an = t => { krumm ??= t + (new Error().stack || "").split("\n")[3]; };
+  L.rand(knoepfe, oben);
+  for (const [art, id] of liste) for (const hoch of stufen) {
+    let wo = ""; const los = (name, f) => { wo = name; krumm = null; try { f(); if (krumm) out.push(`${art}/${id}${hoch ? "" : ", schnell"}, ${wo}: keine Zahl in ${krumm}`); } catch (e) { out.push(`${art}/${id}${hoch ? "" : ", schnell"}, ${wo}: ${e.message} ${(e.stack || "").split("\n").slice(1, 3).join(" ")}`); } };
+    const bis = (sek, mehr) => { const n = Math.round(sek * 60); L.lauf(n, n + 1); L.zeichne(sek, mehr); }, jubel = mehr => { for (const i of [0, 1]) { L.tor(i); for (const s of [0.05, 0.3, 0.4, 0.5, 0.8, 1]) bis(s, mehr); } };
+    for (const s of L.szenen(art, id)) los(s.name, () => { L.beginne(s, { hoch }); if (s.statt) L.weiter(s, s.bild); else bis(s.bild / 60); });
+    const w = { arena: id, layout: art === "arenen" ? 0 : "off", hoch }, klein = { ...w, regeln: { field: 0.82 } }, warm = { bar: oben + 60, under: oben + 110 };
+    los("jubel", () => { L.offen(w); jubel(); });
+    if (art === "arenen") los("kleines Feld", () => { L.offen(klein); jubel(); });
+    los("aufwärmen", () => { L.offen(w); L.zeichne(1 / 60, { warm }); jubel({ warm }); });
+    los("wiederholung", () => { L.offen(w); L.tor(0); const replay = Array.from({ length: 40 }, () => { L.lauf(2, 3); return JSON.parse(JSON.stringify(L.B.st)); }); for (const q of [0, 0.5, 1]) L.zeichne(0.5, { replay, replayFrac: q }); });
+    los("standbild", () => { L.offen(w); L.zeichne(1 / 60, { still: true, noHud: true }); });
+    if (hoch) for (const [b, h] of [[240, 150], [480, 270], [80, 46], [220, 118]]) los(`vorschau ${b}x${h}`, () => { L.arenaThumb(id, b, h); });
+  }
+  L.rand();
+  return out;
+};
+test("Arenen und Modi zeichnen in jedem Bildmaß: Bildschirmtastatur, Handy im Browser, sehr breite, schmale und winzige Fenster", async () => {
+  const liste = ALLE.filter(x => ["arenen", "modi"].includes(x.art)).map(x => [x.art, x.id]), maengel = []; if (!liste.length) return;
+  await Promise.all(MASSE.map(async ([breit, hoch, knoepfe, oben, ruhig]) => {
+    const b = await oeffne({ breit, hoch, ruhig });
+    for (const x of liste) maengel.push(...[...await b.page.evaluate(AUGENBLICKE, [[x], knoepfe, oben, [true, false]]), ...b.fehler.splice(0)].map(t => `${breit}x${hoch}${ruhig ? ", ruhig" : ""}: ${t}`));
+    await b.close();
+  }));
+  assert.deepEqual(maengel, []);
+});
+
 test("nichts blitzt öfter als dreimal in der Sekunde", async () => {
   const b = await oeffne({ breit: 640, hoch: 360 }), zu = [];
   for (const x of ALLE.filter(q => q.art !== "toene" && (NUR || q.status === "vorrat" || q.art === "tore"))) { const r = await b.page.evaluate(BLITZE, [x.art, x.id]); if (r.schlimm > 3) zu.push(`${x.art}/${x.id}, ${r.wo}: ${r.schlimm} in einer Sekunde`); }

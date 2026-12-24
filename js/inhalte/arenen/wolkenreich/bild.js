@@ -273,7 +273,8 @@ const bogenbild = (ry, b1) => ebene("bogen" + Math.round(ry), M - 830, FT - ry -
   b.globalAlpha = 1; b.globalCompositeOperation = "destination-out"; b.fillStyle = lin(b, FT - 150, FT - 20, [[0, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,.8)"]]); b.fillRect(M - 840, FT - 150, 1680, 160);
 });
 function torbogen(c, { g, gi, calm, top }) {
-  const ry = Math.min(500, FT - top - 10), b1 = Math.min(23, ry / 14), bild = bogenbild(ry, b1); if (g >= JUBEL) return;   // Bild liegt schon vor dem ersten Tor bereit
+  // In flachen Fenstern reicht die Anzeige tiefer als FT, dann bleibt ein niedriger Bogen, den man neben ihr sieht
+  const ry = clamp(FT - top - 10, 60, 500), b1 = Math.min(23, ry / 14), bild = bogenbild(ry, b1); if (g >= JUBEL) return;   // Bild liegt schon vor dem ersten Tor bereit
   const k = calm ? 1 : smooth((g - 0.4) / 1.1), aus = clamp((JUBEL - g) / 0.6, 0, 1) * (calm ? clamp(g * 2, 0, 1) : 1); if (k <= 0) return;
   const a0 = gi ? TAU : Math.PI, a1 = a0 + (gi ? -Math.PI : Math.PI) * k;
   c.save(); c.globalAlpha = 0.86 * aus;
