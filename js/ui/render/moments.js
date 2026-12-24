@@ -106,7 +106,8 @@ function druckwelle(c, m) {
   if (m.t >= 0.6) return;
   const q = eo(m.t / 0.5), a = 1 - m.t / 0.6; for (const [w, f] of [[17, INK], [10, "#fff"]]) { c.lineWidth = w * a; c.strokeStyle = f; c.beginPath(); c.arc(m.x, m.y, 60 + q * 640, 0, TAU); c.stroke(); }
 }
-// S: { V sichtbarer Ausschnitt, w, h Bildschirm, k Entwurfs-Punkte zu Welt, top Unterkante der Anzeige in px, eng Aufwärmen, unten: gespielt wird an der Decke, die Bänder liegen deshalb über dem Boden (px, sonst 0), hi, calm,
+// S: { V sichtbarer Ausschnitt, w, h Bildschirm, k Entwurfs-Punkte zu Welt, top Unterkante der Anzeige in px, eng Aufwärmen,
+//      unten: gespielt wird an der Decke, die Bänder liegen deshalb über dem Boden (px, sonst 0), hi, calm,
 //      screen(fn) zeichnet in Bildschirmpunkten }
 export function momentBehind(c, st, S) {
   const { V, hi, calm } = S, dunkel = a => { c.fillStyle = `rgba(10,18,48,${a})`; c.fillRect(V.x0 - 80, V.y0 - 80, V.x1 - V.x0 + 160, V.y1 - V.y0 + 160); };

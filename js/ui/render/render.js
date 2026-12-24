@@ -850,7 +850,7 @@ function drawBallFx(st, b, t, skin, replay, path) {
   if (eigen?.kleid) { ctx.save(); ctx.globalAlpha = b.alpha ?? 1; ctx.translate(b.x, b.y); eigen.kleid(ctx, b.r, b, t); ctx.restore(); }
 }
 // ---------- Hindernisse (Stil passend zur Arena) ----------
-const OBS_STYLE = Object.fromEntries([...jeder("arenen"), ...jeder("modi")].map(a => [a.id, a.farben]));   // daten.js der Arena
+const OBS_STYLE = Object.fromEntries([...jeder("arenen"), ...jeder("modi")].map(a => [a.id, a.farben]));   // daten.js der Bühne; Modi haben höchstens tor
 function drawObstacles(st, view, t) {
   const obs = st.obs; if (!obs || !obs.length) return;
   const kulisse = arenaBild(st.arena), pos = view.obsP || obs, el = view.el ?? st.el;

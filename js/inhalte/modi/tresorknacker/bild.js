@@ -314,6 +314,18 @@ function tuer(c, s, z, i, o) {
   // Staub am Boden, solange sie sinkt
   if (!s.calm && s.fein && sp > 0 && sp < SPALT[z.stufe[i]]) for (let n = 0; n < 7; n++) { const u = (s.t * 2.4 + n / 7) % 1; c.fillStyle = `rgba(226,232,214,${0.5 * (1 - u)})`; c.beginPath(); c.arc(10 + n * 19 + u * 16, G + 2 - u * 24, 7 + u * 12, 0, TAU); c.fill(); }
 }
+/** Lichtgitter: leuchtet in der Öffnung auf, wenn der eigene Ball daran abprallt. Je Tor: Spielzeit und Höhe des letzten Treffers */
+let gitter = [null, null];
+const LEUCHTET = 0.5;
+function lichtgitter(c, s, z, i, o) {
+  const g = gitter[i], e = g ? s.el - g.el : -1; if (e < 0 || e >= LEUCHTET) return;
+  const a = 1 - smooth(e / LEUCHTET), oben = o + 6, unten = z.spalt[i] >= GANZ ? G : o + 6 + z.spalt[i], x0 = GOAL_W + 2, x1 = tiefX(GOAL_W) + 6, ab = x => 46 * (x - x0) / (x1 - x0);
+  c.globalAlpha = a; c.lineCap = "round"; c.beginPath();
+  for (const x of [x0, (x0 + x1) / 2, x1]) { c.moveTo(x, oben - ab(x)); c.lineTo(x, unten - ab(x)); }
+  for (let y = oben + 10; y < unten; y += 24) { c.moveTo(x0, y); c.lineTo(x1, y - 46); }
+  for (const [w, col] of [[9, "rgba(20,120,190,.55)"], [3.5, "#a8f4ff"]]) { c.lineWidth = w; c.strokeStyle = col; c.stroke(); }
+  glow(c, (x0 + x1) / 2, clamp(g.y, oben, unten) - 20, 95, "120,235,255", 0.75, 1.15); c.globalAlpha = 1;
+}
 /** Siegtor: Barren und Münzen rutschen aus dem geknackten Tor */
 const BEUTE = [[0, 300, 0], [1, 208, 0], [2, 392, 0], [3, 120, 0], [4, 254, 1], [5, 346, 1], [6, 164, 1], [7, 300, 2], [8, 210, 2]];
 const MUENZEN = [[462, 6], [488, -2], [500, 12], [566, 3], [592, 14], [684, 7], [430, 16], [118, 15], [236, 17]];
@@ -350,9 +362,10 @@ export default ({ pitch, fieldLines, front }) => ({
     c.lineWidth = 7; c.strokeStyle = LINIE; c.beginPath(); c.arc(b.x, b.y, b.r + 1, 0, TAU); c.stroke(); c.lineWidth = 3.5; c.strokeStyle = "#ffd23f"; c.stroke();
   },
   vorn(c, s) {
-    const { z } = s; if (!z) return;
-    for (const i of [0, 1]) amTor(c, i, () => tuer(c, s, z, i, latte(1)));
+    const { z, view } = s; if (!z) return;
+    for (const i of [0, 1]) amTor(c, i, () => { tuer(c, s, z, i, latte(1)); lichtgitter(c, s, z, i, latte(1) - RIESE * (view.bigGoal[i] > 0)); });
     if (s.wdh) return;
+    if (z.t < ZU) gitter = [null, null];   // neues Spiel
     for (const [ab, wort] of [[ZU, "auf"], [RIESIG, "riesig"]]) { const dauer = ab === ZU ? 2.4 : 1.3, u = (z.t - ab) / dauer; if (u > 0 && u < 1) { c.globalAlpha = clamp((1 - u) * 5, 0, 1); bigText(c, t("modus.tresorknacker." + wort).toUpperCase(), M, 412, 84, "#ffe14d", s.calm ? 0 : -0.03, s.calm ? 1 : back(u * dauer / 0.26)); if (ab === ZU) bigText(c, t("modus.tresorknacker.zeile"), M, 492, 58, "#fff", 0, s.calm ? 1 : back((u * dauer - 0.25) / 0.26)); c.globalAlpha = 1; } }
   },
   air(c, s) {   // Goldstaub im Licht der offenen Kammer
@@ -362,9 +375,10 @@ export default ({ pitch, fieldLines, front }) => ({
     c.fill();
   },
   uhr: s => (s.z ? (s.z.t < ZU ? "0:" + String(Math.ceil(ZU - s.z.t)).padStart(2, "0") : t("modus.tresorknacker.zeile").toUpperCase()) : ""),
-  ereignis(e, fx) {
+  ereignis(e, fx, { st }) {
     const was = e.k.slice(14);
     if (was === "riegel" || was === "treffer") { fx.burst("post", e.x, e.y); fx.shake(was === "riegel" ? 9 : 6); }
+    else if (was === "gitter") gitter[e.s] = { el: st.el, y: e.y };
     else if (was === "dumpf") fx.burst("head", e.x, e.y);
     else if (was === "auf") fx.shake(8);
     else if (was === "krach") { fx.shake(12); fx.burst("dust", e.x, G, { n: 16 }); }
@@ -375,6 +389,7 @@ export default ({ pitch, fieldLines, front }) => ({
     { name: "auf", stelle: (st, w) => szene(st, w, { t: 13.2, riegel: [0, 1] }, { x: w * 0.4, y: 200, vx: 260, vy: -500 }), bild: 146, takte: 270 },
     { name: "spalt", stelle: (st, w) => szene(st, w, { t: 22, stufe: [2, 3], spalt: [95, 126] }, { x: w * 0.6, y: 380, vx: 900, vy: -620, lt: 0 }), bild: 18, takte: 140 },
     { name: "tuertreffer", stelle: (st, w) => szene(st, w, { t: 27, stufe: [3, 3], spalt: [126, 126] }, { x: 420, y: 590, vx: -1700, vy: -40, lt: 1, tch: 0.5 }), bild: 22, takte: 110 },
+    { name: "lichtgitter", stelle: (st, w) => szene(st, w, { t: 31, stufe: [3, 3], spalt: [126, 126] }, { x: w - 420, y: 480, vx: 1250, vy: -110, lt: 1, tch: 0.5 }), bild: 18, takte: 110 },
     { name: "siegtor", stelle: (st, w) => szene(st, w, { t: 31, stufe: [3, 3], spalt: [126, 126] }, { x: w - 420, y: 480, vx: 1250, vy: -110, lt: 0, ltk: "kick", ltx: w - 480 }), bild: 50, takte: 200 },
     { name: "riesentore", stelle: (st, w) => szene(st, w, { t: 58.6, stufe: [6, 6], spalt: [GANZ, GANZ] }, { x: w * 0.5, y: 240, vx: -200, vy: -300 }), bild: 130, takte: 200 },
   ],

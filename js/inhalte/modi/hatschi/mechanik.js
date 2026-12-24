@@ -1,7 +1,6 @@
 // Drache mit Schnupfen: Jedes HA ist eine Atemwolke, oben oder unten. Beim HATSCHI werden die Wolken der Reihe nach zu
-// Bällen aufs Burgtor. Gehaltene Bälle fliegen zurück auf seine Nase; ein Volltreffer
-// (der Schuh trifft, einmal je Schwung) zählt doppelt, je zehn in Folge geben Zusatzpunkte. Wer lange nichts durchlässt, bringt ihn
-// schneller zum Niesen
+// Bällen aufs Burgtor. Gehaltene Bälle fliegen zurück auf seine Nase; ein Volltreffer (der Schuh trifft, einmal
+// je Schwung) zählt doppelt, je zehn in Folge geben Zusatzpunkte. Wer lange nichts durchlässt, bringt ihn schneller zum Niesen
 import { abpfiff, BR, clamp, ev, parke, rnd, touchesBall, touchesShoe } from "../../werkzeug.js";
 
 const DAUER = 45, GROSS = 40;                      // Sekunden Spielzeit; ab GROSS ist die nächste Welle der Riesennieser

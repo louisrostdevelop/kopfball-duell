@@ -22,7 +22,7 @@ const einmal = (id, bauen) => $(id) || (() => { const e = bauen(); e.id = id; re
 
 // ---------- Einstellung: Schnelles Spiel, Zu zweit, Training ----------
 /** Modi, die zu einer Kachel gehören */
-export const modiFuer = mode => (mode === "train" ? modiVon("mini") : mode === "cpu" || mode === "local" ? dieseWoche() : []);
+const modiFuer = mode => (mode === "train" ? modiVon("mini") : mode === "cpu" || mode === "local" ? dieseWoche() : []);
 
 /** Reihe mit Bildern über den Einstellungen; ctx.modus: gewählter Modus ("" = wie bisher) */
 export function modusReihe(ctx) {

@@ -4,6 +4,8 @@ const muenzen = (K, wann, n) => { for (let i = 0; i < n; i++) K.tone(wann + i * 
 export default {
   "tresorknacker-dumpf": K => stahl(K, 0, 0.16, 0.8),
   "tresorknacker-treffer": K => stahl(K, 0, 0.26),
+  // Lichtgitter: gläserner Doppelton, leiser als alles, was Stahl ist
+  "tresorknacker-gitter": K => { for (const [w, f, v] of [[0, 1175, 0.09], [0.05, 1760, 0.07]]) K.tone(w, { type: "sine", f0: f, f1: f * 0.98, vol: v, d: 0.22 }); K.hiss(0, { type: "highpass", f0: 5200, vol: 0.04, d: 0.05 }); },
   "tresorknacker-riegel": K => { stahl(K, 0, 0.26, 1.12); K.hiss(0.03, { type: "highpass", f0: 2600, vol: 0.3, d: 0.05 }); for (const [w, f] of [[0.05, 1300], [0.17, 980], [0.27, 1150]]) K.tone(w, { type: "square", f0: f, f1: f * 0.7, vol: 0.07, d: 0.07, lp: 3200 }); },
   "tresorknacker-stufe": K => { K.tone(0, { type: "sawtooth", f0: 62, f1: 44, vol: 0.16, a: 0.03, h: 0.16, d: 0.14, lp: 420 }); K.hiss(0, { type: "bandpass", f0: 420, f1: 260, q: 1.4, vol: 0.16, a: 0.03, h: 0.14, d: 0.14, flutter: 24 }); K.tone(0.3, { type: "sine", f0: 96, f1: 52, vol: 0.26, d: 0.14 }); },
   "tresorknacker-tick": K => { K.hiss(0, { type: "highpass", f0: 3200, vol: 0.2, d: 0.03 }); K.tone(0, { type: "square", f0: 1040, vol: 0.08, d: 0.05, lp: 4000 }); K.tone(0.09, { type: "sine", f0: 180, f1: 90, vol: 0.24, d: 0.09 }); },
