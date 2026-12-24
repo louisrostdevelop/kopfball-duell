@@ -7,7 +7,6 @@ import { drawShoeSkin, drawStdShoe } from "./shoes.js";
 import { drawFrame } from "./frames.js";
 import { drawBallSkin } from "./balls.js";
 import { clamp } from "./layers.js";
-import { drawIcon } from "./powerup-art.js";
 import { bild } from "./inhalt-bilder.js";
 import { setFiguren } from "./figuren.js";
 import { reducedMotion } from "../motion.js";
@@ -30,12 +29,6 @@ export function drawBall(ctx, skin, x, y, r, a, alpha = 1, stretch = null, st = 
   ctx.save(); ctx.globalAlpha = alpha;
   drawBallSkin(ctx, skin, x, y, r, { t: st?.t ?? performance.now() / 1000, a, vx: st?.vx ?? 0, vy: st?.vy ?? 0, hit: st?.hit ?? 9, floor: st?.floor, seed: 0 }, stretch);
   ctx.restore();
-}
-
-// ---------- Power-up-Symbole ----------
-/** Symbol des Power-ups k (Look aus powerup-art.js) mit halber Kantenlänge s bei (x, y); t bewegt z. B. die Flügel */
-export function drawPuIcon(ctx, k, x, y, s, t = 0) {
-  ctx.save(); ctx.translate(x, y); drawIcon(ctx, k, s, t); ctx.restore();
 }
 
 // ---------- Kosmetik ----------
