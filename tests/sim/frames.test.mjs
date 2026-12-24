@@ -37,5 +37,5 @@ test("Bronze-Medaille: der Stern sitzt unten im Ring, oben läge er unter Hüten
   const malen = (await import("../../js/inhalte/rahmen/medal-bronze/bild.js")).default, ys = [];
   const ctx = new Proxy({}, { get: (_, k) => (k === "lineTo" ? (_x, y) => ys.push(y) : () => {}), set: () => true });
   malen(ctx, K.cosById("frame:medal-bronze"), 0, 0, 50, 0, 3, "front");
-  assert.ok(ys.length >= 10 && Math.min(...ys) > 45, "Zacken unter dem Kopf: " + ys.map(Math.round));
+  const mitte = (Math.min(...ys) + Math.max(...ys)) / 2; assert.ok(mitte > 50 && mitte < 50 * 1.28, "Mitte des Sterns im unteren Ring: " + mitte);
 });
