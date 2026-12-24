@@ -87,7 +87,7 @@ function schnur(c, x, y, a, l, lw, klein, schleife = !klein) {
 /** Nähte des alten Balls: Streifenfelder; k = 1 Ball, 0 Mütze (die Streifen folgen der Wölbung) */
 function lederball(c, r, a, lw, klein = false) {
   c.save(); c.scale(r, r); lw /= r; c.lineJoin = c.lineCap = "round";
-  c.beginPath(); c.arc(0, 0, 1, 0, TAU); voll(c, lederGrad(c, 0, 0, 1)); c.save(); c.clip(); c.rotate(a);
+  c.beginPath(); c.arc(0, 0, 1, 0, TAU); zug(c, lw * 4.2, "#fff"); voll(c, lederGrad(c, 0, 0, 1)); c.save(); c.clip(); c.rotate(a);
   c.beginPath();
   for (const s of [-1, 1]) { c.moveTo(-1.1, s * 0.36); c.quadraticCurveTo(0, s * 0.44, 1.1, s * 0.36); if (!klein) for (const q of [-0.36, 0.36]) { c.moveTo(q, s * 0.4); c.quadraticCurveTo(q * 1.5, s * 0.72, q * 1.1, s * 1.1); } }
   zug(c, lw * 0.95, NAHT); schnur(c, -0.04, 0, 0, 0.44, lw, klein, false);
@@ -105,18 +105,18 @@ function kappe(c, k) {
   c.closePath();
 }
 const schirm = c => { c.beginPath(); c.moveTo(0.42, -0.86); c.bezierCurveTo(1.0, -0.98, 1.46, -0.9, 1.66, -0.62); c.quadraticCurveTo(1.72, -0.44, 1.52, -0.42); c.quadraticCurveTo(1.1, -0.56, 0.4, -0.52); c.closePath(); };
-/** Mütze, Nullpunkt = Kopfmitte; k: wie weit sie sich zum Ball aufgeplustert hat */
+/** Mütze, Nullpunkt = Kopfmitte; k: wie weit sie sich zum Ball aufgeplustert hat. Schirm und Knopf bleiben auch am Ball dran */
 function muetze(c, lw, klein, k = 0) {
   c.lineJoin = c.lineCap = "round";
-  const vorn = 1 - k, teile = f => { if (vorn > 0.05) { c.save(); c.translate(0.42, -0.7); c.scale(vorn, vorn); c.translate(-0.42, 0.7); schirm(c); c.restore(); f(); } kappe(c, k); f(); c.beginPath(); c.arc(-0.14, -1.47 + k * 0.1, 0.13 * vorn, 0, TAU); f(); };
+  const vorn = 1 - k, sk = 1 - 0.22 * k, knopf = () => { c.beginPath(); c.arc(-0.14 + 0.06 * k, -1.47 - k * 0.08, 0.13 * sk, 0, TAU); };
+  const vorschub = () => { c.translate(0.42, -0.7); c.scale(sk, sk); c.translate(-0.42 - 0.12 * k, 0.7); }, teile = f => { c.save(); vorschub(); schirm(c); c.restore(); f(); kappe(c, k); f(); knopf(); f(); };
   teile(() => zug(c, lw * 3.6, "#fff")); teile(() => zug(c, lw * 2, INK));
-  if (vorn > 0.05) {   // Schirm: oben Leder, unten grünes Futter
-    c.save(); c.translate(0.42, -0.7); c.scale(vorn, vorn); c.translate(-0.42, 0.7); schirm(c); voll(c, DUNKEL); c.save(); c.clip();
-    c.beginPath(); c.moveTo(0.3, -0.62); c.bezierCurveTo(0.9, -0.78, 1.36, -0.7, 1.76, -0.46); c.lineTo(1.76, -0.3); c.lineTo(0.3, -0.3); c.closePath(); voll(c, GRUEN); zug(c, lw * 0.8, INK);
-    if (!klein) { c.beginPath(); c.moveTo(1.2, -0.84); c.quadraticCurveTo(1.46, -0.78, 1.57, -0.62); zug(c, lw * 0.5, HELL); }
-    c.restore(); c.restore();
-  }
-  c.beginPath(); c.arc(-0.14, -1.47 + k * 0.1, 0.13 * vorn, 0, TAU); voll(c, GRUEN); if (!klein) { c.beginPath(); c.arc(-0.18, -1.52, 0.04 * vorn, 0, TAU); voll(c, "#8fd0a8"); }
+  // Schirm: oben Leder, unten grünes Futter
+  c.save(); vorschub(); schirm(c); voll(c, DUNKEL); c.save(); c.clip();
+  c.beginPath(); c.moveTo(0.3, -0.62); c.bezierCurveTo(0.9, -0.78, 1.36, -0.7, 1.76, -0.46); c.lineTo(1.76, -0.3); c.lineTo(0.3, -0.3); c.closePath(); voll(c, GRUEN); zug(c, lw * 0.8, INK);
+  if (!klein) { c.beginPath(); c.moveTo(1.2, -0.84); c.quadraticCurveTo(1.46, -0.78, 1.57, -0.62); zug(c, lw * 0.5, HELL); }
+  c.restore(); c.restore();
+  knopf(); voll(c, GRUEN); if (!klein) { c.beginPath(); c.arc(-0.18 + 0.06 * k, -1.52 - k * 0.08, 0.04 * sk, 0, TAU); voll(c, "#8fd0a8"); }
   kappe(c, k); voll(c, lederGrad(c, UM[0], UM[1], mix(1.25, 0.7, k)));
   c.save(); c.clip();
   // Felder: vorn und hinten Längsstreifen, dazwischen das Mittelfeld mit der Schnürung quer
