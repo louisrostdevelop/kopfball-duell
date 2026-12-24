@@ -32,7 +32,7 @@ laufen lassen (vorher ist der Lint rot), die Dateien in `_erzeugt/` nie von Hand
 | `schuhe` / `baelle` | daten, texte, bild | `rarity col` / `rarity` |
 | `rahmen` | daten, texte, (bild) | `rarity src col`; ohne `bild.js`: `style: "<id>"` nimmt die Zeichnung eines anderen. `src`: `pass` (dazu in eine Saison-Stufe), `league`, `ach` |
 | `emotes` / `emojis` | daten, texte, bild, (ton) / nur daten | `rarity col ic label` / `rarity col glyph` |
-| `modi` | daten, texte, bild, (mechanik, ton) | `typ g bounce grip roll spd maxB ballDrag farben c1 c2 regeln`, siehe „Spielmodi“ |
+| `modi` | daten, texte, bild, (mechanik, ton) | `typ g bounce grip roll spd maxB ballDrag c1 c2 regeln`; freiwillig `farben: { tor }`, siehe „Spielmodi“ |
 | `toene` | daten, ton | keine; eine Arena wählt sie mit `ton: "<id>"` |
 
 `rarity`: basis, selten, episch, legend. Kopfwerte `spd + jmp + pow` zusammen 3,0 bis 3,25. Zeigt ein Inhalt etwas erst nach
@@ -47,6 +47,8 @@ Getroffenen) und `name` nur, wenn er je Sprache anders heißt.
 Beide Geräte eines Online-Spiels rechnen dasselbe und spulen bei Bedarf zurück. Deshalb gilt:
 - Nur aus `../../werkzeug.js` importieren und nur in Funktionen benutzen (nicht beim Laden). Kein `Math.random`, `Math.sin`, `**`,
   keine Uhr: `rnd(st)`, `dsin`, `dhypot`, Zeit ist `st.el`. Keine Variablen im Modul, die sich ändern: alles steht im Spielstand.
+- Formeln des Spiels nicht abschreiben, `werkzeug.js` hat sie: Fallbeschleunigung `ballG(st)` (mal `wgt(st).grav`) und `PG() * gMul(st)` (Spieler), Radius
+  des Balls `baseBR(st)`, `feldMass()` für Abstände, die mit der Feldbreite wachsen, `weich(k)` als weiche Stufe von 0 bis 1.
 - Spiegelbildlich für beide Seiten (Richtung aus `p.i` oder `b.fxO`: 0 schießt nach rechts, 1 nach links).
 - Meldungen an Ton und Bild: `ev(st, { t: "obs", x, y, v, k: "<bauteil>" })`, `{ t: "launch", x, y }`.
 
@@ -54,7 +56,9 @@ Beide Geräte eines Online-Spiels rechnen dasselbe und spulen bei Bedarf zurück
 Schritt, `true` beendet ihn (nach spätestens 3 s). `b.fxT` ist die Zeit seit dem Schuss; eigene Merker: `b.fxP` (Phase), `fxK`,
 `fxBX`, `fxBY`, `fxDX`, `fxDY`, `fxTX`, `fxTY`. Freiwillig: `schwerkraft` (Zahl oder `b => Zahl`, sonst 0),
 `wirkung: { dauer, tempo, sprung, umkehr }` für den, der abwehrt (höchstens 2 s; `tempo` und `sprung` sind Faktoren, `sprung: 0` = gar nicht),
-`preis(st, p, b, away)` für einen eigenen Stoß, `beruehrt(st, p, b, sicher)` → `true` = fliegt nach der Berührung weiter,
+`preis(st, p, b, away)` für einen eigenen Stoß, `beruehrt(st, p, b, sicher)` → `true` = fliegt nach der Berührung weiter (`sicher`: sie
+hat nichts gekostet), `schon(b)` → `true` = diese Berührung kostet nichts, weder `preis` und `wirkung` noch die Schutzblase (z. B. weil die Blase den Super
+schon einmal abgefangen hat; den Merker dafür setzt `beruehrt`, Vorbild `koepfe/kaktus`),
 `boden(st, b)` → `true` = übersteht den Boden, `abprall` (Faktor am Boden), `haelt: ["wand", "latte", "torwand", "hindernis"]`,
 `groesse` (Ball so viel größer), `verdeckt(b)` → `true` = der Bot kann den Einschlag nicht ahnen, `ende(st, b)`. Ohne `haelt` beendet jede
 Berührung den Super, durch Hindernisse fliegt er hindurch. Der Bot rechnet `flug`, `schwerkraft`, `boden` und `ende` voraus: dort nur `b` ändern, `st.p` fehlt.
@@ -84,7 +88,9 @@ Nichts blitzt öfter als 3-mal je Sekunde; bei `s.calm` („Weniger Bewegung“)
   normale Feldbreite zeichnen und mit `mittig(c)` in die Feldmitte rücken; Orte auf dem Boden: `bodenX(x, y)`. `bg`: einmal gemalt, `R` = sichtbarer
   Bereich. `mid`: Leben dahinter je Bild, zusätzlich einmal ruhend für niedrige Grafik und Vorschau (dann `s.still`, `s.st` kann `null`
   sein). `lite`: je Bild bei niedriger Grafik, sparsam. `obs`: `true` = gezeichnet, sonst malt das Spiel das Bauteil in `farben`; eigene
-  Bauteile immer selbst zeichnen, Wind zeigt `mid` (Vorbild `arenen/zug`). `air`: Teilchen vor den Spielern.
+  Bauteile immer selbst zeichnen, Wind zeigt `mid` (Vorbild `arenen/zug`). Braucht `mid`, `lite` oder `air` den Zustand eines Bauteils:
+  `bauteile(s, "<id>-kissen")` liefert sie mit dem `z` des gezeigten Bilds, in der Wiederholung
+  also dem von damals. `air`: Teilchen vor den Spielern.
   `s.goalT`, `s.goalI`: Sekunden seit dem Tor und wer traf; `s.el` Spielzeit, `s.top` Unterkante der Anzeige,
   `s.z` dein Zustand (fehlt in Vorschaubildern: `s.z?.uhr ?? 0`). Aus `s.z` und `s.el` zeichnen, dann stimmt auch die Wiederholung.
 - **Kopf** `{ kopf: { back, face, front }, spur(c, o), dazu(c, b, t, o), kleid(c, r, b, t), wirkung(c, p, r, t) }`. `back` und
