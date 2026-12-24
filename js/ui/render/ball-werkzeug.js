@@ -85,6 +85,17 @@ export const trefferStoss = s => (s.hit >= 0 && s.hit < 0.5 ? Math.min(1, 0.3 + 
 export const trefferFeder = (s, tempo = 24, ab = 5, dauer = 0.7) => (s.hit >= 0 && s.hit < dauer ? Math.exp(-s.hit * ab) * Math.sin(s.hit * tempo) : 0);
 /** Wegfliegendes nach dem Treffer: ruft fn(u, weg, gr) nur solange es fliegt; u = Zeit 0..1, weg = Strecke 0..1 (bremst ab), gr = Größe (wächst, schrumpft am Ende) */
 export function trefferFlug(s, fn, dauer = 0.5) { const u = s.hit / dauer; if (u >= 0 && u < 1) fn(u, eo(u), Math.min(1, 0.4 + u * 6, (1 - u) * 2.6)); }
+/** n Stücke springen beim Treffer rundum vom Rand weg und fallen: malen(i) zeichnet jedes um (0, 0) mit Größe 1. weit und gross in Ballradien,
+ *  ab: Winkel des ersten, dreh: Umdrehung im Flug (0: Oberseite zeigt nach außen) */
+export function trefferKranz(c, r, s, n, malen, { weit = 0.6, gross = 0.2, ab = -0.5, dreh = 6 } = {}) {
+  trefferFlug(s, (u, weg, gr) => {
+    for (let i = 0; i < n; i++) {
+      const w = ab + i / n * TAU + Math.sin(i * 7.3) * 0.25, d = r * (1 + (0.7 + 0.3 * Math.sin(i * 4.1)) * weit * weg);
+      c.save(); c.translate(Math.cos(w) * d, Math.sin(w) * d + r * 0.35 * u * u); c.rotate(dreh ? i * 1.7 + (i % 2 ? 1 : -1) * u * dreh : w + Math.PI / 2);
+      const k = r * gross * gr * (0.85 + 0.3 * Math.abs(Math.sin(i * 2.9))); c.scale(k, k); c.lineJoin = c.lineCap = "round"; malen(i); c.restore();
+    }
+  });
+}
 /** fn mit Deckkraft a (0 bis 1) zeichnen, malgenommen mit der vorhandenen; danach gilt wieder die alte */
 export function mitDeckkraft(c, a, fn) { c.save(); c.globalAlpha *= clamp(a, 0, 1); fn(); c.restore(); }
 

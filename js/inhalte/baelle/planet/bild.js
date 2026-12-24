@@ -1,5 +1,5 @@
-// Planet: Erde mit Wolken und kreisendem Mond; Spur als blauer Atmosphären-Schweif
-import { ballBand, circ, clamp, farbRampe, KUGEL_LICHT, kugelBild, kugelUmkehr, mix, TAU, hash } from "../../zeichnen.js";
+// Planet: Erde mit Wolken; Treffer schlägt Gesteinsbrocken heraus, Spur als blauer Atmosphären-Schweif
+import { INK, ballBand, circ, clamp, farbRampe, KUGEL_LICHT, kugelBild, kugelUmkehr, mix, poly, shape, trefferKranz, TAU, hash } from "../../zeichnen.js";
 
 const PW = 256, PH = 128;
 const vnoise = (x, y, z, sd) => {
@@ -25,18 +25,10 @@ function planetMap() {
   }
   PLANET = { col, cloud, land }; return PLANET;
 }
-const moon = (c, r, s, front) => {
-  const m = s.t * 1.1, sn = Math.sin(m); if ((sn >= 0) !== front) return;
-  const x = Math.cos(m) * r * 1.5, y = sn * r * 0.38 - r * 0.15, z = r * 0.2 * (0.85 + 0.15 * sn);
-  circ(c, x, y, z + Math.max(1, r * 0.03)); c.fillStyle = "#fff"; c.fill();
-  const g = c.createRadialGradient(x - z * 0.4, y - z * 0.4, 0, x, y, z); g.addColorStop(0, "#f2f2f5"); g.addColorStop(1, "#8b8fa0");
-  circ(c, x, y, z); c.fillStyle = g; c.fill();
-  [[0.3, -0.2, 0.25], [-0.25, 0.3, 0.2], [0.1, 0.4, 0.14]].forEach(([a, b, q]) => { circ(c, x + a * z, y + b * z, q * z); c.fillStyle = "rgba(90,94,110,.45)"; c.fill(); });
-};
+const brocken = poly([[-1, 0.4], [-0.5, -0.8], [0.6, -0.9], [1, 0.1], [0.3, 0.9]]);
 
 export default {
   shade: false,
-  under(c, r, s) { moon(c, r, s, false); },
   draw(c, r, s) {
     const P = planetMap(), B = kugelUmkehr(s.a, 0.45), cs = s.t * 0.15;
     kugelBild(c, r, (x, y, z) => {
@@ -50,7 +42,7 @@ export default {
     const at = c.createRadialGradient(0, 0, r * 0.7, 0, 0, r); at.addColorStop(0, "rgba(90,180,255,0)"); at.addColorStop(1, "rgba(120,200,255,.55)");
     circ(c, 0, 0, r); c.fillStyle = at; c.fill();
   },
-  over(c, r, s) { moon(c, r, s, true); },
+  over(c, r, s) { trefferKranz(c, r, s, 6, i => { shape(c, brocken, "#fff", "#fff", 0.6); shape(c, brocken, i % 2 ? "#c3c8d6" : "#8f95a8", INK, 0.24); }); },
   trail(c, pts, r) {
     ballBand(c, pts, u => r * 1.6 * (1 - u * 0.7), (u, p) => `rgba(90,175,255,${0.32 * p.k * (1 - u)})`);
     ballBand(c, pts, u => r * 0.5 * (1 - u), (u, p) => `rgba(210,240,255,${0.5 * p.k * (1 - u)})`);

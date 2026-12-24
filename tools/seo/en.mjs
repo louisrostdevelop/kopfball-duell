@@ -27,10 +27,10 @@ export default {
         { id: "heads", media: pic("heads-group", "heads", `All ${n.heads} heads from Headstars side by side`, { cls: "lp-cutout" }), h2: `${n.heads} heads, each with its own special shot`,
           html: `<p>Every head plays differently: faster, jumping higher or shooting harder. Once your super meter is full, you unleash its special shot.</p>`, after: headChips(), wide: true },
         { id: "supers", media: pic("scene-super", "scene", "A special shot flies across the pitch in Headstars"), h2: "Special shots and power-ups",
-          html: `<p>Fireball, Ice Shot, Thunderbolt: one special shot can turn a match around. On top of that, ${n.pus} different power-ups appear on the pitch, such as ${pu[0]}, ${pu[1]} or ${pu[2]}.</p>
+          html: `<p>${esc(L["super.fire.name"])}, ${esc(L["super.ice.name"])}, ${esc(L["super.thunder.name"])}: one special shot can turn a match around. On top of that, ${n.pus} different power-ups appear on the pitch, such as ${pu[0]}, ${pu[1]} or ${pu[2]}.</p>
 <p>In quick matches and against friends you decide whether and how often power-ups appear and whether special shots are allowed.</p>` },
         { id: "arenas", wide: true, media: arenaMosaic(), h2: `${n.arenas} arenas with their own physics`,
-          html: `<p>You slide around the ${esc(L["arena.eis.name"])}, jump sky-high on the ${esc(L["arena.mond.name"])}, and on the ${esc(L["arena.strand.name"])} the sand slows the ball down. ${n.start} arenas are there from the start, you unlock ${n.byLevel} through your level, and ${n.bySeason} more come with the seasons.</p>` },
+          html: `<p>You slide around the ${esc(L["arena.eis.name"])}, jump sky-high on the ${esc(L["arena.mond.name"])}, and on the ${esc(L["arena.strand.name"])} the sand slows the ball down. ${n.start} arenas are there from the start, you unlock ${n.byLevel} through your level, ${n.inShop} are in the shop for coins, and ${n.bySeason} more come with the seasons.</p>` },
         { panel: true, id: "modes", h2: "Game modes", html: modes() },
         { id: "friends", media: pic("scene-goal-en", "scene", "Goal celebration in Headstars after a goal"), h2: "Two players or online with friends",
           html: `<p>Sitting next to each other? Pick “${esc(L["mode.local.name"])}” and play on one device: on one keyboard, with two controllers or on a split touchscreen.</p>
@@ -40,7 +40,7 @@ export default {
       ],
       faq: [
         ["Is Headstars free?", `Yes. Headstars costs nothing. You earn coins and gems for new heads, balls and arenas by playing.${PAYMENTS ? " Some content can optionally be bought." : " There are no real-money purchases."}`],
-        ["Do I need to install anything or create an account?", "No. Headstars runs in your browser. On first start the game creates a guest account, with no email and no password. If you want to save your progress or keep playing on another device, link the account to your email address. Ranked and the leaderboards require that."],
+        ["Do I need to install anything or create an account?", "No. Headstars runs in your browser. On first start the game creates a guest account, with no email and no password. If you want to save your progress or keep playing on another device, link the account to your email address. Only Ranked requires that."],
         ["Does Headstars work on my phone?", "Yes. On phones and tablets you play with touch controls, best in landscape. If your browser offers it, you can install Headstars like an app (Settings → Install app)."],
         ["Can I play with a controller?", "Yes. The button layout is in the table under “Controls”. When two of you play on one device, each player can use their own controller."],
         ["How do I play against friends?", `Create a room, send the link, kick off. Step by step: <a href="${path("friends")}">Play soccer with friends online</a>.`],

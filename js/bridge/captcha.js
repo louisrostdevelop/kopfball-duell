@@ -5,12 +5,12 @@
 //   Brücke -> Eltern-Rahmen: { t: "captcha-token", token, nonce } oder { t: "captcha-error", code, nonce }
 //                            { t: "captcha-show" } / { t: "captcha-hide" }: Turnstile braucht einen Klick, iframe zeigen
 //                            bzw. wieder ausblenden (hide kommt vor dem Ergebnis)
-//   Fehlercodes: captcha (Turnstile lehnt ab), captcha_timeout (Prüfung oder Klick zu lange), captcha_load_timeout
+//   Fehlercodes: captcha (Turnstile lehnt ab), captcha_timeout (Prüfung zu lange), captcha_load_timeout
 //   (Skript lädt nicht in 20 s), captcha_blocked (Skript gesperrt: Werbeblocker, kein Netz), captcha_no_key (kein
 //   Site-Key). Keine Pause nach Fehlern: die nächste Anfrage versucht es sofort neu.
 // Anfragen erst nach captcha-ready schicken, vorher gehen sie verloren. Das load-Ereignis des iframes reicht nicht: es
 // feuert auch bei Fehlerseiten. Bleibt captcha-ready aus, ist die Brücke nicht erreichbar. Antwort spätestens nach
-// ca. 140 s (20 s Skript laden + 120 s Prüfung mit Klick); Anfragen laufen nacheinander, jede bekommt ein eigenes
+// ca. 140 s (20 s Skript laden + 120 s Prüfung), nach captcha-show ohne Frist, bis jemand klickt; Anfragen laufen nacheinander, jede bekommt ein eigenes
 // Token. iframe mindestens ca. 332×80 px, sonst passt das Kästchen nicht.
 // Nur Anfragen des einbettenden Rahmens von einer erlaubten Herkunft (bridge/config.js); alles andere bleibt unbeantwortet.
 // Antworten gehen nur an genau diese Herkunft, captcha-ready nur an eine erlaubte.
@@ -23,7 +23,7 @@ let asker = null, shown = false, queue = Promise.resolve();
 const send = (msg, origin) => { if (origin) window.parent.postMessage(msg, origin); };
 const token = siteKey && turnstileToken(siteKey, {
   // Klick nötig: Eltern-Rahmen blendet das iframe ein
-  onInteractive: () => { if (!shown) { shown = true; send({ t: "captcha-show" }, asker); } },
+  onWaiting: on => { if (on && !shown) { shown = true; send({ t: "captcha-show" }, asker); } },
 });
 
 async function answer(origin, nonce) {

@@ -140,6 +140,7 @@ export function createClient({ url, anonKey, storage = safeStorage(), fetch: f =
     const margin = unsaved ? 0 : 60;
     if (session && session.expires_at - margin > now()) return session;
     if (session) { const s = await refresh(); if (s) return s; }
+    if (user && signingUp && captcha && captcha.now) captcha.now();   // läuft schon im Hintergrund: jetzt wartet jemand darauf
     // anonyme Anmeldung, nur eine gleichzeitig, auch über mehrere Tabs (sonst entstehen bei langsamem Netz zwei Gast-Konten)
     signingUp = signingUp || (async () => {
       const before = seenRt;   // ändert sich das während der Anmeldung (anderer Kontext hat einen Gast gespeichert), gilt dessen Gast

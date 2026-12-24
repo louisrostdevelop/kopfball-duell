@@ -524,6 +524,8 @@ ${buy.uk}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${d.title.de} / ${d.title.en} – ${G}</title>
+<link rel="icon" href="../icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 ${langScript(langs, titles)}
 </head>

@@ -1,4 +1,4 @@
 export default {
-  id: "saturn", status: "aktiv", platz: 26,
+  id: "saturn", status: "vorrat",
   rarity: "legend",
 };

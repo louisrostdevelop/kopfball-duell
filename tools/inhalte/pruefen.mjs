@@ -57,6 +57,7 @@ export async function pruefe() {
       if (!Number.isInteger(d.platz)) no("daten.js: aktive Inhalte brauchen platz (npm run inhalte -- aktiv <art> <id>)");
       const p = `${x.art} ${d.platz}`; if (plaetze.has(p)) no(`daten.js: platz ${d.platz} hat schon ${plaetze.get(p)}`); plaetze.set(p, x.id);
     } else if (d.platz !== undefined) no("daten.js: Vorrat hat keinen platz (den vergibt npm run inhalte -- aktiv)");
+    if (x.art === "baelle" && x.status === "aktiv" && /^ {2}path\b/m.test(readFileSync(join(ROOT, x.pfad, "bild.js"), "utf8"))) no("bild.js: im Spiel sind alle Bälle rund, ein eigener Umriss (path) bleibt auf Vorrat");
     if (x.art === "rahmen") {
       if (!["pass", "league", "ach"].includes(d.src)) no("daten.js: src ist pass, league oder ach");
       if (!x.dateien.includes("bild.js") && !rahmen.has(d.style)) no("bild.js fehlt (oder in daten.js style: \"<id>\" eines Rahmens mit eigener Zeichnung)");
