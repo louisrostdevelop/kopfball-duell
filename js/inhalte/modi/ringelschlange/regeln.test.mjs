@@ -61,7 +61,7 @@ test("Mitspielen lohnt sich: erste Ringe nach Sekunden, der Ball liegt nie lange
   const wo = JSON.stringify({ nichts, einfach, fleck, traege });
   assert.ok(nichts.every(r => r.punkte <= 2), wo);
   for (const l of [einfach, fleck]) { assert.ok(l.every(r => r.erst < 6), wo); assert.ok(mitte(l.map(r => r.punkte)) >= 15, wo); }
-  assert.ok(mitte(fleck.map(r => r.punkte)) > mitte(einfach.map(r => r.punkte)), "der gelbe Fleck auf dem Steg führt durch die Ringe, " + wo);
+  assert.ok(mitte(fleck.map(r => r.punkte)) > mitte(einfach.map(r => r.punkte)), "der Lichtkegel auf dem Steg führt durch die Ringe, " + wo);
   assert.ok(mitte(traege.map(r => r.punkte)) >= 8 && mitte(traege.map(r => r.erst)) < 5, wo);
   for (const l of [nichts, einfach, fleck, traege]) assert.ok(mitte(l.map(r => r.abseits)) <= 2.2 && l.every(r => r.abseits <= 3), wo);
 });

@@ -364,12 +364,18 @@ function glanz(c, z, s, B) {
   });
 }
 
-/** Wegweiser: Pfeile zeigen den Kopfball in den nächsten Ring, der Fleck auf dem Steg, wo man dafür steht */
+/** Wegweiser: Pfeile zeigen den Kopfball in den nächsten Ring, der Lichtkegel auf dem Steg, wo man dafür steht */
 function weg(c, z, s) {
   if (!(z.naechst >= 0) || z.fest > 0 || s.st?.ph !== "play") return;
   const r = z.ringe[z.naechst], g = ballG(s.st), auf = Math.sqrt(450 / g), a = clamp((z.kopf - 0.12) / 0.2, 0, 1), lauf = s.calm ? 0 : (s.t * 1.6) % 1; if (a <= 0) return;
   c.save(); c.lineCap = c.lineJoin = "round"; c.globalAlpha *= a;
-  c.setLineDash([17, 15]); c.beginPath(); c.ellipse(z.steh, VORN - 24, 58, 12, 0, 0, TAU); for (const [w, col] of [[11, INK], [5.5, "#ffd92e"]]) { c.lineWidth = w; c.strokeStyle = col; c.stroke(); } c.setLineDash([]);
+  // Standplatz: Lichtkegel auf einer leuchtenden Scheibe mit zwei Schuhabdrücken, grün, sobald man richtig steht
+  const p = s.view?.p[0], da = p && Math.abs(p.x - z.steh) < 34, [hell, satt, rgb] = da ? ["#d9ffe9", "#2fd98a", "120,255,190"] : ["#fff7c2", "#ffd92e", "255,240,130"], puls = s.calm ? 1 : 1 + 0.05 * Math.sin(s.t * 6);
+  c.save(); c.translate(z.steh, VORN - 28);
+  c.fillStyle = lin(c, -190, 0, [[0, `rgba(${rgb},0)`], [1, `rgba(${rgb},.75)`]]); c.beginPath(); c.moveTo(-34, -190); c.lineTo(34, -190); c.lineTo(84, 0); c.ellipse(0, 0, 84, 27, 0, 0, Math.PI); c.closePath(); c.fill();
+  c.scale(puls, puls); shape(c, ell(0, 0, 84, 27), satt, INK, 6); shape(c, ell(0, -1, 68, 20), hell, null);
+  for (const d of [-1, 1]) for (const [y, rx, ry] of [[-6, 11, 8], [10, 8, 5]]) shape(c, ell(d * 18 + (y < 0 ? d * 2 : 0), y, rx, ry), INK, null);
+  c.restore();
   for (let i = 0; i < 9; i++) {
     const t = (0.12 + (i + lauf) * 0.15) * auf, px = z.land + z.wurf * t, py = 262 + g * (t - auf) ** 2 / 2;
     if (Math.abs(px - r.x) < 34 && Math.abs(py - r.y) < 50) break;
