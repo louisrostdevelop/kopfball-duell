@@ -18,6 +18,12 @@ function run(st, n, inp) {
 // Camper: steht vor dem eigenen Tor, springt bei hohen Bällen, schießt weg (mit menschlicher Pause zwischen Aktionen)
 const camper = () => { let kt = 0, jt = 0; return st => { const p = st.p[0], b = st.b, c = {}; const home = C.GOAL_W + 60; if (home > p.x + 12) c.r = true; else if (home < p.x - 12) c.l = true; kt -= DT; jt -= DT; if (Math.abs(b.x - p.x) < 150 && b.x - p.x > -5 && kt <= 0) { c.k = true; kt = 0.3; } if (Math.abs(b.x - p.x) < 140 && b.y < p.y - 50 && p.onG && jt <= 0) { c.j = true; jt = 0.5; } return c; }; };
 
+test("Vorausrechnen eines Sprungs lässt die Wirkung eines Supers am echten Spieler unberührt", async () => {
+  const { jumpProfile } = await import("../../js/core/bot/world.js"), ohne = match({ arena: "mond" }), mit = match({ arena: "mond" });
+  mit.p[1].wk = { k: "wool", t: 0.9 }; const a = jumpProfile(mit, mit.p[1], true);
+  assert.deepEqual(mit.p[1].wk, { k: "wool", t: 0.9 }); assert.equal(jumpProfile(ohne, ohne.p[1], true), a, "gemerkt für alle, darum ohne Wirkung gerechnet");
+});
+
 test("gleiche Eingaben, gleiches Spiel; Bot-Zustand reist im Spielzustand (Klon läuft gleich weiter)", () => {
   const a = match({ bots: [2, 3], pus: true }), b = match({ bots: [2, 3], pus: true });
   run(a, 1800); run(b, 1800);

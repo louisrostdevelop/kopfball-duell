@@ -331,8 +331,9 @@ export function jumpProfile(st, p, full) {
   if (prof) return prof;
   const S = { arena: st.arena, rules: st.rules, mod: st.mod, lv: st.lv, stats: [{ slides: 0, bombs: 0 }, { slides: 0, bombs: 0 }], ev: [], obs: null, b: { x: 0 }, p: [], bigGoal: [0, 0], wall: [0, 0] };
   const rest = G - footH(p), q = { ...p, x: W / 2, y: rest, vx: 0, vy: 0, onG: true, coy: 0, jHeld: false, lastJ: false, slide: 0, bomb: 0, frz: 0, stun: 0, knock: 0, confT: 0, charmT: 0, sadT: 0, yarnT: 0, dBuf: 0, lastD: false, slideCD: 1,
-    // nur, was im Schlüssel steht: sonst hinge das gemerkte Profil davon ab, welcher Zustand es zuerst berechnet hat
-    sc: +p.sc.toFixed(4), wingT: p.wingT > 0 ? 9 : 0, bigT: p.bigT > 0 ? 9 : 0, miniT: p.miniT > 0 ? 9 : 0, djUsed: true, iceB: false, keyM: 0 };
+    // nur, was im Schlüssel steht: sonst hinge das gemerkte Profil davon ab, welcher Zustand es zuerst berechnet hat. wk ist ein
+    // geteiltes Objekt: ohne die Zeile liefe hier die Wirkung eines Supers am echten Spieler ab
+    sc: +p.sc.toFixed(4), wingT: p.wingT > 0 ? 9 : 0, bigT: p.bigT > 0 ? 9 : 0, miniT: p.miniT > 0 ? 9 : 0, djUsed: true, iceB: false, keyM: 0, wk: undefined };
   prof = [];
   const dt = 1 / 120;
   for (let n = 1; n <= 150; n++) {
