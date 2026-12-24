@@ -27,10 +27,10 @@ export default {
         { id: "koepfe", media: pic("heads-group", "heads", `Alle ${n.heads} Köpfe aus Headstars nebeneinander`, { cls: "lp-cutout" }), h2: `${n.heads} Köpfe, jeder mit eigenem Super-Schuss`,
           html: `<p>Jeder Kopf spielt sich anders: schneller, sprungstärker oder mit mehr Wucht im Schuss. Ist deine Super-Leiste voll, zündest du seinen Super-Schuss.</p>`, after: headChips(), wide: true },
         { id: "supers", media: pic("scene-super", "scene", "Ein Super-Schuss fliegt über das Spielfeld in Headstars"), h2: "Super-Schüsse und Power-ups",
-          html: `<p>Feuerball, Eisschuss, Donnerkeil: Ein Super-Schuss kann ein Spiel drehen. Dazu tauchen ${n.pus} verschiedene Power-ups auf dem Feld auf, etwa ${pu[0]}, ${pu[1]} oder ${pu[2]}.</p>
+          html: `<p>${esc(L["super.fire.name"])}, ${esc(L["super.ice.name"])}, ${esc(L["super.thunder.name"])}: Ein Super-Schuss kann ein Spiel drehen. Dazu tauchen ${n.pus} verschiedene Power-ups auf dem Feld auf, etwa ${pu[0]}, ${pu[1]} oder ${pu[2]}.</p>
 <p>Im schnellen Spiel und gegen Freunde stellst du selbst ein, ob und wie oft Power-ups kommen und ob Super-Schüsse erlaubt sind.</p>` },
         { id: "arenen", wide: true, media: arenaMosaic(), h2: `${n.arenas} Arenen mit eigener Physik`,
-          html: `<p>In der ${esc(L["arena.eis.name"])} rutschst du, auf dem ${esc(L["arena.mond.name"])} springst du riesig, und am ${esc(L["arena.strand.name"])} bremst der Sand den Ball. ${n.start} Arenen sind von Anfang an da, ${n.byLevel} schaltest du über dein Level frei, ${n.bySeason} weitere kommen mit den Saisons.</p>` },
+          html: `<p>In der ${esc(L["arena.eis.name"])} rutschst du, auf dem ${esc(L["arena.mond.name"])} springst du riesig, und am ${esc(L["arena.strand.name"])} bremst der Sand den Ball. ${n.start} Arenen sind von Anfang an da, ${n.byLevel} schaltest du über dein Level frei, ${n.inShop} gibt es im Shop für Münzen, ${n.bySeason} weitere kommen mit den Saisons.</p>` },
         { panel: true, id: "modi", h2: "Spielmodi", html: modes() },
         { id: "freunde", media: pic("scene-goal-de", "scene", "Torjubel in Headstars nach einem Treffer"), h2: "Zu zweit oder online gegen Freunde",
           html: `<p>Sitzt ihr nebeneinander, spielt ihr im Modus „${esc(L["mode.local.name"])}“ an einem Gerät: an einer Tastatur, mit zwei Controllern oder auf einem geteilten Touchscreen.</p>
@@ -40,7 +40,7 @@ export default {
       ],
       faq: [
         ["Ist Headstars kostenlos?", `Ja. Headstars kostet nichts. Münzen und Juwelen für neue Köpfe, Bälle und Arenen verdienst du beim Spielen.${PAYMENTS ? " Einzelne Inhalte kannst du optional kaufen." : " Käufe mit echtem Geld gibt es nicht."}`],
-        ["Muss ich etwas installieren oder ein Konto anlegen?", "Nein. Headstars läuft im Browser. Beim ersten Start legt das Spiel ein Gastkonto an, ohne E-Mail und ohne Passwort. Willst du deinen Fortschritt sichern oder auf einem anderen Gerät weiterspielen, verknüpfst du das Konto mit deiner E-Mail-Adresse. Für Ranked und die Bestenlisten ist das nötig."],
+        ["Muss ich etwas installieren oder ein Konto anlegen?", "Nein. Headstars läuft im Browser. Beim ersten Start legt das Spiel ein Gastkonto an, ohne E-Mail und ohne Passwort. Willst du deinen Fortschritt sichern oder auf einem anderen Gerät weiterspielen, verknüpfst du das Konto mit deiner E-Mail-Adresse. Nur für Ranked ist das nötig."],
         ["Läuft Headstars auf dem Handy?", "Ja. Auf Handy und Tablet steuerst du per Touch, am besten im Querformat. Bietet dein Browser es an, installierst du Headstars wie eine App (Einstellungen → App installieren)."],
         ["Kann ich mit Controller spielen?", "Ja. Die Belegung steht in der Tabelle unter „Steuerung“. Spielt ihr zu zweit an einem Gerät, kann jeder einen eigenen Controller nehmen."],
         ["Wie spiele ich gegen Freunde?", `Raum erstellen, Link schicken, anpfeifen. Die Anleitung Schritt für Schritt: <a href="${path("friends")}">Online gegen Freunde spielen</a>.`],

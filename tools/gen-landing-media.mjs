@@ -9,13 +9,15 @@
 //      unser VP9-Versuch) je Sprache.
 // Nichts davon läuft in den Tests; die Seiten prüfen nur, dass jede eingebundene Datei existiert.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { NEUTRAL_LANG as NEUTRAL, LANGS as SEO_LANGS } from "./seo/langs.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT = join(ROOT, "landing");
+/** Wer auf dem Gruppenbild ist: der Text daneben verspricht alle Köpfe (tests/sim/seo.test.mjs) */
+const GROUP_LIST = join(ROOT, "tools/seo/heads-group.json");
 const SAVE_KEY = "kopfball-duell-save-v2";
 /** Sprachen der Infoseiten; sprachneutrale Bilder (Kopfball, Super-Schuss, Köpfe, Arenen, Modi) kommen aus NEUTRAL */
 const LANGS = SEO_LANGS.map(D => D.lang), MEDIA = Object.fromEntries(SEO_LANGS.map(D => [D.lang, D.media]));
@@ -120,18 +122,18 @@ async function capture(raw, parts = ["video", "stills", "art", "steps"], langs =
       const { arenaThumb } = await import("/js/ui/render/render.js");
       const { CHARS, ARENAS } = await import("/js/content/config.js");
       const heads = Object.fromEntries(CHARS.map(c => [c.id, avatarCanvas(c.id, 256).toDataURL("image/png")]));
-      // Gruppe: drei Reihen, nach innen schauend, hintere Reihe kleiner
+      // Gruppe: drei Reihen, nach innen schauend, hintere Reihe kleiner, Größe nach der Anzahl
       const W = 2400, H = 1200, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-      const x = cv.getContext("2d"), ids = CHARS.map(c => c.id), n = Math.floor(ids.length / 3), rows = [ids.slice(0, n), ids.slice(n, 2 * n), ids.slice(2 * n)];
+      const x = cv.getContext("2d"), ids = CHARS.map(c => c.id), n = Math.floor(ids.length / 3), rows = [ids.slice(2 * n), ids.slice(0, n), ids.slice(n, 2 * n)];   // die neuesten haben hohe Hüte: nach hinten
       rows.forEach((row, ri) => {
-        const r = [118, 132, 148][ri], y = [330, 610, 900][ri], step = (W - 2 * r - 120) / (row.length - 1);
+        const r = [0.4, 0.43, 0.46][ri] * W / Math.max(...rows.map(l => l.length)), y = [330, 660, 990][ri], step = (W - 2 * r - 120) / (row.length - 1);
         row.forEach((id, k) => { const hx = 60 + r + k * step; drawHead(x, id, hx, y, r, { dir: hx < W / 2 ? 1 : -1, mood: "", t: 1 }); });
       });
       const arenas = Object.fromEntries(ARENAS.map(a => [a.id, arenaThumb(a.id, 800, 450).toDataURL("image/png")]));
-      return { heads, group: cv.toDataURL("image/png"), arenas };
+      return { heads, group: cv.toDataURL("image/png"), ids, arenas };
     });
     for (const [id, d] of Object.entries(art.heads)) png(page, `head-${id}.png`, d);
-    png(page, "heads-group.png", art.group);
+    png(page, "heads-group.png", art.group); writeFileSync(join(raw, "heads-group.json"), JSON.stringify(art.ids) + "\n");
     for (const [id, d] of Object.entries(art.arenas)) png(page, `arena-${id}.png`, d);
     // Modus-Szenen wie auf den Kacheln (Verlauf c1 → c2 der Kachel), groß gezeichnet; Server-Modi gibt es lokal nicht im Menü
     const modes = await page.evaluate(async () => {
@@ -195,7 +197,10 @@ function encode(raw) {
   if (has("scene-head.png")) img("scene-head.png", "scene-head", SIZES.scene);
   if (has("scene-super.png")) img("scene-super.png", "scene-super", SIZES.scene);
   for (const l of LANGS) if (has(`scene-goal-${l}.png`)) img(`scene-goal-${l}.png`, `scene-goal-${l}`, SIZES.scene);
-  if (has("heads-group.png")) img("heads-group.png", "heads-group", SIZES.heads);
+  if (has("heads-group.png")) {
+    img("heads-group.png", "heads-group", SIZES.heads);
+    copyFileSync(join(raw, "heads-group.json"), GROUP_LIST);
+  }
   for (const f of readdirSync(raw)) {
     let m;
     if ((m = f.match(/^head-([\w-]+)\.png$/))) img(f, "head-" + m[1], [256]);
