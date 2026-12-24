@@ -181,7 +181,12 @@ test("Freunde-Serie: anderer Gastgeber, fünfter Sieg, danach eine neue", { skip
   await kd(B, async () => { const { S } = await import("/js/app/profile.js"), s = window.__kd.serie; for (let i = 0; i < 3; i++) s.stand.spiele.push({ key: "v" + i, s: [0, 1], ch: ["kalle", "yuki"] }); S.serien = [s]; });
   await B.click("#optSerie button:nth-child(2)"); await anpfiff(B, A); assert.deepEqual(await kd(A, () => window.__kd.st.rules.serie), { n: 4, a: 0, b: 4 });
   await schluss(B, A, [1, 3]); for (const p of [A, B]) assert.equal((await stand(p)).length, 5);
-  assert.equal(await B.textContent("#btnEndAgain"), "Neue Serie"); assert.match(await A.textContent("#endNote"), /Serie vorbei/);
+  // Die Tafel gilt der Serie, das letzte Spiel steht klein
+  for (const [p, titel] of [[B, "Serie verloren"], [A, "Serie gewonnen!"]]) assert.deepEqual(await kd(p, () => [document.getElementById("endTitle").textContent, document.getElementById("endS0").textContent, document.getElementById("endS1").textContent, document.querySelector("#endStats .st").textContent]), [titel, "0", "5", "1Letztes Spiel3"]);
+  // ein Name für den Knopf, auf beiden Seiten
+  for (const p of [A, B]) assert.equal(await p.textContent("#btnEndAgain"), "Neue Serie");
+  assert.match(await A.textContent("#endNote"), /Tipp auf Neue Serie, dann fragen wir den Gastgeber/);
+  await kd(A, async () => (await import("/js/app/results.js")).endAgain()); await bis(B, () => /will eine neue Serie/.test(document.getElementById("endNote").textContent));
   await anpfiff(B, A); for (const p of [A, B]) assert.deepEqual(await stand(p), []);
   assert.deepEqual([...A.fehler, ...B.fehler].filter(e => !/TUNNEL|ERR_/.test(e)), []);
 });

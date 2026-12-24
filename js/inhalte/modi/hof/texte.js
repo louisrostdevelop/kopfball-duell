@@ -1,7 +1,7 @@
 export default {
   de: {
     name: "Bis die Laterne angeht",
-    desc: "Wer zuerst fünf Spiele gewinnt, zieht den letzten Strich.",
+    desc: "Wer zuerst fünf Spiele gewonnen hat, gewinnt die Serie.",
     spiel: "Spiel {n}",
     gleich: "Gleich: Spiel {n}",
     matchball: "Matchball!",
@@ -10,7 +10,7 @@ export default {
   },
   en: {
     name: "Till the Streetlight Comes On",
-    desc: "First to win five games draws the final stroke.",
+    desc: "The first to win five games wins the series.",
     spiel: "Game {n}",
     gleich: "Up next: game {n}",
     matchball: "Match point!",
@@ -19,7 +19,7 @@ export default {
   },
   es: {
     name: "Hasta que se encienda la farola",
-    desc: "Quien gane antes cinco partidos traza la última raya.",
+    desc: "Quien gane antes cinco partidos se lleva la serie.",
     spiel: "Partido {n}",
     gleich: "Ahora: partido {n}",
     matchball: "¡Punto de partido!",
@@ -28,7 +28,7 @@ export default {
   },
   pt: {
     name: "Até o poste acender",
-    desc: "Quem vencer cinco jogos primeiro faz o último risco.",
+    desc: "Quem vencer cinco jogos primeiro ganha a série.",
     spiel: "Jogo {n}",
     gleich: "A seguir: jogo {n}",
     matchball: "Match point!",
@@ -37,7 +37,7 @@ export default {
   },
   uk: {
     name: "Поки не засвітиться ліхтар",
-    desc: "Хто першим виграє п’ять матчів, той проведе останню риску.",
+    desc: "Хто першим виграє п’ять матчів, той виграє серію.",
     spiel: "Матч {n}",
     gleich: "Далі: матч {n}",
     matchball: "Матчбол!",
@@ -46,7 +46,7 @@ export default {
   },
   ru: {
     name: "Пока не зажжётся фонарь",
-    desc: "Кто первым выиграет пять матчей, тот проведёт последнюю черту.",
+    desc: "Кто первым выиграет пять матчей, тот выиграет серию.",
     spiel: "Матч {n}",
     gleich: "Дальше: матч {n}",
     matchball: "Матчбол!",

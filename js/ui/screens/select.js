@@ -13,7 +13,7 @@ import { HEAD_COST, online as serverOn, shardsToHeadXp, upgradeCost, upgradeHead
 import { headLevel } from "../../app/game.js";
 import { lang, t } from "../../content/i18n.js";
 
-/** opts: { title, okText, cur, p2, onDone(id), onPick(id) eigener Kopf angetippt, onBack() Bildschirm verlassen (auch nach onDone) } */
+/** opts: { title, okText, cur, p2, onDone(id), onPick(id) eigener Kopf angetippt, liefert den Kopf, der jetzt gilt; gilt: dieser Kopf trägt den Haken (sonst der gespeicherte), onBack() Bildschirm verlassen (auch nach onDone) } */
 export let selCtx = null;
 
 export function selectScreen(opts) {
@@ -31,7 +31,7 @@ export function selectScreen(opts) {
     if (!locked && headLevel(c.id) > 1) b.insertAdjacentHTML("beforeend", `<span class="lvtag">${t("head.lvShort", { n: headLevel(c.id) })}</span>`);
     b.insertAdjacentHTML("beforeend", `<b>${c.name}</b>` + (locked ? `<svg class="lockt"><use href="#i-lock"/></svg><span class="price"><span class="coin"></span>${c.price}</span>` : ""));
     if (opts.p2 && c.id === S.char) b.insertAdjacentHTML("beforeend", '<span class="p2tag">P1</span>');
-    b.onclick = () => { A.sfx("click"); selCtx.pick = c.id; selUpdate(); if (!locked && opts.onPick) opts.onPick(c.id); };
+    b.onclick = () => { A.sfx("click"); selCtx.pick = c.id; if (!locked && opts.onPick) selCtx.gilt = opts.onPick(c.id); selUpdate(); };
     grid.append(b);
   });
   selUpdate();
@@ -41,7 +41,7 @@ export function selectScreen(opts) {
 export function selUpdate() {
   const c = charById(selCtx.pick), locked = !owns("chars", c.id), rar = rarityOf(c);
   $$(".ccard").forEach(card => { card.classList.toggle("on", card.dataset.id === c.id); card.querySelector(".check")?.remove(); });
-  const cur = $$(".ccard").find(card => card.dataset.id === (selCtx.p2 ? "" : S.char)); if (cur && !selCtx.p2) cur.insertAdjacentHTML("beforeend", `<span class="check">${svg("i-check")}</span>`);
+  const cur = $$(".ccard").find(card => card.dataset.id === (selCtx.p2 ? "" : selCtx.gilt || S.char)); if (cur && !selCtx.p2) cur.insertAdjacentHTML("beforeend", `<span class="check">${svg("i-check")}</span>`);
   $("detTop").style.setProperty("--rc", RCOL[rar]);
   $("ciRarity").textContent = RARITY[rar];
   const big = $("bigAv"); big.innerHTML = ""; big.append(avatarCanvas(c.id, innerHeight < 430 ? 86 : innerHeight < 520 ? 120 : 180, { mood: "happy" }));

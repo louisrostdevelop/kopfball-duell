@@ -301,6 +301,7 @@ test("Online: angetippter Kopf des Gasts gilt schon beim Anpfiff, gespeichert wi
   if (await B.locator("#modalOk").isVisible()) await B.click("#modalOk");
   const beimHost = id => A.waitForFunction(x => window.__kd.opp.ch === x, id, { timeout: 4000 }), tippe = id => B.click(`#charGrid [data-id="${id}"]`), eigen = () => B.evaluate(async () => (await import("/js/app/profile.js")).S.char);
   await B.bringToFront(); await B.click("#btnLobbyHead"); await tippe("yuki"); await beimHost("yuki");
+  assert.deepEqual(await B.evaluate(() => [[...document.querySelectorAll("#charGrid .ccard:has(.check)")].map(c => c.dataset.id), document.getElementById("btnSelOk").textContent]), [["yuki"], "Fertig"]);
   await B.click('#charGrid .locked'); await B.waitForTimeout(200); await beimHost("yuki"); assert.equal(await eigen(), "kalle");
   // Zurück: der alte Kopf gilt wieder
   await B.click("#scr-select [data-back]"); await beimHost("kalle"); assert.match(await B.textContent("#vsCh1"), /Kalle/);
@@ -319,7 +320,7 @@ test("Lobby: gesperrte Arena zeigt ein Schloss, ein Tipp sagt Preis oder Level u
   const zu = page.locator('#segLobbyArena [aria-disabled="true"]'), n = await zu.count(); assert.ok(n > 1); assert.equal(await page.locator("#segLobbyArena svg").count(), n);
   const arena = await page.evaluate(() => window.__kd.netCfg.arena), soll = await page.evaluate(async () => { const { ARENAS } = await import("/js/content/config.js"), { arenaLock } = await import("/js/ui/screens/setup.js"); return ARENAS.map(arenaLock).filter(Boolean); });
   assert.ok(soll.some(x => /Münzen/.test(x)) && soll.some(x => /Level/.test(x)), soll.join(", "));
-  for (const re of [/Münzen/, /Level/]) { const i = soll.findIndex(x => re.test(x)); await zu.nth(i).click({ force: true }); assert.equal(await page.locator("#toasts .toast").last().textContent(), soll[i]); }
+  for (const re of [/Münzen/, /Level/]) { const i = soll.findIndex(x => re.test(x)); await zu.nth(i).click({ force: true }); assert.ok((await zu.nth(i).textContent()).endsWith(" · " + soll[i])); }
   assert.equal(await page.evaluate(() => window.__kd.netCfg.arena), arena);
   assert.deepEqual(errors.filter(e => !e.includes("TUNNEL")), []);
 });

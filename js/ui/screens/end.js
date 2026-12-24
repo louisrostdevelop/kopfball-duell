@@ -12,6 +12,7 @@ import { t } from "../../content/i18n.js";
 import { ARENAS, DIFFS } from "../../content/config.js";
 import { rematchHint } from "../../app/online.js";
 import { goesOn } from "../../app/modes.js";
+import { serienEnde } from "../../app/modi.js";
 import { endFriends } from "./friends.js";
 import { toNextHead } from "../../core/first.js";
 
@@ -66,19 +67,22 @@ export function levelNews(ups) {
 }
 
 export function showEnd(r) {
-  const st = App.st, [a, b] = st.s, me = r.me;
+  const st = App.st, [a, b] = st.s, me = r.me, serie = serienEnde();   // Serie entschieden: Überschrift und großer Stand gelten ihr, das letzte Spiel steht klein darunter
   prepareShare();
   const ttl = $("endTitle");
   if (me < 0) { ttl.textContent = a === b ? t("end.draw") : t("end.wins", { name: App.names[a > b ? 0 : 1] }); ttl.className = "ribbon gold"; }
   else if (r.win) { ttl.textContent = r.runInfo === "cup" ? t("trophy.title") : t("end.win"); ttl.className = "ribbon" + (r.runInfo === "cup" ? " gold" : ""); }
   else { ttl.textContent = a === b ? t("end.draw") : t("end.loss"); ttl.className = "ribbon " + (a === b ? "draw" : "lose"); }
+  if (serie) { ttl.textContent = t(r.win ? "serie.gewonnen" : "serie.verloren"); ttl.className = "ribbon " + (r.win ? "gold" : "lose"); }
   if (r.left) { ttl.textContent = t("end.oppLeft"); ttl.className = "ribbon draw"; }   // noch nicht entschieden
   ttl.closest(".endcard").dataset.tone = /gold/.test(ttl.className) ? "gold" : /lose/.test(ttl.className) ? "lose" : /draw/.test(ttl.className) ? "draw" : "win";
   ttl.className += longTitle(ttl.textContent);
   [0, 1].forEach(i => { const av = $("endAv" + i); av.innerHTML = ""; const won = st.s[i] > st.s[1 - i]; av.append(avatarCanvas(st.p[i].ch, 84, { dir: i ? -1 : 1, mood: won ? "happy" : st.s[i] < st.s[1 - i] ? "sad" : "" })); $("endN" + i).textContent = App.names[i]; });
-  $("endS0").textContent = a; $("endS1").textContent = b;
+  [$("endS0").textContent, $("endS1").textContent] = serie || [a, b];
   const s0 = st.stats[0], s1 = st.stats[1];
   const rows = [[t("stat.shots"), s0.shots, s1.shots], [t("stat.headers"), s0.heads, s1.heads], [t("stat.supers"), s0.supers, s1.supers], [t("stat.pus"), s0.pus, s1.pus], [t("stat.stomps"), s0.stomps, s1.stomps]].filter(row => row[1] + row[2] > 0);
+  if (serie) rows.unshift([t("serie.letztes"), a, b]);
+  $("endStats").classList.toggle("serie", !!serie);
   $("endStats").innerHTML = rows.map(([l, x, y]) => `<span class="st"><span class="v">${esc(x)}</span><span class="lbl">${esc(l)}</span><span class="v r">${esc(y)}</span></span>`).join("");
   seen = new Set(); lateTo = performance.now() + LATE_MS; setRewards(r.rewards);
   const again = $("btnEndAgain"), note = $("endNote"), menu = $("btnEndMenu");
@@ -86,8 +90,8 @@ export function showEnd(r) {
   menu.textContent = t("end.menu");
   switch (App.mode) {
     case "cup": case "endless": again.textContent = t(App.run && !App.run.done ? "ui.next" : "ui.done"); break;
-    case "guest": again.textContent = t("end.rematchAsk"); note.textContent = t("end.hostStarts"); menu.textContent = t("end.leave"); break;
-    case "host": again.textContent = t("end.rematch"); menu.textContent = t("end.lobby"); break;
+    case "guest": again.textContent = t(serie ? "serie.neu" : "end.rematchAsk"); note.textContent = t("end.hostStarts", { knopf: t(serie ? "serie.neu" : "end.rematch") }); menu.textContent = t("end.leave"); break;
+    case "host": again.textContent = t(serie ? "serie.neu" : "end.rematch"); menu.textContent = t("end.lobby"); break;
     case "daily": again.textContent = t("end.again"); break;
     case "career": again.textContent = t("ui.next"); break;
     default: again.textContent = t(goesOn(App.cfg) && r.win ? "end.nextMatch" : "end.rematch");

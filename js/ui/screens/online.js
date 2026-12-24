@@ -62,7 +62,7 @@ export function netNote(text, err) { const n = $("netNote"); n.textContent = tex
 
 const melde = id => Net.send({ t: "pick", ch: id, lv: headLevel(id), cos: myCos(id) });
 /** Gast: Schon das Antippen gilt für den Anpfiff, denn der Gastgeber kann jederzeit starten. Gespeichert wird erst mit „Übernehmen“ */
-const probiere = id => { if (Net.role() !== "guest" || id === (App.pick || S.char)) return; App.pick = id; melde(id); };
+const probiere = id => { if (Net.role() !== "guest") return ""; if (id !== (App.pick || S.char)) { App.pick = id; melde(id); } return id; };
 
 /** Beitritt geklappt oder abgebrochen: Code und „Verbinde mit …“ gelten nicht mehr */
 export function joinDone() { $("codeIn").value = ""; netNote(""); }
@@ -81,7 +81,7 @@ export function initOnline() {
   $("btnLobbyLeave").onclick = goBack;
   $("btnLobbyStart").onclick = () => { A.sfx("click"); hostStart(); };
   $("btnLobbyRules").onclick = () => { A.sfx("click"); App.netCfg.rules = App.netCfg.rules || {}; rulesScreen(App.netCfg.rules, () => { S.rules = { ...App.netCfg.rules }; save(); sendNetCfg(); }); };
-  $("btnLobbyHead").onclick = () => { A.sfx("click"); selectScreen({ title: t("lobby.changeHead"), okText: t("ui.apply"), cur: App.pick, onPick: probiere, onBack: () => { App.pick = null; melde(S.char); }, onDone: id => { S.char = id; save(); goBack(); } }); };
+  $("btnLobbyHead").onclick = () => { A.sfx("click"); selectScreen({ title: t("lobby.changeHead"), okText: t(Net.role() === "guest" ? "ui.done" : "ui.apply"), cur: App.pick, gilt: App.pick, onPick: probiere, onBack: () => { App.pick = null; melde(S.char); }, onDone: id => { S.char = id; save(); goBack(); } }); };
   $("btnShare").onclick = () => { A.sfx("click"); const link = $("lobbyLink").textContent; if (link) shareOrCopy({ title: "Headstars", text: t("lobby.shareText", { link }) }); };   // i18n-ok: Marke
   $("btnCopyLink").onclick = () => { A.sfx("click"); const link = $("lobbyLink").textContent; if (link) copyText(link); };
   // Raumcode antippen: kopiert ihn (zum Weitersagen oder Eintippen auf einem anderen Gerät)

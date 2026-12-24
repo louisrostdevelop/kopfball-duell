@@ -18,7 +18,7 @@ import { t } from "../content/i18n.js";
 import { awayMs, hidden, whenVisible } from "./presence.js";
 import { clearSession, markClosing, saveSession, sessionRole, touchSession } from "./session.js";
 import { settlePending } from "./results.js";
-import { holeSerie, lobbySpiel, meineModi, meineSerien, sauberModi, serieAbbruch, serieMitGast, serieVomGastgeber } from "./modi.js";
+import { holeSerie, lobbySpiel, meineModi, meineSerien, sauberModi, serieAbbruch, serienEnde, serieMitGast, serieVomGastgeber } from "./modi.js";
 import { friendOf, nameOf, peerId, peerSaid, roomReady } from "./friends.js";
 import { matchEnded, netFailed, netOpened, track } from "./track.js";
 import { REWIND_MAX, fixBudget, netState, pickDelay, rbBestState, rbEndedStart, rbMessage, rbRemoteDone, rbRun, rbSave, rbStateAt, rbSync, restoreRb, startRb, stopRb } from "./rbnet.js";
@@ -26,7 +26,7 @@ import { REWIND_MAX, fixBudget, netState, pickDelay, rbBestState, rbEndedStart, 
 /** Ergebnis-Bildschirm beim Host: Gast hat Revanche angefragt */
 export function rematchHint() {
   if (App.mode !== "host" || !App.rematchWanted || App.screen !== "end") return;
-  $("endNote").textContent = t("end.rematchWanted", { name: App.opp ? App.opp.name : t("ui.guest") });
+  $("endNote").textContent = t(serienEnde() ? "serie.gastWill" : "end.rematchWanted", { name: App.opp ? App.opp.name : t("ui.guest") });
   $("btnEndAgain").classList.add("wants");
 }
 /** Raum öffnen. resume: { code, netCfg } = nach einem App-Neustart denselben Raum wieder öffnen (der Link bleibt gültig) */
@@ -616,7 +616,7 @@ export function hostData(d) {
       // die Gegnersuche kennt keine Revanche
       if (App.mm || App.rematchWanted || (liveOnline() && App.st.ph !== "end")) break;
       App.rematchWanted = true; rematchHint();
-      toast(t("lobby.wantsRematch", { name: App.opp ? App.opp.name : t("ui.guest") }), "i-swap"); A.sfx("emote"); break;
+      toast(t(serienEnde() ? "serie.gastWill" : "lobby.wantsRematch", { name: App.opp ? App.opp.name : t("ui.guest") }), "i-swap"); A.sfx("emote"); break;
   }
 }
 

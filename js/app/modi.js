@@ -1,6 +1,6 @@
 // Spielmodi, Minispiele, Bosse und Freunde-Serie im Ablauf: starten, Auftritt, Rekord, Serienstand (Regeln: core/modi.js)
 import { CHARS } from "../content/config.js";
-import { andersherum, bossVon, ergaenze, modiVon, modusById, modusSpiel, neueSerie, pruefeSerie, serieAus, serieRegel, serieSpiel } from "../core/modi.js";
+import { andersherum, bossVon, ergaenze, modiVon, modusById, modusSpiel, neueSerie, pruefeSerie, serieAus, serieRegel, serieSpiel, siege } from "../core/modi.js";
 import { easeIn } from "../core/first.js";
 import { beginMatch } from "./game.js";
 import { cpuNames } from "./modes.js";
@@ -116,6 +116,11 @@ export function serieVomGastgeber(v) {
 export function holeSerie(id) { const e = gemerkt().find(x => x.stand.id === id); App.serie = e ? { ...e, ich: 0, stand: alsSeite(e, 0) } : null; }
 /** Spiel bewusst beendet: Es zählt nicht mehr, auch wenn der Gast es später meldet */
 export function serieAbbruch() { if (App.serie && App.serie.offen) merkeSerie({ ...App.serie, offen: "" }); }
+/** Hat das eben gewertete Spiel die Serie entschieden? Siege [Gastgeber, Gast], sonst null */
+export function serienEnde() {
+  const s = App.cfg?.serie && App.serie?.stand;
+  return s && s.id === App.cfg.serie && serieAus(s) ? siege(s) : null;
+}
 /** Gewertetes Freunde-Spiel eintragen; zaehlt: Es steht jetzt in der Serie (Gleichstand nie). null: gehört zu keiner */
 export function serieWerten(key) {
   if (!App.cfg.serie || !App.serie || App.serie.stand.id !== App.cfg.serie) return null;
