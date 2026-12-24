@@ -9,8 +9,8 @@ do $g$ begin execute format('grant execute on all functions in schema %I to publ
 do $$
 declare u uuid; v uuid; c jsonb; e jsonb := '{"equip":{"goalfx":"goalfx:random","heads":{"kalle":{"goalfx":"goalfx:2"}},"at":5}}';
 begin
-  insert into auth.users (is_anonymous) values (false) returning id into u;
-  insert into auth.users (is_anonymous) values (false) returning id into v;
+  insert into auth.users (id, is_anonymous) values (gen_random_uuid(), false) returning id into u;
+  insert into auth.users (id, is_anonymous) values (gen_random_uuid(), false) returning id into v;
   insert into game.inventory (player_id, item_id, source) select u, x, 'test' from unnest(array['goalfx:1', 'goalfx:2', 'goalfx:3', 'shoes:1']) x on conflict do nothing;
 
   -- nur Besessenes der passenden Art, Reihenfolge bleibt

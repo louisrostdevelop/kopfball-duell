@@ -10,7 +10,7 @@ import { emote, fireSuper, newMatch, tick } from "/js/core/physics.js";
 import { bild } from "/js/ui/render/inhalt-bilder.js";
 import { drawFrame } from "/js/ui/render/frames.js";
 import { avatarCanvas, drawBall, emoteCanvas, drawHead, drawShoe, drawWornShoe, shoeCanvas } from "/js/ui/render/art.js";
-import { buehnenBild, fx, initRender, render, resize, setMatchCos, setQuality, viewInfo } from "/js/ui/render/render.js";
+import { arenaThumb, buehnenBild, fx, initRender, render, resize, setBand, setMatchCos, setQuality, viewInfo } from "/js/ui/render/render.js";
 import { reducedMotion } from "/js/ui/motion.js";
 import { layerPixels } from "/js/ui/render/layers.js";
 
@@ -43,7 +43,10 @@ function ereignis(e) {
 }
 /** Szene mit w.auftritt: der Auftritt läuft, das Spiel steht so lange (wie js/app/loop.js) */
 const imAuftritt = () => !!B.w.auftritt && B.t < (modusById(B.w.arena)?.auftritt || 0);
-function zeichne(dt = 1 / 60) { window.labUhr = 1e6 + B.t * 1000; render(B.st, B.t, { dt: dt || 1 / 60, names: B.w.namen || ["Du", "Gegner"], labels: [], ballSkin: B.w.ball, replay: null, noHud: !!B.w.ohneHud, auftritt: imAuftritt() ? B.t : undefined }); }
+/** mehr: weitere Angaben für render, z. B. { warm } oder { replay, replayFrac } */
+function zeichne(dt = 1 / 60, mehr = {}) { window.labUhr = 1e6 + B.t * 1000; render(B.st, B.t, { dt: dt || 1 / 60, names: B.w.namen || ["Du", "Gegner"], labels: [], ballSkin: B.w.ball, replay: null, noHud: !!B.w.ohneHud, auftritt: imAuftritt() ? B.t : undefined, ...mehr }); }
+/** Platz am Handy in px: Knöpfe unter dem Feld und sicherer Bereich oben; gilt ab der nächsten Szene */
+function rand(knoepfe = 0, oben = 0) { document.documentElement.style.setProperty("--st", oben + "px"); setBand(knoepfe); }
 /** n Takte zu 1/60 s rechnen, zeichnen jeden m-ten; vor(k) läuft vor jedem Takt */
 function lauf(n, m = 1, vor = null) {
   for (let k = 1; k <= n; k++) { vor?.(k); if (B.halten) { B.st.ph = "play"; B.st.pt = 0; } if (!imAuftritt()) tick(B.st, B.an ? [B.tasten, NIX[1]] : NIX); B.st.ev.splice(0).forEach(ereignis); B.t += 1 / 60; if (k % m === 0) zeichne(m / 60); }
@@ -126,5 +129,5 @@ function foto(s, mehr) { beginne(s, mehr); weiter(s, s.bild, 2); }
 
 initRender(cv); setLang(new URLSearchParams(location.search).get("lang") || "de"); addEventListener("resize", resize);
 await Promise.all(["20px 'Lilita One'", "800 20px Nunito", "900 20px Nunito"].map(f => document.fonts.load(f)));
-window.labor = { B, offen, zeichne, lauf, super: superlos, tor, emote: jubeln, stelle, jeder, szenen, beginne, weiter, foto, standbild, viewInfo, layerPixels, cv };
+window.labor = { B, offen, zeichne, rand, arenaThumb, lauf, super: superlos, tor, emote: jubeln, stelle, jeder, szenen, beginne, weiter, foto, standbild, viewInfo, layerPixels, cv };
 offen();
