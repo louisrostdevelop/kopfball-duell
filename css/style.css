@@ -549,6 +549,7 @@ body[data-scr="rules"] #toasts { top: auto; bottom: calc(96px + var(--sb)); flex
 .lobbyopts { display: flex; flex-direction: column; gap: 10px; }
 .lobbyopts .opt { display: flex; flex-direction: column; gap: 6px; }
 .lobbyopts.locked { opacity: .6; pointer-events: none; }
+#scr-lobby .versus > .row { position: sticky; bottom: 0; z-index: 1; margin-inline: calc(-1 * var(--rand, 16px)); border-radius: 0 0 18px 18px; background: var(--cream2); box-shadow: 0 var(--unter, 16px) 0 var(--cream2); }   /* „Anpfiff“ bleibt im Bild; der Schatten deckt den Streifen darunter */
 
 /* Shop */
 .deal { max-width: 1200px; margin: 0 auto 14px; }
@@ -1312,10 +1313,14 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms
 @media (max-height: 520px) and (orientation: landscape) {
   .vsav { width: 52px; height: 52px; overflow: hidden; }
   .vsav canvas { width: 100% !important; height: 100% !important; }
-  .lobbyopts .opt { flex-direction: row; align-items: center; gap: 8px; }
+  .lobbyopts .opt { flex-flow: row; flex: 1 1 100%; align-items: center; gap: 8px; min-width: 0; }
   .lobbyopts .opt h4 { width: 86px; flex: none; }
   .lobbyopts .opt .seg, .lobbyopts .opt .rulesbtn { flex: 1; min-width: 0; }
-  #scr-lobby .panel { gap: 6px; }
+  .lobbyopts { flex-flow: row wrap; }
+  #optModus { flex: 1 1 190px; }   /* Spielmodus und Serie in einer Zeile; „Einzelspiel | Bis 5 Siege“ braucht kein Wort davor */
+  #optSerie { flex: 0 1 auto; }
+  #optSerie h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #scr-lobby .panel { --rand: 12px; --unter: 9px; gap: 6px; }
 }
 
 @media (max-width: 700px) and (orientation: portrait) {
@@ -2319,12 +2324,14 @@ body.warm:has(#scr-pause:not([hidden])) #inviteBar { top: calc(10px + var(--st))
 
   #endNote:empty { display: none; }
 
-  #scr-end .endcard > .row, #scr-lobby .versus > .row { position: sticky; bottom: 0; z-index: 1; }
-  #scr-end .endcard > .row { background: var(--cream2); }
+  #scr-end .endcard > .row { position: sticky; bottom: 0; z-index: 1; background: var(--cream2); }
+}
+
+@media (max-height: 380px) and (orientation: landscape) {
+  #scr-lobby .vsav { width: 42px; height: 42px; }
 }
 
 @media (max-height: 359px) and (orientation: landscape) {
-  #scr-lobby .versus > .row { background: var(--cream2); box-shadow: 0 7px 0 var(--cream2); }
   #scr-end { padding-top: calc(10px + var(--st)); }
   #scr-end .endcard { --rpt: 26px; gap: 4px; padding-bottom: 8px; }
   #scr-end .es { flex-direction: row; justify-content: center; }
@@ -2660,7 +2667,6 @@ body.replay .touch * { pointer-events: none; }
   .modusreihe .atile .cap b { display: -webkit-box; overflow: hidden; font-size: 13px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
   .modusreihe .atile .lock { font-size: 10px; }
   .modusinfo { grid-template-columns: 42% 1fr; }
-  #scr-lobby .lobbyopts ~ .row { background: var(--cream2); }
   .modusinfo canvas { grid-row: 1 / span 2; }
   .modusinfo h3 { font-size: 20px; }
   .modusinfo p { font-size: 13px; }

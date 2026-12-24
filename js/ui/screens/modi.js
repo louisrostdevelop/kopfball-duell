@@ -11,7 +11,7 @@ import { audio as A, input as I } from "../../app/services.js";
 import { avatarCanvas } from "../render/art.js";
 import { arenaThumb, buehnenBild } from "../render/render.js";
 import { reducedMotion } from "../motion.js";
-import { $, esc, seg } from "../dom.js";
+import { $, esc, segReihe, zurWahl } from "../dom.js";
 import { registerScreen, showScreen } from "../nav.js";
 import { setupScreen } from "./setup.js";
 import { t } from "../../content/i18n.js";
@@ -47,8 +47,7 @@ export function modusReihe(ctx) {
   kachel("", S.arena, t(ctx.mode === "train" ? "modus.frei" : "modus.normal"));
   liste.forEach((m, i) => kachel(m.id, m.id, m.name, m.typ === "mini" ? rekord(m.id) && t("modus.rekord", { n: rekord(m.id) }) : i === 0 && t("modus.woche")));
   waehle(ctx.modus);
-  // die gewählte Kachel ins Bild holen (erst dann hat der Bildschirm Maße)
-  requestAnimationFrame(() => { const b = reihe.querySelector(".on"), r = reihe.getBoundingClientRect(), k = b && b.getBoundingClientRect(); if (k) reihe.scrollLeft += k.left + k.width / 2 - r.left - r.width / 2; });
+  zurWahl(reihe);
 }
 
 // ---------- Lobby ----------
@@ -57,8 +56,8 @@ export function lobbyModi(c, host) {
   const box = $("lobbyOpts"), liste = dieseWoche(), serie = serienBuehne(), wahl = lobbyWahl(c);
   const zeile = (id, titel) => { const z = einmal(id, () => { const d = el("div", "opt", `<h4></h4><div class="seg wrap"></div>`); box.prepend(d); return d; }); z.firstChild.textContent = t(titel); return z; };
   const setze = (k, v) => { App.netCfg = { ...App.netCfg, [k]: v }; sendNetCfg(); };
-  if (serie) seg(zeile("optSerie", "serie.titel").querySelector(".seg"), [{ v: false, t: t("serie.einzeln") }, { v: true, t: t("serie.bis"), dis: host && !gastKennt(serie.id) }], wahl.serie, v => setze("serie", v));
-  if (liste.length) seg(zeile("optModus", "modus.titel").querySelector(".seg"), [{ v: "", t: t("modus.normal") }, ...liste.map(m => ({ v: m.id, t: m.name, title: m.desc, dis: host && !gastKennt(m.id) }))], wahl.modus, v => setze("modus", v));
+  if (serie) segReihe(zeile("optSerie", "serie.titel").querySelector(".seg"), [{ v: false, t: t("serie.einzeln") }, { v: true, t: t("serie.bis"), dis: host && !gastKennt(serie.id) }], wahl.serie, v => setze("serie", v));
+  if (liste.length) segReihe(zeile("optModus", "modus.titel").querySelector(".seg"), [{ v: "", t: t("modus.normal") }, ...liste.map(m => ({ v: m.id, t: m.name, title: m.desc, dis: host && !gastKennt(m.id) }))], wahl.modus, v => setze("modus", v));
   box.classList.toggle("mit-modus", !!wahl.modus); box.classList.toggle("mit-serie", wahl.serie);
   if (host && App.opp && wahl.fehlt) $("lobbyNote").textContent = t("modus.gastFehlt", { name: App.opp.name });
 }

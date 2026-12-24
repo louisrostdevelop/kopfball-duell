@@ -43,6 +43,17 @@ export function seg(el, opts, cur, on) {
   });
 }
 
+/** Wischreihe: den gewählten Eintrag in die Mitte holen (erst im nächsten Bild hat ein neuer Bildschirm Maße) */
+export function zurWahl(el) {
+  requestAnimationFrame(() => { const b = el.querySelector(".on"), r = el.getBoundingClientRect(), k = b && b.getBoundingClientRect(); if (k) el.scrollLeft += k.left + k.width / 2 - r.left - r.width / 2; });
+}
+/** seg als Wischreihe, die oft neu gebaut wird: Sie bleibt, wo der Finger sie hatte; ist etwas anderes gewählt oder geht die Seite erst auf, zeigt sie die Wahl */
+export function segReihe(el, opts, cur, on) {
+  const wahl = () => el.querySelector(".on")?.textContent, x = el.scrollLeft, alt = el.offsetParent && wahl();
+  seg(el, opts, cur, on);
+  if (alt && alt === wahl()) el.scrollLeft = x; else zurWahl(el);
+}
+
 /** Knopf während des Spiels: reagiert auch auf einen zweiten Finger (dafür erzeugt der Browser keinen Klick) und behält
  *  den Fokus nicht, sonst löst Enter (Schuss) ihn erneut aus */
 export function onTap(el, fn) {
