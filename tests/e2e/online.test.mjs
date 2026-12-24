@@ -48,11 +48,16 @@ test("Online: Lobby bis Revanche", async t => {
   await t.test("Grätsche und Bombe des Gasts kommen beim Host an", async () => {
     await B.bringToFront(); for (const p of [A, B]) await p.waitForFunction(() => window.__kd.st.ph === "play");   // im Countdown ist die Steuerung gesperrt
     for (let n = 0; n < 8; n++) { const k = ["ArrowLeft", "ArrowRight"][n % 2]; await B.keyboard.down(k); await B.waitForTimeout(100); await B.keyboard.up(k); }
-    await B.keyboard.down("ArrowDown"); await B.waitForTimeout(60); await B.keyboard.up("ArrowDown"); await B.waitForTimeout(500);
-    // Bombe erst oben im Sprung (beim Host gesehen; auf einem langsamen Kern dauert das länger als 300 ms)
-    await B.keyboard.down("ArrowUp");
-    await A.waitForFunction(() => { const p = window.__kd.st.p[1]; return !p.onG && p.vy > -250; }, null, { timeout: 4000 }).catch(() => {});
-    await B.keyboard.down("ArrowDown"); await B.waitForTimeout(60); await B.keyboard.up("ArrowDown"); await B.keyboard.up("ArrowUp"); await B.waitForTimeout(600);
+    // Auf einem langsamen Kern kann ein kurzer Druck zwischen zwei Bildern verloren gehen: noch einmal drücken
+    const zahl = k => A.evaluate(x => window.__kd.st.stats[1][x], k);
+    for (let n = 0; n < 6 && !await zahl("slides"); n++) { await B.keyboard.down("ArrowDown"); await B.waitForTimeout(150); await B.keyboard.up("ArrowDown"); await B.waitForTimeout(700); }
+    // Bombe erst oben im Sprung (beim Host gesehen). Kommt die Taste auf einem langsamen Kern erst nach der Landung an, wird
+    // daraus eine Grätsche: dann der nächste Sprung
+    for (let n = 0; n < 6 && !await zahl("bombs"); n++) {
+      await B.keyboard.down("ArrowUp");
+      await A.waitForFunction(() => { const p = window.__kd.st.p[1]; return !p.onG && p.vy > -250; }, null, { timeout: 4000 }).catch(() => {});
+      await B.keyboard.down("ArrowDown"); await B.waitForTimeout(150); await B.keyboard.up("ArrowDown"); await B.keyboard.up("ArrowUp"); await B.waitForTimeout(600);
+    }
     await A.waitForFunction(() => window.__kd.st.stats[1].slides >= 1 && window.__kd.st.stats[1].bombs >= 1, null, { timeout: 5000 }).catch(() => {});
     const s = await A.evaluate(() => window.__kd.st.stats[1]);
     assert.ok(s.slides >= 1, "Grätschen " + s.slides); assert.ok(s.bombs >= 1, "Bomben " + s.bombs);

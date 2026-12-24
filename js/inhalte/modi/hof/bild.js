@@ -614,8 +614,6 @@ export default kit => ({
   amSpieler(c, p, s) { const k = brennt(s.st); if (k) lichtkante(c, p.x, p.y, 54 * p.sc, k); },
   amBall(c, b, s) { const k = brennt(s.st); if (k) lichtkante(c, b.x, b.y, b.r, k * 0.8 * (b.alpha ?? 1)); },
   vorn(c, s) { const k = brennt(s.st); if (k) torlicht(c, s, k); band(c, s); },
-  // Ein hoher Ball flöge sonst unsichtbar hinter dem Spielstand vorbei
-  ueber(c, ball, s) { const b = s.view.b; if (b.y - b.r < s.oben && b.y + b.r > s.oben - 56 && Math.abs(b.x - W / 2) < 300 + b.r) ball(); },
   karte(c, w, h, o) {
     const K = kMass(w, h), malt = b => { b.lineJoin = "round"; if (o.aus) siegerbild(b, kit, K, o); else zwischenstand(b, K, o); };
     c.save(); c.translate(w / 2, (h - 720 * K.q) / 2); c.scale(K.q, K.q);

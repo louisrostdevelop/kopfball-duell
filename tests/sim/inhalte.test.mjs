@@ -59,6 +59,33 @@ test("gebündelt gilt auch, was ein Modul erst nach „export default“ festleg
   const kit = { pitch() {}, fieldLines() {}, front() {}, srand() {}, FT: 238 };   // render.js ruft beim Start jede Bühne so auf
   for (const art of ["arenen", "modi"]) for (const [id, f] of Object.entries(BILDER[art])) assert.equal(typeof f(kit).bg, "function", `${art}/${id}`);
 });
+// Ein Haken, den niemand aufruft, malt oder rechnet nie, ohne dass es auffällt: jeder Name muss im Spiel gelesen werden
+test("jeden Haken in bild.js und mechanik.js ruft das Spiel auf", async () => {
+  const { parse } = await import("acorn"), { full } = await import("acorn-walk"), { readFileSync, readdirSync } = await import("node:fs");
+  const { BILDER } = await import("../../js/inhalte/_erzeugt/bilder.js"), ROOT = new URL("../../", import.meta.url);
+  /** Namen, die der Code dort liest: x.name, haken("name") und a[teil] mit teil = … ? "name" : "name" */
+  const gelesen = (...orte) => {
+    const namen = new Set(), dateien = orte.flatMap(o => (o.endsWith(".js") ? [o] : readdirSync(new URL(o, ROOT), { recursive: true }).filter(f => f.endsWith(".js")).map(f => o + f.replaceAll("\\", "/"))));
+    for (const f of dateien) full(parse(readFileSync(new URL(f, ROOT), "utf8"), { ecmaVersion: "latest", sourceType: "module" }), n => {
+      if (n.type === "MemberExpression" && !n.computed) namen.add(n.property.name);
+      if (n.type === "CallExpression" && n.callee.name === "haken") namen.add(n.arguments[0].value);
+      if (n.type === "VariableDeclarator" && n.init?.type === "ConditionalExpression") for (const q of [n.init.consequent, n.init.alternate]) if (typeof q.value === "string") namen.add(q.value);
+      if (n.type === "ObjectPattern") for (const q of n.properties) if (q.key) namen.add(q.key.name);
+    });
+    return namen;
+  };
+  const buehne = gelesen("js/ui/render/render.js", "js/ui/screens/modi.js", "tools/labor/buehne.js"), zeichnung = gelesen("js/ui/"), kern = gelesen("js/core/").add("lage"), stumm = [];   // lage: nur für den Test daneben (arenen/kinderzimmer)
+  const pruefen = (wo, o, namen) => { for (const k of Object.keys(o || {})) if (!namen.has(k)) stumm.push(`${wo}: ${k}`); };
+  for (const [art, l] of Object.entries(BILDER)) for (const [id, b] of Object.entries(l)) {
+    const alsBuehne = art === "arenen" || art === "modi", o = alsBuehne ? b({}) : b;
+    if (typeof o !== "function") { pruefen(`${art}/${id}/bild.js`, o, alsBuehne ? buehne : zeichnung); pruefen(`${art}/${id}/bild.js kopf`, o.kopf, zeichnung); }
+  }
+  for (const [art, l] of Object.entries(MECHANIK)) for (const [id, m] of Object.entries(l)) {
+    pruefen(`${art}/${id}/mechanik.js`, m, kern); pruefen(`${art}/${id}/mechanik.js super`, m.super, kern);
+    for (const [k, h] of Object.entries(m.hindernisse || {})) pruefen(`${art}/${id}/mechanik.js ${k}`, h, kern);
+  }
+  assert.deepEqual(stumm, []);
+});
 const form = o => (typeof o === "function" ? String(o) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, form(v)])) : o);
 
 for (const d of jeder("koepfe")) if (dran("koepfe", d.id)) test(`Kopf ${d.id}: Super fliegt von beiden Seiten, endet, ist abwehrbar und deterministisch`, () => {
