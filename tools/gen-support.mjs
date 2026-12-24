@@ -95,6 +95,8 @@ ${TOPICS.map((x, i) => `<label class="sform__topic"><input type="radio" name="to
 <title>${TEXT.en.title} – ${LEGAL.game}</title>
 <meta name="description" content="${LEGAL.game}: ${TEXT.en.intro}">
 <link rel="canonical" href="${SUPPORT_URL}">
+<link rel="icon" href="../icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../legal/style.css">
 <link rel="stylesheet" href="support.css">
 ${langScript(langs, Object.fromEntries(langs.map(l => [l, `${TEXT[l].title} – ${LEGAL.game}`])))}
