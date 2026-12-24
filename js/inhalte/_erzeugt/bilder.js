@@ -37,6 +37,7 @@ import koepfe_crypto from "../koepfe/crypto/bild.js";
 import koepfe_sigma from "../koepfe/sigma/bild.js";
 import koepfe_chad from "../koepfe/chad/bild.js";
 import koepfe_brezel from "../koepfe/brezel/bild.js";
+import koepfe_schneemann from "../koepfe/schneemann/bild.js";
 import tore_67 from "../tore/67/bild.js";
 import tore_crash from "../tore/crash/bild.js";
 import tore_peak from "../tore/peak/bild.js";
@@ -74,6 +75,7 @@ import tore_phoenix from "../tore/phoenix/bild.js";
 import tore_pinguine from "../tore/pinguine/bild.js";
 import tore_popcorn from "../tore/popcorn/bild.js";
 import tore_rakete from "../tore/rakete/bild.js";
+import tore_schneemann_meister from "../tore/schneemann-meister/bild.js";
 import tore_tauben from "../tore/tauben/bild.js";
 import tore_tornado from "../tore/tornado/bild.js";
 import tore_torte from "../tore/torte/bild.js";
@@ -180,6 +182,7 @@ export const BILDER = {
     "sigma": koepfe_sigma,
     "chad": koepfe_chad,
     "brezel": koepfe_brezel,
+    "schneemann": koepfe_schneemann,
   },
   tore: {
     "67": tore_67,
@@ -219,6 +222,7 @@ export const BILDER = {
     "pinguine": tore_pinguine,
     "popcorn": tore_popcorn,
     "rakete": tore_rakete,
+    "schneemann-meister": tore_schneemann_meister,
     "tauben": tore_tauben,
     "tornado": tore_tornado,
     "torte": tore_torte,

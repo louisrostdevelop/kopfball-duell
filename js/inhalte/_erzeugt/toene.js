@@ -1,4 +1,5 @@
 // ERZEUGT von tools/inhalte.mjs. Nicht von Hand ändern: npm run inhalte
+import koepfe_schneemann from "../koepfe/schneemann/ton.js";
 import tore_67 from "../tore/67/ton.js";
 import tore_crash from "../tore/crash/ton.js";
 import tore_peak from "../tore/peak/ton.js";
@@ -36,6 +37,7 @@ import tore_phoenix from "../tore/phoenix/ton.js";
 import tore_pinguine from "../tore/pinguine/ton.js";
 import tore_popcorn from "../tore/popcorn/ton.js";
 import tore_rakete from "../tore/rakete/ton.js";
+import tore_schneemann_meister from "../tore/schneemann-meister/ton.js";
 import tore_tauben from "../tore/tauben/ton.js";
 import tore_tornado from "../tore/tornado/ton.js";
 import tore_torte from "../tore/torte/ton.js";
@@ -60,6 +62,7 @@ export const TOENE = {
   arenen: {
   },
   koepfe: {
+    "schneemann": koepfe_schneemann,
   },
   tore: {
     "67": tore_67,
@@ -99,6 +102,7 @@ export const TOENE = {
     "pinguine": tore_pinguine,
     "popcorn": tore_popcorn,
     "rakete": tore_rakete,
+    "schneemann-meister": tore_schneemann_meister,
     "tauben": tore_tauben,
     "tornado": tore_tornado,
     "torte": tore_torte,
