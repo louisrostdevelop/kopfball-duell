@@ -94,11 +94,14 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      # Der Ubuntu-Spiegel hängt manchmal (einmal 15 min statt 26 s): nach 4 min abbrechen und genau einmal neu versuchen
+      # Der Ubuntu-Spiegel hängt manchmal (einmal 15 min statt 26 s): Systempakete nach 4 min abbrechen und einmal neu versuchen.
+      # Klappt es beide Male nicht, geht es trotzdem weiter: Die Bibliotheken bringt der Runner schon mit, es fehlen nur Schriften,
+      # und fehlte doch eine Bibliothek, startet Chromium nicht und der Teil wird rot
       - name: Chromium installieren
         run: |
-          holen() { sudo -E env "PATH=$PATH" timeout -k 10 240 npx playwright install-deps chromium && timeout -k 10 240 npx playwright install chromium; }
-          holen || { echo "::warning::Installation abgebrochen, zweiter Versuch"; sudo dpkg --configure -a; holen; }
+          pakete() { sudo env "PATH=$PATH" timeout -k 10 240 npx playwright install-deps chromium; }
+          pakete || { echo "::warning::Systempakete abgebrochen, zweiter Versuch"; sudo dpkg --configure -a; pakete; } || echo "::warning::Systempakete fehlen, weiter mit denen des Runners"
+          timeout -k 10 240 npx playwright install chromium || timeout -k 10 240 npx playwright install chromium
       - env:
           TESTS: ${{ needs.auswahl.outputs.tests }}
           TEIL: ${{ matrix.teil }}/${{ needs.auswahl.outputs.anzahl }}

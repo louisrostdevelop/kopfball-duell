@@ -488,7 +488,7 @@ test("Aufwärmen: lange Suche nennt Stunden, sagt bei Flaute eine Alternative un
 });
 
 test("Gegnersuche ohne Aufwärmen, erstes Spiel: Steuerung steht auf der Gegnerkarte, nicht im echten Spiel; VS vor dem Countdown", async () => {
-  const { page, errors } = await openPage(env, { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }, { save: { tutorial: false } });
+  const { page, errors } = await openPage(env, { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }, { save: { tutorial: false, quality: "low" } });   // sonst zählte auf langsamen Rechnern „Grafik auf Schnell“ als Hinweis
   await page.evaluate(async () => {
     window.__frames = []; const f = CanvasRenderingContext2D.prototype.fillText; let cur = [];
     CanvasRenderingContext2D.prototype.fillText = function (s, ...a) { if (this.canvas.id === "cv") cur.push(String(s)); return f.call(this, s, ...a); };
