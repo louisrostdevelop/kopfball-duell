@@ -1,6 +1,6 @@
 // Schlafzimmer eines Riesen in der Winternacht: Sein Kopf liegt auf der Bettkante hinter dem Eis, links das Kissen und der
 // Mond als Nachtlicht, rechts die Flickendecke mit den Füßen. Das Gesicht ist die Uhr des Atems (mechanik.js); wohin er
-// zieht, zeigen Streifen, Flocken und an jedem Tor eine seiner Socken.
+// zieht, zeigen breite Luftströme, Flocken und an jedem Tor eine seiner Socken.
 import { FT, G, GOAL_W, INK, TAU, W, blit, box, clamp, ell, feldX, glow, hintenX, inside, layer, lin, linX, mix, poly, rng, shape, smooth, star, streu } from "../../zeichnen.js";
 
 const ID = "schnarchriese-", BODEN = 322;             // Unterkante des Kopfs, hinter der Bettkante
@@ -16,16 +16,16 @@ function verlauf(t, punkte) {
   for (let i = 1; i < punkte.length; i++) if (t < punkte[i][0]) { const a = punkte[i - 1], b = punkte[i], k = smooth((t - a[0]) / (b[0] - a[0])); return a.map((v, n) => mix(v, b[n], k)); }
   return punkte.at(-1);
 }
-// Zeit, Backen, Mund breit, Mund hoch, Brust, Brauen
-const GESICHT = [[0, 0, 38, 1, 0, 0], [1.9, 0, 38, 1, 0.06, 0], [2.3, 0.1, 19, 16, 0.15, 0.5], [3.8, 0.8, 24, 21, 0.95, 1], [4.1, 0.92, 12, 1, 1, 1], [4.95, 1, 10, 1, 1, 1], [5.2, 0.86, 45, 33, 0.96, 0.4], [7.2, 0.12, 33, 25, 0.12, 0], [7.8, 0, 38, 1, 0, 0], [8, 0, 38, 1, 0, 0]];
+// Zeit, Backen, Mund breit, Mund hoch, Brust, Brauen, Lippen gespitzt
+const GESICHT = [[0, 0, 38, 1, 0, 0, 0], [1.9, 0, 38, 1, 0.06, 0, 0], [2.3, 0.85, 36, 30, 0.15, 1.6, 0], [3.8, 1.2, 40, 36, 0.95, 2.1, 0], [4.1, 1.2, 12, 1, 1, 1.6, 0.3], [4.95, 1.25, 10, 1, 1, 1.4, 0.5], [5.2, 1, 17, 17, 0.96, -0.8, 1], [7.2, 0.05, 14, 14, 0.12, -0.6, 1], [7.8, 0, 38, 1, 0, 0, 0], [8, 0, 38, 1, 0, 0, 0]];
 const BLASE = [[0, 0.1], [1.7, 1], [2.25, 0], [8, 0]];
-const STARR = [1, 3.6, 4.6, 5.6];                     // „Weniger Bewegung“: vier feste Gesichter
+const STARR = [1, 3.6, 4.6, 5.5];                     // „Weniger Bewegung“: vier feste Gesichter
 function atem(s) {
   const z = s.z ?? s.st?.ix?.arena, zeit = z ? Math.max(0, s.el - z.ab) % ZUG : s.st ? 5.9 : 0;
   const wind = clamp(Math.min(zeit - 5, 7.5 - zeit) / 0.3, 0, 1) - clamp(Math.min(zeit - 2, 4 - zeit) / 0.3, 0, 1);
-  const t = s.calm && z ? STARR[zeit < 2 || zeit >= 7.5 ? 0 : zeit < 4 ? 1 : zeit < 5 ? 2 : 3] : zeit, [, luft, breit, hoch, brust, hebt] = verlauf(t, GESICHT);
+  const t = s.calm && z ? STARR[zeit < 2 || zeit >= 7.5 ? 0 : zeit < 4 ? 1 : zeit < 5 ? 2 : 3] : zeit, [, luft, breit, hoch, brust, hebt, spitz] = verlauf(t, GESICHT);
   const nies = !s.calm && !s.wdh && s.st?.ph === "goal" ? 3.7 - s.st.pt : -1;   // Spielzeit seit dem Tor
-  return { zeit, wind, blase: verlauf(t, BLASE)[1], luft, breit, hoch, brust, hebt, nies, wach: s.st?.ph === "end" };
+  return { zeit, wind, blase: verlauf(t, BLASE)[1], luft, breit, hoch, brust, hebt, spitz, nies, wach: s.st?.ph === "end" };
 }
 
 // ---------- Kulisse ----------
@@ -62,10 +62,10 @@ function kissen(b) {
   const kx = mondX() + 42; b.fillStyle = "#ffe2a0"; for (let k = 0; k < 8; k++) shape(b, ell(kx, 134 + k * 9, 3), "#ffe2a0", RAND, 1.5);
   shape(b, star(kx, 214, 7, 16), "#ffd76a", RAND, 3);
 }
-const LINIE = "rgba(236,240,255,.72)";
+const LINIE = "rgba(255,255,255,.88)";
 function eis(b, R, L) {
   const w = R.x1 - R.x0;
-  b.fillStyle = lin(b, FT, G + 130, [[0, "#b7c3ff"], [0.3, "#8f9df0"], [0.68, "#6a72d4"], [1, "#4246a4"]]); b.fillRect(R.x0, FT, w, R.y1 - FT);
+  b.fillStyle = lin(b, FT, G + 130, [[0, "#d8edff"], [0.3, "#aed3f8"], [0.68, "#86b3ea"], [1, "#4a72c0"]]); b.fillRect(R.x0, FT, w, R.y1 - FT);
   b.save(); b.beginPath(); b.rect(R.x0, FT, w, R.y1 - FT); b.clip();
   // Spiegelbild von Riese, Nase, Kissen und Mond, nach unten weicher
   glow(b, M - 20, FT + 10, 520, "66,76,178", 0.95, 0.42); glow(b, M - 480, FT, 300, "240,236,255", 0.8, 0.4); glow(b, M + 560, FT, 460, "66,42,136", 0.85, 0.36);
@@ -167,10 +167,14 @@ function blase(c, q) {
   shape(c, ell(x, y, r, r * 0.95), "rgba(196,238,255,.5)", RAND, 3); c.fillStyle = "rgba(255,255,255,.85)"; c.beginPath(); c.ellipse(x - r * 0.35, y - r * 0.4, r * 0.24, r * 0.14, -0.6, 0, TAU); c.fill();
 }
 /** Mund: Lippen um eine Öffnung, fast zu ein Strich */
-function mund(c, rx, ry, x = 0, y = 0) {
-  const auf = clamp(ry / 10, 0, 1), lx = rx + 9 + auf * 3, ly = ry + 6 + auf * 5;
+function mund(c, rx, ry, x = 0, y = 0, spitz = 0) {
+  const auf = clamp(ry / 10, 0, 1), lx = rx + 9 + auf * 3 + spitz * 9, ly = ry + 6 + auf * 5 + spitz * 8;
   shape(c, ell(x, y, lx, ly), "#e77fa4", RAND, 4);
   c.fillStyle = "rgba(255,214,226,.7)"; c.beginPath(); c.ellipse(x - lx * 0.36, y - ly * 0.72, lx * 0.3, 2.6, -0.2, 0, TAU); c.fill();
+  if (spitz > 0.6) {   // Falten rund um den Kussmund
+    c.strokeStyle = "rgba(124,47,102,.75)"; c.lineWidth = 3.5; c.lineCap = "round"; c.beginPath();
+    for (let i = 0; i < 10; i++) { const a = (i + 0.5) / 10 * TAU, q = Math.cos(a), w = Math.sin(a); c.moveTo(x + q * (rx + 7), y + w * (ry + 7)); c.lineTo(x + q * (lx - 5), y + w * (ly - 5)); } c.stroke();
+  }
   if (auf < 0.35) { c.strokeStyle = "#7c2f66"; c.lineWidth = 4; c.beginPath(); c.moveTo(x - rx, y - 1); c.quadraticCurveTo(x, y + 4, x + rx, y - 1); c.stroke(); return; }
   shape(c, ell(x, y, rx, ry), "#4d1f57", "#7c2f66", 3);
   if (ry > 12) inside(c, ell(x, y, rx, ry), () => { c.fillStyle = "#d8527f"; c.beginPath(); c.ellipse(x, y + ry * 0.95, rx * 0.7, ry * 0.45, 0, 0, TAU); c.fill(); });
@@ -234,39 +238,38 @@ function riese(c, s, g, leicht) {
     c.globalAlpha = 0.42 + bk * 0.5; blit(c, layer(ID + "rote", -76, -62, 76, 62, rote, 0.5), d * 10, 12); c.restore();
   }
   // Augen, Brauen, Nase
-  const art = d => (niest && n > 0.12 ? "kneif" : g.wach && d < 0 && (s.el * 0.5) % 1 < 0.8 ? "blinzel" : "zu"), hebt = (ruhig && !s.z ? 0 : g.hebt) * 9 + hol * 12;
+  const art = d => (niest && n > 0.12 ? "kneif" : g.wach && d < 0 && (s.el * 0.5) % 1 < 0.8 ? "blinzel" : "zu"), hebt = (ruhig && !s.z ? 0 : g.hebt) * 11 + hol * 12;
   for (const d of [-1, 1]) { const a = art(d); blit(c, layer(ID + "auge" + d + a, -54, -40, 54, 42, b => auge(b, d, a)), d * 128, -150 - bk * 7); c.save(); c.translate(d * 128, -192 - hebt); c.rotate(d * (0.1 - hebt * 0.008)); blit(c, layer(ID + "braue" + d, -78, -50, 78, 30, b => braue(b, d))); c.restore(); }
   c.save(); c.translate(0, -130 - hol * 12 + ruck * 5); c.scale(1 + hol * 0.14 + (ruhig ? 0 : g.wind < 0 ? 0.05 : 0), 1 - hol * 0.1); if (!niest) blase(c, g.blase); blit(c, layer(ID + "nase", -58, -54, 58, 42, nase)); c.restore();
   const o = niest ? (n < NIES ? [22 + hol * 10, 6 + hol * 18] : [44 + ruck * 10, 12 + ruck * 24]) : [g.breit, g.hoch];
-  mund(c, o[0], o[1], 0, -60 + hoch * 9);
+  mund(c, o[0], o[1], 0, -60 + hoch * 9, niest ? 0 : g.spitz);
   c.restore(); c.restore();
   blit(c, layer(ID + "kante" + W, s.x0 - 20, 294, s.x1 + 20, FT + 26, b => kante(b, s.x0 - 20, s.x1 + 20)));
   for (const d of [-1, 1]) blit(c, layer(ID + "hand" + d, -108, -34, 108, 52, b => hand(b, d)), M + d * 452, 313);
 }
 
 // ---------- Wind ----------
-/** Streifen, die mit dem Atem vom Mund zu beiden Seiten laufen oder zu ihm hin; unten am Eis ist Ruhe */
-function wehen(c, s, g, n) {
+const BAHNEN = [[122, 0.47], [276, 0.43], [440, 0.47]];   // Höhe am Tor; so nah kommt die Spitze beim Einatmen dem Mund
+/** Luftströme als breite Pfeile: kühl von den Toren zum Mund, warm vom Mund zu den Toren. Bei „Weniger Bewegung“ stehen sie */
+function wehen(c, s, g, wolken) {
   const k = Math.abs(g.wind); if (k < 0.02) return;
-  const [mx, my] = mundOrt(), aus = g.wind > 0, l = W / 2 - 40, zeit = g.zeit - (aus ? 5 : 2);
+  const [mx, my] = mundOrt(), aus = g.wind > 0, zeit = g.zeit - (aus ? 5 : 2), steht = s.calm || s.still, lauf = steht ? 1 : smooth(clamp(zeit / 0.5, 0, 1));
   for (const d of [-1, 1]) {
-    if (s.calm && !s.still) { pfeile(c, mx, d, aus, k); continue; }
     // Atemwolken, werden nach außen größer und dünner
-    if (aus && n > 4) for (let i = 0; i < 4; i++) { const u = (zeit * 0.8 + i * 0.382) % 1; hauch(c, mx + d * (50 + u * 560), my + (i % 3 - 1) * u * 170 + u * 20, 34 + u * 120, 0.95 * k * (1 - u) * clamp(u * 8, 0, 1)); }
-    for (let i = 0; i < n; i++) {
-      const y1 = 84 + (i + 0.5) / n * 410, ort = u => [mx + d * (52 + u * l), mix(my, y1, smooth(u * 1.35)) + Math.sin(u * 7 + i * 2.1) * 9];
-      const breit = i % 3 === 1 ? 24 : 10, lauf = (zeit * (aus ? 0.95 : 0.62) + (i * 0.618) % 1) % 1, u1 = aus ? lauf * 1.3 : 1.15 - lauf * 1.3, len = aus ? 0.34 : 0.24, a = (breit > 20 ? 0.3 : 0.62) * k * clamp(Math.min(lauf, 1 - lauf) * 6, 0, 1);
-      const p = []; for (let q = 0; q <= 8; q++) { const u = u1 + (aus ? -1 : 1) * len * q / 8; if (u > 0) p.push([...ort(u), (aus ? breit : breit * 0.6) * Math.sin(Math.PI * (0.12 + 0.88 * q / 8)) * (0.45 + u * 0.7)]); }
-      if (p.length < 3) continue;
-      c.fillStyle = `rgba(238,244,255,${a})`; c.beginPath(); p.forEach(([x, y, w], q) => (q ? c.lineTo(x, y - w / 2) : c.moveTo(x, y - w / 2))); p.reverse().forEach(([x, y, w]) => c.lineTo(x, y + w / 2)); c.closePath(); c.fill();
-      if (aus && i % 2 && u1 < 1) { const [x, y] = ort(u1); c.strokeStyle = `rgba(238,244,255,${a})`; c.lineWidth = 4.5; c.beginPath(); c.arc(x, y - 13, 13, Math.PI / 2, Math.PI / 2 - d * 4.4, d > 0); c.stroke(); }
-    }
+    if (aus && wolken && !steht) for (let i = 0; i < 4; i++) { const u = (zeit * 0.8 + i * 0.382) % 1; hauch(c, mx + d * (50 + u * 560), my + (i % 3 - 1) * u * 170 + u * 20, 34 + u * 120, 0.8 * k * (1 - u) * clamp(u * 8, 0, 1)); }
+    for (const [i, [y1, nah]] of BAHNEN.entries()) strom(c, u => [mx + d * mix(66, M - 62, u), mix(my, y1, 1 - (1 - u) * (1 - u))], aus ? 0.02 : 1, aus ? lauf * 0.93 : mix(0.94, nah, lauf), aus, k, steht ? 0 : zeit + i * 0.13);
   }
 }
-/** „Weniger Bewegung“: stehende Pfeile statt laufender Streifen */
-function pfeile(c, mx, d, aus, k) {
-  c.save(); c.globalAlpha = 0.62 * k; const r = aus ? d : -d;
-  for (const [x, y] of [[300, 200], [300, 400], [560, 170], [560, 430]]) { const X = mx + d * feldX(x); shape(c, poly([[X - r * 34, y - 9], [X + r * 6, y - 9], [X + r * 6, y - 25], [X + r * 40, y], [X + r * 6, y + 25], [X + r * 6, y + 9], [X - r * 34, y + 9]]), "#f4f7ff", RAND, 4); }
+/** Ein Strom entlang ort(u) von u0 zur Spitze u1 */
+function strom(c, ort, u0, u1, aus, k, zeit) {
+  const lang = Math.abs(u1 - u0), n = 9, p = []; if (lang < 0.12) return;
+  for (let i = 0; i <= n; i++) p.push(ort(mix(u0, u1, i / n)));
+  const rand = q => p.map(([x, y], i) => { const [ax, ay] = p[Math.max(0, i - 1)], [bx, by] = p[Math.min(n, i + 1)], l = Math.hypot(bx - ax, by - ay) || 1, w = q * mix(5, 21, i / n); return [x - (by - ay) / l * w, y + (bx - ax) / l * w]; });
+  const [ex, ey] = p[n], [vx, vy] = p[n - 1], l = Math.hypot(ex - vx, ey - vy) || 1, ux = (ex - vx) / l, uy = (ey - vy) / l;
+  c.save(); c.globalAlpha = 0.95 * k; c.lineJoin = c.lineCap = "round";
+  shape(c, poly([...rand(1), [ex - uy * 44 - ux * 8, ey + ux * 44 - uy * 8], [ex + ux * 56, ey + uy * 56], [ex + uy * 44 - ux * 8, ey - ux * 44 - uy * 8], ...rand(-1).reverse()]), aus ? "#fff0c2" : "#9fe9ff", INK, 5);
+  // Der helle Strich darin läuft in Windrichtung
+  c.strokeStyle = "#fff"; c.lineWidth = 7; c.setLineDash([44, 52]); c.lineDashOffset = -zeit * 420; c.beginPath(); p.forEach(([x, y], i) => i > 1 && c.lineTo(x, y)); c.stroke();
   c.restore();
 }
 /** Eine Socke des Riesen als Windsack an der vorderen Torecke */
@@ -293,10 +296,10 @@ function wolke(c, n) {
 export default ({ fieldLines, front }) => ({
   bg(b, R) { frisch(); himmel(b, R); kissen(b); eis(b, R, { fieldLines, front }); },
   mid(c, s) {
-    frisch(); const g = atem(s); riese(c, s, g, false); wehen(c, s, g, 7); wolke(c, g.nies);
+    frisch(); const g = atem(s); riese(c, s, g, false); wehen(c, s, g, true); wolke(c, g.nies);
     if (s.st) for (const d of [-1, 1]) windsocke(c, s, g, d);   // ohne st: Standbild unter der niedrigen Grafik, dort zeichnet lite die Socken
   },
-  lite(c, s) { frisch(); const g = atem(s); riese(c, s, g, true); wehen(c, s, g, 4); for (const d of [-1, 1]) windsocke(c, s, g, d); },
+  lite(c, s) { frisch(); const g = atem(s); riese(c, s, g, true); wehen(c, s, g, false); for (const d of [-1, 1]) windsocke(c, s, g, d); },
   // Flocken schweben, ziehen zum Mund, bleiben beim Anhalten stehen und fliegen als Striche hinaus
   air(c, s) {
     if (s.calm) return; frisch();
