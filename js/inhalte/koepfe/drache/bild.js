@@ -210,8 +210,8 @@ function backen(c, p, pfad, lw, klein, t) {
     voll(c, pfad, g); strich(c, lw, [[0.34, 0.2], [0.32, 0.66, 0.2, 0.44]]); strich(c, lw * 1.2, [[1.0, 0.5], [1.2, 0.46, 1.08, 0.34]]);
     if (!klein) { c.save(); c.globalAlpha *= 0.7; voll(c, kreis(0.6, 0.2, 0.13, 0.06, -0.4), "#fff"); c.restore(); } return;
   }
-  const R = backeR(p.voll), g = c.createRadialGradient(BX - R * 0.25, BY - R * 0.3, 0.05, BX, BY, R); g.addColorStop(0, "#fff3f6"); g.addColorStop(0.5, p.gold ? "#ffd977" : "#ffb3ca"); g.addColorStop(0.85, p.gold ? "#ffb02e" : "#f7598c"); g.addColorStop(1, HAUT);
-  voll(c, pfad, g); c.save(); c.clip(pfad); muster(c, BX, BY, R * 0.94, 0.25 + 0.05 * sin(t * 6), p.gold ? "#c9730a" : "#7d1240", p.gold ? "rgba(201,115,10,.6)" : "rgba(125,18,64,.55)"); c.globalAlpha *= 0.9; voll(c, kreis(BX - R * 0.42, BY - R * 0.55, R * 0.26, R * 0.12, -0.7), "#fff"); c.restore();
+  const R = backeR(p.voll), g = c.createRadialGradient(BX - R * 0.25, BY - R * 0.3, 0.05, BX, BY, R); g.addColorStop(0, "#fff3f6"); g.addColorStop(0.55, p.gold ? "#ffd977" : "#ffd3e0"); g.addColorStop(0.85, p.gold ? "#ffb02e" : "#f7598c"); g.addColorStop(1, HAUT);
+  voll(c, pfad, g); c.save(); c.clip(pfad); muster(c, BX, BY, R * 0.94, 0.25 + 0.05 * sin(t * 6), p.gold ? "#c9730a" : "#4d0a2a", p.gold ? "rgba(201,115,10,.6)" : "rgba(77,10,42,.85)"); c.globalAlpha *= 0.9; voll(c, kreis(BX - R * 0.42, BY - R * 0.55, R * 0.26, R * 0.12, -0.7), "#fff"); c.restore();
   strich(c, lw, [[BX - R * 0.86, BY - R * 0.62], [BX - R * 0.86, BY + R * 0.62, BX - R * 1.32, BY]]);
   strich(c, lw * 1.2, [[BX + R - 0.12, BY - 0.04], [BX + R - 0.13, BY + 0.1, BX + R - 0.24, BY + 0.04], [BX + R - 0.12, BY + 0.23, BX + R - 0.24, BY + 0.17]]);
 }
@@ -323,7 +323,7 @@ function schweif(c, b) {
 }
 /** Preis: Wäscheklammer am Gesichtsrand. Die Backen kneifen eine rote Nasenspitze, die Feder sitzt sichtbar in der Mitte, zwei kurze dicke Schenkel ragen nach vorn; sie wackelt und springt ab */
 function wirkung(c, p, r, t) {
-  const rest = p.wk.t, an = smooth((0.8 - rest) / 0.08), ab = clamp((0.16 - rest) / 0.16, 0, 1), drache = p.ch === "drache", s = r / 54 * (1.4 - 0.45 * an), w = 0.07 * sin(t * 9);
+  const rest = p.wk.t, an = smooth((0.8 - rest) / 0.08), ab = clamp((0.16 - rest) / 0.16, 0, 1), drache = p.ch === "drache", s = r / 54 * (1.75 - 0.45 * an), w = 0.07 * sin(t * 9);
   c.translate(p.x + p.dir * r * (drache ? 1.26 : 0.8), p.y + r * (drache ? -0.02 : 0.2)); c.scale(p.dir * s, s);
   c.save(); c.translate(ab * 60, -80 * ab + 50 * ab * ab); c.rotate(-0.14 + w + ab * 3); c.globalAlpha = 1 - ab * ab * ab;
   blit(c, layer("drache-klammer", -10, -40, 78, 40, k => {
