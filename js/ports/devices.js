@@ -22,7 +22,7 @@
  * @property {() => void} dropActions   beim Weiterspielen: Sprung, Grätsche, Schuss und Super aus der Pause verwerfen
  * @property {() => void} pollPads
  * @property {(kind: "none"|"single"|"split") => void} setLayout
- * @property {(st: object) => void} touchHud
+ * @property {(st: object, ohneSuper?: boolean) => void} touchHud
  * @property {(ms: number|number[]) => void} vibrate
  * @property {(on: boolean) => void} setVibration
  * @property {boolean} isTouch

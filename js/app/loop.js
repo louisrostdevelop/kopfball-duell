@@ -19,6 +19,7 @@ import { t } from "../content/i18n.js";
 import { warmFrame } from "../ui/warmhud.js";
 import { coachFrame } from "./first.js";
 import { reducedMotion } from "../ui/motion.js";
+import { modusById } from "../core/modi.js";
 import { auftrittLaeuft } from "./modi.js";
 import { karteWeg } from "../ui/screens/modi.js";
 
@@ -93,7 +94,7 @@ function frame(now) {
     if (App.stillKey !== key) { App.stillKey = key; render(st, simT, { dt, still: true, noHud: true, blur }); }
   } else render(App.rb ? rbView(st) : st, simT, { dt, frozen: !!(App.paused || rotated || netWait), names: App.names, labels, ballSkin: App.ball, replay, replayFrac: frac, karte, noHud: App.mode === "demo", canSkip: App.mode !== "guest" && canSkip(st), keys: I.lastInput !== "touch", series: seriesText(), auftritt: App.auftritt ? App.auftritt.t : undefined, warm: warm && warmFrame(st), modName: st.mod ? (MODS.find(m => m.id === st.mod) || {}).name : "" });
   if (PH) PH.drawEnd($("cv"));
-  if (App.mode !== "demo") I.touchHud(st);
+  if (App.mode !== "demo") I.touchHud(st, !st.rules.supers && !!modusById(st.arena));
   document.body.classList.toggle("kopf", App.mode !== "demo" && stehtKopf());   // Pfeile auf Sprung und Grätsche zeigen, wohin es im Bild geht
   tickEmotes();
   // Spielende (Rollback: erst wenn es endgültig ist, nicht schon nach einer Vorhersage)
