@@ -17,6 +17,7 @@ import arenen_fabrik from "../arenen/fabrik/bild.js";
 import arenen_kinderzimmer from "../arenen/kinderzimmer/bild.js";
 import arenen_schiff from "../arenen/schiff/bild.js";
 import arenen_schloss from "../arenen/schloss/bild.js";
+import arenen_station from "../arenen/station/bild.js";
 import arenen_winterdorf from "../arenen/winterdorf/bild.js";
 import arenen_wolkenreich from "../arenen/wolkenreich/bild.js";
 import koepfe_kalle from "../koepfe/kalle/bild.js";
@@ -170,6 +171,7 @@ export const BILDER = {
     "kinderzimmer": arenen_kinderzimmer,
     "schiff": arenen_schiff,
     "schloss": arenen_schloss,
+    "station": arenen_station,
     "winterdorf": arenen_winterdorf,
     "wolkenreich": arenen_wolkenreich,
   },
