@@ -5,6 +5,7 @@ import { FT, G, GOAL_H, GOAL_W, INK, TAU, TEAMFARBE, W, back, bigText, blit, box
 
 const N = 8, DOCHT = FT - 124;                        // Kerzen; Höhe der Dochte
 const KERZE = ["#ff5c8a", "#ffc928", "#35cfa0", "#8f7bff"], HAUT_BALL = ["#ff4a78", "#fff8ee", "#7a4cff", "#fff8ee", "#ffc928", "#fff8ee", "#16b39a", "#fff8ee"];
+const ECKE = 210;                                     // so breit bleiben die oberen Ecken frei: dort liegen Emote- und Pause-Knopf
 const kx = i => W / 2 + (i - (N - 1) / 2) * 112;     // Kerze i
 // Plätze der Gäste (Abstand zur Mitte: stets zwischen zwei Kerzen, so bleibt der Mund frei), Hutfarbe; wer gerade mitspielt,
 // sitzt nicht am Tisch. Gemalt wird mit Kopfradius RG, gezeigt MASS-mal so groß (am Handy, wo oben der Platz fehlt, MASS_ENG)
@@ -21,7 +22,7 @@ function zimmer(b, R) {
     const q = (x0, y0, x1, y1, h) => t => [M + d * (x0 + (x1 - x0) * t), y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * h];
     const schnur = (f, col, lw) => { b.strokeStyle = col; b.lineWidth = lw; b.beginPath(); for (let t = 0; t <= 1.001; t += 0.05) b.lineTo(...f(t)); b.stroke(); };
     const wimpel = q(330, oben + 14, 900, oben + 8, 62), lichter = q(300, oben + 74, 900, oben + 96, 74);
-    schnur(wimpel, INK, 4); for (let k = 1; k < 9; k++) { const [x, y] = wimpel(k / 9); shape(b, poly([[x - 24, y - 1], [x + 24, y - 1], [x, y + 50]]), ["#ff5c8a", "#ffc928", "#35cfa0", "#a08cff"][k % 4], INK, 4); }
+    schnur(wimpel, INK, 4); for (let k = 1; k < 9; k++) { const [x, y] = wimpel(k / 9); if (Math.abs(x - M) + 24 > W / 2 - ECKE) continue; shape(b, poly([[x - 24, y - 1], [x + 24, y - 1], [x, y + 50]]), ["#ff5c8a", "#ffc928", "#35cfa0", "#a08cff"][k % 4], INK, 4); }
     schnur(lichter, "#14305c", 4);
     for (let k = 0; k < 9; k++) { const [x, y] = lichter((k + 0.5) / 9); glow(b, x, y + 13, 46, "255,196,92", 0.75); shape(b, box(x - 5, y - 1, 10, 8, 2), "#14305c", null); shape(b, ell(x, y + 15, 8.5, 11), "#fff0b8", "#c9782a", 2.5); }
     for (const [u, y, r, col, reif] of [[392, oben + 176, 50, "#ff8f5c", "#ffd08a"], [742, oben + 196, 44, "#ffb340", "#ffe09a"]]) {
