@@ -8,12 +8,13 @@ Code: `claude/nacht2-welten` (Grundlage `claude/inhalte-stand`, 1.1.0). Alles Ne
 - Minispiele: Hatschi!, Ringelschlange, Weck das Haus
 - Freunde-Serie: Bis die Laterne angeht
 - Bosse: Der Schrottkran, Das Gewitterschaf, Der rote Teppich
+- Arenen: Winterdorf, Kinderzimmer, Wolkenreich, Piratenschiff, Süßigkeitenfabrik
 - Köpfe: Herr Tropf (Schneemann), Graf Schlürf (Vampir), Opa Zwirbel, je mit Torexplosion
 
 ## Draußen
 - noch nichts
 
 ## Offen (in Arbeit)
-- Bildschliff an acht Modi nach der Bildkritik (Atem des Schnarchriesen, Ballon in Kopfüber und Feinheiten)
-- Arenen: Piratenschiff, Fabrik, Schloss, Station, Winterdorf; danach Kinderzimmer, Wolkenreich, Zauberlabor
-- Köpfe: Biene, Detektivin, Drache
+- Bildschliff an den fertigen Arenen und Köpfen nach der Bildkritik, technische Prüfung
+- Arenen: Spukschloss, Raumstation, Zauberlabor
+- Köpfe: Happs (Drache), Detektivin, Bienenkönigin
