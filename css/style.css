@@ -395,7 +395,21 @@ html.calm .mcard { transition: none; }
 
 /* Kästchen „Ich bin ein Mensch“ (js/ui/captcha.js): Lücke neben dem Hinweis; ohne Lücke rückt der Bildschirm zusammen */
 .confirm-slot { display: block; height: 80px; margin-top: 4px; }
-body.confirmroom .screen { padding-bottom: calc(84px + var(--sb)); }
+body.confirmroom .screen:not(.home) { padding-bottom: calc(84px + var(--sb)); }
+
+/* Startseite: Kopf und Name räumen die Bühne */
+body.confirmroom .home .stage > * { visibility: hidden; }
+body.confirmhint #toasts { z-index: 2001; }
+body.confirmroom:is([data-scr="shop"], [data-scr="locker"]) #toasts { bottom: calc(88px + var(--sb)); }
+
+@media (orientation: portrait) {
+  body.confirmroom .screen.home { gap: 6px; }
+  body.confirmroom .home .stage { min-height: 70px; padding: 0; }
+  body.confirmroom .home .playzone { gap: 6px; }
+  body.confirmroom .home .mc-txt em { display: none; }
+}
+
+@media (orientation: landscape) and (max-width: 700px) { body.confirmroom .screen.home { grid-template-columns: auto minmax(152px, 1fr) minmax(0, 250px); } }
 .screen > .hint, .runnote { color: #fff; }
 input { font: inherit; font-size: 20px; font-weight: 900; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 11px 14px; box-shadow: inset 0 3px 0 rgb(0 0 0 / 8%); user-select: text; -webkit-user-select: text; width: 100%; }
 input::placeholder { color: #b3a68a; }

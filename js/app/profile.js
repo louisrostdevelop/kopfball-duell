@@ -152,7 +152,7 @@ export function buy(kind, id, price) {
   if (kind === "arenas" && !arenaInShop(arenaById(id))) return false;
   if (hooks.canBuy && !hooks.canBuy()) return false;
   S.coins -= price; S[kind].push(id); save();
-  if (hooks.buy) hooks.buy(kind, id, () => { S.coins += price; S[kind] = S[kind].filter(x => x !== id); save(); });
+  if (hooks.buy) hooks.buy(kind, id, () => { S.coins += price; S[kind] = S[kind].filter(x => x !== id); save(); }, price);
   return true;
 }
 

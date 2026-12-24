@@ -21,7 +21,7 @@ import { canInstall, initInstall, install, standalone } from "./ui/install.js";
 import { initNav, showScreen } from "./ui/nav.js";
 import { feedbackOpen, initFeedback } from "./ui/feedback.js";
 import { initHud } from "./ui/hud.js";
-import { askedHere, confirmSpot, onConfirmMove, setConfirm } from "./ui/captcha.js";
+import { askedHere, confirmSpot, confirmWaiting, onConfirm, onConfirmMove, setConfirm } from "./ui/captcha.js";
 import { homeScreen, initHome, laterAtHome, refreshTop } from "./ui/screens/home.js";
 import { initModes } from "./ui/screens/modes.js";
 import { initSelect } from "./ui/screens/select.js";
@@ -104,7 +104,7 @@ async function boot() {
   const be = TESTFASSUNG ? null : backendConfig(location, BACKEND);   // Testfassung: Inhalte, die der Server nicht kennt, also ohne ihn
   // Captcha: Kästchen zum Anklicken nie im Spiel, im Menü an einem freien Platz (ui/captcha.js). Lädt es gar nicht (Werbeblocker), erklärt das
   // erst app/online-gate.js, wenn man etwas antippt, das online braucht
-  const captcha = be && be.captchaSiteKey ? platform.captcha(be.captchaSiteKey, { spot: confirmSpot, onMove: onConfirmMove, onAsk: askedHere, onWaiting: on => { if (on) holdWarmup(); setConfirm(on); } }) : null;
+  const captcha = be && be.captchaSiteKey ? platform.captcha(be.captchaSiteKey, { spot: confirmSpot, onMove: onConfirmMove, onAsk: () => askedHere(), onWaiting: on => { if (on) holdWarmup(); setConfirm(on); } }) : null;
   const client = be && createClient({ ...be, captcha, sessionKey: be.sessionKey });
   if (client) {
     // anderer Tab oder die App im selben Browser hat das Konto gewechselt oder sich abgemeldet: neu laden, sobald es nicht stört
@@ -237,7 +237,13 @@ async function boot() {
     if (pal && !invite) {
       const q = new URLSearchParams(location.search); q.delete("friend");
       history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : ""));
-      const ask = () => (synced || Promise.resolve()).then(() => { App.linkLater = () => friendLinkModal(pal); laterAtHome(); });   // wer schon spielt, wird erst im Menü gefragt
+      const ask = () => {
+        let open = true;
+        // fehlt noch der Klick im Kästchen, kommt die Frage erst danach: sagen und ihm auf der Startseite Platz machen
+        const tell = () => { if (open && confirmWaiting()) { App.linkLater = () => { if (confirmWaiting()) { askedHere({ behind: true }); toast(t("confirm.human"), "i-user"); } }; laterAtHome(); } };
+        onConfirm(tell); tell();
+        return (synced || Promise.resolve()).then(() => { open = false; App.linkLater = () => friendLinkModal(pal); laterAtHome(); });   // wer schon spielt, wird erst im Menü gefragt
+      };
       if (asking) afterConsent.push(ask); else ask();
     }
     if (invite) {

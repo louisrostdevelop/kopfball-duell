@@ -6,7 +6,7 @@ import { within, backoff } from "../captcha-wait.js";
 const LOAD_MS = 20000, TOTAL_MS = 120000;           // Skript laden; Prüfung ohne die Zeit, in der sie auf einen Klick wartet
 /** Größen, in denen es das Kästchen gibt: [Breite, Höhe] */
 const SIZES = { flexible: [320, 65], compact: [150, 140] };
-const CSS = "position:fixed;bottom:12px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 16px);z-index:2000";
+const CSS = "position:fixed;bottom:12px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 16px);z-index:2000;transition:none";   // ohne Übergang: „Weniger Bewegung“ zeigte es sonst ein Bild lang, bevor es sich versteckt
 const pause = backoff();
 let loading = null;
 
