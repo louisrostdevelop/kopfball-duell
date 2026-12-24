@@ -1,4 +1,5 @@
 // ERZEUGT von tools/inhalte.mjs. Nicht von Hand ändern: npm run inhalte
+import arenen_kinderzimmer from "../arenen/kinderzimmer/ton.js";
 import arenen_winterdorf from "../arenen/winterdorf/ton.js";
 import koepfe_opa from "../koepfe/opa/ton.js";
 import koepfe_schneemann from "../koepfe/schneemann/ton.js";
@@ -61,11 +62,13 @@ import modi_teppich from "../modi/teppich/ton.js";
 import modi_tresorknacker from "../modi/tresorknacker/ton.js";
 import modi_weckdashaus from "../modi/weckdashaus/ton.js";
 import toene_stadion from "../toene/stadion/ton.js";
+import toene_kinderzimmer from "../toene/kinderzimmer/ton.js";
 import toene_nachtstrasse from "../toene/nachtstrasse/ton.js";
 import toene_winterdorf from "../toene/winterdorf/ton.js";
 /** Klang je Art und id, nur für js/adapters/audio */
 export const TOENE = {
   arenen: {
+    "kinderzimmer": arenen_kinderzimmer,
     "winterdorf": arenen_winterdorf,
   },
   koepfe: {
@@ -146,6 +149,7 @@ export const TOENE = {
   },
   toene: {
     "stadion": toene_stadion,
+    "kinderzimmer": toene_kinderzimmer,
     "nachtstrasse": toene_nachtstrasse,
     "winterdorf": toene_winterdorf,
   },
