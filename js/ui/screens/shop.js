@@ -8,7 +8,7 @@ import { bild } from "../render/inhalt-bilder.js";
 import { arenaThumb } from "../render/render.js";
 import { $, $$, RCOL, svg, toast } from "../dom.js";
 import { askCost, unlockModal } from "../modals.js";
-import { openEmote } from "./locker.js";
+import { wearEmote } from "./locker.js";
 import { fxPreview } from "./locker-fx.js";
 import { refreshTop } from "./home.js";
 import { audio as A } from "../../app/services.js";
@@ -190,11 +190,11 @@ function cosBuyRow(c, done) {
   return row;
 }
 const lockedBtn = html => { const b = document.createElement("button"); b.className = "btn ghost small"; b.innerHTML = html; b.disabled = true; return b; };
-/** Knopf für Eigenes: „Getragen“ oder „Tragen“. Emotes und Emojis brauchen einen Platz, den wählt man in der Ausrüstung */
+/** Knopf für Eigenes: „Getragen“ oder „Tragen“. Emotes und Emojis zeigen dann in der Ausrüstung ihren Platz */
 function wearBtn(c) {
   if (isEquipped(c.id)) return lockedBtn(svg("i-check") + t("locker.worn"));
   const b = document.createElement("button"); b.className = "btn green small"; b.textContent = t("locker.wear");
-  b.onclick = () => { A.sfx("click"); if (c.kind === "emote" || c.kind === "emoji") openEmote(c.id); else { wear(c.id); shopScreen(); } };
+  b.onclick = () => { A.sfx("click"); if (c.kind === "emote" || c.kind === "emoji") wearEmote(c.id); else { wear(c.id); shopScreen(); } };
   return b;
 }
 

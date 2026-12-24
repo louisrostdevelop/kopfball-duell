@@ -144,8 +144,9 @@ test("Kosmetik-Shop: Torexplosion ist gekauft gleich getragen, ein Emote bekommt
   await kauf(fx); assert.equal((await S(page)).equip.goalfx, fx, "gleich getragen"); assert.match(await page.textContent(karte(fx)), /Getragen/);
   await kauf(emo); assert.ok(!((await S(page)).equip.emotes || []).includes(emo), "kein Platz ungefragt belegt"); assert.match(await page.textContent(karte(emo)), /Tragen/);
   await click(page, karte(emo) + " .btn.green", 300); assert.equal(await page.getAttribute("#lockerTabs .on", "data-tab"), "emotes");
+  assert.equal((await S(page)).equip.emotes[0], emo, "liegt gleich auf dem ersten freien Platz"); assert.equal(await page.locator("#lockerSlots .eslot:nth-child(1).on").count(), 1, "Platz hervorgehoben"); assert.match(await page.textContent(`#lockerGrid [data-id="${emo}"]`), /Getragen/);
   assert.ok(await page.evaluate(id => { const [r, g] = [`#lockerGrid [data-id="${id}"]`, "#lockerGrid"].map(q => document.querySelector(q).getBoundingClientRect()); return r.top >= g.top - 1 && r.bottom <= g.bottom + 1; }, emo), "Karte im Bild");
-  await click(page, "#lockerSlots .eslot:nth-child(3)"); await click(page, `#lockerGrid [data-id="${emo}"]`); assert.equal((await S(page)).equip.emotes[2], emo);
+  await click(page, "#lockerSlots .eslot:nth-child(3)"); await click(page, `#lockerGrid [data-id="${emo}"]`); assert.equal((await S(page)).equip.emotes[2], emo, "anderer Platz"); assert.equal(await page.locator("#lockerSlots .eslot:nth-child(1) .stdemo").count(), 1, "getauscht mit dem Gesicht");
   await click(page, "#scr-locker [data-back]", 400); assert.match(await page.textContent(karte(emo)), /Getragen/); assert.deepEqual(errors, []);
 });
 
