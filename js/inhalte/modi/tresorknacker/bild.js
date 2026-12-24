@@ -271,8 +271,15 @@ function lichtBild(c, sp, o) {
   const offen = sp >= GANZ, kante = offen ? G : o + 6 + sp, k = smooth(sp / 64);
   if (k > 0) {
     // Leuchtendes Innere über der Türkante
-    c.fillStyle = lin(c, o - 44, kante, offen ? [[0, "rgba(255,186,60,.9)"], [1, "rgba(255,150,46,.62)"]] : [[0, "#ff9f1c"], [0.3, "#ffd04a"], [0.65, "#fff0a8"], [1, "#fffdf0"]]);
+    c.fillStyle = lin(c, o - 44, kante, offen ? [[0, "rgba(24,16,46,.94)"], [0.55, "rgba(66,36,40,.94)"], [1, "rgba(214,126,34,.94)"]] : [[0, "#ff9f1c"], [0.3, "#ffd04a"], [0.65, "#fff0a8"], [1, "#fffdf0"]]);
     c.beginPath(); c.moveTo(6, o); c.lineTo(tiefX(8), o - 44); c.lineTo(tiefX(GOAL_W), o - 44); c.lineTo(tiefX(GOAL_W), kante - 46); c.lineTo(GOAL_W, kante); c.lineTo(6, kante); c.fill();
+    if (offen) {   // dunkle Öffnung mit hellem Netz: So sieht man, wie groß das Tor jetzt ist
+      const xa = tiefX(8), xb = tiefX(GOAL_W), oben = o - 44, tief = G - 46;
+      c.strokeStyle = "rgba(255,240,206,.72)"; c.lineWidth = 2.4; c.beginPath();
+      for (let x = xa; x <= xb + 1; x += (xb - xa) / 5) { c.moveTo(x, oben); c.lineTo(x, tief); }
+      for (let n = 0, m = Math.round((tief - oben) / 17); n <= m; n++) { const y = oben + (tief - oben) * n / m; c.moveTo(xa, y); c.lineTo(xb, y); c.lineTo(GOAL_W, y + 44 + 2 * n / m); }
+      c.stroke();
+    }
     // Strahl: drei Lagen, damit der Rand weich ausläuft; deckend gemischt, additiv würde Gold auf dem Rasen grün
     const x0 = GOAL_W - 2, x1 = GOAL_W + (offen ? 230 : 290 + sp * 1.4), stark = offen ? 0.4 : 1, strahl = (q, stufen) => {
       c.fillStyle = linX(c, x0, x1, stufen); c.beginPath(); c.moveTo(x0, o); c.lineTo(tiefX(GOAL_W), o - 44); c.lineTo(x1, o - 44 - (40 + sp * 0.4) * q * stark); c.lineTo(x1, Math.min(G + 30, kante + (60 + sp * 0.9) * q)); c.lineTo(x0, Math.min(G, kante)); c.fill();
@@ -346,7 +353,7 @@ export default ({ pitch, fieldLines, front }) => ({
     const { z } = s; if (!z) return;
     for (const i of [0, 1]) amTor(c, i, () => tuer(c, s, z, i, latte(1)));
     if (s.wdh) return;
-    for (const [ab, wort] of [[ZU, "auf"], [RIESIG, "riesig"]]) { const u = (z.t - ab) / 1.3; if (u > 0 && u < 1) { c.globalAlpha = clamp((1 - u) * 5, 0, 1); bigText(c, t("modus.tresorknacker." + wort).toUpperCase(), M, 412, 84, "#ffe14d", s.calm ? 0 : -0.03, s.calm ? 1 : back(u * 5)); c.globalAlpha = 1; } }
+    for (const [ab, wort] of [[ZU, "auf"], [RIESIG, "riesig"]]) { const dauer = ab === ZU ? 2.4 : 1.3, u = (z.t - ab) / dauer; if (u > 0 && u < 1) { c.globalAlpha = clamp((1 - u) * 5, 0, 1); bigText(c, t("modus.tresorknacker." + wort).toUpperCase(), M, 412, 84, "#ffe14d", s.calm ? 0 : -0.03, s.calm ? 1 : back(u * dauer / 0.26)); if (ab === ZU) bigText(c, t("modus.tresorknacker.zeile"), M, 492, 58, "#fff", 0, s.calm ? 1 : back((u * dauer - 0.25) / 0.26)); c.globalAlpha = 1; } }
   },
   air(c, s) {   // Goldstaub im Licht der offenen Kammer
     if (!s.z || s.z.t < ZU) return;
