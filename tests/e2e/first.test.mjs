@@ -2,7 +2,7 @@
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { start, openPage, closeAll, click, pickMode, pointer, center } from "./lib.mjs";
+import { start, openPage, closeAll, click, pickMode, pointer, center, logEvents } from "./lib.mjs";
 
 let env;
 before(async () => { env = await start(); });
@@ -66,10 +66,18 @@ test("Neuer Spieler: ein Klick, dann laufen, schießen, springen, Super; Sieg; n
 
 test("Wer es kann, sieht nach dem Laufen nichts mehr", async () => {
   const { page, errors } = await fresh();
-  await page.evaluate(() => { window.__h = new Set(); setInterval(() => { const c = document.body.dataset.coach; if (c && c !== "ok") window.__h.add(c); }, 20); });
-  await page.click("#btnPlay"); await page.waitForFunction(() => window.__kd.st.ph === "play");
-  await page.keyboard.down("KeyD"); await page.waitForTimeout(260); await page.evaluate(() => { const s = window.__kd.st; s.b.x = s.p[0].x + 90; }); await page.keyboard.press("Space", { delay: 60 }); await page.keyboard.up("KeyD");
-  await page.keyboard.press("KeyW", { delay: 60 }); await page.waitForTimeout(900); await page.keyboard.press("KeyW", { delay: 60 }); await page.waitForTimeout(3000);
+  await page.evaluate(() => { window.__h = new Set(); new MutationObserver(() => { const c = document.body.dataset.coach; if (c && c !== "ok") window.__h.add(c); }).observe(document.body, { attributes: true, attributeFilter: ["data-coach"] }); });
+  await page.click("#btnPlay"); await page.waitForFunction(() => window.__kd.st.ph === "play"); await logEvents(page);
+  // Gespielt wird in der Seite und nach Spielzustand: Auf langsamen Rechnern läuft das Spiel in Zeitlupe, feste Millisekunden träfen den Sprung in der Luft
+  await page.evaluate(async () => {
+    const s = window.__kd.st, me = s.p[0], n = e => window.__evlog.filter(x => x === e).length, key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+    const until = (ok, what) => new Promise((done, fail) => { const end = Date.now() + 20000, look = () => (ok() ? done() : Date.now() > end ? fail(new Error("kam nicht: " + what)) : requestAnimationFrame(look)); look(); });
+    s.bot = undefined;   // kein Gegentor: danach käme zu Recht der Super
+    key("keydown", "KeyD"); await until(() => document.body.dataset.coach === "ok", "Laufen verstanden");
+    s.b.x = me.x + 90; key("keydown", "Space"); await until(() => n("kick0") === 1, "Schuss"); key("keyup", "Space"); key("keyup", "KeyD");
+    for (const i of [1, 2]) { await until(() => me.onG, "am Boden"); key("keydown", "KeyW"); await until(() => n("jump0") === i, "Absprung " + i); key("keyup", "KeyW"); }
+    const from = s.el; await until(() => { Object.assign(s.b, { x: 1000, y: 200, vx: 0, vy: 0 }); return s.el > from + 3; }, "3 s Spielzeit");
+  });
   assert.deepEqual(await page.evaluate(() => [...window.__h]), ["run"]); assert.deepEqual(errors, []);
 });
 
@@ -243,7 +251,8 @@ test("Auf die Kugel wird in drei Spielen gezeigt, bis man eine getroffen hat; da
     return ["DARUNTER", "DANEBEN"].map(w => seen.includes(w));
   });
   assert.deepEqual(words, [false, true]);
-  await page.evaluate(() => { window.__hold = setInterval(() => { const s = window.__kd.st; s.pu[0].t = 0; s.b.x = 200; s.b.y = 500; s.b.vx = s.b.vy = 0; s.ph = "play"; }, 16); }); await page.waitForTimeout(3000); await page.evaluate(() => clearInterval(window.__hold));
+  await page.evaluate(() => { window.__hold = setInterval(() => { const s = window.__kd.st; s.pu[0].t = 0; s.b.x = 200; s.b.y = 500; s.b.vx = s.b.vy = 0; s.ph = "play"; }, 16); window.__from = window.__kd.st.el; });
+  await page.waitForFunction(() => window.__kd.st.el > window.__from + 3, null, { timeout: 20000 }); await page.evaluate(() => clearInterval(window.__hold));   // Spielzeit: gezeigt gilt nach 2 s
   assert.deepEqual(await S(page, "news"), { orb: 1 }, "ein Spiel zählt einmal");
   await game(); await page.locator("#coachGoal").waitFor({ state: "visible" }); await page.evaluate(async () => { const s = window.__kd.st; (await import("/js/core/sim/powerups.js")).applyPu(s, 0, "wings", 900, 300); s.pu = []; });
   await page.waitForFunction(() => (JSON.parse(localStorage.getItem("kopfball-duell-save-v2")).news || {}).orb === true);   // ohne async: darauf wartet waitForFunction nicht
