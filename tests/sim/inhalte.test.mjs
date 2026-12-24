@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { inhalte } from "../../tools/inhalte/lesen.mjs";
 import { pruefe } from "../../tools/inhalte/pruefen.mjs";
-import { rolle, spiele } from "../lib/inhalte.mjs";
+import { prng, rolle, spiele } from "../lib/inhalte.mjs";
 
 const P = await import("../../js/core/physics.js"), RB = await import("../../js/core/rollback.js");
 const { fixOk } = await import("../../js/core/rbfix.js"), { gameTick } = await import("../../js/core/rbgame.js");
@@ -120,6 +120,34 @@ for (const [art, mods] of [["koepfe", MECHANIK.koepfe], ["arenen", MECHANIK.aren
         const f = J(st), q = pfad[0] === "ix" ? f.ix && Object.values(f.ix)[0] : (f.obs.find(o => o.z) || {}).z; if (!q || typeof q !== "object") continue;
         const zahl = Object.keys(q).find(k => typeof q[k] === "number"); if (zahl) { q[zahl] = 1e5; assert.ok(!fixOk(J(st), f), `${pfad}.${zahl} = 1e5 muss auffallen`); }
         const g = J(st), h = pfad[0] === "ix" ? Object.values(g.ix)[0] : g.obs.find(o => o.z).z; h.fremd = 1; assert.ok(!fixOk(J(st), g), "fremdes Feld muss auffallen");
+      }
+    }
+  });
+}
+
+// Zustand je Layout: Jeder Wert, den grenzen zulässt, muss sich rechnen lassen, auch wenn er zum Layout nicht passt (Nummer eines
+// Bauteils, das es dort nicht gibt, krumme Zahl, kürzere Liste). Fester Zufall: gleiche Fälle bei jedem Lauf
+function streue(v, g, r) {
+  const wahl = a => a[Math.floor(r() * a.length)];
+  if (Array.isArray(g)) { const x = g[0] + (g[1] - g[0]) * r(); return Math.min(g[1], Math.max(g[0], wahl([g[0], g[1], Math.round(x), x, Math.min(g[1], g[0] + Math.floor(r() * 8)), v ?? x]))); }
+  if (g === true) return wahl([true, false, 0, 1]);
+  if (g.eins) return wahl(g.eins);
+  if (g.liste !== undefined) return Array.from({ length: r() < 0.7 && v ? v.length : Math.floor(r() * (g.liste + 1)) }, (_, i) => streue(v?.[i], g.von, r));
+  return Object.fromEntries(Object.keys(g).map(k => [k, v && r() < 0.5 ? v[k] : streue(v?.[k], g[k], r)]));
+}
+for (const [art, mods] of [["koepfe", MECHANIK.koepfe], ["arenen", MECHANIK.arenen], ["modi", MECHANIK.modi]]) for (const [id, m] of Object.entries(mods)) {
+  const teile = m.hindernisse || {}; if (!dran(art, id) || !(m.grenzen || Object.values(teile).some(t => t.grenzen))) continue;
+  test(`${art}/${id}: jeder Zustand innerhalb von grenzen rechnet weiter, in jedem Layout`, () => {
+    const d = jeder(art).find(x => x.id === id), chars = art === "koepfe" ? [id, id] : ["kalle", "yuki"], arena = art === "koepfe" ? "stadion" : id, r = prng(+process.env.KD_SAAT || 17), N = +process.env.KD_FAELLE || 6;
+    for (const obs of art === "arenen" ? ["off", 0, 1, 2] : ["off"]) {
+      const st = P.newMatch({ chars, arena, dur: 60, seed: 9, pus: false, train: d.typ === "mini", rules: { ...(art === "modi" && d.regeln), obs }, bots: [2, 2] });
+      for (let n = 0; n < N; n++) {
+        for (let f = 0; f < 60; f++) gameTick(st, [0, 0]);
+        const f = J(st);
+        if (f.ix) for (const key of Object.keys(f.ix)) f.ix[key] = streue(f.ix[key], m.grenzen, r);
+        for (const o of f.obs || []) if (o.z && teile[o.t]?.grenzen) o.z = streue(o.z, teile[o.t].grenzen, r);
+        assert.ok(eigenOk(st, f), "der Zustand liegt in grenzen"); const vor = JSON.stringify([f.ix, (f.obs || []).map(o => o.z)]);
+        try { for (let k = 0; k < 150; k++) { gameTick(f, [0, 0]); if (!endlich(f)) throw new Error(`keine Zahl mehr nach ${k + 1} Takten`); } } catch (e) { throw new Error(`Hindernisse ${obs}: ${e.message} mit ${vor}`, { cause: e }); }
       }
     }
   });

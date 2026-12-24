@@ -23,9 +23,9 @@ const HALTUNG = [
 ];
 /** Neue Windungen für die Runde: jede zweite Runde schaut die Schlange nach links */
 function ringel(z) {
-  const n = Math.min(MEHR, START + z.runde), d = z.runde % 2 ? -1 : 1, x0 = W / 2 - d * ((n - 1) * ABSTAND[n] + 160) / 2;
+  const runde = Math.floor(z.runde), n = Math.min(MEHR, START + runde), d = runde % 2 ? -1 : 1, x0 = W / 2 - d * ((n - 1) * ABSTAND[n] + 160) / 2;
   z.d = d;
-  z.ringe = Array.from({ length: n }, (_, i) => ({ x: x0 + d * i * ABSTAND[n], y: HALTUNG[z.runde % 3](i / (n - 1), i, n), a: 0, nr: 0, seit: 9 }));
+  z.ringe = Array.from({ length: n }, (_, i) => ({ x: x0 + d * i * ABSTAND[n], y: HALTUNG[runde % 3](i / (n - 1), i, n), a: 0, nr: 0, seit: 9 }));
   z.x = x0 + d * ((n - 1) * ABSTAND[n] + KOPF); z.y = 392;
   lage(z);
 }

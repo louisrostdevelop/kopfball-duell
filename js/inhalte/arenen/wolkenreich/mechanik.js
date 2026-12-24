@@ -84,13 +84,13 @@ export default {
         if (b.vx * hin < BALL.seite) b.vx = hin * Math.min(BALL.seite, b.vx * hin + BALL.zug * dt);
       },
       spieler(st, p, o, dt) {
-        const z = st.ix && st.ix.arena; if (!z || p.onG || p.vy < pv(KOPF.ab) || z.hupf[p.i] >= KOPF.n) return;
+        const z = st.ix && st.ix.arena, n = (z && z.hupf[p.i]) || 0; if (!z || p.onG || p.vy < pv(KOPF.ab) || n >= KOPF.n) return;
         const q = ruecken(o, st.el), fuss = p.y + footH(p);
         if (Math.abs(p.x - o.x) > o.w / 2 + pr(p) * KOPF.rand || fuss < q.y || fuss - (p.vy - q.vy) * dt > q.y + 1) return;
-        const hoch = !z.hupf[p.i] && (!!p.bomb || (p.lastJ && !(p.frz > 0) && !(p.stun > 0))), v = p.vy;
+        const hoch = !n && (!!p.bomb || (p.lastJ && !(p.frz > 0) && !(p.stun > 0))), v = p.vy;
         p.y = q.y - footH(p);
         p.vy = -Math.min(pv(hoch ? KOPF.hoch : KOPF.klein), Math.sqrt(2 * 3000 / 1.3225 * gMul(st) * Math.max(40, p.y - KOPF.top)));
-        z.hupf[p.i]++; p.bomb = 0; p.bombLock = false; p.djUsed = false; p.coy = 0; p.jHeld = hoch; p.jRel = false; p.jT = 0;
+        z.hupf[p.i] = Math.min(KOPF.n, n + 1); p.bomb = 0; p.bombLock = false; p.djUsed = false; p.coy = 0; p.jHeld = hoch; p.jRel = false; p.jT = 0;
         o.z.nach = 0; o.z.kraft = hoch ? 1 : 0.5;
         ev(st, { t: "obs", i: p.i, x: p.x, y: q.y, v, k: WOLKE });
       },
