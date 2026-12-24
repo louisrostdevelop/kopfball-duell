@@ -1,7 +1,7 @@
 // Schrottkran: Schrottplatz im Gegenlicht. Der Ausleger läuft quer über das Bild, daran fährt der Riesenmagnet mit Augen.
 // Drei klar verschiedene Bilder: gestrichelter Kreis (Warnung), voller Strahl mit Ball unter den Polen (Griff und Fahrt),
 // Schrott am Magneten (Fehlgriff). Die Katze im Führerhaus und Magnus' Helm reagieren mit.
-import { drawBall, FT, G, HR, INK, JUBEL, TAU, W, back, blit, box, clamp, ell, eo, feldX, glow, hintenX, inside, layer, lin, linX, poly, rng, shade, shape, smooth, star } from "../../zeichnen.js";
+import { bigText, drawBall, FT, G, HR, INK, JUBEL, TAU, W, back, blit, box, clamp, ell, eo, feldX, glow, hintenX, inside, layer, lin, linX, poly, rng, shade, shape, smooth, star, trn } from "../../zeichnen.js";
 
 const GELB = "#ffc22e", ROT = "#e5304a", ROSA = "#ff4fd8", HELL = "#ffc4f2", STAHL = "#e9eefa", DUNKEL = "#33314f";
 // Maße wie in mechanik.js: Radius des Kreises, Dauer von Warnung und Griff, Höhe des hängenden Balls; TIEF: Kreis in der Bodenebene
@@ -83,12 +83,12 @@ function boden(b, R, L) {
   // Reifenspur: zwei Bänder mit Stollen, in der Ferne enger
   for (const v of [0, 1]) { b.strokeStyle = "rgba(48,34,38,.34)"; b.lineWidth = 15 - v * 2; b.setLineDash([7, 6]); b.lineCap = "butt"; b.beginPath(); b.moveTo(feldX(1330) + v * 34, FT + 6); b.bezierCurveTo(feldX(1240) + v * 40, 420, feldX(1180) + v * 52, 520, feldX(1010) + v * 84, R.y1 + 10); b.stroke(); b.setLineDash([]); }
   L.fieldLines(b, "rgba(255,247,222,.8)", R);
-  // Ölpfützen spiegeln den Himmel
+  // Schlammpfützen mit einem Streifen Abendlicht
   for (const [x, y, k] of [[486, 468, 1], [1268, 500, 1.15], [724, 392, 0.62]]) {
     b.save(); b.translate(feldX(x), y); b.scale(k, k);
     const p = m => c => { for (const [u, v, rx, ry] of [[0, 0, 58, 12], [44, 7, 36, 8], [-46, -3, 32, 7], [22, -8, 34, 6], [90, 3, 9, 3]]) { c.moveTo(u + rx + m, v); c.ellipse(u, v, rx + m, ry + m * 0.55, 0, 0, TAU); } };
     b.fillStyle = "rgba(66,56,34,.42)"; b.beginPath(); p(7)(b); b.fill();
-    inside(b, p(0), () => { b.fillStyle = lin(b, -22, 22, [[0, "#c0716a"], [0.45, "#875078"], [1, "#4d3a72"]]); b.fillRect(-90, -30, 200, 60); b.strokeStyle = "rgba(120,235,215,.4)"; b.lineWidth = 3; b.beginPath(); b.ellipse(26, 6, 40, 8, 0, 0.2, 2.9); b.stroke(); b.fillStyle = "rgba(255,206,140,.7)"; b.beginPath(); b.ellipse(-20, -5, 26, 2, 0, 0, TAU); b.fill(); });
+    inside(b, p(0), () => { b.fillStyle = lin(b, -22, 22, [[0, "#a07c4e"], [0.5, "#74563a"], [1, "#4c3829"]]); b.fillRect(-90, -30, 200, 60); b.strokeStyle = "rgba(214,184,128,.4)"; b.lineWidth = 3; b.beginPath(); b.ellipse(26, 6, 40, 8, 0, 0.2, 2.9); b.stroke(); b.fillStyle = "rgba(255,206,140,.7)"; b.beginPath(); b.ellipse(-20, -5, 26, 2, 0, 0, TAU); b.fill(); });
     b.restore();
   }
   // Muttern und Schrauben im Gras
@@ -220,6 +220,14 @@ function lage(s) {
   const x = z.p === 3 ? ball.x : z.x, laune = z.p ? "gier" : seit < 1.5 ? ["ruhig", "schade", "schreck", "jubel"][z.w] : s.goalT < JUBEL ? (s.goalI ? "jubel" : "schreck") : "ruhig";
   return { x, y, phase: z.p, k: z.p === 2 ? clamp(t / GRIFF, 0, 1) : 1, t, laune, seit, w: z.w, ball, an: z.p > 0 };
 }
+/** Über dem Spieler, solange der Ball am Magneten hängt: das Wort, wenn ein Sprung ihn erreicht, sonst ein Pfeil dorthin */
+function ruf(c, s) {
+  const { z } = s, p = s.view.p[0], b = s.view.b; if (z.p < 2 || s.wdh || s.k !== undefined || s.st.ph !== "play") return;
+  const weg = b.x - p.x, hops = s.calm ? 0 : Math.abs(Math.sin(s.t * 7)) * 12, y = Math.max(p.y - 118, 250);
+  if (Math.abs(weg) < 150) { bigText(c, trn("modus.schrottkran.spring"), clamp(p.x, 170, W - 170), y - 24 - hops, 74, "#ffe14d"); return; }
+  c.save(); c.translate(p.x, y); c.scale(Math.sign(weg), 1); c.rotate(-0.5); c.translate(hops, 0);
+  const pfeil = poly([[-40, -13], [4, -13], [4, -34], [46, 0], [4, 34], [4, 13], [-40, 13]]); shape(c, pfeil, null, "#fff", 17); shape(c, pfeil, "#ffe14d", INK, 7); c.restore();
+}
 const blickVon = (x, y, ziel) => { const dx = ziel.x - x, dy = ziel.y - y, d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d]; };
 const ring = (c, x, rx, ry, col, lw, dash, off = 0) => { for (const [w, f] of [[lw + 7, INK], [lw, col]]) { c.lineWidth = w; c.strokeStyle = f; if (dash) { c.setLineDash(dash); c.lineDashOffset = off; } c.beginPath(); c.ellipse(x, G - 8, rx, ry, 0, 0, TAU); c.stroke(); } c.setLineDash([]); };
 /** Lichtkegel von den Polen bis zum Kreis am Boden */
@@ -333,6 +341,7 @@ export default kit => ({
     const l = lage(s), { x, y } = kabine(); s = { ...s, fein: false };
     lampe(c, l.an, s.t, s.calm); katze(c, l.laune, blickVon(x, y, l.ball), l.phase === 3 ? -0.2 : 0.4, s.t, true); magnet(c, l, s);
   },
+  vorn: ruf,
   amBall(c, b, s) { if (s.z.p > 1) feldlinien(c, lage(s), b, s.calm ? 0 : s.t); },
   // Staub im Gegenlicht
   air(c, s) {
