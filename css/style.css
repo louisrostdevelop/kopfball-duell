@@ -2471,7 +2471,7 @@ body.warm:has(#scr-pause:not([hidden])) #inviteBar { top: calc(10px + var(--st))
 /* flach: höchstens zwei Aufgaben */
 @media (max-height: 400px) and (orientation: landscape) { .taskrow ~ .taskrow ~ .taskrow { display: none; } }
 
-@media (max-height: 340px) and (orientation: landscape) { .endstats, .passrow ~ .taskrow { display: none; } }
+@media (max-height: 340px) and (orientation: landscape) { .endstats:not(.serie), .endstats.serie .st + .st, .passrow ~ .taskrow { display: none; } }
 
 /* Wiederholung: Spielknöpfe weg, sie lägen auf „Wiederholung“ und „Tippen zum Überspringen“ */
 body.replay .touch, body.replay .gbtn { opacity: 0; pointer-events: none; }
