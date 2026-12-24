@@ -271,7 +271,7 @@ function wetterleuchten(c, s, l) {
 /** Spur hinter dem Funken: höchstens 250 px, dünnt nach hinten aus */
 function funkenSpur(c, f, s) {
   const { x, dir } = f, lang = Math.min(250, 40 + f.n * 5), y = G - 22;
-  if (s.fein) { c.save(); c.globalCompositeOperation = "lighter"; glow(c, x, G - 6, 150, LICHT, 0.75, 0.26); c.restore(); } else { c.fillStyle = "rgba(255,225,77,.4)"; c.beginPath(); c.ellipse(x, G + 2, 74, 14, 0, 0, TAU); c.fill(); }
+  if (s.fein) { c.save(); c.globalCompositeOperation = "lighter"; glow(c, x, G - 34, 120, LICHT, 0.95, 0.75); c.restore(); } else { c.fillStyle = "rgba(255,225,77,.4)"; c.beginPath(); c.ellipse(x, G + 2, 74, 14, 0, 0, TAU); c.fill(); }
   c.lineCap = "round"; c.lineJoin = "round"; const n = 9, takt = s.calm ? 0 : Math.floor(s.t * 11);
   for (let i = 1; i < n; i++) {
     const u0 = (i - 1) / (n - 1), u1 = i / (n - 1), px = u => x - dir * (18 + u * lang), py = (j, u) => y + (j % 2 ? -1 : 1) * 13 * (1 - u * 0.75) + (hash(j * 3 + takt) - 0.5) * 8 + u * 12; c.globalAlpha = 1 - u0 * 0.9;
@@ -279,10 +279,13 @@ function funkenSpur(c, f, s) {
   }
   c.globalAlpha = 1;
 }
-/** Funke mit frechem Gesicht, 60 px hoch wie seine Trefferhöhe, Nase in Laufrichtung */
+/** Funke mit frechem Gesicht, Nase in Laufrichtung. Die Entladung am Boden ist so breit wie die Trefferfläche (WEITE in mechanik.js) */
+const WEITE = 50;
 function funke(c, f, s) {
-  const t = s.calm ? 0 : s.t, hops = s.calm ? 0 : Math.abs(Math.sin(t * 16)) * 5;
-  c.save(); c.translate(f.x, G - 29 - hops); c.scale(f.dir, 1);
+  const t = s.calm ? 0 : s.t, hops = s.calm ? 0 : Math.abs(Math.sin(t * 16)) * 5, takt = Math.floor(t * 9);
+  c.lineJoin = c.lineCap = "round"; c.beginPath(); for (let i = 0; i <= 10; i++) c.lineTo(f.x + (i / 5 - 1) * (WEITE - 6), G - 5 + (i % 2 ? -1 : 1) * (5 + 4 * hash(i + takt)) * (i % 10 ? 1 : 0));
+  for (const [w, col] of [[14, INK], [8, GELB], [3, "#fffbd8"]]) { c.lineWidth = w; c.strokeStyle = col; c.stroke(); }
+  c.save(); c.translate(f.x, G - 38 - hops); c.scale(f.dir * 1.32, 1.32);
   c.save(); c.rotate(0.12);
   const zacken = q => { const n = 9, dr = s.calm ? 0 : Math.floor(t * 9) * 0.29; for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * TAU + dr % (TAU / n), hinten = Math.max(0, -Math.cos(a)), r = i % 2 ? 21.5 : 28 + hinten * 13; const px = Math.cos(a) * r, py = Math.sin(a) * r * 0.98; if (i) q.lineTo(px, py); else q.moveTo(px, py); } q.closePath(); };
   shape(c, zacken, null, "#fff", 11); shape(c, zacken, "#ffb52e", INK, 4.5); shape(c, ell(1, 0, 20), lin(c, -18, 18, [[0, "#fffbd0"], [0.5, GELB], [1, "#ffc22e"]]), null); c.restore();
