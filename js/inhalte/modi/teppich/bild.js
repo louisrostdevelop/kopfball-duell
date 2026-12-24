@@ -163,12 +163,11 @@ function rolle(c, x, y, r, a, fahne = false) {
 const rollenR = z => 15 + 33 * Math.sqrt(clamp(z.soll > 0 ? 1 - z.len / z.soll : 1, 0, 1));
 
 /** Zeichen über den Fransen: ruhiger Pfeil; steht der King auf dem Teppich, wird er groß und rot umrandet („jetzt!“) */
-function pfeil(c, x, t, jetzt, ruhig, text) {
+function pfeil(c, x, t, jetzt, ruhig) {
   const y = 548 + (ruhig ? 0 : Math.sin(t * (jetzt ? 9 : 4)) * (jetzt ? 9 : 5)), k = jetzt ? 1.28 : 1;
   c.save(); c.translate(x, y); c.scale(k, k);
   const p = q => { q.moveTo(-13, -34); q.lineTo(13, -34); q.lineTo(13, -4); q.lineTo(31, -4); q.lineTo(0, 30); q.lineTo(-31, -4); q.lineTo(-13, -4); q.closePath(); };
   shape(c, p, null, INK, 16); if (jetzt) shape(c, p, null, "#fff", 9); shape(c, p, lin(c, -34, 30, [[0, GOLD_HELL], [1, jetzt ? "#ffb400" : GOLD]]), INK, 4);
-  if (text) { c.font = `30px ${displayFont()}`; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.lineJoin = "round"; c.lineWidth = 11; c.strokeStyle = INK; c.strokeText(text, 0, -48); c.fillStyle = "#fff"; c.fillText(text, 0, -48); }
   c.restore();
 }
 
@@ -177,9 +176,9 @@ function teppich(c, s, n) {
   const weg = W + 90;   // rechtes Ende: hinter dem Tor
   switch (z.ph) {
     case 0: if (z.t < 0.35 && z.soll > 0) { const u = z.t / 0.35; rolle(c, hi + 200 * u, G - 34, 46, u * 5); } break;
-    case 1: {   // Vorwarnung: die Rolle kommt herein und wackelt, eine Goldlinie zeigt, wie weit der Teppich reicht
+    case 1: {   // Vorwarnung: die Rolle kommt herein und wackelt, eine rote Fläche mit Goldrand zeigt, wohin der Teppich kommt
       const st0 = s.st.s[0], x = hi - W * (st0 >= 4 ? 0.75 : st0 >= 2 ? 0.6 : 0.45), k = clamp(z.t / 0.45, 0, 1), an = eo((z.t - 0.15) / 0.5), xa = mix(hi, x, an);
-      c.save(); c.globalAlpha = 0.2; c.fillStyle = GOLD; c.fillRect(xa, OBEN, hi + 60 - xa, UNTEN - OBEN); c.globalAlpha = 1;
+      c.save(); c.globalAlpha = 0.7; c.fillStyle = "#f02a48"; c.fillRect(xa, OBEN, hi + 60 - xa, UNTEN - OBEN); c.globalAlpha = 1;
       for (const [w, f] of [[10, INK], [5, GOLD]]) { c.lineWidth = w; c.strokeStyle = f; c.lineCap = "round"; c.setLineDash([24, 20]); c.lineDashOffset = -t * 60; c.beginPath(); c.moveTo(hi, OBEN); c.lineTo(xa, OBEN); c.moveTo(hi, UNTEN + 4); c.lineTo(xa, UNTEN + 4); c.stroke(); }
       c.setLineDash([]); c.restore();
       if (an > 0.9) for (const [w, f] of [[13, INK], [6, GOLD]]) { c.lineWidth = w; c.strokeStyle = f; c.lineCap = "round"; c.beginPath(); c.moveTo(x, OBEN - 8); c.lineTo(x, UNTEN + 12); c.stroke(); }
@@ -207,7 +206,7 @@ function teppich(c, s, n) {
       if (z.ph === 5) { const r = rollenR(z); rolle(c, e, UNTEN + 6 - r, r, z.len / -34, true); break; }
       const auf = king.onG && king.x > e && king.x < hi + 40, klapp = calm ? 1 : back(z.t / 0.3), hell = auf ? 0.65 + (calm ? 0 : 0.35 * Math.sin(t * 9)) : 0.25;
       fransen(c, e, klapp, 0, t, hell);
-      if (z.t > 0.15) pfeil(c, e - 22, t, auf, calm, s.st.s[0] === 0 && z.t < 5 ? trn("touch.slide") : "");
+      if (z.t > 0.15) { pfeil(c, e - 22, t, auf, calm); bigText(c, trn("touch.slide"), Math.max(e - 22, 230), 452, 74, GOLD, 0, calm ? 1 : back((z.t - 0.15) / 0.25)); }
       break;
     }
     case 4: {   // gezogen: eine Woge läuft voraus, die Rolle hinterher
