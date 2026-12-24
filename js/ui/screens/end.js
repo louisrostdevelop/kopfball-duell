@@ -90,8 +90,8 @@ export function showEnd(r) {
   menu.textContent = t("end.menu");
   switch (App.mode) {
     case "cup": case "endless": again.textContent = t(App.run && !App.run.done ? "ui.next" : "ui.done"); break;
-    case "guest": again.textContent = t("end.rematchAsk"); note.textContent = t("end.hostStarts"); menu.textContent = t("end.leave"); break;
-    case "host": again.textContent = t("end.rematch"); menu.textContent = t("end.lobby"); break;
+    case "guest": again.textContent = t(serie ? "serie.neu" : "end.rematchAsk"); note.textContent = t("end.hostStarts", { knopf: t(serie ? "serie.neu" : "end.rematch") }); menu.textContent = t("end.leave"); break;
+    case "host": again.textContent = t(serie ? "serie.neu" : "end.rematch"); menu.textContent = t("end.lobby"); break;
     case "daily": again.textContent = t("end.again"); break;
     case "career": again.textContent = t("ui.next"); break;
     default: again.textContent = t(goesOn(App.cfg) && r.win ? "end.nextMatch" : "end.rematch");

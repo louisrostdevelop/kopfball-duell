@@ -351,7 +351,7 @@ export default {
   "end.bookingRating": "Обновляем рейтинг…",
   "end.bookingResult": "Записываем результат…",
   "end.draw": "Ничья",
-  "end.hostStarts": "Нажми «Реванш», и мы спросим хоста.",
+  "end.hostStarts": "Нажми «{knopf}», и мы спросим хоста.",
   "end.leave": "Выйти",
   "end.lobby": "Лобби",
   "end.loss": "Поражение",
@@ -1166,6 +1166,6 @@ export default {
   "serie.verloren": "Серия проиграна",
   "serie.letztes": "Последний матч",
   "serie.neu": "Новая серия",
-  "serie.gastNeu": "Серия окончена! Следующая игра начнёт новую.",
+  "serie.gastWill": "{name} хочет новую серию!",
   "serie.remis": "Ничья не идёт в счёт серии.",
 };

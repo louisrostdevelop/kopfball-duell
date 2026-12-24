@@ -30,7 +30,7 @@ import { t } from "../content/i18n.js";
 import { matchEnded } from "./track.js";
 import { friendGameOver } from "./friends.js";
 import { miniErgebnis, serieWerten } from "./modi.js";
-import { SERIE_SIEGE, serieAus, siege } from "../core/modi.js";
+import { SERIE_SIEGE, siege } from "../core/modi.js";
 import { zeigeMini, zeigeSerie } from "../ui/screens/modi.js";
 
 // Meisterschaft: neue Stufe melden
@@ -201,10 +201,7 @@ export function matchEnd(key = App.matchKey) {
   save();
   showEnd({ win, me, rewards: billView(b0), runInfo });
   if (serie && !serie.zaehlt) addNote(t("serie.remis"));
-  else if (serie) {
-    if (serieAus(serie.stand)) { if (App.mode === "host") $("btnEndAgain").textContent = t("serie.neu"); else $("endNote").textContent = t("serie.gastNeu"); }
-    zeigeSerie(serie.stand);
-  }
+  else if (serie) zeigeSerie(serie.stand);
   // Beim Verlassen gewertet (settlePending): die Karte war nie zu sehen
   setTimeout(() => { if (!onCard(b0)) { flush(b0); stages.forEach(masteryToast); if (ups.length) levelNews(ups); } }, 0);
   if (App.mm && online) {

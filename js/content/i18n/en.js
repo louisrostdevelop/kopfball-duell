@@ -350,7 +350,7 @@ export default {
   "end.bookingRating": "Updating rating…",
   "end.bookingResult": "Recording result…",
   "end.draw": "Draw",
-  "end.hostStarts": "Tap Rematch and we’ll ask the host.",
+  "end.hostStarts": "Tap {knopf} and we’ll ask the host.",
   "end.leave": "Leave",
   "end.lobby": "Lobby",
   "end.loss": "Defeat",
@@ -1165,6 +1165,6 @@ export default {
   "serie.verloren": "Series lost",
   "serie.letztes": "Last match",
   "serie.neu": "New series",
-  "serie.gastNeu": "Series over! The next kick-off starts a new one.",
+  "serie.gastWill": "{name} wants a new series!",
   "serie.remis": "A draw doesn’t count for the series.",
 };

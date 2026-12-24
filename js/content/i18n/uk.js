@@ -351,7 +351,7 @@ export default {
   "end.bookingRating": "Оновлюємо рейтинг…",
   "end.bookingResult": "Записуємо результат…",
   "end.draw": "Нічия",
-  "end.hostStarts": "Натисни «Реванш», і ми запитаємо хоста.",
+  "end.hostStarts": "Натисни «{knopf}», і ми запитаємо хоста.",
   "end.leave": "Вийти",
   "end.lobby": "Лобі",
   "end.loss": "Поразка",
@@ -1166,6 +1166,6 @@ export default {
   "serie.verloren": "Серію програно",
   "serie.letztes": "Останній матч",
   "serie.neu": "Нова серія",
-  "serie.gastNeu": "Серію завершено! Наступна гра почне нову.",
+  "serie.gastWill": "{name} хоче нову серію!",
   "serie.remis": "Нічия не зараховується до серії.",
 };

@@ -351,7 +351,7 @@ export default {
   "end.bookingRating": "Wertung wird gebucht…",
   "end.bookingResult": "Ergebnis wird gebucht…",
   "end.draw": "Unentschieden",
-  "end.hostStarts": "Tipp auf Revanche, dann fragen wir den Gastgeber.",
+  "end.hostStarts": "Tipp auf {knopf}, dann fragen wir den Gastgeber.",
   "end.leave": "Verlassen",
   "end.lobby": "Lobby",
   "end.loss": "Niederlage",
@@ -1166,6 +1166,6 @@ export default {
   "serie.verloren": "Serie verloren",
   "serie.letztes": "Letztes Spiel",
   "serie.neu": "Neue Serie",
-  "serie.gastNeu": "Serie vorbei! Der nächste Anpfiff startet eine neue.",
+  "serie.gastWill": "{name} will eine neue Serie!",
   "serie.remis": "Unentschieden zählt nicht für die Serie.",
 };

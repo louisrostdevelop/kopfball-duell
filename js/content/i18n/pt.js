@@ -350,7 +350,7 @@ export default {
   "end.bookingRating": "Atualizando pontuação…",
   "end.bookingResult": "Registrando resultado…",
   "end.draw": "Empate",
-  "end.hostStarts": "Toque em Revanche e a gente chama o anfitrião.",
+  "end.hostStarts": "Toque em {knopf} e a gente chama o anfitrião.",
   "end.leave": "Sair",
   "end.lobby": "Sala",
   "end.loss": "Derrota",
@@ -1165,6 +1165,6 @@ export default {
   "serie.verloren": "Série perdida",
   "serie.letztes": "Último jogo",
   "serie.neu": "Nova série",
-  "serie.gastNeu": "Série encerrada! O próximo jogo começa uma nova.",
+  "serie.gastWill": "{name} quer uma nova série!",
   "serie.remis": "Empate não conta para a série.",
 };
