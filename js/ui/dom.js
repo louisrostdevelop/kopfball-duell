@@ -34,13 +34,13 @@ export function copyText(s) {
   try { navigator.clipboard.writeText(s).then(ok, () => toast(s)); } catch (_) { toast(s); }
 }
 
-/** opts: { v, t, title, dis nicht wählbar, lock gesperrt: Schloss, ein Tipp sagt diesen Text } */
+/** opts: { v, t, title, dis nicht wählbar, lock gesperrt: Schloss, ein Tipp schreibt diesen Text gleich auf den Knopf } */
 export function seg(el, opts, cur, on) {
   el.innerHTML = "";
   opts.forEach(o => {
     const b = document.createElement("button"); b.textContent = o.t; b.classList.toggle("on", o.v === cur); b.setAttribute("aria-pressed", String(o.v === cur)); b.disabled = !!o.dis; if (o.title) b.title = o.title;
     if (o.lock) { b.setAttribute("aria-disabled", "true"); b.insertAdjacentHTML("afterbegin", svg("i-lock")); }
-    b.onclick = () => { A.sfx("click"); if (o.lock) { toast(o.lock, "i-lock"); return; } $$("button", el).forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }); on(o.v); };
+    b.onclick = () => { A.sfx("click"); if (o.lock) { b.lastChild.textContent = `${o.t} · ${o.lock}`; b.scrollIntoView({ block: "nearest", inline: "nearest" }); return; } $$("button", el).forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }); on(o.v); };
     el.append(b);
   });
 }

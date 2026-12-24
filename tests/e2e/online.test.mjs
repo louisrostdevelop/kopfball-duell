@@ -320,7 +320,7 @@ test("Lobby: gesperrte Arena zeigt ein Schloss, ein Tipp sagt Preis oder Level u
   const zu = page.locator('#segLobbyArena [aria-disabled="true"]'), n = await zu.count(); assert.ok(n > 1); assert.equal(await page.locator("#segLobbyArena svg").count(), n);
   const arena = await page.evaluate(() => window.__kd.netCfg.arena), soll = await page.evaluate(async () => { const { ARENAS } = await import("/js/content/config.js"), { arenaLock } = await import("/js/ui/screens/setup.js"); return ARENAS.map(arenaLock).filter(Boolean); });
   assert.ok(soll.some(x => /Münzen/.test(x)) && soll.some(x => /Level/.test(x)), soll.join(", "));
-  for (const re of [/Münzen/, /Level/]) { const i = soll.findIndex(x => re.test(x)); await zu.nth(i).click({ force: true }); assert.equal(await page.locator("#toasts .toast").last().textContent(), soll[i]); }
+  for (const re of [/Münzen/, /Level/]) { const i = soll.findIndex(x => re.test(x)); await zu.nth(i).click({ force: true }); assert.ok((await zu.nth(i).textContent()).endsWith(" · " + soll[i])); }
   assert.equal(await page.evaluate(() => window.__kd.netCfg.arena), arena);
   assert.deepEqual(errors.filter(e => !e.includes("TUNNEL")), []);
 });
