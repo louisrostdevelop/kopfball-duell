@@ -588,6 +588,17 @@ test("Köpfe: beim gewählten Kopf steht „Ausgewählt“ wie im Shop, bei ande
   await page.click("#btnSelOk"); assert.equal(await page.evaluate(() => window.__kd.screen), "home");
 });
 
+test("Shop, Kosmetik: Symbole bleiben in ihrem Feld und verdecken keinen Namen", async () => {
+  for (const [w, h] of [[568, 320], [844, 390], [360, 640], [1280, 720]]) {
+    const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: w < 1000, hasTouch: true });
+    const bad = await page.evaluate(async () => {
+      (await import("/js/ui/nav.js")).showScreen("shop"); (await import("/js/ui/screens/shop.js")).setShopTab("cos");
+      return [...document.querySelectorAll("#shopGrid [data-id]")].filter(d => { const f = d.querySelector(".prev").getBoundingClientRect(); return [...d.querySelectorAll(".cosic, .cosic *")].some(e => { const r = e.getBoundingClientRect(); return r.bottom > f.bottom + 1 || r.top < f.top - 1; }); }).map(d => d.dataset.id);
+    });
+    assert.equal(bad.join(), "", `${w}x${h}: ${bad}`); assert.deepEqual(errors, []); await ctx.close();
+  }
+});
+
 for (const [w, h] of [[568, 320], [844, 390], [360, 640], [390, 844], [1280, 720]]) test(`Ausrüstung ${w}x${h}: alle Reiter ganz im Bild, an derselben Stelle, darunter bleibt Platz für Karten (alle Sprachen)`, async () => {
   for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) {
     const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: w < 1000, hasTouch: true }, { save: { lang } });

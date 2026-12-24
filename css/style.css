@@ -1209,6 +1209,7 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms
 @media (max-height: 340px) and (orientation: landscape) {
   .sitem .prev { height: 66px !important; }
   .sitem .prev canvas { max-height: 62px; }
+  .sitem .prev .cosic { --s: 54px !important; }   /* ragte sonst über den Namen */
   .sitem .prev canvas.shoeprev { width: auto !important; height: 60px !important; }
   .sitem small:not(.euro) { display: none; }
 }
@@ -1257,6 +1258,7 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms
   .shopgrid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .sitem b { font-size: 14px; } .sitem small { font-size: 10px; }
   .sitem .prev { height: 84px !important; } .sitem .prev canvas { max-height: 78px; width: auto !important; }
+  .sitem .prev .cosic { --s: 72px !important; }
   .sitem .btn.small { font-size: 12px; padding: 4px 8px 6px; }
   .detail { gap: 6px; padding-bottom: 10px; }
   .detail h3 { font-size: 24px; }
