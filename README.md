@@ -25,7 +25,7 @@ ohne Anmeldung.
 | Spieler 2 (lokal) | ← / → | ↑ | ↓ | Enter | . oder Shift rechts |
 | Controller | Stick / Steuerkreuz | A | Stick oder Kreuz runter | X / B | Y / RB |
 
-Emotes: Tasten 1 bis 6. Pause: Esc, P oder Start.
+Emotes: Tab, dann 1 bis 4 (oder gleich 1 bis 4); Controller: rechter Stick. Pause: Esc, P oder Start.
 
 ## Lokal starten
 
@@ -65,7 +65,8 @@ js/ports/, js/adapters/   Schnittstellen und Umsetzungen (Speicher, Verbindung, 
 supabase/          Datenbank-Migrationen, Edge Functions, Datenbank-Tests
 tests/, tools/     Tests, Testserver, Hilfsskripte
 legal/, support/   Impressum, Datenschutz, Nutzungsbedingungen, Support-Seite (erzeugt mit npm run legal)
-workers/support/   Versand des Support-Formulars (Cloudflare Worker, Einrichtung in wrangler.toml)
+workers/support/   Versand von Support-Formular und „Schreib uns“ im Spiel (Cloudflare Worker, Einrichtung in wrangler.toml);
+                   lokaler Ersatz: node tools/dev-support.mjs, dann das Spiel mit ?feedback=<Adresse> öffnen
 ```
 
 ## Lizenz

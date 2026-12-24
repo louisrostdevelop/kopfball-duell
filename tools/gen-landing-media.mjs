@@ -122,7 +122,7 @@ async function capture(raw, parts = ["video", "stills", "art", "steps"], langs =
       const heads = Object.fromEntries(CHARS.map(c => [c.id, avatarCanvas(c.id, 256).toDataURL("image/png")]));
       // Gruppe: drei Reihen, nach innen schauend, hintere Reihe kleiner
       const W = 2400, H = 1200, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-      const x = cv.getContext("2d"), ids = CHARS.map(c => c.id), rows = [ids.slice(0, 7), ids.slice(7, 15), ids.slice(15)];
+      const x = cv.getContext("2d"), ids = CHARS.map(c => c.id), n = Math.floor(ids.length / 3), rows = [ids.slice(0, n), ids.slice(n, 2 * n), ids.slice(2 * n)];
       rows.forEach((row, ri) => {
         const r = [118, 132, 148][ri], y = [330, 610, 900][ri], step = (W - 2 * r - 120) / (row.length - 1);
         row.forEach((id, k) => { const hx = 60 + r + k * step; drawHead(x, id, hx, y, r, { dir: hx < W / 2 ? 1 : -1, mood: "", t: 1 }); });
@@ -198,8 +198,8 @@ function encode(raw) {
   if (has("heads-group.png")) img("heads-group.png", "heads-group", SIZES.heads);
   for (const f of readdirSync(raw)) {
     let m;
-    if ((m = f.match(/^head-(\w+)\.png$/))) img(f, "head-" + m[1], [256]);
-    else if ((m = f.match(/^arena-(\w+)\.png$/))) img(f, "arena-" + m[1], SIZES.arena);
+    if ((m = f.match(/^head-([\w-]+)\.png$/))) img(f, "head-" + m[1], [256]);
+    else if ((m = f.match(/^arena-([\w-]+)\.png$/))) img(f, "arena-" + m[1], SIZES.arena);
     else if ((m = f.match(/^mode-(\w+)\.png$/))) img(f, "mode-" + m[1], SIZES.mode);
     else if ((m = f.match(/^step-([a-z]{2})-(\d)\.png$/))) img(f, `step-${m[1]}-${m[2]}`, SIZES.step);
   }

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tor-Labor</title>
+<style>
+  @font-face { font-family: "Lilita One"; src: url("/fonts/lilita.woff2") format("woff2"); }
+  @font-face { font-family: Nunito; src: url("/fonts/nunito-800.woff2") format("woff2"); font-weight: 800; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a1230; }
+  #cv { position: fixed; inset: 0; }
+  #leiste { position: fixed; inset: auto 8px 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+  #leiste button { border: 2px solid #0a1230; border-radius: 8px; background: #f7f5ef; color: #0a1230; font: 800 12px Nunito, sans-serif; padding: 5px 9px; cursor: pointer; }
+  #leiste button[aria-pressed="true"] { background: #ffe14d; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="leiste"></div>
+<script type="module" src="labor.js"></script>
+</body>
+</html>

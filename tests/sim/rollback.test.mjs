@@ -9,6 +9,7 @@ const RB = await import("../../js/core/rollback.js");
 const { createPeer } = await import("../../js/core/rbpeer.js");
 const { gameTick, cleanInput, EMOTE_TICKS } = await import("../../js/core/rbgame.js");
 const { fixOk } = await import("../../js/core/rbfix.js");
+const { ARENAS, CHARS } = await import("../../js/content/config.js");
 
 // kleiner Zufallsgenerator (unabhängig von Math.random)
 function prng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -87,6 +88,7 @@ function simulate(o) {
     for (const d of net.due(now)) peers[d.to].onMessage(d.msg);
     const dt = (1 / fps[k]) * drift[k] * (1 + (r() - 0.5) * 0.2);
     peers[k].update(dt, inp[k]);
+    if (o.look) o.look(k, peers[k].state(), finEv[k]);
     nextT[k] += dt * 1000 / drift[k];
     maxGap.v = Math.max(maxGap.v, Math.abs(peers[0].frame - peers[1].frame));
   }
@@ -212,12 +214,12 @@ test("Korrektur vom Host unter Freunden: ehrliche nimmt der Gast an (geprüft), 
 
 test("Korrektur unter Freunden: ehrliche Abweichungen verschiedener Größe und Netze werden nie abgelehnt", () => {
   let n = 0;
-  for (const [seed, lat, amt] of [[1, 20, 0.5], [2, 80, 40], [3, 150, 200], [4, 80, -200], [5, 120, 600], [6, 40, 5], [7, 150, 40], [8, 20, 300]]) {
-    const res = simulate({ secs: 25, lat, jit: lat / 2, loss: 0.05, seed, bugAt: 300 + seed * 53, bugAmt: amt, rules: { goal: 1.3 }, check: (own, fix, rec) => fixOk(own, fix, rec) });
-    assert.equal(res.badFix[1], 0, `Seed ${seed} (${lat} ms, ${amt} px): abgelehnt`);
+  for (const [seed, lat, amt] of [[1, 20, 0.5], [2, 80, 40], [3, 150, 200], [4, 80, -200], [5, 120, 600], [6, 40, 5], [7, 150, 40], [8, 20, 300]]) for (const [arena, obs] of [["stadion", "off"], ["tempel", seed % 3]]) {
+    const res = simulate({ secs: 25, lat, jit: lat / 2, loss: 0.05, seed, bugAt: 300 + seed * 53, bugAmt: amt, arena, rules: { goal: 1.3, obs }, check: (own, fix, rec) => fixOk(own, fix, rec) });
+    assert.equal(res.badFix[1], 0, `${arena} Seed ${seed} (${lat} ms, ${amt} px): abgelehnt`);
     n += res.peers[1].metrics.resyncs;
   }
-  assert.ok(n >= 6, `Korrekturen angenommen: ${n}`);
+  assert.ok(n >= 12, `Korrekturen angenommen: ${n}`);
 });
 
 test("Gegnersuche (strict): eine Abweichung macht das Spiel auf beiden Seiten ungültig, keine Korrektur", () => {
@@ -267,20 +269,26 @@ test("Stau statt Davonlaufen: ohne Eingaben der Gegenseite höchstens maxPred Ta
   assert.ok(peer.metrics.stalls > 0);
 });
 
-test("Zufallsprüfung: 24 Spiele mit zufälligem Netz, Köpfen, Arenen und Regeln", () => {
-  const r = prng(2026), pick = a => a[Math.floor(r() * a.length)];
-  const heads = ["kalle", "yuki", "bolt", "tank", "flummi", "tina", "magnus", "emo", "sigma", "crypto", "moai", "rapper"];
-  const arenas = ["stadion", "strand", "neon", "eis", "mond", "vulkan", "skate", "backrooms"];
+// SYNC_GAMES=2000 SYNC_SEED=7 (SYNC_ARENAS=zug,tisch nur diese) node --test ... prüft mehr Spiele (nach Änderungen an der Physik)
+const GAMES = +(process.env.SYNC_GAMES || 24);
+test(`Zufallsprüfung: ${GAMES} Spiele mit zufälligem Netz, Bildraten, Köpfen, Arenen und Regeln`, () => {
+  const r = prng(+(process.env.SYNC_SEED || 2026)), pick = a => a[Math.floor(r() * a.length)];
+  const heads = CHARS.map(c => c.id), arenas = process.env.SYNC_ARENAS ? process.env.SYNC_ARENAS.split(",") : ARENAS.map(a => a.id), hz = [30, 45, 60, 75, 90, 120, 144, 240];
+  const seen = {};
   const rules = [{}, { obs: 0 }, { obs: 1 }, { obs: 2, field: 1.18 }, { pu: "many" }, { grav: 0.55 }, { floor: "ice" }, { kick: 1.45, bounce: 1.4 }];
-  for (let k = 0; k < 24; k++) {
+  for (let k = 0; k < GAMES; k++) {
     const n = { lat: 5 + Math.floor(r() * 150), jit: Math.floor(r() * 80), loss: r() < 0.5 ? 0 : r() * 0.15, delay: 1 + Math.floor(r() * 5), maxPred: 8 + Math.floor(r() * 4) };
-    const o = { secs: 9, ...n, seed: 100 + k, chars: [pick(heads), pick(heads)], arena: pick(arenas), rules: pick(rules), ph: r() < 0.5 ? "play" : undefined };
-    const label = `#${k} ${JSON.stringify(n)} ${o.arena} ${o.chars.join("/")} ${JSON.stringify(o.rules)}`;
+    const o = { secs: 9, ...n, seed: 100 + k, chars: [pick(heads), pick(heads)], arena: pick(arenas), rules: pick(rules), ph: r() < 0.7 ? "play" : undefined, fps: [pick(hz), pick(hz)],
+      setup: st => { for (const p of st.p) if (r() < 0.7) { p.meter = 100; p.full = true; } if (r() < 0.5) st.puT = 0.5; } };
+    const label = `#${k} ${JSON.stringify(n)} ${o.fps.join("/")} Hz ${o.arena} ${o.chars.join("/")} ${JSON.stringify(o.rules)}`;
     const res = simulate(o);
     checkSame(res, label);
     checkReference(res, label);
     assert.equal(res.peers[0].metrics.desyncs + res.peers[1].metrics.desyncs, 0, label);
+    for (const e of res.finEv[0]) { const t = e.split("@")[0]; seen[t] = (seen[t] || 0) + 1; }
   }
+  for (const t of ["super", "arm", "goal"]) assert.ok(seen[t] > 0, `${t} kommt vor`);
+  if (process.env.SYNC_GAMES) console.log(JSON.stringify(seen));
 });
 
 test("kleiner Speicher (Ringpuffer 24 Takte) mit Ausfall: trotzdem gleich", () => {
@@ -329,4 +337,19 @@ test("Eingaben unplausibel weit in der Zukunft füllen den Speicher nicht (manip
   const s = RB.createSession({ me: 0, state: RB.clone(init), delay: 2, maxPred: 8, tick: (st, i) => gameTick(st, i) });
   for (let k = 0; k < 200; k++) s.addRemote(2 + k * 64, new Array(64).fill(0));
   assert.ok(s.remoteTop < 2 + 8 + 128 + 64, "nimmt nicht beliebig viel an: " + s.remoteTop);
+});
+
+test("Tor ist endgültig gemeldet, bevor Wiederholung oder Standbild beginnen, auch bei hoher Verzögerung", () => {
+  let looks = 0;
+  for (const net of [{ lat: 60 }, { lat: 250, jit: 120, loss: 0.1 }, { lat: 600, jit: 200, loss: 0.2 }]) for (let seed = 1; seed <= 4; seed++) {
+    const tore = [0, 0];
+    // look: nach jedem Bild einer Seite, wie es loop.js sieht
+    simulate({ secs: 40, ...net, seed, delay: 6, maxPred: 10, fps: [60, 20], setup: st => { st.ph = "play"; st.b.x = st.p[1].x + 110; st.b.y = 560; st.b.vx = 700; st.b.vy = 0; },
+      look(me, st, evs) {
+        tore[me] = evs.filter(e => e.startsWith("goal")).length;
+        if (st.ph !== "goal" || st.pt >= P.REPLAY_START || st.pt <= P.REPLAY_END) return;   // Fenster wie in loop.js
+        looks++; assert.equal(tore[me], st.s[0] + st.s[1], `Seite ${me}, ${net.lat} ms: letztes Tor noch nicht gemeldet`);
+      } });
+  }
+  assert.ok(looks > 200, "Jubel gesehen: " + looks);
 });

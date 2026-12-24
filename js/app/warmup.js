@@ -1,8 +1,8 @@
 // Aufwärmen während der Gegnersuche: ein lockeres Spiel gegen den Computer (App.mode "warm"), solange App.mm.state
 // "search" ist. Ohne Uhr und Sieger (train), also ohne Abpfiff: Wertung, Belohnung und Aufgaben (results.js) laufen nie.
 // Die Suche weiß davon nichts; matchmaking.js plant das Aufwärmen und beendet es, sobald sie endet oder jemand da ist.
-import { S, save } from "./profile.js";
-import { beginMatch, pause, startDemo, tutorialLines, updateBand } from "./game.js";
+import { S } from "./profile.js";
+import { beginMatch, pause, startDemo, updateBand } from "./game.js";
 import { endlessOpp } from "./modes.js";
 import { hidden } from "./presence.js";
 import { clearSession } from "./session.js";
@@ -37,8 +37,6 @@ function begin() {
   beginMatch({ mode: "warm", train: true, chars: [S.char, ch], arena, rules: {}, golden: false, diff: warmupDiff(S.level, S.diff), names: ["", ""], labels: [t("hud.you"), t("warm.cpu").toUpperCase()], ball: S.ball });
   App.st.ph = "ko"; App.st.pt = 0.6;   // ohne Vorstellung und Countdown
   showWarm(App.mm.auto);
-  // Steuerung beim ersten Spiel; als gesehen gilt sie mit dem letzten Hinweis
-  if (!S.tutorial) { const l = tutorialLines(); warmHints(l.map((text, i) => ({ text, icon: "i-ball", done: i === l.length - 1 ? () => { S.tutorial = true; save(); } : undefined }))); }
 }
 
 export const QUIET_MS = 60000;

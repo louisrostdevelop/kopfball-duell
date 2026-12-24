@@ -15,15 +15,16 @@ for (const [name, view] of [["Desktop", VIEW.desktop], ["Handy quer", VIEW.phone
   const { page, errors } = await openPage(env, view, { save: { xp: 110 } });
   await click(page, "#modeCard"); await click(page, "#modeGrid [data-mode=quick]"); await click(page, "#btnPlay", 300);
   if (await page.locator("#btnKickoff").isVisible()) await click(page, "#btnKickoff", 3400);
-  await page.evaluate(() => { const K = window.__kd; K.st.s = [2, 0]; K.st.stats[0].goals = 2; K.st.t = 0.2; });
+  await page.evaluate(() => { const K = window.__kd; K.st.s = [2, 0]; K.st.stats[0].goals = 2; K.st.rules.win = 0; K.st.t = 0.2; });
   await page.waitForTimeout(5200);
-  assert.match(await page.textContent("#modalCard"), /Level 2/);
-  assert.match(await page.textContent("#modalCard"), /Bronze-Kiste erhalten/);
+  assert.match(await page.textContent("#endRewards .xpwrap"), /Level 2/);
+  assert.equal(await page.locator('#endRewards .rw-chest[title="Bronze-Kiste"]').count(), 1);
+  assert.equal(await page.locator("#modal").isVisible(), false, "kein Dialog über den Knöpfen");
   assert.equal((await S(page)).chests.length, 1);
 
-  // Level-2-Kiste direkt aus dem Dialog öffnen (über dem Endbildschirm): sicher ein neuer seltener Kopf
+  // Level-2-Kiste direkt aus dem Ergebnis öffnen (über dem Endbildschirm): sicher ein neuer seltener Kopf
   const coins0 = (await S(page)).coins;
-  await click(page, "#modalOk", 100); await revealed(page);
+  await click(page, "#btnEndChest", 100); await revealed(page);
   assert.equal(await page.evaluate(() => window.__kd.screen), "end", "Endbildschirm bleibt");
   assert.ok(await page.locator("#chestOpen").isVisible());
   const cards = await page.locator("#coCards .cocard").count();

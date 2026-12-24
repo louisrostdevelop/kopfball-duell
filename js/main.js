@@ -12,14 +12,16 @@ import { holdWarmup } from "./app/warmup.js";
 import { clearSession, sessionRole, takeResumable } from "./app/session.js";
 import { App, inGame } from "./app/state.js";
 import { initRender, resize, setQuality } from "./ui/render/render.js";
-import { onKey, onPad } from "./ui/controls.js";
+import { onKey, onPad, onStick, onTab } from "./ui/controls.js";
+import { playing } from "./ui/emotes.js";
 import { $, applyI18n, toast } from "./ui/dom.js";
 import { detectLang, displayFont, setLang, setSiteBase, t } from "./content/i18n.js";
-import { captchaBlockedModal, dailyModal, foreignLinkModal, linkErrorModal } from "./ui/modals.js";
+import { dailyModal, foreignLinkModal, linkErrorModal } from "./ui/modals.js";
 import { canInstall, initInstall, install, standalone } from "./ui/install.js";
 import { initNav, showScreen } from "./ui/nav.js";
+import { feedbackOpen, initFeedback } from "./ui/feedback.js";
 import { initHud } from "./ui/hud.js";
-import { homeScreen, initHome, refreshTop } from "./ui/screens/home.js";
+import { homeScreen, initHome, laterAtHome, refreshTop } from "./ui/screens/home.js";
 import { initModes } from "./ui/screens/modes.js";
 import { initSelect } from "./ui/screens/select.js";
 import { initSetup } from "./ui/screens/setup.js";
@@ -33,12 +35,15 @@ import { initShop } from "./ui/screens/shop.js";
 import { initTasks } from "./ui/screens/tasks.js";
 import { initAchievements } from "./ui/screens/achievements.js";
 import { initSettings } from "./ui/screens/settings.js";
-import { applyVolume, initPauseSound } from "./ui/volume.js";
+import { applyVolume, initPausePages } from "./ui/volume.js";
+import { setMotion } from "./ui/motion.js";
 import { initProfileScreen } from "./ui/screens/profile.js";
 import { initEnd } from "./ui/screens/end.js";
 import { initSearch, searchEnded } from "./ui/screens/search.js";
 import { initPass } from "./ui/screens/pass.js";
 import { initBoard } from "./ui/screens/board.js";
+import { friendLinkModal, initFriendsUI } from "./ui/screens/friends.js";
+import { initFriends } from "./app/friends.js";
 // Adapter
 import * as webAudio from "./adapters/audio/webaudio.js";
 import * as domInput from "./adapters/input/dom-input.js";
@@ -51,11 +56,15 @@ import { supabaseServer } from "./adapters/server/supabase.js";
 import { webPlatform } from "./adapters/platform/web.js";
 import { extensionPlatform } from "./adapters/platform/extension.js";
 import { BACKEND } from "./content/backend.js";
+import { TESTFASSUNG } from "./content/bestand.js";
 import { backendConfig } from "./adapters/server/config.js";
 import { awaitPurchase, claimDaily, initAccount, onSync, online as serverOn, syncOnStart } from "./app/account.js";
 import { ensureRelay } from "./app/relay.js";
 import { reportOrigin } from "./app/track.js";
 import { awaitConsent, consentGiven } from "./app/consent.js";
+import { firstDue, firstHide } from "./app/first.js";
+import { watchErrors } from "./app/diagnostics.js";
+import { feedbackSender } from "./adapters/server/feedback.js";
 
 // bekannte Fehler im Link aus der Mail, sonst Text von Supabase (nur eigene Schlüssel: error_code=constructor o. ä.;
 // hasOwnProperty statt Object.hasOwn, das fehlt in Safari vor 15.4)
@@ -65,7 +74,7 @@ const LINK_ERR = { otp_expired: "acc.linkExpired" };
 // pausierten) Spiel, nicht in der Gegnersuche oder mit offenem Raum, nicht beim Tippen. Sonst alle 5 s nachsehen.
 // apply: wie die neue Version übernommen wird (Plattform). Einfaches Neuladen geht vor: das Update meldet sich danach wieder
 const typing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
-const calm = () => App.screen === "home" && !inGame() && !App.mm && !App.netWait && !peerjs.role() && App.mode !== "host" && App.mode !== "guest" && !typing();
+const calm = () => App.screen === "home" && !inGame() && !App.mm && !App.netWait && !peerjs.role() && App.mode !== "host" && App.mode !== "guest" && !typing() && !feedbackOpen();
 const reload = () => location.reload();
 let next = null;   // was im nächsten ruhigen Moment passiert
 const reloadWhenCalm = (apply = reload) => {
@@ -86,19 +95,15 @@ function inviteCode() {
 }
 
 async function boot() {
+  watchErrors();
   // 1. Dienste einstecken, Spieler und Profil laden. Mit Server (content/backend.js): Konto und Spielstand dort.
   // Plattform: Chrome-Erweiterung oder Webseite (auch als installierte App)
   const platform = location.protocol === "chrome-extension:" ? extensionPlatform() : webPlatform();
   setSiteBase(platform.siteBase());
-  const be = backendConfig(location, BACKEND);
-  // Captcha: Kästchen zum Anklicken nie mitten im Spiel; lädt es gar nicht (Werbeblocker), einmal erklären
-  let blockedSaid = false;
-  const captchaBlocked = () => {
-    if (blockedSaid || globalThis.navigator?.onLine === false) return;   // ohne Netz lädt nichts, das ist kein Werbeblocker
-    blockedSaid = true;
-    if (inGame()) toast(t("acc.captchaBlocked.text"), "i-close"); else captchaBlockedModal();
-  };
-  const captcha = be && be.captchaSiteKey ? platform.captcha(be.captchaSiteKey, { allowInteraction: () => { holdWarmup(); return !inGame(); }, onBlocked: captchaBlocked }) : null;
+  const be = TESTFASSUNG ? null : backendConfig(location, BACKEND);   // Testfassung: Inhalte, die der Server nicht kennt, also ohne ihn
+  // Captcha: Kästchen zum Anklicken nie mitten im Spiel. Lädt es gar nicht (Werbeblocker), erklärt das
+  // erst app/online-gate.js, wenn man etwas antippt, das online braucht
+  const captcha = be && be.captchaSiteKey ? platform.captcha(be.captchaSiteKey, { allowInteraction: () => { holdWarmup(); return !inGame(); } }) : null;
   const client = be && createClient({ ...be, captcha, sessionKey: be.sessionKey });
   if (client) {
     // anderer Tab oder die App im selben Browser hat das Konto gewechselt oder sich abgemeldet: neu laden, sobald es nicht stört
@@ -118,7 +123,7 @@ async function boot() {
     history.replaceState(null, "", location.pathname + location.search);
   }
   const auth = client ? supabaseAuth(client, { publicUrl: () => platform.publicUrl() }) : guestAuth();
-  provide({ audio: webAudio, input: domInput, net: peerjs, auth, platform, ...(client && !asking ? { server: supabaseServer(client) } : {}) });
+  provide({ audio: webAudio, input: domInput, net: peerjs, auth, platform, feedback: feedbackSender(), ...(client && !asking ? { server: supabaseServer(client) } : {}) });
   if (!asking) await auth.init();
   await initProfile(localProfileStore());
   setLang(S.lang && S.lang !== "auto" ? S.lang : detectLang());   // Sprache vor dem ersten Text
@@ -156,17 +161,17 @@ async function boot() {
 
   // 2. Oberfläche aufbauen
   initRender($("cv"));
-  setQuality(S.quality);
+  setQuality(S.quality); setMotion(S.motion);
   applyVolume(); domInput.setVibration(S.vib);
-  domInput.initInput({ label: k => t("touch." + k), inGame: () => inGame(), onKey, onPadButton: onPad, onPadLost: autoPause, onTouch: () => { webAudio.unlock(); updateBand(); } });
-  [initNav, initHome, initModes, initSelect, initSetup, initRules, initRun, initCareer, initChests, initLocker, initOnline, initShop, initTasks, initAchievements, initSettings, initProfileScreen, initEnd, initSearch, initPass, initBoard, initHud, initPauseSound].forEach(f => f());
+  domInput.initInput({ label: k => t("touch." + k), inGame: () => inGame(), onKey, onTab, grabTab: playing, onPadButton: onPad, onStick, onPadLost: autoPause, onTouch: () => { webAudio.unlock(); updateBand(); } });
+  [initNav, initHome, initModes, initSelect, initSetup, initRules, initRun, initCareer, initChests, initLocker, initOnline, initShop, initTasks, initAchievements, initSettings, initProfileScreen, initEnd, initSearch, initPass, initBoard, initHud, initPausePages, initFeedback, initFriendsUI, initFriends].forEach(f => f());
 
   // 3. Los geht's
   startDemo();
   showScreen("home", true);
   requestAnimationFrame(loop);
   let netClosed = false;
-  window.addEventListener("pagehide", () => { leaveQueue(); netClosed = sessionHide(true); });
+  window.addEventListener("pagehide", () => { firstHide(); leaveQueue(); netClosed = sessionHide(true); });
   // aus dem Zurück-Speicher des Browsers wiederhergestellt: Verbindung ist weg, Neustart setzt das Online-Spiel fort
   // (auch ohne Sitzung, z. B. mitten in der Gegnersuche: sonst hängt die Seite ohne Verbindung)
   window.addEventListener("pageshow", e => { if (e.persisted && (sessionRole() || netClosed)) location.reload(); });
@@ -177,7 +182,7 @@ async function boot() {
   const fontsReady = document.fonts ? Promise.all([`400 20px ${displayFont()}`, "800 20px Nunito", "900 20px Nunito"].map(f => document.fonts.load(f).catch(() => {}))) : Promise.resolve();
   Promise.race([fontsReady, new Promise(r => { setTimeout(r, 1500); })]).then(() => {
     $("loading").classList.add("done"); resize(); homeScreen();
-    return asking ? null : takeResumable(Date.now(), { again: !inviteCode(), free: () => !inGame() && !App.mm && !peerjs.role() }).catch(() => null);
+    return asking ? null : takeResumable(Date.now(), { again: !inviteCode(), free: () => !inGame() && !App.mm && !peerjs.role(), old: () => toast(t("net.resumeFailed"), "i-close") }).catch(() => null);
   }).then(found => {
     const invite = inviteCode();
     // App mitten im Online-Spiel geschlossen? Dann zurück ins Spiel bzw. in die Lobby (session.js).
@@ -196,6 +201,7 @@ async function boot() {
     };
     if (back) { App.dailyLater = daily; if (synced) synced.then(() => homeScreen()); }
     else if (asking) afterConsent.push(() => { App.dailyLater = daily; });   // gibt nur der Server, sonst käme sie doppelt
+    else if (firstDue()) { App.dailyLater = daily; if (synced) synced.then(() => { homeScreen(); laterAtHome(); }); }   // nichts vor dem ersten Spiel
     else daily();
     if (searched && !back && !invite) searchEnded(searched);
     // Rückkehr aus der Mail. Was man lesen muss, kommt als Dialog (bei einem zurückgeholten Online-Spiel erst danach):
@@ -206,7 +212,7 @@ async function boot() {
     if (mailBack === "ok") toast(t("acc.linked"), "i-check", true);
     else if (mailBack === "own" || (linkErr && linkErr.error === "otp_expired" && me && !me.guest)) toast(t("acc.alreadyIn"), "i-check");
     else if (mailBack === "foreign") later(foreignLinkModal);
-    else if (mailBack) later(() => linkErrorModal(linkErr && Object.prototype.hasOwnProperty.call(LINK_ERR, linkErr.error) ? t(LINK_ERR[linkErr.error]) : t("acc.linkFailed", { err: String(linkErr ? linkErr.text : mailBack).slice(0, 160) })));
+    else if (mailBack) later(() => linkErrorModal(linkErr && Object.prototype.hasOwnProperty.call(LINK_ERR, linkErr.error) ? t(LINK_ERR[linkErr.error]) : t("acc.linkFailed")));
     // Rückkehr von der Bezahlseite
     const kauf = new URLSearchParams(location.search).get("kauf");
     if (kauf && serverOn()) {
@@ -225,6 +231,14 @@ async function boot() {
     };
     $("btnInstall").onclick = install; $("btnInstall2").onclick = install;
     initInstall(showInstall);
+    // Freundes-Link: ?friend=… (nach einem zurückgeholten Online-Spiel erst im Menü)
+    const pal = new URLSearchParams(location.search).get("friend");
+    if (pal && !invite) {
+      const q = new URLSearchParams(location.search); q.delete("friend");
+      history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : ""));
+      const ask = () => (synced || Promise.resolve()).then(() => { App.linkLater = () => friendLinkModal(pal); laterAtHome(); });   // wer schon spielt, wird erst im Menü gefragt
+      if (asking) afterConsent.push(ask); else ask();
+    }
     if (invite) {
       history.replaceState(null, "", location.pathname);
       const join = () => { $("codeIn").value = invite.toUpperCase(); openOnline(); setTimeout(() => tryJoin(invite), 400); };

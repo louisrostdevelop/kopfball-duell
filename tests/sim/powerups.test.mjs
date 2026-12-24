@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 const P = await import("../../js/core/physics.js");
 const C = await import("../../js/content/config.js");
+(await import("../lib/refheads.mjs")).pinHeads();
 const U = await import("../../js/core/sim/powerups.js");
 const T = await import("../../js/core/sim/tuning.js");
 const { ballPhysics, ballVsPlayer } = await import("../../js/core/sim/ball.js");
@@ -43,6 +44,12 @@ function spawns(st, n) {
 const sorted = a => [...a].sort();
 
 // ---------- Lebenszyklus ----------
+test("Jedes Layout jeder Arena bekommt Kugeln, auch gespiegelte Paare (Ranked) und in allen Feldgrößen", () => {
+  for (const fair of [false, true]) for (const [field] of C.RULE_OPTS.find(o => o.k === "field").opts) for (const { id } of C.ARENAS) for (let li = 0; li < 3; li++) {
+    const st = P.newMatch({ chars: ["kalle", "yuki"], arena: id, dur: 90, pus: true, golden: false, rules: { obs: li, field }, seed: 40 + li, fair }), n = spawns(st, 60).filter(a => a.length).length;
+    assert.ok(n >= 54, `${id} ${li}, Feld ${field}${fair ? ", Ranked" : ""}: ${n} von 60`);
+  }
+});
 test("Kugel: Ankündigung (t < 0) nicht einsammelbar, danach an den letzten Berührer; pu mit to und fam, Hit-Stop", () => {
   const st = setup();
   st.pu = [{ id: 99, k: "boot", x: 900, y: 300, t: -PU.warn }];
@@ -89,12 +96,16 @@ test("Topf ohne Wiederholung: zwei Durchläufe mit je allen 16 normalen Kugeln (
   assert.ok(Array.isArray(st.puBag) && st.puBag.every(k => C.PU_POT.includes(k)));
 });
 
-test("Gold: das 5. Erscheinen, danach jedes zehnte (15., 25.), Super voll und Portal im Wechsel; ohne Supers nur Portal", () => {
+test("Gold: das 5. Erscheinen, danach jedes zehnte (15., 25.), das erste ausgelost, dann Super voll und Portal im Wechsel; ohne Supers nur Portal", () => {
   assert.deepEqual([PU.goldFirst, PU.gold], [5, 10]);
   const st = setup(), keys = spawns(st, 30).map(a => a[0]);
   keys.forEach((k, n) => assert.equal(C.POWERUPS[k].rare, n % 10 === 4, `Erscheinen ${n + 1}: ${k}`));
-  assert.deepEqual([keys[4], keys[14], keys[24]], ["super", "portal", "super"]);
-  assert.equal(st.puN, 30); assert.equal(st.puGold, 3);
+  const swap = { super: "portal", portal: "super" };
+  assert.deepEqual([keys[14], keys[24]], [swap[keys[4]], keys[4]], "im Wechsel");
+  assert.equal(st.puN, 30);
+  const first = { super: 0, portal: 0 };
+  for (let seed = 1; seed <= 200; seed++) first[spawns(setup({ seed }), 5)[4][0]]++;
+  assert.ok(first.super > 70 && first.portal > 70, `erstes Gold etwa halb und halb: ${JSON.stringify(first)}`);
   const s2 = setup({ rules: { supers: false } }), k2 = spawns(s2, 20).map(a => a[0]);
   assert.deepEqual([k2[4], k2[14]], ["portal", "portal"]);
   // im natürlichen Spiel (90 s, etwa alle 9 s eine Kugel) kommt das erste Gold mitten im Spiel, nicht erst am Ende
@@ -174,6 +185,22 @@ test("Riesenkopf und Mini heben sich auf; Riesenschuh und Mini gelten beide", ()
 });
 
 // ---------- Schutzblase ----------
+test("Schutzblase gegen die steckende Stachelkugel: gilt für den ganzen Super, von beiden Seiten der Kugel; ohne Blase wird gepikst", () => {
+  for (const me of [0, 1]) for (const side of [-1, 1]) for (const safe of [true, false]) {
+    const st = P.newMatch({ chars: ["kaktus", "kaktus"], arena: "stadion", dur: 90, pus: false, golden: false, rules: { obs: "off" }, seed: 3 }), a = st.p[me], d = st.p[1 - me], evs = [];
+    st.ph = "play"; st.pt = 0; a.x = C.W / 2 - a.dir * 100; Object.assign(st.b, { x: C.W / 2 - a.dir * 20, y: 560, vx: 0, vy: 0 });
+    P.fireSuper(st, a, "spike"); st.hs = 0; a.x = me ? C.W - 100 : 100; d.x = C.W / 2 - a.dir * 200;
+    let stuck = false, stun = 0;
+    for (let k = 0; k < 300 && st.ph === "play"; k++) {
+      if (st.b.fxP === 1 && !stuck) { stuck = true; d.x = st.b.x + side * 110; d.vx = 0; if (safe) d.shieldT = 5; }
+      P.step(st, DT, [0, 1].map(i => (i === me || !stuck ? {} : side > 0 ? { l: true } : { r: true })));
+      stun = Math.max(stun, d.stun); evs.push(...st.ev.splice(0).map(e => e.t));
+    }
+    const n = t => evs.filter(e => e === t).length, tag = `Schütze ${me}, Seite ${side}`;
+    assert.ok(stuck, tag);
+    if (safe) assert.deepEqual([n("shield"), n("prick"), stun], [1, 0, 0], tag); else assert.ok(n("prick") >= 1, tag + " ohne Blase");
+  }
+});
 // je negative Wirkung: wirkt sie auf Spieler 0? (Gegner 1 löst sie aus)
 const NEG = {
   mini: [st => U.applyPu(st, 1, "mini", 0, 0), o => o.miniT > 0],
@@ -768,7 +795,9 @@ test("Portal: Ein- und Ausgang frei von allen Hindernissen (alle Arenen × Layou
   const free = (o, x, y, m) => {
     if (o.t === "plat" || o.t === "portal") { const dx = Math.max(o.x - o.w / 2 - x, 0, x - o.x - o.w / 2), dy = Math.max(o.y - y, 0, y - o.y - o.h); return Math.hypot(dx, dy) >= m; }
     if (o.t === "bump") return Math.hypot(x - o.x, y - o.y) >= o.r + m;
-    if (o.t === "geyser" || o.t === "bubbles") return Math.abs(x - o.x) >= o.w / 2 + m || y < o.top - 30 - m;   // Geysir hebt bis knapp über die Säule
+    if (o.t === "wheel") return Math.hypot(x - o.x, y - o.y) >= o.r + m;
+    if (o.t === "tramp") return Math.abs(x - o.x) >= o.w / 2 + m || y < C.G - o.h - m;
+    if (o.t === "geyser" || o.t === "bubbles" || o.t === "vent") return Math.abs(x - o.x) >= o.w / 2 + m || y < o.top - 30 - m;   // Geysir hebt bis knapp über die Säule
     if (o.t === "ramp") { const a = o.x - o.top / 2 - o.L, z = o.x + o.top / 2 + o.R; return x <= a - m || x >= z + m || y < C.G - o.h - m; }
     return true;
   };

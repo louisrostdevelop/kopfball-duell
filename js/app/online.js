@@ -1,14 +1,16 @@
 // Online-Spiel: Lobby-Protokoll, Anpfiff, Wiederverbinden, Sitzung über Neustarts (gerechnet wird mit Rollback, rbnet.js)
-import { charById, clamp, HEAD_MAX_LEVEL } from "../content/config.js";
+import { charById, clamp, HEAD_MAX_LEVEL, kennt } from "../content/config.js";
+import { imRaum } from "../core/modi.js";
 import { matchLen } from "../core/physics.js";
 import { mmArena, sameMoment, sameStart, sameState, seedFrom, startCfg } from "../core/rbstart.js";
 import { owns, S } from "./profile.js";
-import { beginMatch, headLevel, pause, quitToMenu, resolveObs, startDemo, updateBand } from "./game.js";
+import { beginMatch, headLevel, offPitch, pause, quitToMenu, resolveObs } from "./game.js";
 import { cleanCos, myCos } from "./cosmetics.js";
-import { App, inGame, VERSION } from "./state.js";
+import { App, inGame, myIdx, VERSION } from "./state.js";
 import { $, dropModal, esc, modal, toast } from "../ui/dom.js";
 import { showScreen } from "../ui/nav.js";
-import { lobbyUI, makeQR, netNote } from "../ui/screens/online.js";
+import { laterAtHome } from "../ui/screens/home.js";
+import { joinDone, lobbyUI, makeQR, netNote } from "../ui/screens/online.js";
 import { audio as A, net as Net, platform, server } from "./services.js";
 import { ensureRelay, relayReady } from "./relay.js";
 import { ABORT_MS, ABORT_WAITS, insist, lifeSign, pingBars, pingStats } from "./netcode.js";
@@ -16,20 +18,22 @@ import { t } from "../content/i18n.js";
 import { awayMs, hidden, whenVisible } from "./presence.js";
 import { clearSession, markClosing, saveSession, sessionRole, touchSession } from "./session.js";
 import { settlePending } from "./results.js";
+import { holeSerie, lobbySpiel, meineModi, meineSerien, sauberModi, serieAbbruch, serienEnde, serieMitGast, serieVomGastgeber } from "./modi.js";
+import { friendOf, nameOf, peerId, peerSaid, roomReady } from "./friends.js";
 import { matchEnded, netFailed, netOpened, track } from "./track.js";
 import { REWIND_MAX, fixBudget, netState, pickDelay, rbBestState, rbEndedStart, rbMessage, rbRemoteDone, rbRun, rbSave, rbStateAt, rbSync, restoreRb, startRb, stopRb } from "./rbnet.js";
 
 /** Ergebnis-Bildschirm beim Host: Gast hat Revanche angefragt */
 export function rematchHint() {
   if (App.mode !== "host" || !App.rematchWanted || App.screen !== "end") return;
-  $("endNote").textContent = t("end.rematchWanted", { name: App.opp ? App.opp.name : t("ui.guest") });
+  $("endNote").textContent = t(serienEnde() ? "serie.gastWill" : "end.rematchWanted", { name: App.opp ? App.opp.name : t("ui.guest") });
   $("btnEndAgain").classList.add("wants");
 }
 /** Raum öffnen. resume: { code, netCfg } = nach einem App-Neustart denselben Raum wieder öffnen (der Link bleibt gültig) */
 export function hostGame(resume = null) {
   if (!Net.available()) { netNote(t("net.unavailable"), true); return; }
   dropQuiet();
-  App.opp = null; App.netBye = false;
+  App.opp = null; App.netBye = false; App.serie = null;
   App.netCfg = resume && resume.netCfg ? resume.netCfg : { arena: owns("arenas", S.arena) ? S.arena : "stadion", rules: { ...S.rules } };
   $("lobbyCode").textContent = "····"; $("lobbyLink").textContent = ""; $("qrBox").innerHTML = "";
   lobbyUI("host");
@@ -60,18 +64,22 @@ function hostHandlers(created = false) {
       $("lobbyCode").textContent = code.toUpperCase(); $("lobbyLink").textContent = link;
       $("lobbyNote").textContent = t("lobby.sendLink");
       makeQR(link);
+      roomReady(code);
     },
     onConn: () => { connOpened(); $("lobbyNote").textContent = t("lobby.connected"); },
     onData: hostData,
     onClose: () => netDropped(hostLost),
-    onError: type => { $("lobbyNote").textContent = t("net.roomFailed", { type }) + " " + t("ui.tryAgain"); },
+    onError: () => { $("lobbyNote").textContent = t("net.roomFailed"); },
   };
 }
 
+let byeSaid = false;   // die Gegenseite ist gerade bewusst gegangen (netDropped)
+/** Laufendes Spiel: sagen, wer es beendet hat */
+const sayEnded = () => toast(t("net.endedBy", { name: App.opp ? App.opp.name : t("search.opponent") }), "i-users");
 function hostLost() {
-  App.opp = null;
   if (liveOnline()) track("abort", { mode: "friends", reason: "opp_gone" });
-  if (inGame() || App.screen === "end" || App.screen === "pause") { toast(t("net.oppLost")); backToLobby(); }
+  if (inGame() || App.screen === "end" || App.screen === "pause") { if (byeSaid && liveOnline()) sayEnded(); else toast(byeSaid && App.opp ? t("net.left", { name: App.opp.name }) : t("net.oppLost"), "i-users"); backToLobby(); }
+  App.opp = null;
   lobbyUI("host"); $("lobbyNote").textContent = t("lobby.oppGone");
   // Warten aufgegeben oder abgelaufen (Raum dabei geschlossen): derselbe Code bleibt gültig, Einladungen und ein spät
   // zurückkehrender Gast landen in dieser Lobby
@@ -149,12 +157,26 @@ const token = () => App.netTok || (App.netTok = Math.random().toString(36).slice
 /** Name der Gegenseite: in der Gegnersuche vom Server (den eigenen könnte sie frei erfinden), unter Freunden ihr eigener.
  *  Ohne Namen ein neutraler Ersatz in der Sprache dieses Geräts (or) */
 const peerName = (d, or) => String(App.mm ? (App.mm.opp && App.mm.opp.name) || t("search.opponent") : d.name || or).slice(0, 12);
+/**
+ * Gegenseite übernehmen. Ohne Namen heißt sie wie in der Freundesliste („Gast 616A“), sobald ihre Kennung da ist (friends.js,
+ * vor oder nach dem Beitritt). Alte Seiten schicken keine: dort bleibt der Ersatz or
+ */
+function meet(d, or, more) { App.opp = { name: peerName(d, or), ch: charById(d.ch).id, cos: cleanCos(d.cos), anon: !(App.mm ? App.mm.opp && App.mm.opp.name : d.name), ...more }; tagOpp(); }
+export function tagOpp() {
+  const o = App.opp, id = peerId(), name = id && nameOf(friendOf(id) || { id });
+  if (!o || !o.anon || !id || o.name === name) return;
+  o.name = name;
+  if (joinToast) joinToast.lastChild.textContent = t("lobby.joined", { name: o.name });
+  if (App.mode === "host" || App.mode === "guest") App.names = App.names.map((n, i) => (i === myIdx() ? n : o.name));
+  if (App.screen === "lobby") lobbyUI(Net.role() === "host" ? "host" : "guest");
+}
+let joinToast = null;   // „… ist da!“: kommt vor der Kennung
 /** Die eigene Figur: auf jedem Gerät der eigene Name oder „Du“ */
 const myName = () => S.name || t("ui.you");
-export function hello(extra = {}) { return { t: "hello", name: S.name, ch: S.char, lv: headLevel(S.char), cos: myCos(), v: VERSION, tok: token(), ...extra }; }
+export function hello(extra = {}) { const ch = (!App.mm && App.pick) || S.char; return { t: "hello", name: S.name, ch, lv: headLevel(ch), cos: myCos(ch), v: VERSION, tok: token(), ...(App.mm ? {} : { modi: meineModi(), serien: meineSerien() }), ...extra }; }
 export function netDropped(lost) {
   if (App.netWait) return;
-  if (App.netBye) { App.netBye = false; lost(); return; }   // hat sich verabschiedet: nicht warten
+  if (App.netBye) { App.netBye = false; byeSaid = true; try { lost(); } finally { byeSaid = false; } return; }   // hat sich verabschiedet: nicht warten
   // Gast in der Lobby oder auf dem Endbildschirm (Freunde): Host ist kurz weg (z. B. App neu gestartet) – wieder
   // beitreten statt rauszufliegen, der Host öffnet dieselbe Lobby. Ebenso kurz vorher: abgepfiffen, das Ergebnis kommt erst
   // nach 0,9 s (loop.js)
@@ -195,10 +217,10 @@ const ownGap = w => (w.late || w.mine ? "away" : w.off ? "off" : null);
 export function giveUpWaiting() { const w = App.netWait; if (!w) return; App.netWait = null; Net.close(); clearSession(); w.lost(ownGap(w) || true, true); }
 /** Stillen Wiederbeitritt beenden. Vor allem aufrufen, was selbst eine Verbindung öffnet */
 export function dropQuiet() { if (!App.netWait || !App.netWait.quiet) return; App.netWait = null; Net.close(); clearSession(); }
-/** Stiller Wiederbeitritt vergeblich. Auf der Startseite: Tagesbelohnung nachholen, die auf ihn gewartet hat (main.js) */
+/** Stiller Wiederbeitritt vergeblich. Auf der Startseite: nachholen, was auf ihn gewartet hat (Tagesbelohnung, Freundes-Link) */
 function quietOver() {
   dropQuiet();
-  if (App.screen === "home" && App.dailyLater) { const f = App.dailyLater; App.dailyLater = null; f(); }
+  laterAtHome();
 }
 /**
  * Wiederaufnahme anfragen (hello mit resume). rb: eigene Sitzung (der Host setzt sie fort) mit dem eigenen endgültigen
@@ -251,18 +273,21 @@ export function netWaitTick(now) {
 // Verbindung neu aufbaut, verbindet so nicht endlos neu.
 function resumed() { if (App.rb && App.rb.ended) App.rb.endAt = performance.now();   // nach dem Abpfiff: wieder 30 s senden
   touchSession({ gone: 0 });
-  App.netWait = null; App.resumePending = false; App.lastRx = performance.now() - NET_DROP; App.lagWarn = true; App.dropTried = true; toast(t("net.back"), "i-check", true); }
+  App.netWait = null; App.resumePending = false; App.lastRx = performance.now() - NET_DROP; App.lagWarn = true; App.dropTried = true; toast(t("net.back"), "i-check", true);
+  menuSaid = false; App.oppMenu = false; }   // nach einem Neustart weiß die Gegenseite es nicht mehr
 
 
 // ---------- Sitzung über einen App-Neustart (session.js) ----------
 let sessT = 0, sessSync = -1, shut = false;
+globalThis.addEventListener?.("pageshow", () => { shut = false; });
 /**
  * Jeden Frame: Lebenszeichen jede Sekunde, Host mit Spielstand (Rollback: alle 0,25 s, damit ein Host-Neustart wenig
  * zurückdreht, aber nur, wenn der endgültige Stand weiter ist); nach dem Abpfiff Lobby (Freunde) bzw. Ende (Gegnersuche)
  */
 export function sessionTick(dt) {
-  if (!sessionRole()) return;
-  shut = false; sessT += dt;
+  // nach „pagehide“ kommt beim Schließen oft noch ein Bild: es darf den gesicherten Stand („schließend“) nicht überschreiben
+  if (!sessionRole() || shut) return;
+  sessT += dt;
   const fresh = App.rb && !App.rb.ended && savesState() && App.rb.peer.session.sync !== sessSync;
   if (sessT < 1 && !(fresh && sessT >= 0.25)) return;
   sessT = 0; if (App.rb) sessSync = App.rb.peer.session.sync;
@@ -330,6 +355,9 @@ function mmCfg(c) {
   const names = guestNames();
   return { ...startCfg(c, seed), cos, names, ball: typeof c.ball === "string" ? c.ball.slice(0, 24) : undefined };
 }
+/** Freunde, Gast: aus dem „start“ nur, was zu einem Spiel unter Freunden gehört (kein Minispiel, kein Computer, kein Auftritt) */
+const friendCfg = c => ({ ...startCfg(c), rules: c.rules && typeof c.rules === "object" ? c.rules : {}, cos: [0, 1].map(i => cleanCos(Array.isArray(c.cos) && c.cos[i])),
+  ball: typeof c.ball === "string" ? c.ball.slice(0, 24) : undefined, serie: typeof c.serie === "string" ? c.serie.slice(0, 24) : "" });
 /** Anpfiff: Bedingungen prüfen, dann den Rollback-Startzustand selbst nachbauen und exakt vergleichen; { cfg, st } oder null */
 function mmStart(d) {
   if (d.rb.keep || d.rb.ended) return null;
@@ -414,6 +442,7 @@ function rewindOk(back) {
 export function restoreHostGame(s, h, lost, wait = {}) {
   App.opp = s.opp; App.netCfg = s.netCfg || App.netCfg; App.mid = s.mid; App.matchKey = s.key || ""; App.endedKey = s.endedKey || ""; App.guestCfg = s.guestCfg; App.roomCode = s.code;
   beginMatch(s.cfg, { resume: true });
+  holeSerie(s.cfg.serie);
   App.st = s.st; App.st.ev = []; App.t0 = s.t0 || Date.now();   // Rollback: Sitzung startet, wenn der Gast zurück ist
   App.rbSaves = Array.isArray(s.saves) ? s.saves : [];   // gesicherte Stände mit Takt (Gegnersuche: resumeFrom)
   // schon endgültig abgepfiffen (gesichert, weil der Gast den Abpfiff noch nicht hatte): beendete Sitzung, die ihm den
@@ -497,6 +526,20 @@ export function pingHud(dt) {
   el.setAttribute("aria-label", t("net.ping", { ms: st.ms }));
 }
 
+let menuSaid = false;
+/**
+ * Pausemenü online: das Spiel läuft weiter, die Figur steht. Der Gegenseite sagen, wann es auf- und zugeht (Nachricht „menu“),
+ * und ihr Menü anzeigen. Nur Anzeige: nichts davon geht in die Rechnung. Ältere Seiten überlesen die Nachricht
+ */
+export function menuHud() {
+  const live = liveOnline(), mine = live && App.screen === "pause";
+  if (!live) { App.oppMenu = false; menuSaid = false; } else if (mine !== menuSaid && !App.netWait) { menuSaid = mine; Net.send({ t: "menu", on: mine }); }
+  const el = $("oppMenu"), on = App.oppMenu && inGame() && !App.netWait && !!App.opp;
+  if (el.hidden === !on) return;
+  el.hidden = !on;
+  if (on) { el.dataset.side = 1 - myIdx(); $("oppMenuTxt").textContent = t("net.inMenu", { name: App.opp.name }); }
+}
+
 /**
  * Jede Nachricht zuerst hierher: Rollback-Nachrichten verarbeiten (dann true) und das Lebenszeichen festhalten. Im
  * laufenden Spiel zählen nur neue Eingaben (lifeSign), sonst alles außer Ping/Pong: die beantwortet auch ein
@@ -508,7 +551,8 @@ function heard(d) {
   if (linkRx) linkRx = now;
   if (rb) App.lastRx = lifeSign(App.lastRx, now, rb.peer.session.remoteTop - top);
   else if (d.t !== "ping" && d.t !== "pong") App.lastRx = now;
-  return mine;
+  if (d.t === "menu") { App.oppMenu = d.on === true; return true; }
+  return peerSaid(d) || mine;
 }
 let heldHello = null, helloWhenSeen = null;   // Host verdeckt: Rückkehr des Gasts wartet (nur die jüngste)
 export function hostData(d) {
@@ -540,18 +584,24 @@ export function hostData(d) {
           if (!keep && !fixBudget("ask")) { if (App.mm && App.mmVoid) App.mmVoid(); break; }
           if (!keep && App.mm && ((!from && !rbEndedStart()) || (from && !rewindOk(from.back)))) { if (App.mmVoid) App.mmVoid(); break; }
           const rb = keep ? { ep: App.rb.ep, keep: true } : rbEndedStart() || (from ? rbStart(from.st, delay, from.from) : rbStart(rbBestState(), delay));
-          Net.send({ t: "start", mid: App.mid, key: App.matchKey, cfg: App.guestCfg, resume: true, rb }); resumed();
+          Net.send({ t: "start", mid: App.mid, key: App.matchKey, cfg: App.guestCfg, resume: true, rb, ...serieOf() }); resumed();
         } else Net.send({ t: "full" });
         break;
       }
       App.helloOpen = 0;   // Verbindung für die Lobby: über sie keine Wiederaufnahme
-      if (d.v !== VERSION) toast(t("net.oldVersionGuest"), "i-close");
+      if (d.v !== VERSION) {
+        // Verschiedene Spielversionen: nicht in die Lobby lassen. Der Gast liest unsere Version im „welcome“ und geht selbst
+        toast(t(d.v > VERSION ? "net.versionMismatch" : "net.oldVersionGuest"), "i-close");
+        Net.send({ t: "welcome", name: S.name || t("ui.host"), ch: S.char, cos: myCos(), cfg: App.netCfg, v: VERSION });
+        break;
+      }
       if (!App.mm) netOpened("friends");   // Gegnersuche: matchmaking.js
-      App.opp = { name: peerName(d, t("ui.guest")), ch: charById(d.ch).id, lv: d.lv, cos: cleanCos(d.cos), tok: String(d.tok || "") };
-      Net.send({ t: "welcome", name: S.name, ch: S.char, cos: myCos(), cfg: App.netCfg, v: VERSION });
+      joinToast = null; meet(d, t("ui.guest"), { lv: d.lv, tok: String(d.tok || ""), modi: sauberModi(d.modi) });
+      if (!App.mm) { settlePending(); serieMitGast(d.serien); }   // erst selbst werten, dann hören, was der Gast nennt
+      Net.send({ t: "welcome", name: S.name, ch: S.char, cos: myCos(), cfg: App.netCfg, v: VERSION, ...(App.serie ? { serie: App.serie.stand } : {}) });
       Net.send({ t: "ping", c: performance.now() });   // Laufzeit schon vor dem Anpfiff kennen (Eingabeverzögerung beim Rollback)
       lobbyUI("host"); A.sfx("coin");
-      if (!App.mm) toast(t("lobby.joined", { name: App.opp.name }), "i-users");   // Gegnersuche: steht auf der Gegnerkarte
+      if (!App.mm) joinToast = toast(t("lobby.joined", { name: App.opp.name }), "i-users");   // Gegnersuche: steht auf der Gegnerkarte
       break;
     }
     case "pick": if (App.opp) { App.opp.ch = charById(d.ch).id; if (d.lv) App.opp.lv = d.lv; if (d.cos) App.opp.cos = cleanCos(d.cos); lobbyUI("host"); } break;
@@ -566,33 +616,36 @@ export function hostData(d) {
       // die Gegnersuche kennt keine Revanche
       if (App.mm || App.rematchWanted || (liveOnline() && App.st.ph !== "end")) break;
       App.rematchWanted = true; rematchHint();
-      toast(t("lobby.wantsRematch", { name: App.opp ? App.opp.name : t("ui.guest") }), "i-swap"); A.sfx("emote"); break;
+      toast(t(serienEnde() ? "serie.gastWill" : "lobby.wantsRematch", { name: App.opp ? App.opp.name : t("ui.guest") }), "i-swap"); A.sfx("emote"); break;
   }
 }
 
 export function hostStart() {
   if (!App.opp) return;
   const c = App.netCfg;
+  const key = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);   // eindeutig je Spiel (auch über Neustarts)
   // Kopf-Level: Gegnersuche vom Server (zum Spielbeginn festgehalten), unter Freunden das, was jeder mitbringt
   const sv = App.mm && App.mm.heads, lv = sv && sv.p1 ? [sv.p1.level || 1, (sv.p2 && sv.p2.level) || 1] : [headLevel(S.char), Math.max(1, Math.min(HEAD_MAX_LEVEL, App.opp.lv | 0 || 1))];
   // Kosmetik: bei der Gegnersuche vom Server geprüft, unter Freunden was jeder mitbringt
   const cos = sv && sv.p1 ? [cleanCos(sv.p1.cos), cleanCos(sv.p2 && sv.p2.cos)] : [myCos(), App.opp.cos || {}];
-  const cfg = { mode: "host", levels: lv, cos, chars: [S.char, App.opp.ch], arena: c.arena, dur: matchLen(c.rules).dur, rules: c.rules, mod: null, fair: !!(App.mm && App.mm.mode === "ranked"), golden: true, names: [myName(), App.opp.name], labels: [t("hud.you"), null], ball: S.ball };
+  const cfg = { mode: "host", levels: lv, cos, chars: [S.char, App.opp.ch], arena: c.arena, dur: matchLen(c.rules).dur, rules: c.rules, mod: null, fair: !!(App.mm && App.mm.mode === "ranked"), golden: true, ...(App.mm ? null : lobbySpiel(c, key)), names: [myName(), App.opp.name], labels: [t("hud.you"), null], ball: S.ball };
   // Gegnersuche: Zufall aus der Spiel-ID (der Gast baut den Start damit nach, mmStart); sonst frei
   if (App.mm && App.mm.match) cfg.seed = seedFrom(App.mm.match);
   App.mid++;
-  App.matchKey = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);   // eindeutig je Spiel (auch über Neustarts)
+  App.matchKey = key;
   const fixed = resolveObs(cfg);
   App.guestCfg = { ...fixed, mode: "guest", names: [S.name || t("ui.host"), App.opp.name], labels: [null, t("hud.you")] };
   beginMatch(fixed); App.dropTried = false; App.rbSaves = [];
   if (!App.mm) track("lobby", { action: "started" });
   // Rollback: beide rechnen ab genau diesem Startzustand (der Gast bekommt ihn mit)
   const rb = rbStart(App.st, pickDelay(medianPing()));
-  Net.send({ t: "start", mid: App.mid, key: App.matchKey, cfg: App.guestCfg, rb });
+  Net.send({ t: "start", mid: App.mid, key: App.matchKey, cfg: App.guestCfg, rb, ...serieOf() });
   App.lastRx = performance.now(); App.lagWarn = false;
   if (!App.mm) App.netLost = hostLost;
   saveSession("host", { phase: "play", gone: 0, code: App.roomCode, mid: App.mid, key: App.matchKey, cfg: fixed, guestCfg: App.guestCfg, opp: App.opp, netCfg: App.netCfg, mm: mmInfo(), t0: App.t0, st: App.st, saves: keepSave() });
 }
+/** Zum „start“ eines Serien-Spiels: der Stand davor, auch nach einem Neustart des Gasts */
+const serieOf = () => (App.guestCfg.serie && App.serie ? { serie: App.serie.stand } : {});
 /** Host: Rollback-Sitzung starten; liefert, was der Gast dafür braucht (Sitzungs-Nr., Startzustand, Verzögerung) */
 function rbStart(st, delay, from = undefined) {
   const tp = App.testPatch; App.testPatch = null; if (tp) tp(st);   // nur Tests: Startzustand einmal vorgeben (z. B. Ball vor dem Tor)
@@ -608,7 +661,7 @@ export function tryJoin(code) {
   if (!Net.available()) { netNote(t("net.loading"), true); return; }
   dropQuiet();
   netNote(t("net.connecting", { code: code.toUpperCase() }));
-  App.roomCode = code; App.netBye = false;
+  App.roomCode = code; App.netBye = false; App.serie = null; App.pick = null;
   joinFresh = true;   // erster Beitritt (Statistik: beigetreten bzw. gescheitert)
   const go = () => Net.join(code, App.joinH = guestHandlers(code));
   // Wer per Link kommt, startet gerade erst: Relay-Zugangsdaten kurz abwarten (zweiter Beitritt in der Zeit gewinnt)
@@ -626,7 +679,7 @@ function guestHandlers(code) {
       // falscher Code ist kein Verbindungsproblem
       if (joinFresh && type !== "peer-unavailable") netFailed("friends");
       joinFresh = false;
-      const msg = type === "peer-unavailable" ? t("net.noRoom", { code: code.toUpperCase() }) : type === "timeout" ? t("net.timeout") : t("net.failed", { type });
+      const msg = type === "peer-unavailable" ? t("net.noRoom", { code: code.toUpperCase() }) : type === "timeout" ? t("net.timeout") : t("net.failed");
       if (App.screen !== "online") showScreen("online");
       netNote(msg, true);
     },
@@ -644,7 +697,8 @@ export function guestData(d) {
         App.netWait = null; App.mm = null; App.netLost = null; App.resumePending = false; clearSession(); Net.close(); showScreen("online"); netNote(t("net.versionMismatch"), true); break;
       }
       App.netWait = null; App.resumePending = false;   // nach einem Neustart: wieder in der Lobby
-      App.opp = { name: peerName(d, t("ui.host")), ch: charById(d.ch).id, cos: cleanCos(d.cos) }; App.netCfg = d.cfg; lobbyUI("guest");
+      meet(d, t("ui.host")); App.netCfg = d.cfg; lobbyUI("guest");
+      if (!App.mm) { serieVomGastgeber(d.serie); joinDone(); }
       if (joinFresh && !App.mm) { joinFresh = false; track("lobby", { action: "joined" }); netOpened("friends"); }
       if (!App.mm) saveSession("guest", { phase: "lobby", code: App.roomCode, tok: token(), opp: App.opp });
       if (!App.mm) { if (App.mode === "guest") backToLobby(); else showScreen("lobby"); }   // Gegnersuche: keine Lobby, der Host pfeift gleich an
@@ -666,7 +720,9 @@ export function guestData(d) {
       // Form prüfen: ein kaputter oder manipulierter Start darf den Gast nicht einfrieren (ohne Rollback-Startzustand: kein Spiel)
       const form = d.cfg && typeof d.cfg === "object" && Array.isArray(d.cfg.chars) && d.rb && d.rb.st && typeof d.rb.st === "object";
       let ok = null;
-      if (!App.mm) { if (!form) break; ok = { cfg: d.cfg, st: d.rb.st }; }
+      // Arena oder Kopf, den diese Seite nicht kennt (der Host ist neuer): lieber gar nicht anfangen als verschieden rechnen
+      if (form && !((App.mm ? kennt("arenen", d.cfg.arena) : imRaum(d.cfg.arena)) && d.cfg.chars.every(c => kennt("koepfe", c)))) { toast(t("net.versionMismatch"), "i-close"); if (App.mm) { if (App.mm.kicked) mmVoid(); else badStart(); } break; }
+      if (!App.mm) { if (!form || d.rb.st.arena !== d.cfg.arena) break; ok = { cfg: friendCfg(d.cfg), st: d.rb.st }; }
       else if (!App.mm.kicked) {
         // Gegnersuche, Anpfiff: nur faire Bedingungen und genau den Startzustand, den sie ergeben (mmStart); sonst Abbruch
         // beim Server (hier noch nicht angepfiffen)
@@ -681,6 +737,7 @@ export function guestData(d) {
       }
       const cfg = ok.cfg;
       if (App.mm) App.mm.kicked = true;
+      if (cfg.serie) { settlePending(); serieVomGastgeber(d.serie); }   // ein eben beendetes Spiel gehört noch in die alte
       if (!d.resume) App.rbSaves = [];   // neues Spiel: alte Sicherungen gelten nicht
       App.matchKey = typeof d.key === "string" ? d.key.slice(0, 24) : "";
       const mine = { ...cfg, mode: "guest", names: guestNames(), labels: [null, t("hud.you")] };
@@ -694,7 +751,7 @@ export function guestData(d) {
       saveSession("guest", { phase: "play", gone: 0, code: App.roomCode, tok: token(), mid: App.mid, opp: App.opp, mm: mmInfo(), t0: App.t0, st: App.mm ? rbBestState() : null, ...(App.mm ? { cfg: mine, key: App.matchKey, saves: keepSave() } : {}) });
       break;
     }
-    case "lobby": if (App.mm) peerLeft(); else backToLobby(); break;
+    case "lobby": if (App.mm) peerLeft(); else { if (liveOnline()) sayEnded(); backToLobby(); } break;
     case "ping": Net.send({ t: "pong", c: d.c }); break;
     case "pong": pong(d.c); break;
     case "bye": bye(d); break;
@@ -722,11 +779,8 @@ export function backToLobby() {
   matchEnded(false);   // abgepfiffen: schon gemeldet
   stopRb();
   if (sessionRole() && !App.mm) saveSession(sessionRole(), { phase: "lobby", st: null, mid: 0 });   // nach einem Neustart: Lobby, nicht das alte Spiel
-  document.body.classList.remove("ingame");
-  $("gameBtns").hidden = true;
-  A.crowdOff();
+  offPitch(); serieAbbruch();
   const role = Net.role();
-  startDemo(); updateBand();
   lobbyUI(role === "host" ? "host" : "guest");
   App.stack = ["home"];
   showScreen("lobby");
@@ -746,4 +800,5 @@ export function leaveMatch() {
   quitToMenu();
 }
 
-export function sendNetCfg() { Net.send({ t: "cfg", cfg: App.netCfg }); lobbyUI(Net.role() === "host" ? "host" : "guest"); }
+/** Einstellung der Lobby geändert: dem Gast sagen und für einen Neustart merken */
+export function sendNetCfg() { touchSession({ netCfg: App.netCfg }); Net.send({ t: "cfg", cfg: App.netCfg }); lobbyUI(Net.role() === "host" ? "host" : "guest"); }

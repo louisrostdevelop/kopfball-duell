@@ -14,12 +14,25 @@ export const defaultProfile = () => ({
   chars: ["kalle", "yuki", "bolt"], arenas: ["stadion", "strand"], balls: ["klassik"],
   char: "kalle", ball: "klassik", arena: "stadion",
   name: "", diff: 0, dur: 90, pus: true, chaos: false,
-  vol: cleanVolume(null), vib: true, quality: "high",
+  vol: cleanVolume(null), vib: true, quality: "high", motion: "auto",
   stats: { games: 0, wins: 0, goals: 0, headGoals: 0, pus: 0, stomps: 0, supers: 0 },
-  ach: {}, daily: { last: "", streak: 0 }, tutorial: false, cupBest: 0, cupDay: "", seenNew: [], tasks: null, iosHint: false, mode: "quick", rules: {}, myPresets: [], chDone: "", endlessBest: 0, dealBought: "", shopSeen: "", career: {},
+  ach: {}, daily: { last: "", streak: 0 }, tutorial: false, cupBest: 0, cupDay: "", seenNew: [], tasks: null, iosHint: false, mode: "quick", rules: {}, myPresets: [], chDone: "", endlessBest: 0, dealBought: "", shopSeen: "", career: {}, minis: {}, serien: [],
   // Kisten und Kosmetik: Besitz als volle IDs ("shoes:3"), ausgerüstet, ungeöffnete Kisten, Splitter, Garantie-Zähler
-  cos: [], equip: { shoes: null, goalfx: null, title: null, frame: null, emotes: [null, null, null, null] }, chests: [], shards: 0, pity: {},
+  // equip.heads: eigene Toranimation je Kopf { kalle: { goalfx } }, sonst gilt equip.goalfx. at: Zeit der letzten Änderung (0: nie)
+  cos: [], equip: { shoes: null, goalfx: null, title: null, frame: null, emotes: [null, null, null, null], heads: {}, at: 0 }, chests: [], shards: 0, pity: {},
 });
+
+const plain = o => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
+/** Ausrüstung aus dem Speicher oder vom Server in das aktuelle Format bringen. Unbekannte Gegenstände bleiben stehen (eine
+ *  neuere Fassung kennt sie), nur die Form muss stimmen */
+export function cleanEquip(e) {
+  const d = plain(e), id = v => (typeof v === "string" && v.length <= 40 ? v : null);
+  const o = { shoes: id(d.shoes), goalfx: id(d.goalfx), title: id(d.title), frame: id(d.frame), emotes: [0, 1, 2, 3].map(i => id(Array.isArray(d.emotes) ? d.emotes[i] : null)) };
+  const heads = Object.entries(plain(d.heads)).map(([k, v]) => [k, { ...plain(v), goalfx: id(plain(v).goalfx) }]).filter(([k, v]) => v.goalfx && k.length <= 20).slice(0, 100);
+  // Stand ohne Zeit (vor dieser Fassung): zählt als allererste Änderung, wenn etwas gewählt ist
+  const at = Number.isSafeInteger(d.at) && d.at > 0 ? d.at : Number(Object.values(o).flat().some(Boolean));
+  return { ...d, ...o, heads: Object.fromEntries(heads), at };
+}
 
 /** Zählerwert sicher als ganze Zahl ≥ 0 (Text, NaN, Unendlich → 0) */
 export const statNum = v => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(1e9, Math.floor(v))) : 0);
@@ -28,7 +41,7 @@ export const statNum = v => (typeof v === "number" && Number.isFinite(v) ? Math.
 export function migrateProfile(d) {
   const b = defaultProfile();
   if (!d) return b;
-  const p = { ...b, ...d, stats: { ...b.stats, ...(d.stats || {}) }, daily: { ...b.daily, ...(d.daily || {}) }, equip: { ...b.equip, ...(d.equip || {}) } };
+  const p = { ...b, ...d, stats: { ...b.stats, ...(d.stats || {}) }, daily: { ...b.daily, ...(d.daily || {}) }, equip: cleanEquip(d.equip) };
   // Statistik nur als Zahlen (ein manipulierter Gegner konnte Text unterschieben, der dann im Profil landete)
   for (const k of Object.keys(p.stats)) p.stats[k] = statNum(p.stats[k]);
   p.endlessBest = statNum(p.endlessBest);

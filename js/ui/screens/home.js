@@ -1,8 +1,9 @@
 // Startseite mit Bühne (jonglierender Kopf), Tageskarten und Kopfzeile
 import { charById, CHARS, DIFFS, MODES, PAYMENTS, RARITY, rarityOf, SUPERS } from "../../content/config.js";
+import { cosById } from "../../content/cosmetics.js";
 import { today } from "../../core/economy.js";
 import { onSync, onSyncStatus, online as serverOn, passView, retryState, syncStatus } from "../../app/account.js";
-import { reducedMotion } from "../render/powerup-art.js";
+import { reducedMotion } from "../motion.js";
 import { matchLen } from "../../core/physics.js";
 import { deal, owns, S, save, tasks, xpFor } from "../../app/profile.js";
 import { avatarCanvas } from "../render/art.js";
@@ -10,7 +11,7 @@ import { juggleStage } from "../stage-juggle.js";
 import { dailyChallenge, startMode } from "../../app/modes.js";
 import { App } from "../../app/state.js";
 import { giveConsent } from "../../app/consent.js";
-import { $, $$, esc, RCOL, svg, toast } from "../dom.js";
+import { $, $$, esc, nextModals, RCOL, svg, toast } from "../dom.js";
 import { goBack, registerScreen, showScreen } from "../nav.js";
 import { selectScreen } from "./select.js";
 import { audio as A, auth, has, platform, server } from "../../app/services.js";
@@ -18,9 +19,12 @@ import { dailyBriefing } from "./run.js";
 import { setShopTab } from "./shop.js";
 import { availableModes, modeInfo } from "./modes.js";
 import { accountState } from "./profile.js";
+import { friendsOn, onFriends, openCount } from "../../app/friends.js";
+import { openFriends } from "./online.js";
 import { t as tx } from "../../content/i18n.js";
 import { canInstall, installAsk } from "../install.js";
 import { canFullscreen } from "../../app/game.js";
+import { firstDue } from "../../app/first.js";
 
 export let showcaseT = 0;
 /** Jonglieren auf der Bühne (Antippen = Kopfball) */
@@ -33,15 +37,22 @@ function modeLine(m = curMode()) {
   $("mcSub").textContent = dc ? (dc.done ? tx("mode.daily.done") : tx("home.dailyToday", { name: charById(dc.opp).name, rules: dc.presetName })) : modeInfo(m).info || m.desc;
 }
 
+/**
+ * Einmal nach ein paar Spielen fragen, ob man die App installieren will (nie über einem anderen Fenster). Kommt sofort mit dem
+ * Menü: später läge die Frage unter dem Finger, der gerade etwas anderes antippt. Nicht beim Laden der Seite, da kommt
+ * vielleicht noch ein Online-Spiel zurück. Auf dem iPhone gibt es im Browser kein Vollbild: dort schon nach dem ersten Spiel
+ */
+function askInstall() {
+  const askAfter = canFullscreen() ? 3 : 1;
+  if (!$("loading").classList.contains("done") || !canInstall() || S.installAsked || !((S.stats && S.stats.games) >= askAfter)) return;
+  setTimeout(() => {   // nach nextModals: wartende Dialoge gehen vor
+    if (!$("modal").hidden || !$("chestOpen").hidden || App.screen !== "home") return;
+    S.installAsked = true; save(); installAsk();
+  }, 0);
+}
+
 export function homeScreen() {
   refreshTop();
-  // einmal nach ein paar Spielen fragen, ob man die App installieren will (nie über einem anderen Fenster)
-  // Auf dem iPhone gibt es im Browser kein Vollbild: dort schon nach dem ersten Spiel fragen, sonst nach drei
-  const askAfter = canFullscreen() ? 3 : 1;
-  if (canInstall() && !S.installAsked && (S.stats && S.stats.games) >= askAfter) setTimeout(() => {
-    if (!$("modal").hidden || App.screen !== "home" || S.installAsked) return;
-    S.installAsked = true; save(); installAsk();
-  }, 900);
   // Plattform mit Zustimmung: der Klick gilt auch für die Daten, auf der Webseite nur für die Nutzungsbedingungen
   if (platform.consentBeforeData !== false) $("playLegal").textContent = tx("legal.agreePlay", { btn: tx("html.home.spielen") });
   const c = charById(S.char), rar = rarityOf(c);
@@ -54,7 +65,7 @@ export function homeScreen() {
   modeLine(m);
   $("mcIcon").innerHTML = svg(m.icon);
   $("mcIcon").style.background = `linear-gradient(${m.c1}, ${m.c2})`;
-  const pf = $("pfAv"); pf.innerHTML = ""; pf.append(avatarCanvas(S.char, 50, { fill: true }));
+  const pf = $("pfAv"), rahmen = cosById(S.equip.frame) ? S.equip.frame : null; pf.classList.toggle("framed", !!rahmen); pf.replaceChildren(avatarCanvas(S.char, rahmen ? 72 : 50, { fill: true, frame: rahmen }));
   $("pfName").textContent = S.name || tx("ui.player");
   $("pfGuest").hidden = accountState().kind !== "guest" && accountState().kind !== "pending";   // Gast mit Server: sichtbar, dass der Spielstand nicht gesichert ist
   // Tages-Challenge
@@ -79,7 +90,7 @@ export function homeScreen() {
     const av = $("nuAv"); av.innerHTML = ""; av.style.setProperty("--rc", RCOL[nr]); av.append(avatarCanvas(next.id, 52));
     nu.classList.toggle("ready", S.coins >= next.price);
     nu.querySelector("small").textContent = tx(S.coins >= next.price ? "home.unlockNow" : "home.nextHead");
-    nu.onclick = () => { A.sfx("click"); selectScreen({ title: tx("nav.heads"), cur: next.id, okText: tx("ui.select"), onDone: id => { S.char = id; save(); goBack(); } }); };
+    nu.onclick = () => { A.sfx("click"); selectScreen({ title: tx("nav.heads"), cur: next.id, onDone: id => { S.char = id; save(); goBack(); } }); };
   }
 }
 
@@ -126,6 +137,7 @@ export function refreshTop(anim = false) {
   $("xpFill").style.width = Math.round(S.xp / xpFor(S.level) * 100) + "%";
   $("xpTxt").textContent = S.xp + "/" + xpFor(S.level);
   $("starNum").textContent = Object.keys(S.ach).length;
+  friendsBtn();
   tasks();   // Tagesaufgaben für heute anlegen, falls neu
   // Zahl = was man wirklich abholen kann (Aufgaben werden automatisch gutgeschrieben, nur Pass-Stufen warten)
   const tb = $("taskBadge"); const pv = serverOn() && passView(); const n = pv ? pv.claimable : 0; tb.hidden = !n; tb.textContent = n;
@@ -192,7 +204,7 @@ export function drawShowcase(dt) {
   if (!w || !h) return;
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
-  showcaseT += dt;
+  if (!reducedMotion()) showcaseT += dt;
   const t = showcaseT;
   // Platz unter dem Kopf für Namensschild freihalten
   const plate = document.querySelector("#scr-home .plate"), nu = $("hsNext");
@@ -219,6 +231,21 @@ function checkAdmin(u = auth.user()) {
   server.amAdmin().then(ok => { if (adminFor === id) b.hidden = ok !== true; }, () => { if (adminFor === id) adminFor = null; });
 }
 
+// Freunde nur, wenn der Server sie kennt. Der Knopf steht dann an der Stelle der Erfolge (die gibt es auch oben am Stern und im Profil)
+function friendsBtn() {
+  const n = openCount(), b = $("friendBadge");
+  $("navFriends").hidden = !friendsOn(); $("navAch").hidden = friendsOn();
+  b.hidden = !n; b.textContent = n;
+  if (n) $("navFriends").setAttribute("aria-label", tx("fr.openCount", { n })); else $("navFriends").removeAttribute("aria-label");
+}
+
+/** Aufgeschobenes, sobald man wieder im Menü ist: erst der Freundes-Link, dann die Tagesbelohnung (zurückgeholtes Online-Spiel, erstes Spiel) */
+export function laterAtHome() {
+  if (App.linkLater && App.screen === "home" && App.mode === "demo" && !App.netWait) { const f = App.linkLater; App.linkLater = null; f(); }
+  if (!App.dailyLater || App.screen !== "home" || App.mode !== "demo" || App.netWait || firstDue()) return;
+  const f = App.dailyLater; App.dailyLater = null; f();
+}
+
 // Knöpfe verdrahten und bei der Navigation anmelden (einmal beim Start)
 export function initHome() {
   checkAdmin();
@@ -226,20 +253,21 @@ export function initHome() {
   registerScreen("home", { show: () => {
     homeScreen();
     checkAdmin();
-    // Tagesbelohnung nach einem zurückgeholten Online-Spiel: sobald man wieder im Menü ist, egal auf welchem Weg
-    if (App.dailyLater && App.mode === "demo" && !App.netWait) { const f = App.dailyLater; App.dailyLater = null; f(); }
+    laterAtHome(); nextModals(true); askInstall();
     // Meldungen, die nach dem letzten Spiel nicht mehr auf den Endbildschirm passten (Revanche sofort gestartet)
     if (App.afterMatch && App.afterMatch.length && App.mode === "demo") { const l = App.afterMatch; App.afterMatch = null; l.forEach((f, n) => setTimeout(f, 400 + n * 900)); }
   } });
   $("btnPlay").onclick = () => { if (!giveConsent()) startMode(S.mode); };
   new ResizeObserver(fitTasks).observe($("hsTasks").parentElement);
   $("modeCard").onclick = () => { A.sfx("click"); showScreen("modes"); };
-  $("navHeads").onclick = () => { A.sfx("click"); selectScreen({ title: tx("nav.heads"), okText: tx("ui.select"), onDone: id => { S.char = id; save(); goBack(); } }); };
+  $("navHeads").onclick = () => { A.sfx("click"); selectScreen({ title: tx("nav.heads"), onDone: id => { S.char = id; save(); goBack(); } }); };
   $("showcase").addEventListener("pointerdown", showcase.tap);
   $("hsDaily").onclick = () => { A.sfx("click"); dailyBriefing(); };
   $("hsTasks").onclick = () => { A.sfx("click"); showScreen("tasks"); };
   $("navShop").onclick = () => { A.sfx("click"); showScreen("shop"); };
   $("navTasks").onclick = () => { A.sfx("click"); showScreen("tasks"); };
+  onFriends(friendsBtn);
+  $("navFriends").onclick = () => { A.sfx("click"); openFriends(); };
   $("navAch").onclick = () => { A.sfx("click"); showScreen("ach"); };
   $("navChests").onclick = () => { A.sfx("click"); showScreen("chests"); };
   $("homeStars").onclick = () => { A.sfx("click"); showScreen("ach"); };
@@ -252,5 +280,9 @@ export function initHome() {
   syncBadge();
   $("btnSettings").onclick = () => { A.sfx("click"); showScreen("settings"); };
   $("homeCoins").onclick = () => { A.sfx("click"); showScreen("shop"); };
-  $("homeGems").onclick = () => { A.sfx("click"); setShopTab(PAYMENTS ? "gems" : "chars"); showScreen("shop"); };
+  if (!PAYMENTS) {   // Juwelen gibt es nicht zu kaufen: nur Anzeige, wie in der Kopfzeile im Shop
+    const g = $("homeGems"); g.disabled = true; g.classList.add("static"); g.querySelector(".chip-plus").hidden = true;
+    g.removeAttribute("aria-label"); delete g.dataset.i18nAttr;
+  }
+  $("homeGems").onclick = () => { A.sfx("click"); setShopTab("gems"); showScreen("shop"); };
 }

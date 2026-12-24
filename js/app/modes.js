@@ -3,29 +3,33 @@ import { ARENAS, charById, CHARS } from "../content/config.js";
 import { challenge, owns, S } from "./profile.js";
 import { beginMatch, quitToMenu } from "./game.js";
 import { App } from "./state.js";
-import { openOnline } from "../ui/screens/online.js";
+import { openFriends, openOnline } from "../ui/screens/online.js";
 import { dailyBriefing, runScreen } from "../ui/screens/run.js";
 import { selectScreen } from "../ui/screens/select.js";
 import { setupScreen } from "../ui/screens/setup.js";
 import { audio as A } from "./services.js";
 import { online as serverOn } from "./account.js";
-import { errText, findMatch, MIN_LEVEL } from "./matchmaking.js";
-import { modeLock } from "../ui/screens/modes.js";
-import { showScreen } from "../ui/nav.js";
+import { findMatch, MIN_LEVEL } from "./matchmaking.js";
+import { withOnline } from "./online-gate.js";
+import { modeLock, needAccount } from "../ui/screens/modes.js";
 import { toast } from "../ui/dom.js";
 import { t } from "../content/i18n.js";
 import { CAREER } from "../content/career.js";
-import { gameRules } from "../core/career.js";
+import { careerKey, gameRules } from "../core/career.js";
+import { modusById } from "../core/modi.js";
+import { easeIn } from "../core/first.js";
 import { matchLen } from "../core/physics.js";
 import { careerScreen } from "../ui/screens/career.js";
+import { firstDue, quickDirect, startFirst } from "./first.js";
+import { bossSpiel } from "./modi.js";
 
 // Gegnersuche direkt aus der Modus-Auswahl
 function startSearch(id) {
   if (!serverOn()) { openOnline(); return; }
   const lock = modeLock(id);
-  if (lock === "account") { toast(t("lock.rankedAccount"), "i-user"); showScreen("profile"); return; }
+  if (lock === "account") { needAccount(); return; }
   if (lock) { toast(t("lock.levelHint", { n: MIN_LEVEL[id] }), "i-lock"); return; }
-  findMatch(id).catch(e => toast(errText(e), "i-close"));
+  withOnline(() => findMatch(id));
 }
 
 export function cpuNames(opp) { return [S.name || t("ui.you"), charById(opp).name]; }
@@ -33,9 +37,9 @@ export function cpuNames(opp) { return [S.name || t("ui.you"), charById(opp).nam
 export function startMode(id) {
   A.sfx("click");
   switch (id) {
-    case "quick": setupScreen({ mode: "cpu" }); break;
+    case "quick": if (firstDue()) startFirst(); else if (quickDirect()) quickMatch(); else setupScreen({ mode: "cpu" }); break;
     case "local": App.local2 = [S.char]; selectScreen({ title: t("local.p2pick"), cur: CHARS.find(c => c.id !== S.char && owns("chars", c.id)).id, p2: true, okText: t("ui.next"), onDone: id2 => { App.local2[1] = id2; setupScreen({ mode: "local" }); } }); break;
-    case "online": openOnline(); break;
+    case "online": openFriends(); break;
     case "casual": case "ranked": startSearch(id); break;
     case "cup": startCup(); break;
     case "career": careerScreen(); break;
@@ -45,12 +49,22 @@ export function startMode(id) {
   }
 }
 
+/** Spiel der ersten Level gewonnen: danach kommt gleich das nächste, einen Schritt weiter, statt der Revanche */
+export const goesOn = cfg => !!cfg && cfg.mode === "cpu" && !modusById(cfg.arena) && (!!cfg.first || cfg.bot != null);
+/** Schnelles Spiel mit den gewählten Einstellungen gegen einen zufälligen Gegner; auf den ersten Leveln sanfter (core/first.js) */
+export function quickMatch() {
+  const { rules, bot } = easeIn(S.level, S.diff, S.rules);
+  const pool = CHARS.filter(c => c.id !== S.char), opp = pool[Math.floor(Math.random() * pool.length)].id;
+  beginMatch({ mode: "cpu", chars: [S.char, opp], arena: S.arena, dur: matchLen(rules).dur, rules, golden: true, diff: S.diff, bot, names: cpuNames(opp), labels: [t("hud.you"), null], ball: S.ball });
+}
+
 // Karriere: festes Spiel aus js/content/career.js
 export function startCareer(li, gi) {
   const g = CAREER[li].games[gi], rules = gameRules(li, gi);
-  const ch = g.ch !== S.char ? g.ch : CHARS[(CHARS.findIndex(x => x.id === g.ch) + 1) % CHARS.length].id;
+  const boss = bossSpiel(careerKey(li, gi));   // ein Boss bleibt er selbst, auch gegen den eigenen Kopf
+  const ch = boss || g.ch !== S.char ? g.ch : CHARS[(CHARS.findIndex(x => x.id === g.ch) + 1) % CHARS.length].id;
   App.career = { li, gi };
-  beginMatch({ mode: "career", chars: [S.char, ch], arena: g.arena, dur: matchLen(rules).dur, rules, golden: true, diff: g.diff, names: cpuNames(ch), labels: [t("hud.you"), null], ball: S.ball });
+  beginMatch({ mode: "career", chars: [S.char, ch], arena: g.arena, dur: matchLen(rules).dur, rules, golden: true, ...boss, diff: g.diff, bot: easeIn(S.level, g.diff, {}).bot, names: cpuNames(ch), labels: [t("hud.you"), null], ball: S.ball });
 }
 
 // Cup

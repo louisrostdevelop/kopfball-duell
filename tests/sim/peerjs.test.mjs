@@ -34,7 +34,9 @@ test("Host, Vermittlungsserver 60 s weg: höchstens ein Dutzend Versuche, danach
   up = true; run(13000); assert.equal(ready, 2, "wieder angemeldet, derselbe Raum");
   const n = p.tries.length; up = false; p.emit("disconnected"); run(500);
   assert.equal(p.tries.length, n + 1, "nach dem Erfolg wieder mit kurzer Pause");
-  run(30000); const k = p.tries.length; [...online].forEach(f => f());
+  // In die Pause zwischen zwei Versuchen: läuft gerade einer (250 ms, bei etwa jedem 25. Lauf), wartet niemand auf „online“
+  run(30000); for (let i = 0; i < 20 && !online.size; i++) run(50);
+  const k = p.tries.length; [...online].forEach(f => f());
   assert.equal(p.tries.length, k + 1, "Netz wieder da: sofort"); assert.equal(online.size, 0);
   const z = p.tries.length; net.close(); run(20000); assert.ok(p.tries.length === z, "Raum zu: keine Versuche mehr");
   mock.timers.reset();

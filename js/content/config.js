@@ -1,5 +1,6 @@
 // Spielwelt, Charaktere, Arenen, Bälle, Power-ups, Erfolge
 // Feldbreite ist pro Spiel einstellbar (Regel "Feldgröße"). W ist eine Live-Bindung, alle Module sehen den aktuellen Wert.
+import { imSpiel, jeder } from "./bestand.js";
 import { has, localize, localizeKeys, money, t } from "./i18n.js";
 // Bezugsgröße: Auf diese Feldbreite sind die festen Abstände abgestimmt (Bot, Power-ups, Hindernisse). Sie wachsen
 // über fw() mit dem Feld mit. Körper, Ball, Sprung, Tempo und Supers bleiben absolut (Reaktionszeit, Spielgefühl).
@@ -15,97 +16,53 @@ export const H = 720, G = 640;
 export const GOAL_W = 112, GOAL_H = Math.round(GOAL_REF * STD_GOAL), BAR_T = 12;
 export const HR = 54, BR = 24, SR = 16, FOOT = 55;
 export const STEP = 1 / 120;
+/** x und y einer Figur, die nicht mitspielt (parke in core/modi.js) */
+export const PARKPLATZ = -4000;
 
 export const COL = {
   night: "#0d1b3e", ink: "#0a1230", chalk: "#f7f5ef", p1: "#ff6b1a", p2: "#22d3ee", gold: "#ffe14d", turf: "#1fa84f",
 };
 
-// Spezialschüsse
-export const SUPERS = {
-  fire:    { col: "#ff5a1f" },
-  ice:     { col: "#7fe3ff" },
-  thunder: { col: "#ffe14d" },
-  rocket:  { col: "#ff3d6e" },
-  banana:  { col: "#ffd43b" },
-  ghost:   { col: "#c8b6ff" },
-  giant:   { col: "#ff9f43" },
-  tornado: { col: "#5effc8" },
-  magnet:  { col: "#ff4fd8" },
-  meteor:  { col: "#ff7a1a" },
-  bouncy:  { col: "#ff8bd1" },
-  clone:   { col: "#ffe14d" },
-  // eigene Supers der Meme-Köpfe; Flugbahn baut auf dem Super in Klammern auf (supers.js)
-  sad:       { col: "#7f9cff" }, // Eisschuss: Regenwolke, wer abwehrt, wird traurig und langsam
-  flex:      { col: "#ffd23f" }, // Bananenflanke: Gold mit Bling, wer abwehrt, ist geblendet
-  bassdrop:  { col: "#5effc8" }, // Donnerkeil: Stopp vor dem Drop, dann Zickzack, wer abwehrt, wird weggedrückt
-  aimbot:    { col: "#ff3d6e" }, // Magnetschuss: zielt hart nach, wer abwehrt, hat Lag
-  copypaste: { col: "#c9d2e3" }, // Dreifach: drei gleiche Bälle
-  stone:     { col: "#a3a69c" }, // Meteor: schwerer Stein, rollt nach dem Einschlag weiter
-  crypto:    { col: "#f7931a" }, // Rakete: steigt im Zickzack (Pump), stürzt ins Tor (Dump)
-  ghosting:  { col: "#b8c0d8" }, // Geisterball: fast ganz unsichtbar, taucht erst vor dem Tor auf
-  rizz:      { col: "#ff4f9a" }, // Magnetschuss: Schlangenlinie, der Gegner läuft verliebt hinterher
-  brezel:    { col: "#ff7a1a" }, // Feuerball: fliegt einen Looping, brennt ins Tor
-};
+// Köpfe, Supers, Arenen und Bälle kommen aus js/inhalte/<art>/<id>/daten.js (Anleitung: docs/inhalte.md). Die Listen hier
+// enthalten, was im Spiel auftaucht; charById und arenaById kennen auch den Vorrat, Unbekanntes wird zum ersten Eintrag.
+const VERWALTUNG = new Set(["status", "platz", "nr"]);
+/** Daten ohne die Felder der Verwaltung; weg: was an anderer Stelle gebraucht wird */
+const ohne = (d, ...weg) => Object.fromEntries(Object.entries(d).filter(([k]) => !VERWALTUNG.has(k) && !weg.includes(k)));
 
-// hair: spikes | bob | mohawk | goggles | puffs | hood | beard | ponytail | slick | helmet | curly | crown
-// Meme-Stile (eigene Gesichter, js/ui/render/meme-heads.js): emo | rapper | raver | gamer | npc | moai | crypto | sigma | chad | brezel
-export const CHARS = [
-  { id: "kalle",  name: "Kalle",  super: "fire",    price: 0, rarity: "basis",   skin: "#f2c79b", hair: "#2b1a12", acc: "#ff3b30", style: "spikes",   spd: 1.0,  jmp: 1.0,  pow: 1.05 },
-  { id: "yuki",   name: "Yuki",   super: "ice",     price: 0, rarity: "basis",   skin: "#ffe0c4", hair: "#1d2b5a", acc: "#7fe3ff", style: "bob",      spd: 1.05, jmp: 1.0,  pow: 0.95 },
-  { id: "bolt",   name: "Bolt",   super: "thunder", price: 0, rarity: "basis",   skin: "#d9a374", hair: "#ffd43b", acc: "#ffe14d", style: "mohawk",   spd: 1.12, jmp: 0.95, pow: 0.95 },
-  { id: "rocco",  name: "Rocco",  super: "rocket",  price: 1600, rarity: "selten", skin: "#c98b5e", hair: "#3b2416", acc: "#ff3d6e", style: "goggles",  spd: 1.0,  jmp: 1.05, pow: 1.05 },
-  { id: "nala",   name: "Nala",   super: "banana",  price: 1800, rarity: "selten", skin: "#8d5a3b", hair: "#1a0f0a", acc: "#3ddc84", style: "puffs",    spd: 1.08, jmp: 1.08, pow: 0.92 },
-  { id: "flummi", name: "Bouncy", super: "bouncy",  price: 2000, rarity: "selten", skin: "#ffd9c2", hair: "#ff6fb5", acc: "#ff8bd1", style: "ponytail", spd: 1.02, jmp: 1.15, pow: 0.9 },
-  { id: "phantom",name: "Phantom",super: "ghost",   price: 2800, rarity: "episch", skin: "#dfe6f5", hair: "#5b4b8a", acc: "#c8b6ff", style: "hood",     spd: 1.06, jmp: 1.02, pow: 0.98 },
-  { id: "tank",   name: "Tank",   super: "giant",   price: 3000, rarity: "episch", skin: "#e0a77a", hair: "#7a3e1d", acc: "#ff9f43", style: "beard",    spd: 0.88, jmp: 0.92, pow: 1.2 },
-  { id: "tina",   name: "Tina",   super: "tornado", price: 3200, rarity: "episch", skin: "#f5c6a0", hair: "#14b8a6", acc: "#5effc8", style: "curly",    spd: 1.05, jmp: 1.06, pow: 0.98 },
-  { id: "magnus", name: "Magnus", super: "magnet",  price: 3400, rarity: "episch", skin: "#eac09a", hair: "#9aa3b5", acc: "#ff4fd8", style: "slick",    spd: 0.98, jmp: 1.0,  pow: 1.08 },
-  { id: "max",    name: "Max",    super: "meteor",  price: 5200, rarity: "legend", skin: "#b8794f", hair: "#222",    acc: "#ff7a1a", style: "helmet",   spd: 1.0,  jmp: 1.1,  pow: 1.05 },
-  { id: "kaiser", name: "King",   super: "clone",   price: 6000, rarity: "legend", skin: "#f0c090", hair: "#e8e3d6", acc: "#ffe14d", style: "crown",    spd: 1.06, jmp: 1.06, pow: 1.08 },
-  // Meme- und Szene-Köpfe: Werte im Budget 3,0-3,2 und passend zum Gag (Gamer sitzt viel, NPC ist exakt Durchschnitt)
-  { id: "emo",    name: "Emo",        super: "sad",       price: 1600,  rarity: "selten", skin: "#f3ddd2", hair: "#15141c", acc: "#ff2e88", style: "emo",    spd: 1.06, jmp: 1.02, pow: 0.96 },
-  { id: "rapper", name: "Rapper",     super: "flex",      price: 1700,  rarity: "selten", skin: "#8a5634", hair: "#1d1f2b", acc: "#ffcf3a", style: "rapper", spd: 1.04, jmp: 1.04, pow: 1.0 },
-  { id: "raver",  name: "Raver",      super: "bassdrop",  price: 1800,  rarity: "selten", skin: "#f1c6a8", hair: "#ff4fd8", acc: "#5effc8", style: "raver",  spd: 1.1,  jmp: 1.08, pow: 0.9 },
-  { id: "gamer",  name: "Gamer",      super: "aimbot",    price: 1900,  rarity: "selten", skin: "#f0c9a6", hair: "#5a3a22", acc: "#22d3ee", style: "gamer",  spd: 0.94, jmp: 0.98, pow: 1.1 },
-  { id: "npc",    name: "NPC",        super: "copypaste", price: 2800,  rarity: "episch", skin: "#b4b9c1", hair: "#8a9099", acc: "#7c8591", style: "npc",    spd: 1.03, jmp: 1.03, pow: 1.03 },
-  { id: "moai",   name: "Stonehead",  super: "stone",     price: 3000,  rarity: "episch", skin: "#8c8f87", hair: "#6e716a", acc: "#b4553d", style: "moai",   spd: 0.9,  jmp: 0.92, pow: 1.2 },
-  { id: "crypto", name: "Crypto Bro", super: "crypto",    price: 3200,  rarity: "episch", skin: "#f1c8a0", hair: "#e9c46a", acc: "#f7931a", style: "crypto", spd: 1.02, jmp: 1.1,  pow: 1.0 },
-  { id: "sigma",  name: "Sigma",      super: "ghosting",  price: 3400,  rarity: "episch", skin: "#e7bf98", hair: "#16161a", acc: "#1f2430", style: "sigma",  spd: 1.06, jmp: 1.02, pow: 1.04 },
-  { id: "chad",   name: "Chin Chad",  super: "rizz",      price: 5200, rarity: "legend", skin: "#e9b98b", hair: "#3a2a1c", acc: "#2f80ed", style: "chad",   spd: 1.0,  jmp: 1.02, pow: 1.15 },
-  { id: "brezel", name: "Brezelini Kickerini", super: "brezel", price: 6000, rarity: "legend", skin: "#c87a35", hair: "#8a4515", acc: "#e63946", style: "brezel", spd: 1.04, jmp: 1.04, pow: 1.12 },
-];
-export const charById = id => CHARS.find(c => c.id === id) || CHARS[0];
+/** Alle Köpfe, die diese Fassung kennt, auch auf Vorrat (Auswahl: CHARS) */
+export const KOEPFE = jeder("koepfe").map(d => ohne(d, "superCol", "jubel", "torfx", "labor"));
+/** Spezialschüsse: Farbe und Texte. Jeder Kopf bringt seinen eigenen mit (super, ohne Angabe wie der Kopf) */
+for (const c of KOEPFE) c.super ||= c.id;
+export const SUPERS = Object.fromEntries(jeder("koepfe").map(d => [d.super || d.id, { col: d.superCol }]));
+
+const imKopf = new Set(imSpiel("koepfe").map(d => d.id));
+export const CHARS = KOEPFE.filter(c => imKopf.has(c.id));
+const KOPF = new Map(KOEPFE.map(c => [c.id, c]));
+export const charById = id => KOPF.get(id) || CHARS[0];
+/** Emoji, mit dem der Kopf sein Tor bejubelt */
+export const CELEB = Object.fromEntries(jeder("koepfe").map(d => [d.id, d.jubel]));
 
 // Arenen: g = Schwerkraft-Faktor, bounce = Ballabprall am Boden, grip = Beschleunigung der Spieler, vDrag = Bremsen des Balls
 // nach oben/unten (Wasser). Freischalten: level = kostenlos ab Spieler-Level; season = neue Arena, die in der n-ten Saison
 // im Pass steckt und danach im Shop zu kaufen ist (price, Level-Sperre nach rarity). Ohne beides: von Anfang an da.
-export const ARENAS = [
-  { id: "stadion",   price: 0, g: 1,    bounce: 0.7,  grip: 1,    roll: 0.97,  spd: 1,    maxB: 1,    ballDrag: 0.12 },
-  { id: "strand",    price: 0, g: 1,    bounce: 0.5,  grip: 0.9,  roll: 0.93,  spd: 0.96, maxB: 1,    ballDrag: 0.14 },
-  { id: "neon",      price: 0, rarity: "selten", level: 5,  g: 1.05, bounce: 0.75, grip: 1.1, roll: 0.975, spd: 1.08, maxB: 1.12, ballDrag: 0.1 },
-  { id: "eis",       price: 0, rarity: "selten", level: 10, g: 1,    bounce: 0.72, grip: 0.18, roll: 0.995, spd: 1.05, maxB: 1.05, ballDrag: 0.06 },
-  { id: "mond",      price: 0, rarity: "episch", level: 15, g: 0.6,  bounce: 0.8,  grip: 0.8,  roll: 0.985, spd: 1,    maxB: 1,    ballDrag: 0.03 },
-  { id: "vulkan",    price: 2500, rarity: "episch", season: 1, g: 1.05, bounce: 0.84, grip: 1,    roll: 0.97,  spd: 1,    maxB: 1.06, ballDrag: 0.12 },
-  { id: "skate",     price: 2500, rarity: "episch", season: 2, g: 1,    bounce: 0.72, grip: 1.08, roll: 0.99,  spd: 1.05, maxB: 1.05, ballDrag: 0.07 },
-  { id: "tiefsee",   price: 2500, rarity: "episch", season: 3, g: 0.72, bounce: 0.45, grip: 0.82, roll: 0.95,  spd: 0.9,  maxB: 0.92, ballDrag: 0.4, vDrag: 0.35 },
-  { id: "backrooms", price: 2500, rarity: "episch", season: 4, g: 1,    bounce: 0.6,  grip: 0.96, roll: 0.93,  spd: 1,    maxB: 1,    ballDrag: 0.13 },
-];
-/** Arena ist frei: von Anfang an oder ab dem Spieler-Level */
-export const arenaFree = (a, level) => !a.season && (!a.level || level >= a.level);
-export const arenaById = id => ARENAS.find(a => a.id === id) || ARENAS[0];
+const ALLE_ARENEN = jeder("arenen").map(d => ohne(d, "layouts", "labor"));
+/** Spielmodi, Minispiele und Bosse (js/inhalte/modi): jeder ist zugleich eine Bühne, arenaById kennt sie wie eine Arena */
+export const MODUS_BUEHNEN = jeder("modi").map(d => ohne(d));
+const imArena = new Set(imSpiel("arenen").map(d => d.id));
+export const ARENAS = ALLE_ARENEN.filter(a => imArena.has(a.id));
+/** Arena ist frei: von Anfang an oder ab dem Spieler-Level. Mit Preis gibt es sie nur im Shop */
+export const arenaFree = (a, level) => !a.season && !a.price && (!a.level || level >= a.level);
+const ARENA = new Map([...MODUS_BUEHNEN, ...ALLE_ARENEN].map(a => [a.id, a]));
+export const arenaById = id => ARENA.get(id) || ARENAS[0];
+/** Kennt diese Fassung die Arena oder den Kopf (auch auf Vorrat)? */
+export const kennt = (art, id) => (art === "arenen" ? ARENA : KOPF).has(id);
 
-// Bälle: reine Optik (js/ui/render/balls.js). Preis nach Seltenheit (BALL_PRICE), Level-Sperre wie alles im Shop
+// Bälle: reine Optik (js/inhalte/baelle). Preis nach Seltenheit (BALL_PRICE), Level-Sperre wie alles im Shop
 // (SHOP_LEVEL). Nur Shop und Saison-Pass, nicht aus Kisten.
 export const BALL_PRICE = { basis: 0, selten: 500, episch: 1200, legend: 2500 };
-export const BALLS = [
-  ["klassik", "basis"], ["retro", "selten"], ["beach", "selten"], ["neon", "selten"], ["pixel", "selten"],
-  ["planet", "episch"], ["disco", "episch"], ["gold", "legend"],
-  ["auge", "selten"], ["graffiti", "selten"], ["slime", "selten"], ["blase", "selten"],
-  ["glitch", "episch"], ["vapor", "episch"], ["chrom", "episch"], ["candy", "episch"],
-  ["galaxie", "legend"], ["iceout", "legend"], ["rgb", "legend"], ["orakel", "legend"],
-].map(([id, rarity]) => ({ id, rarity, price: BALL_PRICE[rarity] }));
+export const BALLS = imSpiel("baelle").map(({ id, rarity }) => ({ id, rarity, price: BALL_PRICE[rarity] }));
 
-// Power-ups: Familie (Farbe, Ton), Wirkdauer in s (0 = sofort), im
+// Power-ups (tag: Wirkung, wenn man es selbst einsammelt; tagOp: wenn der Gegner es hat): Familie (Farbe, Ton), Wirkdauer in s (0 = sofort), im
 // Ranked-Topf, selten (Gold, jedes zehnte Erscheinen), Betroffener ("me" Sammler, "op" Gegner, "field" Feld)
 export const PU_FAM = { atk: "#ff6a2b", def: "#3fb8ff", mov: "#3ddc84", chaos: "#b07cff", gold: "#ffc21a" };
 const pu = (fam, dur, ranked, to, rare = false) => ({ icon: "", col: PU_FAM[fam], fam, dur, ranked, rare, to });
@@ -262,9 +219,12 @@ export const CHALLENGE_SETS = [
 
 // ---------- Texte: kommen aus js/content/i18n/<sprache>.js (Schlüssel = Präfix.id.Feld) ----------
 localize(Object.entries(SUPERS).map(([id, o]) => Object.assign(o, { id })), "super", ["name", "desc"]);
-localize(ARENAS, "arena", ["name", "desc"]);
+localize(ALLE_ARENEN, "arena", ["name", "desc"]);
+localize(MODUS_BUEHNEN, "modus", ["name", "desc"]);
+// Köpfe heißen überall gleich (name in daten.js), außer ihre Texte bringen je Sprache einen Namen mit
+localize(KOEPFE.filter(c => has(`kopf.${c.id}.name`)), "kopf", ["name"]);
 localize(BALLS, "ball", ["name"]);
-localize(Object.entries(POWERUPS).map(([id, o]) => Object.assign(o, { id })), "pu", ["name", "tag"]);
+localize(Object.entries(POWERUPS).map(([id, o]) => Object.assign(o, { id })), "pu", ["name", "tag", "tagOp"]);
 localize(MODS, "mod", ["name"]);
 localize(DIFFS, "diff", ["name"]);
 localize(ACHIEVEMENTS, "ach", ["name", "desc"]);

@@ -59,6 +59,40 @@ for (const [w, h] of [[568, 320], [640, 360], [780, 360], [844, 390]]) {
   });
 }
 
+// Ergebnis und Lobby quer mit „Als Freund merken“, allen Statistiken und Hinweiszeile: jeder Knopf ganz im Bild und frei
+for (const [w, h] of [[844, 390], [667, 375], [568, 320]]) {
+  test(`Ergebnis und Lobby quer ${w}x${h}: alle Knöpfe sichtbar, in jeder Sprache`, async t => {
+    for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) await t.test(lang, async () => {
+      const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { query: "?lang=" + lang });
+      const cut = sel => page.evaluate(s => [...document.querySelectorAll(s)].filter(b => b.getClientRects().length).flatMap(b => {
+        const r = b.getBoundingClientRect(), hit = [[r.left + 4, r.top + r.height / 2], [r.right - 4, r.top + r.height / 2], [r.left + r.width / 2, r.bottom - 2]].every(([x, y]) => { const e = document.elementFromPoint(x, y); return e && (b.contains(e) || e === b); });
+        return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && (b.closest(".frslot") || b.scrollWidth <= b.clientWidth + 1) && (hit || b.disabled) ? [] : [`${b.id || b.textContent}: ${Math.round(r.left)}–${Math.round(r.right)}, ${Math.round(r.top)}–${Math.round(r.bottom)}`];
+      }), sel);
+      const look = (mode, rel) => page.evaluate(async ([m, asks]) => {
+        const f = await import("/js/app/friends.js"), { App } = await import("/js/app/state.js"), { newMatch } = await import("/js/core/physics.js"), i = await import("/js/content/i18n.js");
+        Object.assign(f.F, { ok: true, loaded: true, me: { id: "0000000000aa" }, in: asks ? [{ id: "00000000616a", name: null }] : [] });
+        App.roomCode = "abcd"; f.peerSaid({ t: "hello" }); f.peerSaid({ t: "fr", c: "00000000616a", r: 1 });
+        App.opp = { name: i.t("fr.guest", { id: "616A" }), ch: "nala", cos: {} }; App.netCfg = { arena: "stadion", rules: {} };
+        App.st = newMatch({ chars: ["kalle", "nala"], arena: "stadion", dur: 90 }); App.st.s = [1, 0]; App.st.ph = "end";
+        for (const s of App.st.stats) Object.assign(s, { shots: 12, heads: 14, supers: 2, pus: 11, stomps: 3 });
+        App.names = [i.t("ui.you"), App.opp.name]; App.mode = m;
+        (await import("/js/ui/screens/end.js")).showEnd({ win: true, me: m === "host" ? 0 : 1, lines: [[i.t("rw.onlineWin"), 42]], ups: [], achs: [], runInfo: null, career: null });
+        if (m === "host") { App.rematchWanted = true; (await import("/js/app/online.js")).rematchHint(); }
+      }, [mode, rel]);
+      for (const [mode, asks] of [["guest", false], ["host", true]]) {
+        await look(mode, asks); await page.waitForTimeout(500);
+        assert.ok(await page.locator("#endFriend button").isVisible()); assert.ok((await page.textContent("#endNote")).length > 5);
+        assert.deepEqual(await cut("#scr-end .btn"), [], "Ergebnis " + mode);
+        await page.evaluate(async m => { const { App } = await import("/js/app/state.js"); App.mode = "demo"; (await import("/js/ui/screens/online.js")).lobbyUI(m); (await import("/js/ui/nav.js")).showScreen("lobby", true); }, mode); await page.waitForTimeout(300);
+        assert.ok(await page.locator("#lobbyFriend button").isVisible());
+        assert.deepEqual(await cut("#scr-lobby .versus > .row .btn, #lobbyFriend .btn"), [], "Lobby " + mode);
+        if (h > 370) assert.ok(await page.evaluate(() => { const s = document.getElementById("scr-lobby"); return s.scrollHeight - s.clientHeight; }) <= TOL, "Lobby scrollt nicht");
+      }
+      assert.deepEqual(errors, []); await ctx.close();
+    });
+  });
+}
+
 // Shop hochkant: alle Reiter ganz im Bild (notfalls zweizeilig)
 for (const [w, h] of [[360, 780], [390, 844]]) {
   test(`Shop hochkant ${w}x${h}: alle Reiter sichtbar`, async () => {
@@ -75,9 +109,9 @@ for (const [w, h] of [[360, 780], [390, 844]]) {
 
 // Online (Freunde) und Lobby: quer ohne Scrollen, hochkant nicht zu breit (Wischreihen dürfen die Spalte nicht aufblähen)
 const MOCK = { path: new URL("./mockpeer.js", import.meta.url).pathname };
-for (const [w, h, quer] of [[667, 375, true], [844, 390, true], [375, 667, false], [390, 844, false]]) {
-  test(`Online und Lobby ${w}x${h}: passt`, async t => {
-    const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { init: [MOCK] });
+for (const [w, h, quer] of [[667, 375, true], [844, 390, true], [375, 667, false], [390, 844, false]]) for (const alle of [false, true]) {
+  test(`Online und Lobby ${w}x${h}${alle ? " mit allen Inhalten" : ""}: passt`, async t => {
+    const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { init: [MOCK], query: alle ? "?inhalte=alle" : "" });
     const size = () => page.evaluate(() => { const s = [...document.querySelectorAll(".screen")].find(x => !x.hidden); return { id: s.id, sh: s.scrollHeight, ch: s.clientHeight, sw: s.scrollWidth, cw: s.clientWidth }; });
     await page.evaluate(async () => (await import("/js/ui/screens/online.js")).openOnline()); await page.waitForTimeout(300);
     const on = await size();
@@ -92,6 +126,24 @@ for (const [w, h, quer] of [[667, 375, true], [844, 390, true], [375, 667, false
   });
 }
 
+// Mehr Reihen, als ins Bild passen: „Anpfiff“ bleibt trotzdem stehen, und die gewählte Arena liegt in ihrer Wischreihe im Bild
+for (const [w, h] of [[1280, 720], [844, 390], [568, 320], [390, 844]]) test(`Lobby ${w}x${h} mit allen Inhalten: „Anpfiff“ und gewählte Arena im Bild`, async () => {
+  const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: w < 1000, hasTouch: w < 1000 }, { query: "?inhalte=alle" });
+  const m = await page.evaluate(async () => {
+    const { App } = await import("/js/app/state.js"), { ARENAS } = await import("/js/content/config.js"), o = await import("/js/ui/screens/online.js"), nav = await import("/js/ui/nav.js");
+    const warte = () => new Promise(r => { setTimeout(r, 350); }), reihe = document.getElementById("segLobbyArena"), scr = document.getElementById("scr-lobby"), los = document.getElementById("btnLobbyStart");
+    App.opp = { name: "Mia", ch: "nala", cos: {} }; App.netCfg = { arena: ARENAS.at(-1).id, rules: {} };
+    o.lobbyUI("host"); nav.showScreen("lobby", true); await warte();
+    const frei = e => { const r = e.getBoundingClientRect(); return r.bottom <= innerHeight && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); };
+    const oben = frei(los), a = reihe.querySelector(".on").getBoundingClientRect(), r = reihe.getBoundingClientRect(), da = a.left >= r.left - 1 && a.right <= r.right + 1;
+    // kommt eine Nachricht der Gegenseite, bleibt die Reihe, wo der Finger sie hatte
+    reihe.scrollLeft = 0; o.lobbyUI("host"); await warte(); const bleibt = reihe.scrollLeft === 0;
+    scr.scrollTop = scr.scrollHeight; await warte();
+    return { oben, da, bleibt, unten: frei(los), regeln: frei(document.getElementById("btnLobbyRules")) };
+  });
+  assert.deepEqual(m, { oben: true, da: true, bleibt: true, unten: true, regeln: true }); assert.deepEqual(errors, []);
+});
+
 // Startseite: der Hinweis unter „Spielen“ steht ganz im Bild und drängt nichts übereinander (Deutsch und die längste Sprache,
 // ext: mit dem längeren Text der Erweiterung). Die Karte „Heute“ fehlt im Querformat nur, wenn sie auch flach nicht passt.
 const TASKS = ["1024x600 de", "1024x600 ru", "1024x620 de", "1280x560 de", "1024x768 de", "1280x600 de", "1280x720 de", "1366x768 de", "1366x768 ru"];
@@ -103,6 +155,20 @@ for (const [w, h] of [[320, 568], [360, 560], [360, 640], [390, 844], [568, 320]
       await page.reload(); await page.waitForSelector("#loading.done", { state: "attached" }); await page.waitForTimeout(300);
       assert.match(await page.locator("#playLegal").innerText(), lang === "de" ? /„Spielen“ stimmst du dem zu/ : /«Играть», ты соглашаешься/);
     }
+    // Tages-Challenge mit der längsten Beschreibung, die vorkommt: ganz lesbar in höchstens zwei Zeilen, alles andere bleibt an seinem Platz
+    const long = await page.evaluate(async () => {
+      const { challengeFor } = await import("/js/core/economy.js"), { DIFFS } = await import("/js/content/config.js"), { t } = await import("/js/content/i18n.js");
+      let day = "", max = 0;
+      for (let d = 0; d < 3000; d++) { const date = new Date(Date.UTC(2026, 0, 1) + d * 864e5).toISOString().slice(0, 10), c = challengeFor(date), l = (c.presetName + (c.rules.len === "w3" ? t("home.upTo", { n: 3 }) : t("career.secs", { n: 60 })) + DIFFS[c.diff].name).length; if (l > max) { max = l; day = date; } }
+      return { day, max };
+    });
+    await page.clock.setFixedTime(new Date(long.day + "T12:00:00Z"));
+    const rules = await page.evaluate(async () => {
+      (await import("/js/ui/screens/home.js")).homeScreen();
+      const e = document.querySelector("#hdRules"), g = document.createRange(); g.selectNodeContents(e);
+      return { text: e.textContent, lines: new Set([...g.getClientRects()].map(r => Math.round(r.top))).size, cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1 };
+    });
+    assert.ok(rules.text.length >= long.max, "längste Beschreibung"); assert.ok(rules.lines <= 2 && !rules.cut, JSON.stringify(rules));
     const bad = await page.evaluate(() => {
       const box = sel => { const e = document.querySelector(sel); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
       const col = [".plate", "#hsNext", "#hsDaily", "#hsTasks", "#modeCard", "#btnPlay", "#scr-home .legalnote", ".sidenav"].map(s => [s, box(s)]).filter(x => x[1]);
@@ -191,6 +257,33 @@ test("Köpfe: Beschreibung jedes Spezialschusses ganz lesbar (hochkant, quer, De
   }
 });
 
+// Ergebnis: jeder Name steht ganz da (höchstens zwei Zeilen), auch neben zweistelligem Stand; Köpfe, Stand und Namen überdecken sich nicht
+for (const [w, h] of [[568, 320], [667, 375], [844, 390], [320, 568], [390, 844], [1280, 720]]) {
+  test(`Endbildschirm ${w}x${h}: Namen ganz lesbar, mit und ohne Belohnungen`, async () => {
+    const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: w < 1000, hasTouch: w < 1000 });
+    const bad = await page.evaluate(async () => {
+      const { App } = await import("/js/app/state.js"), i = await import("/js/content/i18n.js"), { CHARS } = await import("/js/content/config.js"), { showEnd } = await import("/js/ui/screens/end.js");
+      (await import("/js/app/modes.js")).startCareer(0, 0);
+      const names = new Set(["Maximilian12"]), out = [];   // eigene Namen: höchstens 12 Zeichen
+      for (const l of Object.keys(i.LANGS)) { i.setLang(l); for (const c of CHARS) names.add(c.name); } i.setLang("de");
+      App.st.s = [12, 10]; const { showScreen } = await import("/js/ui/nav.js");
+      for (const rewards of [null, { chests: [], levels: [], tasks: [], items: [], level: { n: 5, xp: 1, need: 9, chest: "bronze" }, lines: [{ text: "Sieg", coins: 24 }] }]) { showScreen("home"); await new Promise(r => { setTimeout(r, 100); }); for (const name of names) {
+        App.names = [name, name]; showEnd({ win: true, me: 0, runInfo: null, rewards });
+        const box = s => document.querySelector(s).getBoundingClientRect(), parts = ["#endAv0", "#endAv1", "#endN0", "#endN1", ".es-num"].map(s => [s, box(s)]), card = box(".endscore"), at = `${name}${rewards ? " mit" : ""}: `;
+        for (const id of ["endN0", "endN1"]) {
+          const b = document.getElementById(id), g = document.createRange(); g.selectNodeContents(b);
+          if (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1) out.push(at + "gekürzt");
+          if (new Set([...g.getClientRects()].map(x => Math.round(x.top))).size > 2) out.push(at + "mehr als zwei Zeilen");
+          if (parseFloat(getComputedStyle(b).fontSize) < 12) out.push(at + "zu klein");
+        }
+        parts.forEach(([a, A], n) => { if (A.left < card.left || A.right > card.right || A.bottom > card.bottom) out.push(at + a + " ragt heraus"); for (const [b, B] of parts.slice(n + 1)) if (Math.min(A.right, B.right) - Math.max(A.left, B.left) > 1 && Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top) > 1) out.push(`${at}${a} über ${b}`); });
+      } }
+      return [...new Set(out)];
+    });
+    assert.deepEqual(bad, []); assert.deepEqual(errors, []);
+  });
+}
+
 // Endbildschirm und Dialog hochkant, in der längsten Sprache
 for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) {
   test(`Endbildschirm und Tagesbonus hochkant ${w}x${h} ru: ganz im Bild`, async () => {
@@ -246,6 +339,56 @@ for (const [w, h, touch] of [[568, 320, true], [667, 375, true], [844, 390, true
   });
 }
 
+// Einladung von einem Freund beim Aufwärmen: unter der Tafel, Hinweise darunter, nichts verdeckt; in der Pause über dem Menü
+for (const [w, h, touch] of [[568, 320, true], [844, 390, true], [1280, 720, false]]) {
+  test(`Aufwärmen ${w}x${h}: Einladung, Hinweise und Emote-Leiste liegen nicht aufeinander`, async () => {
+    for (const lang of ["de", "ru"]) {
+      const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch }, { save: { lang } });
+      await startWarmup(page);
+      const invite = on => page.evaluate(async x => { const f = await import("/js/app/friends.js"); f.F.inv = x ? [{ id: "a1b2c3d4e5f6", name: "Maximiliane12", head: "yuki", until: Date.now() + 60000 }] : []; f.F.out = { st: "sending" }; f.endInvite(); }, on);
+      /** Paare, die sich überdecken; was nicht ganz im Bild ist */
+      const hits = list => page.evaluate(l => {
+        const e = l.flatMap(q => [...document.querySelectorAll(q)]).filter(x => x.checkVisibility({ opacityProperty: true })).map(x => [x.id || x.className, x.getBoundingClientRect()]), out = [];
+        e.forEach(([n, a], i) => { if (a.left < 0 || a.right > innerWidth || a.top < 0 || a.bottom > innerHeight) out.push(n + " ragt hinaus"); e.slice(i + 1).forEach(([m, b]) => { if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) out.push(n + " auf " + m); }); });
+        return out;
+      }, list);
+      await page.waitForFunction(() => document.querySelector("#warmSay").hidden, null, { timeout: 5000 });
+      await invite(true);
+      await page.evaluate(async () => { (await import("/js/ui/warmhud.js")).warmHints([{ text: (await import("/js/content/i18n.js")).t("warm.quietFriend"), icon: "i-users" }]); });
+      await page.locator("#warmHint").waitFor({ state: "visible" }); await page.waitForTimeout(500);
+      const all = ["#warmBar", "#inviteBar", "#warmHint", "#btnPause", "#btnEmote", ".tbtn"];
+      assert.deepEqual(await hits(all), [], lang + " Einladung und Hinweis");
+      await page.evaluate(async () => (await import("/js/ui/dom.js")).toast("Hinweis")); await page.waitForTimeout(500);
+      assert.deepEqual(await hits([...all, "#toasts .toast"]), [], lang + " dazu eine Meldung");
+      assert.equal(await page.evaluate(() => { const r = document.querySelector("#ivYes").getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).id; }), "ivYes");
+      // Emote-Leiste: am Handy macht der Hinweis im Streifen Platz
+      await page.keyboard.press("Tab"); await page.waitForTimeout(300);
+      assert.deepEqual(await hits([...all, "#emoteBar"]), [], lang + " Emote-Leiste offen");
+      await page.keyboard.press("Escape"); assert.equal(await page.evaluate(() => window.__kd.screen), null, "Escape schließt zuerst nur die Leiste");
+      await page.keyboard.press("Escape"); await page.waitForTimeout(100);
+      assert.deepEqual(await hits(["#inviteBar", "#btnResume", "#btnPauseSound", "#btnPauseMute", "#btnQuit"]), [], lang + " Pause");
+      await page.keyboard.press("Escape"); await invite(false); await page.waitForTimeout(100);
+      assert.equal(await page.evaluate(() => document.body.style.getPropertyValue("--wi")), "0px", "Platz wieder frei");
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+  });
+}
+
+test("Aufwärmen im Stadion: Videowürfel ohne Spielstand, Einblendungen unter der Tafel", async () => {
+  const { page, errors } = await openPage(env, { viewport: { width: 1280, height: 720 }, reducedMotion: "no-preference" });
+  await page.evaluate(() => { window.__drawn = []; const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (s, ...a) { window.__drawn.push(String(s)); return f.call(this, s, ...a); }; });
+  await startWarmup(page);
+  await page.evaluate(() => { const s = window.__kd.st; window.__drawn = []; s.arena = "stadion"; s.s = [3, 1]; s.p[1].ch = s.p[1].ch === "nala" ? "yuki" : "nala"; });   // anderer Kopf: war das Aufwärmen schon im Stadion, steht der Würfel sonst fertig im Zwischenspeicher
+  await page.waitForFunction(() => window.__drawn.includes("VS"), null, { timeout: 6000 }).catch(() => {});
+  const drawn = await page.evaluate(() => window.__drawn);
+  assert.ok(drawn.includes("VS"), "Würfel ist da"); assert.deepEqual(drawn.filter(x => /^\d+:\d+$|^\d$/.test(x)), []);
+  const [top, bar] = await page.evaluate(async () => {
+    const { warmFrame } = await import("/js/ui/warmhud.js"), r = warmFrame(window.__kd.st); return [r.under, document.querySelector("#warmBar").getBoundingClientRect().bottom];
+  });
+  assert.ok(top >= bar - 1, `Einblendungen beginnen unter der Tafel: ${top} ${bar}`);
+  assert.deepEqual(errors, []);
+});
+
 test("Aufwärmen: Super-Leiste wird golden, auch wenn sie gerundet schon voll war, und nie breiter als voll", async () => {
   const { page, errors } = await openPage(env, { viewport: { width: 1280, height: 720 } });
   await startWarmup(page);
@@ -277,35 +420,6 @@ test("Aufwärmen: Tor ohne Stand und Wettkampf-Texte, gleich wieder Anstoß; im 
   assert.deepEqual(drawn.filter(x => /FÜHRUNG|AUSGLEICH|HATTRICK|TRAUMTOR|WEITER|^\d+$|^–$|WIEDERHOLUNG/i.test(x)), [], "nichts wie im Wettkampf");
   assert.deepEqual(errors, []);
 });
-
-for (const [w, h, touch] of [[1280, 720, false], [844, 390, true], [568, 320, true]]) {
-  test(`Aufwärmen ${w}x${h}, erstes Spiel: ein Hinweis nach dem anderen, frei von allem anderen`, async () => {
-    const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch }, { save: { tutorial: false } });
-    await page.evaluate(() => {
-      window.__seen = []; window.__bad = [];
-      setInterval(() => {
-        const vis = [...document.querySelectorAll("#toasts .toast, #warmHint")].filter(e => e.checkVisibility()), over = "#warmBar, #btnPause, #btnEmote, .tbtn, .stickhint > *, #warmSay > *";
-        if (vis.length > 1) window.__bad.push("mehrere: " + vis.length);
-        for (const v of vis) {
-          if (window.__seen.at(-1) !== v.innerText) window.__seen.push(v.innerText);
-          const a = v.getBoundingClientRect();
-          if (a.left < 0 || a.right > innerWidth) window.__bad.push("ragt hinaus");
-          // offsetTop: der Platz selbst, ohne das Hereinfliegen (toastIn)
-          const top = v.id === "warmHint" ? v.offsetTop : a.top;
-          if (document.body.classList.contains("is-touch") && top < innerHeight - 104) window.__bad.push("im Feld " + top);
-          for (const e of document.querySelectorAll(over)) { const b = e.getBoundingClientRect(); if (e.checkVisibility({ visibilityProperty: true }) && b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top) window.__bad.push("auf " + (e.id || e.className)); }
-        }
-      }, 60);
-    });
-    await startWarmup(page);
-    for (let i = 0; i < 60 && !await page.evaluate(async () => (await import("/js/app/profile.js")).S.tutorial); i++) await page.waitForTimeout(500);
-    await page.waitForTimeout(200);
-    assert.equal(await page.evaluate(() => window.__seen.length), 4); assert.deepEqual(await page.evaluate(() => [...new Set(window.__bad)]), []);
-    // Pause: der Hinweis liegt nicht auf dem Menü
-    await page.keyboard.press("Escape"); assert.equal(await page.locator("#warmHint").isVisible(), false);
-    assert.deepEqual(errors, []);
-  });
-}
 
 test("Aufwärmen: Fund aus jeder Lage hinterlässt nichts, Standbild sperrt nichts; vor dem Start keine Einblendung", async () => {
   const { page, errors } = await openPage(env, { viewport: { width: 1280, height: 720 } });
@@ -384,7 +498,7 @@ test("Gegnersuche ohne Aufwärmen, erstes Spiel: Steuerung steht auf der Gegnerk
   assert.ok(await page.evaluate(() => { const r = document.querySelector("#srOpp").getBoundingClientRect(); return r.bottom <= innerHeight && r.right <= document.querySelector("#srThem").getBoundingClientRect().left; }), "passt auf die Karte");
   await page.evaluate(async () => { const { beginMatch } = await import("/js/app/game.js"); beginMatch({ mode: "cpu", chars: ["kalle", "yuki"], arena: "stadion", dur: 60, rules: {}, names: ["Du", "Mia"], labels: ["DU", null] }); });
   await page.waitForFunction(() => window.__kd.st.ph === "play"); await page.waitForTimeout(1500);
-  assert.equal(await page.locator("#toasts .toast").count(), 0, "keine Hinweise im echten Spiel");
+  assert.deepEqual([await page.locator("#toasts .toast").count(), await page.isVisible("#coach")], [0, false], "keine Hinweise im echten Spiel");
   const fr = await page.evaluate(() => window.__frames.map(l => [l.includes("VS"), l.some(x => /^[123]$/.test(x))]));
   assert.ok(fr.some(x => x[0]) && fr.some(x => x[1]), "beides war zu sehen"); assert.equal(fr.filter(x => x[0] && x[1]).length, 0, "nie übereinander");
   await page.evaluate(() => { window.__kd.mm = null; }); assert.deepEqual(errors, []);
@@ -442,7 +556,7 @@ test("Ergebnis: Meldungen liegen nicht auf den Knöpfen", async () => {
     const hit = await page.evaluate(async () => {
       const { App } = await import("/js/app/state.js"); (await import("/js/app/modes.js")).startCareer(0, 0);
       for (const s of App.st.stats) Object.assign(s, { shots: 6, heads: 11, supers: 2, pus: 3, stomps: 4 });
-      (await import("/js/ui/screens/end.js")).showEnd({ win: false, me: 0, lines: [["Gespielt", 7], ["2 Tore", 10]], ups: [], achs: [], runInfo: null, career: null });
+      (await import("/js/ui/screens/end.js")).showEnd({ win: false, me: 0, rewards: { lines: [{ text: "Gespielt", coins: 7 }, { text: "2 Tore", coins: 10 }], items: [], chests: [], levels: [], tasks: [], level: { n: 3, xp: 40, need: 240, chest: "bronze" } }, runInfo: null });
       const { toast } = await import("/js/ui/dom.js");
       for (const x of ["Kalle: Meisterschaft Stufe 1 – Kalle-Fan", "Erfolg: Draufgänger (+80)", "Aufgabe geschafft: Setz 5-mal deinen Super ein (+50)"]) toast(x, "i-star", true);
       await new Promise(r => { setTimeout(r, 600); });
@@ -450,5 +564,78 @@ test("Ergebnis: Meldungen liegen nicht auf den Knöpfen", async () => {
       return box(".toast").some(a => a.right > innerWidth || a.left < 0 || box(".endcard .btn").some(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
     });
     assert.equal(hit, false, `${w}x${h}`);
+  }
+});
+
+test("Modus-Karte auf der Startseite: Angabe ganz zu lesen, Karte frei von Kopfzeile und Spielen-Knopf", async () => {
+  for (const [w, h] of [[568, 320], [667, 375], [844, 390], [360, 640]]) for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) for (const mode of ["quick", "daily"]) {
+    const { page, ctx } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { save: { lang, mode, stats: { games: 4 } } });
+    if (mode === "daily") {   // der Tag mit der längsten Angabe, nicht der, an dem der Test gerade läuft
+      const day = await page.evaluate(async () => {
+        const { challengeFor } = await import("/js/core/economy.js"), { charById } = await import("/js/content/config.js"); let best = "", max = 0;
+        for (let d = 0; d < 3000; d++) { const date = new Date(Date.UTC(2026, 0, 1) + d * 864e5).toISOString().slice(0, 10), c = challengeFor(date), l = (charById(c.opp).name + c.presetName).length; if (l > max) { max = l; best = date; } }
+        return best;
+      });
+      await page.clock.setFixedTime(new Date(day + "T12:00:00Z")); await page.evaluate(async () => (await import("/js/ui/screens/home.js")).homeScreen());
+    }
+    const bad = await page.evaluate(() => {
+      const e = document.querySelector("#mcSub"), box = q => document.querySelector(q).getBoundingClientRect(), c = box("#modeCard"), out = [];
+      if (e.scrollWidth > e.clientWidth + 1) out.push("abgeschnitten: " + e.textContent);
+      if (c.bottom > box("#btnPlay").top) out.push("auf dem Knopf");
+      for (const q of ["#btnSettings", "#homeCoins", "#btnProfile"]) { const r = box(q); if (r.right > c.left && r.left < c.right && r.bottom > c.top && r.top < c.bottom) out.push("auf " + q); }
+      return out;
+    });
+    assert.deepEqual(bad, [], `${w}x${h} ${lang} ${mode}`); await ctx.close();
+  }
+});
+
+test("Einstellung quer mit Spielmodi: „Anpfiff“ ganz im Bild (alle Sprachen, jede Spielart)", async () => {
+  for (const [w, h] of [[568, 320], [640, 360], [667, 375], [780, 360], [844, 390]]) for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) {
+    const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { save: { lang } });
+    for (const mode of ["cpu", "local", "train"]) {
+      const frei = await page.evaluate(async m => {
+        (await import("/js/ui/screens/setup.js")).setupScreen({ mode: m }); await new Promise(r => { setTimeout(r, 200); });
+        const b = document.querySelector("#btnKickoff"), r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 4));
+      }, mode);
+      assert.ok(frei, `${w}x${h} ${lang} ${mode}`);
+    }
+    assert.deepEqual(errors, []); await ctx.close();
+  }
+});
+
+test("Köpfe: beim gewählten Kopf steht „Ausgewählt“ wie im Shop, bei anderen „Auswählen“", async () => {
+  const { page } = await openPage(env, { viewport: { width: 780, height: 360 }, isMobile: true, hasTouch: true });
+  await page.click("#navHeads"); const label = () => page.innerText("#btnSelOk");
+  assert.match(await label(), /Ausgewählt/); await page.click('#charGrid [data-id="yuki"]'); assert.match(await label(), /Auswählen/);
+  await page.click("#btnSelOk"); await page.click("#navHeads"); assert.match(await label(), /Ausgewählt/);
+  await page.click("#btnSelOk"); assert.equal(await page.evaluate(() => window.__kd.screen), "home");
+});
+
+test("Shop, Kosmetik: Symbole bleiben in ihrem Feld und verdecken keinen Namen", async () => {
+  for (const [w, h] of [[568, 320], [844, 390], [360, 640], [1280, 720]]) {
+    const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: w < 1000, hasTouch: true });
+    const bad = await page.evaluate(async () => {
+      (await import("/js/ui/nav.js")).showScreen("shop"); (await import("/js/ui/screens/shop.js")).setShopTab("cos");
+      return [...document.querySelectorAll("#shopGrid [data-id]")].filter(d => { const f = d.querySelector(".prev").getBoundingClientRect(); return [...d.querySelectorAll(".cosic, .cosic *")].some(e => { const r = e.getBoundingClientRect(); return r.bottom > f.bottom + 1 || r.top < f.top - 1; }); }).map(d => d.dataset.id);
+    });
+    assert.equal(bad.join(), "", `${w}x${h}: ${bad}`); assert.deepEqual(errors, []); await ctx.close();
+  }
+});
+
+for (const [w, h] of [[568, 320], [844, 390], [360, 640], [390, 844], [1280, 720]]) test(`Ausrüstung ${w}x${h}: alle Reiter ganz im Bild, an derselben Stelle, darunter bleibt Platz für Karten (alle Sprachen)`, async () => {
+  for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) {
+    const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: w < 1000, hasTouch: true }, { save: { lang } });
+    await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker")); let ort = "";
+    for (const tab of ["shoes", "balls", "goalfx", "emotes"]) {
+      await page.evaluate(x => document.querySelector(`#lockerTabs [data-tab="${x}"]`).click(), tab); await page.waitForTimeout(60);
+      const m = await page.evaluate(() => {
+        const bar = document.getElementById("lockerTabs"), all = [...bar.children].map(b => b.getBoundingClientRect()), grid = document.getElementById("lockerGrid").getBoundingClientRect();
+        return { n: all.length, out: all.filter(r => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight).length, cut: bar.scrollWidth - bar.clientWidth, text: [...bar.children].filter(b => b.scrollWidth > b.clientWidth).length, room: Math.min(innerHeight, grid.bottom) - grid.top,
+          ort: all.map(r => [r.left, r.top].map(Math.round)).join(" "), rutscht: ["#scr-locker", ".lockerside"].filter(q => { const e = document.querySelector(q); return e.scrollHeight > e.clientHeight + 1; }).length, titel: (e => e.scrollWidth > e.clientWidth)(document.querySelector("#scr-locker h2")), chips: [...document.querySelectorAll("#scr-locker .bar .chip")].every(c => c.getBoundingClientRect().right <= innerWidth) };
+      });
+      assert.deepEqual([m.n, m.out, m.text], [6, 0, 0], `${lang} ${tab}: ${JSON.stringify(m)}`); assert.ok(m.cut <= 0 && m.room >= 100, `${lang} ${tab}: ${JSON.stringify(m)}`);
+      ort ||= m.ort; assert.equal(m.ort, ort, `${lang} ${tab}: Reiter bleiben stehen`); assert.deepEqual([m.rutscht, m.titel, m.chips], [0, false, true], `${lang} ${tab}: nur die Karten scrollen, Kopfzeile ganz zu lesen`);
+    }
+    assert.deepEqual(errors, []); await ctx.close();
   }
 });

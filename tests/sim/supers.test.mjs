@@ -8,8 +8,8 @@ const C = await import("../../js/content/config.js");
 const DT = 1 / 120;
 
 // Super -> Zustand, den der Abwehrende danach hat (null: nur Abwehr, kein Preis)
-const BLOCK = { sad: "sadT", flex: "confT", bassdrop: "knock", aimbot: "stun", copypaste: null, stone: "stun", crypto: "stun", ghosting: null, rizz: "charmT", brezel: "stun" };
-const MEME = ["emo", "rapper", "raver", "gamer", "npc", "moai", "crypto", "sigma", "chad", "brezel"];
+const BLOCK = { sad: "sadT", flex: "confT", bassdrop: "knock", aimbot: "stun", copypaste: null, stone: "stun", crypto: "stun", ghosting: null, rizz: "charmT", brezel: "stun", wool: "yarnT", spike: "stun" };
+const MEME = ["emo", "rapper", "raver", "gamer", "npc", "moai", "crypto", "sigma", "chad", "brezel", "oma", "kaktus"];
 
 function setup(ch, defX) {
   const st = P.newMatch({ chars: [ch, "yuki"], arena: "stadion", dur: 90, pus: false, golden: false, rules: {} });
@@ -25,6 +25,16 @@ function run(st, secs, each) {
     st.ev.length = 0;
   }
 }
+
+test("Strickmuster: wer abwehrt, kann kurz nicht springen; Stachelkugel: steckt vor dem Tor, wer hineinläuft, wird gepikst und sie schießt trotzdem", () => {
+  const st = setup("oma", 150), d = st.p[1]; d.yarnT = 1.3;
+  for (let k = 0; k < 60; k++) P.step(st, DT, [{}, { j: true }]); assert.ok(d.onG, "eingewickelt: bleibt am Boden");
+  for (let k = 0; k < 110; k++) P.step(st, DT, [{}, { j: true }]); assert.ok(!d.onG, "danach springt er wieder");
+  const q = setup("kaktus", 150), v = q.p[1]; P.fireSuper(q, q.p[0], "spike"); let stuck = 0, prick = 0, goal = 0, was = null;
+  run(q, 4, (s, evs) => { for (const e of evs) { if (e.t === "stuck") { stuck++; was = s.b.x; v.x = s.b.x - 50; v.y = s.b.y - 40; } if (e.t === "prick") prick++; if (e.t === "goal") goal++; } return !goal; });
+  assert.ok(stuck === 1 && was > C.W * 0.7 && was < C.W - C.GOAL_W, "steckt vor dem Tor: " + was);
+  assert.ok(prick >= 1 && goal === 1, `gepikst ${prick}, Tor ${goal}`);
+});
 
 test("jeder Meme-Kopf hat einen eigenen Super mit Farbe", () => {
   const supers = MEME.map(id => C.charById(id).super);
@@ -110,5 +120,11 @@ for (const kind of [...new Set(C.CHARS.map(c => c.super))]) test(`Super ${kind}:
     assert.equal(a.goal + b.goal, 2, `${kind} von x ${x}, y ${y}`);
     assert.equal(a.own + b.own, 0, "kein Eigentor");
     for (let i = 0; i < Math.min(a.path.length, b.path.length); i++) assert.ok(Math.hypot(a.path[i][0] - b.path[i][0], a.path[i][1] - b.path[i][1]) < 2, `${kind}: links und rechts gleich (Schritt ${i})`);
+  }
+});
+test("Aimbot nah am Tor: fliegt flach statt über den Verteidiger, nie an die Latte (und als Abpraller ins eigene Tor)", () => {
+  for (const x of [1000, 1100, 1200, 1300, 1400, 1450]) for (const y of [600, 560, 500, 420]) {
+    const a = freeShot("aimbot", 0, x, y), b = freeShot("aimbot", 1, x, y);
+    assert.deepEqual([a.goal, a.own, b.goal, b.own], [1, 0, 1, 0], `x ${x}, y ${y}`);
   }
 });

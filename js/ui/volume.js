@@ -5,6 +5,7 @@ import { App } from "../app/state.js";
 import { AREAS, dragVolume, shownVolume, volumeGains } from "../core/volume.js";
 import { t } from "../content/i18n.js";
 import { $, svg } from "./dom.js";
+import { controlKind, controlRows, motionSeg } from "./screens/settings.js";
 
 const ICON = { all: "i-sound", music: "i-music", game: "i-ball", crowd: "i-users", menu: "i-gear" };
 const HOLD = 800, SAMPLE = 140;   // ms: so lange zählen Schritte mit Tasten als ein Zug; Beispielton erst nach dem letzten Tastendruck
@@ -80,15 +81,18 @@ export function volumeRows(host) {
   paintAll(host);
 }
 
-/** Pausemenü: Seite „Ton“ öffnen oder zurück zu den Knöpfen. focus: Fokus mitnehmen (Tastatur, Controller) */
-export function pauseSound(on, focus = I.usedPad) {
-  $("pauseMain").hidden = on; $("pauseSound").hidden = !on;
-  $("pauseTitle").textContent = t(on ? "vol.title" : App.mode === "warm" ? "warm.paused" : "html.pause.pause");
-  if (on) volumeRows($("pauseVol"));
-  if (focus) (on ? $("pauseVol").querySelector("input") : $("btnPauseSound")).focus();
+/** Pausemenü: Unterseite „Ton“ (sound) oder „Steuerung“ (ctl) öffnen, null = zurück zu den Knöpfen. focus: Fokus mitnehmen
+ *  (Tastatur, Controller) */
+export function pausePage(page, focus = I.usedPad) {
+  const was = $("pauseCtl").hidden ? "btnPauseSound" : "btnPauseCtl";
+  $("pauseMain").hidden = !!page; $("pauseSound").hidden = page !== "sound"; $("pauseCtl").hidden = page !== "ctl";
+  $("pauseTitle").textContent = t(page === "sound" ? "vol.title" : page === "ctl" ? "html.settings.steuerung" : App.mode === "warm" ? "warm.paused" : App.mode === "host" || App.mode === "guest" ? "end.menu" : "html.pause.pause");
+  if (!page) motionSeg($("pauseMotion"));
+  if (page === "sound") volumeRows($("pauseVol"));
+  if (page === "ctl") $("pauseKeys").innerHTML = controlRows(controlKind(), App.mode === "local");
+  if (focus) (page === "sound" ? $("pauseVol").querySelector("input") : page ? $("btnPauseCtlBack") : $(was)).focus();
 }
-export const pauseSoundOpen = () => !$("pauseSound").hidden;
-export function initPauseSound() {
-  $("btnPauseSound").onclick = e => { A.sfx("click"); pauseSound(true, I.usedPad || e.detail === 0); };
-  $("btnPauseSoundBack").onclick = e => { A.sfx("click"); pauseSound(false, I.usedPad || e.detail === 0); };
+export const pausePageOpen = () => $("pauseMain").hidden;
+export function initPausePages() {
+  for (const [id, page] of [["btnPauseSound", "sound"], ["btnPauseSoundBack", null], ["btnPauseCtl", "ctl"], ["btnPauseCtlBack", null]]) $(id).onclick = e => { A.sfx("click"); pausePage(page, I.usedPad || e.detail === 0); };
 }

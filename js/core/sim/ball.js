@@ -1,19 +1,34 @@
 // Ball: Flug, Boden, Wände, Latten, Tor-Erkennung, Kopf und Fuß
-import { W, G, GOAL_W, BAR_T, HR, SR, arenaById, clamp } from "../../content/config.js";
+import { W, G, GOAL_W, BAR_T, HR, SR, STEP, arenaById, clamp } from "../../content/config.js";
 import { addMeter, barY, collideCircle, collideRect, ev, pr, shoePos, unstick } from "./base.js";
 import { goal } from "./goal.js";
+import { eigenAmBall, eigenBeruehrt } from "./eigen.js";
 import { obsBall } from "./obstacles.js";
 import { baseBR, gMul, maxBall, wgt } from "./rules.js";
-import { endFx, fxGravity, meteorImpact, stoneRoll, superStep, touch } from "./supers.js";
+import { endFx, fxGravity, fxHaelt, superMech, superStep, touch } from "./supers.js";
 import { bombBall, slideBall } from "./tricks.js";
 import { pinBall } from "./powerups.js";
 import { magnetReady, shoeBall, touchesBall } from "./shoe.js";
 import { BG, KICK, PU, bv, pv } from "./tuning.js";
+import { ballEnv, ballPath } from "../bot/world.js";
 import { dexp, dhypot, rnd, rrange } from "../../content/dmath.js";
 
-// Ball klemmt zwischen beiden Spielern: nach kurzer Zeit springt er fair nach oben raus
+/** So lange darf der Ball am selben Fleck (r px) liegen, dann springt er von selbst hoch */
+export const LIE = { t: 8, r: 40 };
+
+/** Oberkante des Felds für den Ball (daten.js der Bühne: decke) */
+const DECKE = -260;
+/** Supers, die von oben kommen, dürfen immer bis ganz hinauf */
+export const deckeFuer = (ar, b) => (ar.decke === undefined || (b.fx && superMech(b.fx).verdeckt) ? DECKE : ar.decke);
+/** So weit (px) liegt die Ballmitte hinter der Torlinie, wenn es ein Tor ist. Ein sehr großer Ball kommt wegen der Wand nicht tiefer hinein */
+export const tief = r => Math.min(r * 0.6, GOAL_W - 2 - r);
+
+// Ball klemmt zwischen beiden Spielern: nach kurzer Zeit springt er fair nach oben raus. Ebenso, wenn er lange liegt und
+// keiner drankommt (z. B. in der Lücke zwischen einem Block und einem Gegner, der nur dasteht); nicht im Training
 export function unjam(st, dt) {
   const b = st.b, [a, c] = st.p;
+  if (st.train || b.fx || b.stick || dhypot(b.x - st.lieX, b.y - st.lieY) > LIE.r) { st.lieX = b.x; st.lieY = b.y; st.lie = 0; }
+  else st.lie += dt;
   const near = p => dhypot(b.x - p.x, b.y - p.y) < pr(p) + b.r + 10 || dhypot(b.x - shoePos(p).x, b.y - shoePos(p).y) < SR * p.sc + b.r + 10;
   const between = (b.x - a.x) * (b.x - c.x) < 0;
   // nach Position messen (die Geschwindigkeit kann beim Einklemmen riesig sein, obwohl sich nichts bewegt)
@@ -21,7 +36,8 @@ export function unjam(st, dt) {
     if (st.jamX === undefined || dhypot(b.x - st.jamX, b.y - st.jamY) > 34) { st.jamX = b.x; st.jamY = b.y; st.jam = 0; }
     else st.jam += dt;
   } else { st.jam = 0; st.jamX = undefined; }
-  if (st.jam > 0.7) {
+  if (st.jam > 0.7 || st.lie > LIE.t) {
+    st.lie = 0;
     st.jamX = undefined;
     st.jam = 0;
     b.vy = -bv(900); b.vx = (rnd(st) < 0.5 ? -1 : 1) * rrange(st, 220, 300); b.y -= 6; b.ghost = 0.3; unstick(st);
@@ -32,8 +48,8 @@ export function unjam(st, dt) {
 export function ballPhysics(st, dt, postGoal) {
   const b = st.b, ar = arenaById(st.arena);
   // Größe
-  const tr = baseBR(st) * (b.fx === "giant" || b.grow > 1 ? b.grow : 1);
-  if (b.fx !== "giant" && b.grow > 1) b.grow = Math.max(1, b.grow - dt * 0.8);
+  const tr = baseBR(st) * (b.grow > 1 ? b.grow : 1);
+  if (b.grow > 1 && !(b.fx && superMech(b.fx).groesse)) b.grow = Math.max(1, b.grow - dt * 0.8);
   b.r += (tr - b.r) * Math.min(1, dt * 10);
   const fxGrav = fxGravity(b);
   // Tempo-Gedächtnis: wie schnell war der Ball kurz vor einer Berührung?
@@ -73,24 +89,24 @@ export function ballPhysics(st, dt, postGoal) {
   if (b.y + b.r > G && b.vy >= 0) {
     const imp = b.vy;
     b.y = G - b.r; b.spin = 0;
-    const bounce = b.fx === "bouncy" ? 1.06 : clamp((ar.bounce + wgt(st).bounce) * (st.rules.bounce || 1), 0.2, 0.95);
+    const M = superMech(b.fx), bounce = M && M.abprall ? M.abprall : clamp((ar.bounce + wgt(st).bounce) * (st.rules.bounce || 1), 0.2, 0.95);
     b.vy = -b.vy * bounce;
     // Aufprall kostet einmal etwas Tempo, Rollen nur wenig pro Sekunde (nicht jeder Schritt wie ein Aufprall)
     const roll = st.rules.floor === "ice" ? 0.995 : ar.roll;
     if (imp > 140) b.vx *= roll; else b.vx *= 1 - (1 - roll) * KICK.rollFric * bdt;
     if (Math.abs(b.vy) < 70) b.vy = 0;
     if (imp > 220) ev(st, { t: "bounce", x: b.x, y: G, v: imp });
-    if ((b.fx === "meteor" || b.fx === "stone") && b.fxP === 2) { meteorImpact(st, b); if (b.fx === "stone") stoneRoll(st, b); }
-    if (b.fx && !["bouncy", "giant"].includes(b.fx) && !(b.fx === "stone" && b.fxP === 3)) endFx(st);
+    if (M && !(M.boden && M.boden(st, b))) endFx(st);
   }
-  if (st.obs && st.obs.length) { const ox = b.vx, oy = b.vy; obsBall(st, b, dt); if (b.vx !== ox || b.vy !== oy) b.spin = 0; }
+  if ((st.obs && st.obs.length) || eigenAmBall(st)) obsBall(st, b, dt, bdt);
   // Decke & Wände (Effet: jede Berührung löscht ihn)
   const wb = clamp(0.7 * (st.rules.bounce || 1), 0.45, 0.95);
-  if (b.y - b.r < -260) { b.y = -260 + b.r; b.vy = Math.abs(b.vy) * wb; b.spin = 0; }
-  if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx) * wb; b.spin = 0; if (b.fx && b.fx !== "bouncy") endFx(st); }
-  if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * wb; b.spin = 0; if (b.fx && b.fx !== "bouncy") endFx(st); }
+  const decke = deckeFuer(ar, b);
+  if (b.y - b.r < decke) { b.y = decke + b.r; b.vy = Math.abs(b.vy) * wb; b.spin = 0; }
+  if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx) * wb; b.spin = 0; if (b.fx && !fxHaelt(b, "wand")) endFx(st); }
+  if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * wb; b.spin = 0; if (b.fx && !fxHaelt(b, "wand")) endFx(st); }
   // Latten
-  for (let side = 0; side < 2; side++) {
+  for (let side = 0; side < 2 && !ar.ohneTore; side++) {
     const by = barY(st, side);
     const x0 = side ? W - GOAL_W : 0, x1 = side ? W : GOAL_W;
     if (collideRect(b, x0, x1, by - BAR_T / 2, by + BAR_T / 2, 1.6)) {
@@ -98,7 +114,7 @@ export function ballPhysics(st, dt, postGoal) {
       if (dhypot(b.vx, b.vy) > 200) ev(st, { t: "post", x: b.x, y: by });
       // Ball liegt auf der Latte: sanft zurück ins Feld rollen lassen
       if (b.y < by && Math.abs(b.vy) < 90) b.vx += (side ? -1 : 1) * 40;
-      if (b.fx && b.fx !== "bouncy" && b.fx !== "giant") endFx(st);
+      if (b.fx && !fxHaelt(b, "latte")) endFx(st);
     }
     // Pfosten vorne (dünn)
     const px = side ? W - GOAL_W : GOAL_W;
@@ -114,7 +130,7 @@ export function ballPhysics(st, dt, postGoal) {
       if (hit && !postGoal) {
         ev(st, { t: "wallhit", x: wx, y: b.y });
         b.spin = 0;
-        if (b.fx && b.fx !== "giant") endFx(st);
+        if (b.fx && !fxHaelt(b, "torwand")) endFx(st);
         if (sp0 >= PU.wallHard && hardHit(st, b, "wallCD", side)) {
           st.wallHp[side]--;
           ev(st, { t: "wallcrack", i: side, x: wx, y: b.y, hp: Math.max(0, st.wallHp[side]) });
@@ -136,9 +152,9 @@ export function ballPhysics(st, dt, postGoal) {
   const sp = dhypot(b.vx, b.vy), lim = b.fx ? 2300 : maxBall(st);
   if (sp > lim) { b.vx *= lim / sp; b.vy *= lim / sp; }
   // Tor?
-  if (!postGoal && st.ph === "play") {
-    if (b.x + b.r * 0.6 < GOAL_W && b.y - b.r * 0.3 > barY(st, 0) + BAR_T / 2) goal(st, 1);
-    else if (b.x - b.r * 0.6 > W - GOAL_W && b.y - b.r * 0.3 > barY(st, 1) + BAR_T / 2) goal(st, 0);
+  if (!postGoal && st.ph === "play" && !ar.ohneTore) {
+    if (b.x + tief(b.r) < GOAL_W && b.y - b.r * 0.3 > barY(st, 0) + BAR_T / 2) goal(st, 1);
+    else if (b.x - tief(b.r) > W - GOAL_W && b.y - b.r * 0.3 > barY(st, 1) + BAR_T / 2) goal(st, 0);
   }
 }
 
@@ -172,7 +188,7 @@ function cloneBall(st, b, side, postGoal) {
   if (b.y + b.r > G) b.y = G - b.r;   // nie in den Boden drücken (der Boden ist schon gerechnet)
   b.spin = 0; unstick(st);
   if (postGoal) return;
-  if (b.fx && b.fx !== "giant") endFx(st);
+  if (b.fx && !fxHaelt(b, "torwand")) endFx(st);
   if (hc.imp < PU.cloneHard || !hardHit(st, b, "cloneCD", side)) return;
   c.hp--;
   ev(st, { t: "clonehit", i: side, x: cx, y: cy, hp: Math.max(0, c.hp) });
@@ -183,10 +199,35 @@ function cloneBall(st, b, side, postGoal) {
 export function ballVsPlayer(st, b, p, dt) {
   if (b.stick && b.stick.i === p.i) return;
   const x = b.x, y = b.y, vx = b.vx, vy = b.vy, held = !!b.stick;
+  const shot = st.s ? shotAt(b, p) : null;   // (ohne st.s: Vorausrechnung des Bots)
+  // derselbe Kontakt geht über mehrere Schritte: die Wertung aus dem ersten gilt weiter
+  const same = b.lt === p.i && !!b.shk && b.tch < CONTACT;
   hitPlayer(st, b, p, dt);   // hält der Gegner den Ball, fängt p ihn hier nicht (magnetCatch), er löst sich nur
   if (b.x === x && b.y === y && b.vx === vx && b.vy === vy) return;
   b.tch = 0;
   if (held) unstick(st);
+  if (st.s && b.lt === p.i && !(same && !b.fx && !b.stick)) { b.shk = shot && !b.fx && !b.stick && goesIn(st, shot.b, 1 - p.i) ? shot.k : ""; b.shx = b.shk ? shot.x : 0; }
+  if (st.s) eigenBeruehrt(st, p, b, !same);
+}
+
+/** Berührungen mit kleinerem Abstand (s) gelten als ein Kontakt */
+const CONTACT = 0.02;
+
+/**
+ * Abgefälschter Schuss: Berührt p einen Ball, der ohnehin in sein Tor ginge, bleibt es das Tor des Schützen, mit dessen
+ * Wertung (b.shk Trefferart, b.shx Ort des Schusses; goal.js). Sonst ist es ab dieser Berührung ein Eigentor.
+ * Liefert den Ball vor der Berührung, wenn er auf das Tor von p zufliegt und auf einen Schuss des Gegners zurückgeht
+ */
+function shotAt(b, p) {
+  const k = b.lt === 1 - p.i ? b.ltk : b.lt === p.i ? b.shk : "";
+  if (!k || (!b.fx && b.vx * (p.i ? 1 : -1) <= 0) || dhypot(b.x - p.x, b.y - p.y) > pr(p) * 4 + b.r) return null;
+  return { b: { ...b }, k, x: b.lt === p.i ? b.shx : b.ltx };
+}
+/** Fliegt der Ball ohne weitere Berührung ins Tor, für das Spieler i trifft? */
+function goesIn(st, b, i) {
+  const E = ballEnv(st);
+  E.sup = { run: true, b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal, el: st.el };   // Flugphasen jedes Supers
+  return ballPath(E, b, 3, STEP).goal === i;
 }
 
 function hitPlayer(st, b, p, _dt) {

@@ -1,5 +1,9 @@
 // Hilfen für Browser-Tests: eigener statischer Server, Chromium, Seiten mit vorbereitetem Spielstand
 import { serve } from "../../tools/serve.mjs";
+import { inhalte } from "../../tools/inhalte/lesen.mjs";
+
+/** So viele Inhalte dieser Art sind freigegeben (js/inhalte): Tests zählen damit mit, wenn neue dazukommen */
+export const aktiv = art => inhalte().filter(x => x.art === art && x.status === "aktiv").length;
 
 export async function playwright() {
   try { return await import("playwright"); }
@@ -13,9 +17,10 @@ export const VIEW = {
   portrait: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: "de-DE" },
 };
 
-export async function start() {
+/** gebaut: Seite wie ausgeliefert, mit gebündelten Inhalten (offline, neue Version) */
+export async function start({ gebaut = false } = {}) {
   const { chromium } = await playwright();
-  const { server, url } = await serve(0);
+  const { server, url } = await serve(0, { gebaut });
   const browser = await chromium.launch();
   return { browser, url, ctxs: [], async close() { await browser.close(); server.close(); } };
 }

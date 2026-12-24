@@ -4,6 +4,7 @@
 // Pfade sind immer geschlossen bzw. neu begonnen, jedes save() hat sein restore().
 import { POWERUPS, PU_FAM } from "../../content/config.js";
 import { INK, TAU, circ, shade } from "./paint.js";
+import { reducedMotion } from "../motion.js";
 
 /** Familienfarbe und helle Zweitfarbe (Glanz, Teilchen) */
 export const FAM_HI = { atk: "#ffd36b", def: "#c9f2ff", mov: "#d9ffe9", chaos: "#ffc2f4", gold: "#fff4b8" };
@@ -16,14 +17,9 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
 function outline(c, w) { c.lineWidth = w; c.strokeStyle = INK; c.stroke(); }
 
-// Reduzierte Bewegung (System): kein Flackern, nur sanftes Pulsieren. Allgemein pulsiert nichts schneller als 3 Hz.
-const mq = globalThis.matchMedia ? globalThis.matchMedia("(prefers-reduced-motion: reduce)") : null;   // i18n-ok: Media-Query
-let reduce = !!(mq && mq.matches);
-if (mq && mq.addEventListener) mq.addEventListener("change", e => { reduce = e.matches; });
-/** Weniger Bewegung gewünscht (System): kein Wackeln, keine Blitze, weniger Teilchen */
-export const reducedMotion = () => reduce;
+// Weniger Bewegung: kein Flackern, nur sanftes Pulsieren. Allgemein pulsiert nichts schneller als 3 Hz.
 /** Deckkraft für „läuft gleich ab“: weiches Pulsieren mit 2,5 Hz, bei weniger Bewegung langsam und schwach */
-export const endPulse = t => (reduce ? 0.8 + 0.15 * Math.cos(t * TAU * 0.8) : 0.62 + 0.38 * Math.cos(t * TAU * 2.5));
+export const endPulse = t => (reducedMotion() ? 0.8 + 0.15 * Math.cos(t * TAU * 0.8) : 0.62 + 0.38 * Math.cos(t * TAU * 2.5));
 
 // ---------- Symbole: weiß mit Tintenrand, Kantenlänge etwa 2s, Mitte im Ursprung ----------
 function bootPath(c, s) {
@@ -255,7 +251,7 @@ export function drawBadge(c, k, x, y, r, left, t, last = false) {
     c.beginPath(); circ(c, x, y, r + r * 0.24); c.lineWidth = r * 0.22; c.strokeStyle = "rgba(8,14,40,.55)"; c.stroke();
   }
   c.beginPath(); c.arc(x, y, r + r * 0.24, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(left, 0, 1));
-  c.lineWidth = r * 0.22; c.lineCap = "round"; c.strokeStyle = left < 0.2 && (reduce || Math.sin(t * TAU * 2) > 0) ? "#ffd02b" : W; c.stroke();
+  c.lineWidth = r * 0.22; c.lineCap = "round"; c.strokeStyle = left < 0.2 && (reducedMotion() || Math.sin(t * TAU * 2) > 0) ? "#ffd02b" : W; c.stroke();
   c.restore();
 }
 // Kreis mit Symbol eines Abzeichens, je Symbol, Größe und Bildschärfe einmal vorgerendert (HUD und Köpfe zeigen oft zehn)

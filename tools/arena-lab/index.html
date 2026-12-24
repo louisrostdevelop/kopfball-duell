@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena-Labor</title>
+<style>
+  @font-face { font-family: "Lilita One"; src: url("/fonts/lilita.woff2") format("woff2"); }
+  @font-face { font-family: Nunito; src: url("/fonts/nunito-800.woff2") format("woff2"); font-weight: 800; }
+  @font-face { font-family: Nunito; src: url("/fonts/nunito-900.woff2") format("woff2"); font-weight: 900; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a1230; }
+  #cv { position: fixed; inset: 0; }
+  .leiste { position: fixed; left: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 16px); }
+  .leiste button { border: 2px solid #0a1230; border-radius: 10px; background: #f7f5ef; color: #0a1230; font: 800 14px Nunito, sans-serif; padding: 8px 12px; cursor: pointer; }
+  .leiste button[aria-pressed="true"] { background: #ffe14d; }
+  .leiste output { align-self: center; color: #fff; font: 800 14px Nunito, sans-serif; text-shadow: 0 1px 3px #000; }
+  .nackt .leiste { display: none; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="leiste" id="leiste"></div>
+<script type="module" src="labor.js"></script>
+</body>
+</html>

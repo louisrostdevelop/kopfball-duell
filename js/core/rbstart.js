@@ -13,7 +13,8 @@ export function seedFrom(id) {
 }
 
 /** Arena der Gegnersuche aus der Spiel-ID (beide Seiten gleich, auch nach einem Neustart) */
-export const mmArena = id => (parseInt(String(id).slice(0, 2), 16) % 2 ? "strand" : "stadion");
+const MM_ARENAS = ["stadion", "strand", "zug", "tisch", "tempel", "dach", "jahrmarkt"];   // alle, die jeder hat
+export const mmArena = id => MM_ARENAS[seedFrom(id) % MM_ARENAS.length];
 
 /** Nur die Bedingungen, die den Startzustand bestimmen (Kosmetik, Namen, Ball-Skin, Beschriftung nicht) */
 export const startCfg = (c, seed) => ({ arena: c.arena, levels: c.levels, chars: c.chars, dur: c.dur, rules: c.rules, mod: c.mod, fair: c.fair, golden: c.golden, seed });

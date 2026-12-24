@@ -7,7 +7,7 @@ import { existsSync, mkdtempSync, rmSync, readdirSync, chmodSync } from "node:fs
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { start, openPage, click, VIEW, closeAll } from "./lib.mjs";
+import { start, openPage, click, VIEW, closeAll, aktiv } from "./lib.mjs";
 
 const hasPg = existsSync("/usr/lib/postgresql") && readdirSync("/usr/lib/postgresql").length > 0;
 const DB_SCRIPT = new URL("../../supabase/local/start-db.sh", import.meta.url).pathname;
@@ -71,7 +71,7 @@ test("Server-Konto: Import, Tagesbonus, Kauf, Spielmeldung", { skip: !hasPg && "
   // Spiel gegen den Computer: Server bucht die Belohnung
   const coinsBefore = real;
   await click(page, "#btnPlay", 200); await click(page, "#btnKickoff", 3400);
-  await page.evaluate(() => { const A = window.__kd; A.t0 = Date.now() - 60000; A.st.s = [3, 0]; A.st.stats[0].goals = 3; A.st.t = 0.5; });
+  await page.evaluate(() => { const A = window.__kd; A.t0 = Date.now() - 60000; A.st.s = [3, 0]; A.st.stats[0].goals = 3; A.st.rules.win = 0; A.st.t = 0.5; });
   await until(() => page.evaluate(() => window.__kd.screen === "end"));
   const m = await until(async () => (await db("select delta from game.ledger where player_id = $1 and reason = 'match_cpu'", [id]))[0]);
   assert.ok(m && m.delta > 0, "Sieg gemeldet und belohnt");
@@ -92,7 +92,7 @@ test("Server weg: Spiel läuft weiter, Meldung wird nachgeholt", { skip: !hasPg 
   await page.waitForTimeout(700); if (await page.locator("#modal").isVisible()) await click(page, "#modalOk");
   await ctx.route(be.url.replace("127.0.0.1", "localhost") + "/rest/**", r => r.abort());   // Netz zum Server weg
   await click(page, "#btnPlay", 200); await click(page, "#btnKickoff", 3400);
-  await page.evaluate(() => { const A = window.__kd; A.t0 = Date.now() - 60000; A.st.s = [3, 0]; A.st.stats[0].goals = 3; A.st.t = 0.5; });
+  await page.evaluate(() => { const A = window.__kd; A.t0 = Date.now() - 60000; A.st.s = [3, 0]; A.st.stats[0].goals = 3; A.st.rules.win = 0; A.st.t = 0.5; });
   await until(() => page.evaluate(() => window.__kd.screen === "end"));
   const pending = () => waitingReports(page).then(l => l.length);
   await until(async () => (await pending()) === 1);
@@ -126,8 +126,9 @@ test("Saison-Pass abholen, Kopf aufwerten, Casual/Ranked in der Modus-Auswahl", 
   assert.ok(await page.locator("#modeGrid .mcard.locked", { hasText: "Ranked" }).count() === 1, "Ranked gesperrt für Gäste");
   await click(page, "#scr-modes [data-back]");
 
-  // Echtgeld zum Start aus (PAYMENTS): kein Juwelen-Tab, keine Euro-Preise, die Juwelen-Anzeige führt zu den Köpfen
-  await click(page, "#homeGems", 400);
+  // Echtgeld zum Start aus (PAYMENTS): kein Juwelen-Tab, keine Euro-Preise, die Juwelen-Anzeige ist kein Knopf
+  assert.ok(await page.locator("#homeGems").isVisible() && await page.locator("#homeGems").isDisabled());
+  await click(page, "#navShop", 400);
   assert.equal(await page.locator('#shopTabs [data-tab="gems"]').isVisible(), false, "kein Juwelen-Tab");
   assert.equal(await page.locator('#shopTabs [data-tab="chars"].on').count(), 1, "Köpfe offen");
   assert.ok(await page.locator("#shopGrid .btn.pink").count() > 0, "Köpfe für Juwelen kaufbar");
@@ -139,6 +140,7 @@ test("Saison-Pass abholen, Kopf aufwerten, Casual/Ranked in der Modus-Auswahl", 
   await click(page, "#navTasks", 300);
   assert.equal(await page.textContent("#passBadge"), "3");
   await click(page, "#btnPass", 400);
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll("#passTrack .rw-ic")].filter(e => !e.children.length).length), 0, "jede Stufe zeigt ihre Belohnung, auch Rahmen");
   await click(page, ".ptier:nth-child(1) .pt-cell.free .btn.yellow", 600);
   assert.equal((await db("select claimed_free from game.pass_progress where player_id = $1", [id]))[0].claimed_free, "1");
   assert.equal(await page.locator(".pt-premium .btn.green").count(), 0, "Premium nicht für Euro");
@@ -154,7 +156,9 @@ test("Saison-Pass abholen, Kopf aufwerten, Casual/Ranked in der Modus-Auswahl", 
   // Kopf aufwerten: Kalle hat 100 Kopf-XP = genug für Level 2 (kostet 200 Münzen)
   await click(page, "#scr-pass [data-back]"); await click(page, "#scr-tasks [data-back]");
   await click(page, "#navHeads", 400);
-  await click(page, "#ciLevel .btn", 800);
+  await click(page, "#ciLevel .btn", 300);
+  assert.equal((await db("select level from game.heads where player_id = $1 and head_id = 'head:kalle'", [id]))[0].level, 1, "erst fragen");
+  await page.click("#modalOk"); await page.waitForTimeout(800);
   assert.equal((await db("select level from game.heads where player_id = $1 and head_id = 'head:kalle'", [id]))[0].level, 2);
   assert.match(await page.textContent("#ciLevel"), /Level 2/);
   // Spiel mit Level 2: Kopf-Level im Spiel
@@ -202,7 +206,7 @@ test("Offline spielen: Meldung wartet, Kaufen gesperrt, beim Wiederverbinden gew
   assert.match(await page.textContent("#btnCareerGo"), /Kalle/, "Spiel 5 ist dran");
   await click(page, "#btnCareerGo", 400); await win();
   assert.ok(await until(async () => (await db("select 1 from game.ledger where player_id = $1 and reason = 'career_league'", [id])).length, 8000), "Liga-Bonus gebucht");
-  assert.ok(await until(async () => /Kreisliga geschafft: \+200/.test(await page.textContent("#toasts")) || null, 4000), "Bonus angezeigt");
+  assert.ok(await until(async () => /\+200\s*Liga-Bonus Kreisliga/.test(await page.textContent("#endRewards")) || null, 4000), "Bonus angezeigt");
   assert.deepEqual(errors.filter(e => !/status of 400|Failed to load resource|ERR_INTERNET_DISCONNECTED|Failed to fetch/.test(e)), []);
 });
 
@@ -219,7 +223,7 @@ test("Cup mit Server: Runde 1 scheitert am Netz, der Tagesbonus kommt trotzdem, 
     await click(page, "#btnRunNext", 200);
     await page.waitForFunction(() => window.__kd.st && window.__kd.st.ph === "play" && window.__kd.screen === null, null, { timeout: 15000 });
     await db("update game.progress set last_cpu_at = last_cpu_at - interval '62 s', cup_from = cup_from - interval '62 s' where player_id = $1", [id]);
-    await page.evaluate(() => { const A = window.__kd; A.t0 = Date.now() - 62000; A.st.s = [3, 1]; A.st.stats[0].goals = 3; A.st.t = 0.2; });
+    await page.evaluate(() => { const A = window.__kd; A.t0 = Date.now() - 62000; A.st.s = [3, 1]; A.st.stats[0].goals = 3; A.st.rules.win = 0; A.st.t = 0.2; });
     await page.waitForFunction(() => window.__kd.screen === "end");
   };
   const bonusLines = () => page.locator("#endRewards [data-cup]").count();
@@ -282,24 +286,33 @@ test("Schuhe mit Server: immer kaufbar (Münzen und Juwelen), gleich getragen; W
   assert.ok(!(await page.evaluate(async () => (await import("/js/app/account.js")).cosOfferNow())).some(x => x.startsWith("shoes:")), "Angebot vom Server ohne Schuhe");
   await page.evaluate(async () => { (await import("/js/ui/nav.js")).showScreen("shop", true); (await import("/js/ui/screens/shop.js")).setShopTab("shoes"); });
   await page.waitForTimeout(300);
-  assert.equal(await page.locator("#shopGrid .sitem.shoe").count(), 10);
+  assert.equal(await page.locator("#shopGrid .sitem.shoe").count(), aktiv("schuhe"));
   // während der Anfrage sind beide Kaufknöpfe der Karte gesperrt
-  const locked = await page.evaluate(() => { const card = document.querySelector('#shopGrid [data-id="shoes:4"]'); card.querySelector(".btn.yellow").click(); return [...card.querySelectorAll(".buy2 button")].map(b => b.disabled); });
+  const locked = await page.evaluate(() => { const card = document.querySelector('#shopGrid [data-id="shoes:4"]'); card.querySelector(".btn.yellow").click(); document.getElementById("modalOk").click(); return [...card.querySelectorAll(".buy2 button")].map(b => b.disabled); });
   assert.deepEqual(locked, [true, true], "beide Knöpfe gesperrt");
   await page.waitForTimeout(900);
-  await click(page, '#shopGrid [data-id="shoes:7"] .buy2 .btn.pink', 900);
+  await click(page, '#shopGrid [data-id="shoes:7"] .buy2 .btn.pink', 400); await click(page, "#modalOk", 900);
   const s = await S(page);
   assert.ok(s.cos.includes("shoes:4") && s.cos.includes("shoes:7"), "beide im Profil");
   assert.equal(s.equip.shoes, "shoes:7", "zuletzt gekaufter getragen");
   assert.equal((await db("select count(*)::int n from game.inventory where player_id = $1 and item_id in ('shoes:4', 'shoes:7')", [id]))[0].n, 2, "auf dem Server");
   assert.equal((await db("select gems::int g from game.wallets where player_id = $1", [id]))[0].g, s.gems, "Juwelen wie auf dem Server");
   assert.match(await page.textContent('#shopGrid [data-id="shoes:7"]'), /Getragen/);
+  // Ball in der Ausrüstung kaufen: steht auf dem Server. Lehnt er ab, zeigt die Ausrüstung wieder seinen Stand
+  await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker")); await click(page, '#lockerTabs [data-tab="balls"]');
+  await db("select game.book($1, 'coins', 1000, 'test')", [id]); await page.evaluate(async () => { const a = await import("/js/app/account.js"); const v = await import("/js/app/services.js"); a.applyState(await v.server.state()); });
+  await click(page, '#lockerGrid [data-id="ball:beach"]', 400); await click(page, "#modalOk", 900);
+  assert.equal((await db("select count(*)::int n from game.inventory where player_id = $1 and item_id = 'ball:beach'", [id]))[0].n, 1); assert.match(await page.textContent('#lockerGrid [data-id="ball:beach"]'), /Ausgewählt/);
+  await page.evaluate(async () => { (await import("/js/app/profile.js")).S.coins = 50000; }); await db("update game.wallets set coins = 0 where player_id = $1", [id]);
+  await click(page, '#lockerGrid [data-id="ball:neon"]', 400); await click(page, "#modalOk", 1500);
+  assert.equal(await page.locator('#lockerGrid [data-id="ball:neon"].locked').count(), 1, "abgelehnt: wieder gesperrt"); assert.equal((await S(page)).coins, 0); assert.ok((await S(page)).balls.includes((await S(page)).ball), "gewählt ist ein eigener Ball");
+  await page.evaluate(async () => { (await import("/js/ui/nav.js")).showScreen("shop", true); }); await db("select game.book($1, 'coins', 5000, 'test')", [id]); await page.evaluate(async () => { const a = await import("/js/app/account.js"); const v = await import("/js/app/services.js"); a.applyState(await v.server.state()); });
   // Wochenangebot hat sich geändert (Client hat noch das alte): Server lehnt ab, Client holt das neue und zeichnet neu
   const off = (await db("select game.cos_offer() o"))[0].o;
   const old = (await db("select id from game.items where kind = 'emoji' and active and rarity = 'selten' and not (id = any(game.cos_offer())) limit 1"))[0].id;
   await page.evaluate(async x => { (await import("/js/app/account.js")).applyState({ offer: [x] }); (await import("/js/ui/screens/shop.js")).setShopTab("cos"); }, old);
   await page.waitForTimeout(200);
-  await click(page, `#shopGrid [data-id="${old}"] .buy2 .btn.yellow`, 1200);
+  await click(page, `#shopGrid [data-id="${old}"] .buy2 .btn.yellow`, 400); await click(page, "#modalOk", 1200);
   assert.match(await page.textContent("#toasts"), /Wochenangebot hat sich gerade geändert/);
   assert.deepEqual(await page.evaluate(async () => (await import("/js/app/account.js")).cosOfferNow()), off, "neues Angebot vom Server");
   assert.equal(await page.locator(`#shopGrid [data-id="${old}"]`).count(), 0, "Shop neu gezeichnet");
@@ -375,7 +388,7 @@ test("Konto: fremder Link aus der Mail, Hinweis in der installierten App", { ski
   assert.ok(await until(() => A.evaluate(() => !document.getElementById("modal").hidden && !!document.querySelector("#modalCard .streak")), 2000), "Tagesbonus wieder da");
   await A.click("#modalOk");
   // abgelaufener oder schon benutzter Link (GoTrue: error_code=otp_expired): übersetzt, als Dialog; unbekannter Fehler
-  // (auch ein Code wie „constructor“, der kein eigener Schlüssel ist) mit dem Text von Supabase
+  // (auch ein Code wie „constructor“, der kein eigener Schlüssel ist) mit dem allgemeinen Satz
   await A.goto(env.url + "/index.html" + q + "#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired");
   await A.reload();
   await A.locator("#modalCard.linkerror").waitFor({ state: "visible", timeout: 6000 });
@@ -384,7 +397,8 @@ test("Konto: fremder Link aus der Mail, Hinweis in der installierten App", { ski
   await A.goto(env.url + "/index.html" + q + "#error=server_error&error_code=constructor&error_description=Database+error+<b>x</b>");
   await A.reload();
   await A.locator("#modalCard.linkerror").waitFor({ state: "visible", timeout: 6000 });
-  assert.match(await A.textContent("#modalCard"), /nicht geklappt: Database error <b>x<\/b>/, "Rohtext, als Text eingesetzt");
+  assert.match(await A.textContent("#modalCard"), /hat nicht geklappt\. Fordere eine neue Mail an/, "sagt, was zu tun ist");
+  assert.doesNotMatch(await A.textContent("#modalCard"), /Database/, "kein Text von Supabase");
 
   // Installierte App (display-mode standalone): beim Code steht, dass der Link woanders aufgeht und der Code hierher gehört
   const b = await openPage(env, VIEW.desktop, { query: q, init: [() => { Object.defineProperty(Navigator.prototype, "standalone", { get: () => true }); }] });

@@ -1,4 +1,6 @@
 // Eingabe: Tastatur, Touch (schwebender Stick + Buttons), Controller
+import { flick } from "./flick.js";
+
 const keys = new Set();
 const touch = [{}, {}];
 // tap[i] = Aktionen, die seit dem letzten Lesen gedrückt wurden (auch wenn sie schon wieder losgelassen sind)
@@ -11,12 +13,17 @@ const ACTS = ["j", "d", "k", "s"];
 // Controller (Platz in der Browser-Liste) -> Zeit der letzten Bewegung; Verlust zählt nur, wenn gerade damit gespielt wurde
 const padMoved = new Map(), PAD_IN_USE_MS = 30000;
 let layout = "none", root = null, hooks = {};
-const padPrev = [];
+const padPrev = [], padFlick = [flick(), flick()];
 export let isTouch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
 export let usedPad = false;
+/** Zuletzt benutzt: "touch", "keys" oder "pad" (Tastenhinweise der Emotes, style.css .by-keys) */
+export let lastInput = isTouch ? "touch" : "keys";
+function used(kind) { if (kind !== lastInput) { lastInput = kind; document.body.classList.toggle("by-keys", kind === "keys"); } }
+// Tasten einer echten Tastatur: Lautstärke und Bildschirmtastatur am Handy zählen nicht
+const REAL_KEY = /^(Key[A-Z]|Digit\d|Numpad\w+|Arrow\w+|Shift\w+|Space|Enter|Tab|Escape)$/;
 
 // Beschriftungen kommen aus der Oberfläche (Sprache); ohne Angabe deutsch
-const LABELS = { super: "SUPER", slide: "GRÄTSCHE", bomb: "BOMBE", jump: "SPRUNG", shoot: "SCHUSS", hint: "Hier ziehen zum Laufen", hintSub: "Hoch = Sprung · Runter = Grätsche, in der Luft Bombe" };
+const LABELS = { super: "SUPER", slide: "GRÄTSCHE", bomb: "BOMBE", jump: "SPRUNG", shoot: "SCHUSS", hint: "Hier ziehen zum Laufen", hintSub: "Hoch: Sprung\nRunter: Grätsche\nIn der Luft runter: Bombe", hintKopf: "Hoch: Sprung, auch kopfüber" };
 let label = k => LABELS[k];
 const escT = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -28,13 +35,22 @@ export function initInput(h) {
     const at = e.target;
     // in Feldern gehören die Tasten dem Feld; auf einem Regler nur die Pfeile, Escape und P gelten weiter
     if (at && (at.tagName === "TEXTAREA" || (at.tagName === "INPUT" && !(at.type === "range" && ["Escape", "KeyP"].includes(e.code))))) return;
+    if (REAL_KEY.test(e.code)) used("keys");
+    // Tab im Spiel: Emotes statt Fokuswechsel (Umschalt ist Super und stört nicht). Strg, Alt, Meta gehören Browser und System
+    if (e.code === "Tab") {
+      if (!hooks.grabTab || !hooks.grabTab() || e.ctrlKey || e.altKey || e.metaKey) return;
+      e.preventDefault(); if (!e.repeat) hooks.onTab();
+      return;
+    }
+    // Emote-Ziffern: mit Strg, Alt, Meta gehören sie dem Browser, auch wenn die Ziffer danach noch gehalten wird
+    if (/^(Digit|Numpad)[1-4]$/.test(e.code) && (e.repeat || e.ctrlKey || e.altKey || e.metaKey)) return;
     if (!keys.has(e.code)) { hooks.onKey && hooks.onKey(e.code); kbTap.add(e.code); }
     keys.add(e.code);
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code) && hooks.inGame && hooks.inGame()) e.preventDefault();
   });
   window.addEventListener("keyup", e => { keys.delete(e.code); mutedKeys.delete(e.code); });
   window.addEventListener("blur", () => { keys.clear(); mutedKeys.clear(); clearTouch(); });
-  window.addEventListener("touchstart", () => { if (!isTouch) { isTouch = true; document.body.classList.add("is-touch"); setLayout(layout, true); } }, { passive: true });
+  window.addEventListener("touchstart", () => { used("touch"); if (!isTouch) { isTouch = true; document.body.classList.add("is-touch"); setLayout(layout, true); } }, { passive: true });
   if (isTouch) document.body.classList.add("is-touch");
   document.addEventListener("contextmenu", e => { if (hooks.inGame && hooks.inGame()) e.preventDefault(); });
 }
@@ -93,11 +109,14 @@ export function pollPads() {
     for (const a of ACTS) if (mutedPad[i][a]) { if (o[a]) o[a] = false; else mutedPad[i][a] = false; }
     const prev = padPrev[i] || [];
     const now = g.buttons.map((_, n) => b(n));
-    if (now.some((v, n) => v && !prev[n])) { usedPad = true; hooks.onPadButton && now.forEach((v, n) => { if (v && !prev[n]) hooks.onPadButton(n, i); }); }
+    if (now.some((v, n) => v && !prev[n])) { usedPad = true; used("pad"); hooks.onPadButton && now.forEach((v, n) => { if (v && !prev[n]) hooks.onPadButton(n, i); }); }
     if (Math.abs(ax) > 0.6 && !(prev.ax)) hooks.onPadButton && hooks.onPadButton(ax < 0 ? 14 : 15, i);
     if (Math.abs(ay) > 0.6 && !(prev.ay)) hooks.onPadButton && hooks.onPadButton(ay < 0 ? 12 : 13, i);
     now.ax = Math.abs(ax) > 0.6; now.ay = Math.abs(ay) > 0.6;
     padPrev[i] = now;
+    // rechter Stick: nur bei bekannter Belegung, sonst liegen dort bei manchen Controllern die Trigger
+    const dir = g.mapping === "standard" ? padFlick[i](g.axes[2] || 0, g.axes[3] || 0) : -1;
+    if (dir >= 0) { usedPad = true; used("pad"); if (hooks.onStick) hooks.onStick(dir, i); }
   });
 }
 
@@ -117,7 +136,7 @@ function stickZone(pi) {
   const z = el("div", "stickzone"), base = el("div", "stick"), knob = el("div", "knob");
   base.innerHTML = '<i class="sk-up">▲</i><i class="sk-dn">▼</i>';
   base.append(knob); z.append(base); root.append(z);
-  const hint = el("div", "stickhint"); hint.innerHTML = `<span class="sh-pad">◀ ▶</span><span>${escT(label("hint"))}<small>${escT(label("hintSub"))}</small></span>`; z.append(hint);
+  const hint = el("div", "stickhint"); hint.innerHTML = `<span class="sh-pad">◀ ▶</span><span>${escT(label("hint"))}<small>${escT(label("hintSub"))}</small><small class="nur-kopf">${escT(label("hintKopf"))}</small></span>`; z.append(hint);
   let id = null, ax = 0, ay = 0;
   // Sprung: schon schräg nach oben (ab ca. 27°) reicht, damit man im Laufen springen kann.
   // Einmal ausgelöst, bleibt er gehalten, bis der Daumen fast wieder unten ist (sonst wird aus dem hohen Sprung ein halber).
@@ -195,7 +214,7 @@ function buttons(pi, side, big) {
   const dist = (act, x, y) => { const r = btn[act].getBoundingClientRect(); return Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) / (r.width / 2); };
   const nearest = (x, y) => {
     let best = null, bd = 1e9;
-    for (const act in btn) { const d = dist(act, x, y); if (d < bd) { bd = d; best = act; } }
+    for (const act in btn) { if (btn[act].classList.contains("aus")) continue; const d = dist(act, x, y); if (d < bd) { bd = d; best = act; } }
     // allein: die ganze rechte Hälfte ist Schuss, außer man trifft die Super-Taste
     return big || bd < 2.6 ? best : null;
   };
@@ -215,14 +234,14 @@ function buttons(pi, side, big) {
   zone.addEventListener("pointerup", off); zone.addEventListener("pointercancel", off); zone.addEventListener("lostpointercapture", off);
 }
 
-// Super-Button leuchtet, wenn bereit; Grätsche/Bombe je nach Lage
-export function touchHud(st) {
+// Super-Button leuchtet, wenn bereit; Grätsche/Bombe je nach Lage. ohneSuper: Der Spielmodus kennt keine Spezialschüsse
+export function touchHud(st, ohneSuper = false) {
   if (!root || !isTouch || layout === "none") return;
   root.querySelectorAll(".tbtns").forEach(w => {
     const pi = w.classList.contains("p2") ? 1 : 0, p = st.p[pi];
     if (!p) return;
     const sup = w.querySelector(".sup");
-    if (sup) { sup.classList.toggle("ready", !!p.full); sup.style.setProperty("--m", (p.full ? 100 : p.meter) + "%"); sup.classList.toggle("armed", p.armed > 0); }
+    if (sup) { sup.classList.toggle("aus", ohneSuper); sup.classList.toggle("ready", !!p.full); sup.style.setProperty("--m", (p.full ? 100 : p.meter) + "%"); sup.classList.toggle("armed", p.armed > 0); }
     const dw = w.querySelector(".dwn span"), lab = label(p.onG ? "slide" : "bomb");
     if (dw && dw.textContent !== lab) dw.textContent = lab;
   });

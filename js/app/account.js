@@ -1,10 +1,11 @@
 // Server-Konto: Wenn ein Spiel-Server eingesteckt ist, gilt sein Stand für alles, was zählt (Münzen, Juwelen,
 // Level, Besitz). Das Spiel rechnet weiter lokal vor (sofortige Anzeige) und übernimmt danach die Zahlen vom Server.
 // Ohne Server passiert hier nichts, das Spiel läuft lokal wie bisher.
-import { applyChestItems, buyCosLocal, craftLocal, openChestLocal, S, save, setHooks } from "./profile.js";
+import { applyChestItems, buyCosLocal, craftLocal, openChestLocal, owns, S, save, setHooks } from "./profile.js";
 import { PAYMENTS } from "../content/config.js";
-import { capCoins, cosOffer, TASKS, today, weekOf } from "../core/economy.js";
-import { OWN_KINDS } from "../content/cosmetics.js";
+import { slotOk } from "./cosmetics.js";
+import { capCoins, cleanEquip, cosOffer, TASKS, today, weekOf } from "../core/economy.js";
+import { GOALFX_NONE, GOALFX_RANDOM, OWN_KINDS } from "../content/cosmetics.js";
 import { auth, has, server } from "./services.js";
 import { t, lang } from "../content/i18n.js";
 import { CAREER } from "../content/career.js";
@@ -47,6 +48,7 @@ export const coinsToday = coins => (online() ? capCoins(coins, capDay === today(
 /** Gemeldetes Spiel vormerken, bis der nächste Stand kommt */
 export function countCoins(coins) { if (last) { last.cpuCoinsToday = (capDay === today() ? last.cpuCoinsToday || 0 : 0) + coins; capDay = today(); } }
 /** Warten noch Spielmeldungen, fehlen sie im Server-Stand: was das Ergebnis schon zeigt, bleibt bis zum Abgleich stehen */
+export const unsent = () => waitingReports();
 const waitingReports = () => !!(server.pending && server.pending() > 0);
 /** Was st gegenüber dem letzten Stand neu gebucht hat (null beim ersten und bei einem anderen Konto) */
 function newsOf(st) {
@@ -108,6 +110,27 @@ function importOnce(st) {
     .finally(() => { importing = null; });
   return importing;
 }
+let equipT = 0;
+/** Ausrüstung im Konto sichern, damit sie auf jedem Gerät gilt. Kommt es nicht durch, holt es der nächste Stand nach */
+export function sendEquip() {
+  clearTimeout(equipT); equipT = 0;
+  if (!last || !server.setPrefs) return Promise.resolve();
+  const prefs = { ...last.prefs, equip: S.equip };
+  return server.setPrefs(prefs).then(() => { if (last) last.prefs = prefs; }, () => {});
+}
+function equipChanged() {
+  const who = auth.user()?.id;
+  clearTimeout(equipT); equipT = setTimeout(() => { if (auth.user()?.id === who) sendEquip(); }, 2500);   // mehrere Tipps, eine Anfrage
+}
+/** Noch nicht gesicherte Änderung sofort senden (vor dem Abmelden) */
+export const flushEquip = () => (equipT ? sendEquip() : Promise.resolve());
+/** Ausrüstung hier und im Konto: die spätere Änderung gilt */
+function syncEquip(st) {
+  if (!st.prefs || typeof st.prefs !== "object") return;   // kurzer Stand
+  const theirs = cleanEquip(st.prefs.equip);
+  if (theirs.at > S.equip.at) S.equip = theirs;
+  else if (theirs.at < S.equip.at) equipChanged();
+}
 function apply(st) {
   const rq = st[REQ];
   if (rq && rq.n > appliedReq) appliedReq = rq.n;
@@ -127,13 +150,15 @@ function apply(st) {
     const mine = st.items.filter(i => i.startsWith(pre + ":")).map(i => i.slice(pre.length + 1));
     S[kind] = mine;
     const sel = { chars: "char", balls: "ball", arenas: "arena" }[kind];
-    if (mine.length && !mine.includes(S[sel])) S[sel] = mine[0];
+    if (mine.length && !owns(kind, S[sel])) S[sel] = mine[0];   // freie Arenen stehen nicht im Besitz auf dem Server
   }
+  syncEquip(st);
   if (Array.isArray(st.items)) {
     S.cos = st.items.filter(i => OWN_KINDS.includes(i.split(":")[0]));
     // Ausgerüstetes, das man nicht (mehr) hat, ablegen
-    for (const k of ["shoes", "goalfx", "title", "frame"]) if (S.equip[k] && !S.cos.includes(S.equip[k])) S.equip[k] = null;
-    S.equip.emotes = S.equip.emotes.map(e => (e && S.cos.includes(e) ? e : null));
+    for (const k of ["shoes", "goalfx", "title", "frame"]) if (S.equip[k] && S.equip[k] !== GOALFX_RANDOM && !S.cos.includes(S.equip[k])) S.equip[k] = null;
+    for (const [h, v] of Object.entries(S.equip.heads)) if (![GOALFX_RANDOM, GOALFX_NONE].includes(v.goalfx) && !S.cos.includes(v.goalfx)) delete S.equip.heads[h];
+    S.equip.emotes = S.equip.emotes.map(e => (slotOk(e) ? e : null));
   }
   if (Array.isArray(st.chests)) S.chests = st.chests.map(c => ({ id: c.id, tier: c.tier, source: c.source, ref: c.ref, sure: c.sure || null }));
   if (typeof st.shards === "number") S.shards = st.shards;
@@ -179,7 +204,7 @@ export function initAccount() {
   if (!S.serverSynced && !hasLocalProgress()) { S.serverSynced = true; save(); }   // frisches Profil: nichts zu übernehmen
   setStatus();
   // Saison für neue Arenen (Pass zuerst, danach Shop): 0 = Stand noch nicht geladen, null = keine Saison
-  setHooks({ buy: confirmBuy, canBuy, serverDaily: true, serverChests: true, season: () => (last ? (last.season ? last.season.id : null) : 0) });
+  setHooks({ buy: confirmBuy, canBuy, equip: equipChanged, serverDaily: true, serverChests: true, season: () => (last ? (last.season ? last.season.id : null) : 0) });
   globalThis.addEventListener?.("online", () => { setNet(false); syncPending(); watchSeason(); });
   // Gast -> Konto (Code eingegeben oder woanders per Link bestätigt): Stand neu holen, schaltet Ranked und Co. frei
   let wasGuest = !auth.user() || auth.user().guest;
@@ -343,10 +368,11 @@ const bit = (mask, i) => Math.floor((mask || 0) / 2 ** i) % 2 === 1;
 export function passView() {
   const s = last && last.season; if (!s || !Array.isArray(s.tiers)) return null;
   const pp = s.pass || { points: 0, premium: false, free: 0, premiumClaimed: 0 };
-  const tiers = s.tiers.map((x, i) => ({ i, points: x.points, free: x.free, premium: x.premium, reached: pp.points >= x.points,
+  // Vor dem ersten gewerteten Spiel hat der Server keinen Eintrag und lehnt auch die Stufe mit 0 Punkten ab (not_reached)
+  const tiers = s.tiers.map((x, i) => ({ i, points: x.points, free: x.free, premium: x.premium, reached: !!s.pass && pp.points >= x.points,
     freeClaimed: bit(pp.free, i), premiumClaimed: bit(pp.premiumClaimed, i) }));
   const claimable = tiers.filter(x => x.reached && (!x.freeClaimed || (pp.premium && !x.premiumClaimed))).length;
-  return { season: s.id, endsAt: s.endsAt, points: pp.points || 0, premium: !!pp.premium, tiers, claimable };
+  return { season: s.id, endsAt: s.endsAt, started: !!s.pass, points: pp.points || 0, premium: !!pp.premium, tiers, claimable };
 }
 export async function claimPass(tier, premium) { applyState(await server.claimPass(tier, premium)); }
 export async function buyPassWithGems() { applyState(await server.buyPassWithGems()); }
@@ -368,7 +394,7 @@ export const friendsList = () => server.friends();
 const FR_ERR = ["unknown_player", "too_many_friends", "rate_limited"];
 export async function addFriend(name) {
   try { const r = await server.friendRequest(name); return { ok: true, accepted: r.status === "accepted" }; }
-  catch (e) { return { ok: false, msg: FR_ERR.includes(e && e.code) ? t("err.friend." + e.code) : t("err.generic") }; }
+  catch (e) { return { ok: false, msg: FR_ERR.includes(e && e.code) ? t("err.friend." + e.code) : t("err.tryAgain") }; }
 }
 export const removeFriend = name => server.friendRemove(name);
 /** Konto mit allen Spielerdaten löschen (Käufe bleiben ohne Personenbezug für die Buchhaltung) */

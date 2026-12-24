@@ -33,6 +33,13 @@ test("queueJoin ohne Version: kein client_version im Aufruf", async () => {
   assert.deepEqual(c.calls[0].args, { queue_mode: "casual", head: "head:kalle", cos: null });
 });
 
+test("Freunde: ein Nein, das der Server mitzählt ({ error }), kommt als Fehler mit Code an", async () => {
+  const c = fake(a => (a.friend_name === "nie" ? { error: "unknown_player" } : { status: "pending" })), s = supabaseServer(c, mem());
+  await assert.rejects(s.friend("request", { friend_name: "nie" }), e => e.code === "unknown_player" && e.status === 400);
+  await assert.rejects(s.friendRequest("nie"), e => e.code === "unknown_player");
+  assert.deepEqual(await s.friend("request", { friend_name: "da" }), { status: "pending" });
+});
+
 // Spielmeldungen: Störungen beim Token-Erneuern (429, 401 vom Gateway, 400 mit unbekanntem Code) sind kein endgültiges
 // Nein des Servers. Die Meldung bleibt in der Warteschlange und geht später raus.
 test("Warteschlange bleibt bei Fehlern beim Erneuern und bei 429 erhalten", async () => {
@@ -78,6 +85,24 @@ test("Warteschlange bleibt, wenn der Weg zur Sitzung scheitert; flush holt nur e
   const srv = supabaseServer(createClient({ url: "https://x.test", anonKey: "k", storage: st, fetch }), st);
   await assert.rejects(srv.reportMatch({ mode: "cpu" }), e => e.status === 0);
   assert.equal(srv.pending(), 1, "zweites 401: Meldung wartet");
+});
+
+test("Captcha auf Knopfdruck gesperrt: captcha_failed, ohne Internet aber offline; danach klappt der nächste Versuch", async () => {
+  const { createClient } = await import("../../js/adapters/server/supabase-rest.js");
+  let down = false, blocked = true;
+  const fetch = async u => {
+    if (down) throw new Error("kein Netz");
+    if (u.endsWith("/auth/v1/settings")) return { ok: true, status: 200, text: async () => "{}" };
+    return { ok: true, status: 200, text: async () => JSON.stringify({ access_token: "a", refresh_token: "r", expires_in: 3600, user: { id: "g", is_anonymous: true } }) };
+  };
+  const client = createClient({ url: "https://x.test", anonKey: "k", storage: mem(), fetch, captcha: async () => { if (blocked) throw new Error("captcha_blocked"); return "tok"; } });
+  for (const [off, code] of [[false, "captcha_failed"], [true, "offline"]]) {
+    down = off;
+    await assert.rejects(client.connect(), e => e.code === code && e.status === 0);
+    await assert.rejects(client.sendLoginCode("a@b.de"), e => e.code === code && e.status === 0);
+  }
+  down = blocked = false;
+  assert.equal((await client.connect()).user.id, "g");
 });
 
 test("Anfrage-Nummern: beim Absenden vergeben, am Ergebnis und an seinem Stand vermerkt", async () => {

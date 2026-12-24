@@ -1,4 +1,4 @@
-// Dialoge: Tagesbonus, Level, neuer Kopf, Pokal
+// Dialoge: Tagesbonus, Level, neuer Kopf, Pokal, Rückfrage vor dem Ausgeben
 import { RARITY, rarityOf, SUPERS } from "../content/config.js";
 import { S } from "../app/profile.js";
 import { LEVEL_SURE_HEAD, levelChest, levelCoins } from "../content/cosmetics.js";
@@ -6,7 +6,7 @@ import { chestEl, openChestOverlay } from "./screens/chests.js";
 import { avatarCanvas } from "./render/art.js";
 import { esc, modal, toast } from "./dom.js";
 import { refreshTop } from "./screens/home.js";
-import { audio as A } from "../app/services.js";
+import { audio as A, platform } from "../app/services.js";
 import { t } from "../content/i18n.js";
 
 export function dailyModal(d) {
@@ -24,7 +24,7 @@ export function levelModal(lvl) {
 }
 
 // Kiste des Level-Ups öffnen. Mit Server kommt sie mit der Spielmeldung, also kurz warten
-async function openLevelChest(lvl) {
+export async function openLevelChest(lvl) {
   for (let i = 0; i < 20; i++) {
     const c = S.chests.find(x => x.source === "level" && x.ref === String(lvl)) || S.chests.find(x => x.source === "level");
     if (c) { openChestOverlay(c); return; }
@@ -50,9 +50,19 @@ export function linkErrorModal(text) {
   modal({ title: t("acc.linkTitle"), icon: "i-user", body: `<p>${esc(text)}</p>`, btn: t("acc.foreign.ok"), ribbon: "blue", cls: "linkerror", sticky: true });
 }
 
-/** Captcha (Cloudflare) lädt nicht, meist wegen eines Werbeblockers: ohne geht kein Server-Konto, das Spiel läuft lokal */
-export function captchaBlockedModal() {
-  modal({ title: t("acc.captchaBlocked.title"), icon: "i-user", body: `<p>${t("acc.captchaBlocked.text")}</p>`, btn: t("acc.foreign.ok"), ribbon: "blue", cls: "captchablocked", sticky: true });
+/** Online angetippt, aber das Captcha lädt nicht, meist wegen eines Werbeblockers. In der Erweiterung gibt es keine Adresse zum Freischalten */
+export function onlineBlockedModal(retry) {
+  modal({ title: t("online.blocked.title"), icon: "i-offline", body: `<p>${t(platform.siteBase() ? "online.blocked.textExt" : "online.blocked.text")}</p>`,
+    btn: t("online.blocked.retry"), cancel: t("ui.later"), ribbon: "blue", cls: "onlineblocked", dismiss: true, onOk: retry });
+}
+
+/** Vor dem Ausgeben fragen (Shop, Ausrüstung): Vorschau, was man hat, Preis auf dem Knopf.
+ *  first, second: { text, go }; ohne zweiten Weg zu bezahlen steht dort „Abbrechen“ */
+export function askCost({ title, preview, have, first, second }) {
+  const once = f => { let done = false; return () => { if (!done) { done = true; f(); } }; };
+  modal({ title, ribbon: "blue", cls: "askcost", body: `<div class="askprev"></div><p>${have}</p>`, btn: first.text, onOk: once(first.go),
+    cancel: second ? second.text : t("ui.cancel"), onCancel: second && once(second.go), dismiss: true, calm: true,
+    onShow: m => m.querySelector(".askprev").append(preview()) });
 }
 
 export function trophyModal() { A.sfx("levelup"); modal({ title: t("trophy.title"), icon: "i-trophy", body: `<p>${t("trophy.text")}</p>`, btn: t("trophy.ok") }); }

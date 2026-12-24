@@ -11,10 +11,14 @@ import { showScreen, registerScreen } from "../nav.js";
 import { audio as A } from "../../app/services.js";
 import { cupBonusOpen, online as serverOn, serverState } from "../../app/account.js";
 import { LEAGUES, league, MIN_LEVEL } from "../../app/matchmaking.js";
+import { withOnline } from "../../app/online-gate.js";
 import { activity } from "../../app/activity.js";
+import { F } from "../../app/friends.js";
 import { t, has } from "../../content/i18n.js";
 import { drawModeScene } from "../render/modeart.js";
 import { dailyChallenge } from "../../app/modes.js";
+import { dieseWoche } from "../../core/modi.js";
+import { quickDirect } from "../../app/first.js";
 
 /** Modi, die es gerade gibt (Casual/Ranked nur mit Server) */
 export const availableModes = () => MODES.filter(m => !m.server || serverOn());
@@ -71,6 +75,8 @@ export function modeInfo(m) {
       o.info = c.done ? t("mode.daily.doneShort") : t("mode.daily.vs", { name: charById(c.opp).name });
       break;
     }
+    case "online": if (F.ok && F.on) o.info = t("fr.onlineNow", { n: F.on }); break;
+    case "quick": { const [vorn] = dieseWoche(); if (vorn && !quickDirect()) o.info = t("modus.dieseWoche", { name: vorn.name }); break; }
     case "endless": o.info = S.endlessBest ? t("mode.endless.record", { n: S.endlessBest }) : t("mode.endless.tags.0"); break;
     case "cup": o.info = t(cupBonusOpen() ? "mode.cup.tags.0" : "rw.trophy"); break;
   }
@@ -111,9 +117,12 @@ function tile(m) {
   return b;
 }
 
+/** Ranked ohne Konto: ins Profil, dort kann man es anlegen */
+export const needAccount = () => withOnline(() => { toast(t("lock.rankedAccount"), "i-user"); showScreen("profile"); });
+
 function pick(m, lock) {
   A.sfx("click");
-  if (lock === "account") { toast(t("lock.rankedAccount"), "i-user"); showScreen("profile"); return; }
+  if (lock === "account") { needAccount(); return; }
   if (lock === "level") { toast(t("lock.levelHint", { n: MIN_LEVEL[m.id] }), "i-lock"); return; }
   if (lock) { toast(lockText(lock, m.id), "i-lock"); return; }
   S.mode = m.id; save(); App.modeTab = m.side; App.stack = []; showScreen("home", true);

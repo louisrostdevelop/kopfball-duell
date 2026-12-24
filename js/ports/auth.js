@@ -10,6 +10,8 @@
 /**
  * @typedef {Object} AuthProvider
  * @property {() => Promise<User>} init                 beim Start: vorhandene Sitzung oder neuer Gast
+ * @property {() => Promise<void>} [connect]            auf Knopfdruck beim Server anmelden (Gast), falls noch nicht geschehen.
+ *   Fehler: code "captcha_failed" (Werbeblocker o. ä.) oder "offline"
  * @property {() => User|null} user                     aktueller Spieler
  * @property {(cb: (user: User|null) => void) => void} onChange
  * @property {(opts: { email: string }) => Promise<User>} [upgrade]   Gast sichern: Mail mit Code an diese Adresse

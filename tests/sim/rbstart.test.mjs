@@ -67,9 +67,11 @@ test("manipulierter Start wird abgelehnt", () => {
   assert.equal(R.sameStart(guestCfg(), seed, root), null, "sehr tief");
 });
 
-test("Arena aus der Spiel-ID wie in der Gegnersuche", () => {
-  assert.equal(R.mmArena("01ab"), "strand");
-  assert.equal(R.mmArena("02ab"), "stadion");
+test("Arena aus der Spiel-ID: beide Seiten gleich, jede für alle freie Arena kommt gleich oft", async () => {
+  const { ARENAS, arenaFree } = await import("../../js/content/config.js"), n = {};
+  for (let k = 0; k < 5000; k++) { const id = `${k.toString(16).padStart(8, "0")}-4c1d-4f2a-9b7e-${(k * 7919).toString(16).padStart(12, "0")}`, a = R.mmArena(id); assert.equal(R.mmArena(id), a); n[a] = (n[a] || 0) + 1; }
+  assert.deepEqual(Object.keys(n).sort(), ARENAS.filter(a => arenaFree(a, 1)).map(a => a.id).sort());
+  for (const [a, c] of Object.entries(n)) assert.ok(Math.abs(c * Object.keys(n).length / 5000 - 1) < 0.15, `${a}: ${c}`);
 });
 
 // Wiederaufnahme: Host schickt einen Stand mitten im Spiel (nach seinem Neustart)

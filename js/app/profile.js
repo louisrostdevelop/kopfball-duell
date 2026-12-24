@@ -1,8 +1,9 @@
 // Spielerprofil zur Laufzeit: Münzen, Level, Freischaltungen, Statistik, Erfolge, Einstellungen.
 // Wo gespeichert wird, entscheidet der eingesteckte ProfileStore (siehe ports/storage.js):
 // heute der Browser-Speicher, später zusätzlich ein Server. Die Regeln selbst liegen in core/economy.js.
-import { ACHIEVEMENTS, ARENAS, arenaById, arenaFree, BALLS, CHARS, rarityOf, SHOP_LEVEL } from "../content/config.js";
-import { COSMETICS, cosById, COS_PRICE, LEVEL_SURE_HEAD, levelChest, levelCoins, MASTERY, masteryReward, SHARDS } from "../content/cosmetics.js";
+import { ACHIEVEMENTS, ARENAS, arenaById, arenaFree, BALLS, CHARS, kennt, rarityOf, SHOP_LEVEL } from "../content/config.js";
+import { TESTFASSUNG } from "../content/bestand.js";
+import { COSMETICS, cosById, COS_PRICE, FRAMES, LEVEL_SURE_HEAD, levelChest, levelCoins, MASTERY, masteryReward, SHARDS } from "../content/cosmetics.js";
 import { rollChest } from "../core/chests.js";
 import { defaultProfile, migrateProfile, xpFor, today, yesterday, dailyBonus, dailyTaskList, taskText, challengeFor, dealFor, earnedAchievements, weekOf, weeklyList, weeklyText } from "../core/economy.js";
 import { oldSwitches } from "../core/volume.js";
@@ -12,14 +13,29 @@ let store = null;
 /** Das aktuelle Profil. Wird nur über die Funktionen hier verändert und dann mit save() gesichert. */
 export let S = defaultProfile();
 
+/**
+ * Gewähltes, das diese Fassung nicht kennt (z. B. aus einer neueren), wird zum ersten Eintrag; der Besitz bleibt stehen.
+ * Testfassung: alles gehört einem, damit sich jeder Inhalt sofort ausprobieren lässt
+ */
+function bereit(p) {
+  if (TESTFASSUNG) {
+    const dazu = (liste, ids) => [...new Set([...(liste || []), ...ids])];
+    p.chars = dazu(p.chars, CHARS.map(c => c.id)); p.arenas = dazu(p.arenas, ARENAS.map(a => a.id)); p.balls = dazu(p.balls, BALLS.map(b => b.id));
+    p.cos = dazu(p.cos, [...COSMETICS, ...FRAMES].map(c => c.id));
+  }
+  if (!kennt("koepfe", p.char)) p.char = CHARS[0].id;
+  if (!kennt("arenen", p.arena)) p.arena = ARENAS[0].id;
+  return p;
+}
+
 /** Lädt das Profil aus dem Speicher (vor allem anderen beim Start aufrufen). */
 export async function initProfile(profileStore) {
   store = profileStore;
   let raw = null;
   try { raw = await store.load(); } catch (_) {}
-  S = migrateProfile(raw);
+  S = bereit(migrateProfile(raw));
   // Ein Server-Speicher kann später ein neueres Profil nachliefern (anderes Gerät)
-  if (store.onRemoteChange) store.onRemoteChange(p => { S = migrateProfile(p); });
+  if (store.onRemoteChange) store.onRemoteChange(p => { S = bereit(migrateProfile(p)); });
   return S;
 }
 export function save() {
@@ -27,7 +43,14 @@ export function save() {
   S.updatedAt = Date.now(); Object.assign(S, oldSwitches(S.vol));
   try { const r = store.save(S); if (r && r.catch) r.catch(() => {}); } catch (_) {}
 }
-export async function reset() { S = defaultProfile(); S.updatedAt = Date.now(); if (store) await store.save(S); }
+/** Ausrüstung geändert: Zeitpunkt merken (immer später als die letzte Änderung, auch wenn eine Uhr falsch geht), speichern
+ *  und mit Server auch dort (app/account.js) */
+export function saveEquip() { S.equip.at = Math.max(Date.now(), S.equip.at + 1); save(); if (hooks.equip) hooks.equip(); }
+/** Was gerade gespeichert ist (ein anderer Tab kann weiter sein), oder null */
+export function stored() { try { const p = store && store.load(); return p && typeof p.then !== "function" ? p : null; } catch (_) { return null; } }
+/** keep: was ein neues Profil behält (nach Abmelden und Kontowechsel, js/ui/screens/account.js). „Weniger Bewegung“ bleibt
+ *  immer: es gehört zum Menschen am Gerät, nicht zum Spielstand */
+export async function reset(keep = {}) { S = Object.assign(defaultProfile(), { motion: S.motion }, keep); S.updatedAt = Date.now(); if (store) await store.save(S); }
 
 export { xpFor };
 export function addXP(n) {
@@ -107,7 +130,7 @@ export function buyCosLocal(id) {
   return true;
 }
 // Mit Server (app/account.js) bestätigt der Server jeden Kauf, sonst wird er zurückgedreht
-const hooks = { buy: null, canBuy: null, serverDaily: false, serverChests: false, season: null };
+const hooks = { buy: null, equip: null, canBuy: null, serverDaily: false, serverChests: false, season: null };
 export function setHooks(h) { Object.assign(hooks, h); }
 /** Ab welchem Level ist ein Gegenstand im Shop kaufbar (0 = sofort) */
 export function shopLevel(kind, id) {

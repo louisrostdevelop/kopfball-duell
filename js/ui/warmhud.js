@@ -34,16 +34,17 @@ export function warmFrame(st) {
     const m = $("warmSup" + i), full = p.full || p.armed > 0, v = full ? 1 : Math.min(1, Math.round(p.meter) / 100);
     if (m._v !== v || m._full !== full) { m._v = v; m._full = full; m.style.setProperty("--m", v); m.classList.toggle("full", full); }
   });
-  const box = $("toasts"), hint = $("warmHint"), k = [viewStamp(), box.childElementCount, box.textContent, hint.hidden].join(":");
+  const box = $("toasts"), hint = $("warmHint"), inv = $("inviteBar"), k = [viewStamp(), box.childElementCount, box.textContent, hint.hidden, inv.hidden || inv.textContent].join(":");
   const bar = $("warmBar");
   if (k !== key && bar.offsetHeight) {   // in der Pause ist sie weg: danach messen
     key = k;
     const end = bar.offsetTop + bar.offsetHeight;
     document.body.style.setProperty("--wb", end + "px");
+    document.body.style.setProperty("--wi", (inv.offsetHeight ? inv.offsetHeight + 8 : 0) + "px");
     // der Hinweis am Handy steht unten und zählt nicht
     const low = e => (e.offsetHeight && e.offsetTop < innerHeight / 3 ? e.offsetTop + e.offsetHeight : 0);
     document.body.style.setProperty("--wh", (low(hint) ? hint.offsetHeight + 8 : 0) + "px");
-    under = Math.max(end, low(hint), box.childElementCount ? low(box) : 0);
+    under = Math.max(end, inv.offsetHeight && inv.offsetTop + inv.offsetHeight, low(hint), box.childElementCount ? low(box) : 0);
     warmFrame.bar = end;
   }
   return { bar: warmFrame.bar, under };
@@ -90,7 +91,7 @@ export function showWarm(again) {
   if (!again) say(t("warm.title"), t("warm.sub"));
 }
 export function hideWarm() {
-  hushWarm(); clearTimeout(hintT); hintT = null; hints = []; clearHint(); document.body.style.removeProperty("--wh");
+  hushWarm(); clearTimeout(hintT); hintT = null; hints = []; clearHint(); ["--wh", "--wi"].forEach(v => document.body.style.removeProperty(v));
   $("warmBar").hidden = $("warmFrame").hidden = $("pauseWarm").hidden = true;
   $("pauseTitle").textContent = t("html.pause.pause");
   document.body.classList.remove("warm");

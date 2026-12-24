@@ -1,12 +1,14 @@
 // Spieler: Laufen, Springen, Spieler gegen Spieler
-import { W, G, GOAL_W, BAR_T, arenaById, clamp } from "../../content/config.js";
+import { PARKPLATZ, W, G, GOAL_W, BAR_T, arenaById, clamp } from "../../content/config.js";
 import { barY, ev, pr } from "./base.js";
-import { obsPlayer } from "./obstacles.js";
+import { SPRING_JUMP, obsPlayer } from "./obstacles.js";
 import { gMul, headStats } from "./rules.js";
 import { bombLand, endSlide } from "./tricks.js";
 import { MOVE, PG, PU, bombPow, pv } from "./tuning.js";
 import { footH, legCancel } from "./shoe.js";
 import { iceTaps, magRun, puTimers } from "./powerups.js";
+import { eigenSpieler } from "./eigen.js";
+import { superMech } from "./supers.js";
 import { dhypot } from "../../content/dmath.js";
 
 export function tickCosmetics(st, dt) {
@@ -17,17 +19,48 @@ export function tickCosmetics(st, dt) {
   });
 }
 
+/**
+ * Weiches Bild statt Ruck: Zusammenstöße, Latte und Draufspringen setzen einen Spieler in einem Schritt bis zu 50 px um.
+ * Die Physik bleibt dabei, wie sie ist; gezeichnet wird er bei x + jx, y + jy (shownAt). Der Versatz nimmt den Teil des
+ * Sprungs auf, den sein Tempo nicht erklärt (kleine Korrekturen bis GLIDE.min px nicht: beim Schieben gibt es sie
+ * ständig), und klingt in gut 0,1 s ab. was: [x, y, vx, vy] vor dem Schritt
+ */
+export const GLIDE = { min: 6, rate: 14, max: 90 };
+export function glide(p, was, dt) {
+  const ease = (off, d, v0, v1) => {
+    const jump = Math.max(0, Math.abs(d) - Math.max(Math.abs(v0), Math.abs(v1)) * dt - GLIDE.min) * Math.sign(d);
+    const o = clamp(off * (1 - GLIDE.rate * dt) - jump, -GLIDE.max, GLIDE.max);
+    return Math.abs(o) < 0.2 ? 0 : o;
+  };
+  p.jx = ease(p.jx, p.x - was[0], was[2], p.vx); p.jy = ease(p.jy, p.y - was[1], was[3], p.vy);
+}
+/** Spielstand zum Zeichnen: Spieler (und der Ball, den einer am Magnetschuh hält) mit dem Versatz aus glide */
+export function shownAt(st) {
+  if (st.p.every(p => !p.jx && !p.jy)) return st;
+  const h = st.b.stick && st.p[st.b.stick.i];
+  return { ...st, p: st.p.map(p => ({ ...p, x: p.x + p.jx, y: p.y + p.jy })), b: h ? { ...st.b, x: st.b.x + h.jx, y: st.b.y + h.jy } : st.b };
+}
+
+/** Nachwirkung, die gerade auf p liegt: { dauer, tempo, sprung, umkehr } oder null */
+export const wirkungVon = p => (p.wk && superMech(p.wk.k)?.wirkung) || null;
+/** Kann p gerade nicht springen (eingewickelt oder Nachwirkung mit sprung: 0)? */
+export const sprunglos = p => p.yarnT > 0 || wirkungVon(p)?.sprung === 0;
+
 export function movePlayer(st, p, c, dt, frozenPhase) {
+  if (p.x <= PARKPLATZ) return;   // Minispiel ohne Gegner: die zweite Figur bleibt weg, auch beim Countdown
   const ar = arenaById(st.arena), ch = headStats(st, p);
   // Timer
   p.hc = Math.max(0, p.hc - dt); p.sc2 = Math.max(0, p.sc2 - dt); p.pushCD = Math.max(0, p.pushCD - dt); p.knock = Math.max(0, p.knock - dt);
-  ["bigT", "miniT", "confT", "sadT", "charmT"].forEach(k => { if (p[k] > 0) p[k] = Math.max(0, p[k] - dt); });
+  ["bigT", "miniT", "confT", "sadT", "charmT", "yarnT"].forEach(k => { if (p[k] > 0) p[k] = Math.max(0, p[k] - dt); });
   puTimers(st, p, dt);
   iceTaps(st, p, c);   // Eisblock: Tasten hämmern taut ab
   if (p.frz > 0) p.frz = Math.max(0, p.frz - dt);
   if (p.frzS > 0) p.frzS = Math.max(0, p.frzS - dt);
   if (!(p.frz > 0)) p.iceB = false;
   if (p.stun > 0) p.stun = Math.max(0, p.stun - dt);
+  // Nachwirkung eines abgewehrten Supers (wirkung in js/inhalte/koepfe/*/mechanik.js)
+  if (p.wk) { p.wk.t -= dt; if (p.wk.t <= 0) delete p.wk; }
+  const wk = wirkungVon(p);
   if (p.armed > 0) { p.armed -= dt; if (p.armed <= 0) { p.armed = 0; p.meter = 60; ev(st, { t: "disarm", i: p.i }); } }
   let tsc = p.bigT > 0 ? PU.headSize : p.miniT > 0 ? 0.7 : 1;
   if (st.mod === "minihead") tsc *= 0.78;
@@ -36,9 +69,9 @@ export function movePlayer(st, p, c, dt, frozenPhase) {
   const r = pr(p);
   const locked = frozenPhase || p.frz > 0 || p.stun > 0;
   const turbo = (st.mod === "turbo" ? 1.22 : 1) * st.rules.speed;
-  const sp = MOVE.run * ch.spd * ar.spd * turbo * (p.wingT > 0 ? PU.wingRun : 1) * (p.miniT > 0 ? PU.miniRun : 1) * (p.sadT > 0 ? 0.55 : 1) * magRun(st, p);
+  const sp = MOVE.run * ch.spd * ar.spd * turbo * (p.wingT > 0 ? PU.wingRun : 1) * (p.miniT > 0 ? PU.miniRun : 1) * (p.sadT > 0 ? 0.55 : 1) * magRun(st, p) * (wk && wk.tempo !== undefined ? wk.tempo : 1);
   // verwirrt (Meme-Super Flex): links/rechts vertauscht; verliebt (Rizz-Ball): läuft dem Ball hinterher, egal was gedrückt wird
-  const dirIn = p.charmT > 0 ? Math.sign(st.b.x - p.x) : ((c.r ? 1 : 0) - (c.l ? 1 : 0)) * (p.confT > 0 ? -1 : 1);
+  const dirIn = p.charmT > 0 ? Math.sign(st.b.x - p.x) : ((c.r ? 1 : 0) - (c.l ? 1 : 0)) * (p.confT > 0 || (wk && wk.umkehr) ? -1 : 1);
   const grip = ar.grip * (st.rules.floor === "ice" ? 0.16 : 1) * (p.onG && p.slick ? 0.2 : 1);
   const rest = G - footH(p);   // Kopf steht auf dem Boden
   // Unten wird kurz gepuffert: direkt nach einem Schuss oder kurz nach dem Absprung geht der Druck nicht verloren.
@@ -85,12 +118,13 @@ export function movePlayer(st, p, c, dt, frozenPhase) {
   }
   // Springen: halten = voller Sprung, kurz tippen = halber
   const gm0 = gMul(st), jv = -pv(1010) * ch.jmp * (p.wingT > 0 ? PU.wingJump : 1) * Math.min(Math.sqrt(Math.sqrt(gm0)), Math.sqrt(1.5 * gm0)); // weniger Schwerkraft = höhere Sprünge (max. 1,5-fach)
-  const jPress = !!c.j && !p.lastJ;
-  if (!locked && c.j && (p.onG || p.coy > 0) && !p.bomb && p.vy >= -50) {
+  const jPress = !!c.j && !p.lastJ, tied = sprunglos(p);   // eingewickelt (Super Strickmuster): kein Sprung
+  const rebound = jPress && !p.onG && p.onSpring > 0;   // Trampolin federt nach: Absprung zählt noch
+  if (!locked && !tied && c.j && !p.bomb && (rebound || ((p.onG || p.coy > 0) && p.vy >= -50))) {
     if (p.slide > 0) endSlide(p);
-    p.vy = jv; p.onG = false; p.coy = 0; p.jHeld = true; p.jRel = false; p.jT = 0;
+    p.vy = jv * (p.onSpring > 0 ? SPRING_JUMP : 1) * (wk && wk.sprung ? wk.sprung : 1); p.onG = false; p.onSpring = 0; p.coy = 0; p.jHeld = true; p.jRel = false; p.jT = 0;
     ev(st, { t: "jump", i: p.i, x: p.x, y: p.y + footH(p) });
-  } else if (!locked && jPress && !p.onG && p.wingT > 0 && !p.djUsed && !p.bomb) {
+  } else if (!locked && !tied && jPress && !p.onG && p.wingT > 0 && !p.djUsed && !p.bomb) {
     p.vy = jv * 0.85; p.djUsed = true; p.jHeld = true; p.jRel = false; p.jT = 0;
     ev(st, { t: "jump", i: p.i, x: p.x, y: p.y + footH(p), dbl: true });
   }
@@ -120,7 +154,7 @@ export function movePlayer(st, p, c, dt, frozenPhase) {
   }
   p.x = clamp(p.x, r, W - r);
   // Latte: von unten Kopf stoßen, von oben drauf landen
-  for (let side = 0; side < 2; side++) {
+  for (let side = 0; side < 2 && !ar.ohneTore; side++) {
     const by = barY(st, side), x0 = side ? W - GOAL_W - 6 : 0, x1 = side ? W : GOAL_W + 6;
     if (p.x + r * 0.7 < x0 || p.x - r * 0.7 > x1) continue;
     const foot = p.y + footH(p);
@@ -131,12 +165,13 @@ export function movePlayer(st, p, c, dt, frozenPhase) {
     if (p.y - r < by + BAR_T / 2 && p.y > by) { p.y = by + BAR_T / 2 + r; if (p.vy < 0) p.vy = 0; }
   }
   if (st.obs && st.obs.length) obsPlayer(st, p, dt, rest);
+  if (!frozenPhase) eigenSpieler(st, p, dt);
 }
 
 export function onBar(st, p) {
   const foot = p.y + footH(p), r = pr(p);
   if (st.obs) for (const o of st.obs) if (o.t === "plat" && p.x + r * 0.8 > o.x - o.w / 2 && p.x - r * 0.8 < o.x + o.w / 2 && Math.abs(foot - o.y) < 4) return true;
-  for (let side = 0; side < 2; side++) {
+  for (let side = 0; side < 2 && !arenaById(st.arena).ohneTore; side++) {
     const by = barY(st, side), x0 = side ? W - GOAL_W - 6 : 0, x1 = side ? W : GOAL_W + 6;
     if (p.x + r * 0.7 >= x0 && p.x - r * 0.7 <= x1 && Math.abs(foot - (by - BAR_T / 2)) < 3) return true;
   }
@@ -153,7 +188,10 @@ export function playerVsPlayer(st) {
     const bot = top === a ? b : a;
     const bk = top.bomb ? bombPow(top) : 0, bombed = !!top.bomb;
     top.vy = -pv(bombed ? 620 : 820); top.onG = false; top.bomb = 0; top.jHeld = false; top.coy = 0; top.bombLock = true;
-    top.vx = (Math.sign(top.x - bot.x) || -top.dir) * 240; // vom Kopf abprallen, nicht drauf sitzen bleiben
+    // vom Kopf abprallen, nicht drauf sitzen bleiben; unter der Latte immer ins Feld hinaus (sonst kommt er an einem, der
+    // vor dem Tor steht, nie mehr vorbei)
+    const side = top.x < W / 2 ? 0 : 1, inGoal = top.y > barY(st, side) && (side ? W - top.x : top.x) < GOAL_W + pr(top);
+    top.vx = (inGoal ? (side ? -1 : 1) : Math.sign(top.x - bot.x) || -top.dir) * 240;
     top.y = bot.y - (pr(top) + pr(bot)) * 1.01;
     if (top.sc2 <= 0 && !(bot.stompImm > 0)) {
       const stn = bombed ? 0.45 + 0.4 * bk : 0.55;

@@ -1,6 +1,7 @@
 // Kisten (lokal, gleiche Regeln wie auf dem Server): Chancen, Garantien, doppelte, sichere Köpfe, Level-Kisten
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { inhalte } from "../../tools/inhalte/lesen.mjs";
 const { rollChest } = await import("../../js/core/chests.js");
 const K = await import("../../js/content/cosmetics.js");
 const C = await import("../../js/content/config.js");
@@ -8,22 +9,28 @@ const C = await import("../../js/content/config.js");
 const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const base = () => ({ owned: new Set(["head:kalle", "head:yuki", "head:bolt"]), heads: {}, pity: {} });
 
-test("Inhalte: 38 Gegenstände (10 Schuh-Skins, keine Hüte), IDs eindeutig, Kisten-Chancen gültig", async () => {
-  assert.equal(K.COSMETICS.length, 38);
-  assert.equal(new Set(K.COSMETICS.map(c => c.id)).size, 38);
+test("Inhalte: alle freigegebenen Gegenstände, IDs eindeutig, Kisten-Chancen gültig", async () => {
+  const frei = inhalte().filter(x => x.status === "aktiv" && ["schuhe", "tore", "emotes", "emojis"].includes(x.art)).length;
+  assert.equal(K.COSMETICS.length, frei); assert.ok(frei >= 44, "nie weniger als einmal freigegeben");
+  assert.equal(new Set(K.COSMETICS.map(c => c.id)).size, frei);
   assert.ok(!K.COSMETICS.some(c => c.kind === "hat"));
   assert.ok(K.COSMETICS.filter(c => c.kind === "shoes").every(c => c.skin));
-  // Trend-Emotes: jede Figur-Emote hat Animation, Text, Symbol; Emoji eindeutig und nicht schon frei
+  // Trend-Emotes: jede Figur-Emote hat Animation und Symbol (Text freiwillig); Emoji eindeutig und nicht schon frei
   const em = K.COSMETICS.filter(c => c.kind === "emote"), ej = K.COSMETICS.filter(c => c.kind === "emoji");
-  assert.ok(em.every(c => c.fx && c.label && c.ic) && new Set(em.map(c => c.fx)).size === em.length);
+  assert.ok(em.every(c => c.fx && c.ic) && new Set(em.map(c => c.fx)).size === em.length);
   assert.equal(new Set(ej.map(c => c.glyph)).size, ej.length);
   assert.ok(!ej.some(c => C.EMOTES.includes(c.glyph)), "Emoji nicht doppelt zu den freien");
   assert.ok(K.MASTERY_ITEMS.filter(c => c.kind === "emote").every(c => c.fx && c.label));
-  // Torexplosionen: jede hat eine Szene, Reaktionen gibt es
+  // Torexplosionen: jede hat eine Szene, Reaktionen gibt es oder bringt sie mit
   const { GFX, REACT } = await import("../../js/ui/render/goalfx.js");
   const gx = K.COSMETICS.filter(c => c.kind === "goalfx");
   assert.ok(gx.every(c => GFX[c.fx] && GFX[c.fx].dur > 0 && c.ic) && new Set(gx.map(c => c.fx)).size === gx.length);
-  for (const g of Object.values(GFX)) for (const k of Object.values(g.react || {})) assert.ok(REACT[k], k);
+  for (const g of Object.values(GFX)) for (const k of Object.values(g.react || {}).map(r => [r].flat()[0])) assert.ok(typeof k === "function" || REACT[k], k);
+  for (const [k, g] of Object.entries(GFX)) assert.ok(g.back || g.front, k);
+  // Ausschnitt in der Ausrüstung: beide Spieler (430 und 730) ganz im Bild, nicht über das Feld hinaus
+  for (const [k, { vorschau: v }] of Object.entries(GFX)) if (v) assert.ok(v.length === 2 && v[0] >= 0 && v[0] <= 430 - C.HR && v[1] >= 730 + C.HR && v[1] <= C.W, k + ": vorschau");
+  // Ids sind gekauft und auf dem Server: Platz, Zeichnung und Seltenheit bleiben für immer
+  assert.deepEqual(gx.slice(0, 18).map(c => `${c.id} ${c.fx} ${c.rarity}`), ["67 selten", "crash selten", "peak selten", "brainrot episch", "dank episch", "ko episch", "aura legend", "glitch legend", "ente selten", "katze selten", "netz selten", "achterbahn episch", "welle episch", "drache legend", "choreo selten", "tresor episch", "denkmal episch", "ufo legend"].map((x, i) => `goalfx:${i + 1} ${x}`));
   // Meisterschaft: jeder Kopf hat eine eigene Torexplosion
   const { HEAD_FX } = await import("../../js/ui/render/goalfx.js");
   assert.deepEqual(C.CHARS.filter(c => !HEAD_FX[c.id]).map(c => c.id), [], "jeder Kopf hat ein Motiv");

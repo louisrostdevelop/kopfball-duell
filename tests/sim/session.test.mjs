@@ -29,6 +29,7 @@ test("resumable: frisch geschlossen ja, lebender Tab, alte Version, abgelaufen, 
   assert.equal(S.resumable({ role: "guest", phase: "play", code: "abcd", mid: 2, v: VERSION, t: 0, closing: true }, 1000).ok, true, "Gast braucht keinen Stand");
   assert.equal(S.resumable(null, 0).why, "none");
   assert.equal(S.resumable(game({ t: 10000 }), 5000).why, "expired", "Uhr zurückgestellt");
+  assert.equal(S.resumable(game({ t: 6300 }), 5000).ok, true, "Uhr beim Abgleich um 1,3 s zurückgesprungen");
   assert.equal(S.resumable(game(), 5000, { alive: true }).why, "alive", "Web-Sperre: Besitzer-Tab lebt (nur im Hintergrund)");
   assert.equal(S.resumable(game({ closing: false }), 1000, { alive: false }).ok, true, "Web-Sperre frei: Tab ist weg, auch ohne pagehide");
 });
@@ -87,5 +88,29 @@ test("Absturz und Neustart nach 1 s: die Sperre des alten Tabs hält noch, nach 
   assert.equal(await S.takeResumable(Date.now(), { free: () => false }), null);
   // Tab liegt schon länger still im Hintergrund: Start ohne Wartezeit
   put(Date.now() - 20000); const t0 = Date.now(); assert.equal(await S.takeResumable(), null); assert.ok(Date.now() - t0 < 500);
+  others = null;
+});
+
+test("laufendes Spiel einer älteren Spielversion: aufgeräumt, mit Bescheid; eine alte Lobby oder ein altes Spiel ohne", async () => {
+  others = null;
+  const told = async (o, wait = 500) => {
+    store.clear(); let n = 0;
+    store.set("headstars-net-guest", JSON.stringify(game({ role: "guest", t: Date.now(), v: VERSION - 1, ...o })));
+    assert.equal(await S.takeResumable(Date.now() + wait, { old: () => { n++; } }), null);
+    assert.equal(store.size, 0, "aufgeräumt");
+    return n;
+  };
+  assert.equal(await told({}), 1);
+  assert.equal(await told({ phase: "lobby" }), 0);
+  assert.equal(await told({}, S.RESUME_GAME_MS + 1000), 0);
+  assert.equal(await told({ key: "k1", endedKey: "k1" }), 0, "schon abgepfiffen: nichts verloren");
+});
+
+test("alter Tab spielt noch, neuer Tab mit neuer Version: keine Meldung, die Sitzung des alten Tabs bleibt", async () => {
+  store.clear(); let n = 0;
+  others = ["headstars-net-guest"];
+  store.set("headstars-net-guest", JSON.stringify(game({ role: "guest", t: Date.now(), v: VERSION - 1 })));
+  assert.equal(await S.takeResumable(Date.now(), { again: false, old: () => { n++; } }), null);
+  assert.deepEqual([n, store.size], [0, 1]);
   others = null;
 });

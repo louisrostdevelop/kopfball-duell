@@ -2,12 +2,13 @@
 // Funken, Ring, fliegendes Symbol, Banner, Rand), sichtbare Wirkungen am Spieler und auf dem Feld, Abzeichen über dem
 // Kopf. Vorlage: tools/powerups/schauraum.html. Liest den Spielzustand nur. Eigene Teilchen
 // (gedeckelt) und kurze Abläufe liegen hier; render.js ruft die Ebenen in der richtigen Reihenfolge auf.
-import { W, G, GOAL_W, HR, BAR_T, POWERUPS } from "../../content/config.js";
+import { arenaById, W, G, GOAL_W, HR, BAR_T, POWERUPS } from "../../content/config.js";
 import { pr, shoeGeo } from "../../core/physics.js";
 import { PU } from "../../core/sim/tuning.js";
 import { displayFont, t as trn } from "../../content/i18n.js";
 import { drawHead } from "./art.js";
-import { FAM_HI, drawBadge, drawChip, drawOrb, endPulse, famCol, famOf, hexA, reducedMotion, star, starPath } from "./powerup-art.js";
+import { FAM_HI, drawBadge, drawChip, drawOrb, endPulse, famCol, famOf, hexA, star, starPath } from "./powerup-art.js";
+import { reducedMotion } from "../motion.js";
 import { INK, TAU, circ } from "./paint.js";
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -23,8 +24,7 @@ const fade = (v, d, kin = 4, kout = 4) => clamp(Math.min((d - v) * kin, v * kout
 export const ORB_R = 32;
 const BANNER_DUR = 1.6;
 
-// ---------- Reduzierte Bewegung, Qualität ----------
-export { reducedMotion };
+// ---------- Qualität ----------
 let hi = true;
 export function setPuQuality(q) { hi = q === "high"; }
 const few = () => reducedMotion() || !hi;
@@ -148,7 +148,7 @@ export function puEvent(e, st, o = {}) {
       ring(e.x, e.y, col, ORB_R * 0.95, 100, 4);
       const to = e.to >= 0 ? e.to : e.i;
       anims.push({ kind: "fly", k: e.k, to, x0: e.x, y0: e.y, t: 0, dur: 0.38 });
-      banner = { k: e.k, t: -0.3 };   // erscheint, wenn das Symbol landet; ein neues ersetzt das alte
+      banner = { k: e.k, t: -0.3, op: !o.tint };   // erscheint, wenn das Symbol landet; ein neues ersetzt das alte
       if (o.tint) tint = { col, t: 0 };
       const me = st && st.p[e.i], tp = st && st.p[to];
       if (e.k === "boot" && me) { const g = shoeGeo(me); puff(g.x, g.y, 8, 0.7); }
@@ -304,8 +304,8 @@ export function drawPuOrbs(c, st, t) {
 // ---------- Feld ----------
 // Schwerelos je Arena: draußen lila Himmel mit Sternen, im Innenraum lila Lichtschimmer ohne Sterne, auf dem Mond (dort
 // ist der Himmel schon dunkel und voller Sterne) kräftiger getönt und mit Leuchten am Ball, in der Tiefsee Schimmer
-const SKY = { backrooms: "in", tiefsee: "in", mond: "space" };
-const skyKind = st => SKY[st.arena] || "out";
+const SKY = { innen: "in", weltraum: "space" };   // himmel in daten.js der Arena
+const skyKind = st => SKY[arenaById(st.arena).himmel] || "out";
 // Verläufe als 1 px schmale Streifen (einmal gezeichnet, gestreckt): viel billiger als eine Verlaufsfläche je Bild
 const STRIPS = {
   skyout: [0, [[0, "#2a0f5e"], [1, "rgba(122,59,208,.35)"]]],
@@ -404,7 +404,7 @@ export function drawPuFieldFront(c, st, t) {
     for (let n = rate(40); n > 0; n--) { const q = t * 22 + n; P({ type: "spark", x: b.x + Math.cos(q) * b.r * 0.8, y: b.y + Math.sin(q) * b.r * 0.8, life: 0.45, size: 3, col: "#ffd36b", add: true }); }
   }
   if (b && st.floatT > 0 && Math.hypot(b.vx || 0, b.vy || 0) > 80 && rate(18)) P({ type: "star", x: b.x - 12, y: b.y + rand(-10, 10), vx: -30, vy: 10, life: 0.9, size: rand(4, 7), col: Math.random() < 0.5 ? "#fff6c8" : "#ffc2f4", vr: 3 });
-  if (b && b.stick && st.p[b.stick.i]) magnetArc(c, st.p[b.stick.i], b);
+  if (b && b.stick && st.p[b.stick.i]) magnetArc(c, st.p[b.stick.i], b, t);
   c.globalAlpha = ga;
 }
 /** Teilchen und Abläufe in der Welt (ganz vorn): fliegendes Symbol, Goldschwall */
@@ -525,7 +525,7 @@ function clone(c, st, side, t) {
   const a = pulse * Math.min(1, cl.t / 0.4) * Math.min(1, (POWERUPS.clone.dur - cl.t) * 4);
   const jx = reducedMotion() ? 0 : (cl.hp < PU.cloneHp ? rand(-1.5, 1.5) : rand(-0.5, 0.5));
   c.fillStyle = "rgba(0,0,20,.22)"; c.beginPath(); c.ellipse(x, G + 3, HR * 0.9, 8, 0, 0, TAU); c.fill();
-  const px = Math.min(6, Math.ceil(Math.abs(c.getTransform().a) * 4) / 4), ph = Math.floor(((t * 40) % 6) / 2);
+  const px = Math.min(6, Math.ceil(Math.abs(c.getTransform().a) * 4) / 4), ph = Math.floor(((t * 16) % 6) / 2);
   const ga = c.globalAlpha;
   c.globalAlpha = ga * a;
   c.drawImage(holo(p.ch, side ? -1 : 1, px, ph), x + jx - HOLO_M, y - HOLO_M, 2 * HOLO_M, 2 * HOLO_M);
@@ -537,7 +537,7 @@ function wind(c, w, t) {
   c.save(); c.globalAlpha *= 0.4 * a; c.strokeStyle = "#e6f6ff"; c.lineWidth = 3; c.lineCap = "round";
   c.beginPath();
   for (let i = 0; i < 14; i++) {
-    const y = 90 + (i * 37) % (G - 110), span = W + 300, x0 = ((t * 900 + i * 173) % span) - 150, x = d > 0 ? x0 : W - x0, L = 90 + (i % 3) * 30;
+    const y = 90 + (i * 37) % (G - 110), span = W + 300, x0 = ((t * (reducedMotion() ? 200 : 900) + i * 173) % span) - 150, x = d > 0 ? x0 : W - x0, L = 90 + (i % 3) * 30;
     c.moveTo(x, y); c.lineTo(x + d * L, y); c.quadraticCurveTo(x + d * (L + 40), y - 4, x + d * (L + 30), y - 18);
   }
   c.stroke();
@@ -545,12 +545,13 @@ function wind(c, w, t) {
   if (endK < 1) return;
   for (let n = rate(7 * a); n > 0; n--) P({ type: "leaf", x: d > 0 ? -20 : W + 20, y: rand(120, G - 30), vx: d * rand(600, 900), vy: rand(-30, 30), life: 2.2, size: 9, col: Math.random() < 0.5 ? "#3ddc84" : "#ffd36b", rot: rand(0, 6), vr: 6 });
 }
-function magnetArc(c, p, b) {
+function magnetArc(c, p, b, t) {
   const g = shoeGeo(p), x0 = g.x + g.ux * g.hl, y0 = g.y + g.uy * g.hl;
   c.save(); c.globalCompositeOperation = "lighter"; c.lineJoin = "round";
+  const takt = reducedMotion() ? 0 : Math.floor(t * 5), zack = n => { const v = Math.sin((n + takt * 13) * 127.1) * 43758.5; return (v - Math.floor(v)) * 2 - 1; };   // springt 5-mal je Sekunde statt in jedem Bild
   for (let k = 0; k < 2; k++) {
     c.beginPath(); c.moveTo(x0, y0);
-    for (let s = 1; s <= 6; s++) { const u = s / 6, j = s < 6 ? 5 : 0; c.lineTo(lerp(x0, b.x, u) + rand(-j, j), lerp(y0, b.y, u) + rand(-j, j)); }
+    for (let s = 1; s <= 6; s++) { const u = s / 6, j = s < 6 ? 5 : 0; c.lineTo(lerp(x0, b.x, u) + zack(s + k * 7) * j, lerp(y0, b.y, u) + zack(s + k * 7 + 50) * j); }
     c.strokeStyle = k ? "#ffffff" : "rgba(95,208,255,.8)"; c.lineWidth = k ? 1.5 : 4; c.stroke();
   }
   c.restore();
@@ -676,7 +677,7 @@ export function drawPuPlayer(c, st, p, t) {
   }
   if (p.wingT > 0 && g) {
     // Flügel an der Ferse, zeigt nach hinten (flattert in der Luft schnell, am Boden ruhig)
-    const k = g.L / 48 * 0.72, flap = p.onG ? Math.sin(t * 8) * 0.15 : Math.sin(t * 22) * 0.4;
+    const k = g.L / 48 * 0.72, flap = p.onG ? Math.sin(t * 8) * 0.15 : Math.sin(t * 18) * 0.4;
     c.save(); c.translate(g.x - g.ux * g.L * 0.42, g.y - g.uy * g.L * 0.42 - g.L * 0.08); c.scale(g.dir * k, k); c.rotate(-1.2 + flap);
     c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-34, -38, -8, -50); c.quadraticCurveTo(6, -28, 18, -40); c.quadraticCurveTo(20, -14, 0, 0); c.closePath();
     c.fillStyle = "#fff"; c.fill(); c.lineWidth = 3 / k; c.strokeStyle = INK; c.lineJoin = "round"; c.stroke(); c.restore();
@@ -726,13 +727,13 @@ export function drawPuBanner(c, y0) {
   const tt = banner.t, k = banner.k, col = famCol(famOf(k)), info = POWERUPS[k];
   const s = reducedMotion() ? 1 : tt < 0.25 ? lerp(0.7, 1.05, easeOut(tt / 0.25)) : tt < 0.4 ? lerp(1.05, 1, (tt - 0.25) / 0.15) : 1;
   const a = Math.min(1, tt * 6) * (tt > BANNER_DUR - 0.3 ? Math.max(0, (BANNER_DUR - tt) / 0.3) : 1);
-  const name = String(info.name || k).toUpperCase(), tag = String(info.tag || ""), by = y0 + 44 - (reducedMotion() ? 0 : (1 - Math.min(1, tt * 5)) * 30);
+  const name = String(info.name || k).toUpperCase(), tag = String((banner.op ? info.tagOp : info.tag) || ""), by = y0 + 44 - (reducedMotion() ? 0 : (1 - Math.min(1, tt * 5)) * 30);
   c.save(); c.globalAlpha = a; c.translate(W / 2, by); c.rotate(-0.04); c.scale(s, s);
   c.textAlign = "center"; c.textBaseline = "alphabetic"; c.lineJoin = "round"; c.font = `44px ${displayFont()}`;
-  const hw = Math.max(c.measureText(name).width, tag ? tag.length * 9 : 0) / 2 + 8;
-  bannerBox = { x0: W / 2 - hw, x1: W / 2 + hw, y0: by - 44, y1: by + (tag ? 38 : 10) };
+  const hw = Math.max(c.measureText(name).width, tag ? tag.length * 13 : 0) / 2 + 8;
+  bannerBox = { x0: W / 2 - hw, x1: W / 2 + hw, y0: by - 44, y1: by + (tag ? 44 : 10) };
   c.lineWidth = 11; c.strokeStyle = INK; c.strokeText(name, 0, 0); c.lineWidth = 4.5; c.strokeStyle = "#fff"; c.strokeText(name, 0, 0); c.fillStyle = col; c.fillText(name, 0, 0);
-  if (tag) { c.rotate(0.04); c.font = "900 18px Nunito, sans-serif"; c.lineWidth = 5; c.strokeStyle = INK; c.strokeText(tag, 0, 30); c.fillStyle = "#fff"; c.fillText(tag, 0, 30); }
+  if (tag) { c.rotate(0.04); c.font = "900 26px Nunito, sans-serif"; c.lineWidth = 7; c.strokeStyle = INK; c.strokeText(tag, 0, 34); c.fillStyle = "#fff"; c.fillText(tag, 0, 34); }
   c.restore();
 }
 let bannerBox = null;

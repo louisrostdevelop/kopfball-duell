@@ -5,10 +5,13 @@ import { W, G, GOAL_W, arenaById, clamp } from "../../content/config.js";
 import { pr } from "../sim/base.js";
 import { aimAngle, footH, shoeDims, shoeGeoAt, shotH, swingAt, swingVelAt, swingAngles, tUpOf } from "../sim/shoe.js";
 import { kickMul, maxBall } from "../sim/rules.js";
+import { superMech } from "../sim/supers.js";
 import { MOVE, PU, SHOE } from "../sim/tuning.js";
 import { datan2, dcos, dhypot, dsin, rnd } from "../../content/dmath.js";
 import { ballEnv, ballPath, contact, glide, glideStep, judge, jumpProfile, runSpeed, slipAcc, superValue } from "./world.js";
-import { levelOf } from "./levels.js";
+import { FIRST, levelOf } from "./levels.js";
+import { eigenBot } from "../sim/eigen.js";
+import { sprunglos } from "../sim/player.js";
 
 const DT = 1 / 120;
 let thinkPath = null;
@@ -38,6 +41,7 @@ export function makeBrain(i, level, seed, keeper = false) {
     sup: 0, slideCD: 0, switches: 0, tx: -1, jit: 0, jcd: 0, mag: 0, magW: 0, magX: 0, magJ: -1, iced: 0, tapT: 0, tapK: 0, still: 0, held: 0, sx: 0, px: 0, stuck: 0, blind: 0, bvx: 0, bvy: 0,
     plan: { ...NO_PLAN } };
   if (keeper) B.keeper = true;
+  if (level === FIRST) { B.open = 0; B.openN = 0; B.leap = 1; B.leapT = 0; }
   return B;
 }
 /**
@@ -112,6 +116,8 @@ function simPlan(st, p, F, pl, sp, rest, prof) {
   return null;
 }
 
+/** Eingewickelt (Super Strickmuster)? Dann kann er nicht springen (movePlayer) */
+const tied = sprunglos;
 /** Ruht der Ball schon länger? (Zähler in brainInput) */
 const resting = B => !B.keeper && B.still > REST.t;
 
@@ -122,7 +128,7 @@ function think(st, B, p, L, E) {
   // Wahrnehmung: Tempo des Balls mit Schätzfehler (wächst mit der Vorausschau)
   const nb = { ...b, vx: b.vx + gauss(B) * L.perr, vy: b.vy + gauss(B) * L.perr * 0.6 };
   const P = ballPath(E, nb, 1.5, 1 / 60);
-  const prof = p.onG ? jumpProfile(st, p, true) : null;
+  const prof = p.onG && !tied(p) ? jumpProfile(st, p, true) : null;   // eingewickelt: keine Sprungpläne
   const cands = [];
   const ice = slipAcc(st);
   const reach = (tx, t) => (ice ? glide((tx > p.x ? 1 : -1) * p.vx, ice, sp, t + 0.02) >= Math.abs(tx - p.x) : Math.abs(tx - p.x) / sp <= t + 0.02);
@@ -255,7 +261,7 @@ function fallback(st, B, p, P, pick, threat, L) {
  * ginge danach Richtung eigenes Tor, lieber anhalten, zurückweichen oder drüber springen.
  */
 function safeWay(st, B, p, E, P, plan) {
-  const r = pr(p), sp = runSpeed(st, p), rest = G - footH(p), prof = p.onG ? jumpProfile(st, p, true) : null, ice = slipAcc(st);
+  const r = pr(p), sp = runSpeed(st, p), rest = G - footH(p), prof = p.onG && !tied(p) ? jumpProfile(st, p, true) : null, ice = slipAcc(st);
   const bump = (tx, jump) => {
     let worst = null, t0 = 0;
     if (ice) { G1.x = p.x; G1.v = p.vx; }
@@ -277,7 +283,7 @@ function safeWay(st, B, p, E, P, plan) {
   if (v0 === null || v0 > -0.3) return plan;
   let best = { tx: plan.tx, jump: false, v: v0 };
   for (const [tx, jump] of [[p.x, false], [p.x - p.dir * 90, false], [plan.tx, true], [p.x, true]]) {
-    if (jump && !p.onG) continue;
+    if (jump && !prof) continue;
     const v = bump(tx, jump), vv = v === null ? 0.05 : v;
     if (vv > best.v + 0.05) best = { tx, jump, v: vv };
   }
@@ -386,6 +392,7 @@ function magnet(st, B, p, E, dt) {
     const need = q.y - g.y;   // Kopfhöhe relativ zum Stand, bei der die Schuhmitte auf Höhe des Balls ist
     let js = -1, hy = 0, hvy = 0;
     if (need > -(g.hl + g.rs + b.r)) js = -1;
+    else if (tied(p)) continue;
     else {
       const f = prof.find(z => z.vy <= 60 && Math.abs(z.y - need) < 14 && z.t <= q.t - 0.02);
       if (!f) continue;
@@ -428,12 +435,15 @@ function smash(st, B, p, dt) {
   let tx = b.x - p.dir * 8;
   // liegt er an einem Block, so weit daneben zielen, dass er an der Kante vorbei nach unten kommt
   for (const ob of st.obs || []) if (ob.t === "plat" && ob.block && b.y > ob.y && Math.abs(tx - ob.x) < ob.w / 2 + r * 0.8 + 9) tx = ob.x + Math.sign(b.x - ob.x) * (ob.w / 2 + r * 0.8 + 9);
+  // steht der Gegner im Weg, an ihm vorbei auf die freie Seite des Balls zielen (sonst hüpft er nur auf dessen Kopf)
+  const o = st.p[1 - B.i], gap = r + pr(o) + 4, free = o.x + (Math.sign(b.x - o.x) || -p.dir) * gap;
+  if (Math.abs(tx - o.x) < gap && Math.abs(free - b.x) < r * 0.9 && free > r && free < W - r) tx = free;
   const dx = tx - p.x;
   B.px = p.x; B.plan.k = "none"; B.thinkT = 0;
   if (Math.abs(dx) > 6) c[dx > 0 ? "r" : "l"] = true;
   if (p.onG) { if (B.jcd <= 0 && (B.stuck > 0.15 || Math.abs(dx) < r * 2.5)) { B.jHold = 0.36; B.jcd = 0.5; B.stuck = 0; } }
-  else if (Math.abs(b.x - p.x) < r * 0.7 && b.y > p.y + r && p.vy > -200) c.d = true;
-  if (B.jHold > 0) { B.jHold -= dt; c.j = true; }
+  else if (Math.abs(b.x - p.x) < r * 0.95 && b.y > p.y + r && p.vy > -200) c.d = true;
+  if (B.jHold > 0 && !tied(p)) { B.jHold -= dt; c.j = true; }
   return c;
 }
 
@@ -466,8 +476,56 @@ function superNow(st, B, p, E, dt) {
   return !j.block || B.plan.k === "save" || B.held > SUPER.wait || (st.t < SUPER.last && !st.gold && !st.rules.win);
 }
 
+/**
+ * Erstes Spiel, erster Anstoß (openWait, core/first.js): er lauert, bis der Spieler den Ball berührt hat, sucht dann so
+ * lange (s) den Abstand und verschätzt sich beim Sprung. Er lauert wie ein Mensch: tänzelt vor seinem Tor und hüpft ab und zu
+ */
+const OPEN_WAIT = -1, OPEN_T = 2.5;
+export const openWait = B => { B.open = OPEN_WAIT; B.openN = 0; };
+const LURK = { x: [0, 70, 25, 95, 10, 60], hold: 0.75, hop: 3, hopT: 0.08 };   // Ziele (px vor dem Startplatz), je Ziel (s), jedes wievielte mit Hüpfer
+const HOME = 0.283;   // Startplatz (Anteil der Feldbreite, state.js mkPlayer)
+function lurk(st, B, p, dt) {
+  const c = {}, d = p.dir, home = d > 0 ? W * HOME : W - W * HOME;
+  if (B.open === OPEN_WAIT) {
+    B.openN += dt;
+    const n = Math.floor(B.openN / LURK.hold), to = home + d * LURK.x[n % LURK.x.length], gap = (to - p.x) - p.vx * 0.12;
+    if (Math.abs(gap) > 14) c[gap > 0 ? "r" : "l"] = true;
+    if (n % LURK.hop === LURK.hop - 1 && B.openN - n * LURK.hold < LURK.hopT) c.j = true;
+  } else {
+    // dem Ball entgegen, aber nicht zu weit; kommt er nah, weicht er zurück und springt darüber
+    const gap = (st.b.x - p.x) * d;
+    if (!B.leap) { if (!p.onG) c[d > 0 ? "r" : "l"] = true; }   // im Sprung über den Ball hinweg
+    else if (gap > 420 && (p.x - home) * d < 150) c[d > 0 ? "r" : "l"] = true;
+    else if (gap < 300 && (p.x - home) * d > -230) c[d > 0 ? "l" : "r"] = true;
+  }
+  return c;
+}
+/**
+ * Sprung über einen flachen Schuss (L.leap, nur Stufe FIRST): kurz bevor der Ball da ist. Ob er springt, entscheidet sich bei
+ * jeder Berührung des Gegners neu; am ersten Anstoß immer
+ */
+const LEAP = { lead: 0.22, v: 150, high: 150 };
+function leap(st, B, p, L, dt, c) {
+  const b = st.b, gap = (b.x - p.x) * p.dir, vx = -(b.vx - p.vx) * p.dir;
+  if (B.open === 0 && b.lt === 1 - B.i && b.tch <= dt * 1.01) B.leap = rnd(B) < L.leap ? 1 : 0;
+  B.leapT -= dt;
+  if (B.leap && !b.fx && p.onG && vx > LEAP.v && gap > 0 && (gap - pr(p) - b.r) / vx < LEAP.lead && b.y > p.y - LEAP.high) { B.leap = 0; B.leapT = 0.3; }
+  if (B.leapT > 0) c.j = true;
+}
+
 /** Eingabe des Bots für diesen Physikschritt */
 export function brainInput(st, B, dt) {
+  const L = levelOf(B.lvl);
+  if (!L.leap) return brainMove(st, B, dt);
+  if (st.ph !== "play") { if (B.open > 0) B.open = 0; B.leapT = 0; return brainMove(st, B, dt); }
+  const p = st.p[B.i], open = B.open === OPEN_WAIT || B.open > 0;
+  if (B.open === OPEN_WAIT) { if (st.b.lt !== -1) B.open = OPEN_T; } else if (B.open > 0) B.open = Math.max(0, B.open - dt);
+  const c = open ? lurk(st, B, p, dt) : brainMove(st, B, dt);
+  leap(st, B, p, L, dt, c);
+  return c;
+}
+
+function brainMove(st, B, dt) {
   const p = st.p[B.i], b = st.b, L = eased(levelOf(B.lvl), st.s[B.i] - st.s[1 - B.i]), c = {};
   if (st.ph !== "play") { B.thinkT = 0; B.jHold = 0; B.plan.k = "none"; B.still = 0; B.sx = b.x; B.blind = 0; B.bvx = b.vx; B.bvy = b.vy; return c; }
   const r = pr(p), dir = p.dir;
@@ -476,12 +534,14 @@ export function brainInput(st, B, dt) {
   const hitNow = b.fx ? b.fxO !== B.i && b.fxT <= dt * 1.5 : b.lt === 1 - B.i && b.tch <= dt * 1.01;
   if (hitNow && dhypot(b.vx - B.bvx, b.vy - B.bvy) > NEWS) { B.blind = L.react; B.thinkT = L.react; B.wait = 0; } else B.blind -= dt;
   B.bvx = b.vx; B.bvy = b.vy;
-  // Meteor und Steinschlag des Gegners: wo sie herunterkommen, sieht auch er erst, wenn sie da sind; bis dahin
+  // Super des Gegners, der erst noch von oben kommt (Meteor, Steinschlag): wo, sieht auch er erst, wenn er da ist; bis dahin
   // bleibt er stehen, danach braucht er seine Reaktionszeit wie bei einem Schuss
-  const sky = b.fxO === 1 - B.i && b.fxP === 0 && (b.fx === "meteor" || b.fx === "stone");
+  const sky = !!b.fx && b.fxO === 1 - B.i && !!superMech(b.fx).verdeckt?.(b);
   if (sky) { B.blind = L.react; B.thinkT = L.react; B.wait = 0; B.plan = { ...NO_PLAN, k: "guard", tx: p.x }; }
   B.thinkT -= dt; B.wait -= dt; B.press -= dt; B.slideCD -= dt; B.kErrT -= dt; B.sup -= dt; B.jcd -= dt;
   if (iceTap(B, p, L, dt, c)) return c;
+  // eben eingewickelt: laufenden Sprung und geplanten Sprung verwerfen, der nächste Plan kommt ohne aus
+  if (tied(p)) { B.jHold = 0; if (B.plan.jumpAt >= 0) { B.plan.k = "none"; B.plan.jumpAt = -1; B.plan.pressAt = -1; } if (B.magJ >= 0) { B.mag = 0; B.magJ = -1; } }
   const E = ballEnv(st);
   const mc = magnet(st, B, p, E, dt);
   if (mc) return mc;
@@ -513,7 +573,9 @@ export function brainInput(st, B, dt) {
   // Laufen mit Bremsweg (während der Reaktionszeit läuft der alte Weg weiter)
   // (schwingt der Schuh gerade nach oben, bleibt das Ziel: pressNow hat mit ihm gerechnet, sonst läuft er dem Schuss davon)
   if ((B.wait <= 0 || pl.k === "none") && !(p.lgS === 1 && !p.lgHit)) B.tx = pl.tx;
-  const tx = keeperBrake(st, B, p, B.tx < 0 ? p.x : B.tx), dx = tx - p.x, dead = 6 + Math.abs(p.vx) * 0.03;
+  // Arenen und Köpfe mit eigener Mechanik geben einen Hinweis (bot in mechanik.js): anderes Ziel oder springen
+  const rat = eigenBot(st, p, B.tx < 0 ? p.x : B.tx);
+  const tx = keeperBrake(st, B, p, rat.x), dx = tx - p.x, dead = 6 + Math.abs(p.vx) * 0.03;
   // Eis: rechtzeitig loslassen (ohne Taste bremst er am besten), sonst rutscht er am Ziel vorbei
   const ice = slipAcc(st), brake = ice && p.vx * dx > 0 && p.vx * p.vx >= 2 * (p.onG ? ice : ice * AIR_GRIP) * MOVE.stopG * Math.abs(dx);
   if (brake) { /* rollt aus */ } else if (dx > dead) c.r = true; else if (dx < -dead) c.l = true;
@@ -527,6 +589,7 @@ export function brainInput(st, B, dt) {
   }
   // Ball liegt auf meinem Kopf: nach vorne und springen (Torwart: nur in seinem Bereich)
   if (Math.abs(b.x - p.x) < r * 0.6 && b.y < p.y - r && b.y > p.y - r - b.r - 30 && Math.abs(b.vy) < 120 && !outOfZone(B, p.x + dir * 80)) { c.r = dir > 0; c.l = dir < 0; if (p.onG) { B.jHold = 0.3; } }
+  if (rat.spring && p.onG && B.jHold <= 0) B.jHold = 0.3;
   // Sprung zum geplanten Zeitpunkt
   if (pl.jumpAt >= 0 && p.onG && st.el >= pl.jumpAt) {
     // nur springen, wenn der Ball noch in der Nähe des geplanten Treffpunkts ist (sonst ist der Plan veraltet)
@@ -534,7 +597,7 @@ export function brainInput(st, B, dt) {
     if (left > -0.02 && left < 0.7 && dhypot(b.x - pl.cx, b.y - pl.cy) < dhypot(b.vx, b.vy) * left + 140) B.jHold = pl.jFull ? 0.36 : 0.02;
     pl.jumpAt = -1;
   }
-  if (B.jHold > 0) { B.jHold -= dt; c.j = true; }
+  if (B.jHold > 0 && !tied(p)) { B.jHold -= dt; c.j = true; }
   // Schwung: im richtigen Moment, wenn der Treffer etwas bringt
   if (B.kErrT <= 0) { B.kErrT = 0.3; B.kErr = gauss(B) * L.tjit; }
   // Schuss in der Luft: Schwung zum geplanten Zeitpunkt (die Flugbahn kennt nur der Plan)

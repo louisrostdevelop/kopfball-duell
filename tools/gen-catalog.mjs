@@ -1,9 +1,9 @@
-// Erzeugt supabase/catalog.sql aus den Spielinhalten (js/content, js/core/economy.js).
+// Erzeugt supabase/catalog.sql aus den Spielinhalten (js/inhalte, js/content, js/core/economy.js), ohne den Vorrat.
 // Gegenstände heißen auf dem Server "art:id" (head:kalle, ball:neon, arena:neon), damit gleiche Namen nicht kollidieren.
 // So gibt es nur EINE Quelle für Köpfe, Bälle, Arenen, Preise, Aufgaben, Erfolge und die Karriere.
 //   node tools/gen-catalog.mjs          schreibt die Datei
 // tests/sim/catalog.test.mjs prüft, dass sie aktuell ist.
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CHARS, BALLS, ARENAS, ACHIEVEMENTS, rarityOf, GEM_PRICE, SHOP_LEVEL, PAYMENTS } from "../js/content/config.js";
 import { TASKS, WEEKLY } from "../js/core/economy.js";
@@ -45,7 +45,7 @@ export function catalogSql() {
   L.push(items.map(i => `  (${q(i.id)}, ${q(i.kind)}, ${q(i.rarity)}, ${q(i.coins)}, ${q(i.gems)}, ${q(JSON.stringify(i.meta))}::jsonb)`).join(",\n"));
   L.push("on conflict (id) do update set kind = excluded.kind, rarity = excluded.rarity, price_coins = excluded.price_coins, price_gems = excluded.price_gems, meta = excluded.meta, active = true;");
   // Was es nicht mehr gibt (z. B. entfernte Kosmetik): nicht löschen (Besitz bleibt), aber nicht mehr aus Kisten oder Shop
-  L.push(`update game.items set active = false where id not in (${items.map(i => q(i.id)).join(", ")});`);
+  L.push(`update game.items set active = false where id not in (\n${items.map(i => "  " + q(i.id)).join(",\n")}\n);`);
   L.push(`-- Echtgeld ${PAYMENTS ? "an" : "aus"} (PAYMENTS in js/content/config.js)`);
   L.push("insert into game.products (id, gems, items, price_cents, once_per_player, active) values");
   L.push(PRODUCTS.map(p => `  (${q(p.id)}, ${p.gems}, ${arr(p.items || [])}, ${p.price}, ${p.once ? "true" : "false"}, ${PAYMENTS ? "true" : "false"})`).join(",\n"));
@@ -73,6 +73,7 @@ export function catalogSql() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  writeFileSync(new URL("../supabase/catalog.sql", import.meta.url), catalogSql());
-  console.log("supabase/catalog.sql geschrieben");
+  const f = new URL("../supabase/catalog.sql", import.meta.url), neu = catalogSql(), alt = existsSync(f) ? readFileSync(f, "utf8") : "";
+  if (process.argv.includes("--pruefen")) { if (neu !== alt) { console.error("Nicht aktuell (npm run inhalte): supabase/catalog.sql"); process.exit(1); } }
+  else { if (neu !== alt) writeFileSync(f, neu); console.log(neu !== alt ? "supabase/catalog.sql geschrieben" : "supabase/catalog.sql war aktuell"); }
 }

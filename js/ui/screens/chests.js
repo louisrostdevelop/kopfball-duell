@@ -1,13 +1,14 @@
 // Kisten: Übersicht (ungeöffnete Kisten, Splitter, Garantien, Chancen), Öffnen mit Enthüllung
 import { charById, RARITY } from "../../content/config.js";
-import { CHEST_TIERS, CHESTS, cosById, PITY } from "../../content/cosmetics.js";
-import { S } from "../../app/profile.js";
+import { CHEST_TIERS, CHESTS, COS_KINDS, cosById, levelChest, PITY } from "../../content/cosmetics.js";
+import { S, tasks, weekly, xpFor } from "../../app/profile.js";
 import { onSync, openChest } from "../../app/account.js";
 import { App } from "../../app/state.js";
-import { avatarCanvas, shoeCanvas } from "../render/art.js";
+import { avatarCanvas, emojiCanvas, emoteCanvas, shoeCanvas } from "../render/art.js";
 import { chestSvg } from "../render/chest-art.js";
 import { refreshTop } from "./home.js";
-import { $, esc, lockBehind, modal, RCOL, toast } from "../dom.js";
+import { reducedMotion } from "../motion.js";
+import { $, esc, lockBehind, modal, nextModals, RCOL, toast } from "../dom.js";
 import { registerScreen, showScreen } from "../nav.js";
 import { audio as A } from "../../app/services.js";
 import { num, t } from "../../content/i18n.js";
@@ -25,17 +26,19 @@ export function chestEl(tier, size = 96) {
 const RC = { basis: "#fff1a0", selten: "#4fc3ff", episch: "#c084ff", legend: "#ffd23f" };
 const RANK = { basis: 0, selten: 1, episch: 2, legend: 3 };
 
-/** Platzhalter-Symbol für Kosmetik: einfache Form in der Farbe des Gegenstands */
+/** Bild für Kosmetik; ohne eigene Zeichnung eine einfache Form in der Farbe des Gegenstands */
 export function cosIcon(id, size = 56) {
-  const c = cosById(id), d = document.createElement("span");
+  const c = cosById(id), d = document.createElement("span"), art = id.split(":")[0];
   d.className = "cosic k-" + (c ? c.kind : "x"); d.style.setProperty("--col", c ? c.col : "#ccc"); d.style.setProperty("--s", size + "px");
-  if (c && c.kind === "emoji") d.textContent = c.glyph;
+  if (c && c.kind === "emoji") d.append(emojiCanvas(c, size) || c.glyph);
+  else if (c?.kind === "emote" && c.still !== undefined) d.append(emoteCanvas(c, size, S.char));
   else if (c && (c.kind === "emote" || (c.kind === "goalfx" && c.ic))) d.innerHTML = `<svg viewBox="0 0 48 48"><use href="#cos-${c.kind}"/></svg><b class="eic">${esc(c.ic)}</b>`;
   else if (c && c.skin) d.append(shoeCanvas(c.skin, size));
-  else d.innerHTML = `<svg viewBox="0 0 48 48"><use href="#cos-${c ? c.kind : "shoes"}"/></svg><b>${c ? c.n : ""}</b>`;
+  else d.innerHTML = `<svg viewBox="0 0 48 48"><use href="#cos-${c ? c.kind : art === "emoji" || !COS_KINDS.includes(art) ? "emote" : art}"/></svg><b>${c ? c.n : ""}</b>`;
   return d;
 }
-export const itemName = id => { const [k, x] = id.split(":"); return k === "head" ? charById(x).name : (cosById(id) || { name: id }).name; };
+/** Kosmetik, die diese Fassung noch nicht kennt (Server ist neuer): Name der Art statt der id */
+export const itemName = id => { const [k, x] = id.split(":"); return k === "head" ? charById(x).name : cosById(id)?.name || (COS_KINDS.includes(k) ? t("cos.kind." + k) : id); };
 
 function render() {
   $("chestShards").textContent = num(S.shards || 0);
@@ -51,7 +54,19 @@ function render() {
   }
   const p = S.pity || {};
   $("chestPity").textContent = t("chest.pity", { epic: Math.max(1, PITY.epic - (p.epic || 0)), legend: Math.max(1, PITY.legend - (p.legend || 0)) });
-  $("chestHint").textContent = S.chests.length ? t("chest.tapToOpen") : t("chest.howToGet");
+  $("chestHint").textContent = S.chests.length ? t("chest.tapToOpen") : t("chest.next");
+  ways();
+}
+
+/** Wie weit es bis zur nächsten Kiste ist: Level, Tagesaufgaben, Wochenaufgaben */
+function ways() {
+  const box = $("chestWays"), done = l => l.filter(x => x.done).length, day = tasks(), week = weekly().list; box.innerHTML = "";
+  for (const [tier, text, a, b, unit] of [[levelChest(S.level + 1), t("level.title", { n: S.level + 1 }), S.xp, xpFor(S.level), " XP"], ["bronze", t("chest.allDay"), done(day), day.length, ""], ["silver", t("chest.allWeek"), done(week), week.length, ""]]) {   // i18n-ok: XP
+    const d = document.createElement("div"); d.className = "task" + (a >= b ? " done" : "");
+    d.append(chestEl(tier, 40));
+    d.insertAdjacentHTML("beforeend", `<div class="tk-main"><b>${text}</b><div class="tk-prog"><div class="prog"><i style="width:${Math.round(a / b * 100)}%"></i></div><small>${a}/${b}${unit}</small></div></div>`);
+    box.append(d);
+  }
 }
 
 /** Zeigt die Kisten (Startbildschirm, nach Level-Up) */
@@ -71,14 +86,14 @@ export async function openChestOverlay(c) {
   // 1. Kiste fällt herein, 2. wackelt, bis der Server geantwortet hat (mindestens 1 s)
   const ch = chestEl(tier, 180); ch.classList.add("drop"); stage.append(ch);
   ov.hidden = false; lockBehind(); A.sfx("click");
-  // Weniger Bewegung gewünscht (Systemeinstellung): kurzer Ablauf ohne Wackeln und Aufladen
-  const quick = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, q = ms => (quick ? Math.min(ms, 60) : ms); // i18n-ok: Media-Query
+  // Weniger Bewegung gewünscht: kurzer Ablauf ohne Wackeln und Aufladen
+  const quick = reducedMotion(), q = ms => (quick ? Math.min(ms, 60) : ms);
   const wait = ms => new Promise(res => { setTimeout(res, q(ms)); });
   const shake = { on: true };
   (async () => { await wait(420); if (!shake.on) return; ch.classList.remove("drop"); ch.classList.add("shake"); while (shake.on) { A.sfx("chest-shake"); await wait(260); } })();
   let r;
   try { [r] = await Promise.all([openChest(c.id), wait(1000)]); }
-  catch (e) { shake.on = false; ov.hidden = true; lockBehind(); busy = false; toast(t(e && e.code === "offline" ? "sync.buyOffline" : "chest.failed"), "i-lock"); return; }
+  catch (e) { shake.on = false; ov.hidden = true; lockBehind(); nextModals(); busy = false; toast(t(e && e.code === "offline" ? "sync.buyOffline" : "chest.failed"), "i-lock"); return; }
   shake.on = false;
   // Beste Seltenheit bestimmt Farbe und Größe der Enthüllung; der beste Gegenstand kommt zuletzt
   const isHead = it => it.id.startsWith("head:");
@@ -97,7 +112,7 @@ export async function openChestOverlay(c) {
     s.className = "cospark"; s.style.setProperty("--dx", Math.cos(a) * d + "px"); s.style.setProperty("--dy", Math.sin(a) * d * 0.8 - 30 + "px");
     s.style.animationDelay = Math.random() * 0.12 + "s"; stage.append(s);
   }
-  if (big) { const f = document.createElement("div"); f.className = "co-flash"; ov.append(f); setTimeout(() => f.remove(), 700); }
+  if (big && !quick) { const f = document.createElement("div"); f.className = "co-flash"; ov.append(f); setTimeout(() => f.remove(), 700); }
   // 5. Karten fliegen aus der Kiste
   const list = [];
   if (r.coins) list.push({ html: `<span class="coin big"></span><b>+${num(r.coins)}</b>`, cls: "basis", snd: "coin" });
@@ -144,5 +159,5 @@ export function initChests() {
   onSync(() => { if (App.screen === "chests" && !busy) render(); });
   $("btnChestOdds").onclick = () => { A.sfx("click"); oddsModal(); };
   $("btnLocker").onclick = () => { A.sfx("click"); showScreen("locker"); };
-  $("coDone").onclick = () => { A.sfx("click"); $("chestOpen").hidden = true; lockBehind(); if (App.screen === "chests") render(); };
+  $("coDone").onclick = () => { A.sfx("click"); $("chestOpen").hidden = true; lockBehind(); nextModals(); if (App.screen === "chests") render(); };
 }

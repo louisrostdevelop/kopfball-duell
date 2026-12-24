@@ -1,11 +1,12 @@
 // Gegnersuche (Casual / Ranked): Wartezeit, Gegner gefunden, Verbindungsaufbau
 import { avatarCanvas } from "../render/art.js";
-import { $, modal, onTap, toast } from "../dom.js";
+import { $, modal, onTap } from "../dom.js";
 import { goBack, registerScreen } from "../nav.js";
 import { S } from "../../app/profile.js";
 import { tutorialLines } from "../../app/game.js";
 import { App } from "../../app/state.js";
-import { cancelSearch, errText, findMatch, league } from "../../app/matchmaking.js";
+import { cancelSearch, findMatch, league } from "../../app/matchmaking.js";
+import { withOnline } from "../../app/online-gate.js";
 import { endWarmup, QUIET_MS, quietTip } from "../../app/warmup.js";
 import { serverState } from "../../app/account.js";
 import { cleanCos } from "../../app/cosmetics.js";
@@ -106,7 +107,7 @@ export function leaveWarmup() { endWarmup(); goBack(); softCut(true); }   // ein
 /** Neu geladen während der Suche: Bescheid sagen, mit einem Tipp geht es weiter */
 export function searchEnded(mode) {
   modal({ title: t("search.ended"), icon: "i-clock", ribbon: "blue", cls: "searchended", body: `<p>${t("search.endedText")}</p>`, btn: t("search.resume"), cancel: t("end.menu"), sticky: true, dismiss: true,
-    onOk: () => { findMatch(mode).catch(e => toast(errText(e), "i-close")); } });
+    onOk: () => { withOnline(() => findMatch(mode)); } });
 }
 
 export function initSearch() {

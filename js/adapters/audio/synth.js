@@ -115,6 +115,8 @@ export function play(kind, v = 1, out = bus) {
   level = Math.pow(10, (TRIM[kind] || 0) / 20); bus = out;
   try { return recipe(kind, v); } finally { level = 1; bus = own; }
 }
+/** fn mit eigenem Ausgang für tone, fm und hiss (Klänge der Inhalte, webaudio.js) */
+export function mitBus(out, fn) { const own = bus; bus = out; try { fn(); } finally { bus = own; } }
 function recipe(kind, v) {
   const k = Math.max(0.3, Math.min(1.6, v)), pan = rnd(-0.12, 0.12), sp = spread(0.04);
   switch (kind) {
@@ -287,6 +289,13 @@ function recipe(kind, v) {
       return true;
     case "puWind": hiss(0, { type: "bandpass", f0: 500, f1: 1400, q: 0.8, vol: 0.18, a: 0.25, h: 0.35, d: 0.9, flutter: 6, cat: "fx" }); return true;
     case "puTime": tone(0, { type: "sine", f0: 110, f1: 66, glide: 0.8, vol: 0.22, a: 0.02, d: 0.8, cat: "fx", send: 0.3 }); return true;   // Zeitblase: tiefer Ton fällt
+
+    // ----- Umgebung (sehr leise, effects.js ambient) -----
+    case "amb-dach": // Nachtwind über der Stadt, die Lüftung brummt darunter
+      hiss(0, { type: "bandpass", f0: 260, f1: 520, q: 0.7, vol: 0.07, a: 1.6, h: 1.2, d: 2.6, cat: "fx", send: 0.2, pan: rnd(-0.5, 0.5) });
+      tone(0, { type: "sine", f0: 65, vol: 0.05, a: 1.4, h: 1.6, d: 2.4, cat: "fx" }); return true;
+    case "amb-jahrmarkt": // Drehorgel von weit weg: ein paar Töne im Walzertakt
+      { const m = [[C.C5, C.E5, C.G5], [C.F4, C.A4, C.C5], [C.G4, C.B4, C.D5]][Math.floor(Math.random() * 3)]; [0, 1, 2, 1, 2, 0].forEach((n, i) => bell(i * 0.42, m[n] + 12, i % 3 ? 0.016 : 0.026, { d: 0.7, cat: "fx", send: 0.5, pan: 0.3 })); } return true;
 
     // ----- Spielablauf -----
     case "count": bell(0, C.C5, 0.13, { d: 0.35 }); return true;

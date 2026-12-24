@@ -47,7 +47,7 @@ test("Offline hält das Spiel an, wenn das Fenster den Fokus verliert; online l�
   await page.evaluate(() => { window.__kd.mode = "host"; }); await blur(false); await page.waitForTimeout(100);
   assert.equal(await screen(page), null, "online");
   await page.evaluate(() => { window.__kd.mode = "cpu"; }); await blur(false); await page.waitForTimeout(100);
-  assert.equal(await screen(page), "pause");
+  assert.equal(await screen(page), "pause"); assert.equal(await page.textContent("#pauseTitle"), "Pause"); assert.equal(await page.locator("#pauseWarm").isVisible(), false);
   const t0 = await page.evaluate(() => window.__kd.st.t); await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => window.__kd.st.t), t0, "Uhr steht");
   await page.click("#btnResume"); assert.equal(await screen(page), null);
@@ -99,20 +99,5 @@ test("Tasten aus der Pause wirken nicht im Spiel", async () => {
   await page.keyboard.down("KeyD"); await page.keyboard.press("Escape"); await page.keyboard.press("Escape"); await page.waitForTimeout(200);
   assert.ok(await page.evaluate(() => window.__kd.st.p[0].vx) > 100, "Laufen geht weiter, wenn die Taste noch gehalten wird");
   await page.keyboard.up("KeyD");
-  assert.deepEqual(errors, []);
-});
-
-test("Einführung: wartet hochkant auf „Handy drehen“ und in der Pause, gilt erst danach als gesehen", async () => {
-  const { page, errors } = await openPage(env, { ...VIEW.portrait }, { save: { tutorial: false }, init: [() => { Element.prototype.requestFullscreen = Element.prototype.webkitRequestFullscreen = undefined; }] });
-  const seen = () => page.evaluate(async () => (await import("/js/app/profile.js")).S.tutorial), toasts = () => page.locator("#toasts .toast").allInnerTexts();
-  await page.evaluate(() => { document.querySelector("#btnPlay").click(); document.querySelector("#btnKickoff").click(); });
-  await page.locator("#rotate").waitFor({ state: "visible" }); await page.waitForTimeout(2200);
-  assert.deepEqual(await toasts(), [], "hinter „Handy drehen“ kommt nichts"); assert.equal(await seen(), false);
-  await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(900);
-  assert.equal((await toasts()).length, 1, "gedreht: erster Hinweis");
-  await page.evaluate(async () => (await import("/js/app/game.js")).pause(true)); await page.waitForTimeout(4000);
-  assert.deepEqual(await toasts(), [], "Pause: keine neuen Hinweise"); assert.equal(await seen(), false);
-  await page.evaluate(async () => (await import("/js/app/game.js")).pause(false));
-  await page.waitForFunction(async () => (await import("/js/app/profile.js")).S.tutorial, null, { timeout: 9000 });
   assert.deepEqual(errors, []);
 });

@@ -1,7 +1,7 @@
 // Arenen: Freischalten im Shop (Level, neue Arenen ohne Server sofort kaufbar), jede Arena mit jedem Layout spielbar
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { start, openPage, click, VIEW, closeAll } from "./lib.mjs";
+import { start, openPage, click, VIEW, closeAll, aktiv } from "./lib.mjs";
 
 let env;
 before(async () => { env = await start(); });
@@ -26,7 +26,7 @@ test("Shop: alte Arenen ab Level frei, neue für Münzen", async () => {
 for (const [name, view] of [["Desktop", VIEW.desktop], ["Handy quer", VIEW.phone]]) test(`alle Arenen mit allen Layouts laufen (${name})`, async () => {
   const { page, errors } = await openPage(env, view);
   const combos = await page.evaluate(async () => { const C = await import("/js/content/config.js"), L = await import("/js/content/layouts.js"); return C.ARENAS.flatMap(a => ["off", 0, 1, 2].filter(i => i === "off" || L.layoutsFor(a.id)[i]).map(i => [a.id, i])); });
-  assert.equal(combos.length, 9 * 4);
+  assert.equal(combos.length, aktiv("arenen") * 4);
   for (const [arena, obs] of combos) {
     await page.evaluate(async ([a, o]) => {
       const g = await import("/js/app/game.js");

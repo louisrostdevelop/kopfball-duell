@@ -42,7 +42,7 @@ test("Endlos: jeder Sieg zählt als Rekord, auch wenn man danach aufhört", asyn
   await click(page, "#btnRunNext", 300); await finish(page, 0, 3);
   assert.deepEqual((await page.evaluate(() => window.__sent)).map(r => [r.won, r.run]), [[true, 0], [true, 1], [false, 0]], "Server erfährt die Stelle im Lauf");
   await page.waitForTimeout(1200);
-  assert.doesNotMatch(await page.locator("#toasts").innerText(), /Rekord/i, "kein neuer Rekord");
+  assert.doesNotMatch(await page.locator("#endRewards").innerText(), /Rekord/i, "kein neuer Rekord");
   assert.deepEqual(errors, []);
 });
 
@@ -51,7 +51,7 @@ test("Endlos: neuer Rekord wird am Ende des Laufs gemeldet", async () => {
   await open(page, "endless");
   await click(page, "#btnRunNext", 300); await finish(page, 3, 0); await click(page, "#btnEndAgain", 400);
   await click(page, "#btnRunNext", 300); await finish(page, 0, 3);
-  await page.locator("#toasts .toast", { hasText: /Rekord/i }).waitFor({ timeout: 3000 });
+  assert.match(await page.locator("#endRewards").innerText(), /Rekord/i);
   assert.deepEqual(errors, []);
 });
 
@@ -69,9 +69,7 @@ test("Erster Cup-Sieg des Tages zahlt die angezeigten 300 Münzen, der zweite ni
     await click(page, "#btnRunNext", 300); await finish(page, 3, 1);
     const lines = await page.locator("#endRewards .rw-line b").allInnerTexts(), sum = lines.reduce((n, x) => n + Number(x.replace("+", "")), 0);
     assert.equal(lines.includes("+300"), k === 2, `Runde ${k + 1}: ${lines}`);
-    const p = await saved(page), extra = p.tasks.list.filter(x => x.done).length;   // erledigte Tagesaufgaben zahlen extra
-    if (!extra) assert.equal(p.coins - c0, sum, "gutgeschrieben wie angezeigt");
-    else assert.ok(p.coins - c0 >= sum);
+    assert.equal((await saved(page)).coins - c0, sum, "gutgeschrieben wie angezeigt, mit Aufgaben");
     if (k < 2) await click(page, "#btnEndAgain", 400);
   }
   assert.ok(await cupLineShown(page));
@@ -159,17 +157,25 @@ test("Kurz nach dem Abpfiff beendet oder neu gestartet: das Spiel zählt", async
   assert.deepEqual([(await saved(page)).stats.games, (await saved(page)).stats.wins], [2, 2], "Beenden");
   assert.equal(await page.evaluate(() => window.__kd.screen), "home");
   await open(page, "cup"); await click(page, "#btnRunNext", 300);
-  await leave("btnQuit");
+  await whistle(page, 3, 0); await page.evaluate(() => { for (const id of ["btnPause", "btnQuit", "modalCancel"]) document.getElementById(id).click(); }); await page.waitForTimeout(1200);
   assert.equal((await saved(page)).stats.games, 3, "Cup verlassen");
   assert.deepEqual(await page.evaluate(() => [window.__kd.screen, window.__kd.run.round, window.__kd.run.done]), ["run", 1, true], "Runde gewonnen, Cup beendet");
   assert.deepEqual(errors, []);
 });
 
-test("Einführung nennt den Super", async () => {
-  for (const [view, re] of [[VIEW.desktop, /\bE\b.*Super/], [VIEW.phone, /SUPER/]]) {
-    const { page, errors } = await openPage(env, view, { save: { tutorial: false } });
-    await click(page, "#btnPlay", 200); await click(page, "#btnKickoff", 0);
-    await page.locator("#toasts .toast", { hasText: re }).waitFor({ timeout: 9000 });
-    assert.deepEqual(errors, []);
-  }
+test("Cup aufgeben fragt nach und sagt, dass man ausscheidet; Endlos fragt nicht", async () => {
+  const { page, errors } = await openPage(env, VIEW.desktop, { save: SAVE });
+  const at = () => page.evaluate(() => [window.__kd.screen, !!window.__kd.run?.done, !document.getElementById("modal").hidden]);
+  await open(page, "cup"); await click(page, "#btnRunNext", 300);
+  await page.click("#btnPause"); await page.locator("#btnQuit").dblclick();
+  assert.deepEqual(await at(), ["pause", false, true], "Doppelklick gibt nicht auf"); assert.match(await page.innerText("#modalCard"), /Cup aufgeben\?[^]*scheidest du aus/i);
+  await page.keyboard.press("Escape"); assert.deepEqual(await at(), ["pause", false, false], "zurück in der Pause");
+  await page.click("#btnQuit"); await page.waitForTimeout(400); await page.click("#modalOk"); assert.deepEqual(await at(), [null, false, false], "weiterspielen");
+  await page.click("#btnPause"); await page.click("#btnQuit");
+  await page.evaluate(async () => { const { onPad } = await import("/js/ui/controls.js"); document.getElementById("modalOk").focus(); onPad(13); onPad(0); });
+  assert.deepEqual(await at(), ["run", true, false], "ausgeschieden");
+  await page.click("#scr-run [data-back]"); await page.waitForTimeout(200);
+  await open(page, "endless"); await click(page, "#btnRunNext", 300); await page.click("#btnPause"); await page.click("#btnQuit");
+  assert.deepEqual(await at(), ["run", true, false], "Endlos wie bisher");
+  assert.deepEqual(errors, []);
 });

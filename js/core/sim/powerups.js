@@ -1,6 +1,6 @@
 // Power-ups: Kugeln (Ankündigung, Lebensdauer, Topf, Gold), Einsammeln,
 // Wirkungen, Stapelregeln, Zeiten. Wirkungen auf Ball und Schuh stehen dort, wo sie rechnen (ball.js, shoe.js, player.js).
-import { W, G, GOAL_W, BR, POWERUPS, PU_POT, PU_RANKED, fw } from "../../content/config.js";
+import { W, G, GOAL_W, BR, POWERUPS, PU_POT, PU_RANKED, arenaById, fw } from "../../content/config.js";
 import { addMeter, ev, shielded, unstick } from "./base.js";
 import { kickMul, maxBall } from "./rules.js";
 import { aimAngle, legCancel, shoeGeo, shotH } from "./shoe.js";
@@ -44,23 +44,24 @@ export function powerups(st, dt) {
   }
 }
 
-// Platz frei von Hindernissen?
-const free = (st, x, y) => !(st.obs || []).some(o => o.t === "plat" ? x > o.x - o.w / 2 - 50 && x < o.x + o.w / 2 + 50 && y > o.y - 50 && y < o.y + o.h + 50 : dhypot(x - o.x, y - o.y) < o.r + 60);
+// Platz frei von Hindernissen? Beim Pendelstein zählt nur, wo er gerade hängt: seine Bahn deckt fast die ganze Fläche ab
+const free = (st, x, y) => !(st.obs || []).some(o => o.t === "wind" ? false : o.t === "jelly" || o.t === "tramp" ? nearObs(o, x, y, 45) : o.t === "plat" ? x > o.x - o.w / 2 - 50 && x < o.x + o.w / 2 + 50 && y > o.y - 50 && y < o.y + o.h + 50 : dhypot(x - o.x, y - o.y) < o.r + (o.t === "wheel" ? 88 : 60));
 
 /**
- * Nächste Kugel: das PU.goldFirst-te Erscheinen und danach jedes PU.gold-te golden (5., 15., 25. …; Super voll und Portal
- * im Wechsel, nie Ranked), sonst aus dem Topf ohne
+ * Nächste Kugel: das PU.goldFirst-te Erscheinen und danach jedes PU.gold-te golden (5., 15., 25. …; das erste ist
+ * ausgelost, danach Super voll und Portal im Wechsel; nie Ranked), sonst aus dem Topf ohne
  * Wiederholung (st.puBag, leer → neu gemischt mit Fisher-Yates und rnd(st))
  */
 export function nextKey(st) {
   const n = st.puN++;
   if (!st.fair && n >= PU.goldFirst - 1 && (n - (PU.goldFirst - 1)) % PU.gold === 0) {
+    if (!st.puGold && st.rules.supers && rnd(st) < 0.5) st.puGold = 1;   // in 90 s kommt meist nur ein Gold: auslosen
     const k = st.puGold % 2 || !st.rules.supers ? "portal" : "super";   // ohne Supers immer Portal
     st.puGold++;
     return k;
   }
   if (!st.puBag.length) {
-    const a = (st.fair ? PU_RANKED : PU_POT).slice();
+    const ohne = arenaById(st.arena).ohnePu || [], a = (st.fair ? PU_RANKED : PU_POT).filter(k => !ohne.includes(k));   // (daten.js der Bühne)
     for (let j = a.length - 1; j > 0; j--) { const m = Math.floor(rnd(st) * (j + 1)), t = a[j]; a[j] = a[m]; a[m] = t; }
     st.puBag = a;
   }
@@ -141,15 +142,18 @@ const PORTAL_OUT = grid([220, 150, 320], [230, 300, 170, 370, 440]);
 
 /**
  * Liegt (x, y) mit Rand m an Hindernis o? Alle Arten aus layouts.js, bewegte über ihre ganze Bahn (der Platz gilt 6 s):
- * Plattform/Block und Noclip-Tür als Rechteck, Bumper als Quadrat um die Bahn, Geysir und Blasen als Säule bis zum
- * Boden, Rampe als Rechteck bis zum Boden
+ * Plattform/Block und Noclip-Tür als Rechteck, Bumper und Karussell als Quadrat um die Bahn, Geysir, Blasen und Lüftungsschacht als Säule bis zum
+ * Boden, Rampe, Wackelpudding und Trampolin als Rechteck bis zum Boden, Pendelstein als ganze Bahn nach oben; Fahrtwind stört nicht
  */
 export function nearObs(o, x, y, m) {
   const mv = o.mv, ax = mv ? Math.abs(mv.ax || 0) + (mv.orbit || 0) : 0, ay = mv ? Math.abs(mv.ay || 0) + (mv.orbit || 0) * 0.45 : 0;
   switch (o.t) {
+    case "wind": return false;
+    case "pend": return Math.abs(x - o.cx) < o.len * dsin(o.amp) + o.r + m && y < o.low + o.r + m;
+    case "jelly": case "tramp": return Math.abs(x - o.cx) < o.w / 2 + m && y > G - o.h - m;
     case "plat": case "portal": return Math.abs(x - o.cx) < o.w / 2 + ax + m && y > o.cy - ay - m && y < o.cy + o.h + ay + m;
-    case "bump": return Math.abs(x - o.cx) < o.r + ax + m && Math.abs(y - o.cy) < o.r + ay + m;
-    case "geyser": case "bubbles": return Math.abs(x - o.cx) < o.w / 2 + m && y > o.top - m;
+    case "bump": case "wheel": return Math.abs(x - o.cx) < o.r + ax + m && Math.abs(y - o.cy) < o.r + ay + m;
+    case "geyser": case "bubbles": case "vent": return Math.abs(x - o.cx) < o.w / 2 + m && y > o.top - m;
     case "ramp": return x > o.cx - o.top / 2 - o.L - m && x < o.cx + o.top / 2 + o.R + m && y > G - o.h - m;
   }
   return false;

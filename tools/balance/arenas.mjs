@@ -29,7 +29,7 @@ function match(arena, obs, seed) {
   for (let f = 0; f < 60 * 100 && st.ph !== "end"; f++) {
     acc = P.advance(st, dt, [{}, {}], acc);   // Bot rechnet im Physikschritt
     const tm = f * dt;
-    for (const e of st.ev) if (e.t === "obs" || e.t === "noclip") { m.obsHits++; lastObs = tm; }
+    for (const e of st.ev) if ((e.t === "obs" && e.i === undefined) || e.t === "noclip") { m.obsHits++; lastObs = tm; }
     st.ev.length = 0;
     const tc = st.stats[0].shots + st.stats[0].heads + st.stats[1].shots + st.stats[1].heads;
     if (tc > touches) { touches = tc; lastTouch = tm; }
@@ -57,8 +57,9 @@ export function measure(arena, obs, games = 16) {
 export function hidden(arena, idx) {
   const out = [];
   for (const o of L.buildObstacles(arena, idx)) {
+    if (o.t === "wind") continue;
     const reach = o.mv ? (o.mv.orbit ? Math.abs(o.mv.orbit) * 0.45 : Math.abs(o.mv.ay || 0)) : 0;
-    const top = (o.t === "bump" ? o.cy - o.r : o.cy) - reach;
+    const top = (o.t === "pend" ? o.y - o.r : o.t === "bump" || o.t === "wheel" ? o.cy - o.r : o.cy) - reach;
     if (top < SAFE_Y) out.push(`${o.t}@y${Math.round(top)}`);
   }
   return [...new Set(out)];
@@ -69,14 +70,25 @@ export const RULE_TOP = 230;   // höchster Punkt (mit Bewegung) nie darüber: a
 export function violations(arena, idx) {
   const out = [];
   for (const it of L.layoutsFor(arena)[idx].items) {
+    if (it.t === "wind") continue;   // unsichtbare Kraft
+    if (it.t === "pend") {   // Bogen: außen am höchsten; über dem Anstoß hängt er erst, wenn der Ball schon unterwegs ist
+      const x = it.len * Math.sin(it.amp), top = it.y - it.len * (1 - Math.cos(it.amp)) - it.r;
+      if (top < RULE_TOP) out.push(`pend@${it.dx}: zu hoch (${Math.round(top)})`);
+      if (it.dx + x + it.r > 520) out.push(`pend@${it.dx}: im Torraum (${Math.round(it.dx + x + it.r)})`);
+      if (it.y + it.r > C.G - 2 * C.HR - 40) out.push(`pend@${it.dx}: trifft stehende Köpfe`);
+      if (it.dx && it.dx - x - it.r < 60) out.push(`pend@${it.dx}: über dem Anstoß`);
+      continue;
+    }
+    if (it.t === "jelly" || it.t === "tramp") { if (it.dx + it.w / 2 > 520) out.push(`${it.t}@${it.dx}: im Torraum`); if (it.dx && Math.abs(it.dx - 330) < it.w / 2 + 40) out.push(`${it.t}@${it.dx}: auf dem Startplatz`); continue; }
     const mv = it.mv || {}, ax = Math.abs(mv.ax || 0) + Math.abs(mv.orbit || 0), ay = Math.abs(mv.ay || 0) + Math.abs(mv.orbit || 0) * 0.45;
-    const half = it.t === "bump" ? it.r : (it.w || 0) / 2, top = (it.t === "bump" ? it.y - it.r : it.t === "geyser" || it.t === "bubbles" ? C.G : it.y) - ay;
-    const far = Math.abs(it.dx) + half + ax, near = Math.max(0, Math.abs(it.dx) - half - ax), low = it.t === "bump" ? it.y + it.r + ay : it.y + (it.h || 18) + ay;
-    const ground = it.y >= 480 || ["ramp", "geyser", "bubbles"].includes(it.t);
+    const round = it.t === "bump" || it.t === "wheel", jet = ["geyser", "bubbles", "vent"].includes(it.t);
+    const half = round ? it.r : (it.w || 0) / 2, top = (round ? it.y - it.r : jet ? C.G : it.y) - ay;
+    const far = Math.abs(it.dx) + half + ax, near = Math.max(0, Math.abs(it.dx) - half - ax), low = round ? it.y + it.r + ay : it.y + (it.h || 18) + ay;
+    const ground = it.y >= 480 || it.t === "ramp" || jet;
     if (top < RULE_TOP) out.push(`${it.t}@${it.dx}: zu hoch (${Math.round(top)})`);
     if (far > 520) out.push(`${it.t}@${it.dx}: im Torraum (${Math.round(far)})`);
     if (!ground && near < 60 && low > 200 && top < 360) out.push(`${it.t}@${it.dx}: über dem Anstoß`);
-    if (ground && it.t !== "geyser" && it.t !== "bubbles" && Math.abs(Math.abs(it.dx) - 330) < half + 40) out.push(`${it.t}@${it.dx}: auf dem Startplatz`);
+    if (ground && !jet && Math.abs(Math.abs(it.dx) - 330) < half + 40) out.push(`${it.t}@${it.dx}: auf dem Startplatz`);
     if (it.t === "portal" && Math.abs(it.dx) < 120) out.push(`portal@${it.dx}: zu nah an der Mitte`);
   }
   return out.map(s => `${arena}.${idx} ${s}`);

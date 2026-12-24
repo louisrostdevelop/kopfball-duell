@@ -5,6 +5,7 @@ import { seedRandom } from "../lib/rng.mjs";
 seedRandom(4242);
 const P = await import("../../js/core/physics.js");
 const C = await import("../../js/content/config.js");
+(await import("../lib/refheads.mjs")).pinHeads();
 const { W, G } = C;
 const DT = 1 / 120;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -362,7 +363,8 @@ const LY = await import("../../js/content/layouts.js");
     for (const tt of [0, 1.3, 2.9, 4.4]) {
       LY.moveObstacles(st.obs, tt, 1 / 120);
       const key = o => `${o.t}|${Math.round(o.y)}|${o.w}|${o.r}`;
-      for (const o of st.obs) { const m = st.obs.find(q => key(q) === key(o) && Math.abs((C.W - q.x) - o.x) < 1.5); if (!m) asym++; }
+      for (const o of st.obs) { if (o.solo) { if (Math.abs(C.W - LY.pendAt({ ...o, sg: -o.sg, a0: -o.a0 }, tt).x - o.x) > 1.5) asym++; continue; }   // einzelner Pendelstein: Seite ausgelost, sonst spiegelgleich
+        const m = st.obs.find(q => key(q) === key(o) && Math.abs((C.W - q.x) - o.x) < 1.5); if (!m) asym++; }
     }
     LY.moveObstacles(st.obs, 0, 0);
     for (const o of st.obs) {

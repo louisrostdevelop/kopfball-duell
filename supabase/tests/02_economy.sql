@@ -165,7 +165,7 @@ begin
   perform game.book(u, 'coins', 20000, 'test');
   assert game.current_season() = cur, 'Test-Saison läuft';
   ars := (select jsonb_agg(jsonb_build_object('id', id, 'se', (meta->>'season')::integer)) from game.items where kind = 'arena' and meta ? 'season');
-  assert jsonb_array_length(ars) = 4, 'vier neue Arenen';
+  assert jsonb_array_length(ars) = 4, 'vier Saison-Arenen';
   perform pg_temp.login(u);
   for a in select x->>'id' id, (x->>'se')::integer se from jsonb_array_elements(ars) x order by 2 loop
     if a.se < cur then

@@ -2,20 +2,21 @@
 // Eingaben. Hier die Anbindung an die App: Eingaben sammeln, Ereignisse (Ton, Effekte, Wiederholung) verteilen,
 // Korrekturen weich zeichnen, Spielende aus dem endgültigen Stand. Der Host schickt beim Anpfiff den Startzustand
 // (Nachricht „start“ mit rb).
-import { clamp, EMOTES, setFieldW, W0 } from "../content/config.js";
+import { CELEB, clamp, EMOTES, setFieldW, W0 } from "../content/config.js";
 import { advance } from "../core/physics.js";
 import { cleanInput, gameTick } from "../core/rbgame.js";
 import { fixOk } from "../core/rbfix.js";
 import { sameMoment } from "../core/rbstart.js";
 import { createPeer } from "../core/rbpeer.js";
 import { BITS, clone, hashState, packInput } from "../core/rollback.js";
-import { CELEB, onEvent } from "./effects.js";
+import { onEvent } from "./effects.js";
 import { validEmote } from "./cosmetics.js";
 import { recordFrame } from "./recorder.js";
 import { App } from "./state.js";
 import { sessionRole, touchSession } from "./session.js";
 import { input as I, net as Net } from "./services.js";
 import { toast } from "../ui/dom.js";
+import { aufDemKopf } from "../ui/render/render.js";
 import { t } from "../content/i18n.js";
 
 /** Eingabeverzögerung aus der Laufzeit (Hin und zurück, ms): kurze Wege 2 Takte, sehr lange höchstens 6 */
@@ -89,6 +90,7 @@ export function startRb({ ep, st, delay, ended = false, from = null }) {
   const fast = m => (Net.sendFast ? Net.sendFast(m) : Net.send(m));
   const rb = {
     me, ep, delay, ended: null, endAt: 0, endF: 0, lastFinal: null, pend: 0, emo: "", skip: false,
+    emoF: -Infinity, goalF: 0,   // Takt des letzten selbst gesendeten Emotes und des letzten Tors (Torjubel, effects.js)
     counts: {},   // endgültige Ereignisse je Art und Spieler (Fehlersuche, Tests)
     off: { b: [0, 0], p: [[0, 0], [0, 0]] },   // Versatz zum weichen Zeichnen nach Korrekturen
     peer: null,
@@ -162,9 +164,12 @@ function finalFrame(rb, evs, after, f) {
   rb.lastFinal = after;
   const me = rb.me; App.maxDef = Math.max(App.maxDef, after.s[1 - me] - after.s[me]);   // höchster Rückstand (Erfolg „Comeback“)
   recordFrame(App.rec, after);
-  if (after.ph === "ko" || after.ph === "cd") App.rec = [];
+  // Anstoß: das vorige Tor ist vorbei. Schickt der Host ein Tor als Korrektur, fehlt hier dessen Ereignis; ohne Aufräumen
+  // liefe dann die alte Wiederholung bzw. das Standbild mit dem vorigen Schützen
+  if (after.ph === "ko" || after.ph === "cd") { App.rec = []; App.replay = null; }
   for (const e of evs) {
     const k = e.t + (e.i ?? ""); rb.counts[k] = (rb.counts[k] || 0) + 1;
+    if (e.t === "goal") rb.goalF = f;
     if (e.t === "goal" || e.t === "ko") onEvent(e);
     if (e.t === "end" && !rb.ended) {
       onEvent(e); rb.ended = clone(after); rb.endAt = performance.now(); rb.endF = f;
@@ -175,13 +180,15 @@ function finalFrame(rb, evs, after, f) {
 }
 // Korrektur nach falscher Vorhersage: Sprung nicht sofort zeigen, sondern in ~80 ms weich nachziehen
 function smooth(rb, old, neu) {
+  // Spielmodus auf dem Kopf (spiegel in bild.js): zwischen zwei Seiten gibt es keinen Weg, der alte Versatz gilt dort nicht mehr
+  if (aufDemKopf(old) !== aufDemKopf(neu)) { rb.off = { b: [0, 0], p: [[0, 0], [0, 0]] }; return; }
   const add = (o, dx, dy) => { if (Math.abs(dx) < 160 && Math.abs(dy) < 160) { o[0] += dx; o[1] += dy; } };
   if (old.b && neu.b) add(rb.off.b, old.b.x - neu.b.x, old.b.y - neu.b.y);
-  for (let i = 0; i < 2; i++) if (old.p[i] && neu.p[i]) add(rb.off.p[i], old.p[i].x - neu.p[i].x, old.p[i].y - neu.p[i].y);
+  for (let i = 0; i < 2; i++) if (old.p[i] && neu.p[i]) add(rb.off.p[i], old.p[i].x + old.p[i].jx - neu.p[i].x - neu.p[i].jx, old.p[i].y + old.p[i].jy - neu.p[i].y - neu.p[i].jy);
 }
 
 /** Emote über die Eingaben schicken (kommt auf beiden Seiten im selben Takt an) */
-export function rbEmote(e) { if (App.rb && okEmote(e)) App.rb.emo = e; }
+export function rbEmote(e) { const rb = App.rb; if (rb && okEmote(e)) { rb.emo = e; rb.emoF = rb.peer.session.frame + rb.delay; } }
 /** Jubel überspringen (nur der Host darf, wie bisher) */
 export function rbSkip() { if (App.rb && App.rb.me === 0) App.rb.skip = true; }
 
@@ -228,6 +235,16 @@ export function rbView(st) {
 /** Abgepfiffen und hat die Gegenseite alle eigenen Eingaben bis zum Abpfiff? (dann kann sie auch abpfeifen) */
 export function rbRemoteDone() { const rb = App.rb; return !rb || !rb.ended || rb.remoteDone || rb.peer.acked >= rb.endF; }
 
+/** Ohne Verbindung oder nach 3 s wartet man umsonst */
+const waitedOut = t0 => rbRemoteDone() || !Net.isOpen() || performance.now() - t0 > 3000;
+/** vor dem Gehen: „bin durch“ (falls verloren) */
+const sayDone = () => { if (App.rb && App.rb.ended) Net.send({ t: "rbok", mid: App.mid }); };
+/** Wie afterRemote, aber unabhängig davon, ob schon jemand geht („Nächster Gegner“) */
+export async function remoteReady() {
+  const t0 = performance.now();
+  while (!waitedOut(t0)) await new Promise(r => { setTimeout(r, 100); });
+  sayDone();
+}
 /** Nach dem eigenen Abpfiff gehen (Lobby, Menü, Revanche, nächster Gegner): kurz warten, bis die Gegenseite alles hat */
 export function afterRemote(fn) {
   const key = App.matchKey, t0 = performance.now();
@@ -236,9 +253,8 @@ export function afterRemote(fn) {
   const go = () => {
     // Verbindung weg (die Warte-Leiste regelt das) oder inzwischen ein anderes Spiel/ein anderer Bildschirm: nichts tun
     if (App.netWait || App.matchKey !== key || App.screen !== "end") { App.leaving = null; return; }
-    if (rbRemoteDone() || !Net.isOpen() || performance.now() - t0 > 3000) {   // (ohne Verbindung wartet man umsonst)
-      if (App.rb && App.rb.ended) Net.send({ t: "rbok", mid: App.mid });   // vor dem Gehen: „bin durch“ (falls verloren)
-      fn();   // (App.leaving bleibt bis zum nächsten Spiel)
+    if (waitedOut(t0)) {
+      sayDone(); fn();   // (App.leaving bleibt bis zum nächsten Spiel)
     } else setTimeout(go, 100);
   };
   go();

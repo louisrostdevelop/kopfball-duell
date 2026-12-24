@@ -1,5 +1,4 @@
-// Paket der Chrome-Erweiterung (tools/extension-code.mjs): kein Verweis auf fremden Code, Fehlertext nennt die richtigen
-// Adressen. Dazu die erlaubten Herkünfte der Edge Functions (supabase/functions/_shared/http.ts).
+// Paket der Chrome-Erweiterung (tools/extension-code.mjs): kein Verweis auf fremden Code. Dazu die erlaubten Herkünfte der Edge Functions (supabase/functions/_shared/http.ts).
 /* eslint no-template-curly-in-string: "off" -- geprüfter Code steht hier als Text */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -7,7 +6,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { adapt, problems, remoteCode } from "../../tools/extension-code.mjs";
-import { ROOT, gameFiles, siteFiles } from "../../tools/files.mjs";
+import { ROOT, ausgeliefert, gameFiles, siteFiles } from "../../tools/files.mjs";
 import { EXTENSION_ORIGINS } from "../../js/bridge/origins.js";
 
 const read = f => readFileSync(join(ROOT, f), "utf8");
@@ -82,12 +81,13 @@ test("Prüfung: createElement mit Skript oder mit variablem Namen und fremder Ad
 
 test("Prüfung: Datei, die sich nicht lesen lässt, fällt auf", () => refused("x.js", ["a = = 1"], /nicht lesbar/));
 
-test("Paket: Web-Adapter in main.js, fehlender Import und fehlende Datei aus index.html brechen den Build ab", () => {
+test("Paket: Web-Adapter in main.js, fehlender Import und fehlende Datei aus index.html brechen den Build ab", async () => {
   const dir = mkdtempSync(join(tmpdir(), "hs-paket-"));
   const put = (f, text) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), text); };
   try {
     for (const f of gameFiles()) { mkdirSync(dirname(join(dir, f)), { recursive: true }); cpSync(join(ROOT, f), join(dir, f)); }
     for (const f of code) put(f, adapt(f, read(f)));
+    for (const [f, text] of Object.entries(await ausgeliefert())) put(f, text);   // Inhalte gebündelt, wie im Build
     assert.deepEqual(problems(dir), [], "echtes Paket");
     const main = readFileSync(join(dir, "js/main.js"), "utf8"), html = readFileSync(join(dir, "index.html"), "utf8");
     put("js/main.js", main + "\nwebPlatform();\n");
@@ -105,12 +105,6 @@ test("Paket: Web-Adapter in main.js, fehlender Import und fehlende Datei aus ind
 
 test("Anpassen bricht ab, wenn der Quellcode nicht mehr passt", () => {
   assert.throws(() => adapt("js/main.js", "boot();"), /js\/main\.js: 0-mal statt 1-mal/);
-});
-
-test("Text bei gesperrtem Captcha: headstars.app und cloudflare.com, in jeder Sprache", () => {
-  const langs = code.filter(f => f.startsWith("js/content/i18n/") && read(f).includes('"acc.captchaBlocked.text"'));
-  assert.equal(langs.length, 6);
-  for (const f of langs) assert.match(adapt(f, read(f)), /"acc\.captchaBlocked\.text": ".* headstars\.app \S+ cloudflare\.com[ ,]/, f);
 });
 
 test("Edge Functions: Erweiterung immer erlaubt, auch mit ALLOWED_ORIGINS; Fremde nicht", async () => {

@@ -35,6 +35,15 @@ test("alle Sprachen haben die Schlüssel von Deutsch, keine leeren Texte, gleich
   }
 });
 
+test("Hinweis „online geht nicht“: verständlich, keine Technik, keine fremde Adresse; in der Erweiterung gar keine", () => {
+  for (const [l, x] of Object.entries(I.LANGS)) {
+    const all = Object.entries(x).filter(([k]) => k.startsWith("online.blocked.")).map(([, v]) => v).join(" ");
+    assert.doesNotMatch(all, /cloudflare|captcha|server|сервер|lokal|local|sicherheit|security/i, l);
+    assert.match(x["online.blocked.text"], / headstars\.app\b/, l);
+    assert.doesNotMatch(x["online.blocked.textExt"], /\w\.\w/, l);
+  }
+});
+
 test("jeder benutzte Schlüssel existiert", () => {
   const missing = [];
   for (const f of [...files("js"), "sw.js"].filter(x => !x.includes("i18n/"))) {

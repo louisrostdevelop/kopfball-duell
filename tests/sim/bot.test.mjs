@@ -18,6 +18,12 @@ function run(st, n, inp) {
 // Camper: steht vor dem eigenen Tor, springt bei hohen Bällen, schießt weg (mit menschlicher Pause zwischen Aktionen)
 const camper = () => { let kt = 0, jt = 0; return st => { const p = st.p[0], b = st.b, c = {}; const home = C.GOAL_W + 60; if (home > p.x + 12) c.r = true; else if (home < p.x - 12) c.l = true; kt -= DT; jt -= DT; if (Math.abs(b.x - p.x) < 150 && b.x - p.x > -5 && kt <= 0) { c.k = true; kt = 0.3; } if (Math.abs(b.x - p.x) < 140 && b.y < p.y - 50 && p.onG && jt <= 0) { c.j = true; jt = 0.5; } return c; }; };
 
+test("Vorausrechnen eines Sprungs lässt die Wirkung eines Supers am echten Spieler unberührt", async () => {
+  const { jumpProfile } = await import("../../js/core/bot/world.js"), ohne = match({ arena: "mond" }), mit = match({ arena: "mond" });
+  mit.p[1].wk = { k: "wool", t: 0.9 }; const a = jumpProfile(mit, mit.p[1], true);
+  assert.deepEqual(mit.p[1].wk, { k: "wool", t: 0.9 }); assert.equal(jumpProfile(ohne, ohne.p[1], true), a, "gemerkt für alle, darum ohne Wirkung gerechnet");
+});
+
 test("gleiche Eingaben, gleiches Spiel; Bot-Zustand reist im Spielzustand (Klon läuft gleich weiter)", () => {
   const a = match({ bots: [2, 3], pus: true }), b = match({ bots: [2, 3], pus: true });
   run(a, 1800); run(b, 1800);
@@ -60,18 +66,21 @@ test("Ball rollt aufs eigene Tor zu: der Bot steht davor und klärt ihn nach vor
 test("Profi knackt den Camper; Leicht bleibt unter Profi", () => {
   const CH = [["kalle", "yuki"], ["tank", "bolt"], ["nala", "rocco"], ["flummi", "max"], ["tina", "magnus"], ["yuki", "kalle"], ["bolt", "tank"], ["rocco", "nala"], ["max", "flummi"], ["magnus", "tina"]];
   let wins = 0, goalsP = 0, goalsL = 0;
-  for (let k = 0; k < CH.length; k++) {
-    const st = match({ seed: 50 + k, dur: 90, pus: true, chars: CH[k], bots: [null, 3] }), f = camper();
+  // 20 Spiele: einzelne Spiele schwanken um gut 2 Tore, bei 10 kippte das Ergebnis mit jeder Feinheit der Physik.
+  // Über je 80 Spiele gemessen: Profi +1,0 je Spiel (62 % Siege), Leicht -1,1
+  const N = 2 * CH.length;
+  for (let k = 0; k < N; k++) {
+    const st = match({ seed: 50 + k, dur: 90, pus: true, chars: CH[k % CH.length], bots: [null, 3] }), f = camper();
     run(st, 90 * 120 + 1800, f);
     if (st.s[1] > st.s[0]) wins++;
     goalsP += st.s[1] - st.s[0];
-    const l = match({ seed: 50 + k, dur: 90, pus: true, chars: CH[k], bots: [null, 0] }), g = camper();
+    const l = match({ seed: 50 + k, dur: 90, pus: true, chars: CH[k % CH.length], bots: [null, 0] }), g = camper();
     run(l, 90 * 120 + 1800, g);
     goalsL += l.s[1] - l.s[0];
   }
   // Gegen den Camper (Kopf des Gegners vor seinem Tor als Hindernis, Konter-Risiko nur, wenn er kontern kann) gibt es viele
   // Unentschieden; die Siegzahl ist deshalb locker, die Tordifferenz unten die eigentliche Absicherung
-  assert.ok(wins >= 4, `Profi gewinnt ${wins} von ${CH.length} gegen den Camper`);
+  assert.ok(wins >= 8, `Profi gewinnt ${wins} von ${N} gegen den Camper`);
   assert.ok(goalsP >= 5, `Tordifferenz Profi gegen Camper ${goalsP}`);
   assert.ok(goalsP > goalsL, `Tordifferenz Profi ${goalsP}, Leicht ${goalsL}`);
 });
@@ -119,6 +128,16 @@ test("Torwart (Training, Stufe Mittel): wehrt Schüsse ab, bleibt vor dem eigene
   const c = clone(st);
   run(st, 900); run(c, 900);
   assert.equal(hashState(st), hashState(c), "Klon rechnet gleich weiter");
+});
+
+test("Eingewickelt (Strickmuster): Bot plant und drückt keinen Sprung, danach springt er wieder", () => {
+  let tied = 0, after = 0, plans = 0;
+  for (let s = 0; s < 40; s++) {
+    const st = match({ seed: s }), p = st.p[1]; st.ph = "play"; st.pt = 0; st.p[0].x = 100; p.x = C.W - 300; p.yarnT = 1.3;
+    Object.assign(st.b, { x: C.W - 900, y: 420, vx: 900, vy: -500 + s * 9, lt: 0, ltk: "kick" });
+    for (let k = 0; k < 360 && st.ph === "play"; k++) { const y = p.yarnT > 0; run(st, 1); if (y && p.lastJ) tied++; if (y && st.bot[1].plan.jumpAt >= 0) plans++; if (!y && p.lastJ) after++; }
+  }
+  assert.deepEqual([tied, plans], [0, 0], "Schritte mit Sprungtaste, mit Sprungplan"); assert.ok(after > 0, "danach springt er");
 });
 
 test("Power-ups: Bot tippt sich aus dem Eisblock (Profi schneller als Leicht), fängt mit dem Magnetschuh und schießt", async () => {
@@ -180,7 +199,7 @@ test("Bot-Vorhersage der Ballbahn rechnet wie die echte Ballphysik (alle Arenen,
       Object.assign(st.b, { x, y, vx, vy, lt: 0 });
       const P1 = W0.ballPath(W0.ballEnv(st), st.b, 0.8, DT);
       for (let k = 0; k < P1.pts.length; k++) {
-        ballPhysics(st, DT, true);
+        st.el += DT; ballPhysics(st, DT, true);   // die Mechanik der Arenen folgt der Spielzeit
         worst = Math.max(worst, Math.hypot(st.b.x - P1.pts[k].x, st.b.y - P1.pts[k].y));
       }
     }
@@ -219,7 +238,7 @@ test("Bot-Vorhersage der Ballbahn rechnet wie die echte Ballphysik (alle Arenen,
       set(st);
       const P1 = W0.ballPath(W0.ballEnv(st), st.b, 0.8, DT);
       for (let k = 0; k < P1.pts.length; k++) {
-        ballPhysics(st, DT, false); tail(st);
+        st.el += DT; ballPhysics(st, DT, false); tail(st);
         hits += st.ev.splice(0).filter(e => ["wallcrack", "wallbreak", "clonehit", "clonebreak", "portal"].includes(e.t)).length;
         const d = Math.hypot(st.b.x - P1.pts[k].x, st.b.y - P1.pts[k].y);
         if (d > worstPu) worstPu = d;
@@ -238,7 +257,7 @@ test("Bot-Vorhersage der Ballbahn rechnet wie die echte Ballphysik (alle Arenen,
     for (let k = 0; k < P1.pts.length; k++) {
       U.magnetStep(st, p, { k: true }, DT);
       if (!st.b.stick) p.y = -5000;   // losgelassen: Spieler aus dem Weg
-      ballPhysics(st, DT, false); tail(st);
+      st.el += DT; ballPhysics(st, DT, false); tail(st);
       const d = Math.hypot(st.b.x - P1.pts[k].x, st.b.y - P1.pts[k].y);
       if (d > worstPu) worstPu = d;
       assert.ok(d < 1, `${ar} Magnetschuh: nach ${k + 1} Schritten ${d.toFixed(3)} px daneben`);
@@ -265,7 +284,8 @@ test("Magnetschuh im Spiel (Profi gegen Profi): fängt auch im Lauf und im Sprun
       for (const e of evs) {
         if (e.t === "magnet") { catches++; const p = st.p[e.i]; if (Math.abs(p.vx) > 60) moving++; if (!p.onG) air++; }
         // nach vorne geschossen; schlägt der Gegner im selben Schritt zurück (z. B. sein Superschuss), zählt das nicht
-        const hit = evs.some(x => x.i === 1 - e.i && ["kick", "head", "soft", "super", "save"].includes(x.t));
+        // (ebenso ein Abpraller am Bein des Gegners, der direkt davor steht: dazu gibt es kein Ereignis)
+        const o = st.p[1 - e.i], hit = evs.some(x => x.i === 1 - e.i && ["kick", "head", "soft", "super", "save"].includes(x.t)) || !!o && Math.hypot(st.b.x - o.x, st.b.y - o.y) < 130;
         if (e.t === "kick" && e.mag) { shots++; lastMag[e.i] = st.el; if (st.b.vx * st.p[e.i].dir <= 0 && !hit) back++; }
         if (e.t === "goal" && e.kind === "own" && st.el - lastMag[1 - e.i] < 1.5) own++;
       }

@@ -15,4 +15,15 @@ export const LEVELS = [
   { react: 0.15, think: 0.14, perr: 28, tjit: 0.025, best: 0.9, hes: 0.05, slide: 0.32, sup: 0.85, tap: 7, go: 0.04, guard: 0.4, wise: false, ease: 0 },
   { react: 0.12, think: 0.08, perr: 6, tjit: 0.008, best: 1, hes: 0, slide: 0.35, sup: 1, tap: 9, go: 0.12, guard: 0.3, wise: true, ease: 0 },
 ];
-export const levelOf = n => LEVELS[Math.max(0, Math.min(LEVELS.length - 1, n | 0))];
+/**
+ * Gegner im geführten ersten Spiel (core/first.js), milder als Locker: bleibt hinten, schießt selten, lässt nach, sobald er führt.
+ * leap: so oft springt er über einen flachen Schuss, statt ihn zu halten (der Ball geht unter ihm durch)
+ */
+export const FIRST = -1;
+const FIRST_LEVEL = { react: 0.45, think: 1, perr: 140, tjit: 0.09, best: 0.3, hes: 1, slide: 0, sup: 0, tap: 3, go: 0.3, guard: 0.35, wise: false, ease: 3, leap: 0.8 };
+/** Zwischen dem ersten Spiel und Locker: Schnelles Spiel auf Level 2 und 3 (core/first.js easeIn) */
+export const SOFT = -2, SOFT2 = -3;
+const SOFT_LEVEL = { react: 0.42, think: 0.95, perr: 130, tjit: 0.085, best: 0.31, hes: 0.9, slide: 0, sup: 0.05, tap: 3, go: 0.28, guard: 0.34, wise: false, ease: 4 };
+const SOFT2_LEVEL = { react: 0.34, think: 0.75, perr: 100, tjit: 0.07, best: 0.34, hes: 0.65, slide: 0.05, sup: 0.1, tap: 3.5, go: 0.16, guard: 0.34, wise: false, ease: 3 };
+const EASY = { [FIRST]: FIRST_LEVEL, [SOFT]: SOFT_LEVEL, [SOFT2]: SOFT2_LEVEL };
+export const levelOf = n => EASY[n] || LEVELS[Math.max(0, Math.min(LEVELS.length - 1, n | 0))];

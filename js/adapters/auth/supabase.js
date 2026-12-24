@@ -20,6 +20,7 @@ export function supabaseAuth(client, { publicUrl = () => undefined } = {}) {
       if (user && user.guest && user.pendingEmail) job.then(reload).catch(() => {});   // Sichern evtl. schon woanders bestätigt
       return user;
     },
+    connect: () => client.connect(),
     reload,
     user: () => user,
     onChange(cb) { subs.push(cb); },

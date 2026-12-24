@@ -3,10 +3,11 @@
 // Deterministisch: nur dmath, keine Uhr, kein Zufall; liest den Spielzustand, schreibt nie hinein.
 import { W, G, GOAL_W, BAR_T, HR, POWERUPS, STEP, arenaById, charById, clamp } from "../../content/config.js";
 import { barY, collideCircle, collideRect, pr } from "../sim/base.js";
-import { ballVsPlayer } from "../sim/ball.js";
+import { ballVsPlayer, deckeFuer, tief } from "../sim/ball.js";
+import { eigenAmBall } from "../sim/eigen.js";
 import { obsBall } from "../sim/obstacles.js";
 import { gMul, headStats, maxBall, wgt } from "../sim/rules.js";
-import { endFx, fireSuper, fxGravity, stoneRoll, superStep } from "../sim/supers.js";
+import { endFx, fireSuper, fxGravity, fxHaelt, superMech, superStep } from "../sim/supers.js";
 import { BG, KICK, MOVE, PU } from "../sim/tuning.js";
 import { movePlayer } from "../sim/player.js";
 import { footH } from "../sim/shoe.js";
@@ -20,35 +21,39 @@ const OFF = { on: false, fl: 0, s: [0, 0], wd: 0, bg: [0, 0], wl: [0, 0], wh: [0
 export function ballEnv(st) {
   const ar = arenaById(st.arena), w = wgt(st), ice = st.rules.floor === "ice";
   return {
-    st, g: BG() * gMul(st) * w.grav, wind: st.wind ? st.wind.dir * PU.wind : 0,
+    st, ar, g: BG() * gMul(st) * w.grav, wind: st.wind ? st.wind.dir * PU.wind : 0,
     drag: ar.ballDrag * w.drag, ice, vDrag: ar.vDrag ? ar.vDrag * w.drag : 0,
     bounce: clamp((ar.bounce + w.bounce) * (st.rules.bounce || 1), 0.2, 0.95), roll: ice ? 0.995 : ar.roll,
     wb: clamp(0.7 * (st.rules.bounce || 1), 0.45, 0.95), lim: maxBall(st),
     // Latte ohne Riesentor (das rechnet die Bahn selbst mit, es kann unterwegs ablaufen)
     bar: [barY(st, 0) + (st.bigGoal[0] > 0 ? PU.goalUp : 0), barY(st, 1) + (st.bigGoal[1] > 0 ? PU.goalUp : 0)],
     hb: clamp(0.82 * Math.sqrt(st.rules.bounce || 1), 0.6, 0.95),   // Abprall am Doppelgänger (wie an einem Kopf)
-    obs: st.obs && st.obs.length ? { obs: st.obs, rules: st.rules, arena: st.arena, mod: st.mod, el: st.el, ev: [] } : null,
+    obs: (st.obs && st.obs.length) || eigenAmBall(st) ? { obs: st.obs || [], p: st.p, ix: st.ix, rules: st.rules, arena: st.arena, mod: st.mod, el: st.el, ev: [] } : null,
     F: fieldNow(st), pu: orbsNow(st),
     // Zustand für superStep und endFx (Flugphasen der Supers), der Ball der Bahn kommt je Schritt dazu
-    sup: PHASED.has(st.b.fx) ? { b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal } : null,
+    sup: phased(st.b.fx) ? { b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal, el: st.el } : null,
   };
 }
 
-// Supers, deren Bahn nicht nur aus Tempo und Schwerkraft folgt (steigen, warten, dann aufs Tor): die Vorhersage rechnet
-// ihre Flugphasen mit superStep nach
-const PHASED = new Set(["meteor", "stone", "crypto", "tornado"]);
+// Bahn nicht nur aus Tempo und Schwerkraft (steigen, warten, dann aufs Tor)? Dann rechnet die Vorhersage die Flugphasen des
+// Supers mit superStep nach; phasen: false im Super heißt, sie schätzt ihn einfach
+const phased = fx => !!fx && superMech(fx).phasen;
 /**
  * Ein Schritt eines solchen Supers: erst die Flugphase, dann die Bewegung wie sonst. Boden, Wand, Latte, Torwand und
- * Doppelgänger beenden ihn wie in ballPhysics (Steinschlag rollt nach dem Einschlag weiter)
+ * Doppelgänger beenden ihn wie in ballPhysics (boden: er läuft am Boden weiter, z. B. der rollende Stein)
  */
 function phasedStep(E, b, dt, t, f) {
   const S = E.sup;
   S.b = b; superStep(S, b, dt); S.ev.length = 0;
   const vx = b.vx, vy = b.vy, gs = ballMove(E, b, dt, t, f);
   if (!b.fx) return gs;
-  const floor = b.y + b.r >= G - 1e-6, top = b.y - b.r <= -260 + 1e-6;   // (die Decke beendet keinen Super)
-  if (floor && b.fx === "stone" && b.fxP === 2) stoneRoll(S, b);
-  else if (floor ? b.fx !== "stone" || b.fxP !== 3 : !top && (Math.abs(b.vx - vx) > 40 || Math.abs(b.vy - vy) > 60) && !atPost(E, b)) endFx(S);   // abgeprallt
+  // Supers mit einfacher Bahn (phasen: false), die nach dem Aufprall weiterlaufen: nur für die Eigentor-Regel (ball.js
+  // goesIn, S.run) genau gerechnet. Der Bot schätzt sie vorsichtiger, darauf sind Stufen und Köpfe eingestellt
+  const M = superMech(b.fx), exact = S.run || M.phasen;
+  if (S.run && !M.phasen && M.haelt.length) return gs;
+  const floor = b.y + b.r >= G - 1e-6, top = b.y - b.r <= deckeFuer(E.ar, b) + 1e-6;   // (die Decke beendet keinen Super)
+  if (floor) { if (!(exact && M.boden && M.boden(S, b))) endFx(S); }
+  else if (!top && (Math.abs(b.vx - vx) > 40 || Math.abs(b.vy - vy) > 60) && !atPost(E, b) && !(exact && fxHaelt(b, "wand") && fxHaelt(b, "latte"))) endFx(S);   // abgeprallt
   return gs;
 }
 // berührt nur den Pfosten (er steht 4 px vor der Latte)? Der lenkt einen Super ab, beendet ihn aber nicht
@@ -163,12 +168,13 @@ function ballMove(E, b, dt, t, f) {
   if (b.y + b.r > G && b.vy < 0) b.y = G - b.r;
   if (b.y + b.r > G && b.vy >= 0) {
     const imp = b.vy;
-    b.y = G - b.r; b.vy = -b.vy * (b.fx === "bouncy" ? 1.06 : E.bounce); b.spin = 0;
+    b.y = G - b.r; b.vy = -b.vy * ((b.fx && superMech(b.fx).abprall) || E.bounce); b.spin = 0;
     if (imp > 140) b.vx *= E.roll; else b.vx *= 1 - (1 - E.roll) * KICK.rollFric * bdt;
     if (Math.abs(b.vy) < 70) b.vy = 0;
   }
-  if (E.obs) { const ox = b.vx, oy = b.vy; E.obs.el = E.st.el + t; obsBall(E.obs, b, dt); E.obs.ev.length = 0; if (b.vx !== ox || b.vy !== oy) b.spin = 0; }
-  if (b.y - b.r < -260) { b.y = -260 + b.r; b.vy = Math.abs(b.vy) * E.wb; b.spin = 0; }
+  if (E.obs) { E.obs.el = E.st.el + t; obsBall(E.obs, b, dt, bdt); E.obs.ev.length = 0; }
+  const decke = deckeFuer(E.ar, b);
+  if (b.y - b.r < decke) { b.y = decke + b.r; b.vy = Math.abs(b.vy) * E.wb; b.spin = 0; }
   if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx) * E.wb; b.spin = 0; }
   if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * E.wb; b.spin = 0; }
   let by0 = 0, by1 = 0;
@@ -218,8 +224,8 @@ function ballMove(E, b, dt, t, f) {
   const sp = dhypot(b.vx, b.vy), lim = b.fx ? 2300 : E.lim;
   if (sp > lim) { b.vx *= lim / sp; b.vy *= lim / sp; }
   if (f.on) fieldTick(f, dt);
-  if (b.x + b.r * 0.6 < GOAL_W && b.y - b.r * 0.3 > by0 + BAR_T / 2) return 1;
-  if (b.x - b.r * 0.6 > W - GOAL_W && b.y - b.r * 0.3 > by1 + BAR_T / 2) return 0;
+  if (b.x + tief(b.r) < GOAL_W && b.y - b.r * 0.3 > by0 + BAR_T / 2) return 1;
+  if (b.x - tief(b.r) > W - GOAL_W && b.y - b.r * 0.3 > by1 + BAR_T / 2) return 0;
   return -1;
 }
 
@@ -244,12 +250,13 @@ function plainStep(E, b, dt, t) {
   if (y + r > G && vy < 0) y = G - r;
   if (y + r > G && vy >= 0) {
     const imp = vy;
-    y = G - r; vy = -vy * (b.fx === "bouncy" ? 1.06 : E.bounce);
+    y = G - r; vy = -vy * ((b.fx && superMech(b.fx).abprall) || E.bounce);
     if (imp > 140) vx *= E.roll; else vx *= 1 - (1 - E.roll) * KICK.rollFric * dt;
     if (Math.abs(vy) < 70) vy = 0;
   }
   if (E.obs) { b.x = x; b.y = y; b.vx = vx; b.vy = vy; E.obs.el = E.st.el + t; obsBall(E.obs, b, dt); E.obs.ev.length = 0; x = b.x; y = b.y; vx = b.vx; vy = b.vy; }
-  if (y - r < -260) { y = -260 + r; vy = Math.abs(vy) * E.wb; }
+  const decke = deckeFuer(E.ar, b);
+  if (y - r < decke) { y = decke + r; vy = Math.abs(vy) * E.wb; }
   if (x - r < 0) { x = r; vx = Math.abs(vx) * E.wb; }
   if (x + r > W) { x = W - r; vx = -Math.abs(vx) * E.wb; }
   for (let side = 0; side < 2; side++) {
@@ -266,14 +273,14 @@ function plainStep(E, b, dt, t) {
   const sp = dhypot(vx, vy), lim = b.fx ? 2300 : E.lim;
   if (sp > lim) { vx *= lim / sp; vy *= lim / sp; }
   b.x = x; b.y = y; b.vx = vx; b.vy = vy;
-  if (x + r * 0.6 < GOAL_W && y - r * 0.3 > E.bar[0] + BAR_T / 2) return 1;
-  if (x - r * 0.6 > W - GOAL_W && y - r * 0.3 > E.bar[1] + BAR_T / 2) return 0;
+  if (x + tief(r) < GOAL_W && y - r * 0.3 > E.bar[0] + BAR_T / 2) return 1;
+  if (x - tief(r) > W - GOAL_W && y - r * 0.3 > E.bar[1] + BAR_T / 2) return 0;
   return -1;
 }
 
-// alle Felder (Spezialschüsse brauchen ihre Merker, sonst entsteht beim Abwehren NaN), Zeitsperren aus; der Magnetschuh-
-// Merker als eigene Kopie (die Bahn zählt seine Zeit herunter)
-const copyBall = b => ({ ...b, held: 0, ghost: 0, nhT: 0, vmem: b.vmem || 0, grow: 1, stick: b.stick ? { i: b.stick.i, t: b.stick.t } : null });
+// alle Felder (Spezialschüsse brauchen ihre Merker, sonst entsteht beim Abwehren NaN), Zeitsperren aus; Magnetschuh und
+// Karussellfahrt als eigene Kopie (die Bahn zählt ihre Zeit herunter)
+const copyBall = b => ({ ...b, held: 0, ghost: 0, nhT: 0, vmem: b.vmem || 0, grow: 1, stick: b.stick ? { i: b.stick.i, t: b.stick.t } : null, ride: b.ride ? { ...b.ride } : null });
 
 /**
  * Ballbahn ab b für T Sekunden in Schritten dt: [{x, y, vx, vy, t}], dazu goal = Seite eines Tors (-1 keins) und gt = Zeit.
@@ -319,13 +326,14 @@ const jumpCache = new Map();
 /** Höhenprofil eines Sprungs (voll gehalten bzw. kurz getippt): [{t, y, vy}] relativ zur Standhöhe (y < 0 = oben) */
 export function jumpProfile(st, p, full) {
   // alles, wovon der Sprung abhängt (Größe ändert sich fließend: genau genug im Schlüssel, Größen-Power-ups extra)
-  const k = [p.ch, (st.lv && st.lv[p.i]) || 1, st.arena, st.mod, st.rules.grav, st.rules.head, p.wingT > 0, p.bigT > 0, p.miniT > 0, p.sc.toFixed(4), full].join("|");
+  const k = [p.ch, (st.lv && st.lv[p.i]) || 1, st.arena, st.mod, st.rules.grav, st.rules.head, p.wingT > 0, p.bigT > 0, p.miniT > 0, p.sc.toFixed(4), p.onSpring > 0, full].join("|");
   let prof = jumpCache.get(k);
   if (prof) return prof;
   const S = { arena: st.arena, rules: st.rules, mod: st.mod, lv: st.lv, stats: [{ slides: 0, bombs: 0 }, { slides: 0, bombs: 0 }], ev: [], obs: null, b: { x: 0 }, p: [], bigGoal: [0, 0], wall: [0, 0] };
-  const rest = G - footH(p), q = { ...p, x: W / 2, y: rest, vx: 0, vy: 0, onG: true, coy: 0, jHeld: false, lastJ: false, slide: 0, bomb: 0, frz: 0, stun: 0, knock: 0, confT: 0, charmT: 0, sadT: 0, dBuf: 0, lastD: false, slideCD: 1,
-    // nur, was im Schlüssel steht: sonst hinge das gemerkte Profil davon ab, welcher Zustand es zuerst berechnet hat
-    sc: +p.sc.toFixed(4), wingT: p.wingT > 0 ? 9 : 0, bigT: p.bigT > 0 ? 9 : 0, miniT: p.miniT > 0 ? 9 : 0, djUsed: true, iceB: false, keyM: 0 };
+  const rest = G - footH(p), q = { ...p, x: W / 2, y: rest, vx: 0, vy: 0, onG: true, coy: 0, jHeld: false, lastJ: false, slide: 0, bomb: 0, frz: 0, stun: 0, knock: 0, confT: 0, charmT: 0, sadT: 0, yarnT: 0, dBuf: 0, lastD: false, slideCD: 1,
+    // nur, was im Schlüssel steht: sonst hinge das gemerkte Profil davon ab, welcher Zustand es zuerst berechnet hat. wk ist ein
+    // geteiltes Objekt: ohne die Zeile liefe hier die Wirkung eines Supers am echten Spieler ab
+    sc: +p.sc.toFixed(4), wingT: p.wingT > 0 ? 9 : 0, bigT: p.bigT > 0 ? 9 : 0, miniT: p.miniT > 0 ? 9 : 0, djUsed: true, iceB: false, keyM: 0, wk: undefined };
   prof = [];
   const dt = 1 / 120;
   for (let n = 1; n <= 150; n++) {
@@ -401,6 +409,6 @@ export function judge(E, st, b, i, T = 1.6, t0 = 0) {
 export function superValue(E, st, p, rng) {
   const S = { ...st, b: copyBall(st.b), ev: [], rng, stats: [{ supers: 0 }, { supers: 0 }] };
   fireSuper(S, p, charById(p.ch).super);
-  const sup = { b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal };
+  const sup = { b: null, ev: [], rules: st.rules, arena: st.arena, mod: st.mod, bigGoal: st.bigGoal, el: st.el };
   return judge({ ...E, sup }, st, S.b, p.i, 2.4);
 }

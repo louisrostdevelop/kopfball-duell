@@ -1,240 +1,247 @@
 [
  {
   "case": "0 stadion {}",
-  "score": "1:1",
-  "frames": 3572,
-  "events": "bounce=30 bump=4 burn=1 end=1 freeze=1 full=2 go=3 goal=2 head=17 jump=24 kick=24 ko=2 land=24 post=7 pu=2 puGone=1 puSpawn=4 save=2 slide=2 super=2 swing=41 ten=1 trip=1",
-  "trace": "bff4ffe5"
+  "score": "1:4",
+  "frames": 4200,
+  "events": "bounce=24 bump=3 full=2 go=6 goal=5 head=17 jump=31 kick=18 ko=5 land=31 post=7 pu=1 puGone=2 puSpawn=4 stomp=3 super=1 swing=29 ten=1 wallbreak=1 wallcrack=2 wallhit=2",
+  "trace": "43cc44d1"
  },
  {
   "case": "1 stadion {\"obs\":0,\"field\":0.82}",
-  "score": "5:2",
+  "score": "3:2",
   "frames": 4200,
-  "events": "bonk=1 bounce=28 bump=1 full=2 go=8 goal=7 head=17 jump=25 kick=10 ko=7 land=25 obs=10 post=2 pu=2 puGone=1 puSpawn=3 stomp=3 swing=17",
-  "trace": "8a840fbc"
+  "events": "bonk=5 bounce=206 bump=3 full=2 go=6 goal=5 head=34 jump=28 kick=8 ko=5 land=28 obs=12 poke=2 pop=1 post=5 puGone=4 puSpawn=4 slide=2 swing=20 ten=1",
+  "trace": "30f81773"
  },
  {
   "case": "2 stadion {\"obs\":1,\"field\":1}",
-  "score": "4:4",
-  "frames": 4200,
-  "events": "bounce=31 bump=2 full=2 go=8 goal=8 head=8 jump=22 kick=13 ko=7 land=22 obs=5 post=2 pu=1 puSpawn=2 save=1 super=1 swing=18 zap=2",
-  "trace": "f2b13b43"
+  "score": "0:1",
+  "frames": 3229,
+  "events": "bounce=28 bump=1 end=1 full=2 go=2 goal=1 head=13 jump=16 kick=27 ko=1 land=16 obs=7 post=2 pu=3 puGone=1 puSpawn=5 slide=1 stomp=2 super=1 swing=38 ten=1",
+  "trace": "5131701b"
  },
  {
   "case": "3 stadion {\"obs\":2,\"field\":1.18}",
-  "score": "3:0",
-  "frames": 3881,
-  "events": "bounce=16 bump=1 end=1 full=2 go=4 goal=3 head=22 jump=39 kick=21 ko=3 land=44 obs=10 post=4 pu=4 puSpawn=4 save=1 stomp=1 super=1 swing=31 ten=1",
-  "trace": "76b4f169"
+  "score": "1:0",
+  "frames": 3214,
+  "events": "bounce=8 bump=1 end=1 full=2 go=2 goal=1 head=17 icetap=7 jump=38 kick=12 ko=1 land=41 obs=2 post=7 pu=4 puSpawn=4 quake=1 swing=22 ten=1",
+  "trace": "336f81be"
  },
  {
   "case": "4 strand {}",
   "score": "3:2",
   "frames": 4200,
-  "events": "bounce=18 burn=1 full=2 go=5 goal=5 head=17 jump=33 kick=19 ko=4 land=33 post=3 pu=4 puSpawn=4 save=1 super=2 swing=30 ten=1",
-  "trace": "3f8c3e5b"
+  "events": "bounce=19 bump=2 burn=1 full=2 go=6 goal=5 head=17 jump=27 kick=13 ko=5 land=26 post=3 pu=2 puGone=2 puSpawn=4 save=1 stomp=1 super=1 swing=26 ten=1",
+  "trace": "3cbacda6"
  },
  {
   "case": "5 strand {\"obs\":0,\"field\":0.82}",
-  "score": "3:4",
+  "score": "2:6",
   "frames": 4200,
-  "events": "bounce=22 full=2 go=7 goal=7 head=14 jump=21 kick=13 ko=6 land=20 launch=1 obs=12 post=5 pu=2 puGone=2 puSpawn=4 save=1 super=1 swing=18",
-  "trace": "0f7c47c5"
+  "events": "bonk=2 bounce=28 bump=1 full=2 go=8 goal=8 head=13 jump=24 kick=10 ko=7 land=24 launch=1 obs=9 post=3 pu=1 puGone=2 puSpawn=3 stomp=2 super=2 swing=19",
+  "trace": "abfacccb"
  },
  {
   "case": "6 strand {\"obs\":1,\"field\":1}",
-  "score": "3:1",
+  "score": "4:2",
   "frames": 4200,
-  "events": "bonk=3 bounce=36 bump=1 full=2 go=5 goal=4 head=24 icetap=7 jump=26 kick=13 ko=4 land=26 obs=18 poke=1 post=5 pu=3 puGone=2 puSpawn=5 save=1 slide=1 stomp=1 super=2 swing=25 ten=1",
-  "trace": "05f640d9"
+  "events": "bonk=4 bounce=24 bump=2 full=2 go=7 goal=6 head=20 jump=28 kick=16 ko=6 land=26 obs=7 post=26 pu=2 puSpawn=3 save=1 stomp=1 super=2 swing=23 zap=3",
+  "trace": "0f9d1fcc"
  },
  {
   "case": "7 strand {\"obs\":2,\"field\":1.18}",
-  "score": "1:4",
-  "frames": 4200,
-  "events": "bounce=16 bump=5 burn=1 full=2 go=5 goal=5 head=23 jump=25 kick=11 ko=4 land=25 launch=1 obs=18 post=2 pu=3 puGone=1 puSpawn=4 save=2 stomp=1 super=3 swing=29 ten=1",
-  "trace": "9be522fd"
+  "score": "1:3",
+  "frames": 4192,
+  "events": "bounce=27 end=1 full=2 go=5 goal=4 head=16 jump=27 kick=35 ko=4 land=25 obs=7 post=4 pu=2 puGone=2 puSpawn=5 save=1 super=1 swing=40 ten=1",
+  "trace": "1d0d23cd"
  },
  {
   "case": "8 neon {}",
-  "score": "1:1",
-  "frames": 3563,
-  "events": "bounce=18 bump=6 end=1 freeze=1 full=2 go=3 goal=2 head=36 jump=37 kick=10 ko=2 land=37 post=4 pu=1 puGone=2 puSpawn=5 save=1 stomp=1 super=2 swing=26 ten=1",
-  "trace": "2418713d"
+  "score": "3:2",
+  "frames": 4200,
+  "events": "bounce=32 freeze=1 full=2 go=5 goal=5 head=10 jump=22 kick=34 ko=5 land=22 post=2 puGone=4 puSpawn=4 save=1 stomp=1 super=2 swing=38 ten=1",
+  "trace": "a9d36fc4"
  },
  {
   "case": "9 neon {\"obs\":0,\"field\":0.82}",
-  "score": "1:1",
-  "frames": 3548,
-  "events": "bounce=16 bump=1 end=1 full=2 go=3 goal=2 head=19 jump=23 kick=10 ko=2 land=23 launch=1 obs=28 post=7 pu=1 puGone=3 puSpawn=4 slide=1 super=1 swing=22 ten=1",
-  "trace": "83e91a22"
+  "score": "2:4",
+  "frames": 4200,
+  "events": "bounce=44 bump=1 full=2 go=6 goal=6 head=13 jump=19 kick=21 ko=5 land=19 obs=14 post=4 pu=1 puGone=1 puSpawn=4 stomp=1 super=1 swing=26 ten=1",
+  "trace": "d5d1700a"
  },
  {
   "case": "10 neon {\"obs\":1,\"field\":1}",
-  "score": "2:1",
-  "frames": 3873,
-  "events": "bounce=30 end=1 full=2 go=4 goal=3 head=19 jump=24 kick=18 ko=3 land=23 obs=16 post=5 pu=2 puGone=3 puSpawn=5 super=1 swing=28 ten=1",
-  "trace": "d842a795"
+  "score": "2:3",
+  "frames": 4200,
+  "events": "bounce=26 bump=2 full=2 go=5 goal=5 head=13 jump=31 kick=22 ko=4 land=31 obs=13 post=4 pu=3 puGone=2 puSpawn=5 save=1 super=2 swing=31 ten=1 zap=1",
+  "trace": "65b80533"
  },
  {
   "case": "11 neon {\"obs\":2,\"field\":1.18}",
-  "score": "4:3",
+  "score": "5:1",
   "frames": 4200,
-  "events": "bonk=3 bounce=36 full=2 go=7 goal=7 head=12 jump=23 kick=13 ko=6 land=23 launch=1 obs=6 post=5 pu=1 puGone=1 puSpawn=3 stomp=2 super=2 swing=20",
-  "trace": "d379793c"
+  "events": "bounce=31 bump=3 full=2 go=6 goal=6 head=16 jump=25 kick=12 ko=5 land=26 obs=11 post=2 pu=3 puGone=1 puSpawn=4 quake=1 save=1 super=1 swing=23 ten=1",
+  "trace": "652fa680"
  },
  {
   "case": "12 eis {}",
-  "score": "4:1",
-  "frames": 4200,
-  "events": "bounce=27 bump=2 burn=1 full=2 go=6 goal=5 head=13 jump=23 kick=15 ko=5 land=22 post=4 pu=3 puSpawn=4 save=1 stomp=1 super=1 swing=23 ten=1",
-  "trace": "c8ae380b"
+  "score": "1:2",
+  "frames": 3873,
+  "events": "bounce=27 bump=5 burn=1 end=1 full=2 go=4 goal=3 head=19 jump=16 kick=11 ko=3 land=16 magnet=1 poke=1 post=8 pu=3 puGone=1 puSpawn=5 save=1 slide=2 stomp=1 super=1 swing=30 ten=1 trip=1",
+  "trace": "f56a8b89"
  },
  {
   "case": "13 eis {\"obs\":0,\"field\":0.82}",
-  "score": "1:4",
+  "score": "2:5",
   "frames": 4200,
-  "events": "bonk=1 bounce=40 bump=1 full=3 go=5 goal=5 head=23 jump=23 kick=25 ko=4 land=23 launch=2 obs=15 post=8 pu=3 puGone=1 puSpawn=5 save=2 stomp=2 super=3 swing=40 ten=1",
-  "trace": "b5b9fc62"
+  "events": "bounce=38 bump=1 full=2 go=7 goal=7 head=13 jump=15 kick=12 ko=7 land=15 launch=1 obs=10 post=6 pu=2 puGone=2 puSpawn=4 stomp=1 super=1 swing=17",
+  "trace": "f1652c75"
  },
  {
   "case": "14 eis {\"obs\":1,\"field\":1}",
-  "score": "3:2",
+  "score": "4:1",
   "frames": 4200,
-  "events": "bounce=35 bump=1 full=2 go=6 goal=5 head=8 jump=12 kick=19 ko=5 land=11 obs=7 post=6 pu=2 puGone=1 puSpawn=4 slide=1 stomp=1 swing=26 ten=1",
-  "trace": "1fe34563"
+  "events": "bounce=35 bump=1 full=2 go=6 goal=5 head=8 jump=20 kick=12 ko=5 land=19 obs=4 post=3 pu=1 puGone=3 puSpawn=4 stomp=1 super=1 swing=24 ten=1 zap=7",
+  "trace": "14027784"
  },
  {
   "case": "15 eis {\"obs\":2,\"field\":1.18}",
-  "score": "3:3",
+  "score": "4:1",
   "frames": 4200,
-  "events": "bounce=23 bump=1 full=2 go=6 goal=6 head=9 jump=20 kick=10 ko=6 land=29 obs=33 post=2 pu=2 puGone=1 puSpawn=3 save=1 stomp=2 super=1 swing=14 ten=1",
-  "trace": "9eec35c1"
+  "events": "bounce=69 bump=1 full=2 go=6 goal=5 head=20 jump=26 kick=13 ko=5 land=36 obs=20 post=6 pu=1 puGone=2 puSpawn=4 save=2 slide=1 super=2 swing=19 ten=1",
+  "trace": "f5cda9fb"
  },
  {
   "case": "16 mond {}",
-  "score": "1:3",
-  "frames": 4200,
-  "events": "bounce=20 bump=2 freeze=1 full=2 go=5 goal=4 head=16 jump=35 kick=18 ko=4 land=35 post=4 pu=4 puGone=1 puSpawn=5 save=1 stomp=2 super=2 swing=27 ten=1",
-  "trace": "cf1bf1f7"
+  "score": "0:3",
+  "frames": 3889,
+  "events": "bounce=14 bump=5 burn=1 end=1 full=2 go=4 goal=3 head=22 jump=32 kick=17 ko=3 land=31 post=6 pu=3 puSpawn=4 quake=1 save=1 super=2 swing=24 ten=1",
+  "trace": "86198521"
  },
  {
   "case": "17 mond {\"obs\":0,\"field\":0.82}",
-  "score": "2:2",
-  "frames": 4200,
-  "events": "bounce=13 bump=2 full=2 go=5 goal=4 head=12 jump=27 kick=9 ko=4 land=27 launch=1 obs=9 post=6 pu=3 puGone=2 puSpawn=5 super=2 swing=18 ten=1",
-  "trace": "bea56992"
+  "score": "1:1",
+  "frames": 3533,
+  "events": "bounce=10 bump=3 clonehit=1 end=1 full=1 go=3 goal=2 head=13 jump=24 kick=7 ko=2 land=25 obs=11 post=7 pu=3 puSpawn=4 quake=1 stomp=2 swing=11 ten=1",
+  "trace": "d4133d43"
  },
  {
   "case": "18 mond {\"obs\":1,\"field\":1}",
-  "score": "1:1",
-  "frames": 3572,
-  "events": "bounce=62 bump=2 end=1 full=2 go=3 goal=2 head=25 jump=46 kick=11 ko=2 land=46 obs=51 post=4 pu=2 puGone=1 puSpawn=5 save=1 stomp=1 super=2 swing=16 ten=1 zap=3",
-  "trace": "c6031378"
+  "score": "0:0",
+  "frames": 2884,
+  "events": "bounce=31 end=1 full=2 go=1 head=12 jump=52 kick=13 land=50 obs=20 post=3 pu=1 puGone=2 puSpawn=5 slide=1 stomp=1 swing=15 ten=1",
+  "trace": "9b81c0fe"
  },
  {
   "case": "19 mond {\"obs\":2,\"field\":1.18}",
-  "score": "1:1",
-  "frames": 3553,
-  "events": "bounce=19 end=1 full=2 go=3 goal=2 head=17 jump=29 kick=15 ko=2 land=29 launch=1 obs=11 post=4 pu=2 puGone=2 puSpawn=4 quake=1 save=1 super=1 swing=27 ten=1",
-  "trace": "cc809c8b"
+  "score": "2:1",
+  "frames": 3865,
+  "events": "bounce=22 bump=3 end=1 full=2 go=4 goal=3 head=10 jump=26 kick=14 ko=3 land=26 obs=3 poke=1 post=9 puGone=4 puSpawn=5 save=1 slide=2 super=1 swing=24 ten=1",
+  "trace": "d2a26b4e"
  },
  {
   "case": "20 stadion {\"kick\":1.45,\"bounce\":1.4,\"pu\":\"many\"}",
-  "score": "2:4",
+  "score": "2:2",
   "frames": 4200,
-  "events": "bounce=26 bump=2 full=2 go=6 goal=6 head=27 icetap=8 jump=23 kick=9 ko=6 land=23 post=7 pu=4 puGone=3 puSpawn=8 save=1 super=2 swing=18",
-  "trace": "d0b4fa5c"
+  "events": "bounce=30 bump=6 full=2 go=5 goal=4 head=23 icetap=8 jump=41 kick=16 ko=4 land=42 post=5 pu=8 puGone=1 puSpawn=10 quake=1 stomp=1 super=2 swing=28 ten=1 zap=8",
+  "trace": "ca6cb410"
  },
  {
   "case": "21 neon {\"grav\":0.55,\"bounce\":1.2}",
-  "score": "2:1",
-  "frames": 3897,
-  "events": "bounce=16 bump=2 end=1 full=2 go=4 goal=3 head=25 jump=38 kick=14 ko=3 land=37 post=4 pu=3 puGone=1 puSpawn=4 quake=1 save=1 stomp=2 super=2 swing=22 ten=1",
-  "trace": "eba9f7bc"
+  "score": "0:3",
+  "frames": 3868,
+  "events": "bounce=17 bump=2 end=1 full=2 go=4 goal=3 head=19 jump=37 kick=12 ko=3 land=35 post=1 pu=1 puGone=2 puSpawn=5 super=1 swing=21 ten=1",
+  "trace": "e99d6b27"
  },
  {
   "case": "22 eis {\"floor\":\"ice\",\"speed\":1.25,\"ball\":1.3,\"goal\":1.2}",
-  "score": "4:2",
+  "score": "3:3",
   "frames": 4200,
-  "events": "bomb=1 bounce=46 bump=1 full=2 go=7 goal=6 head=15 jump=13 kick=6 ko=6 land=11 post=2 pu=1 puGone=1 puSpawn=3 squash=1 stomp=2 swing=13",
-  "trace": "86f1391d"
+  "events": "bomb=1 bounce=56 full=1 go=6 goal=6 head=11 jump=7 ko=6 land=8 poke=1 post=3 pu=1 puGone=2 puSpawn=3 quake=1 slide=1 smash=1 stomp=2 swing=11 ten=1 trip=1",
+  "trace": "f21b04b5"
  },
  {
   "case": "23 strand {\"len\":\"w3\",\"weight\":\"light\",\"supers\":false}",
-  "score": "3:2",
-  "frames": 3942,
-  "events": "bounce=26 bump=1 end=1 go=5 goal=5 head=21 icetap=8 jump=25 kick=12 ko=4 land=25 post=5 pu=1 puGone=3 puSpawn=4 swing=24",
-  "trace": "bcc5818d"
+  "score": "1:1",
+  "frames": 4200,
+  "events": "bounce=15 bump=1 go=2 goal=2 head=22 jump=36 kick=16 ko=2 land=36 post=9 pu=4 puGone=2 puSpawn=6 swing=26",
+  "trace": "d2841b4d"
  },
  {
   "case": "24 stadion {\"weight\":\"heavy\",\"head\":1.3,\"pu\":\"off\"}",
-  "score": "3:3",
-  "frames": 4200,
-  "events": "bounce=52 bump=9 burn=1 full=2 go=6 goal=6 head=29 jump=27 kick=13 ko=6 land=27 poke=2 post=4 save=1 slide=3 super=2 swing=30 trip=1",
-  "trace": "8081dc8c"
+  "score": "2:1",
+  "frames": 3883,
+  "events": "bounce=16 bump=6 burn=1 end=1 full=2 go=4 goal=3 head=23 jump=34 kick=19 ko=3 land=35 post=5 save=2 stomp=1 super=2 swing=37 ten=1",
+  "trace": "3b62e7ba"
  },
  {
   "case": "25 stadion {} Skript",
-  "score": "1:7",
+  "score": "2:6",
   "frames": 4200,
-  "events": "bomb=14 bounce=26 bump=1 freeze=1 full=2 go=8 goal=8 head=9 jump=36 kick=11 ko=7 land=23 poke=1 post=1 pound=13 pu=2 puSpawn=3 save=1 slide=10 stomp=3 super=1 swing=33 trip=1",
-  "trace": "16b95a04"
+  "events": "bomb=15 bounce=26 freeze=1 full=2 go=9 goal=8 head=16 jump=34 kick=10 ko=8 land=18 post=3 pound=15 puGone=2 puSpawn=2 save=1 slide=6 super=1 swing=28 trip=1",
+  "trace": "72bc8b91"
  },
  {
   "case": "26 strand {\"obs\":1} Skript",
-  "score": "2:5",
+  "score": "0:7",
   "frames": 4200,
-  "events": "bomb=19 bounce=70 bump=1 freeze=1 full=2 go=7 goal=7 head=19 jump=39 kick=11 ko=6 land=22 obs=5 poke=1 post=2 pound=17 puGone=2 puSpawn=3 save=1 slide=8 squash=2 super=1 swing=32 trip=1",
-  "trace": "f652133a"
+  "events": "bomb=18 bounce=26 bump=2 freeze=1 full=2 go=7 goal=7 head=11 jump=36 kick=12 ko=6 land=21 obs=6 poke=2 post=1 pound=15 puGone=2 puSpawn=3 save=1 slide=7 squash=2 stomp=2 super=1 swing=37 trip=1",
+  "trace": "865da1f8"
  },
  {
   "case": "27 neon {} Skript",
-  "score": "1:5",
+  "score": "1:6",
   "frames": 4200,
-  "events": "bomb=22 bounce=34 bump=3 full=2 go=7 goal=6 head=10 jump=42 kick=12 ko=6 land=20 post=3 pound=20 pu=2 puSpawn=3 slide=6 stomp=6 super=1 swing=39 trip=3",
-  "trace": "a5752a95"
+  "events": "bomb=19 bounce=39 freeze=1 full=2 go=7 goal=7 head=21 jump=45 kick=9 ko=6 land=28 post=6 pound=17 puGone=2 puSpawn=3 save=1 slide=6 stomp=5 super=1 swing=34 trip=1",
+  "trace": "3b59bd11"
  },
  {
   "case": "28 eis {\"obs\":0} Skript",
-  "score": "0:3",
-  "frames": 3874,
-  "events": "bomb=28 bounce=40 bump=1 end=1 freeze=1 full=2 go=4 goal=3 head=18 icebreak=1 icetap=5 jump=46 kick=12 ko=3 land=20 obs=10 poke=1 post=16 pound=25 pu=2 puGone=2 puSpawn=5 quake=1 save=1 slide=11 stomp=4 super=1 swing=46 ten=1 trip=1",
-  "trace": "bab93c43"
+  "score": "3:4",
+  "frames": 4200,
+  "events": "bomb=11 bounce=58 bump=3 freeze=1 full=2 go=8 goal=7 head=18 jump=24 kick=8 ko=7 land=15 obs=8 poke=2 pound=8 pu=1 puGone=2 puSpawn=3 save=1 slide=12 stomp=5 super=1 swing=26 trip=1",
+  "trace": "c3faa6ed"
  },
  {
   "case": "29 mond {} Skript",
-  "score": "2:7",
+  "score": "1:6",
   "frames": 4200,
-  "events": "bomb=14 bounce=35 bump=2 freeze=1 full=2 go=9 goal=9 head=8 jump=33 kick=8 ko=8 land=19 post=2 pound=13 puGone=1 puSpawn=2 save=1 slide=7 smash=1 stomp=1 super=1 swing=23 trip=1",
-  "trace": "c9111ce7"
+  "events": "bomb=25 bounce=29 bump=4 full=2 go=7 goal=7 head=9 jump=47 kick=9 ko=6 land=22 post=5 pound=25 pu=2 puSpawn=3 quake=1 slide=4 swing=35 trip=1",
+  "trace": "35fe101c"
  },
  {
   "case": "30 stadion {} lowgrav",
-  "score": "3:1",
-  "frames": 4199,
-  "events": "bounce=19 bump=3 end=1 freeze=1 full=2 go=5 goal=4 head=22 jump=35 kick=13 ko=4 land=35 post=7 pu=3 puGone=1 puSpawn=5 save=1 stomp=1 super=1 swing=29 ten=1",
-  "trace": "b47d6cc5"
+  "score": "0:3",
+  "frames": 3897,
+  "events": "bounce=30 bump=6 end=1 freeze=1 full=2 go=4 goal=3 head=30 jump=40 kick=18 ko=3 land=39 post=3 pu=5 puSpawn=5 quake=1 save=1 stomp=1 super=2 swing=31 ten=1 zap=3",
+  "trace": "c2d400f9"
  },
  {
   "case": "31 stadion {} bigball",
-  "score": "3:2",
+  "score": "3:3",
   "frames": 4200,
-  "events": "bounce=23 bump=2 freeze=1 full=2 go=5 goal=5 head=19 jump=31 kick=27 ko=4 land=31 post=4 pu=2 puGone=1 puSpawn=4 save=2 stomp=1 super=2 swing=34 ten=1",
-  "trace": "b8b8cf50"
+  "events": "bounce=20 bump=4 freeze=1 full=2 go=7 goal=6 head=18 jump=34 kick=12 ko=6 land=32 post=7 pu=2 puSpawn=3 save=2 stomp=1 super=2 swing=21",
+  "trace": "5991a26d"
  },
  {
   "case": "32 stadion {} superfast",
-  "score": "0:1",
-  "frames": 3245,
-  "events": "bounce=39 end=1 full=2 go=2 goal=1 head=12 jump=19 kick=40 ko=1 land=19 post=1 pu=2 puGone=2 puSpawn=5 save=1 super=2 swing=50 ten=1",
-  "trace": "8fc422c9"
+  "score": "2:3",
+  "frames": 4200,
+  "events": "bounce=21 bump=4 burn=1 freeze=1 full=3 go=6 goal=5 head=21 jump=37 kick=13 ko=5 land=36 post=4 pu=2 puGone=1 puSpawn=4 save=3 super=4 swing=31 ten=1 zap=9",
+  "trace": "0497a484"
  },
  {
   "case": "33 stadion {\"win\":0} superfast Torwart",
-  "score": "1:0",
+  "score": "2:2",
   "frames": 4200,
-  "events": "bounce=29 bump=1 burn=3 full=4 go=2 goal=1 head=19 jump=25 kick=32 ko=1 land=25 post=7 pu=3 puGone=2 puSpawn=6 save=3 super=3 swing=46",
-  "trace": "1ae8c663"
+  "events": "bounce=31 bump=2 burn=2 full=3 go=5 goal=4 head=18 jump=22 kick=15 ko=4 land=22 post=3 pu=2 puGone=2 puSpawn=5 save=2 super=2 swing=26",
+  "trace": "319fbb04"
+ },
+ {
+  "case": "34 stadion {\"ball\":1.8}",
+  "score": "2:2",
+  "frames": 4200,
+  "events": "bounce=29 bump=2 full=2 go=5 goal=4 head=26 jump=30 kick=21 ko=4 land=29 post=4 pu=4 puSpawn=4 save=1 super=2 swing=40 ten=1",
+  "trace": "e17e3d2b"
  }
 ]

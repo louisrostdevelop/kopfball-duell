@@ -1,11 +1,13 @@
 // Einstellungen in Tabs: Allgemein, Ton (Regler: ui/volume.js), Steuerung (Tabelle fürs Gerät), Info (Rechtliches, Infoseiten)
 import { S, save } from "../../app/profile.js";
 import { setQuality } from "../render/render.js";
-import { $, applyI18n, seg, toggle } from "../dom.js";
+import { setMotion } from "../motion.js";
+import { $, applyI18n, seg, toast, toggle } from "../dom.js";
 import { audio as A, input as I } from "../../app/services.js";
 import { registerScreen } from "../nav.js";
 import { volumeRows } from "../volume.js";
 import { refreshTop } from "./home.js";
+import { F, setVisible } from "../../app/friends.js";
 import { detectLang, LANG_NAMES, LANG_SHORT, lang, setLang, siteHref, t } from "../../content/i18n.js";
 import { INFO_DEFAULT, INFO_PAGES } from "../../content/info-pages.js";
 
@@ -18,7 +20,7 @@ const ACTIONS = () => [
   ["html.settings.graetscheBombe", [kbd("S"), kbd("↓")], t("html.settings.stick2"), t("html.settings.linksRunter")],
   ["html.settings.schuss", [kbd(t("html.settings.leer")), kbd("Enter")], kbd("X") + kbd("B"), t("ctl.shootBtn")],
   ["html.settings.super", [kbd("E"), kbd(".")], kbd("Y") + kbd("RB"), t("ctl.superBtn")],
-  ["ctl.emotes", [kbd("1") + "–" + kbd("4"), "–"], "–", t("ctl.emoteBtn")],
+  ["ctl.emotes", [kbd("Tab") + kbd("1") + "–" + kbd("4"), "–"], t("ctl.emotePad"), t("ctl.emoteBtn")],
 ];
 
 /** Links auf die Infoseiten (data-info = Seitenart): Seite oder Abschnitt in der Spielsprache, sonst die englische mit Hinweis */
@@ -31,12 +33,19 @@ function infoLinks() {
   });
 }
 
+/** Tabelle für ein Gerät (keys, pad, touch); two: auch die Tasten von Spieler 2 */
+export function controlRows(kind, two = true) {
+  const head = kind === "keys" && two ? `<tr><th></th><th>${t("html.settings.spieler1")}</th><th>${t("html.settings.spieler2")}</th></tr>` : "";
+  return head + ACTIONS().map(([k, keys, pad, touch]) =>
+    `<tr><th scope="row">${t(k)}</th>${kind === "keys" ? `<td>${keys[0]}</td>${two ? `<td>${keys[1]}</td>` : ""}` : `<td>${kind === "pad" ? pad : touch}</td>`}</tr>`).join("");
+}
+/** Womit gerade gespielt wird */
+export const controlKind = () => I.lastInput;
+
 function controls() {
   ctl ??= document.body.classList.contains("is-touch") ? "touch" : "keys";
   seg($("segCtl"), [{ v: "keys", t: t("ctl.keyboard") }, { v: "pad", t: t("html.settings.controller") }, { v: "touch", t: t("html.settings.touch") }], ctl, v => { ctl = v; controls(); });
-  const head = ctl === "keys" ? `<tr><th></th><th>${t("html.settings.spieler1")}</th><th>${t("html.settings.spieler2")}</th></tr>` : "";
-  $("ctlTable").innerHTML = head + ACTIONS().map(([k, keys, pad, touch]) =>
-    `<tr><th scope="row">${t(k)}</th>${ctl === "keys" ? `<td>${keys[0]}</td><td>${keys[1]}</td>` : `<td>${ctl === "pad" ? pad : touch}</td>`}</tr>`).join("");
+  $("ctlTable").innerHTML = controlRows(ctl);
 }
 
 function showTab(v) {
@@ -47,6 +56,9 @@ function showTab(v) {
   if (v === "sound") volumeRows($("setVol"));
 }
 
+/** Wahl „Weniger Bewegung“, in den Einstellungen und in der Pause; wirkt sofort */
+export const motionSeg = el => seg(el, [{ v: "auto", t: t("set.motionAuto") }, { v: "on", t: t("set.motionOn") }, { v: "off", t: t("set.motionOff") }], S.motion, v => { S.motion = v; setMotion(v); save(); });
+
 export function settingsScreen() {
   toggle($("tglVib"), S.vib, v => { S.vib = v; I.setVibration(v); save(); });
   seg($("segLang"), [{ v: "auto", t: t("set.langAuto") }, ...Object.keys(LANG_NAMES).map(v => ({ v, t: LANG_SHORT[v] || v.toUpperCase(), title: LANG_NAMES[v] }))], S.lang || "auto", v => {
@@ -54,6 +66,9 @@ export function settingsScreen() {
     applyI18n(); refreshTop(); settingsScreen();   // feste Texte sofort, Bildschirme beim nächsten Anzeigen
   });
   seg($("segQual"), [{ v: "high", t: t("set.qHigh") }, { v: "low", t: t("set.qLow") }], S.quality, v => { S.quality = v; setQuality(v); save(); });
+  motionSeg($("segMotion"));
+  $("rowVisible").hidden = !F.me;
+  if (F.me) toggle($("tglVisible"), F.me.visible, v => setVisible(v).catch(() => { toast(t("fr.offline"), "i-close"); settingsScreen(); }));
   infoLinks();
   showTab(tab);
 }

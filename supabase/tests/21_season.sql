@@ -37,11 +37,14 @@ begin
   select * into s from game.seasons;
   assert s.starts_at = now() and s.ends_at = now() + interval '28 days' and game.current_season() = 1, 'beginnt sofort, 28 Tage';
   assert game.new_season(true) is null, 'nicht fällig';
-  for i in 2..5 loop assert game.new_season() = i, 'von Hand immer: ' || i; end loop;
+  for i in 2..8 loop assert game.new_season() = i, 'von Hand immer: ' || i; end loop;
   assert not exists (select 1 from game.seasons a join game.seasons b on b.id = a.id + 1 where a.ends_at <> b.starts_at), 'lückenlos';
   assert (select string_agg(coalesce(pass->8->'free'->>'item', pass->8->'free'->>'chest'), ',' order by id) from game.seasons)
-    = 'arena:vulkan,arena:skate,arena:tiefsee,arena:backrooms,gold', 'letzte Stufe: Arena, danach Gold-Kiste';
-  assert not exists (select 1 from game.seasons where jsonb_array_length(pass) <> 9), 'neun Stufen';
+    = 'arena:vulkan,arena:skate,arena:tiefsee,arena:backrooms,ball:galaxie,ball:iceout,ball:orakel,gold', 'letzte Stufe: Arena, dann Ball, danach Gold-Kiste';
+  assert not exists (select 1 from game.seasons where jsonb_array_length(pass) <> 13), 'neun Stufen und vier mit Rahmen';
+  assert game.season_frames('2026-12-24')->0->'free'->>'item' = 'frame:lichter' and game.season_frames('2027-06-24')->0->'free'->>'coins' = '200', 'Lichterkranz nur im Winter';
+  assert not exists (select 1 from jsonb_array_elements(game.season_frames('2026-12-24')) t cross join lateral (values (t->'free'), (t->'premium')) r(v)
+                      where not exists (select 1 from game.items where id = v->>'item' and active and meta->>'src' = 'pass')), 'Rahmen freigegeben';
   assert not exists (select 1 from game.seasons cross join jsonb_array_elements(pass) t cross join lateral (values (t->'free'), (t->'premium')) r(v)
                       where v ? 'item' and not exists (select 1 from game.items where id = v->>'item')), 'alle Gegenstände im Katalog';
   assert not has_function_privilege('anon', 'game.new_season(boolean)', 'execute')

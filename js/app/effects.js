@@ -1,29 +1,44 @@
 // Spielereignisse in Effekte, Sound und Vibration übersetzen
-import { clamp, COL, G, GOAL_W, POWERUPS, SUPERS, W } from "../content/config.js";
+import { CELEB, clamp, COL, G, GOAL_W, HR, KOEPFE, POWERUPS, SUPERS, W } from "../content/config.js";
 import { emote } from "../core/physics.js";
+import { goalfxAt } from "./cosmetics.js";
 import { cosById } from "../content/cosmetics.js";
-import { fx, viewInfo } from "../ui/render/render.js";
-import { reducedMotion } from "../ui/render/powerup-fx.js";
+import { fx, isMuted, viewInfo } from "../ui/render/render.js";
+import { emoteTip } from "../ui/emotes.js";
 import { simT } from "./loop.js";
 import { replayOf } from "./recorder.js";
-import { App, isHuman, vsCpu } from "./state.js";
+import { App, isHuman, myIdx, vsCpu } from "./state.js";
 import { audio as A, input as I } from "./services.js";
-import { t } from "../content/i18n.js";
-import { hushWarm } from "../ui/warmhud.js";
+import { has, t } from "../content/i18n.js";
+import { BAUTEILE } from "../content/layouts.js";
+import { hushWarm, warmHints } from "../ui/warmhud.js";
+import { coachOn } from "./first.js";
 
 /** Eigener Klang zur Wirkung beim Einsammeln (dazu der Akkord der Familie) */
 const PU_SND = { boot: "puBoing", head: "puBoing", goal: "puBoing", mini: "puPuff", float: "puFloat", wind: "puWind", time: "puTime" };
 
-export const PHRASES = [0, 1, 2, 3, 4, 5, 6, 7].map(i => "fx.phrase." + i);   // Schlüssel, übersetzt beim Anzeigen
+/** Ball oder Kopf trifft die Mechanik der Arena: Hindernis, das aufleuchtet, Klang, Lautstärke, Partikel, ab welchem Tempo es wackelt */
+const HIT = { jelly: ["jelly", "bumper", 0.5, "head"], stone: ["pend", "wallhit", undefined, "post", 500], tramp: ["tramp", "bumper", 0.45, "head"], wheel: ["wheel", "pop", 0.6, "head"], toss: ["wheel", "swing", undefined, "head"] };
 
-export const CELEB = { kalle: "🔥", yuki: "❄️", bolt: "⚡", rocco: "🚀", nala: "🍌", flummi: "🎈", phantom: "👻", tank: "💪", tina: "🌪️", magnus: "🧲", max: "☄️", kaiser: "👑",
-  emo: "🖤", rapper: "💸", raver: "🎧", gamer: "🎮", npc: "💬", moai: "🗿", crypto: "📈", sigma: "😎", chad: "💎", brezel: "🥨" };
+/** Arenen mit eigener Umgebung: so viele Sekunden zwischen zwei Klängen „amb-<arena>“ (synth.js) */
+const AMBIENT = { dach: 6, jahrmarkt: 8 };
+let ambientAt = 0, caughtAt = 0;
+let tipFor = 0;   // Spiel (App.t0), in dem nach dem nächsten Anstoß der Emote-Hinweis kommt
+/** Leise Umgebung der Arena, solange der Ball rollt (loop.js, je Bild) */
+export function ambient(st) {
+  if (!AMBIENT[st.arena] || st.ph !== "play" || simT < ambientAt) return;
+  ambientAt = simT + AMBIENT[st.arena]; A.sfx("amb-" + st.arena);
+}
+
+export const PHRASES = [0, 1, 2, 3, 4, 5, 6, 7].map(i => "fx.phrase." + i);   // Schlüssel, übersetzt beim Anzeigen
 
 export function onEvent(e) {
   const demo = App.mode === "demo", st = App.st;
   const snd = (k, v) => { if (!demo) A.sfx(k, v); };
+  coachOn(e);
   switch (e.t) {
     case "go": if (st.s[0] + st.s[1] === 0 && App.goT < 0) App.goT = simT; snd(st.gold ? "whistle1" : "go"); if (!demo && st.s[0] + st.s[1] === 0 && !st.gold) snd("whistle1");
+      if (tipFor === App.t0) { tipFor = 0; emoteTip(); }
       // erster Anpfiff nach dem Aufwärmen: ab hier ist es ernst
       if (App.rb && App.mm && App.mm.warmed) { App.mm.warmed = false; fx.callout(t("warm.now").toUpperCase(), COL.gold, "", 1.3, legible(0.75)); }
       break;
@@ -47,8 +62,9 @@ export function onEvent(e) {
       fx.ballHit(ang, 0.6 + sv * 0.5);
       if (kp) fx.swoosh(e.x - dir * 20, e.y, dir, juice);
       if (sv > 0.5) fx.punch(0.008 + 0.014 * sv);
-      if (hammer) { fx.burst("ring", e.x, e.y, { col: spd > 2300 ? COL.gold : "#fff", ang }); fx.flash("#fff", 0.12 + 0.12 * clamp((spd - 1750) / 900, 0, 1)); }
-      const T = (text, col, size, dy = 42) => fx.burst("text", e.x, e.y - dy, { text, col, size });
+      if (hammer) { fx.burst("ring", e.x, e.y, { col: spd > 2300 ? COL.gold : "#fff", ang }); fx.flash("#ffffff", 0.12 + 0.12 * clamp((spd - 1750) / 900, 0, 1), e.x, e.y); }
+      // Schriftzug über dem Kopf, nicht auf dem Gesicht (Ball in der Ecke)
+      const ueber = kp && Math.abs(e.x - kp.x) < 140 ? kp.y - HR * kp.sc - 24 : G, T = (text, col, size, dy = 42) => fx.burst("text", e.x, Math.min(e.y - dy, ueber), { text, col, size });
       if (spd > 2300) T(t("fx.hammer"), COL.gold, 34, 46);
       else if (e.c > 0.85 && e.q > 0.75 && e.kind !== "lob") T(t("fx.bullseye"), COL.gold, 30, 46);
       else if (e.kind === "lob") T(t("fx.lob"), "#bfe9ff", 22, 40);
@@ -65,12 +81,12 @@ export function onEvent(e) {
       break;
     }
     case "bounce": App.jug.n = 0; if (e.v > 300) fx.ballHit(Math.PI / 2, e.v / 1400); if (e.v > 400) fx.burst("dust", e.x, e.y, { n: 4, col: "rgba(255,255,255,.35)" }); snd("bounce", e.v); break;
-    case "post": fx.bar(e.x < W / 2 ? 0 : 1); fx.burst("post", e.x, e.y); snd("post"); snd("ohh"); fx.shake(7); fx.burst("text", e.x, e.y - 30, { text: t("fx.bar"), col: "#fff", size: 28 }); fx.hype(0.6); break;
+    case "post": fx.bar(e.x < W / 2 ? 0 : 1); fx.burst("post", e.x, e.y); snd("post"); snd("ohh"); fx.shake(7); fx.burst("text", e.x, e.y - 30, { text: t("fx.bar"), col: "#fff", size: 28 }); break;
     case "goal": onGoal(e); break;
     case "super": {
       const sc = SUPERS[e.k].col;
-      fx.burst("super", e.x, e.y, { col: sc }); snd("super"); fx.shake(12); fx.flash(sc, 0.35);
-      if (!demo) fx.callout(SUPERS[e.k].name.toUpperCase(), sc, "", 1.0, 0.6);
+      fx.burst("super", e.x, e.y, { col: sc }); snd("super"); snd("super-" + st.p[e.i].ch); fx.shake(18);   // eigener Klang des Kopfs dazu (ton.js)
+      if (!demo) fx.super({ i: e.i, k: e.k, x: e.x, y: e.y });
       if (isHuman(e.i)) I.vibrate(60);
       break;
     }
@@ -89,7 +105,7 @@ export function onEvent(e) {
     case "puSpawn": snd("puSpawn"); break;
     case "puGone": fx.pu(e, st); snd("puPop"); break;
     case "wallcrack": fx.pu(e, st); snd("crack"); break;
-    case "wallbreak": fx.pu(e, st); snd("shatter"); if (!reducedMotion()) fx.shake(4); break;
+    case "wallbreak": fx.pu(e, st); snd("shatter"); fx.shake(4); break;
     case "shield": fx.pu(e, st); snd("shatter", 0.7); break;
     case "clonehit": fx.pu(e, st); snd("crack"); break;
     case "clonebreak": fx.pu(e, st); snd("shatter"); break;
@@ -102,20 +118,30 @@ export function onEvent(e) {
     case "sad": snd("freeze"); fx.burst("text", e.x, e.y - 70, { text: t("fx.sad"), col: "#7fd0ff", size: 24 }); break;
     case "blind": snd("zap"); fx.burst("pu", e.x, e.y, { col: "#ffe14d" }); fx.burst("text", e.x, e.y - 70, { text: t("fx.blind"), col: "#ffe14d", size: 24 }); break;
     case "bass": snd("quake"); fx.shake(10); fx.burst("text", e.x, e.y - 70, { text: t("fx.bass"), col: "#5effc8", size: 24 }); break;
+    case "yarn": snd("puPuff"); fx.burst("text", e.x, e.y - 70, { text: t("fx.yarn"), col: "#ff8fbb", size: 24 }); break;
+    case "prick": snd("bump", 1.2); fx.burst("text", e.x, e.y - 70, { text: t("fx.prick"), col: "#7fe08f", size: 26 }); break;
+    // Nachwirkung eines Supers aus js/inhalte: Klang des Schützen, Wort aus seinen Texten (super.<id>.treffer)
+    case "wirkung": {
+      const kopf = KOEPFE.find(c => c.super === e.k), wort = `super.${e.k}.treffer`;
+      snd("head"); snd("treffer-" + kopf.id);
+      if (has(wort)) fx.burst("text", e.x, e.y - 70, { text: t(wort), col: SUPERS[e.k].col, size: 24 });
+      break;
+    }
+    case "stuck": snd("pound", 0.5); fx.burst("dust", e.x, e.y, { n: 8 }); break;
     case "lag": snd("tick"); fx.burst("text", e.x, e.y - 70, { text: t("fx.lag"), col: "#ff3d6e", size: 26 }); break;
     case "rug": snd("bump", 1.2); fx.burst("dust", e.x, G, { n: 10 }); fx.burst("text", e.x, e.y - 70, { text: t("fx.rug"), col: "#ff3d6e", size: 24 }); break;
     case "charm": snd("emote"); fx.burst("text", e.x, e.y - 70, { text: t("fx.charm"), col: "#ff4f9a", size: 24 }); break;
     case "drop": fx.burst("text", e.x, e.y - 50, { text: t("fx.drop"), col: "#5effc8", size: 22 }); break;
     case "stomp": fx.burst("stomp", e.x, e.y); snd(e.bomb ? "pound" : "stomp", e.bomb ? 1 : undefined); if (e.bomb) fx.shake(6 + 6 * e.k); fx.burst("text", e.x, e.y - 30, { text: e.bomb ? t("fx.bomb") : t("fx.boing"), col: e.bomb ? COL.gold : "#fff", size: 28 }); break;
     case "quake":
-      if (e.i !== undefined) { fx.pu(e, st); snd("quake"); if (!reducedMotion()) fx.shake(16); if (isHuman(1 - e.i)) I.vibrate([30, 30, 30]); break; }   // Erdbeben-Power-up
+      if (e.i !== undefined) { fx.pu(e, st); snd("quake"); fx.shake(16); if (isHuman(1 - e.i)) I.vibrate([30, 30, 30]); break; }   // Erdbeben-Power-up
       fx.burst("quake", e.x, e.y); snd("quake"); fx.shake(22); break;
-    case "save": snd("head"); fx.burst("text", e.x, e.y - 40, { text: t("fx.save"), col: "#8ef3ff", size: 28 }); fx.hype(0.4); break;
+    case "save": snd("head"); fx.burst("text", e.x, e.y - 40, { text: t("fx.save"), col: "#8ef3ff", size: 28 }); break;
     case "wallhit": snd("wallhit"); fx.burst("post", e.x, e.y); break;
     case "ten": if (!demo) { fx.callout(t("fx.tenSec"), "#ff5a5a", "", 1.1, 0.55); snd("tick"); } break;
-    case "golden": snd("whistle"); fx.hype(0.8); break;
-    case "end": snd("whistle"); fx.hype(1); break;
-    case "emote": snd("emote"); break;
+    case "golden": snd("whistle"); break;
+    case "end": snd("whistle"); break;
+    case "emote": { if (isMuted(e.i)) break; snd("emote"); const c = cosById(st.p[e.i]?.emo); if (c?.kind === "emote") snd("emote-" + c.fx); break; }
     case "bump": fx.burst("stomp", e.x, e.y); snd("bump", e.pow); fx.shake(3 + 4 * (e.pow - 1)); if (e.pow > 1.6) fx.burst("text", e.x, e.y - 40, { text: t("fx.shove"), col: "#fff", size: 24 }); if (isHuman(1 - e.i)) I.vibrate(20); break;
     case "pop": fx.burst("dust", e.x, e.y + 10, { n: 10 }); snd("pop"); break;
     case "obs":
@@ -123,10 +149,21 @@ export function onEvent(e) {
         snd("bumper", e.v / 1200); fx.burst("head", e.x, e.y); fx.shake(3);
         let best = null, bd = 1e9; for (const o of st.obs || []) if (o.t === "bump") { const d = Math.hypot(o.x - e.x, o.y - e.y); if (d < bd) { bd = d; best = o; } }
         if (best) best.hitT = simT;
+      } else if (HIT[e.k]) {
+        const [typ, klang, laut, bild, wucht = Infinity] = HIT[e.k]; snd(klang, laut); fx.burst(bild, e.x, e.y); if (e.v > wucht) fx.shake(4);
+        const own = (st.obs || []).filter(o => o.t === typ); if (own.length) own.reduce((m, o) => (Math.abs(o.x - e.x) < Math.abs(m.x - e.x) ? o : m)).hitT = simT;
+        // sagt es dazu, aber nicht bei jeder Fahrt
+        if (e.k === "wheel" && simT > caughtAt) { caughtAt = simT + 12; fx.burst("text", e.x, e.y - 60, { text: t("fx.caught"), col: "#ffe14d", size: 34 }); }
       } else if (e.k === "geyser") fx.burst("dust", e.x, e.y, { n: 6, col: "rgba(255,200,160,.5)" });
       else if (e.k === "ramp") { snd("grind", e.v / 900); fx.burst("dust", e.x, e.y, { n: 5 }); }
-      else { snd("wallhit"); if (e.v > 700) fx.burst("post", e.x, e.y); }
+      else if (!BAUTEILE.has(e.k)) {   // eigenes Bauteil einer Arena: eigener Klang, das nächste leuchtet auf (hitT)
+        snd("obs-" + e.k, e.v / 900); fx.burst("head", e.x, e.y);
+        const own = (st.obs || []).filter(o => o.t === e.k); if (own.length) own.reduce((m, o) => (Math.abs(o.x - e.x) < Math.abs(m.x - e.x) ? o : m)).hitT = simT;
+      } else { snd("wallhit"); if (e.v > 700) fx.burst("post", e.x, e.y); }
       break;
+    case "vent": if (e.x <= W / 2) snd("puWind");   // zwei Schächte blasen zugleich: ein Klang
+      fx.burst("dust", e.x, e.y, { n: 8, col: "rgba(200,240,255,.6)" }); break;
+    case "modus": snd("obs-" + e.k, e.v ?? 1); fx.buehne(e, st); break;   // Ereignis eines Spielmodus (js/inhalte/modi)
     case "geyser": snd("geyser"); fx.burst("geyser", e.x, e.y); fx.shake(4); break;
     case "noclip": {
       snd("noclip"); fx.burst("noclip", e.x, e.y); fx.burst("noclip", e.x2, e.y);
@@ -157,11 +194,12 @@ function warmGoal(e) {
   const st = App.st, side = e.i === 0 ? 1 : 0, col = [COL.p1, COL.p2][e.i];
   hushWarm();
   fx.burst("goal", side ? W - GOAL_W / 2 : GOAL_W / 2, Math.min(e.y, G - 60), { col, fx: null, i: e.i });
-  fx.net(side, e.y, 1.4); fx.shake(8); fx.hype(0.4);
+  fx.net(side, e.y, 1.4); fx.shake(8);
   A.sfx("goal", 0.3);
   if (isHuman(e.i)) I.vibrate(40);
   fx.callout(t("warm.goal").toUpperCase(), col, "", 0.9, legible(1));
   App.replay = null; st.slow = 0; st.pt = 1;
+  if (e.i === myIdx() && e.kind !== "own") emoteTip(text => warmHints([{ text, icon: "i-smile" }]));   // hier kommen Hinweise nur einzeln
 }
 
 export function onGoal(e) {
@@ -169,12 +207,12 @@ export function onGoal(e) {
   const st = App.st, demo = App.mode === "demo";
   const side = e.i === 0 ? 1 : 0;
   const gx = side ? W - GOAL_W / 2 : GOAL_W / 2;
-  const gfx = e.kind !== "own" && App.cfg && App.cfg.cos && App.cfg.cos[e.i] ? App.cfg.cos[e.i].goalfx : null;
-  fx.burst("goal", gx, Math.min(e.y, G - 60), { col: [COL.p1, COL.p2][e.i], fx: gfx, i: e.i });
-  const gc = gfx && cosById(gfx);
-  if (gc?.fx && !demo) A.sfx(gc.mastery ? "gfx-m-" + gc.head : "gfx-" + gc.fx);
-  fx.net(side, e.y, 1.4);
-  fx.shake(24); fx.flash([COL.p1, COL.p2][e.i], 0.45); fx.hype(1);
+  // unbekannte Torexplosion (neuer als diese Seite): normales Tor
+  const gc = e.kind !== "own" ? goalfxAt(App.cfg?.cos?.[e.i], e.s[e.i]) : null, gfx = gc?.id;
+  if (gfx) fx.burst("goal", gx, Math.min(e.y, G - 60), { col: [COL.p1, COL.p2][e.i], fx: gfx, i: e.i, p: st.p });
+  if (gfx && gc.fx && !demo) A.sfx(gc.mastery ? "gfx-m-" + gc.head : "gfx-" + gc.fx);
+  fx.net(side, e.y, 2.2);
+  fx.shake(26); fx.cheer(e.i);
   App.replay = replayOf(App.rec);
   if (!demo) A.sfx("goal", e.gold || e.lastSec || e.kind === "super" || e.long ? 1 : 0.6);
   if (isHuman(e.i)) I.vibrate([60, 40, 120]);
@@ -192,9 +230,12 @@ export function onGoal(e) {
   else if (e.s[0] === e.s[1]) sub = t("goal.equalizer");
   else if (Math.abs(e.s[0] - e.s[1]) === 1 && e.s[e.i] > e.s[1 - e.i]) sub = t("goal.lead");
   else sub = Math.random() < 0.5 ? (App.names[e.i] || "").toUpperCase() : t(PHRASES[Math.floor(Math.random() * PHRASES.length)]);
-  if (!demo) fx.callout(text, [COL.p1, COL.p2][e.i], sub, 1.9, text.length > 9 ? 0.82 : 1);
-  // Torjubel als Emote. Rollback: nur der Schütze selbst, über seine Eingaben (beide Seiten sehen ihn im selben Takt)
-  if (App.rb) { const rb = App.rb, ch = st.p[e.i].ch; if (e.i === rb.me && e.kind !== "own") setTimeout(() => { if (App.rb === rb && !rb.emo) rb.emo = CELEB[ch] || "🔥"; }, 350); }
-  else if (e.kind !== "own") { const sc = st.p[e.i]; setTimeout(() => { if (App.st === st) emote(st, e.i, CELEB[sc.ch] || "🔥"); }, 350); }
+  // Tor-Moment mit dem Kopf des Schützen, beim Eigentor mit dem des Unglücksraben
+  const own = e.kind === "own";
+  if (!demo) fx.goal({ i: e.i, x: gx, y: Math.min(e.y, G - 60), text, sub, ch: st.p[own ? 1 - e.i : e.i].ch, name: own ? text : (App.names[e.i] || "").toUpperCase() || text, mood: own ? "sad" : "happy", gold: !!e.gold || sub === t("goal.hattrick"), fx: !!gfx });
+  if (!demo && e.i === myIdx() && e.kind !== "own") tipFor = App.t0;   // erst nach dem Anstoß: vorher läge der Hinweis auf dem großen Stand
+  // Torjubel als Emote; wer seit dem Tor selbst eins gesendet hat, behält seins. Rollback: nur der Schütze selbst, über seine Eingaben (beide Seiten sehen ihn im selben Takt)
+  if (App.rb) { const rb = App.rb, ch = st.p[e.i].ch, f = rb.goalF; if (e.i === rb.me && e.kind !== "own") setTimeout(() => { if (App.rb === rb && !rb.emo && rb.emoF < f) rb.emo = CELEB[ch] || "🔥"; }, 350); }
+  else if (e.kind !== "own") { const sc = st.p[e.i], at = performance.now(); setTimeout(() => { if (App.st === st && !(e.i === myIdx() && App.emoT >= at)) emote(st, e.i, CELEB[sc.ch] || "🔥"); }, 350); }
   if (vsCpu() && e.i === 0 && Math.random() < 0.6) setTimeout(() => { if (App.st === st) emote(st, 1, ["😤", "😤", "🤡", "GG"][Math.floor(Math.random() * 4)]); }, 1100);
 }

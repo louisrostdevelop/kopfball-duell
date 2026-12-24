@@ -21,7 +21,7 @@ const FRAME_CSS = "position:fixed;bottom:12px;left:50%;transform:translateX(-50%
 export function bridgeCaptcha({ doc = globalThis.document, win = globalThis.window, url = BRIDGE, now = Date.now } = {}) {
   const origin = new URL(url).origin;
   // _siteKey: den Site-Key kennt die Brücke selbst (content/backend.js auf headstars.app)
-  return (_siteKey, { allowInteraction = () => true, onBlocked = () => {} } = {}) => {
+  return (_siteKey, { allowInteraction = () => true } = {}) => {
     let frame = null, ready = null, onReady = null, cur = null, nonce = 0, queue = Promise.resolve();
     const pause = backoff(now);
 
@@ -71,7 +71,6 @@ export function bridgeCaptcha({ doc = globalThis.document, win = globalThis.wind
         // Brücke hängt oder lädt nicht: frisch laden. Ihre eigenen Fehler (captcha, captcha_blocked …) lassen sie stehen
         if (code === "captcha_timeout" || code === "captcha_load_timeout") drop();
         show(false);
-        if (code === "captcha_blocked") onBlocked();
         pause.failed(user);
         throw e;
       } finally { cur = null; }

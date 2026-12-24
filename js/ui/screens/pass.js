@@ -1,5 +1,6 @@
 // Saison-Pass (nur mit Server): Punkte aus Spielen, Stufen mit Gratis- und Premium-Belohnung
 import { arenaById, BALLS, charById, gemsInEuro, PAYMENTS } from "../../content/config.js";
+import { cosById } from "../../content/cosmetics.js";
 import { S } from "../../app/profile.js";
 import { App } from "../../app/state.js";
 import { buyPassWithGems, claimPass, onSync, online as serverOn, passView, PASS_GEMS, shopProducts, startCheckout } from "../../app/account.js";
@@ -26,6 +27,7 @@ function rewardEl(rw) {
     const [kind, id] = rw.item.split(":");
     if (kind === "head") { d.append(avatarCanvas(id, 54)); d.insertAdjacentHTML("beforeend", `<b>${charById(id).name}</b>`); }
     else if (kind === "ball") { d.append(ballCanvas(id, 50)); d.insertAdjacentHTML("beforeend", `<b>${(BALLS.find(b => b.id === id) || { name: id }).name}</b>`); }
+    else if (kind === "frame") { d.append(avatarCanvas(S.char, 54, { frame: rw.item })); d.insertAdjacentHTML("beforeend", `<b>${(cosById(rw.item) || { name: id }).name}</b>`); }
     else if (kind === "arena") { const c = arenaThumb(id, 80, 46); d.append(c); d.insertAdjacentHTML("beforeend", `<b>${arenaById(id).name}</b>`); }
   }
   return d;
@@ -38,8 +40,8 @@ export function passScreen() {
   $$(".gemNum").forEach(e => e.textContent = S.gems || 0);
   if (!v) { top.innerHTML = emptyState("i-cal", t("err.mm.no_season")); track.innerHTML = ""; return; }
   const next = v.tiers.find(x => !x.reached), prev = [...v.tiers].reverse().find(x => x.reached);
-  const span = next ? next.points - (prev ? prev.points : 0) : 1, inSpan = next ? v.points - (prev ? prev.points : 0) : 1;
-  top.innerHTML = `<div class="pt-info"><b>${t("pass.season", { n: v.season })}</b><small>${t("pass.status", { days: daysLeft(v.endsAt), pts: v.points })} · ${next ? t("pass.nextAt", { n: next.points }) : t("pass.allDone")}</small>
+  const span = next ? next.points - (prev ? prev.points : 0) || 1 : 1, inSpan = next ? v.points - (prev ? prev.points : 0) : 1;
+  top.innerHTML = `<div class="pt-info"><b>${t("pass.season", { n: v.season })}</b><small>${t("pass.status", { days: daysLeft(v.endsAt), pts: v.points })} · ${!next ? t("pass.allDone") : v.started ? t("pass.nextAt", { n: next.points }) : t("pass.first")}</small>
     <span class="pt-bar"><i style="width:${Math.round(Math.min(1, inSpan / span) * 100)}%"></i></span><small class="hint">${t("pass.howPoints")}</small></div>`;
   if (!v.premium) {
     const box = document.createElement("div"); box.className = "pt-premium";

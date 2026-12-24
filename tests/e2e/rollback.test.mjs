@@ -74,6 +74,20 @@ test("Rollback: gleiches Spiel, Gast-Eingaben, Emote, Tor endgültig auf beiden 
   assert.deepEqual([...a.errors.filter(e => !e.includes("TUNNEL")), ...bErr], []);
 });
 
+test("Weniger Bewegung nur auf einer Seite: dort Standbild statt Wiederholung, beide gleichzeitig wieder am Anstoß", async () => {
+  const patch = "st.ph = 'play'; st.pt = 0; st.b.x = st.p[1].x + 110; st.b.y = 560; st.b.vx = 700; st.b.vy = 0;";
+  const { a, A, B, bErr } = await pair({ lat: 60, jit: 20, loss: 0.02 }, patch);
+  const zeige = (p, m) => p.evaluate(async x => { (await import("/js/ui/motion.js")).setMotion(x); }, m);
+  await zeige(A, "on"); await zeige(B, "off");
+  const karte = p => p.evaluate(async () => ((await import("/js/ui/render/moments.js")).momentInfo().karte || {}).a || 0);
+  for (const p of [A, B]) await p.waitForFunction(() => window.__kd.st.ph === "goal" && window.__kd.st.pt < 1.9 && window.__kd.st.pt > 0.8, null, { timeout: 12000 });
+  assert.ok(await karte(A) > 0.9, "Standbild beim Host"); assert.equal(await karte(B), 0, "Gast sieht die Wiederholung");
+  for (const p of [A, B]) await p.waitForFunction(() => window.__kd.st.ph !== "goal", null, { timeout: 8000 });
+  await A.waitForTimeout(700); const s = await sameAt(A, B);
+  assert.ok(s.a && s.a === s.b, "gleicher Zustand"); assert.deepEqual(await A.evaluate(() => window.__kd.st.s), [1, 0]);
+  assert.deepEqual([...a.errors.filter(e => !e.includes("TUNNEL")), ...bErr], []);
+});
+
 test("Rollback: Tor aus festem Startzustand, Wiederholung, Spielende mit gleichem Ergebnis", async () => {
   // Ball fliegt sofort ins rechte Tor, Spiel auf ein Tor (endet danach)
   const patch = "st.ph = 'play'; st.pt = 0; st.b.x = st.p[1].x + 110; st.b.y = 560; st.b.vx = 700; st.b.vy = 0; st.rules.win = 1;";
@@ -145,7 +159,7 @@ test("Rollback: Host diktiert per Korrektur einen unmöglichen Spielstand: Gast 
   await A.waitForTimeout(3600);
   await A.evaluate(async () => (await import("/js/app/rbnet.js")).rbForce(st => { st.s = [9, 0]; st.t = 0.1; }));
   await B.waitForFunction(() => window.__kd.mode === "demo" && !window.__kd.rb, null, { timeout: 5000 });
-  assert.match(await B.textContent("#toasts"), /unmöglichen Spielstand/);
+  assert.match(await B.textContent("#toasts"), /Beim Gegner stimmt etwas nicht/);
   assert.notDeepEqual(await B.evaluate(() => window.__kd.st && window.__kd.st.s), [9, 0], "Stand nicht übernommen");
   assert.deepEqual([...a.errors.filter(e => !e.includes("TUNNEL")), ...bErr], []);
 });

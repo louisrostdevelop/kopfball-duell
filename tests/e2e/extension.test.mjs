@@ -15,6 +15,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT } from "../../tools/files.mjs";
 import { EXTENSION_ORIGINS } from "../../js/bridge/origins.js";
+import { VERSION } from "../../js/app/state.js";
+import worker from "../../workers/support/worker.js";
+import { fakeEnv } from "../../tools/dev-support.mjs";
 import { click, playwright, SAVE_KEY } from "./lib.mjs";
 
 // Die echte CORS-Regel der Edge Functions (Deno gibt es hier nicht: ohne ALLOWED_ORIGINS gilt der Standard)
@@ -30,7 +33,8 @@ const TURNSTILE = `window.turnstile = { render: (box, o) => { setTimeout(() => o
 const TURNSTILE_CLICK = `window.turnstile = { render: (box, o) => { setTimeout(() => o["before-interactive-callback"](), 0); return 1; }, remove() {} };`;
 const RELAY = { urls: ["turn:relay.invalid:3478"], username: "TEST-USER", credential: "TEST-PASS" };
 const foreign = [], sent = [];   // fremde Anfragen; alle Anfragen nach außen
-let ctx, sw, id, tmp, ext, signups = [];
+const support = fakeEnv();   // Versand von „Schreib uns“: der echte Worker, Mails in einer Liste
+let ctx, sw, id, tmp, ext, signups = [], blocker = false;   // blocker: Turnstile gesperrt
 
 async function answer(route) {
   const req = route.request(), u = new URL(req.url());
@@ -54,6 +58,11 @@ async function answer(route) {
     if (!/^\/(captcha\.html|js\/[\w/-]+\.js)$/.test(u.pathname) || !existsSync(file)) return route.fulfill({ status: 404, body: "<!doctype html><p>404</p>", contentType: "text/html" });
     return route.fulfill({ body: readFileSync(file), contentType: file.endsWith(".js") ? "text/javascript" : "text/html" });
   }
+  if (u.host === "support-api.headstars.app") {
+    const r = await worker.fetch(new Request(u, { method: req.method(), headers: { origin: await req.headerValue("origin"), "content-type": "application/json" }, body: req.postData() }), support.env);
+    return route.fulfill({ status: r.status, headers: Object.fromEntries(r.headers) });
+  }
+  if (blocker && u.host === "challenges.cloudflare.com") return route.abort();
   if (u.host === "challenges.cloudflare.com" && req.frame().url().startsWith("https://headstars.app/captcha.html")) return route.fulfill({ body: /test=klick/.test(req.frame().url()) ? TURNSTILE_CLICK : TURNSTILE, contentType: "text/javascript" });
   foreign.push(req.method() + " " + req.url());
   return route.abort();
@@ -94,7 +103,7 @@ addEventListener("DOMContentLoaded", () => {
 });
 afterEach(async () => {
   for (const p of ctx.pages()) if (p.url().startsWith("chrome-extension:")) await p.close();   // nach einem Fehler: der Tab hielte sonst jedes Update auf
-  signups = []; sent.length = 0;
+  signups = []; sent.length = 0; blocker = false;
   assert.deepEqual(foreign.splice(0), [], "fremde Anfragen");
 });
 after(async () => { await ctx?.close(); if (tmp) rmSync(tmp, { recursive: true, force: true }); });
@@ -159,6 +168,42 @@ test("vor dem Klick auf „Spielen“ geht nichts nach außen; danach liefert di
   await page.close();
 });
 
+test("„Schreib uns“: kommt aus der Erweiterung an, ohne neue Berechtigung und ohne die Zustimmung von „Spielen“ vorwegzunehmen", async () => {
+  await forget();
+  const { page, errors } = await extPage("index.html");
+  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.click("#btnFeedback"); await page.click("[data-kind=broken]"); await page.fill("#fbText", "Kein Ton");
+  assert.match(await page.locator("#feedback a[data-legal]").getAttribute("href"), /^https:\/\/headstars\.app\/legal\/privacy\.html/);
+  assert.deepEqual(sent, [], "nichts vor „Senden“");
+  await page.click("#fbSend"); await page.locator("#fbDone").waitFor();
+  assert.match(await page.textContent("#fbDoneText"), /angekommen/);
+  assert.ok(support.sent[0].text.includes(`Version: ${VERSION} extension`), support.sent[0].text);
+  assert.ok(sent.length && sent.every(x => x.endsWith(" https://support-api.headstars.app/feedback")), "nur der Versand: " + sent);
+  assert.equal(await consent(page), null);
+  assert.deepEqual([await page.evaluate(() => window.__csp), errors], [[], []]);
+  await page.close();
+});
+
+test("Werbeblocker: „Spielen“ ohne Fenster; „Mit Freunden“ zeigt den Hinweis ohne Adresse, nach der Freigabe klappt es", async () => {
+  await forget(); blocker = true;
+  const { page } = await extPage("index.html");
+  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.click("#btnPlay");
+  await until(() => sent.some(s => s.includes("challenges.cloudflare.com")), 10000);
+  await page.waitForTimeout(1000);
+  assert.equal(await page.locator("#modal .onlineblocked").count(), 0);
+  await page.evaluate(async () => { (await import("/js/ui/nav.js")).showScreen("home", true); (await import("/js/ui/screens/online.js")).openFriends(); });
+  const hint = page.locator("#modal .onlineblocked");
+  await hint.waitFor({ timeout: 8000 });
+  assert.match(await hint.innerText(), /Werbeblocker hast, schalte ihn kurz aus\./);
+  assert.doesNotMatch(await hint.innerText(), /headstars\.app|cloudflare/i);
+  blocker = false;
+  await page.click("#modalOk");
+  await until(() => player(page), 10000);
+  assert.ok(await player(page), "angemeldet");
+  await page.close();
+});
+
 test("Online-Spiel bekommt Relay-Zugangsdaten: die Edge Function lässt die Herkunft der Erweiterung zu", async () => {
   await forget();
   const { page } = await extPage("index.html");
@@ -175,6 +220,16 @@ test("Online-Spiel bekommt Relay-Zugangsdaten: die Edge Function lässt die Herk
     return window.ice;
   });
   assert.deepEqual(ice.at(-1), RELAY, "Verbindung nutzt das Relay");
+  await page.close();
+});
+
+test("Weniger Bewegung: Schalter wirkt auch in der Erweiterung und bleibt nach dem Neuladen", async () => {
+  const { page } = await extPage("index.html");
+  const ruhig = () => page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 }).then(() => page.evaluate(() => document.documentElement.classList.contains("calm")));
+  const vorher = await ruhig();
+  await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("settings"));
+  await page.click(`#segMotion button:nth-child(${vorher ? 3 : 2})`); assert.equal(await ruhig(), !vorher);
+  await page.reload(); assert.equal(await ruhig(), !vorher);
   await page.close();
 });
 
@@ -308,7 +363,8 @@ async function reopened(version, act) {
 }
 const inMatch = async page => {
   await click(page, "#modeCard"); await click(page, "#modeGrid [data-mode=quick]");
-  await click(page, "#btnPlay", 200); await click(page, "#btnKickoff", 1500);
+  await click(page, "#btnPlay", 200);
+  if (await page.locator("#btnKickoff").isVisible()) await click(page, "#btnKickoff", 1500); else await page.waitForTimeout(1500);   // ganz neu: das erste Spiel läuft schon
 };
 const quit = async page => { await page.keyboard.press("Escape"); await page.waitForTimeout(200); await click(page, "#btnQuit", 100); };
 

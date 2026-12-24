@@ -1,4 +1,4 @@
-// Mehrsprachigkeit: alle Texte stehen in js/content/i18n/<sprache>.js, im Code nur Schlüssel.
+// Mehrsprachigkeit: alle Texte stehen in js/content/i18n/<sprache>.js oder bei ihrem Inhalt (js/inhalte), im Code nur Schlüssel.
 //   t("shop.buy", { price: 200 })  ->  "Kaufen · 200"   (Platzhalter {price}; Wert darf eine Funktion sein: p => ...)
 // Spielinhalte (Modi, Arenen, Erfolge, ...) bekommen ihre Texte über localize(): die Felder werden zu Gettern,
 // die beim Lesen übersetzen. So bleibt der übrige Code unverändert (z. B. m.name, a.desc).
@@ -9,8 +9,11 @@ import es from "./i18n/es.js";
 import pt from "./i18n/pt.js";
 import uk from "./i18n/uk.js";
 import ru from "./i18n/ru.js";
+import { TEXTE } from "../inhalte/_erzeugt/texte.js";
 
 export const LANGS = { de, en, es, pt, uk, ru };
+// Texte der Inhalte (js/inhalte/<art>/<id>/texte.js) stehen bei ihrem Inhalt
+for (const l of Object.keys(LANGS)) Object.assign(LANGS[l], TEXTE[l]);
 export const LANG_NAMES = { de: "Deutsch", en: "English", es: "Español", pt: "Português", uk: "Українська", ru: "Русский" };   // i18n-ok: Eigennamen der Sprachen
 /** Kürzel im Sprachwähler, wo es vom Sprachcode abweicht (uk = Ukrainisch, gezeigt wie das Landeskürzel) */
 export const LANG_SHORT = { uk: "UA" };   // i18n-ok: Kürzel

@@ -29,46 +29,82 @@ jobs:
       - run: npm run build:site        # Webseite wie in pages.yml, schon vor dem Merge
       - run: npm run build:extension   # Chrome-Erweiterung (prüft Manifest-Verweise, packt das Zip)
 
-  browser:
-    name: Browser (Menüs, Steuerung, Online, Server, Handy-Layout, Erweiterung)
-    needs: spiellogik   # nur wenn die schnellen Tests grün sind
+  # PR: nur die Browser-Tests zu den geänderten Dateien (tools/test-map.mjs), Push und von Hand: alle.
+  # Ausgecheckt ist der Merge-Stand des PRs, verglichen wird mit dessen Basis. Node vom Runner reicht dafür.
+  auswahl:
+    name: Browser-Tests auswählen
     runs-on: ubuntu-latest
-    timeout-minutes: 55   # ganze Suite rund 36 min: Online-Tests nacheinander, Oberfläche gleichzeitig daneben (tools/e2e.mjs)
+    timeout-minutes: 5
+    outputs:
+      tests: ${{ steps.auswahl.outputs.tests }}
+      teile: ${{ steps.auswahl.outputs.teile }}
+      anzahl: ${{ steps.auswahl.outputs.anzahl }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}   # PR: Historie für den Vergleich mit der Basis
-      # PR: nur die Browser-Tests zu den geänderten Dateien (tools/test-map.mjs), Push und von Hand: alle.
-      # Ausgecheckt ist der Merge-Stand des PRs, verglichen wird mit dessen Basis. Node vom Runner reicht dafür.
       - name: Betroffene Browser-Tests
         id: auswahl
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          if [ -z "$BASE" ]; then echo "Alle Browser-Tests"; echo "run=alle" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if ! out=$(node tools/e2e.mjs --changed "$BASE" --list); then
-            echo "::warning::Auswahl gegen $BASE fehlgeschlagen, es laufen alle Browser-Tests"; echo "run=alle" >> "$GITHUB_OUTPUT"; exit 0
+          if [ -z "$BASE" ]; then out=$(node tools/e2e.mjs --list)
+          elif ! out=$(node tools/e2e.mjs --changed "$BASE" --list); then
+            echo "::warning::Auswahl gegen $BASE fehlgeschlagen, es laufen alle Browser-Tests"; out=$(node tools/e2e.mjs --list)
           fi
           echo "$out"
           tests=$(echo "$out" | sed -n 's/^Browser-Tests: //p' | tr -d ',')
-          if [ "$tests" = keine ]; then echo "run=nein" >> "$GITHUB_OUTPUT"; else echo "run=auswahl" >> "$GITHUB_OUTPUT"; echo "tests=$tests" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.auswahl.outputs.run != 'nein'
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+          [ -n "$tests" ]
+          if [ "$tests" = keine ]; then tests=; fi
+          n=$(echo "$tests" | wc -w); if [ "$n" -gt 6 ]; then n=6; fi   # höchstens 6 Teile
+          { echo "tests=$tests"; echo "anzahl=$n"; echo "teile=[$(seq -s, 1 "$n")]"; } >> "$GITHUB_OUTPUT"
+
+  # Verteilt nach Dauer (DAUER in tools/test-map.mjs): der längste Teil ist matchmaking allein mit gut 20 min, alle anderen sind kürzer.
+  # In einem Teil laufen Online-Tests nacheinander, Oberfläche gleichzeitig daneben (tools/e2e.mjs).
+  browser-teil:
+    name: Browser Teil ${{ matrix.teil }}
+    needs: [spiellogik, auswahl]   # nur wenn die schnellen Tests grün sind
+    if: needs.auswahl.outputs.anzahl != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false   # ein roter Teil bricht die anderen nicht ab
+      matrix:
+        teil: ${{ fromJSON(needs.auswahl.outputs.teile) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
-      - if: steps.auswahl.outputs.run != 'nein'
-        run: npm ci
-      - if: steps.auswahl.outputs.run != 'nein'
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - run: npm ci
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - if: steps.auswahl.outputs.run != 'nein'
-        run: npx playwright install --with-deps chromium
-      - if: steps.auswahl.outputs.run == 'alle'
-        run: npm run test:e2e
-      - if: steps.auswahl.outputs.run == 'auswahl'
-        env:
-          TESTS: ${{ steps.auswahl.outputs.tests }}
-        run: read -ra t <<< "$TESTS" && node tools/e2e.mjs "${t[@]}"
+      - run: npx playwright install --with-deps chromium
+      - env:
+          TESTS: ${{ needs.auswahl.outputs.tests }}
+          TEIL: ${{ matrix.teil }}/${{ needs.auswahl.outputs.anzahl }}
+        run: read -ra t <<< "$TESTS" && exec node tools/e2e.mjs --teil "$TEIL" "${t[@]}"
+
+  # Gesamtergebnis: grün nur, wenn alles davor grün ist. Ein roter, abgebrochener oder ausgefallener Teil macht den Workflow rot,
+  # dann veröffentlicht pages.yml nicht. Ohne betroffene Browser-Tests ist „übersprungen“ in Ordnung.
+  browser:
+    name: Browser (Menüs, Steuerung, Online, Server, Handy-Layout, Erweiterung)
+    needs: [spiellogik, auswahl, browser-teil]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          LOGIK: ${{ needs.spiellogik.result }}
+          AUSWAHL: ${{ needs.auswahl.result }}
+          ANZAHL: ${{ needs.auswahl.outputs.anzahl }}
+          TEILE: ${{ needs.browser-teil.result }}
+        run: |
+          echo "Spiellogik: $LOGIK, Auswahl: $AUSWAHL, $ANZAHL Teile: $TEILE"
+          case "$LOGIK $AUSWAHL $TEILE $ANZAHL" in
+            "success success success "[1-9]*|"success success skipped 0") echo "Alles grün" ;;
+            *) echo "::error::Nicht alles grün"; exit 1 ;;
+          esac

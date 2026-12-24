@@ -1,4 +1,4 @@
-// Gemeinsame Zeichen-Grundlagen für art.js, meme-heads.js und shoes.js
+// Gemeinsame Zeichen-Grundlagen für Köpfe, Bälle, Schuhe und Arenen
 import { COL } from "../../content/config.js";
 
 export const INK = COL.ink;
