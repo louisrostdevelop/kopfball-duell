@@ -153,7 +153,7 @@ test("Freunde-Serie: Zwischenstand, Neuladen in Lobby und Spiel, Unentschieden, 
 
   // Gast lädt mitten im Spiel neu: Das Spiel zählt bei beiden
   await anpfiff(A, B); await B.reload(); await laeuft([A, B]); await schluss(A, B, [0, 1]);
-  for (const p of [A, B]) { assert.ok(await karte(p), "Zwischenstand gezeigt"); assert.deepEqual(await stand(p), ["2:1", "0:1"]); assert.match(await kd(p, async () => (await import("/js/app/results.js")).seriesText()), /1:1/); }
+  for (const p of [A, B]) { assert.ok(await karte(p), "Zwischenstand gezeigt"); assert.deepEqual(await stand(p), ["2:1", "0:1"]); assert.match(await kd(p, async () => (await import("/js/app/results.js")).seriesText()), /Serie 1:1 · bis 5/); }
 
   // Unentschieden zählt nicht: keine Karte, ein Satz im Ergebnis
   await anpfiff(A, B); await schluss(A, B, [1, 1]);

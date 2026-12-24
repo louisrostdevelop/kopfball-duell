@@ -1,7 +1,7 @@
 // Spielmodi in den vorhandenen Bildschirmen: Auswahl in Einstellung und Lobby, Karte vor dem Anpfiff, Ergebnis eines
 // Minispiels, Zwischenstand der Freunde-Serie. Alles entsteht erst hier; ohne freigegebene Modi bleibt jede Seite, wie sie war
 import { charById } from "../../content/config.js";
-import { dieseWoche, modiVon, modusById, serieAus, siege } from "../../core/modi.js";
+import { dieseWoche, modiVon, modusById, SERIE_SIEGE, serieAus, siege } from "../../core/modi.js";
 import { beendeAuftritt, gastKennt, lobbyWahl, rekord, serienBuehne } from "../../app/modi.js";
 import { offPitch, playAgain, quitToMenu } from "../../app/game.js";
 import { sendNetCfg } from "../../app/online.js";
@@ -117,7 +117,7 @@ let karteSeit = 0;
 export function zeigeSerie(s) {
   const alt = $("serienKarte"); if (alt) alt.remove();
   const b = buehnenBild(serienBuehne().id), aus = serieAus(s), [x, y] = siege(s), letzte = s.spiele.at(-1), koepfe = letzte.ch.map(id => charById(id).id);
-  const box = el("button", "serienkarte", "<canvas></canvas>"); box.id = "serienKarte"; box.type = "button"; box.setAttribute("aria-label", t("serie.stand", { a: x, b: y }));
+  const box = el("button", "serienkarte", "<canvas></canvas>"); box.id = "serienKarte"; box.type = "button"; box.setAttribute("aria-label", t("serie.stand", { a: x, b: y, n: SERIE_SIEGE }));
   document.body.append(box); A.sfx(`obs-${serienBuehne().id}-${aus ? "sieg" : "karte"}`);
   if (document.activeElement) document.activeElement.blur();   // Enter und A gelten der Karte, nicht dem Knopf darunter
   const cv = box.firstChild, c = cv.getContext("2d"), t0 = karteSeit = performance.now(), dauer = aus ? SIEGER_MS : KARTE_MS;
