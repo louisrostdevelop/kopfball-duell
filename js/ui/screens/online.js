@@ -1,7 +1,7 @@
 // Online-Seite und Lobby
 import { ARENAS, charById, SUPERS } from "../../content/config.js";
 import { myCos } from "../../app/cosmetics.js";
-import { owns, S, save } from "../../app/profile.js";
+import { S, save } from "../../app/profile.js";
 import { avatarCanvas } from "../render/art.js";
 import { sendNetCfg, hostGame, tryJoin, hostStart } from "../../app/online.js";
 import { headLevel } from "../../app/game.js";
@@ -11,7 +11,7 @@ import { App } from "../../app/state.js";
 import { $, $$, segReihe, shareOrCopy, copyText } from "../dom.js";
 import { showScreen, registerScreen, goBack } from "../nav.js";
 import { rulesSummary, rulesScreen } from "./rules.js";
-import { obsChoices, obsPicked } from "./setup.js";
+import { arenaLock, obsChoices, obsPicked } from "./setup.js";
 import { selectScreen } from "./select.js";
 import { audio as A, auth, net as Net } from "../../app/services.js";
 import { t } from "../../content/i18n.js";
@@ -42,7 +42,7 @@ export function lobbyUI(role) {
   if (!host) $("lobbyNote").textContent = App.opp ? t("lobby.waitFor", { name: App.opp.name }) : t("lobby.connecting");
   else if (App.opp) $("lobbyNote").textContent = t("lobby.ready", { name: App.opp.name });
   const c = App.netCfg || { arena: S.arena, rules: {} };
-  segReihe($("segLobbyArena"), ARENAS.map(a => ({ v: a.id, t: a.name, dis: host && !owns("arenas", a.id) })), c.arena, v => { App.netCfg.arena = v; sendNetCfg(); });
+  segReihe($("segLobbyArena"), ARENAS.map(a => ({ v: a.id, t: a.name, lock: host && arenaLock(a) })), c.arena, v => { App.netCfg.arena = v; sendNetCfg(); });
   segReihe($("segLobbyObs"), obsChoices(c.arena), obsPicked(c.arena, c.rules && c.rules.obs), v => { App.netCfg.rules = App.netCfg.rules || {}; if (v === "off") delete App.netCfg.rules.obs; else App.netCfg.rules.obs = v; sendNetCfg(); });
   $("lobbyRulesSum").textContent = rulesSummary(c.rules);
   lobbyModi(c, host);

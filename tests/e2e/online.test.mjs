@@ -311,3 +311,14 @@ test("Online: angetippter Kopf des Gasts gilt schon beim Anpfiff, gespeichert wi
   assert.deepEqual(await Promise.all([A, B].map(p => p.textContent("#vsCh1"))), Array(2).fill(await A.textContent("#vsCh1"))); assert.match(await B.textContent("#vsCh1"), /Bolt/);
   assert.deepEqual(a.errors.filter(e => !e.includes("TUNNEL")), []);
 });
+
+test("Lobby: gesperrte Arena zeigt ein Schloss, ein Tipp sagt Preis oder Level und wählt nichts", async () => {
+  const { page, errors } = await openPage(env, VIEW, { init: [MOCK], save: { level: 12 } });
+  await page.evaluate(async () => (await import("/js/ui/screens/online.js")).openOnline()); await page.click("#btnHost"); await page.waitForTimeout(300);
+  const zu = page.locator('#segLobbyArena [aria-disabled="true"]'), n = await zu.count(); assert.ok(n > 1); assert.equal(await page.locator("#segLobbyArena svg").count(), n);
+  const arena = await page.evaluate(() => window.__kd.netCfg.arena), soll = await page.evaluate(async () => { const { ARENAS } = await import("/js/content/config.js"), { arenaLock } = await import("/js/ui/screens/setup.js"); return ARENAS.map(arenaLock).filter(Boolean); });
+  assert.ok(soll.some(x => /Münzen/.test(x)) && soll.some(x => /Level/.test(x)), soll.join(", "));
+  for (const re of [/Münzen/, /Level/]) { const i = soll.findIndex(x => re.test(x)); await zu.nth(i).click({ force: true }); assert.equal(await page.locator("#toasts .toast").last().textContent(), soll[i]); }
+  assert.equal(await page.evaluate(() => window.__kd.netCfg.arena), arena);
+  assert.deepEqual(errors.filter(e => !e.includes("TUNNEL")), []);
+});
