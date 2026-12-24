@@ -77,11 +77,13 @@ function echsen(c, t, g) {
 export default ({ pitch, fieldLines, front }) => ({
   bg(b, R) {
     const w = R.x1 - R.x0, M = (W / 2), r = rng(13);
-    b.fillStyle = lin(b, R.y0, FT, [[0, "#2b1250"], [0.4, "#8a2360"], [0.72, "#f0553f"], [1, "#ffc15a"]]); b.fillRect(R.x0, R.y0, w, FT - R.y0);
-    sterne(b, R, r, 36, -60, "255,225,200");
-    glow(b, M, RAND, 460, "255,190,90", 0.7);
-    // Dunstbänke
-    for (const [x, y, l, a] of [[feldX(300), 40, 420, 0.24], [feldX(1480), 6, 460, 0.22], [feldX(1300), 96, 300, 0.2], [feldX(180), 124, 320, 0.2]]) { b.fillStyle = `rgba(255,170,130,${a})`; b.beginPath(); b.ellipse(x, y, l / 2, 14, 0, 0, TAU); b.ellipse(x + l * 0.16, y + 15, l / 3, 9, 0, 0, TAU); b.fill(); }
+    if (R.himmel) R.himmel(b, R); else {
+      b.fillStyle = lin(b, R.y0, FT, [[0, "#2b1250"], [0.4, "#8a2360"], [0.72, "#f0553f"], [1, "#ffc15a"]]); b.fillRect(R.x0, R.y0, w, FT - R.y0);
+      sterne(b, R, r, 36, -60, "255,225,200");
+      glow(b, M, RAND, 460, "255,190,90", 0.7);
+      // Dunstbänke
+      for (const [x, y, l, a] of [[feldX(300), 40, 420, 0.24], [feldX(1480), 6, 460, 0.22], [feldX(1300), 96, 300, 0.2], [feldX(180), 124, 320, 0.2]]) { b.fillStyle = `rgba(255,170,130,${a})`; b.beginPath(); b.ellipse(x, y, l / 2, 14, 0, 0, TAU); b.ellipse(x + l * 0.16, y + 15, l / 3, 9, 0, 0, TAU); b.fill(); }
+    }
     kette(b, R, 238, 46, 0.0062, "#c04055"); kette(b, R, 278, 34, 0.0098, "#8f2a52");
     berg(b, M);
     see(b, R);
@@ -91,7 +93,7 @@ export default ({ pitch, fieldLines, front }) => ({
   },
   mid(c, s) {
     const t = s.calm ? 2 : s.t, g = s.goalT, M = (W / 2);
-    rauch(c, M, t, g < JUBEL && !s.calm ? clamp(JUBEL - g, 0, 1) : 0);
+    if (!s.ohne?.includes("rauch")) rauch(c, M, t, g < JUBEL && !s.calm ? clamp(JUBEL - g, 0, 1) : 0);
     stroeme(c, M, t);
     if (g < JUBEL) ausbruch(c, M, g, s.calm);
     for (const x of [340, 1423]) schale(c, feldX(x), t);

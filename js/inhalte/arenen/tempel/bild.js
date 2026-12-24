@@ -78,8 +78,10 @@ export default ({ pitch, fieldLines, front }) => ({
   bg(b, R) {
     frisch();
     const w = R.x1 - R.x0;
-    b.fillStyle = lin(b, R.y0, FT, [[0, "#0e5a5c"], [0.45, "#2f9a83"], [0.8, "#a9dfa6"], [1, "#e4f4b8"]]); b.fillRect(R.x0, R.y0, w, FT - R.y0);
-    glow(b, M, 60, 620, "244,255,196", 0.8);
+    if (R.himmel) R.himmel(b, R); else {
+      b.fillStyle = lin(b, R.y0, FT, [[0, "#0e5a5c"], [0.45, "#2f9a83"], [0.8, "#a9dfa6"], [1, "#e4f4b8"]]); b.fillRect(R.x0, R.y0, w, FT - R.y0);
+      glow(b, M, 60, 620, "244,255,196", 0.8);
+    }
     // Ferne Baumkronen und Berge
     for (const [base, col, a, f, h0] of [[270, "#7cc7a0", 26, 0.012, 180], [300, "#55ab8c", 30, 0.017, 130]]) { b.fillStyle = col; b.beginPath(); b.moveTo(R.x0, FT); for (let x = R.x0; x <= R.x1; x += 8) b.lineTo(x, base - h0 + Math.abs(Math.sin(x * f)) * -a + Math.abs(x - M) * -0.06 + Math.sin(x * 0.05) * 5); b.lineTo(R.x1, FT); b.fill(); }
     pyramide(b);

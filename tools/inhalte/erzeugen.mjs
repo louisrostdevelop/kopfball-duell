@@ -57,6 +57,7 @@ export async function listen({ aktiv = false, gebuendelt = false } = {}) {
     [ERZEUGT + "/daten.js"]: daten, [ERZEUGT + "/texte.js"]: texte,
     [ERZEUGT + "/mechanik.js"]: module("mechanik.js", "MECHANIK", "Mechanik je Art und id, nur für js/core/sim"),
     [ERZEUGT + "/bilder.js"]: module("bild.js", "BILDER", "Zeichnung je Art und id, nur für js/ui"),
+    [ERZEUGT + "/wetter.js"]: module("wetter.js", "WETTER", "Wetter und Tageszeit je Arena, nur für js/ui"),
     [ERZEUGT + "/toene.js"]: module("ton.js", "TOENE", "Klang je Art und id, nur für js/adapters/audio"),
   };
 }

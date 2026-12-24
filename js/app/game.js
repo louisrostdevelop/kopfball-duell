@@ -5,7 +5,9 @@ import { emote, newMatch, skipCelebration } from "../core/physics.js";
 import { rbEmote, rbSkip, stopRb } from "./rbnet.js";
 import { settlePending } from "./results.js";
 import { S, save } from "./profile.js";
-import { fx, setBand, setMatchCos } from "../ui/render/render.js";
+import { fx, setBand, setMatchCos, setWetter } from "../ui/render/render.js";
+import { wetterAus } from "../ui/render/wetter.js";
+import { seedFrom } from "../core/rbstart.js";
 import { emoteSlots, myCos } from "./cosmetics.js";
 import { clearSession } from "./session.js";
 import { FORFEIT_MS } from "./netcode.js";
@@ -29,7 +31,7 @@ export function startDemo() {
   App.st = newMatch({ chars: [a, b], arena: ARENAS[Math.floor(Math.random() * ARENAS.length)].id, dur: 600, pus: true, golden: false, bots: [2, 2] });
   App.st.ph = "play";
   App.names = ["", ""]; App.labels = [null, null]; App.ball = S.ball;
-  App.rec = []; App.replay = null; fx.clear();
+  App.rec = []; App.replay = null; fx.clear(); setWetter("");
   App.stillKey = null;   // Standbild neu zeichnen
   I.setLayout("none");
 }
@@ -70,6 +72,10 @@ export function beginMatch(cfg, { resume = false } = {}) {
   fx.clear();
   const me = cfg.mode === "guest" ? 1 : 0;
   setMatchCos(cfg.cos, [0, 1].map(i => i !== me && cfg.mode !== "local" && !!S.muteOpp));
+  // Wetter der Arena, nur Aussehen: online aus der Kennung des Spiels (beide gleich, auch nach dem Wiederverbinden), sonst
+  // Zufall. Beim Aufwärmen und im ersten Spiel bleibt es bei der gewohnten Kulisse
+  const online = cfg.mode === "host" || cfg.mode === "guest";
+  setWetter(cfg.mode === "warm" || cfg.first || (online && !App.matchKey) ? "" : wetterAus(cfg.arena, online ? seedFrom(App.matchKey) : Math.floor(Math.random() * 2 ** 32)));
   App.emoT = 0;
   setEmotes(matchEmotes(cfg));
   showScreen(null);

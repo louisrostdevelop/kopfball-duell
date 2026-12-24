@@ -45,7 +45,7 @@ test("unbekannte ids: erster Eintrag, spielbar, kein Absturz", () => {
 
 test("gebündelte Listen (Auslieferung) enthalten dieselben Module, ohne Vorrat", async () => {
   const { listen } = await import("../../tools/inhalte/erzeugen.mjs"), L2 = await listen({ aktiv: true, gebuendelt: true }), quer = new Set(inhalte().filter(x => x.status === "vorrat").map(x => `${x.art}/${x.id}`));
-  for (const [datei, name] of [["mechanik", "MECHANIK"], ["bilder", "BILDER"], ["toene", "TOENE"]]) {
+  for (const [datei, name] of [["mechanik", "MECHANIK"], ["bilder", "BILDER"], ["wetter", "WETTER"], ["toene", "TOENE"]]) {
     const text = L2[`js/inhalte/_erzeugt/${datei}.js`]; assert.doesNotMatch(text, /^import (?!\{)/m);
     const mod = await import("data:text/javascript," + encodeURIComponent(text.replace(/from "\.\.\/(\w+\.js)"/, (_, f) => `from "${new URL("../../js/inhalte/" + f, import.meta.url).href}"`)));
     const echt = (await import(`../../js/inhalte/_erzeugt/${datei}.js`))[name];
