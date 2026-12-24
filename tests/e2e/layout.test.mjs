@@ -529,17 +529,19 @@ test("Köpfe: beim gewählten Kopf steht „Ausgewählt“ wie im Shop, bei ande
   await page.click("#btnSelOk"); assert.equal(await page.evaluate(() => window.__kd.screen), "home");
 });
 
-for (const [w, h] of [[568, 320], [844, 390], [360, 640], [390, 844], [1280, 720]]) test(`Ausrüstung ${w}x${h}: alle Reiter ganz im Bild, darunter bleibt Platz für Karten (alle Sprachen)`, async () => {
+for (const [w, h] of [[568, 320], [844, 390], [360, 640], [390, 844], [1280, 720]]) test(`Ausrüstung ${w}x${h}: alle Reiter ganz im Bild, an derselben Stelle, darunter bleibt Platz für Karten (alle Sprachen)`, async () => {
   for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) {
     const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: w < 1000, hasTouch: true }, { save: { lang } });
-    await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker"));
-    for (const tab of ["shoes", "balls", "goalfx"]) {
+    await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker")); let ort = "";
+    for (const tab of ["shoes", "balls", "goalfx", "emotes"]) {
       await page.evaluate(x => document.querySelector(`#lockerTabs [data-tab="${x}"]`).click(), tab); await page.waitForTimeout(60);
       const m = await page.evaluate(() => {
         const bar = document.getElementById("lockerTabs"), all = [...bar.children].map(b => b.getBoundingClientRect()), grid = document.getElementById("lockerGrid").getBoundingClientRect();
-        return { n: all.length, out: all.filter(r => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight).length, cut: bar.scrollWidth - bar.clientWidth, text: [...bar.children].filter(b => b.scrollWidth > b.clientWidth).length, room: innerHeight - grid.top };
+        return { n: all.length, out: all.filter(r => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight).length, cut: bar.scrollWidth - bar.clientWidth, text: [...bar.children].filter(b => b.scrollWidth > b.clientWidth).length, room: Math.min(innerHeight, grid.bottom) - grid.top,
+          ort: all.map(r => [r.left, r.top].map(Math.round)).join(" "), rutscht: ["#scr-locker", ".lockerside"].filter(q => { const e = document.querySelector(q); return e.scrollHeight > e.clientHeight + 1; }).length, titel: (e => e.scrollWidth > e.clientWidth)(document.querySelector("#scr-locker h2")), chips: [...document.querySelectorAll("#scr-locker .bar .chip")].every(c => c.getBoundingClientRect().right <= innerWidth) };
       });
       assert.deepEqual([m.n, m.out, m.text], [6, 0, 0], `${lang} ${tab}: ${JSON.stringify(m)}`); assert.ok(m.cut <= 0 && m.room >= 100, `${lang} ${tab}: ${JSON.stringify(m)}`);
+      ort ||= m.ort; assert.equal(m.ort, ort, `${lang} ${tab}: Reiter bleiben stehen`); assert.deepEqual([m.rutscht, m.titel, m.chips], [0, false, true], `${lang} ${tab}: nur die Karten scrollen, Kopfzeile ganz zu lesen`);
     }
     assert.deepEqual(errors, []); await ctx.close();
   }

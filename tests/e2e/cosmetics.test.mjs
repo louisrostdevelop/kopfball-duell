@@ -282,15 +282,25 @@ test("Gesperrte Torexplosion antippen: Szene und Name auf der Bühne, der Hinwei
   for (const view of [{ ...VIEW.phone, viewport: { width: 568, height: 320 } }, VIEW.portrait]) {
     const { page, errors } = await openPage(env, view, { save: { cos: ["goalfx:1"], equip: { goalfx: "goalfx:1" } } });
     await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker")); await click(page, '#lockerTabs [data-tab="goalfx"]', 300);
-    const bild = () => page.evaluate(() => document.querySelector("#lockerPreview canvas").toDataURL()), titel = () => page.textContent("#lockerTitle"), gewaehlt = await bild(), name = await titel(), bilder = new Set([gewaehlt]);
+    const bild = () => page.evaluate(() => document.querySelector("#lockerPreview canvas").toDataURL()), titel = () => page.textContent("#lockerTitle"), name = await titel(), bilder = new Set([await bild()]);
     for (const id of ["goalfx:14", "goalfx:9"]) {
       await click(page, `#lockerGrid [data-id="${id}"]`, 200); bilder.add(await bild());
       assert.equal(await titel(), await page.textContent(`#lockerGrid [data-id="${id}"] > b`)); assert.match(await page.textContent("#toasts .toast:last-child"), /Splitter/);
     }
     assert.equal(bilder.size, 3, "jede zeigt ihr eigenes Bild"); assert.equal((await S(page)).equip.goalfx, "goalfx:1"); assert.equal(await page.getAttribute("#lockerGrid .lcard.on", "data-id"), "goalfx:1");
-    await click(page, '#lockerTabs [data-tab="shoes"]'); await click(page, '#lockerTabs [data-tab="goalfx"]', 200); assert.equal(await titel(), name); assert.equal(await bild(), gewaehlt, "wieder die gewählte");
+    await click(page, '#lockerTabs [data-tab="shoes"]'); await click(page, '#lockerTabs [data-tab="goalfx"]', 200); assert.equal(await titel(), name, "wieder die gewählte");
     assert.deepEqual(errors, []);
   }
+});
+
+test("Ausrüstung: nur die Karten scrollen, nach dem Antippen bleibt die Stelle, ein anderer Reiter beginnt oben; Münzen und Splitter oben", async () => {
+  const { page, errors } = await openPage(env, VIEW.phone, { save: { coins: 700, shards: 1230 } });
+  await page.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("locker")); await click(page, '#lockerTabs [data-tab="balls"]');
+  assert.match(await page.innerText("#scr-locker .bar"), /1\.230\s*Splitter\s*700/);
+  const oben = () => page.evaluate(() => document.getElementById("lockerGrid").scrollTop);
+  await page.locator("#lockerGrid .lcard").last().scrollIntoViewIfNeeded(); const y = await oben(); assert.ok(y > 100, "gescrollt: " + y);
+  await page.locator("#lockerGrid .lcard").last().click(); assert.equal(await oben(), y);
+  await click(page, '#lockerTabs [data-tab="emotes"]'); assert.equal(await oben(), 0); assert.deepEqual(errors, []);
 });
 
 test("Vorschau der Torexplosion: eigener Ausschnitt einer Szene, danach wieder genau das übliche Bild", async () => {

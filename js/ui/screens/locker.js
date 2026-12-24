@@ -97,7 +97,7 @@ function draw() {
   const tabs = $("lockerTabs"); tabs.innerHTML = "";
   for (const [id] of TABS) {
     const b = document.createElement("button"); b.className = id === tab ? "on" : ""; b.textContent = t(id === "balls" ? "html.shop.baelle" : "locker.tab." + id); b.dataset.tab = id;
-    b.onclick = () => { A.sfx("click"); tab = id; render(); };
+    b.onclick = () => { A.sfx("click"); tab = id; render(); $("lockerGrid").scrollTop = 0; };
     tabs.append(b);
   }
   fxScope(tab === "goalfx", render);
