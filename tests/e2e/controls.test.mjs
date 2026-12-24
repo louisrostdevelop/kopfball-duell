@@ -51,6 +51,26 @@ test("Tastatur zu zweit: S und Pfeil runter getrennt", async () => {
   assert.deepEqual(errors, []);
 });
 
+test("Handy: Steuerungshinweis in kurzen Zeilen, voll deckend mit dunklem Schatten; wer das Spiel kennt, sieht nur das Steuerfeld", async () => {
+  const LANGS = ["de", "en", "es", "pt", "ru", "uk"], view = { ...VIEW.phone, viewport: { width: 568, height: 320 } }, news = { clock: true, orb: true };
+  const look = page => page.evaluate(() => {
+    const h = document.querySelector(".stickhint"), [pad, txt] = h.children, sub = txt.querySelector("small"), css = getComputedStyle(sub), g = document.createRange(), box = e => e.getBoundingClientRect();
+    g.selectNodeContents(txt); const r = g.getBoundingClientRect(), hits = [...document.querySelectorAll(".tbtn")].filter(b => { const q = box(b); return r.right > q.left && r.bottom > q.top; }).length;
+    return { seen: getComputedStyle(txt).visibility === "visible", pad: getComputedStyle(pad).visibility === "visible" && Math.abs(box(pad).width - box(pad).height) < 1, lines: sub.innerText.split("\n"), rows: Math.round(box(txt).height / 16), op: [h, txt, sub].map(e => getComputedStyle(e).opacity).join(), shadow: css.textShadow !== "none", inside: r.bottom <= innerHeight, hits };
+  });
+  for (const lang of LANGS) {
+    const { page, ctx, errors } = await openPage(env, view, { save: { lang, news } });
+    await quickMatch(page); const m = await look(page);
+    assert.deepEqual({ ...m, lines: m.lines.length }, { seen: true, pad: true, lines: 3, rows: 4, op: "1,1,1", shadow: true, inside: true, hits: 0 }, lang);
+    if (lang === "de") assert.deepEqual(m.lines, ["Hoch: Sprung", "Runter: Grätsche", "In der Luft runter: Bombe"]);
+    assert.deepEqual(errors, []); await ctx.close();
+  }
+  for (const [save, seen] of [[{ stats: { games: 9 } }, true], [{ stats: { games: 10 } }, false], [{ level: 4 }, false]]) {
+    const { page, ctx } = await openPage(env, view, { save: { news, ...save } });
+    await quickMatch(page); const m = await look(page); assert.deepEqual([m.seen, m.pad], [seen, true], JSON.stringify(save)); await ctx.close();
+  }
+});
+
 test("Handy-Touch", async t => {
   const { page, errors } = await openPage(env, VIEW.phone);
   await quickMatch(page); await logEvents(page);

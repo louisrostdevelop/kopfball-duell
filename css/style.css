@@ -785,9 +785,10 @@ html.calm #emoteBar .pick { transform: none; }
 .stick { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 3px solid rgb(255 255 255 / 50%); background: rgb(8 14 50 / 30%); opacity: 0; transition: opacity .12s; display: grid; place-items: center; pointer-events: none; }
 .stick.on { opacity: 1; }
 .knob { width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(#fff, #d8e2ff); border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); }
-.stickhint { position: absolute; left: calc(18px + var(--sl)); bottom: calc(14px + var(--sb)); display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 900; font-size: 15px; transition: opacity .5s; pointer-events: none; }
-.stickhint .sh-pad { width: 74px; height: 74px; border-radius: 50%; border: 3px dashed rgb(255 255 255 / 45%); display: grid; place-items: center; font-size: 22px; opacity: .8; }
-.stickhint small { display: block; opacity: .7; font-size: 13px; }
+.stickhint { position: absolute; left: calc(18px + var(--sl)); bottom: calc(14px + var(--sb)); display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 900; font-size: 15px; line-height: 1.25; text-shadow: 0 0 2px var(--ink), 0 0 3px var(--ink), 0 1px 4px var(--ink), 0 2px 6px rgb(8 12 40 / 80%); transition: opacity .5s; pointer-events: none; }
+.stickhint .sh-pad { flex: none; width: 74px; height: 74px; border-radius: 50%; border: 3px dashed rgb(255 255 255 / 70%); background: rgb(8 14 50 / 30%); display: grid; place-items: center; font-size: 22px; }
+.stickhint > span { white-space: nowrap; }
+.stickhint small { display: block; font-size: 13px; white-space: pre-line; }
 .kopf .stickhint small, .stickhint .nur-kopf { display: none; }
 .kopf .stickhint .nur-kopf { display: block; }
 .stickhint.gone { opacity: 0; }
@@ -1873,7 +1874,7 @@ body.warm #toasts { top: calc(var(--wb, 60px) + var(--wi, 0px) + var(--wh, 0px) 
 #coach.ok { background: linear-gradient(#8df2ac, var(--green)); }
 body:has(#emoteBar.open) #coach { opacity: 0; }
 .is-touch #coach { inset: auto calc(212px + var(--sr)) calc(18px + var(--sb)) calc(max(112px, 22vw) + var(--sl)); translate: none; width: auto; justify-content: center; font-size: 17px; }
-body[data-coach] .stickhint > span:last-child, body:has(.moduskarte) .stickhint > span:last-child { visibility: hidden; }
+body[data-coach] .stickhint > span:last-child, body.geuebt:not(.kopf) .stickhint > span:last-child, body:has(.moduskarte) .stickhint > span:last-child { visibility: hidden; }
 
 /* das Steuerfeld kommt dafür zurück, auch wenn man schon gelaufen ist */
 body:is([data-coach="run"], [data-coach="jump"]) .stickhint.gone { opacity: 1; }
