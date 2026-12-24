@@ -19,8 +19,7 @@ anfangen. Echte Vorbilder stehen daneben, z. B. `koepfe/oma`, `arenen/zug`, `tor
 
 **Regeln für alle.** `id` = Ordnername (a-z, 0-9, Bindestrich) und bleibt für immer. `status: "vorrat"` heißt: im Labor und in
 der Testfassung (`/?inhalte=alle` lokal, `npm run build:site -- --test`) voll spielbar, auf der normalen Seite unsichtbar.
-Freigeben: `npm run inhalte -- aktiv <art> <id>` (vergibt `platz`, nie selbst eintragen; `nr` haben nur alte Inhalte); danach
-bringt, wer ausliefert, Katalog und `VERSION` nach. `daten.js` und `texte.js` enthalten nur Werte. Jede Datei hat genau ein
+Freigeben siehe unten; `platz` vergibt das Werkzeug, nie selbst eintragen (`nr` haben nur alte Inhalte). `daten.js` und `texte.js` enthalten nur Werte. Jede Datei hat genau ein
 `export default`. Eigene Tests: `<name>.test.mjs` im selben Ordner. Nach dem Zusammenführen zweier Zweige `npm run inhalte`
 laufen lassen (vorher ist der Lint rot), die Dateien in `_erzeugt/` nie von Hand lösen. Nicht anfassen: `VERSION`, Katalog, Migrationen, andere Inhalte.
 
@@ -173,6 +172,23 @@ Importiert nichts, Zeiten wie im Bild (Tor 1,6 s, Emote 2,2 s), im Labor anhöre
 `K.hiss(wann, { type, f0, f1, vol, d })`, `K.fm`, `K.osc(type, f0, f1, dauer, vol, wann)`, `K.noise(dauer, vol, type, freq, q, wann, f1)`.
 Kopf: `{ super, treffer, meister }`. Arena: `{ "<bauteil>": … }`. Spielmodus: der Klang jedes `k`,
 dazu `<id>-auftritt`, Serie `<id>-karte` und `<id>-sieg`. Umgebung (`toene`): `{ laut, publikum: 0 bis 1, dauer: Sekunden, takt(K, n) }`.
+
+## Freigeben (nur, wer ausliefert)
+
+Jeder Inhalt einzeln, in beliebiger Auswahl und Reihenfolge:
+
+```sh
+npm run inhalte -- aktiv baelle donut igel     # eine Art, eine oder mehrere ids; eine Arena nimmt ihren Umgebungston mit
+npm run inhalte -- vorschau                    # nur bei Köpfen und Arenen: Bilder für die Infoseiten
+npm run inhalte -- vorrat baelle igel          # wieder zurück (nur vor dem Ausliefern)
+```
+
+Damit stehen sie im Spiel und in `supabase/catalog.sql`. Ausliefern in dieser Reihenfolge: Migrationen, Katalog (`supabase/ops/deploy.sh`
+macht beides), dann die Seite, sonst lehnt der Server den Kauf ab. Die Migration `…_stock_night2.sql` legt die Inhalte vom Dezember 2026
+gesperrt an (`active = false`); erst der Katalog schaltet die freigegebenen frei, alles andere bleibt gesperrt.
+`VERSION` (`js/app/state.js`) steigt, wenn die letzte schon ausgeliefert ist: Beide Seiten eines Online-Spiels brauchen dieselben Inhalte.
+Ohne Katalog kommen `modi` (Regelsätze, Minispiele, Serie gleich da; ein Boss übernimmt sein Karriere-Spiel) und `toene` aus.
+Ein Rahmen mit `src: "pass"` ist erst zu bekommen, wenn er in einer Saison-Stufe steht (`game.new_season`, eigene Migration).
 
 ## Fertig, wenn
 

@@ -43,7 +43,7 @@ export async function pruefe() {
   }
   if (out.length) return out;
   const rahmen = new Set(inhalte().filter(x => x.art === "rahmen" && x.dateien.includes("bild.js")).map(x => x.id)), glyphen = new Map();
-  const toene = new Set(inhalte().filter(x => x.art === "toene").map(x => x.id));
+  const toene = new Map(inhalte().filter(x => x.art === "toene").map(x => [x.id, x.status]));
   for (const x of await geladen()) {
     const d = x.daten, no = t => out.push(`${x.pfad}: ${t}`);
     if (d.id !== x.id) no(`daten.js: id ist „${d.id}“, der Ordner heißt „${x.id}“`);
@@ -58,8 +58,9 @@ export async function pruefe() {
       if (!x.dateien.includes("bild.js") && !rahmen.has(d.style)) no("bild.js fehlt (oder in daten.js style: \"<id>\" eines Rahmens mit eigener Zeichnung)");
     }
     if (x.art === "emojis") { if (!!d.gezeichnet !== x.dateien.includes("bild.js") || !!d.gezeichnet !== !!x.texte) no("gezeichnet: true, bild.js und texte.js gehören zusammen"); if ([...new Intl.Segmenter("de").segment(d.glyph)].length !== 1) no("daten.js: glyph ist genau ein Zeichen"); if (glyphen.has(d.glyph)) no(`daten.js: ${d.glyph} hat schon ${glyphen.get(d.glyph)}`); glyphen.set(d.glyph, x.id); }
+    if (d.ton !== undefined && !toene.has(d.ton)) no(`daten.js: ton „${d.ton}“ gibt es nicht in js/inhalte/toene`);
+    else if (x.status === "aktiv" && toene.get(d.ton) === "vorrat") no(`daten.js: ton „${d.ton}“ ist noch auf Vorrat (npm run inhalte -- aktiv toene ${d.ton})`);
     if (x.art === "arenen") {
-      if (d.ton !== undefined && !toene.has(d.ton)) no(`daten.js: ton „${d.ton}“ gibt es nicht in js/inhalte/toene`);
       if (d.himmel !== undefined && !["aussen", "innen", "weltraum"].includes(d.himmel)) no("daten.js: himmel ist aussen, innen oder weltraum");
     }
     if (x.art === "modi") {
