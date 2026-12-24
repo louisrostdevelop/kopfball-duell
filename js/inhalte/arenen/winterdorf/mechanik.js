@@ -10,14 +10,13 @@
 // Merker am Ball: wdH = 1 in der Hand, wdT = Spielzeit, zu der der Halt bzw. danach die Sperre endet, wdD Wurfseite,
 //   wdS Tempo im Schnee (0 draußen, -1 vom Schnee freigegeben). Sie stehen am Ball, weil der Bot die Bahn auf einer Kopie
 //   vorausrechnet und dabei nur den Ball ändern darf; takt räumt auf, was nach einer Korrektur nicht stimmen kann.
-import { FIELD_REF, G, GOAL_W, STEP, W, ballG, dhypot, ev } from "../../werkzeug.js";
+import { FIELD_REF, G, GOAL_W, STEP, W, ballG, dhypot, ev, wgt } from "../../werkzeug.js";
 
 // Fäustling: Zeiten in s, Wurfziel als Abstand zur Mitte (Normalgröße), Flugzeit des Wurfs, Sperre bis zum nächsten Fang,
 // oben: so weit über seinem Platz ist er bis zum Anpfiff (o.y; der Anstoßpunkt ist frei). Gefangen wird immer um (o.x, o.hoehe)
 const HAND = { ruhe: 2.6, winkt: 1.6, da: 4, weg: 0.5, haelt: 0.6, ziel: 300, flug: 1.05, sperre: 4, oben: 130 };
 // Schneehaufen: Tempoverlust je s, Resttempo danach, sanft heraus bis zu diesem Tempo, Beschleunigung dabei
 const SCHNEE = { zaeh: 5.5, rest: 190, raus: 150, acc: 420 };
-const SCHWER = { light: 0.78, heavy: 1.25 };   // Schwerkraft eines leichten und schweren Balls wie WEIGHT in js/core/sim/rules.js (Test)
 const OFFEN = HAND.ruhe + HAND.winkt, ZU = OFFEN + HAND.da, TAKT = ZU + HAND.weg, EPS = 1e-9, LANG = 1e4;
 
 // nur in der Zeit „da“ fängt er
@@ -119,7 +118,7 @@ export default {
         const p = st.el - z.takt;
         if (z.fang >= 0 ? st.el - z.fang >= HAND.haelt + HAND.weg : p >= TAKT) { z.takt = st.el; z.fang = -1; z.seite = 0; z.hand = -z.hand; }
         phase(z, st.el);
-        if (z.ph === "haelt") { Object.assign(z, wurf(st, b, o, z.seite)); z.fall = ballG(st) * (SCHWER[st.rules.weight] || 1); }
+        if (z.ph === "haelt") { Object.assign(z, wurf(st, b, o, z.seite)); z.fall = ballG(st) * wgt(st).grav; }
         if (z.fang < 0 && p >= HAND.ruhe && p - HAND.ruhe < STEP - EPS) ev(st, { t: "obs", x: o.x, y: o.hoehe, v: 500, k: "winterdorf-winkt", i: -1 });
       },
     },

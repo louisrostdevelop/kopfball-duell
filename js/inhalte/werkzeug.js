@@ -7,7 +7,7 @@ export { endFx, fireSuper, fxHaelt } from "../core/sim/supers.js";
 export { abpfiff, parke } from "../core/modi.js";
 export { aim, dreifach, einschlag, steer, target } from "../core/sim/flug.js";
 export { barY, collideCircle, collideRect, ev, pr, shielded, unstick } from "../core/sim/base.js";
-export { ballG, gMul, maxBall } from "../core/sim/rules.js";
+export { ballG, gMul, maxBall, wgt } from "../core/sim/rules.js";
 export { PU, bv, pv } from "../core/sim/tuning.js";
 export { footH, legCancel, touchesBall, touchesShoe } from "../core/sim/shoe.js";
 export { endSlide } from "../core/sim/tricks.js";

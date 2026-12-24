@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 import { rolle } from "../../../../tests/lib/inhalte.mjs";
 const P = await import("../../../core/physics.js"), C = await import("../../../content/config.js"), LY = await import("../../../content/layouts.js");
 const RB = await import("../../../core/rollback.js"), { gameTick } = await import("../../../core/rbgame.js"), { fixOk } = await import("../../../core/rbfix.js");
-const { WEIGHT } = await import("../../../core/sim/rules.js");
 const { ballEnv, ballPath } = await import("../../../core/bot/world.js"), { portalSpots } = await import("../../../core/sim/powerups.js");
 const { W, G } = C, DT = C.STEP, J = o => JSON.parse(JSON.stringify(o)), LAY = [0, 1, 2], NIX = [{}, {}];
 const HAND = "winterdorf-hand", HAUFEN = "winterdorf-haufen", WURF = "winterdorf-wurf", WINKT = "winterdorf-winkt";
@@ -201,5 +200,4 @@ test("die gezeichnete Wurfbahn ist die des Balls: jede Feldbreite, Schwerkraft, 
     assert.ok(t > 0.7, wo);
   }
   neu({});   // Feldbreite zurück
-  assert.deepEqual(await aus(/SCHWER = ({.*?});/.exec(mech)[1]), { light: WEIGHT.light.grav, heavy: WEIGHT.heavy.grav });
 });
