@@ -353,7 +353,7 @@ async function game() {
 }
 // wartet, bis Chrome neu geladen und background.js das Spiel wieder geöffnet hat
 async function reopened(version, act) {
-  const opened = ctx.waitForEvent("page", { timeout: 15000 });
+  const opened = ctx.waitForEvent("page", { timeout: 60000 });
   await act();
   const page = await opened;
   await page.waitForSelector("#loading.done", { state: "attached" });

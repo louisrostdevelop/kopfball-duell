@@ -4,7 +4,7 @@
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { start, openPage, closeAll, pickMode } from "./lib.mjs";
+import { start, openPage, closeAll, pickMode, merkeHinweise } from "./lib.mjs";
 
 let env;
 before(async () => { env = await start(); });
@@ -13,7 +13,7 @@ after(async () => { await env.close(); });
 
 const VIEW = { viewport: { width: 1100, height: 620 } };
 const MOCK = { path: fileURLToPath(new URL("./mockpeer.js", import.meta.url)) };
-const stats = p => p.evaluate(async () => (await import("/js/app/rbnet.js")).rbStats());
+const stats = p => p.evaluate(async () => { const s = (await import("/js/app/rbnet.js")).rbStats(); return s && { ...s, um: Date.now() }; });
 // Prüfsumme desselben endgültigen Takts auf beiden Seiten
 async function sameAt(A, B) {
   const sa = await stats(A), sb = await stats(B);
@@ -70,7 +70,8 @@ test("Rollback: gleiches Spiel, Gast-Eingaben, Emote, Tor endgültig auf beiden 
   const [ma, mb] = [await stats(A), await stats(B)];
   assert.equal(ma.desyncs + mb.desyncs, 0, "keine Abweichung");
   assert.ok(ma.frame > 300 && mb.frame > 300, `Spiel läuft (${ma.frame}/${mb.frame})`);
-  assert.ok(Math.abs(ma.frame - mb.frame) < 40, "Seiten zeitlich beieinander");
+  // beide nacheinander gefragt: die Zeit dazwischen (60 Takte je s) zählt nicht als Abstand
+  const abstand = ma.frame - mb.frame - (ma.um - mb.um) * 0.06; assert.ok(Math.abs(abstand) < 40, "Seiten zeitlich beieinander: " + abstand);
   for (const p of [A, B]) assert.ok(await p.evaluate(() => !document.getElementById("netPing").hidden), "Ping-Anzeige");
   assert.deepEqual([...a.errors.filter(e => !e.includes("TUNNEL")), ...bErr], []);
 });
@@ -164,9 +165,10 @@ test("Rollback bei schlechtem Netz (120 ms, starke Schwankung, 10 % Verlust): gl
 test("Rollback: Host diktiert per Korrektur einen unmöglichen Spielstand: Gast lehnt ab und bricht das Spiel ab", async () => {
   const { a, A, B, bErr } = await pair({ lat: 30, jit: 10 });
   await A.waitForTimeout(3600);
+  const hinweis = await merkeHinweise(B);
   await A.evaluate(async () => (await import("/js/app/rbnet.js")).rbForce(st => { st.s = [9, 0]; st.t = 0.1; }));
   await B.waitForFunction(() => window.__kd.mode === "demo" && !window.__kd.rb, null, { timeout: 5000 });
-  assert.match(await B.textContent("#toasts"), /Beim Gegner stimmt etwas nicht/);
+  await hinweis(/Beim Gegner stimmt etwas nicht/);
   assert.notDeepEqual(await B.evaluate(() => window.__kd.st && window.__kd.st.s), [9, 0], "Stand nicht übernommen");
   assert.deepEqual([...a.errors.filter(e => !e.includes("TUNNEL")), ...bErr], []);
 });
@@ -174,12 +176,12 @@ test("Rollback: Host diktiert per Korrektur einen unmöglichen Spielstand: Gast 
 test("Rollback: Gast friert ein (Verbindung bleibt offen): Host steht, Hinweis, dann zurück in die Lobby", async () => {
   const { a, A, B } = await pair({ lat: 30, jit: 10 });
   await A.waitForTimeout(3600);
-  await A.evaluate(() => { window.__hinweise = ""; new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) window.__hinweise += n.textContent + "|"; }).observe(document.getElementById("toasts"), { childList: true }); });
+  const hinweis = await merkeHinweise(A);
   await B.evaluate(() => { window.requestAnimationFrame = () => 0; });   // Gast-Schleife steht
   await A.waitForTimeout(1500);
   const f0 = (await stats(A)).frame; await A.waitForTimeout(1500); const f1 = (await stats(A)).frame;
   assert.equal(f1, f0, "Host wartet auf die Eingaben des Gasts (läuft nicht allein weiter)");
-  await A.waitForFunction(() => /hakt/.test(window.__hinweise), null, { timeout: 5000 });
+  await hinweis(/hakt/, 5000);
   await A.waitForFunction(() => window.__kd.screen === "lobby" && window.__kd.mode === "demo", null, { timeout: 30000 });
   assert.deepEqual(a.errors.filter(e => !e.includes("TUNNEL")), []);
 });

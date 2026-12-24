@@ -232,6 +232,9 @@ test("Gegnersuche: Host trennt und dreht per Wiederaufnahme 2 s zurück (vor ein
 // Tor vorgeben (Testhilfe), dann prüfen beide wieder wie im echten Spiel; liefert den Takt davor
 async function goal(host, guest, s) {
   await trust(host, guest);
+  // Gleich nach einer Prüfsumme (alle 60 Takte): Läge eine zwischen diesem Takt und der Ankunft beim Gast, wiche seine alte ab, und er
+  // hielte das Spiel selbst für ungültig, sobald die Test-Umgehung aus ist
+  await host.waitForFunction(() => { const n = window.__kd.rb.peer.session.sync % 60; return n > 0 && n < 12; }, null, { polling: 5 });
   const F = await host.evaluate(async s2 => { const f0 = window.__kd.rb.peer.session.sync; (await import("/js/app/rbnet.js")).rbForce(st => { st.s = s2; }); return f0; }, s);
   assert.ok(await until(() => guest.evaluate(s2 => window.__kd.st.s.join() === s2.join(), s), 5000), "Tor angekommen");
   for (const p of [host, guest]) await p.evaluate(() => { window.__kd.testTrustFix = false; });

@@ -223,6 +223,11 @@ export const setHidden = (page, on) => page.evaluate(h => {
   document.dispatchEvent(new Event("visibilitychange"));
   if (!h) window.__raf.held.splice(0).forEach(f => window.__raf.real(f));
 }, on);
+/** Ab jetzt alle Hinweise (#toasts) mitschreiben: Sie verschwinden nach kurzer Zeit. Liefert das Warten auf einen Text */
+export async function merkeHinweise(page) {
+  await page.evaluate(() => { window.__hinweise = []; new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) window.__hinweise.push(n.textContent); }).observe(document.getElementById("toasts"), { childList: true }); });
+  return (re, ms = 8000) => page.waitForFunction(r => window.__hinweise.some(x => new RegExp(r).test(x)), re.source, { timeout: ms });
+}
 /** Ab jetzt mitschreiben, ob das Spiel auf die Gegenseite gewartet hat: Das Wiederverbinden kann schneller sein als der Test. Liefert das Warten darauf */
 export async function merkeWarten(page) {
   await page.evaluate(() => { window.__gewartet = false; const f = () => { if (window.__kd.netWait) window.__gewartet = true; else setTimeout(f, 4); }; f(); });
