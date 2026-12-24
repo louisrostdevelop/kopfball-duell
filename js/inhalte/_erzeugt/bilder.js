@@ -13,6 +13,7 @@ import arenen_vulkan from "../arenen/vulkan/bild.js";
 import arenen_skate from "../arenen/skate/bild.js";
 import arenen_tiefsee from "../arenen/tiefsee/bild.js";
 import arenen_backrooms from "../arenen/backrooms/bild.js";
+import arenen_winterdorf from "../arenen/winterdorf/bild.js";
 import koepfe_kalle from "../koepfe/kalle/bild.js";
 import koepfe_yuki from "../koepfe/yuki/bild.js";
 import koepfe_bolt from "../koepfe/bolt/bild.js";
@@ -160,6 +161,7 @@ export const BILDER = {
     "skate": arenen_skate,
     "tiefsee": arenen_tiefsee,
     "backrooms": arenen_backrooms,
+    "winterdorf": arenen_winterdorf,
   },
   koepfe: {
     "kalle": koepfe_kalle,
