@@ -232,7 +232,7 @@ test("Ausrüstung, Bälle: auswählen, kaufen mit Rückfrage, Grund bei Gesperrt
   await click(page, ball("beach")); assert.equal((await S(page)).ball, "beach"); assert.match(await page.innerText(ball("beach")), /Ausgewählt/); assert.equal(await page.locator("#lockerGrid .lcard.on").count(), 1);
   assert.match(await page.textContent("#lockerTitle"), new RegExp((await page.locator(ball("beach") + " b").innerText()).trim()), "Name unter der Vorschau");
   // zu niedriges Level
-  await click(page, ball("planet")); assert.match(await page.textContent("#toasts"), /ab Level 5/); assert.equal(await asking(page), false);
+  await click(page, ball("disco")); assert.match(await page.textContent("#toasts"), /ab Level 5/); assert.equal(await asking(page), false);
   // kaufen: erst abbrechen, dann mit der Tastatur; der Fokus bleibt auf der Karte
   await click(page, ball("retro"), 400); assert.ok(await asking(page)); await page.click("#modalCancel"); assert.equal((await S(page)).coins, 700);
   await page.focus(ball("retro")); await page.keyboard.press("Enter"); await page.keyboard.press("Tab"); await page.keyboard.press("Enter"); await page.waitForTimeout(200);

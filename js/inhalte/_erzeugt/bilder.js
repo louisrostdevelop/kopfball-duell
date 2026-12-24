@@ -130,12 +130,10 @@ import baelle_retro from "../baelle/retro/bild.js";
 import baelle_beach from "../baelle/beach/bild.js";
 import baelle_neon from "../baelle/neon/bild.js";
 import baelle_pixel from "../baelle/pixel/bild.js";
-import baelle_planet from "../baelle/planet/bild.js";
 import baelle_disco from "../baelle/disco/bild.js";
 import baelle_gold from "../baelle/gold/bild.js";
 import baelle_auge from "../baelle/auge/bild.js";
 import baelle_graffiti from "../baelle/graffiti/bild.js";
-import baelle_slime from "../baelle/slime/bild.js";
 import baelle_blase from "../baelle/blase/bild.js";
 import baelle_glitch from "../baelle/glitch/bild.js";
 import baelle_vapor from "../baelle/vapor/bild.js";
@@ -145,20 +143,22 @@ import baelle_galaxie from "../baelle/galaxie/bild.js";
 import baelle_iceout from "../baelle/iceout/bild.js";
 import baelle_rgb from "../baelle/rgb/bild.js";
 import baelle_orakel from "../baelle/orakel/bild.js";
-import baelle_melone from "../baelle/melone/bild.js";
-import baelle_schneekugel from "../baelle/schneekugel/bild.js";
-import baelle_wolle from "../baelle/wolle/bild.js";
-import baelle_kokos from "../baelle/kokos/bild.js";
-import baelle_kugelfisch from "../baelle/kugelfisch/bild.js";
-import baelle_saturn from "../baelle/saturn/bild.js";
+import baelle_hamster from "../baelle/hamster/bild.js";
 import baelle_donut from "../baelle/donut/bild.js";
 import baelle_drachenei from "../baelle/drachenei/bild.js";
-import baelle_trank from "../baelle/trank/bild.js";
-import baelle_hamster from "../baelle/hamster/bild.js";
-import baelle_robo from "../baelle/robo/bild.js";
 import baelle_igel from "../baelle/igel/bild.js";
+import baelle_kokos from "../baelle/kokos/bild.js";
 import baelle_kuerbis from "../baelle/kuerbis/bild.js";
+import baelle_kugelfisch from "../baelle/kugelfisch/bild.js";
+import baelle_melone from "../baelle/melone/bild.js";
+import baelle_planet from "../baelle/planet/bild.js";
+import baelle_robo from "../baelle/robo/bild.js";
+import baelle_saturn from "../baelle/saturn/bild.js";
+import baelle_schneekugel from "../baelle/schneekugel/bild.js";
+import baelle_slime from "../baelle/slime/bild.js";
+import baelle_trank from "../baelle/trank/bild.js";
 import baelle_wecker from "../baelle/wecker/bild.js";
+import baelle_wolle from "../baelle/wolle/bild.js";
 import rahmen_medal_bronze from "../rahmen/medal-bronze/bild.js";
 import rahmen_pass_flood from "../rahmen/pass-flood/bild.js";
 import rahmen_pass_neon from "../rahmen/pass-neon/bild.js";
@@ -365,12 +365,10 @@ export const BILDER = {
     "beach": baelle_beach,
     "neon": baelle_neon,
     "pixel": baelle_pixel,
-    "planet": baelle_planet,
     "disco": baelle_disco,
     "gold": baelle_gold,
     "auge": baelle_auge,
     "graffiti": baelle_graffiti,
-    "slime": baelle_slime,
     "blase": baelle_blase,
     "glitch": baelle_glitch,
     "vapor": baelle_vapor,
@@ -380,20 +378,22 @@ export const BILDER = {
     "iceout": baelle_iceout,
     "rgb": baelle_rgb,
     "orakel": baelle_orakel,
-    "melone": baelle_melone,
-    "schneekugel": baelle_schneekugel,
-    "wolle": baelle_wolle,
-    "kokos": baelle_kokos,
-    "kugelfisch": baelle_kugelfisch,
-    "saturn": baelle_saturn,
+    "hamster": baelle_hamster,
     "donut": baelle_donut,
     "drachenei": baelle_drachenei,
-    "trank": baelle_trank,
-    "hamster": baelle_hamster,
-    "robo": baelle_robo,
     "igel": baelle_igel,
+    "kokos": baelle_kokos,
     "kuerbis": baelle_kuerbis,
+    "kugelfisch": baelle_kugelfisch,
+    "melone": baelle_melone,
+    "planet": baelle_planet,
+    "robo": baelle_robo,
+    "saturn": baelle_saturn,
+    "schneekugel": baelle_schneekugel,
+    "slime": baelle_slime,
+    "trank": baelle_trank,
     "wecker": baelle_wecker,
+    "wolle": baelle_wolle,
   },
   rahmen: {
     "medal-bronze": rahmen_medal_bronze,
