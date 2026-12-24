@@ -20,7 +20,7 @@ export default {
   zustand(st) { for (const p of st.p) p.meter = START; return { knall: [LANGE, LANGE], voll: [false, false], fremd: 0, wer: 0 }; },
   grenzen: { knall: { liste: 2, von: [0, LANGE] }, voll: { liste: 2, von: true }, fremd: [0, KONTER], wer: [0, 1] },
   bleibt: true,
-  vorher(st, z, dt) { for (const i of [0, 1]) z.knall[i] = Math.min(LANGE, z.knall[i] + dt); },
+  vorher(st, z, dt) { for (const i of [0, 1]) z.knall[i] = Math.min(LANGE, (z.knall[i] ?? LANGE) + dt); },
   schritt(st, z, dt) {
     if (st.b.fx) { z.fremd = KONTER; z.wer = st.b.fxO; } else z.fremd = Math.max(0, z.fremd - dt);
     for (const p of st.p) {

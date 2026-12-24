@@ -1,6 +1,7 @@
 // Piratenschiff: Regeln der Mechanik, Spiegelgleichheit, kein klemmender Ball, Rollback mit später Eingabe, Supers
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { rolle } from "../../../../tests/lib/inhalte.mjs";
 
 const P = await import("../../../core/physics.js"), C = await import("../../../content/config.js"), RB = await import("../../../core/rollback.js");
@@ -120,4 +121,14 @@ test("Computer: sieht die Neigung voraus und weicht einer fallenden Nuss aus", (
   const ende = bahn.at ? bahn.at(-1) : null; if (ende && ende.x !== undefined) assert.ok(ende.x > C.W / 2 + 60, "Ball rollt in der Vorausschau bergab");
   for (const s of [-1, 1]) { const { st: q, o } = vorAufschlag({}, 0.4), p = q.p[0]; p.x = o.cx + s * 20; const r = eigenBot(q, p, o.cx + s * 20); assert.ok((r.x - o.cx) * s > 60, "geht zur Seite"); }
   assert.ok(J(st));
+});
+
+test("bild.js zeichnet die Flugbahn der Nuss wie die Mechanik, auf jeder Feldbreite", async () => {
+  const lies = f => readFileSync(new URL(f, import.meta.url), "utf8"), a = lies("mechanik.js"), b = lies("bild.js"), fn = (s, r) => { const q = r.exec(s); assert.ok(q, String(r)); return q[0]; };
+  const aus = async (js, name) => (await import("data:text/javascript," + encodeURIComponent(`import { G, W, W0, fw } from "${new URL("../../../content/config.js", import.meta.url).href}";\n${js}\nexport default ${name};`))).default;
+  const ort = await aus(fn(a, /function nussOrt\([\s\S]*?\n}\n/), "nussOrt"), gezeichnet = f => aus(`/* Feld ${f} */ const M = W / 2;` + fn(b, /const X = .*/) + fn(b, /const MUEND = [^;]*;/) + fn(b, /function bahn\(.*/), "bahn");
+  for (const field of [1, 0.82, 1.18]) for (const obs of [0, 1, 2]) for (const o of spiel(obs, 0, { rules: { obs, field } }).obs.filter(q => q.t === "schiff-nuss")) {
+    const bahn = await gezeichnet(field); for (let v = 0; v <= o.flug; v += 0.25) { const [p, q] = [ort(o, v), bahn(o, v)]; assert.ok(Math.abs(p.x - q.x) < 1 && Math.abs(p.y - q.y) < 1, `Feld ${field}, Layout ${obs + 1}, nach ${v} s: ${p.x} ${p.y}, gezeichnet ${q.x} ${q.y}`); }
+  }
+  spiel(0);   // Feldbreite zurück
 });

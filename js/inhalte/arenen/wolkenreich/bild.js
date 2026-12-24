@@ -3,10 +3,9 @@
 // mechanik.js: nur sie haben Rot-Weiß und die dunkle Kontur INK, alles dahinter ist weicher.
 // Licht: tiefe Morgensonne rechts, also goldener Saum oben rechts und violetter Schatten unten links.
 // Alle Orte gelten für die normale Feldbreite; mittig() rückt die Kulisse in die Mitte des Felds im laufenden Spiel.
-import { FT, INK, G, TAU, TEAMFARBE, W, W0, back, blit, box, clamp, ell, eo, glow, inside, layer, lin, linX, poly, rng, shade, shape, smooth, tile } from "../../zeichnen.js";
+import { FT, INK, G, TAU, TEAMFARBE, W, W0, back, blit, box, clamp, ell, eo, glow, inside, layer, lin, linX, mittig, poly, rng, shade, shape, smooth, tile } from "../../zeichnen.js";
 
 const M = W0 / 2;
-const mittig = c => { const dx = W / 2 - M; c.translate(dx, 0); return dx; };
 const OUT = "#3b2a6e", DUNST = "#7b77cf", SAUM = "#ffe3a6", FACE = "#7a62b4", FACE2 = "#5b4598";   // Kulissenkontur, Kontur in der Ferne, Sonnensaum, Gesicht
 const WOLLE = ["#fff4de", "#eebfa4"];                 // warmes Creme: Reinweiß hat nur der Ball
 const TX = 385, TY = 124, KB = FT + 20, AX = 480;     // Wolles Kopf, Auflage ihres Körpers, um AX und FT wird sie kleiner

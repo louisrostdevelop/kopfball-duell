@@ -19,8 +19,10 @@ export const feldX = x => x * W / W0;
 export const hintenX = x => W / 2 + (x - W / 2) * 0.82;
 /** Verkleinerung in der Bodenebene auf Bildhöhe y (vorne 1, hinten 0,82) */
 export const tiefe = y => 1 - 0.18 * (G - y) / (G - FT);
-/** x in der Bodenebene auf Bildhöhe y */
-export const bodenX = (x, y) => W / 2 + (x - W / 2) * tiefe(y);
+/** x in der Bodenebene auf Bildhöhe y; m = Feldmitte (W0 / 2 nach mittig) */
+export const bodenX = (x, y, m = W / 2) => m + (x - m) * tiefe(y);
+/** Rückt eine Kulisse, die um m gebaut ist (normale Feldbreite), in die Mitte des Felds von jetzt; Ergebnis = Verschiebung in x */
+export const mittig = (c, m = W0 / 2) => { const dx = W / 2 - m; c.translate(dx, 0); return dx; };
 
 // ---------- Farben ----------
 export const TEAMFARBE = [COL.p1, COL.p2], TEAM_RGB = ["255,107,26", "34,211,238"];

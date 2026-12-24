@@ -4,11 +4,10 @@
 // Fürs Auge gilt: weißer Rand = fest, roter Pfeil = gleich bewegt sich etwas dorthin. Alles, was mitspielt, folgt aus o.z in
 // mechanik.js (Rinne a, dir, warn; Zug s, dir, warn; beide hold, tk, t0, sg), der Rest aus der Zeit.
 // Orte gelten für die normale Feldbreite; mittig() rückt die Kulisse in die Mitte des Felds im laufenden Spiel.
-import { FT, G, GOAL_W, INK, JUBEL, TAU, TEAM_RGB, W, W0, back, blit, box, clamp, ell, glow, inside, layer, lin, linX, mix, poly, rng, shade, shape, smooth } from "../../zeichnen.js";
+import { FT, G, GOAL_W, INK, JUBEL, TAU, TEAM_RGB, W, W0, back, blit, bodenX, box, clamp, ell, glow, inside, layer, lin, linX, mittig, mix, poly, rng, shade, shape, smooth, tiefe } from "../../zeichnen.js";
 
 const M = W0 / 2, NA = "#17204f";                     // NA: Kontur der Kulisse (weicher als INK)
-const kAt = y => 1 - 0.18 * (G - y) / (G - FT), at = (x, y) => M + (x - M) * kAt(y);
-const mittig = c => { const dx = W / 2 - M; c.translate(dx, 0); return dx; };
+const at = (x, y) => bodenX(x, y, M);
 const TCOL = ["#ff7a28", "#28d6f0"];
 let flach = false;                                    // flaches Bild (Handy quer): Elefant tiefer und kleiner, Mütze zur Seite
 const male = (c, key, r, draw, x = 0, y = 0) => blit(c, layer("kinderzimmer-" + key, ...r, draw), x, y);
@@ -82,8 +81,8 @@ function boden(b, R, feld) {
   b.fillStyle = C1; b.fillRect(R.x0, FT, R.x1 - R.x0, R.y1 - FT); feld.pitch(C1);
   b.save(); b.beginPath(); b.rect(R.x0, FT, R.x1 - R.x0, R.y1 - FT); b.clip();
   // Kanten als Kurven, z = 1 zeichnet vorwärts, z = -1 rückwärts; f = Punkt anfügen
-  const quer = (i, k, d, z) => { const y = ys[i], s = kAt(y) * 1.45, m = (at(k * w, y) + at(k * w + w, y)) / 2, g = i ? -d * (ys[i + 1] - y || 60) * 0.32 : 0; b.lineTo(at((z > 0 ? k : k + 1) * w, y), y); b.lineTo(m - z * 15 * s, y); const q = (u, f) => [m + z * u * s, y + g * f]; b.bezierCurveTo(...q(-9, 0.3), ...q(-34, 0.3), ...q(-34, 0.64)); b.bezierCurveTo(...q(-34, 1.08), ...q(34, 1.08), ...q(34, 0.64)); b.bezierCurveTo(...q(34, 0.3), ...q(9, 0.3), ...q(15, 0)); b.lineTo(at((z > 0 ? k + 1 : k) * w, y), y); };
-  const hochk = (i, k, d, z) => { const y0 = ys[i], y1 = ys[i + 1], ym = (y0 + y1) / 2 - 3, s = kAt(ym) * 1.35, x = at(k * w, ym), q = (y1 - y0) * 0.15 * z; b.lineTo(at(k * w, ym - q), ym - q); b.bezierCurveTo(x + d * 10 * s, ym - q * 2.1, x + d * 40 * s, ym - q * 1.6, x + d * 40 * s, ym); b.bezierCurveTo(x + d * 40 * s, ym + q * 1.6, x + d * 10 * s, ym + q * 2.1, at(k * w, ym + q), ym + q); };
+  const quer = (i, k, d, z) => { const y = ys[i], s = tiefe(y) * 1.45, m = (at(k * w, y) + at(k * w + w, y)) / 2, g = i ? -d * (ys[i + 1] - y || 60) * 0.32 : 0; b.lineTo(at((z > 0 ? k : k + 1) * w, y), y); b.lineTo(m - z * 15 * s, y); const q = (u, f) => [m + z * u * s, y + g * f]; b.bezierCurveTo(...q(-9, 0.3), ...q(-34, 0.3), ...q(-34, 0.64)); b.bezierCurveTo(...q(-34, 1.08), ...q(34, 1.08), ...q(34, 0.64)); b.bezierCurveTo(...q(34, 0.3), ...q(9, 0.3), ...q(15, 0)); b.lineTo(at((z > 0 ? k + 1 : k) * w, y), y); };
+  const hochk = (i, k, d, z) => { const y0 = ys[i], y1 = ys[i + 1], ym = (y0 + y1) / 2 - 3, s = tiefe(ym) * 1.35, x = at(k * w, ym), q = (y1 - y0) * 0.15 * z; b.lineTo(at(k * w, ym - q), ym - q); b.bezierCurveTo(x + d * 10 * s, ym - q * 2.1, x + d * 40 * s, ym - q * 1.6, x + d * 40 * s, ym); b.bezierCurveTo(x + d * 40 * s, ym + q * 1.6, x + d * 10 * s, ym + q * 2.1, at(k * w, ym + q), ym + q); };
   for (let i = 0; i < ys.length - 1; i++) for (let k = -5; k < n + 5; k++) if ((i + k) & 1) { b.beginPath(); quer(i, k, 1, 1); hochk(i, k + 1, -1, 1); quer(i + 1, k, -1, -1); hochk(i, k, 1, -1); b.closePath(); b.fillStyle = C2; b.fill(); b.lineWidth = 2.5; b.strokeStyle = "rgba(38,12,58,.3)"; b.stroke(); }
   b.lineWidth = 3; b.strokeStyle = "rgba(255,190,232,.13)"; b.beginPath(); for (let i = 1; i < ys.length - 1; i++) for (let k = -5; k < n + 5; k++) { b.moveTo(at(k * w + 6, ys[i] + 3), ys[i] + 3); quer(i, k, (i + k) & 1 ? 1 : -1, 1); } b.save(); b.translate(0, 3); b.stroke(); b.restore();
   // Lampenschein, lange Schatten von der Lampe weg, Mondfenster mit vier Scheiben

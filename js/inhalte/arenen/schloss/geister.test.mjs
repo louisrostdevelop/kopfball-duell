@@ -33,6 +33,15 @@ test("Takt: vor 4,6 s und nach 7 s greift keiner zu, danach höchstens einmal je
   });
 });
 
+test("Zustand je Layout: Ein Griff, der zu keinem Geist gehört, wird verworfen", () => {
+  for (const obs of ["off", 0, 1, 2]) for (const wer of [0, 1, 2, 2.5, 3]) for (const bots of [undefined, [2, 2]]) {
+    const st = spiel(obs, { bots }); bis(st, 4); Object.assign(st.b, { x: 500, y: 300 }); Object.assign(Z(st), { wer, nr: 0, ab: st.el, x: 500, y: 300, los: -1 });
+    const da = !!st.obs[wer], wo = `Layout ${obs}, wer ${wer}`; if (bots) ballPath(ballEnv(st), { ...st.b }, 1);
+    step(st, STEP, NIX); if (!da && st.obs.length) assert.equal(Z(st).wer, -1, wo);
+    lauf(st, 2, s => assert.ok([s.b.x, s.b.y, s.b.vx, s.b.vy].every(Number.isFinite), wo));
+  }
+});
+
 test("Ziele: Graf in Flugrichtung (lahmer Ball: Angriff des letzten Berührers), Zwillinge zur anderen Seite, Kinder nach oben", () => {
   const ablage = (i, ball) => { const st = spiel(i), o = st.obs[ball.wer || 0]; bis(st, 4.7); Object.assign(st.b, { x: o.x, y: o.y, tch: 1, ...ball.b }); lauf(st, 3, s => !(Z(s).los >= 0)); assert.equal(Z(st).klatsch, 0); return { dx: st.b.x - W / 2, y: st.b.y, vx: st.b.vx }; };
   assert.ok(ablage(0, { b: { vx: 300 } }).dx > 270 && ablage(0, { b: { vx: -300 } }).dx < -270);
@@ -139,4 +148,10 @@ test("Zeichnung: jede Phase beider Grafikstufen läuft mit endlichen Werten und 
     }
     assert.deepEqual([...da].sort(), ["frei", "tor", "trag"]);
   } finally { globalThis.document = vorher; }
+});
+
+test("bild.js zeigt die Geister nach demselben Takt wie die Mechanik", () => {
+  const lies = f => readFileSync(new URL(f, import.meta.url), "utf8"), a = lies("mechanik.js"), b = lies("bild.js"), wert = (s, n) => s.match(new RegExp(`\\b${n}(?: =|:) ([\\d.]+)`))?.[1];
+  for (const [n, m] of [["per", "TAKT"], ["da", "DA"], ["heim", "HEIM"]]) { assert.ok(wert(a, m), m); assert.equal(wert(b, n), wert(a, m), n); }
+  assert.equal(b.match(/kerzen: \[.*?([\d.]+)\]/)[1], wert(a, "WARN"), "das Bild rappelt mit der letzten Kerze");
 });

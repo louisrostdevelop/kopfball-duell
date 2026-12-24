@@ -1,7 +1,7 @@
 // Spukschloss: Die Geister wohnen in den Bildern des Rittersaals. Drei Kerzen gehen an, bei der letzten rappelt der Rahmen,
 // Fangkreis, Schleifenband und Zielring erscheinen, der Bewohner steigt heraus und trägt den Ball. Ein leerer Rahmen heißt:
 // er ist draußen. Alle Bilder und beide Ritter schauen dem Ball nach und feiern oder schmollen beim Tor.
-import { FT, G, GOAL_W, INK, JUBEL, TAU, W, W0, back, blit, box, clamp, ell, glow, inside, layer, lin, linX, poly, rng, shape, smooth, star } from "../../zeichnen.js";
+import { FT, G, GOAL_W, INK, JUBEL, TAU, W, W0, back, blit, bodenX, box, clamp, ell, glow, inside, layer, lin, linX, poly, rng, shape, smooth, star } from "../../zeichnen.js";
 
 // ---------- Spielstand lesen (Regeln und Felder von z: mechanik.js) ----------
 /** Takt in s: drei Kerzen, bei der letzten rappelt das Bild; raus = fliegt zum Platz, da = greift zu, heim = geht; weg = Dauer des Heimflugs, halt = Gruß davor */
@@ -35,7 +35,6 @@ function lage(o, z, el) {
 
 // ---------- Kulisse ----------
 const mx = d => M + d * W / W0;                       // Ort in der Kulisse: Abstand zur Mitte bei normaler Breite
-const kAt = y => 1 - 0.18 * (G - y) / (G - FT), at = (x, y) => M + (x - M) * kAt(y);
 const L = "#1b1238", GOLD = "#f5b83d", TEAM = ["#ff7a26", "#22d3ee"], TEAMRGB = ["255,140,60", "70,220,245"];
 const NISCHE = 232, SAEULE = 276, FENSTER = 406;      // Plätze an der Wand (Abstand zur Mitte)
 /** Farben der Geister: Laken oben, Mitte, unten, Schatten; Lichtfarbe als rgb für Schein und Schleife */
@@ -496,7 +495,7 @@ function teppich(b, R, K) {
   const w = R.x1 - R.x0; b.fillStyle = "#8e2350"; b.fillRect(R.x0, FT, w, R.y1 - FT); K.pitch(b, R, "#902450", "#85204b", null);
   b.save(); b.beginPath(); b.rect(R.x0, FT, w, R.y1 - FT); b.clip();
   const ys = [334, 352, 374, 401, 434, 474, 522, 580, 650, 734];   // eingewebte Rauten in Perspektive
-  for (let i = 0; i < ys.length - 1; i++) for (let k = -5; k < 25; k++) { const u = (k + (i % 2) * 0.5) * W / 20, y0 = ys[i] - 2, y1 = ys[i + 1] + 2, y = (y0 + y1) / 2, q = W / 20 * 0.38; b.beginPath(); b.moveTo(at(u, y0), y0); b.lineTo(at(u + q, y), y); b.lineTo(at(u, y1), y1); b.lineTo(at(u - q, y), y); b.closePath(); b.fillStyle = "rgba(110,10,60,.13)"; b.fill(); b.fillStyle = "rgba(255,190,190,.12)"; const r = 5 + i * 1.4; b.beginPath(); b.ellipse(at(u, y), y, r, r * 0.55, 0, 0, TAU); b.fill(); }
+  for (let i = 0; i < ys.length - 1; i++) for (let k = -5; k < 25; k++) { const u = (k + (i % 2) * 0.5) * W / 20, y0 = ys[i] - 2, y1 = ys[i + 1] + 2, y = (y0 + y1) / 2, q = W / 20 * 0.38; b.beginPath(); b.moveTo(bodenX(u, y0), y0); b.lineTo(bodenX(u + q, y), y); b.lineTo(bodenX(u, y1), y1); b.lineTo(bodenX(u - q, y), y); b.closePath(); b.fillStyle = "rgba(110,10,60,.13)"; b.fill(); b.fillStyle = "rgba(255,190,190,.12)"; const r = 5 + i * 1.4; b.beginPath(); b.ellipse(bodenX(u, y), y, r, r * 0.55, 0, 0, TAU); b.fill(); }
   // eingewebte Krone im Mittelkreis, Ton in Ton
   b.save(); b.translate(M, 600); b.scale(1, 0.52); b.fillStyle = "rgba(255,206,170,.17)"; b.beginPath(); b.moveTo(-62, 50); b.lineTo(-84, -56); b.lineTo(-34, -6); b.lineTo(0, -84); b.lineTo(34, -6); b.lineTo(84, -56); b.lineTo(62, 50); b.closePath(); b.rect(-62, 62, 124, 20); b.fill(); for (const [x, y] of [[-84, -72], [0, -100], [84, -72]]) { b.beginPath(); b.arc(x, y, 11, 0, TAU); b.fill(); } b.restore();
   b.globalCompositeOperation = "lighter";

@@ -2,7 +2,7 @@
 // Dicke Backen = gleich kommt eine Blase. Matt = harmlos, prall mit weißem Rand = klebt. Fliegt der Ball hinein, zieht er das
 // Gummi zur langen Zunge, dann ploppt es. Pink ist nur, was klebt. Alles Bewegte kommt aus dem Zustand der Bauteile (o.z,
 // mechanik.js) und der Spielzeit: so stimmt auch die Wiederholung.
-import { FT, G, GOAL_W, INK, JUBEL, TAU, W, blit, box, clamp, ell, glow, inside, layer, lin, linX, poly, rng, shade, shape, smooth, star, tile } from "../../zeichnen.js";
+import { FT, G, GOAL_W, INK, JUBEL, TAU, W, blit, bodenX, box, clamp, ell, glow, inside, layer, lin, linX, poly, rng, shade, shape, smooth, star, tiefe, tile } from "../../zeichnen.js";
 
 // ---------- KULISSE ----------
 const L = "#3a1746", F = "#b98a6c";   // Kontur der Maschine; helle Kontur der hinteren Ebene
@@ -11,7 +11,6 @@ const GUM = "#ff4fa3", GUMH = "#ff9ccd", GUMD = "#e0217f";                      
 const KUGEL = ["#f2564b", "#ffc63f", "#fff1d8", "#74c95c", "#9a78e0"], TEAM = [["#ff7a1a", "#ffb066"], ["#1fc4ec", "#93ecff"]];
 let M = W / 2, B0 = { k: 1, D: 120, oben: -60 }, ballJetzt = null, NEIG = 0;   // Feldmitte, Maß der Maschine (je Bildhöhe), Ball im gezeigten Stand, Neigung der Maschine -1..1
 const frisch = () => { M = W / 2; };
-const kAt = y => 1 - 0.18 * (G - y) / (G - FT), at = (x, y) => M + (x - M) * kAt(y);
 const SX = () => (W - 2 * GOAL_W - 240) / (1520 - 2 * GOAL_W - 240), HORN = () => 285 * SX();
 /** Die Maschine passt sich der Höhe unter der Anzeige an: am Handy flachere Kuppel und etwas kleiner. top = Unterkante der Anzeige */
 const mass = (top = -60) => { const a = SOCKEL - top - 40, k = clamp(a / 334, 0.72, 1.06), D = Math.round(clamp(a / k - 240, 62, 150) / 4) * 4; return { k, D, oben: SOCKEL - (240 + D) * k }; };
@@ -282,11 +281,11 @@ function boden(b, R, K) {
   // Tafelstücke mit Fase, jedes zweite trägt ein geprägtes Bonbon
   const ys = [330, 352, 380, 415, 460, 516, 588, 680, 800, 960, 1180], n = 14;
   for (let i = 0; i < ys.length - 1; i++) for (let k = -8; k < n + 8; k++) {
-    const u = k * W / n, v = u + W / n, a = ys[i], e = ys[i + 1], z = (e - a) / 60, x = at((u + v) / 2, (a + e) / 2), y = (a + e) / 2, p = 7 * z; if (at(v, e) < R.x0 && at(v, a) < R.x0 || at(u, e) > R.x1 && at(u, a) > R.x1) continue;
-    strich(b, c => { c.moveTo(at(u, e) + p, e - p * 0.5); c.lineTo(at(u, a) + p, a + p * 0.5); c.lineTo(at(v, a) - p, a + p * 0.5); }, [[1 + 2 * z, "rgba(255,190,220,.13)"]]);
-    strich(b, c => { c.moveTo(at(u, e) + p, e - p * 0.5); c.lineTo(at(v, e) - p, e - p * 0.5); c.lineTo(at(v, a) - p, a + p * 0.5); }, [[1 + 2.4 * z, "rgba(38,6,48,.3)"]]);
+    const u = k * W / n, v = u + W / n, a = ys[i], e = ys[i + 1], z = (e - a) / 60, x = bodenX((u + v) / 2, (a + e) / 2), y = (a + e) / 2, p = 7 * z; if (bodenX(v, e) < R.x0 && bodenX(v, a) < R.x0 || bodenX(u, e) > R.x1 && bodenX(u, a) > R.x1) continue;
+    strich(b, c => { c.moveTo(bodenX(u, e) + p, e - p * 0.5); c.lineTo(bodenX(u, a) + p, a + p * 0.5); c.lineTo(bodenX(v, a) - p, a + p * 0.5); }, [[1 + 2 * z, "rgba(255,190,220,.13)"]]);
+    strich(b, c => { c.moveTo(bodenX(u, e) + p, e - p * 0.5); c.lineTo(bodenX(v, e) - p, e - p * 0.5); c.lineTo(bodenX(v, a) - p, a + p * 0.5); }, [[1 + 2.4 * z, "rgba(38,6,48,.3)"]]);
     if ((i + k) % 2) continue;
-    b.save(); b.translate(x, y); b.scale(z * kAt(y), z * 0.5); for (const [dy, col] of [[2.5, "rgba(255,190,220,.14)"], [-1.5, "rgba(38,6,48,.3)"]]) { b.fillStyle = col; b.beginPath(); b.ellipse(0, dy, 20, 20, 0, 0, TAU); for (const d of [-1, 1]) { b.moveTo(d * 18, dy); b.lineTo(d * 40, dy - 17); b.lineTo(d * 40, dy + 17); b.closePath(); } b.fill(); } b.restore();
+    b.save(); b.translate(x, y); b.scale(z * tiefe(y), z * 0.5); for (const [dy, col] of [[2.5, "rgba(255,190,220,.14)"], [-1.5, "rgba(38,6,48,.3)"]]) { b.fillStyle = col; b.beginPath(); b.ellipse(0, dy, 20, 20, 0, 0, TAU); for (const d of [-1, 1]) { b.moveTo(d * 18, dy); b.lineTo(d * 40, dy - 17); b.lineTo(d * 40, dy + 17); b.closePath(); } b.fill(); } b.restore();
   }
   // Lichtkegel aus dem runden Fenster, links und rechts an der Maschine vorbei
   b.globalCompositeOperation = "lighter";
@@ -309,23 +308,23 @@ function ansage(c, x0, x1, y, d, u, n, z) {
 }
 function bodenband(c, o) {
   const { weg, warn, neu, v } = lauf(o), y0 = G - 26, y1 = G + 22, y2 = G + 42, a = o.x - o.w / 2, e = o.x + o.w / 2, d = Math.sign(v) || -neu, m = (y0 + y1) / 2 - 1;
-  const form = q => { q.moveTo(at(a, y0), y0); q.lineTo(at(e, y0), y0); q.lineTo(at(e, y1), y1); q.lineTo(at(a, y1), y1); q.closePath(); };
+  const form = q => { q.moveTo(bodenX(a, y0), y0); q.lineTo(bodenX(e, y0), y0); q.lineTo(bodenX(e, y1), y1); q.lineTo(bodenX(a, y1), y1); q.closePath(); };
   blit(c, layer("fabrik-band" + Math.round(o.x) + "|" + W, a - 20, y0 - 6, e + 20, y2 + 18, b => {
     b.fillStyle = "rgba(30,4,40,.4)"; b.beginPath(); b.ellipse(o.x, y2 + 2, o.w / 2 + 14, 13, 0, 0, TAU); b.fill();
-    shape(b, box(at(a, y1) - 6, y1 - 4, at(e, y1) - at(a, y1) + 12, y2 - y1 + 4, 11), CREME, INK, 5); shape(b, form, lin(b, y0, y1, [[0, "#0b5a6b"], [1, "#14899a"]]), INK, 5);
+    shape(b, box(bodenX(a, y1) - 6, y1 - 4, bodenX(e, y1) - bodenX(a, y1) + 12, y2 - y1 + 4, 11), CREME, INK, 5); shape(b, form, lin(b, y0, y1, [[0, "#0b5a6b"], [1, "#14899a"]]), INK, 5);
   }));
   const rolle = layer("fabrik-rolle", -10, -10, 10, 10, b => { shape(b, ell(0, 0, 7.5), GOLD, INK, 3); b.fillStyle = INK; b.fillRect(-1.5, -6, 3, 6); });
   // Ansage auch an der Vorderkante: sie füllt sich gelb in der neuen Richtung, die Rollen darin werden hell (Köpfe verdecken die Pfeile)
-  const kl = at(a, y1) - 3, kw = at(e, y1) - at(a, y1) + 6, voll = kw * clamp(warn * 1.12, 0, 1), k0 = neu > 0 ? kl : kl + kw - voll;
+  const kl = bodenX(a, y1) - 3, kw = bodenX(e, y1) - bodenX(a, y1) + 6, voll = kw * clamp(warn * 1.12, 0, 1), k0 = neu > 0 ? kl : kl + kw - voll;
   if (warn) { c.fillStyle = "#ffd21f"; c.beginPath(); c.roundRect(k0, y1 + 2, voll, y2 - y1 - 5, 8); c.fill(); }
   const hell = warn ? layer("fabrik-rolle-an", -13, -13, 13, 13, b => { shape(b, ell(0, 0, 9), "#fffdf0", INK, 3); b.fillStyle = INK; b.fillRect(-1.5, -7, 3, 7); }) : rolle;
-  for (let x = a + 22; x < e - 10; x += 38) { const X = at(x, y1), an = warn && X > k0 && X < k0 + voll; c.save(); c.translate(X, y1 + 9); c.rotate(weg / 9); blit(c, an ? hell : rolle); c.restore(); }
+  for (let x = a + 22; x < e - 10; x += 38) { const X = bodenX(x, y1), an = warn && X > k0 && X < k0 + voll; c.save(); c.translate(X, y1 + 9); c.rotate(weg / 9); blit(c, an ? hell : rolle); c.restore(); }
   inside(c, form, () => {
-    const S = 50, off = ((weg % S) + S) % S; c.lineWidth = 3; c.strokeStyle = "rgba(4,50,64,.55)"; c.beginPath(); for (let x = a - S + off; x < e + S; x += S / 2) { c.moveTo(at(x, y0), y0); c.lineTo(at(x, y1), y1); } c.stroke();   // Rippen zeigen immer, wie es gerade läuft
+    const S = 50, off = ((weg % S) + S) % S; c.lineWidth = 3; c.strokeStyle = "rgba(4,50,64,.55)"; c.beginPath(); for (let x = a - S + off; x < e + S; x += S / 2) { c.moveTo(bodenX(x, y0), y0); c.lineTo(bodenX(x, y1), y1); } c.stroke();   // Rippen zeigen immer, wie es gerade läuft
     c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(a - 30, y0, o.w + 60, 4);
-    if (!warn) { c.fillStyle = "#8ff5e4"; for (let x = a - S + off + 12; x < e + S; x += S) { c.beginPath(); pfeil(c, at(x, m), m, d, 0.95); c.fill(); } }
+    if (!warn) { c.fillStyle = "#8ff5e4"; for (let x = a - S + off + 12; x < e + S; x += S) { c.beginPath(); pfeil(c, bodenX(x, m), m, d, 0.95); c.fill(); } }
   });
-  if (warn) ansage(c, at(a, m) + 8, at(e, m) - 8, m, neu, warn, 5, 1.22);
+  if (warn) ansage(c, bodenX(a, m) + 8, bodenX(e, m) - 8, m, neu, warn, 5, 1.22);
 }
 function hochband(c, o) { // Gold mit weißem Rand: hebt sich vom blassen Laufband dahinter ab
   const { weg } = o.z, a = o.x - o.w / 2, y = o.y, h = o.h, w = o.w, d = -o.sign;

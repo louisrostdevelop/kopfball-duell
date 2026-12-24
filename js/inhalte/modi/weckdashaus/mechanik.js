@@ -80,7 +80,7 @@ export default {
   },
   schritt(st, z, dt) {
     const b = st.b, vorher = Math.ceil(z.t);
-    for (let i = 0; i < N; i++) z.seit[i] = Math.min(9, z.seit[i] + dt);
+    for (let i = 0; i < N; i++) z.seit[i] = Math.min(9, (z.seit[i] ?? 9) + dt);
     z.takt += dt; if (z.takt >= TAKT) { z.takt -= TAKT; z.note = (z.note + 1) % 32; melde(st, "takt", b.x, b.y, z.note + 32 * (z.fest > UMZUG ? 4 : zahl(z.offen) >> 2)); }
     wecke(st, z, dt);
     if (z.fest > 0) { b.fxK = 0; feiere(st, z, dt); return; }

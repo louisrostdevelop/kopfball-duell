@@ -2,11 +2,10 @@
 // den Fangplatz an), fängt den Ball und wirft ihn dorthin zurück, wo er herkam. Alles, was mitspielt, folgt aus o.z in
 // mechanik.js (ph, k, hand, seite), der Rest aus der Zeit. Konturen: INK nur für Spielteile, Schneemann und Dorf sind weicher.
 // Alle Orte gelten für die normale Feldbreite; mittig() rückt die Kulisse in die Mitte des Felds im laufenden Spiel.
-import { FT, G, INK, JUBEL, TAU, W, W0, back, blit, box, clamp, ell, glow, inside, layer, lin, linX, mix, poly, rng, shape, smooth, star } from "../../zeichnen.js";
+import { FT, G, INK, JUBEL, TAU, W, W0, back, blit, box, clamp, ell, glow, inside, layer, lin, linX, mittig, mix, poly, rng, shape, smooth, star } from "../../zeichnen.js";
 
 const { abs, atan2, ceil, cos, exp, hypot, max, min, PI, round, sign, sin } = Math;
 const M = W0 / 2, L5 = "#2a2158", DK = "#5a4a9c";   // Konturen: L5 Schneemann und Zuschauer, DK Dorf im Dunst
-const mittig = c => { const dx = W / 2 - M; c.translate(dx, 0); return dx; };
 const jubel = g => (g < JUBEL ? smooth(g / 0.3) * (1 - smooth((g - JUBEL + 0.6) / 0.6)) : 0);
 /** Wie wenig Platz über der Bande ist: 0 am Computer, 1 am Handy quer, 2 dort mit Tasten unter dem Feld. Der Schneemann wird dann kleiner */
 const enge = y0 => clamp((y0 + 205) / 122, 0, 1) + clamp((y0 + 83) / 115, 0, 1);
@@ -333,7 +332,9 @@ function schneemann(c, s, an) {
 }
 
 // ---------- Fäustlinge ----------
-const WINKEN = 1.6, DA = 4, WURF = 300, FLUG = 1.05, FALL = 970;   // wie HAND in mechanik.js: Zeiten, Wurfziel und Flugzeit; FALL: Schwerkraft des Balls
+const WINKEN = 1.6, DA = 4;   // wie HAND in mechanik.js (Test)
+/** Ort des geworfenen Balls u Sekunden nach dem Loslassen; vx, vy, fall aus o.z, 0.05 = halber Luftwiderstand (ballDrag) */
+const wurfort = (o, u) => [o.x + o.vx * u * (1 - 0.05 * u), o.y + o.vy * u + o.fall * u * u / 2];
 /** Lage beider Fäustlinge; beim Fangen liegt die Handfläche genau auf dem Fangplatz */
 function haende(s) {
   const { t, k, goalT: g } = s, out = {}, still = s.calm ? 0 : 1;
@@ -388,8 +389,7 @@ function kranz(c, o, calm) {
 }
 /** Flugbahn des Wurfs mit Pfeil zur Seite, auf die er wirft */
 function bahn(c, o) {
-  const vx = (M + o.seite * WURF * W / W0 - o.x) / FLUG, vy = (G - 24 - o.y) / FLUG - FALL * FLUG / 2, n = (o.k - 0.2) * 12;
-  const pkt = u => [o.x + vx * u, o.y + vy * u + FALL * u * u / 2];
+  const n = (o.k - 0.2) * 12, pkt = u => wurfort(o, u);
   for (let i = 0; i < min(6, ceil(n)); i++) { const [x, y] = pkt(0.15 + i * 0.075), r = 15 - i * 0.9; zieh(c, 9, "#fff", () => { c.arc(x, y, r, 0, TAU); }); shape(c, ell(x, y, r), i % 2 ? "#fff" : "#ff4a55", INK, 4.5); }
   if (n >= 6) { const [x, y] = pkt(0.65), [q, w] = pkt(0.67); c.save(); c.translate(x, y); c.rotate(atan2(w - y, q - x)); const p = poly([[-16, -13], [4, -13], [4, -32], [42, 0], [4, 32], [4, 13], [-16, 13]]); zieh(c, 17, "#fff", () => p(c)); shape(c, p, "#ff4a55", INK, 6); c.restore(); }
 }

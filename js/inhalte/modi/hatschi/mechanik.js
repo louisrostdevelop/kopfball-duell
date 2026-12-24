@@ -39,7 +39,7 @@ const START = [0, 640, 575, 510, 478, 478], platz = (n, gleich) => (n > 3 ? (gle
 function ha(st, z) {
   const i = z.k++, l = z.baelle.length, vor = i ? z.baelle[l - 1] : null, davor = vor ? vor.hoch : z.hoch;
   // die ersten beiden Wellen zeigen je eine Höhe, danach kommen etwas mehr hohe als tiefe (Dastehen hält nur die tiefen), nie dreimal gleich
-  const dritter = i > 1 && davor === z.baelle[l - 2].hoch, wechsel = rnd(st) < (davor ? 0.5 : 0.75) || dritter;
+  const dritter = i > 1 && davor === z.baelle[l - 2]?.hoch, wechsel = rnd(st) < (davor ? 0.5 : 0.75) || dritter;
   const hoch = z.w === 1 ? 0 : z.w === 2 ? 1 : wechsel ? 1 - davor : davor, x = vor ? vor.x0 + platz(z.n, hoch === davor) : START[z.n], y = WOLKE[hoch];
   z.hoch = hoch;
   z.baelle.push({ hoch, art: rnd(st) < 0.5 ? 0 : hoch ? 2 : 1, x0: x, y0: y, x, y, dx: 0, dy: 0, u: 0, d: 1, w: 9, ph: 0, voll: 0 });
@@ -64,9 +64,9 @@ export default {
     return { t: 0, rest: DAUER, falle: 20 + rnd(st) * 5, paar: 0, ph: 0, pt: 0, pd: 0.9, n: 0, k: 0, w: 0, hoch: 0, fa: 0, alarm: 0, gross: 0, punkte: 0, serie: 0, lob: 0, lobT: 9, bein: 9, schwingt: 0, gezielt: 0, miss: 0, schuss: 9, nase: 9, netz: 9, ny: 540, halt: 9, hx: 0, hy: 0, voll: 0, baelle: [] };
   },
   grenzen: {
-    t: [0, 60], rest: [0, DAUER], falle: [0, 60], paar: [0, 3], ph: [0, 4], pt: [0, 9], pd: [0, 9], n: [0, 5], k: [0, 5], w: [0, 60], hoch: true, fa: [0, 2], alarm: true, gross: true, punkte: [0, 300], serie: [0, 200], lob: [0, 200], lobT: [0, 9], bein: [0, 9], schwingt: true, gezielt: true, miss: [0, 200],
+    t: [0, 60], rest: [0, DAUER], falle: [0, 60], paar: { eins: [0, 1, 2, 3] }, ph: [0, 4], pt: [0, 9], pd: [0, 9], n: { eins: [0, 1, 2, 3, 4, 5] }, k: { eins: [0, 1, 2, 3, 4, 5] }, w: [0, 60], hoch: { eins: [0, 1] }, fa: [0, 2], alarm: true, gross: true, punkte: [0, 300], serie: [0, 200], lob: [0, 200], lobT: [0, 9], bein: [0, 9], schwingt: true, gezielt: true, miss: [0, 200],
     schuss: [0, 9], nase: [0, 9], netz: [0, 9], ny: [0, 800], halt: [0, 9], hx: [-200, 1400], hy: [-400, 800], voll: true,
-    baelle: { liste: 20, von: { hoch: true, art: [0, 2], x0: [-200, 1400], y0: [-400, 800], x: [-200, 1400], y: [-400, 800], dx: [-1600, 1600], dy: [-1200, 1200], u: [0, 2], d: [0.1, 2], w: [-1, 9], ph: [0, 3], voll: true } },
+    baelle: { liste: 20, von: { hoch: { eins: [0, 1] }, art: { eins: [0, 1, 2] }, x0: [-200, 1400], y0: [-400, 800], x: [-200, 1400], y: [-400, 800], dx: [-1600, 1600], dy: [-1200, 1200], u: [0, 2], d: [0.1, 2], w: [-1, 9], ph: [0, 3], voll: true } },
   },
   spieler(st, z, p) { if (!p.i) { const x = clamp(p.x, LINKS, RECHTS); if (x !== p.x) { p.x = x; p.vx = 0; } } },
   schritt(st, z, dt) {

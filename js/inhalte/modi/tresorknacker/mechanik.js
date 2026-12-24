@@ -60,8 +60,9 @@ function uhr(st, z, dt) {
 export default {
   // riegel: abgesprungen; vx, v: Ball im vorigen Schritt
   zustand: () => ({ t: 0, stufe: [0, 0], spalt: [0, 0], riegel: [0, 0], cd: [0, 0], vx: 0, v: 0 }),
-  grenzen: { t: [0, SCHLUSS], stufe: { liste: 2, von: [0, OFFEN] }, spalt: { liste: 2, von: [0, 230] }, riegel: { liste: 2, von: [0, 2] }, cd: { liste: 2, von: [0, SPERRE] }, vx: [-1e4, 1e4], v: [0, 1e4] },
+  grenzen: { t: [0, SCHLUSS], stufe: { liste: 2, von: { eins: SPALT.map((_, n) => n) } }, spalt: { liste: 2, von: [0, 230] }, riegel: { liste: 2, von: { eins: [0, 1, 2] } }, cd: { liste: 2, von: [0, SPERRE] }, vx: [-1e4, 1e4], v: [0, 1e4] },
   vorher(st, z, dt) {
+    for (const s of [0, 1]) for (const l of [z.stufe, z.spalt, z.riegel, z.cd]) l[s] ||= 0;   // jede Tür hat jeden Wert
     if (st.ph === "cd") for (const p of st.p) p.meter = Math.max(p.meter, Math.min(START, p.meter + 40 * dt));
     if (st.ph === "goal") {
       const s = st.s[0] > st.s[1] ? 1 : 0;

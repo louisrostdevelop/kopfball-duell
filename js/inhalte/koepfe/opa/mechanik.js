@@ -23,6 +23,7 @@ export default {
     },
     flug(st, b, dt) {
       if (b.fxP === 3) return b.fxT > ENDE;
+      b.ghost = 0.02;   // bis zum Schuss berührt ihn niemand, sonst prallte er am Gegner hinter Opa ins eigene Tor
       const s = seite(b), T = b.fxT; let x = b.fxDY, y = G - FLACH;
       if (b.fxP === 0) {
         if (T < FINTE) { x = b.fxBX + s * b.fxTX * dsin(Math.PI * T / FINTE); y = b.fxBY; }
@@ -56,7 +57,8 @@ export default {
     z.r = Math.max(0, z.r - dt);
     if (b.fx === "zwirbel" && b.fxO === i) {
       const h = G - footH(q) - q.y; b.fxK = (h > 50 && q.vy < 0) || h > 90 ? 1 : 0;
-      if (dhypot(b.x - p.x, b.y - p.y) < pr(p) + b.r + 36) b.ghost = 0.02;   // zieht durch Opa hindurch (Rand größer als ein Schritt bei vollem Tempo)
+      // zieht durch Opa hindurch, ebenso durch einen Gegner, der hinter dem Zündpunkt steht (Rand größer als ein Schritt bei vollem Tempo)
+      if ([p, q].some(o => (o === p || (o.x - b.fxBX) * seite(b) < 0) && dhypot(b.x - o.x, b.y - o.y) < pr(o) + b.r + 36)) b.ghost = 0.02;
       z.w = 1; z.x = b.x; z.y = b.y;
     } else if (q.wk && q.wk.k === "zwirbel") { z.w = 1; z.x = q.x; z.y = q.y; }
     else if (z.w) { z.w = 0; z.r = HEIM; }

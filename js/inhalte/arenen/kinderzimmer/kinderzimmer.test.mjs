@@ -2,6 +2,7 @@
 // Korrektur und Rahmen des Zustands prüft der Vertrag (tests/sim/inhalte.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { prng, rolle } from "../../../../tests/lib/inhalte.mjs";
 const P = await import("../../../core/physics.js"), C = await import("../../../content/config.js"), L = await import("../../../content/layouts.js");
 const { hashState } = await import("../../../core/rollback.js"), { ballEnv, ballPath } = await import("../../../core/bot/world.js");
@@ -163,4 +164,10 @@ test("Zufallsspiel auf drei Feldgrößen: keine kaputten Werte, Ball nie im Bode
     }
   } assert.ok(pu > 1, `Layout ${li}: Power-ups`); }
   assert.equal(L.layoutsFor(AR).length, 3);
+});
+
+test("bild.js zeichnet Rinne und Zug mit denselben Maßen und Zeiten wie die Mechanik", () => {
+  const lies = f => readFileSync(new URL(f, import.meta.url), "utf8"), a = lies("mechanik.js"), b = lies("bild.js"), wert = (s, n) => s.match(new RegExp(`\\b${n}(?: =|:) ([\\d.]+)`))?.[1];
+  for (const [n, soll] of [["WARN", RINNE.warn], ["WARN", ZUG.warn], ["FREI", RINNE.frei], ["KURVE", ZUG.kurve], ["ABSTAND", ZUG.abstand], ["FRUEH", +wert(a, "FRUEH")]]) assert.equal(+wert(b, n), soll, n);
+  assert.match(b, new RegExp(`mass = \\(\\) => \\(W - 2 \\* GOAL_W - 240\\) / \\(${C.FIELD_REF} - 2 \\* GOAL_W - 240\\)`));
 });

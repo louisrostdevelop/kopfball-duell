@@ -44,7 +44,7 @@ export default {
   grenzen: { side: true, t: [0, 15], d: [0, 15], w: [-1, 7], k: [0, 9], fall: { liste: 2, von: true }, land: { liste: 2, von: [0, 9] }, kontakt: [0, 1], gold: [0, 130] },
   vorher(st, z, dt) {
     z.k = Math.min(9, z.k + dt);
-    for (const i of [0, 1]) z.land[i] = Math.min(9, z.land[i] + dt);
+    for (const i of [0, 1]) z.land[i] = Math.min(9, (z.land[i] ?? 9) + dt);
     if (st.ph !== "play") {
       if (st.ph !== "goal") z.fall = [0, 0];
       if (z.t < NACH_ANSTOSS) { z.t = NACH_ANSTOSS; z.w = 0; }
