@@ -46,6 +46,7 @@ import koepfe_sigma from "../koepfe/sigma/bild.js";
 import koepfe_chad from "../koepfe/chad/bild.js";
 import koepfe_brezel from "../koepfe/brezel/bild.js";
 import koepfe_biene from "../koepfe/biene/bild.js";
+import koepfe_detektivin from "../koepfe/detektivin/bild.js";
 import koepfe_drache from "../koepfe/drache/bild.js";
 import koepfe_opa from "../koepfe/opa/bild.js";
 import koepfe_schneemann from "../koepfe/schneemann/bild.js";
@@ -69,6 +70,7 @@ import tore_tresor from "../tore/tresor/bild.js";
 import tore_denkmal from "../tore/denkmal/bild.js";
 import tore_ufo from "../tore/ufo/bild.js";
 import tore_biene_meister from "../tore/biene-meister/bild.js";
+import tore_detektivin_meister from "../tore/detektivin-meister/bild.js";
 import tore_dino from "../tore/dino/bild.js";
 import tore_domino from "../tore/domino/bild.js";
 import tore_drache_meister from "../tore/drache-meister/bild.js";
@@ -207,6 +209,7 @@ export const BILDER = {
     "chad": koepfe_chad,
     "brezel": koepfe_brezel,
     "biene": koepfe_biene,
+    "detektivin": koepfe_detektivin,
     "drache": koepfe_drache,
     "opa": koepfe_opa,
     "schneemann": koepfe_schneemann,
@@ -232,6 +235,7 @@ export const BILDER = {
     "denkmal": tore_denkmal,
     "ufo": tore_ufo,
     "biene-meister": tore_biene_meister,
+    "detektivin-meister": tore_detektivin_meister,
     "dino": tore_dino,
     "domino": tore_domino,
     "drache-meister": tore_drache_meister,
