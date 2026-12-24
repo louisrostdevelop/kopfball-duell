@@ -83,7 +83,7 @@ test("Minispiel im Training: bis zum Rekord, sofort noch einmal, sauber zurück"
   await ende(3); await page.waitForSelector("#scr-mini .minipkt"); assert.match(await page.textContent("#scr-mini p"), /Rekord 7/);
   // Neustart im Fenster zwischen Abpfiff und Ergebnis: der neue Rekord gilt schon
   await page.click("#miniNochmal"); await bis(page, () => window.__kd.st.ph === "play", null, 5000);
-  await kd(page, async () => { (await import("/js/app/game.js")).pause(true); }); await ende(9); await page.click("#btnRestart"); assert.equal(await kd(page, () => window.__kd.st.rules.rekord), 9);
+  await kd(page, async () => { (await import("/js/app/game.js")).pause(true); }); assert.equal(await page.locator("#btnPauseMute").isVisible(), false, "ohne Gegner keine Gegner-Emotes"); await ende(9); await page.click("#btnRestart"); assert.equal(await kd(page, () => window.__kd.st.rules.rekord), 9);
   await bis(page, () => window.__kd.st.ph === "play", null, 5000); await ende(0); await page.waitForSelector("#scr-mini .minipkt");
   // Escape räumt das Spiel weg; der Rekord steht auf der Kachel
   await page.keyboard.press("Escape"); assert.deepEqual(await kd(page, () => [window.__kd.screen, window.__kd.mode, document.body.classList.contains("ingame")]), ["home", "demo", false]);
