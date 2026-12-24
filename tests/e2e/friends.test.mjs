@@ -344,6 +344,7 @@ test("zweiter Tab zu oder Lobby neu geladen: Einladung und Online-Status bleiben
   await B.waitForTimeout(4000); assert.deepEqual(await state(), ["on", 1], "neu geladen");
   await B.click("#ivYes"); await sees(B, "#lobbyFriend", /und du seid Freunde/);
   await A.click("#btnLobbyLeave"); await A.close({ runBeforeUnload: true });
+  await B.evaluate(async () => { (await import("/js/ui/nav.js")).showScreen("online"); });   // nur dort holt die Seite die Liste laufend neu
   await B.waitForFunction(async () => (await import("/js/app/friends.js")).F.friends[0].st === "today", null, { timeout: 12000 });
   assert.deepEqual(errors, []);
 });

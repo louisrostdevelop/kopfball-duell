@@ -22,7 +22,7 @@ async function sameAt(A, B) {
   return { f, a: await h(A), b: await h(B) };
 }
 
-async function pair(net, patch) {
+async function pair(net, patch, vorher) {   // vorher(A, B): in der Lobby, das Spiel beginnt erst danach
   const a = await openPage(env, VIEW, { init: [MOCK, { content: `window.__mockNet = ${JSON.stringify(net)};` }] });
   const A = a.page;
   await A.click("#modeCard"); await A.waitForTimeout(200); await pickMode(A, "online"); await A.waitForTimeout(200); await A.click("#btnPlay"); await A.waitForTimeout(200);
@@ -34,6 +34,7 @@ async function pair(net, patch) {
   if (await B.locator("#modalOk").isVisible()) await B.click("#modalOk");
   // eslint-disable-next-line no-new-func -- Test: Startzustand im Browser vorgeben
   if (patch) await A.evaluate(src => { window.__kd.testPatch = new Function("st", src); }, patch);
+  if (vorher) await vorher(A, B);
   await A.click("#btnLobbyStart"); await A.waitForTimeout(800);
   return { a, A, B, bErr };
 }
@@ -76,13 +77,19 @@ test("Rollback: gleiches Spiel, Gast-Eingaben, Emote, Tor endgültig auf beiden 
 
 test("Weniger Bewegung nur auf einer Seite: dort Standbild statt Wiederholung, beide gleichzeitig wieder am Anstoß", async () => {
   const patch = "st.ph = 'play'; st.pt = 0; st.b.x = st.p[1].x + 110; st.b.y = 560; st.b.vx = 700; st.b.vy = 0;";
-  const { a, A, B, bErr } = await pair({ lat: 60, jit: 20, loss: 0.02 }, patch);
   const zeige = (p, m) => p.evaluate(async x => { (await import("/js/ui/motion.js")).setMotion(x); }, m);
-  await zeige(A, "on"); await zeige(B, "off");
-  const karte = p => p.evaluate(async () => ((await import("/js/ui/render/moments.js")).momentInfo().karte || {}).a || 0);
-  for (const p of [A, B]) await p.waitForFunction(() => window.__kd.st.ph === "goal" && window.__kd.st.pt < 1.9 && window.__kd.st.pt > 0.8, null, { timeout: 12000 });
-  assert.ok(await karte(A) > 0.9, "Standbild beim Host"); assert.equal(await karte(B), 0, "Gast sieht die Wiederholung");
+  const { a, A, B, bErr } = await pair({ lat: 60, jit: 20, loss: 0.02 }, patch, async (h, g) => {
+    await zeige(h, "on"); await zeige(g, "off");
+    // jede Seite schreibt in jedem Bild selbst mit: bis der Test beide gefragt hat, wäre die kurze Phase auf langsamen Rechnern vorbei
+    for (const p of [h, g]) await p.evaluate(async () => {
+      const { momentInfo } = await import("/js/ui/render/moments.js"); window.__karte = [];
+      const f = () => { const st = window.__kd.st; if (window.__kd.rb && st.ph === "goal" && st.pt < 1.9 && st.pt > 0.8) window.__karte.push((momentInfo().karte || {}).a || 0); requestAnimationFrame(f); }; f();
+    });
+  });
+  for (const p of [A, B]) await p.waitForFunction(() => window.__kd.st.ph === "goal" && window.__karte.length > 0, null, { timeout: 12000 });
   for (const p of [A, B]) await p.waitForFunction(() => window.__kd.st.ph !== "goal", null, { timeout: 8000 });
+  const [ka, kb] = await Promise.all([A, B].map(p => p.evaluate(() => window.__karte)));
+  assert.ok(Math.max(...ka) > 0.9, "Standbild beim Host: " + ka); assert.equal(Math.max(...kb), 0, "Gast sieht die Wiederholung");
   await A.waitForTimeout(700); const s = await sameAt(A, B);
   assert.ok(s.a && s.a === s.b, "gleicher Zustand"); assert.deepEqual(await A.evaluate(() => window.__kd.st.s), [1, 0]);
   assert.deepEqual([...a.errors.filter(e => !e.includes("TUNNEL")), ...bErr], []);
@@ -167,12 +174,12 @@ test("Rollback: Host diktiert per Korrektur einen unmöglichen Spielstand: Gast 
 test("Rollback: Gast friert ein (Verbindung bleibt offen): Host steht, Hinweis, dann zurück in die Lobby", async () => {
   const { a, A, B } = await pair({ lat: 30, jit: 10 });
   await A.waitForTimeout(3600);
+  await A.evaluate(() => { window.__hinweise = ""; new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) window.__hinweise += n.textContent + "|"; }).observe(document.getElementById("toasts"), { childList: true }); });
   await B.evaluate(() => { window.requestAnimationFrame = () => 0; });   // Gast-Schleife steht
   await A.waitForTimeout(1500);
   const f0 = (await stats(A)).frame; await A.waitForTimeout(1500); const f1 = (await stats(A)).frame;
   assert.equal(f1, f0, "Host wartet auf die Eingaben des Gasts (läuft nicht allein weiter)");
-  await A.waitForTimeout(2500);
-  assert.match(await A.textContent("#toasts"), /hakt/);
+  await A.waitForFunction(() => /hakt/.test(window.__hinweise), null, { timeout: 5000 });
   await A.waitForFunction(() => window.__kd.screen === "lobby" && window.__kd.mode === "demo", null, { timeout: 30000 });
   assert.deepEqual(a.errors.filter(e => !e.includes("TUNNEL")), []);
 });

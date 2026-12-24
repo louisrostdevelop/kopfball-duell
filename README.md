@@ -42,6 +42,7 @@ Tests:
 npm test               # Lint und Spiellogik
 npx playwright install chromium
 npm run test:e2e       # Browser-Tests
+KD_E2E_DROSSEL=4 node tools/e2e.mjs shoe   # gebremst wie auf einem langsamen Rechner (GitHub: Workflow „Tests“, Eingabe „drossel“)
 npm run test:db        # Datenbank-Tests (lokal installiertes PostgreSQL oder DB_URL auf einen Supabase-Stack)
 ```
 
