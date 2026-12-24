@@ -21,7 +21,7 @@ anfangen. Echte Vorbilder stehen daneben, z. B. `koepfe/oma`, `arenen/zug`, `tor
 der Testfassung (`/?inhalte=alle` lokal, `npm run build:site -- --test`) voll spielbar, auf der normalen Seite unsichtbar.
 Freigeben: `npm run inhalte -- aktiv <art> <id>` (vergibt `platz`, nie selbst eintragen; `nr` haben nur alte Inhalte); danach
 bringt, wer ausliefert, Katalog und `VERSION` nach. `daten.js` und `texte.js` enthalten nur Werte. Jede Datei hat genau ein
-`export default`. Eigene Tests: `<name>.test.mjs` im selben Ordner. Nach dem Zusammenführen zweier Zweige `npm run inhalte`
+`export default`, hinter allen Konstanten. Eigene Tests: `<name>.test.mjs` im selben Ordner. Nach dem Zusammenführen zweier Zweige `npm run inhalte`
 laufen lassen (vorher ist der Lint rot), die Dateien in `_erzeugt/` nie von Hand lösen. Nicht anfassen: `VERSION`, Katalog, Migrationen, andere Inhalte.
 
 | Art | Dateien | Pflicht in `daten.js` (dazu `id`, `status`) |

@@ -32,6 +32,7 @@ export async function pruefe() {
     for (const f of x.dateien.filter(d => d.endsWith(".js"))) {
       const s = readFileSync(join(ROOT, x.pfad, f), "utf8");
       if ((s.match(/^export default /gm) || []).length !== 1 || /^export (?!default )/m.test(s)) no(`${f}: genau ein „export default“, sonst nichts`);
+      if (/^export default [\s\S]*^(const|let|class) /m.test(s)) no(`${f}: „export default“ steht hinter allen Konstanten; in der Auslieferung endet das Modul dort`);
       if (/^(daten|texte)\.js$/.test(f) && /^import /m.test(s)) no(`${f}: nur Werte, keine Importe`);
       for (const m of s.matchAll(/^import [^;]*?from "([^"]+)"/gms)) if (/^\.\/|^\.\.\/[^.]|^\.\.\/\.\.\/(?!werkzeug|zeichnen)[^.]/.test(m[1])) no(`${f}: greift auf einen anderen Inhalt zu (${m[1]})`);
       if (/^import (?!\{[^}]*\} from "[^"]+";$)/m.test(s) || /^import [^;]*\bas\b/m.test(s)) no(`${f}: Importe in einer Zeile als import { … } from "…"; ohne „as“`);

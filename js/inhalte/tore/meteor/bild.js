@@ -22,42 +22,6 @@ const huegel = k => Math.sin(Math.PI * clamp(k, 0, 1));
 /** Reaktion am Kopf: Sprung, wenn der Boden bebt */
 const hopser = t => ({ feet: true, dy: -34 * huegel((t - AUFPRALL - 0.02) / 0.2) - 9 * huegel((t - PLATZT) / 0.13) });
 
-export default {
-  vorschau: [350, 1320],
-  dur: ENDE, still: 1.18, hoch: 384, ball: true, react: { opp: helmLandet, me: (_p, _r, _k, _e, s) => hopser(s.t) },
-  start(s) {
-    s.ort = frei(s, [200, 520, 610, 700, 780, 820, 860, 910, 950, 330].map(x => x / s.ende), 268) * s.ende;
-    s.glut = glut(s);
-  },
-  back(c, s, a) {
-    const t = s.t, k = t - PLATZT, flug = t - START;
-    const krater = back((t - AUFPRALL) / 0.14) * (1 - smooth((flug - 0.1) / 0.09));
-    einmal(s, "rums", AUFPRALL, () => a.shake(26));
-    SCHUB.forEach((z, i) => einmal(s, "knack" + i, z, () => a.shake(5 + i * 3)));
-    einmal(s, "bumm", PLATZT, () => a.shake(26));
-    feld(c, s, () => {
-      c.translate(s.ort / s.gr, 0);
-      if (t >= AUFPRALL) { risseImRasen(c, eo((t - AUFPRALL) / 0.12) * Math.min(1, krater)); druckwelle(c, (t - AUFPRALL) / 0.3); }
-      knall(c, -40, (t - AUFPRALL) / 0.17, 1.25, 0.8);
-      if (krater > 0.02) kraterHinten(c, krater);
-      if (k < 0) meteor(c, s, a);
-      else {
-        kappeFliegt(c, s, k);
-        strahlen(c, -170, Math.sin(t * 5) * 0.08, back(k / 0.22) * 1.05, 1 - smooth(flug / 0.08));
-        knall(c, -150, k / 0.19, 1, 1);
-        if (krater > 0.02) schale(c, k, krater);
-        riesenpokal(c, s, k, flug);
-      }
-      if (krater > 0.02) kraterVorn(c, krater);
-      if (t < AUFPRALL) return;
-      flammen(c, s, t - AUFPRALL);
-      staubwolken(c, s, (t - AUFPRALL) / 0.42, 200, 1.2); staubwolken(c, s, (flug - 0.01) / 0.19, 40, 1.45);
-      schollen(c, s, t - AUFPRALL);
-      if (k > 0 && k < 0.3) splitter(c, s, k);
-    });
-  },
-};
-
 // ---------- Meteor ----------
 const UMRISS = [[-0.98, -0.12], [-0.8, -0.62], [-0.36, -0.93], [0.16, -1], [0.66, -0.76], [0.97, -0.3], [0.94, 0.26], [0.68, 0.74], [0.18, 0.98], [-0.38, 0.9], [-0.82, 0.52]];
 const FACETTEN = [
@@ -428,3 +392,39 @@ function helmBricht(c, k) {
     inside(c, poly([...SPALT, [f * 100, 40], [f * 100, -110]]), () => helm(c));
   });
 }
+
+export default {
+  vorschau: [350, 1320],
+  dur: ENDE, still: 1.18, hoch: 384, ball: true, react: { opp: helmLandet, me: (_p, _r, _k, _e, s) => hopser(s.t) },
+  start(s) {
+    s.ort = frei(s, [200, 520, 610, 700, 780, 820, 860, 910, 950, 330].map(x => x / s.ende), 268) * s.ende;
+    s.glut = glut(s);
+  },
+  back(c, s, a) {
+    const t = s.t, k = t - PLATZT, flug = t - START;
+    const krater = back((t - AUFPRALL) / 0.14) * (1 - smooth((flug - 0.1) / 0.09));
+    einmal(s, "rums", AUFPRALL, () => a.shake(26));
+    SCHUB.forEach((z, i) => einmal(s, "knack" + i, z, () => a.shake(5 + i * 3)));
+    einmal(s, "bumm", PLATZT, () => a.shake(26));
+    feld(c, s, () => {
+      c.translate(s.ort / s.gr, 0);
+      if (t >= AUFPRALL) { risseImRasen(c, eo((t - AUFPRALL) / 0.12) * Math.min(1, krater)); druckwelle(c, (t - AUFPRALL) / 0.3); }
+      knall(c, -40, (t - AUFPRALL) / 0.17, 1.25, 0.8);
+      if (krater > 0.02) kraterHinten(c, krater);
+      if (k < 0) meteor(c, s, a);
+      else {
+        kappeFliegt(c, s, k);
+        strahlen(c, -170, Math.sin(t * 5) * 0.08, back(k / 0.22) * 1.05, 1 - smooth(flug / 0.08));
+        knall(c, -150, k / 0.19, 1, 1);
+        if (krater > 0.02) schale(c, k, krater);
+        riesenpokal(c, s, k, flug);
+      }
+      if (krater > 0.02) kraterVorn(c, krater);
+      if (t < AUFPRALL) return;
+      flammen(c, s, t - AUFPRALL);
+      staubwolken(c, s, (t - AUFPRALL) / 0.42, 200, 1.2); staubwolken(c, s, (flug - 0.01) / 0.19, 40, 1.45);
+      schollen(c, s, t - AUFPRALL);
+      if (k > 0 && k < 0.3) splitter(c, s, k);
+    });
+  },
+};
