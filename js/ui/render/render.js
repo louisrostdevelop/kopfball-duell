@@ -407,13 +407,13 @@ function goalGeom(st, side) {
   const by = barY(st, side) + PX.goalLift(st, side), d = side ? -1 : 1, gl = side ? W - GOAL_W : GOAL_W, xb = side ? W - 8 : 8;
   return { by, d, gl, xb, fGlT: far(gl, by), fGlB: far(gl, G), fXbT: far(xb, by), fXbB: far(xb, G) };
 }
-function goalBack(st, side, t) {
+function goalBack(st, side) {
   const g = goalGeom(st, side);
   // ruhig (kein Netzeinschlag, kein Riesentor): aus dem Zwischenbild
-  if (goalSprite(0, side, g.by, netHit[side].t > 1.4 && !(st.bigGoal[side] > 0), () => goalBackDraw(st, side, t, g))) return;
-  goalBackDraw(st, side, t, g);
+  if (!goalSprite(0, side, g.by, netHit[side].t > 1.4 && !(st.bigGoal[side] > 0), () => goalBackDraw(st, side, g))) goalBackDraw(st, side, g);
+  PX.drawWall(ctx, st, side, g, false);
 }
-function goalBackDraw(st, side, t, g) {
+function goalBackDraw(st, side, g) {
   const { by, d, gl, xb } = g;
   ctx.save(); ctx.lineJoin = "round";
   // Schatten des Tors auf dem Boden und dunkler Innenraum
@@ -421,7 +421,6 @@ function goalBackDraw(st, side, t, g) {
   ctx.beginPath(); ctx.moveTo(gl, G); ctx.lineTo(xb, G); ctx.lineTo(...g.fXbB); ctx.lineTo(...g.fGlB); ctx.closePath(); ctx.fill();
   const inner = ctx.createLinearGradient(gl, 0, xb, 0); inner.addColorStop(0, "rgba(0,0,20,.10)"); inner.addColorStop(1, "rgba(0,0,20,.32)");
   ctx.fillStyle = inner; ctx.beginPath(); ctx.moveTo(...g.fGlT); ctx.lineTo(...g.fXbT); ctx.lineTo(...g.fXbB); ctx.lineTo(...g.fGlB); ctx.closePath(); ctx.fill();
-  PX.drawBigGoal(ctx, st, side, g, t);   // Riesentor: Leuchten auf der Netzfläche, die Netzlinien liegen darüber
   const bul = (u, y) => -d * netOffset(side, u, y);
   // Rückwand (zwischen hinterer Stütze vorn und hinten), hinteres Seitennetz, Dach
   netQuad([xb, by], g.fXbT, g.fXbB, [xb, G], 3, 0.35);
@@ -430,16 +429,18 @@ function goalBackDraw(st, side, t, g) {
   // hinterer Rahmen, etwas dunkler (weiter weg)
   tube(...g.fGlB, ...g.fGlT, 7, 0.12); tube(...g.fGlT, ...g.fXbT, 6, 0.12); tube(...g.fXbT, ...g.fXbB, 5, 0.14);
   tube(...g.fXbB, ...g.fGlB, 4, 0.16); tube(xb, G, ...g.fXbB, 4, 0.16); tube(xb, by, ...g.fXbT, 4, 0.14);
+  PX.drawBigGoal(ctx, st, side, g);   // Riesentor: der hintere Rahmen glüht
   ctx.restore();
 }
 function goalFront(st, side, t) {
   const g = goalGeom(st, side);
   const big = st.bigGoal[side] > 0;
   // ruhig (Latte schwingt nicht, kein Netzeinschlag, kein Riesentor): aus dem Zwischenbild; die Torwand kommt danach
-  if (!goalSprite(1, side, g.by, barWob[side] >= 0.6 && netHit[side].t > 1.4 && !big, () => goalFrontDraw(st, side, t, g, false))) goalFrontDraw(st, side, t, g, big);
-  PX.drawWall(ctx, st, side, g.by, t);
+  if (!goalSprite(1, side, g.by, barWob[side] >= 0.6 && netHit[side].t > 1.4 && !big, () => goalFrontDraw(st, side, g))) goalFrontDraw(st, side, g);
+  PX.drawBigGoalFront(ctx, st, side, g, t);
+  PX.drawWall(ctx, st, side, g, true);
 }
-function goalFrontDraw(st, side, t, g, big) {
+function goalFrontDraw(st, side, g) {
   const { by, d, gl, xb } = g;
   const w = barWob[side] < 0.6 ? Math.sin(barWob[side] * 60) * Math.exp(-barWob[side] * 8) * 4 : 0;
   ctx.save(); ctx.lineJoin = "round";
@@ -454,7 +455,6 @@ function goalFrontDraw(st, side, t, g, big) {
   tube(gl, by + w, gl, G, 10);
   // Pfostenfuß
   ctx.fillStyle = "rgba(0,0,20,.25)"; ctx.beginPath(); ctx.ellipse(gl, G + 2, 12, 3.5, 0, 0, TAU); ctx.fill();
-  if (big) { ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = `rgba(255,79,216,${(0.25 + Math.sin(t * 10) * 0.12) * PX.puEndFade()})`; ctx.fillRect(Math.min(gl, xb), by - 8, GOAL_W, 16); ctx.globalCompositeOperation = "source-over"; }
   ctx.restore();
 }
 // Zwischenbild eines ruhenden Tors (hinten bzw. vorne, je Seite): Netz und Rohre sind gut 100 Striche je Tor und Bild.
@@ -591,18 +591,19 @@ function drawPlayer(st, p, t, label) {
   };
   let dx = 0;
   if (ea) { dx = ea.dx || 0; dy += ea.dy || 0; rot += ea.rot || 0; sqX *= (ea.sc || 1) * (ea.sx || 1); sqY *= (ea.sc || 1) * (ea.sy || 1); }
+  if (!ea?.weg) PX.drawPuPlayerBack(ctx, p, t);
   ctx.save();
   ctx.translate(p.x + dx, p.y + r + dy); ctx.rotate(rot); ctx.scale(sqX, sqY); ctx.translate(-p.x, -p.y - r);
-  const b = st.b;
+  const b = st.b, iced = PX.iceLeft(p) > 0;   // Eisblock (Power-up): das Gesicht bleibt darin farbig
   const look = Math.atan2(b.y - p.y, b.x - p.x);
   const blink = ea?.blink || Math.sin(t * 1.3 + p.i * 2) > 0.985;
-  if (!ea?.weg) drawHead(ctx, p.ch, p.x, p.y, r, { dir: ea?.dir || p.dir, look, mood: p.stun > 0 ? "sad" : ea?.mood || p.mood, blink, effort: p.lgS === 1, frozen: p.frz > 0, t: t + p.i * 3 });
+  if (!ea?.weg) drawHead(ctx, p.ch, p.x, p.y, r, { dir: ea?.dir || p.dir, look, mood: p.stun > 0 ? "sad" : PX.puMood(p) || ea?.mood || p.mood, blink, effort: p.lgS === 1, frozen: p.frz > 0 && !iced, t: t + p.i * 3 });
   if (ea?.face) { ctx.save(); ea.face(ctx); ctx.restore(); }
   ctx.restore();
   if (!ea?.weg) shoe();
-  PX.drawPuPlayer(ctx, st, p, t);
+  PX.drawPuPlayer(ctx, p, t, b);
   if (ea?.front) { ctx.save(); ctx.translate(dx, dy); ea.front(ctx); ctx.restore(); }
-  if (p.frz > 0) drawIce(p, r, s, t);
+  if (iced) PX.drawPuIce(ctx, p); else if (p.frz > 0) drawIce(p, r, s);
   if (p.yarnT > 0) drawYarn(p, r, t);
   if (p.sadT > 0) regenwolke(ctx, p.x, p.y - r * 1.45, r * 0.42, t);
   if (p.wk) { const w = superBild(p.wk.k)?.wirkung; if (w) { ctx.save(); w(ctx, p, r, t); ctx.restore(); } }   // Nachwirkung eines Supers aus js/inhalte
@@ -657,12 +658,10 @@ function drawBubble(p) {
   ctx.restore();
 }
 // Eisschale um Kopf und Fuß: Kristall-Facetten, Glanz, Eiszapfen, Risse kurz vorm Auftauen
-const ICE_CRACK = [[[0.1, -1.2], [0.25, -0.5], [0.05, 0]], [[1.1, 0.1], [0.45, 0.2], [0.2, 0.55]], [[-1.1, 0.5], [-0.5, 0.25], [-0.3, -0.3]]];
 const ICE_SHAPE = [0, 1].map(i => { seedN = 4242 + i * 99; return Array.from({ length: 11 }, (_, k) => ({ a: k / 11 * TAU + (srand() - 0.5) * 0.35, r: 1.16 + srand() * 0.22 })); });
-function drawIce(p, r, s, _t) {
-  const pts = ICE_SHAPE[p.i], cy = p.y + r * 0.18, a = clamp(p.frz / 0.25, 0, 1), jit = PX.iceJit(p.i);
+function drawIce(p, r, s) {
+  const pts = ICE_SHAPE[p.i], cy = p.y + r * 0.18, a = clamp(p.frz / 0.25, 0, 1);
   ctx.save(); ctx.globalAlpha = 0.35 + 0.65 * a; ctx.lineJoin = "round";
-  if (jit) ctx.translate(rand(-jit, jit), rand(-jit * 0.5, jit * 0.5));
   ctx.beginPath(); pts.forEach((q, n) => { const x = p.x + Math.cos(q.a) * r * q.r, y = cy + Math.sin(q.a) * r * q.r * 1.12; n ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
   const g = ctx.createLinearGradient(p.x - r, cy - r, p.x + r, cy + r);
   g.addColorStop(0, "rgba(225,248,255,.72)"); g.addColorStop(0.5, "rgba(150,215,245,.45)"); g.addColorStop(1, "rgba(90,170,230,.6)");
@@ -683,13 +682,6 @@ function drawIce(p, r, s, _t) {
   // Fuß im Eisklotz
   ctx.fillStyle = "rgba(190,235,255,.6)"; ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.ellipse(s.x, s.y + 2, SR * p.sc * 2.1, SR * p.sc * 1.4, 0, 0, TAU); ctx.fill(); ctx.stroke();
-  // Eisblock (Power-up): jede Stufe Freihämmern ein Riss mehr
-  const ice = PX.iceLeft(p);
-  if (ice > 0) {
-    const n = (ice < 1.25 ? 1 : 0) + (ice < 0.95 ? 1 : 0) + (ice < 0.65 ? 1 : 0);
-    ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 2.5;
-    for (let k = 0; k < n; k++) { ctx.beginPath(); ICE_CRACK[k].forEach(([u, v], j) => ctx[j ? "lineTo" : "moveTo"](p.x + u * r, cy + v * r)); ctx.stroke(); }
-  }
   // Risse kurz vorm Auftauen
   if (p.frz < 0.45) {
     ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 2; ctx.beginPath();
@@ -854,6 +846,7 @@ function avatar(chId, size, mood) {
 /** Oberkante des HUD in Basiskoordinaten: mittig auf Höhe von Pause- und Emote-Knopf (46 px, 8 px vom Rand) */
 const hudY = () => (safeTop + Math.max(8, 31 - 56 * base.s / 2) - base.oy) / base.s;
 function pill(x, y, w, h, r, fill) { roundRect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); }
+const BADGE = { r: 23, gap: 64 };
 /** Aktive Power-ups als Abzeichen unter der Leiste (eigene, fremde und Feldwirkungen dieser Seite) */
 function badges(st, p, i, t, by, maxB) {
   const cx = W / 2, Wd = 600, d = i ? 1 : -1;
@@ -867,11 +860,11 @@ function badges(st, p, i, t, by, maxB) {
   // höchstens maxB Abzeichen je Seite; mehr: die ersten und ein „+n“
   const show = buffs.length > maxB ? buffs.slice(0, maxB - 1) : buffs;
   ctx.globalAlpha = PX.puEndFade();
-  show.forEach(([k, v], n) => drawBadge(ctx, k, cx + d * (Wd / 2 - 24 - n * 36), by, 13, v / (POWERUPS[k].dur || 1), t, v < 1));
+  show.forEach(([k, v], n) => drawBadge(ctx, k, cx + d * (Wd / 2 - 24 - n * BADGE.gap), by, BADGE.r, v / (POWERUPS[k].dur || 1), t, v < 1));
   if (show.length < buffs.length) {
-    const bx = cx + d * (Wd / 2 - 24 - show.length * 36);
-    ctx.beginPath(); ctx.arc(bx, by, 13, 0, TAU); ctx.fillStyle = "rgba(8,14,40,.88)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.stroke();
-    ctx.font = `13px ${displayFont()}`; ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.fillText("+" + (buffs.length - show.length), bx, by + 1);
+    const bx = cx + d * (Wd / 2 - 24 - show.length * BADGE.gap);
+    ctx.beginPath(); ctx.arc(bx, by, BADGE.r, 0, TAU); ctx.fillStyle = "rgba(8,14,40,.88)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.stroke();
+    ctx.font = `16px ${displayFont()}`; ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.fillText("+" + (buffs.length - show.length), bx, by + 1);
   }
   ctx.globalAlpha = 1;
 }
@@ -885,7 +878,7 @@ function hud(st, t, names, opts) {
   const sub = [opts.series, st.mod && opts.modName ? "⚡ " + opts.modName : ""].filter(Boolean).join("   ");
   ctx.font = "800 15px Nunito, sans-serif";
   const inner = Math.max(70, sub ? ctx.measureText(sub).width / 2 + 12 : 0);
-  const maxB = clamp(Math.floor((Wd / 2 - 24 - 13 - inner) / 36) + 1, 1, 5);
+  const maxB = clamp(Math.floor((Wd / 2 - 24 - BADGE.r - inner) / BADGE.gap) + 1, 1, 5);
   // Hauptleiste
   ctx.globalAlpha = 0.35; pill(cx - Wd / 2 + 3, y + 5, Wd, Hh, 16, "#000"); ctx.globalAlpha = 1;
   pill(cx - Wd / 2, y, Wd, Hh, 16, "rgba(8,14,40,.92)");
@@ -919,7 +912,7 @@ function hud(st, t, names, opts) {
       ctx.fillText(p.armed > 0 ? trn("hud.ready") : trn("hud.super"), mx + mw / 2, bY + bh / 2 + 1);
     }
     }
-    badges(st, p, i, t, y + Hh + 21, maxB);
+    badges(st, p, i, t, y + Hh + 35, maxB);
   });
   // Spielstand und Zeit
   ctx.textAlign = "center";
@@ -1120,7 +1113,7 @@ export function render(st, t, opts) {
     const m = Math.min(cw / 1280, ch / 600), y = bandMitte(under);
     for (const q of scenes) { q.schrift = { x: (cw * (0.5 - 0.27 * q.dir) - ox) / s, y: (y + 140 * m - oy) / s, k: m / s }; q.gr = sceneSize(q.def, oy, s, under); }
   }
-  goalBack(view, 0, t); goalBack(view, 1, t);
+  goalBack(view, 0); goalBack(view, 1);
   drawObstacles(st, view, t);
   if (opts.still) { goalFront(view, 0, t); goalFront(view, 1, t); setBaked(!!opts.blur && bakeBlur()); return; }
   PX.drawPuOrbs(ctx, view, t);
@@ -1144,14 +1137,14 @@ export function render(st, t, opts) {
   if (!rep) drawSwooshes();
   PX.drawPuFieldFront(ctx, view, t);
   goalFront(view, 0, t); goalFront(view, 1, t);
-  PX.drawPuWorldTop(ctx, view, t);
+  PX.drawPuWorldTop(ctx, view);
   ctx.globalCompositeOperation = "lighter"; parts.draw(ctx, true); ctx.globalCompositeOperation = "source-over";
   if (ms) MO.momentFront(ctx, ms);
   drawScenes("front");
   // Overlays in Basiskoordinaten
   ctx.setTransform(dpr * base.s, 0, 0, dpr * base.s, dpr * base.ox, dpr * base.oy);
   if (!opts.noHud && !rep) {
-    if (opts.warm) { ctx.save(); ctx.textBaseline = "middle"; st.p.forEach((p, i) => badges(st, p, i, t, below(opts.warm.bar) + 21, 5)); ctx.restore(); } else hud(st, t, opts.names || ["", ""], opts);
+    if (opts.warm) { ctx.save(); ctx.textBaseline = "middle"; st.p.forEach((p, i) => badges(st, p, i, t, below(opts.warm.bar) + 35, 5)); ctx.restore(); } else hud(st, t, opts.names || ["", ""], opts);
     PX.drawPuBanner(ctx, hudY() + 56 + 44 + under);
   }
   if ((st.ph === "cd" || st.ph === "ko") && !opts.noHud && !opts.warm) {
