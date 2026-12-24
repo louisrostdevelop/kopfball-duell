@@ -1,10 +1,11 @@
 // Captcha-Brücke für die Browser-Erweiterung (captcha.html): eine Elternseite auf einer anderen Herkunft bettet die
 // Brücke ein und fragt per postMessage. Erlaubte Herkunft bekommt das Token, fremde gar nichts.
-// Echter Turnstile mit dem Test-Site-Key von Cloudflare (besteht immer, Token XXXX.DUMMY.TOKEN.XXXX): braucht Netz.
+// Darunter das Kästchen im Spiel selbst (js/ui/captcha.js) mit nachgebautem Turnstile.
+// Brücke: echter Turnstile mit dem Test-Site-Key von Cloudflare (besteht immer, Token XXXX.DUMMY.TOKEN.XXXX): braucht Netz.
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { start, closeAll } from "./lib.mjs";
+import { start, closeAll, click, openPage, VIEW } from "./lib.mjs";
 
 // Test-Site-Keys: 1x…AA besteht ohne Klick, 3x…FF verlangt immer einen Klick, 2x…AB scheitert immer
 const PASS = "1x00000000000000000000AA", CLICK = "3x00000000000000000000FF", FAIL = "2x00000000000000000000AB", DUMMY = "XXXX.DUMMY.TOKEN.XXXX";
@@ -100,4 +101,114 @@ test("Captcha-Brücke: nach einem Fehler versucht die nächste Anfrage sofort ne
   assert.equal(second.at(-1).data.code, first.at(-1).data.code, "zweite Anfrage scheitert wie die erste, also neu versucht");
   assert.ok(page.frames().some(f => f.url().startsWith("https://challenges.cloudflare.com/")), "Turnstile lief erneut");
   for (const e of errors) assert.doesNotMatch(e, /Content Security Policy|Seitenfehler/, e);
+});
+
+// ---------- Kästchen im Spiel ----------
+// Nachgebaut: verlangt immer einen Klick, das Kästchen ist so groß wie das echte. Klick = gelöst
+const FAKE = `window.turnstile = { render(b, o) {
+  const d = document.createElement("div"); d.id = "fakeTs"; d.style.cssText = "background:#fff;width:100%;height:" + (o.size === "compact" ? 140 : 65) + "px"; b.append(d);
+  setTimeout(() => o["before-interactive-callback"](), 30); d.onclick = () => o.callback("TEST-TOKEN"); return d;
+}, remove(d) { d.remove(); } };`;
+const NOWHERE = "http://127.0.0.1:9";
+const SIZES = { pc: VIEW.desktop, quer844: { ...VIEW.phone, viewport: { width: 844, height: 390 } }, quer568: { ...VIEW.phone, viewport: { width: 568, height: 320 } }, hoch: VIEW.portrait };
+
+async function openGame(view, save = {}) {
+  const bare = env.browser.newContext.bind(env.browser), tokens = [];
+  env.browser.newContext = async c => {
+    const ctx = await bare(c);
+    await ctx.route("https://challenges.cloudflare.com/**", r => r.fulfill({ body: FAKE, contentType: "text/javascript" }));
+    await ctx.route(NOWHERE + "/**", r => {
+      if (!r.request().url().includes("/signup") || r.request().method() !== "POST") return r.abort();
+      tokens.push(r.request().postDataJSON().gotrue_meta_security.captcha_token);
+      return r.fulfill({ json: { access_token: "a", refresh_token: "r", expires_in: 3600, user: { id: "00000000-0000-4000-8000-000000000001", is_anonymous: true } }, headers: { "access-control-allow-origin": "*" } });
+    });
+    return ctx;
+  };
+  try { return { tokens, ...await openPage(env, view, { save: { level: 6, coins: 900, ...save }, query: `?backend=${NOWHERE}&key=dev&captcha=test` }) }; } finally { delete env.browser.newContext; }
+}
+/** Kästchen: null = nicht zu sehen, sonst die Knöpfe und Felder, die es verdeckt */
+const covers = page => page.evaluate(() => {
+  const ts = document.getElementById("fakeTs"), b = ts && ts.checkVisibility({ visibilityProperty: true }) && ts.getBoundingClientRect();
+  if (!b) return null;
+  if (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight) return ["ragt aus dem Bild"];
+  const hit = r => r.width && r.left < b.right - 1 && r.right > b.left + 1 && r.top < b.bottom - 1 && r.bottom > b.top + 1;
+  return [...document.querySelectorAll(`#scr-${window.__kd.screen} :is(button, input, a)`)].filter(e => e.checkVisibility() && hit(e.getBoundingClientRect())).map(e => e.id || e.textContent.trim());
+});
+const shown = page => page.waitForFunction(() => { const e = document.getElementById("fakeTs"); return e && e.checkVisibility({ visibilityProperty: true }); }, null, { timeout: 5000 });
+const gone = async (page, what) => { for (let i = 0; i < 8; i++) { assert.equal(await covers(page), null, what); await page.waitForTimeout(100); } };
+const ASK = /Bestätige kurz, dass du ein Mensch bist/;
+
+for (const [name, view] of Object.entries(SIZES)) test(`Kästchen im Menü lösbar, ohne Knöpfe zu verdecken; im Spiel nie zu sehen (${name})`, async () => {
+  const { page, errors, tokens } = await openGame(view);
+  await shown(page);
+  assert.deepEqual(await covers(page), [], "Startseite");
+  // Freunde: Hinweis statt „Lädt…“, das Kästchen steht daneben
+  await click(page, "#navFriends"); await shown(page); await page.waitForTimeout(300);
+  assert.match(await page.locator("#frList").innerText(), ASK);
+  assert.doesNotMatch(await page.locator("#frPanel").innerText(), /Lädt|Keine Verbindung/);
+  assert.deepEqual(await covers(page), [], "Freunde");
+  await click(page, "#scr-online [data-back]"); await shown(page);
+
+  await click(page, "#btnPlay"); await click(page, "#btnKickoff", 0);
+  await gone(page, "Anpfiff");
+  if (name === "hoch") return;   // hochkant steht „Handy drehen“ über Spiel und Ergebnis
+  await page.waitForTimeout(3000);
+  assert.equal(await page.evaluate(() => window.__kd.mode + window.__kd.screen), "cpunull");
+  await gone(page, "Spiel");
+  await page.evaluate(() => { window.__kd.st.ph = "goal"; window.__kd.st.pt = 0; });
+  await gone(page, "Tor und Wiederholung");
+  await page.evaluate(async () => (await import("/js/app/game.js")).pause(true));
+  await gone(page, "Pause");
+  await page.evaluate(async () => (await import("/js/app/game.js")).pause(false));
+  await page.evaluate(() => { const A = window.__kd; A.t0 = Date.now() - 60000; A.st.ph = "play"; A.st.s = [3, 0]; A.st.stats[0].goals = 3; A.st.rules.win = 0; A.st.t = 0.2; });
+  await page.waitForFunction(() => window.__kd.screen === "end", null, { timeout: 20000 });
+  await page.waitForTimeout(1500);
+  assert.match(await page.locator("#endNote").innerText(), ASK);
+  assert.doesNotMatch(await page.locator("#endNote").innerText(), /online bist/);
+  const end = await covers(page);
+  assert.ok(end === null || end.length === 0, "Ergebnis: " + end);
+  await click(page, "#btnEndMenu"); await shown(page); await page.waitForTimeout(300);
+  assert.deepEqual(await covers(page), [], "wieder auf der Startseite");
+  assert.deepEqual(tokens, [], "ohne Klick keine Anmeldung");
+  await page.click("#fakeTs");
+  for (let i = 0; i < 30 && !tokens.length; i++) await page.waitForTimeout(100);
+  assert.deepEqual(tokens, ["TEST-TOKEN"], "gelöst: Anmeldung mit dem Token");
+  assert.equal(await covers(page), null);
+  assert.deepEqual(errors.filter(e => !/Failed to load resource/.test(e)), []);
+});
+
+test("Wer etwas antippt, das den Klick braucht, bekommt das Kästchen dort: Konto neben dem Hinweis, Modus-Wahl mit eigenem Platz", async () => {
+  for (const view of [SIZES.quer844, SIZES.quer568, SIZES.hoch]) {
+    const { page, tokens } = await openGame(view);
+    await shown(page);
+    await click(page, "#btnProfile", 500);
+    assert.equal(await covers(page), null, "von selbst kommt es hier nicht");
+    await page.fill("#accMail", "kind@example.com");
+    await page.click("#accLink"); await shown(page); await page.waitForTimeout(400);
+    assert.match(await page.locator("#accMsg").innerText(), ASK);
+    assert.deepEqual(await covers(page), [], "Konto");
+    await page.click("#scr-profile [data-back]"); await shown(page); await page.waitForTimeout(300);
+    assert.deepEqual(await covers(page), [], "zurück auf der Startseite");
+    await click(page, "#modeCard", 400);
+    assert.equal(await covers(page), null);
+    if (await page.isVisible("#modeTabs [data-tab=on]")) await page.click("#modeTabs [data-tab=on]");
+    await page.click("#modeGrid [data-mode=ranked]"); await shown(page); await page.waitForTimeout(400);
+    await page.evaluate(() => document.querySelectorAll("#scr-modes, #scr-modes *").forEach(e => { e.scrollTop = e.scrollHeight; }));
+    assert.deepEqual(await covers(page), [], "Modus-Wahl");
+    await page.click("#fakeTs");
+    for (let i = 0; i < 30 && !tokens.length; i++) await page.waitForTimeout(100);
+    assert.deepEqual(tokens, ["TEST-TOKEN"]);
+    assert.equal(await page.evaluate(() => document.body.classList.contains("confirmroom")), false);
+  }
+});
+
+test("Hinweis in jeder Spielsprache", async () => {
+  const { LANGS } = await import("../../js/content/i18n.js");
+  for (const lang of Object.keys(LANGS)) {
+    const { page } = await openGame(SIZES.quer568, { lang });
+    await shown(page); await click(page, "#navFriends"); await shown(page); await page.waitForTimeout(300);
+    assert.ok((await page.locator("#frList").innerText()).includes(LANGS[lang]["confirm.human"]), lang);
+    assert.deepEqual(await covers(page), [], lang);
+    await page.context().close();
+  }
 });

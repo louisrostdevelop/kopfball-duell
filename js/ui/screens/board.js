@@ -5,6 +5,7 @@ import { S } from "../../app/profile.js";
 import { boards, online as serverOn } from "../../app/account.js";
 import { audio as A } from "../../app/services.js";
 import { t } from "../../content/i18n.js";
+import { loadingHtml, onConfirm } from "../captcha.js";
 
 let tab = "endless";
 const row = (rank, name, val, sub, me) => `<li class="${me ? "me" : ""}"><span class="rk">${rank}</span><b>${esc(name || t("ui.player"))}</b>${sub ? `<small>${esc(sub)}</small>` : ""}<span class="val">${val}</span></li>`;
@@ -12,7 +13,7 @@ const row = (rank, name, val, sub, me) => `<li class="${me ? "me" : ""}"><span c
 export async function boardScreen() {
   $$("#boardTabs button").forEach(b => b.classList.toggle("on", b.dataset.board === tab));
   const list = $("boardList"), me = $("boardMe"), want = tab;
-  list.innerHTML = `<li class="hint">${t("ui.loading")}</li>`; me.innerHTML = "";
+  list.innerHTML = `<li class="hint" data-wait>${loadingHtml()}</li>`; me.innerHTML = "";
   let data;
   try { data = await boards[tab](); } catch (_) { if (want === tab) list.innerHTML = `<li class="emptyli">${emptyState("i-globe", t("ui.unreachable"))}</li>`; return; }
   if (want !== tab) return;
@@ -31,6 +32,7 @@ export async function boardScreen() {
 export function initBoard() {
   registerScreen("board", { show: boardScreen });
   $$("#boardTabs button").forEach(b => b.onclick = () => { A.sfx("click"); tab = b.dataset.board; boardScreen(); });
+  onConfirm(() => { const li = $("boardList").querySelector("[data-wait]"); if (li) li.innerHTML = loadingHtml(); });
   $("btnBoard").onclick = () => { A.sfx("click"); showScreen("board"); };
 }
 /** Knopf im Erfolge-Bildschirm nur mit Server zeigen */

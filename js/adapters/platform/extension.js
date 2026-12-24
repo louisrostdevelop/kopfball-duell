@@ -6,27 +6,44 @@ import { watchUpdate } from "./extension-update.js";
 
 const SITE = "https://headstars.app/";
 const BRIDGE = SITE + "captcha.html";
-const READY_MS = 20000, ANSWER_MS = 150000;         // bis captcha-ready; Antwort (Brücke selbst: höchstens ca. 140 s)
-// Platz für das Kästchen: Brücke verlangt mindestens ca. 332×80 px; unten mittig über allem wie in turnstile.js.
+const READY_MS = 20000, ANSWER_MS = 150000;         // bis captcha-ready; Antwort ohne die Zeit bis zum Klick (Brücke selbst: höchstens ca. 140 s)
+// Platz für das Kästchen: Brücke verlangt mindestens ca. 332×80 px; ohne Ort von spot unten mittig über allem wie in turnstile.js.
+const SIZES = { flexible: [332, 80] };
 // color-scheme wie die Brücke (hell): bei verschiedenen Schemata malt Chrome den Rahmen sonst deckend weiß
 const FRAME_CSS = "position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:332px;max-width:calc(100vw - 16px);height:80px;border:0;background:transparent;color-scheme:light;z-index:2000";
 
 /**
  * Captcha über ein verstecktes iframe mit der Brücke. Fehlercodes wie turnstile.js: captcha, captcha_timeout,
- * captcha_load_timeout, captcha_blocked, captcha_no_key, captcha_needs_click, captcha_backoff.
- * Die Brücke fragt immer mit user = true; Pause nach Fehlern und „Klick gerade unpassend“ regelt dieser Adapter.
+ * captcha_load_timeout, captcha_blocked, captcha_no_key, captcha_backoff.
+ * Die Brücke fragt immer mit user = true; Pause nach Fehlern und den Ort des Kästchens regelt dieser Adapter.
  * @param {{ doc?: Document, win?: Window, url?: string, now?: () => number }} [env]   für Tests
  * @returns {import("../../ports/platform.js").Platform["captcha"]}
  */
 export function bridgeCaptcha({ doc = globalThis.document, win = globalThis.window, url = BRIDGE, now = Date.now } = {}) {
   const origin = new URL(url).origin;
   // _siteKey: den Site-Key kennt die Brücke selbst (content/backend.js auf headstars.app)
-  return (_siteKey, { allowInteraction = () => true } = {}) => {
+  return (_siteKey, { spot = () => ({}), onMove = () => () => {}, onWaiting = () => {}, onAsk = () => {} } = {}) => {
     let frame = null, ready = null, onReady = null, cur = null, nonce = 0, queue = Promise.resolve();
     const pause = backoff(now);
 
-    const show = on => { if (frame) frame.style.visibility = on ? "visible" : "hidden"; };
-    // iframe weg (nach Fehlern, unpassendem Klick): die nächste Anfrage lädt die Brücke frisch
+    let asks = false, leave = null;
+    const place = () => {
+      if (!frame) return;
+      const p = asks && cur ? spot({ asks, sizes: SIZES }) : null;
+      Object.assign(frame.style, p && p.left !== undefined ? { left: p.left + "px", top: p.top + "px", bottom: "auto", transform: "none" } : { left: "50%", top: "auto", bottom: "12px", transform: "translateX(-50%)" });
+      frame.style.visibility = p ? "visible" : "hidden";
+    };
+    // Klick nötig (show) oder erledigt: dazwischen läuft keine Frist
+    const show = on => {
+      if (on !== asks) {
+        asks = on;
+        if (cur) { clearTimeout(cur.limit); if (!on) cur.count(); }
+        if (on) leave = onMove(place); else if (leave) { leave(); leave = null; }
+        onWaiting(on);
+      }
+      place();
+    };
+    // iframe weg (nach Fehlern): die nächste Anfrage lädt die Brücke frisch
     const drop = () => { if (frame) frame.remove(); frame = null; ready = null; onReady = null; };
     function open() {
       if (ready) return ready;
@@ -47,41 +64,43 @@ export function bridgeCaptcha({ doc = globalThis.document, win = globalThis.wind
       if (d.t === "captcha-ready") { onReady(); return; }
       if (d.t === "captcha-hide") { show(false); return; }
       if (!cur) return;
-      if (d.t === "captcha-show") {
-        // Klick nötig, aber gerade unpassend (im Spiel): Brücke neu laden (bricht ihre Prüfung ab), später nochmal
-        if (!cur.user && !allowInteraction()) { drop(); cur.no(new Error("captcha_needs_click")); } else show(true);
-      } else if (d.nonce === cur.nonce && d.t === "captcha-token" && typeof d.token === "string") { show(false); cur.ok(d.token); }
+      if (d.t === "captcha-show") show(true);
+      else if (d.nonce === cur.nonce && d.t === "captcha-token" && typeof d.token === "string") { show(false); cur.ok(d.token); }
       else if (d.nonce === cur.nonce && d.t === "captcha-error") { show(false); cur.no(new Error(String(d.code || "captcha"))); }
     });
 
     async function ask(user) {
       pause.check(user);
+      if (user) onAsk();
       try {
         if (globalThis.navigator?.onLine === false) throw new Error("captcha_blocked");   // ohne Netz lädt die Brücke nicht
         await within(open(), READY_MS, "captcha_load_timeout");
         const n = ++nonce;
-        const tok = await within(new Promise((ok, no) => {
-          cur = { nonce: n, user, ok, no };
+        const tok = await new Promise((ok, no) => {
+          const count = () => { cur.limit = setTimeout(() => no(new Error("captcha_timeout")), ANSWER_MS); };
+          cur = { nonce: n, ok, no, count, limit: 0 };
+          count();
           frame.contentWindow.postMessage({ t: "captcha", nonce: n }, origin);
-        }), ANSWER_MS, "captcha_timeout");
+        });
         pause.ok();
         return tok;
       } catch (e) {
         const code = e && e.message;
         // Brücke hängt oder lädt nicht: frisch laden. Ihre eigenen Fehler (captcha, captcha_blocked …) lassen sie stehen
         if (code === "captcha_timeout" || code === "captcha_load_timeout") drop();
-        show(false);
         pause.failed(user);
         throw e;
-      } finally { cur = null; }
+      } finally { show(false); if (cur) clearTimeout(cur.limit); cur = null; }
     }
 
     // Anfragen nacheinander (die Brücke beantwortet ohnehin eine nach der anderen; neu laden darf keine zweite verlieren)
-    return ({ user = false } = {}) => {
+    const token = ({ user = false } = {}) => {
       const p = queue.then(() => ask(user));
       queue = p.catch(() => {});
       return p;
     };
+    token.now = onAsk;
+    return token;
   };
 }
 

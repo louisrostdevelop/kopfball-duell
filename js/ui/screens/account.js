@@ -9,6 +9,7 @@ import { withdrawConsent } from "../../app/consent.js";
 import { audio as A, auth } from "../../app/services.js";
 import { legalHref, t } from "../../content/i18n.js";
 import { standalone } from "../install.js";
+import { confirmHtml, confirmWaiting, onConfirm } from "../captcha.js";
 
 let view = "main";   // main | login
 let loginMail = "";  // Anmelden: Code ist an diese Adresse unterwegs
@@ -25,7 +26,13 @@ const msg = (text, err) => { const m = $("accMsg"); if (m) { m.textContent = tex
 const ERR = ["email_exists", "otp_expired", "otp_disabled", "over_email_send_rate_limit", "offline"];
 const errText = e => (ERR.includes(e && e.code) ? t("acc.err." + e.code) : t("err.tryAgain"));
 /** Mail anfordern; geht online gerade nichts (Werbeblocker), kommt der Hinweis mit „Nochmal versuchen“ */
-const mailJob = job => { msg(""); return orHint(job, { onError: e => msg(errText(e), true) }); };
+const mailJob = job => { msg(""); mailing = true; askConfirm(); return orHint(job, { onError: e => msg(errText(e), true) }).finally(() => { mailing = false; askConfirm(); }); };
+/** Die Mail wartet auf die Bestätigung im Kästchen (../captcha.js): Hinweis und Platz dafür unter dem Knopf */
+let mailing = false;
+function askConfirm() {
+  const m = $("accMsg"); if (!m) return;
+  if (mailing && confirmWaiting()) { m.classList.remove("err"); m.innerHTML = confirmHtml(); m.scrollIntoView({ block: "nearest" }); } else if (m.querySelector(".confirm-slot")) msg("");
+}
 // Eingabefeld für den 6-stelligen Code aus der Mail (Handys bieten den Code aus der Mail direkt an)
 const codeInput = () => `<input id="accCode" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="${t("acc.codePh")}">`;
 const code = () => ($("accCode").value || "").replace(/\D/g, "");
@@ -46,6 +53,7 @@ export async function refreshAccount() {
   if (before && before.guest && u && !u.guest) toast(t("acc.linked"), "i-check", true);
 }
 export function initAccountUI() {
+  onConfirm(askConfirm);
   auth.onChange(u => { const p = $("accountPanel"); if (shown !== null && state(u) !== shown && !p.hidden && p.offsetParent) accountUI(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshAccount(); });
 }
