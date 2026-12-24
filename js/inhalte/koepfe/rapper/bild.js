@@ -1,10 +1,11 @@
 // Rapper: Snapback mit flachem Schirm, Bartschatten, Ziegenbart, Brauen-Schlitze, Goldzähne, dicke Goldkette
-import { INK, circ, shade, stroke, poly, shape, star, blob, headClip, chain, flamme, stuecke, kern, ballScheibe } from "../../zeichnen.js";
+import { INK, circ, shade, stroke, poly, shape, star, blob, headClip, chain, flamme, stuecke, kern, ballScheibe, mouthStd } from "../../zeichnen.js";
 
 export default {
   kopf: {
     face: {
-      eye: "std", lid: 0.3, eyeY: 0.02, brow: "heavy", browW: 1.15, blush: false,
+      eye: "std", eyeY: 0.02, brow: "heavy", blush: false,
+      mienen: { ruhe: { oben: 0.14, s: 0.7, o: 0.36, z: 1, schief: 0.3 }, jubel: { z: 0.9, w: 1.55, o: 0.85 }, kampf: { w: 1.6, o: 0.7 }, traurig: { z: 0, o: 0.3, traene: 0 }, benommen: { z: 0, o: 0 } },
       browCol: () => "#1a1210",
       under(ctx, c, x, y, r, dir, lw, o, P) {
         headClip(ctx, x, y, r, lw);
@@ -16,20 +17,12 @@ export default {
         ctx.restore();
       },
       mouth(ctx, c, x, y, r, dir, lw, o, P) {
-        const mx = P.fx, my = y + r * 0.5, m = P.mood, beard = "#1a1210";
+        const mx = P.fx, my = y + r * 0.5, beard = "#1a1210";
         // Schnurrbart + Kinnbart
         ctx.beginPath(); ctx.moveTo(mx - r * 0.28, my - r * 0.04); ctx.quadraticCurveTo(mx, my - r * 0.2, mx + r * 0.28, my - r * 0.04 - dir * r * 0.03);
         ctx.quadraticCurveTo(mx, my - r * 0.11, mx - r * 0.28, my - r * 0.04); ctx.fillStyle = beard; ctx.fill();
         ctx.beginPath(); ctx.moveTo(mx - r * 0.14, my + r * 0.2); ctx.quadraticCurveTo(mx, my + r * 0.16, mx + r * 0.14, my + r * 0.2); ctx.lineTo(mx + r * 0.1, my + r * 0.38); ctx.quadraticCurveTo(mx, my + r * 0.42, mx - r * 0.1, my + r * 0.38); ctx.closePath(); ctx.fillStyle = beard; ctx.fill();
-        if (m === "sad") { ctx.beginPath(); ctx.moveTo(mx - r * 0.18, my + r * 0.07); ctx.quadraticCurveTo(mx, my, mx + r * 0.18, my + r * 0.07); stroke(ctx, lw); return; }
-        const w = m === "happy" ? 0.28 : 0.24, d = m === "happy" ? 0.36 : m === "angry" ? 0.22 : 0.3;
-        ctx.beginPath(); ctx.moveTo(mx - r * w, my); ctx.quadraticCurveTo(mx, my + r * d, mx + r * w, my - dir * r * 0.05); ctx.closePath();
-        ctx.fillStyle = c.acc; ctx.fill(); stroke(ctx, lw * 0.8);
-        ctx.save(); ctx.clip();
-        ctx.beginPath(); for (let k = -2; k <= 2; k++) { ctx.moveTo(mx + k * r * w * 0.38, my - r * 0.04); ctx.lineTo(mx + k * r * w * 0.38, my + r * 0.3); }
-        ctx.moveTo(mx - r * w, my + r * 0.06); ctx.lineTo(mx + r * w, my + r * 0.06); stroke(ctx, lw * 0.4);
-        ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fillRect(mx - r * w * 0.55, my + r * 0.01, r * 0.07, r * 0.03);
-        ctx.restore();
+        mouthStd(ctx, mx, my, r, dir, lw, P.M, 0.95, c.acc);
       },
     },
     front(ctx, c, x, y, r, dir, lw) {

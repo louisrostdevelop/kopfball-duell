@@ -99,7 +99,7 @@ export default (_c, p, r, k, e) => {
     else if (k < AB) bei(c, 0, 0.09, Math.sin(k * 11) * 0.1, mix(0.26, 0.4, back((k - FUND) / 0.16)), () => kaefer(c, 0, k, false));
   };
   return {
-    dy: -0.16 * r * e, rot: p.dir * dreh, dx: Math.sin(k * 48) * stoss * r * 0.07, sy: 1 + stoss * 0.1, blink: k > 0.12 && k < 2.14,
+    dy: -0.16 * r * e, rot: p.dir * dreh, dx: Math.sin(k * 48) * stoss * r * 0.07, sy: 1 + stoss * 0.1, blink: k > 0.12 && k < 2.14, leer: da && k < 2.14,
     face: c => { if (da && k < 2.14) bei(c, p.x, p.y, 0, p.dir * r, () => gesicht(c, nase, back((k - FUND) / 0.12)), r); },
     front: c => {
       c.translate(p.x, p.y + r); c.scale(p.dir * r, r); c.rotate(dreh); c.translate(0, -1); c.lineJoin = c.lineCap = "round";

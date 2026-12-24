@@ -352,7 +352,7 @@ function verklebterGegner(p, r, _k, _e, s) {
   if (n < 0) return {
     mood: "sad", rot: -zu * 0.16 * smooth((t - 0.6) / 0.12), dx: Math.sin(t * 60) * 2 * teil(t, 0.8, 0.86),
     face: c => {
-      for (const f of [-1, 1]) glupschauge(c, [x + f * r * 0.29, p.y - r * 0.06, r * 0.27], zu * 0.7, -1, 0, 0.7);
+      for (const f of [-1, 1]) glupschauge(c, [x + f * r * 0.31, p.y - r * 0.01, r * 0.35], zu * 0.7, -1, 0, 0.7);
       shape(c, ell(x, p.y + r * 0.5, r * 0.14, r * 0.18), RACHEN, INK, 3);
     },
   };

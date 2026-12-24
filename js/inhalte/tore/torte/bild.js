@@ -90,9 +90,9 @@ const glubsch = (c, x0, wx, wy, g) => {
 };
 const tuff = c => blit(c, layer("torte-tuff", -90, -70, 90, 40, k =>
   sahne(k, [[-46, 4, 21], [-16, 9, 23], [18, 9, 23], [48, 4, 20], [-26, -14, 22], [22, -14, 22], [0, -26, 23]])));
-/** Haut vom echten Kopf, 20-fach: die Stelle 62 vor und 4 über der Mitte. Annahme: Dort hat kein Kopf Brille, Bart oder Haar */
+/** Haut vom echten Kopf, 20-fach: fast die Mitte. Ohne Augen und Mund liegt dort bei allen Köpfen glatte Haut */
 const haut = (k, id) => inside(k, ell(0, 0, 51), () =>
-  bei(k, 1240, -80, 0, 20, () => drawHead(k, id, 0, 0, 100, { dir: 1, mood: "happy", t: 0 })));
+  bei(k, -60, -80, 0, 20, () => drawHead(k, id, 0, 0, 100, { dir: 1, leer: true, t: 0 })));
 const maske = (k, verlauf) => {
   verlauf.addColorStop(0, LEER); verlauf.addColorStop(1, INK);
   k.globalCompositeOperation = "destination-in"; k.fillStyle = verlauf; k.fillRect(-66, -66, 132, 132);

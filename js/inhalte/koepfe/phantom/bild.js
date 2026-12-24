@@ -7,7 +7,7 @@ export default {
       lokal(ctx, x, y, dir, () => hair(ctx, r, lw, [["M", -1.12, 0.75], ["Q", -1.3, -0.6, -0.5, -1.15], ["Q", -0.25, -1.26, -0.4, -1.4], ["Q", 0.55, -1.3, 0.9, -0.9], ["Q", 1.3, -0.3, 1.12, 0.75], ["Q", 0, 1.05, -1.12, 0.75], ["Z"]], c.hair));
     },
     face: {
-      lid: 0.18, blushCol: "#b9a7ff",
+      mienen: { ruhe: { oben: 0.12 } }, blushCol: "#b9a7ff",
       under(ctx, c, x, y, r, dir, lw, o, P) {
         [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(P.fx + s * P.gap, P.ey + P.es * 0.2, P.es * 1.05, P.es * 1.2, 0, 0, TAU); ctx.fillStyle = "rgba(91,75,138,.18)"; ctx.fill(); });
       },

@@ -2,6 +2,7 @@
 import { charById } from "../../content/config.js";
 import { cosById } from "../../content/cosmetics.js";
 import { TAU, shade } from "./paint.js";
+import { drawKopf } from "./gesicht.js";
 import { drawStyledHead } from "./kopf-werkzeug.js";
 import { drawShoeSkin, drawStdShoe } from "./shoes.js";
 import { drawFrame } from "./frames.js";
@@ -14,10 +15,11 @@ import { reducedMotion } from "../motion.js";
 export { shade };
 
 const SCHLICHT = {};   // Kopf ohne bild.js: nur Haut und Standard-Gesicht
-// o: { dir, look (Winkel), mood, blink, effort, frozen, t }
+/** Kopf zeichnen. o: { dir, look (Winkel), mood ("" | happy | sad | angry oder eine Miene aus mienen.js), mimik (mimik.js, statt mood),
+ *  lid (0..1), blink, effort, frozen, t, ruhig (sonst die Einstellung „Weniger Bewegung“), leer (ohne Augen und Mund: der Aufrufer malt sie selbst darüber), schlicht (niedrige Grafik) } */
 export function drawHead(ctx, chId, x, y, r, o = {}) {
-  const c = charById(chId);
-  drawStyledHead(ctx, c, bild("koepfe", c.id)?.kopf || SCHLICHT, x, y, r, o);
+  const c = charById(chId), S = bild("koepfe", c.id)?.kopf || SCHLICHT;
+  (S.form ? drawKopf : drawStyledHead)(ctx, c, S, x, y, r, o.ruhig === undefined ? { ...o, ruhig: reducedMotion() } : o);
 }
 
 // Standardschuh (ohne Skin): schlichter Sneaker in Teamfarbe, gezeichnet in shoes.js wie die Skins
@@ -125,11 +127,12 @@ export function avatarCanvas(chId, px, opts = {}) {
   const fr = opts.frame ? cosById(opts.frame) : null, dir = opts.dir || 1;
   // mit Rahmen kleiner, damit Flügel, Krone und Strahlen ins Bild passen
   // fill: Kopf füllt einen runden Rahmen (Profil-Kreise), sonst Platz für Frisuren und Kronen
-  const r = px * (fr ? 0.2 : opts.fill ? 0.34 : 0.3), cy = px * (fr ? 0.53 : opts.fill ? 0.57 : 0.56);
+  const r = px * (fr ? 0.2 : opts.fill ? 0.31 : 0.3), cy = px * (fr ? 0.53 : opts.fill ? 0.57 : 0.56);
+  const kr = r * (bild("koepfe", charById(chId).id)?.kopf?.symbol ?? 1);   // ausladende Köpfe (symbol in bild.js) etwas kleiner
   const paint = t => {
     x.clearRect(0, 0, px, px);
     if (fr) drawFrame(x, fr, px / 2, cy, r * 1.13, t, "back");
-    drawHead(x, chId, px / 2, cy, r, { dir, mood: opts.mood || "", look: opts.look, t });
+    drawHead(x, chId, px / 2, cy, kr, { dir, mood: opts.mood || "", look: opts.look, t });
     if (fr) drawFrame(x, fr, px / 2, cy, r * 1.13, t, "front");
   };
   if (fr && opts.live && !reducedMotion()) {

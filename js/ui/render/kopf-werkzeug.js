@@ -1,8 +1,10 @@
 // Werkzeug für Köpfe (js/inhalte/koepfe/<id>/bild.js, über js/inhalte/zeichnen.js) und der Aufbau, den alle Köpfe teilen:
 // Hinterkopf (back) -> Sticker-Rand -> Haut -> Gesicht (face) -> Vorderteil (front). Das Gesicht wird beschrieben statt
-// gezeichnet; eigene Augen, Brauen und Münder machen den Witz vieler Köpfe aus.
+// gezeichnet; Augen, Brauen und Mund kommen aus gesicht.js und machen alle Mienen (mienen.js) mit.
 import { INK, TAU, circ, shade, stroke } from "./paint.js";
 import { box } from "./layers.js";
+import { auge, brauen, flaeche, haende, inKopf, lidfarben, linie, mund, oval, svgPfad, zugabe } from "./gesicht.js";
+import { grob } from "./mienen.js";
 
 /** Haarkappe: Kreisabschnitt des Kopfs von Winkel from bis to */
 export function capPath(ctx, x, y, r, from, to, inset) { ctx.beginPath(); ctx.arc(x, y, r - inset, from, to); ctx.closePath(); }
@@ -47,146 +49,91 @@ export function jawCover(ctx, c, x, y, r, outer, lw) {
 }
 
 // ---------- Kopf ----------
-// o: { dir, look (Winkel), mood: "" | happy | sad | angry, blink, effort, frozen, t }
-/** Kopf nach einer Stilbeschreibung S = { back, face, front }; c: Daten des Kopfs (skin, hair, acc) */
-export function drawStyledHead(ctx, c, S, x, y, r, o = {}) {
-  const dir = o.dir || 1, lw = Math.max(2, r * 0.085);
+/** Was back, face und front in o bekommen: die Miene als grobe Stimmung ("" | happy | sad | angry), Blick und Lid daraus abgelesen */
+const einfach = (o, dir) => ({ ...o, mood: grob(o), look: o.look ?? (o.mimik ? Math.atan2(o.mimik.blick.y, o.mimik.blick.x) : dir > 0 ? 0 : Math.PI), blink: o.blink ?? (o.mimik?.lid ?? o.lid ?? 0) > 0.5 });
+const LIDER = new WeakMap();
+/** Eigene Mienen eines Gesichts; das ältere lid (0..1) wird zur Ruhelage der Lider */
+function mienenVon(F) {
+  const lid = F.lid ?? (F.eye === "side" ? 0.4 : 0);
+  if (F.mienen || !lid) return F.mienen;
+  if (!LIDER.has(F)) LIDER.set(F, { ruhe: { oben: Math.min(0.75, lid) } });
+  return LIDER.get(F);
+}
+/** Kopf nach einer Stilbeschreibung S = { back, face, front }; c: Daten des Kopfs (skin, hair, acc), o wie bei drawHead (art.js) */
+export function drawStyledHead(ctx, c, S, x, y, r, o0 = {}) {
+  const dir = o0.dir || 1, lw = Math.max(2, r * 0.085), F = S.face || {}, eigene = mienenVon(F), o = einfach(o0, dir);
+  if (F.eye === "side" && o0.look === undefined) o0 = { ...o0, look: dir > 0 ? Math.PI * 0.92 : Math.PI * 0.08 };
   ctx.save();
   ctx.lineJoin = "round"; ctx.lineCap = "round";
+  if (o0.mimik) inKopf(ctx, c, x, y, r, o0, eigene, K => haende(K, o0.mimik.haende, true));
   if (S.back) S.back(ctx, c, x, y, r, dir, lw, o);
   circ(ctx, x, y, r + lw * 1.4); ctx.fillStyle = "#fff"; ctx.fill();
   circ(ctx, x, y, r); ctx.fillStyle = INK; ctx.fill();
   circ(ctx, x, y, r - lw); ctx.fillStyle = skinGrad(ctx, c, x, y, r); ctx.fill();
-  face(ctx, c, S.face || {}, x, y, r, dir, lw, o);
+  const P = face(ctx, c, F, x, y, r, dir, lw, o, o0, eigene);
   if (S.front) S.front(ctx, c, x, y, r, dir, lw, o);
   if (o.frozen) {
     ctx.globalAlpha = 0.55; circ(ctx, x, y, r + lw); ctx.fillStyle = "#bdf3ff"; ctx.fill();
     ctx.globalAlpha = 0.9; ctx.strokeStyle = "#fff"; ctx.lineWidth = lw * 0.8;
     ctx.beginPath(); ctx.moveTo(x - r * 0.5, y - r * 0.55); ctx.lineTo(x - r * 0.2, y - r * 0.75); ctx.stroke();
+    ctx.globalAlpha = 1;
   }
+  inKopf(ctx, c, x, y, r, o0, eigene, K => zugabe(K, o0, { x: P.gap / r, y: (P.ey - y) / r, rx: P.es * 0.82 / r, ry: P.es / r }));
   ctx.restore();
 }
 
 // ---------- Gesicht ----------
 // F: { eye: std|side|dot|socket|shades|slim, lid (0..1), eyeY, eyeS, eyeGap, brow: std|heavy|dots|flat|none, browCol,
-//      blush (Standard an), under(ctx,…) vor den Augen, mouth(ctx,…) statt Standard-Mund }
-function face(ctx, c, F, x, y, r, dir, lw, o) {
-  const fx = x + dir * r * 0.14;
-  const ey = y - r * 0.02 + (F.eyeY || 0) * r, es = r * 0.22 * (F.eyeS || 1);
-  const kind = F.eye || "std";
-  const look = o.look ?? (kind === "side" ? (dir > 0 ? Math.PI * 0.92 : Math.PI * 0.08) : (dir > 0 ? 0 : Math.PI));
-  const mood = o.mood || (o.effort ? "angry" : "");
-  const P = { fx, ey, es, look, mood, gap: r * 0.27 * (F.eyeGap || 1) };
+//      browAb (Brauen erst ab dieser Neigung), liner, blush (Standard an), mienen: eigene Werte (mienen.js),
+//      under(ctx,…) vor den Augen, mouth(ctx,…) statt Standard-Mund }
+// P für under und mouth: fx, ey, es, gap (Lage der Augen in Bildpunkten), mood (grobe Stimmung), M (weiche Mienenwerte, erst in mouth)
+function face(ctx, c, F, x, y, r, dir, lw, o, o0, eigene) {
+  const P = { fx: x + dir * r * 0.14, ey: y - r * 0.02 + (F.eyeY || 0) * r, es: r * 0.22 * (F.eyeS || 1), look: o.look, mood: o.mood, gap: r * 0.27 * (F.eyeGap || 1) };
   if (F.under) F.under(ctx, c, x, y, r, dir, lw, o, P);
   if (F.blush !== false) {
     ctx.globalAlpha = 0.35; ctx.fillStyle = F.blushCol || "#ff7a8a";
-    circ(ctx, fx - r * 0.42, y + r * 0.28, r * 0.12); ctx.fill(); circ(ctx, fx + r * 0.42, y + r * 0.28, r * 0.12); ctx.fill();
+    circ(ctx, P.fx - r * 0.42, y + r * 0.28, r * 0.12); ctx.fill(); circ(ctx, P.fx + r * 0.42, y + r * 0.28, r * 0.12); ctx.fill();
     ctx.globalAlpha = 1;
   }
-  eyes(ctx, c, F, kind, r, dir, lw, o, P);
-  brows(ctx, c, F, r, lw, P);
+  inKopf(ctx, c, x, y, r, o0, eigene, K => {
+    P.M = K.M; K.gx = 0.14;
+    const u = P.es / r, ey = (P.ey - y) / r, gap = P.gap / r;
+    // die Brille bei shades und slim zeichnet der Stil selbst
+    if (F.eye !== "shades" && F.eye !== "slim" && !o0.leer) for (const s of [-1, 1]) augeVon(K, F, 0.14 + s * gap, ey, u, s);
+    if (F.brow === "none" || Math.abs(K.M.bt) < (F.browAb || 0)) return;
+    const col = F.browCol ? F.browCol(c) : F.brow === "dots" ? c.hair : shade(c.hair, -0.3);
+    if (F.brow === "dots") for (const s of [-1, 1]) { const p = oval(0.14 + s * (gap - u * 0.22 * K.M.bt), ey - u * (1.55 + 0.2 * K.M.bh), u * 0.36, u * 0.27); flaeche(ctx, p, col); linie(ctx, p, K.w * 0.45); }
+    else brauen(K, { x: gap, y: ey - u * 1.5, l: u * (F.brow === "heavy" ? 1.0 : 0.85), h: u * (F.brow === "heavy" ? 0.42 : F.brow === "flat" ? 0.22 : 0.3), col });
+  });
+  if (o0.leer) return P;
   if (F.mouth) F.mouth(ctx, c, x, y, r, dir, lw, o, P);
-  else mouthStd(ctx, fx, y + r * 0.42, r, dir, lw, mood, 1);
+  else mouthStd(ctx, P.fx, y + r * 0.42, r, dir, lw, P.M, 1);
+  return P;
 }
-
-function eyes(ctx, c, F, kind, r, dir, lw, o, P) {
-  const { fx, ey, es, look, mood, gap } = P;
-  if (kind === "shades" || kind === "slim") return; // Brille zeichnet der Stil selbst
-  [-1, 1].forEach(s => {
-    const ex = fx + s * gap;
-    if (o.blink || mood === "happy") {
-      ctx.beginPath();
-      if (mood === "happy") ctx.arc(ex, ey + es * 0.3, es * 0.7, Math.PI * 1.1, Math.PI * 1.9);
-      else { ctx.moveTo(ex - es * 0.7, ey); ctx.lineTo(ex + es * 0.7, ey); }
-      stroke(ctx, lw * 0.9);
-      return;
-    }
-    if (kind === "dot") {
-      circ(ctx, ex + Math.cos(look) * es * 0.12, ey + Math.sin(look) * es * 0.1, es * (mood === "sad" ? 0.26 : 0.32)); ctx.fillStyle = INK; ctx.fill();
-      return;
-    }
-    if (kind === "socket") {
-      ctx.beginPath(); ctx.ellipse(ex, ey, es * 0.9, es * (mood === "sad" ? 0.45 : 0.62), 0, 0, TAU);
-      ctx.fillStyle = shade(c.skin, -0.5); ctx.fill();
-      circ(ctx, ex + Math.cos(look) * es * 0.35, ey + Math.sin(look) * es * 0.18, es * 0.17); ctx.fillStyle = mood === "angry" ? "#ff6b4a" : "#eaf2ff"; ctx.fill();
-      return;
-    }
-    ctx.beginPath(); ctx.ellipse(ex, ey, es * 0.82, es, 0, 0, TAU);
-    ctx.fillStyle = "#fff"; ctx.fill();
-    const reach = kind === "side" ? 0.48 : 0.32;
-    const px = ex + Math.cos(look) * es * reach, py = ey + Math.sin(look) * es * 0.38;
-    circ(ctx, px, py, es * (mood === "sad" ? 0.38 : 0.46)); ctx.fillStyle = INK; ctx.fill();
-    circ(ctx, px - es * 0.15, py - es * 0.18, es * 0.14); ctx.fillStyle = "#fff"; ctx.fill();
-    const lid = Math.min(0.75, (F.lid ?? (kind === "side" ? 0.4 : 0)) + (mood === "sad" ? 0.15 : 0) + (mood === "angry" ? 0.1 : 0));
-    if (lid > 0) {
-      ctx.save(); ctx.beginPath(); ctx.ellipse(ex, ey, es * 0.82, es, 0, 0, TAU); ctx.clip();
-      const ly = ey - es + es * 2 * lid;
-      ctx.fillStyle = F.lidCol ? F.lidCol(c) : shade(c.skin, -0.08); ctx.fillRect(ex - es, ey - es - 2, es * 2, ly - (ey - es) + 2);
-      ctx.beginPath(); ctx.moveTo(ex - es, ly); ctx.lineTo(ex + es, ly); stroke(ctx, lw * 1.1);
-      ctx.restore();
-    }
-    ctx.beginPath(); ctx.ellipse(ex, ey, es * 0.82, es, 0, 0, TAU); stroke(ctx, lw * (F.liner ? 1.3 : 0.6));
-    if (F.liner) { ctx.beginPath(); ctx.moveTo(ex + s * es * 0.72, ey - es * 0.35); ctx.lineTo(ex + s * es * 1.2, ey - es * 0.75); stroke(ctx, lw * 1.1); }
-  });
-}
-
-function brows(ctx, c, F, r, lw, P) {
-  const { fx, ey, es, mood, gap } = P, kind = F.brow || "std";
-  if (kind === "none" || (F.browMoods && !F.browMoods.includes(mood))) return;
-  if (kind === "dots") { // Shiba-Punkte
-    [-1, 1].forEach(s => {
-      const ex = fx + s * gap;
-      const dx = mood === "angry" ? -s * es * 0.25 : mood === "sad" ? s * es * 0.15 : 0;
-      const dy = mood === "angry" ? es * 0.25 : mood === "sad" ? -es * 0.1 : 0;
-      ctx.beginPath(); ctx.ellipse(ex + dx, ey - es * 1.55 + dy, es * 0.36, es * 0.27, 0, 0, TAU);
-      ctx.fillStyle = F.browCol ? F.browCol(c) : c.hair; ctx.fill(); stroke(ctx, lw * 0.45);
-    });
-    return;
-  }
-  const heavy = kind === "heavy", flat = kind === "flat";
-  const tilt = (mood === "angry" ? 0.32 : mood === "sad" ? -0.3 : 0.05) * (flat ? 0.5 : 1);
-  const len = flat ? 0.55 : heavy ? 0.85 : 0.75, by0 = ey - es * (heavy ? 1.25 : 1.35);
-  ctx.beginPath();
-  [-1, 1].forEach(s => {
-    const ex = fx + s * gap;
-    ctx.moveTo(ex - es * len, by0 + s * tilt * es);
-    ctx.lineTo(ex + es * len, by0 - s * tilt * es);
-  });
-  ctx.strokeStyle = F.browCol ? F.browCol(c) : shade(c.hair, -0.3);
-  ctx.lineWidth = lw * (heavy ? 1.9 : flat ? 0.9 : 1.1) * (F.browW || 1); ctx.stroke();
-}
-
-export function mouthStd(ctx, mx, my, r, dir, lw, mood, k) {
-  ctx.beginPath();
-  if (mood === "happy") {
-    ctx.moveTo(mx - r * 0.3 * k, my - r * 0.06 * k); ctx.quadraticCurveTo(mx, my + r * 0.42 * k, mx + r * 0.3 * k, my - r * 0.06 * k); ctx.closePath();
-    ctx.fillStyle = "#7a1f2b"; ctx.fill(); stroke(ctx, lw * 0.8);
-    ctx.beginPath(); ctx.moveTo(mx - r * 0.22 * k, my - r * 0.02 * k); ctx.lineTo(mx + r * 0.22 * k, my - r * 0.02 * k); ctx.strokeStyle = "#fff"; ctx.lineWidth = lw * 0.9; ctx.stroke();
-  } else if (mood === "sad") {
-    ctx.arc(mx, my + r * 0.16 * k, r * 0.18 * k, Math.PI * 1.15, Math.PI * 1.85); stroke(ctx, lw);
-  } else if (mood === "angry") {
-    ctx.rect(mx - r * 0.2 * k, my - r * 0.06 * k, r * 0.4 * k, r * 0.14 * k); ctx.fillStyle = "#fff"; ctx.fill(); stroke(ctx, lw * 0.8);
-    ctx.beginPath(); ctx.moveTo(mx, my - r * 0.06 * k); ctx.lineTo(mx, my + r * 0.08 * k); stroke(ctx, lw * 0.5);
+/** Ein Auge der Art F.eye mit Mitte (x, y) und Größe u */
+function augeVon(K, F, x, y, u, s) {
+  const { c, M, blick } = K, zu = M.oben > 0.84 || M.bogen > 0.52 || M.kneif > 0.52;
+  if (F.eye === "dot") flaeche(c, oval(x + blick.x * u * 0.25, y + blick.y * u * 0.2, u * 0.34 * M.pup, u * (M.oben > 0.9 || M.bogen ? 0.08 : 0.36 * M.pup)), INK);
+  else if (F.eye === "socket" && !zu) {
+    flaeche(c, oval(x, y, u * 0.9, u * 0.62 * (1 - M.oben * 0.5)), shade(K.C.skin, -0.5));
+    flaeche(c, oval(x + blick.x * u * 0.4, y + blick.y * u * 0.2, u * 0.17), M.bt > 0.7 ? "#ff6b4a" : "#eaf2ff");
   } else {
-    ctx.moveTo(mx - r * 0.18 * k, my); ctx.quadraticCurveTo(mx + dir * r * 0.02 * k, my + r * 0.14 * k, mx + r * 0.2 * k, my - r * 0.04 * k); stroke(ctx, lw);
+    auge(K, { x, y, rx: u * 0.86, ry: u * 1.05, s, ...lidfarben(K.C.skin) });
+    if (F.liner && M.bogen < 0.5) linie(c, svgPfad(`M${x + s * u * 0.72} ${y - u * 0.35} L${x + s * u * 1.2} ${y - u * 0.75}`), K.w * 1.1);
   }
 }
 
-// Selbstsicheres Grinsen (Chad, Crypto Bro, Sigma)
-export function smirk(ctx, mx, my, r, dir, lw, mood, teeth) {
-  if (mood === "sad") { ctx.beginPath(); ctx.moveTo(mx - r * 0.2, my + r * 0.04); ctx.lineTo(mx + r * 0.2, my + r * 0.04); stroke(ctx, lw); return; }
-  if (mood === "angry" || (teeth && mood === "happy")) {
-    const w = mood === "happy" ? 0.3 : 0.24;
-    ctx.beginPath(); ctx.moveTo(mx - r * w, my - r * 0.04); ctx.quadraticCurveTo(mx, my + r * (mood === "happy" ? 0.26 : 0.14), mx + r * w, my - r * 0.04 - dir * r * 0.04); ctx.closePath();
-    ctx.fillStyle = "#fff"; ctx.fill(); stroke(ctx, lw * 0.8);
-    ctx.beginPath(); ctx.moveTo(mx - r * w * 0.85, my + r * 0.02); ctx.lineTo(mx + r * w * 0.85, my + r * 0.02); stroke(ctx, lw * 0.4);
-    return;
-  }
-  const lift = mood === "happy" ? 0.14 : 0.09;
-  ctx.beginPath(); ctx.moveTo(mx - dir * r * 0.22, my + r * 0.03);
-  ctx.quadraticCurveTo(mx + dir * r * 0.05, my + r * 0.08, mx + dir * r * 0.24, my - r * lift); stroke(ctx, lw);
-  ctx.beginPath(); ctx.moveTo(mx + dir * r * 0.24, my - r * lift); ctx.lineTo(mx + dir * r * 0.28, my - r * (lift - 0.05)); stroke(ctx, lw * 0.7);
+/**
+ * Gemeinsamer Mund um (mx, my) in Bildpunkten. m: weiche Mienenwerte (P.M) oder eine Stimmung als Wort, k: Größe,
+ * zahn: Farbe der Zähne, eigene: Mienen für die Stimmung als Wort
+ */
+export function mouthStd(ctx, mx, my, r, dir, lw, m, k, zahn, eigene) {
+  const wort = typeof m !== "object";
+  inKopf(ctx, null, mx, my, r, { dir, mood: wort ? m : "" }, eigene, K => mund({ ...K, M: wort ? K.M : m, w: lw / r }, 0, 0.04, { b: 0.25 * k, h: 0.42 * k, unten: 0.42 * k, zahn }));
 }
+const GRINSEN = { ruhe: { s: 0.5, schief: 0.7, w: 0.95 }, jubel: { s: 0.55, schief: 0.9, o: 0, hoch: 0 }, traurig: { s: 0, w: 0.95 } }, GRINSEN_ZAHN = { ...GRINSEN, jubel: { z: 1, w: 1.6, o: 0.8, hoch: 0.4 } };
+/** Selbstsicheres, schiefes Grinsen zur Stimmung mood; teeth: beim Jubel mit Zähnen */
+export function smirk(ctx, mx, my, r, dir, lw, mood, teeth) { mouthStd(ctx, mx, my, r, dir, lw, mood, 1, undefined, teeth ? GRINSEN_ZAHN : GRINSEN); }
 
 // ---------- Haare, Schmuck, Zubehör ----------
 // Lokales System: Ursprung in der Kopfmitte, vorne = +x, Maße in Vielfachen von r. Die Augen liegen bei y ≈ −0,02 r, die
