@@ -8,13 +8,13 @@ export { shoeGeo } from "../core/sim/shoe.js";
 export { displayFont, t, t as trn } from "../content/i18n.js";
 // Farben und Grundformen
 export { INK, TAU, circ, shade, stroke } from "../ui/render/paint.js";
-// Formen mit Kontur, Verläufe, Lichtflecke, Zwischenbilder (layer, blit, tile), fester Zufall (rng)
-export { back, blit, box, clamp, ell, eo, glow, inside, layer, lin, linX, poly, rng, roehre, shape, smooth, star, sterne, streu, tile } from "../ui/render/layers.js";
+// Formen mit Kontur, Verläufe, Lichtflecke, Pfad füllen (fuelle), Zwischenbilder (layer, blit, tile), fester Zufall (rng)
+export { back, blit, box, clamp, ell, eo, fuelle, glow, inside, layer, lin, linX, poly, rng, roehre, shape, smooth, star, sterne, streu, tile } from "../ui/render/layers.js";
 export { drawBall, drawHead, drawShoe } from "../ui/render/figuren.js";
 // Torexplosionen, Schrift und Zeichen: Schriftzug mit Kontur und sein Platz unter dem Band, Emoji, Stern-Pfad, Ausblenden, Maße für screen, Zufall aus einer Zahl
 export { bigText, drawEmoji, emoji, fade, schriftOrt, screenSize, starPath, zufallAus } from "../ui/render/tor-werkzeug.js";
 // Torexplosionen, gezeichnete Szenen: Feld-Koordinaten (feld, welt, abstand, torlinie, frei, bei), Ablauf (ENDE, aus, einmal, mix, bogen, feder), Staub,
-// Schatten, Linien mit Kontur, Pfade aus Punkten (linie, form), gefüllte Form mit Innenzeichnung, Auge, Feuer
+// Schatten, Pfad nachziehen (strich, auch für Köpfe), Linien mit Kontur, Pfade aus Punkten (linie, form), gefüllte Form mit Innenzeichnung, Auge, Feuer
 export { ENDE, abstand, aus, auge, bei, bogen, einmal, feder, feld, form, frei, gefuellt, glut, linie, mix, rohr, schatten, staub, strich, torlinie, welt, zungen } from "../ui/render/tor-werkzeug.js";
 // Köpfe: Formen mit weißem Sticker-Rand, Haut, Kinn, Münder, Haare, Bänder, Kette, Lockenwickler; lokal/pfad: gespiegeltes System in Kopfradien
 export { blob, blobOut, capPath, chain, glint, hair, headClip, headband, jawBack, jawCover, kopfStern, lokal, mouthStd, pfad, roller, shine, skinGrad, smirk, whiteOutside } from "../ui/render/kopf-werkzeug.js";
@@ -32,8 +32,8 @@ export { schuhLinien, schuhMaske, schuhTeil, schuhVerlauf, schuhVerlaufQuer } fr
 export { RAHMEN_METALL, rahmenEdelstein, rahmenFlammen, rahmenFluegel, rahmenFunkeln, rahmenGlanzlauf, rahmenLeuchten, rahmenMetallring, rahmenPfad, rahmenStern, rahmenStrahlen } from "../ui/render/rahmen-werkzeug.js";
 // Emotes: Sonnenbrille und Rechteck mit runden Ecken als Pfad
 export { rundKasten, sonnenbrille } from "../ui/render/emote-werkzeug.js";
-// Arenen: hintere Feldkante, Fluchtpunkt, Dauer des Jubels; Orte zur Feldbreite (feldX) und in der Perspektive (hintenX, bodenX, tiefe)
-export { FLUCHT_Y, FT, JUBEL, bodenX, feldX, hintenX, jubelRest, tiefe } from "../ui/render/arena-werkzeug.js";
+// Arenen: hintere Feldkante, Fluchtpunkt, Dauer des Jubels; Orte zur Feldbreite (feldX, Kulisse in die Mitte: mittig) und in der Perspektive (hintenX, bodenX, tiefe)
+export { FLUCHT_Y, FT, JUBEL, bodenX, feldX, hintenX, jubelRest, mittig, tiefe } from "../ui/render/arena-werkzeug.js";
 // Arenen: Farben der Teams und Zuschauer, Lichtfleck, Bergkette, Haufenwolke
 export { HAARE, HAUT, TEAMFARBE, TEAM_RGB, bauschwolke, bergkette, lichtfleck } from "../ui/render/arena-werkzeug.js";
 // Arenen, Hindernisse: Standardblock mit anderer Oberkante, Aufleuchten nach einem Treffer und Ring darum

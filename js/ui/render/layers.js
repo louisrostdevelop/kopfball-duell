@@ -27,6 +27,8 @@ export function shape(c, path, fill, line = INK, lw = 4) {
   if (fill) { c.fillStyle = fill; c.fill(); }
   if (line) { c.lineWidth = lw; c.strokeStyle = line; c.lineJoin = "round"; c.stroke(); }
 }
+/** Aktuellen Pfad füllen (nachziehen: strich in tor-werkzeug.js) */
+export const fuelle = (c, col) => { c.fillStyle = col; c.fill(); };
 /** Rechteck mit runden Ecken; r: eine Zahl oder vier (ältere Browser ohne roundRect: eckig) */
 export const box = (x, y, w, h, r = 6) => c => (c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h));
 export const ell = (x, y, rx, ry = rx, rot = 0) => c => c.ellipse(x, y, rx, ry, rot, 0, TAU);

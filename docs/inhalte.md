@@ -75,12 +75,13 @@ Regeln: nichts über y 230, Torraum (`dx` über 520), Anstoßpunkt und Startplä
 ## Zeichnung (`bild.js`)
 
 Importiert nur aus `../../zeichnen.js` (Übersicht; Parameter stehen in `js/ui/render/layers.js` und `<art>-werkzeug.js` daneben): `shape(c, pfad, füllung, kontur, breite)` mit `box`, `ell`,
-`poly`, `star`; `lin`, `glow`; `layer(name, x0, y0, x1, y1, malen)` + `blit` für alles, was sich nicht jedes Bild ändert (Namen mit der id
+`poly`, `star`; aktuellen Pfad `fuelle(c, farbe)`, `strich(c, breite, farbe)`; `lin`, `glow`; `layer(name, x0, y0, x1, y1, malen)` + `blit` für alles, was sich nicht jedes Bild ändert (Namen mit der id
 beginnen); `rng(zahl)` statt `Math.random`. Feld: `W` breit (ändert sich, nie beim Laden ausrechnen), Boden bei `G` = 640.
 Nichts blitzt öfter als 3-mal je Sekunde; bei `s.calm` („Weniger Bewegung“) stehen große Bewegungen still.
 
 - **Arena** `kit => ({ bg(b, R), mid(c, s), lite(c, s), obs(c, o, q, t, el, s), air(c, s) })`, nur `bg` ist Pflicht. `kit` = `{ pitch,
-  fieldLines, front, srand, FT }` (Mähstreifen, Linien, vordere Kante, fester Zufall, hintere Feldkante). `bg`: einmal gemalt, `R` = sichtbarer
+  fieldLines, front, srand, FT }` (Mähstreifen, Linien, vordere Kante, fester Zufall, hintere Feldkante). Kulisse für die
+  normale Feldbreite zeichnen und mit `mittig(c)` in die Feldmitte rücken; Orte auf dem Boden: `bodenX(x, y)`. `bg`: einmal gemalt, `R` = sichtbarer
   Bereich. `mid`: Leben dahinter je Bild, zusätzlich einmal ruhend für niedrige Grafik und Vorschau (dann `s.still`, `s.st` kann `null`
   sein). `lite`: je Bild bei niedriger Grafik, sparsam. `obs`: `true` = gezeichnet, sonst malt das Spiel das Bauteil in `farben`; eigene
   Bauteile immer selbst zeichnen, Wind zeigt `mid` (Vorbild `arenen/zug`). `air`: Teilchen vor den Spielern.

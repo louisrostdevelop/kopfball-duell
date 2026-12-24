@@ -1,11 +1,9 @@
 // Opa Zwirbel: Schiebermütze, genäht aus seinem ersten Lederball, und ein Schnauzer, der alles kann (Schleuder, Flügel,
 // Greifarm). Alles in Kopfradien: Nullpunkt = Kopfmitte, Blick nach +x
-import { G, GOAL_W, HR, INK, TAU, W, blit, clamp, ell, eo, glow, layer, mix, poly, shape, smooth, star } from "../../zeichnen.js";
+import { G, GOAL_W, HR, INK, TAU, W, blit, clamp, ell, eo, fuelle, glow, layer, mix, poly, shape, smooth, star, strich } from "../../zeichnen.js";
 
 const LEDER = "#a8562a", DUNKEL = "#6e3216", NAHT = "#4a1f0d", GRUEN = "#1f6b46", GARN = "#ffe9bd", HELL = "#d98a4a", WEISS = "#ffffff", SCHATTEN = "#cfd7ea", STRICH = "#a9b5cf";
 const RAD = Math.PI / 180;
-const zug = (c, w, col) => { c.lineWidth = w; c.strokeStyle = col; c.stroke(); };
-const voll = (c, col) => { c.fillStyle = col; c.fill(); };
 
 // ---------- Schnauzer ----------
 // Eine Haltung: Länge l, halbe Breite w und Richtungen des Haars an fünf Stellen (Grad, 0 = nach außen, 90 = nach oben),
@@ -62,9 +60,9 @@ function schnauzer(c, P, x, y, lw, { rand = true, kopf = false, zitter = 0, wx =
   for (const [L, f, s] of T) {
     c.fillStyle = WEISS; c.fill(f); if (klein) continue;
     // Schattenseite unten und zwei Strähnen
-    c.beginPath(); for (const p of L) c.lineTo(...kante(p, s, 1)); for (let i = n; i >= 0; i--) c.lineTo(...kante(L[i], s, 0.42)); c.closePath(); voll(c, SCHATTEN);
+    c.beginPath(); for (const p of L) c.lineTo(...kante(p, s, 1)); for (let i = n; i >= 0; i--) c.lineTo(...kante(L[i], s, 0.42)); c.closePath(); fuelle(c, SCHATTEN);
     c.beginPath(); for (const [v, a, b] of [[0.2, 0.06, 0.6], [-0.42, 0.16, 0.5]]) { const i0 = Math.round(a * n), i1 = Math.round(b * n); for (let i = i0; i <= i1; i++) { const q = kante(L[i], s, v); if (i === i0) c.moveTo(...q); else c.lineTo(...q); } }
-    zug(c, lw * 0.42, STRICH);
+    strich(c, lw * 0.42, STRICH);
   }
   c.restore();
 }
@@ -74,26 +72,26 @@ const lederGrad = (c, x, y, r) => { const g = c.createRadialGradient(x - r * 0.4
 /** Kleine Schnürung aus Garn quer über einen Schlitz, dazu eine Schleife */
 function schnur(c, x, y, a, l, lw, klein, schleife = !klein) {
   c.save(); c.translate(x, y); c.rotate(a); c.lineCap = "round"; const n = klein ? 3 : 4, q = klein ? 1.35 : 1;
-  c.beginPath(); c.moveTo(-l, 0); c.lineTo(l, 0); zug(c, l * 0.36, NAHT);
+  c.beginPath(); c.moveTo(-l, 0); c.lineTo(l, 0); strich(c, l * 0.36, NAHT);
   c.beginPath(); for (let i = 0; i < n; i++) { const u = -l * 0.78 + i * l * 1.56 / (n - 1); c.moveTo(u, -l * 0.4); c.lineTo(u, l * 0.4); }
-  zug(c, l * 0.34 * q, NAHT); zug(c, l * 0.2 * q, GARN);
+  strich(c, l * 0.34 * q, NAHT); strich(c, l * 0.2 * q, GARN);
   if (schleife) {
     c.translate(l * 0.94, l * 0.1); c.rotate(0.3); c.beginPath();
     for (const s of [-1, 1]) { c.moveTo(0, 0); c.bezierCurveTo(s * l * 0.4, -l * 1.05, s * l * 1.5, -l * 0.35, 0, 0); c.moveTo(0, 0); c.quadraticCurveTo(s * l * 0.12, l * 0.4, s * l * 0.42, l * 0.72); }
-    zug(c, lw * 1.1, NAHT); zug(c, lw * 0.52, GARN);
+    strich(c, lw * 1.1, NAHT); strich(c, lw * 0.52, GARN);
   }
   c.restore();
 }
 /** Nähte des alten Balls: Streifenfelder; k = 1 Ball, 0 Mütze (die Streifen folgen der Wölbung) */
 function lederball(c, r, a, lw, klein = false) {
   c.save(); c.scale(r, r); lw /= r; c.lineJoin = c.lineCap = "round";
-  c.beginPath(); c.arc(0, 0, 1, 0, TAU); zug(c, lw * 4.2, "#fff"); voll(c, lederGrad(c, 0, 0, 1)); c.save(); c.clip(); c.rotate(a);
+  c.beginPath(); c.arc(0, 0, 1, 0, TAU); strich(c, lw * 4.2, "#fff"); fuelle(c, lederGrad(c, 0, 0, 1)); c.save(); c.clip(); c.rotate(a);
   c.beginPath();
   for (const s of [-1, 1]) { c.moveTo(-1.1, s * 0.36); c.quadraticCurveTo(0, s * 0.44, 1.1, s * 0.36); if (!klein) for (const q of [-0.36, 0.36]) { c.moveTo(q, s * 0.4); c.quadraticCurveTo(q * 1.5, s * 0.72, q * 1.1, s * 1.1); } }
-  zug(c, lw * 0.95, NAHT); schnur(c, -0.04, 0, 0, 0.44, lw, klein, false);
+  strich(c, lw * 0.95, NAHT); schnur(c, -0.04, 0, 0, 0.44, lw, klein, false);
   c.restore();
-  c.beginPath(); c.ellipse(-0.42, -0.6, 0.24, 0.1, -0.6, 0, TAU); voll(c, "rgba(255,244,222,.6)");
-  c.beginPath(); c.arc(0, 0, 1, 0, TAU); zug(c, lw * 2, INK); c.restore();
+  c.beginPath(); c.ellipse(-0.42, -0.6, 0.24, 0.1, -0.6, 0, TAU); fuelle(c, "rgba(255,244,222,.6)");
+  c.beginPath(); c.arc(0, 0, 1, 0, TAU); strich(c, lw * 2, INK); c.restore();
 }
 // Umriss der Mütze als Bezierkurven, damit sie sich zum Ball aufplustern kann; UM: Mitte dieser Verwandlung
 const UM = [-0.08, -0.92], MUETZE = [[-1.06, -0.22], [-1.52, -0.46, -1.5, -1.12, -0.86, -1.34], [-0.36, -1.54, 0.36, -1.5, 0.74, -1.28], [1.06, -1.14, 1.28, -0.92, 1.2, -0.7], [1.14, -0.58, 0.96, -0.62, 0.78, -0.66], [0.2, -0.78, -0.52, -0.58, -1.06, -0.22]];
@@ -110,26 +108,26 @@ function muetze(c, lw, klein, k = 0) {
   c.lineJoin = c.lineCap = "round";
   const vorn = 1 - k, sk = 1 - 0.22 * k, knopf = () => { c.beginPath(); c.arc(-0.14 + 0.06 * k, -1.47 - k * 0.08, 0.13 * sk, 0, TAU); };
   const vorschub = () => { c.translate(0.42, -0.7); c.scale(sk, sk); c.translate(-0.42 - 0.12 * k, 0.7); }, teile = f => { c.save(); vorschub(); schirm(c); c.restore(); f(); kappe(c, k); f(); knopf(); f(); };
-  teile(() => zug(c, lw * 3.6, "#fff")); teile(() => zug(c, lw * 2, INK));
+  teile(() => strich(c, lw * 3.6, "#fff")); teile(() => strich(c, lw * 2, INK));
   // Schirm: oben Leder, unten grünes Futter
-  c.save(); vorschub(); schirm(c); voll(c, DUNKEL); c.save(); c.clip();
-  c.beginPath(); c.moveTo(0.3, -0.62); c.bezierCurveTo(0.9, -0.78, 1.36, -0.7, 1.76, -0.46); c.lineTo(1.76, -0.3); c.lineTo(0.3, -0.3); c.closePath(); voll(c, GRUEN); zug(c, lw * 0.8, INK);
-  if (!klein) { c.beginPath(); c.moveTo(1.2, -0.84); c.quadraticCurveTo(1.46, -0.78, 1.57, -0.62); zug(c, lw * 0.5, HELL); }
+  c.save(); vorschub(); schirm(c); fuelle(c, DUNKEL); c.save(); c.clip();
+  c.beginPath(); c.moveTo(0.3, -0.62); c.bezierCurveTo(0.9, -0.78, 1.36, -0.7, 1.76, -0.46); c.lineTo(1.76, -0.3); c.lineTo(0.3, -0.3); c.closePath(); fuelle(c, GRUEN); strich(c, lw * 0.8, INK);
+  if (!klein) { c.beginPath(); c.moveTo(1.2, -0.84); c.quadraticCurveTo(1.46, -0.78, 1.57, -0.62); strich(c, lw * 0.5, HELL); }
   c.restore(); c.restore();
-  knopf(); voll(c, GRUEN); if (!klein) { c.beginPath(); c.arc(-0.18 + 0.06 * k, -1.52 - k * 0.08, 0.04 * sk, 0, TAU); voll(c, "#8fd0a8"); }
-  kappe(c, k); voll(c, lederGrad(c, UM[0], UM[1], mix(1.25, 0.7, k)));
+  knopf(); fuelle(c, GRUEN); if (!klein) { c.beginPath(); c.arc(-0.18 + 0.06 * k, -1.52 - k * 0.08, 0.04 * sk, 0, TAU); fuelle(c, "#8fd0a8"); }
+  kappe(c, k); fuelle(c, lederGrad(c, UM[0], UM[1], mix(1.25, 0.7, k)));
   c.save(); c.clip();
   // Felder: vorn und hinten Längsstreifen, dazwischen das Mittelfeld mit der Schnürung quer
   const N = [[-0.56, -1.5, -0.7, -1.0, -0.58, -0.4], [0.5, -1.5, 0.74, -1.1, 0.72, -0.5]], Q = [[-1.6, -0.94, -1.0, -1.02, -0.65, -1.0], [0.68, -1.06, 1.0, -1.04, 1.5, -0.8]];
   c.beginPath(); for (const [a, b, d, e, f, g] of klein ? N : [...N, ...Q]) { c.moveTo(a, b); c.quadraticCurveTo(d, e, f, g); }
-  const deck = c.globalAlpha; c.globalAlpha = deck * vorn; zug(c, lw * 0.85, NAHT);
+  const deck = c.globalAlpha; c.globalAlpha = deck * vorn; strich(c, lw * 0.85, NAHT);
   if (!klein) {
-    c.setLineDash([0.055, 0.075]); c.beginPath(); for (const [i, [a, b, d, e, f, g]] of N.entries()) { const o = i ? 0.075 : -0.075; c.moveTo(a + o, b); c.quadraticCurveTo(d + o, e, f + o, g); } zug(c, lw * 0.4, GARN); c.setLineDash([]);
+    c.setLineDash([0.055, 0.075]); c.beginPath(); for (const [i, [a, b, d, e, f, g]] of N.entries()) { const o = i ? 0.075 : -0.075; c.moveTo(a + o, b); c.quadraticCurveTo(d + o, e, f + o, g); } strich(c, lw * 0.4, GARN); c.setLineDash([]);
     // Schürfstellen vom Bolzplatz, grüner Flicken
-    c.beginPath(); for (const [x, y, l, a] of [[-0.95, -1.22, 0.16, -0.5], [-0.86, -1.14, 0.12, -0.5], [0.94, -1.14, 0.13, 0.5], [1.0, -1.05, 0.09, 0.5], [-0.3, -1.38, 0.1, -0.1]]) { c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } zug(c, lw * 0.5, "rgba(255,226,186,.75)");
+    c.beginPath(); for (const [x, y, l, a] of [[-0.95, -1.22, 0.16, -0.5], [-0.86, -1.14, 0.12, -0.5], [0.94, -1.14, 0.13, 0.5], [1.0, -1.05, 0.09, 0.5], [-0.3, -1.38, 0.1, -0.1]]) { c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } strich(c, lw * 0.5, "rgba(255,226,186,.75)");
   }
-  if (vorn > 0.02) { c.save(); c.translate(-1.06, -0.66); c.rotate(-0.28); const p = klein ? 0.21 : 0.18; c.beginPath(); c.rect(-p, -p * 0.95, p * 2, p * 1.9); voll(c, GRUEN); zug(c, lw * 0.6, INK); if (!klein) { c.setLineDash([0.05, 0.06]); c.beginPath(); c.rect(-p + 0.045, -p * 0.95 + 0.045, p * 2 - 0.09, p * 1.9 - 0.09); zug(c, lw * 0.34, GARN); c.setLineDash([]); } c.restore(); }
-  if (k > 0) { c.globalAlpha = deck * k; c.beginPath(); for (const s of [-1, 1]) { c.moveTo(-1.2, UM[1] + s * 0.26); c.quadraticCurveTo(UM[0], UM[1] + s * 0.32, 1.1, UM[1] + s * 0.26); for (const q of [-0.24, 0.24]) { c.moveTo(UM[0] + q, UM[1] + s * 0.29); c.lineTo(UM[0] + q * 1.3, UM[1] + s * 0.8); } } zug(c, lw * 0.85, NAHT); }
+  if (vorn > 0.02) { c.save(); c.translate(-1.06, -0.66); c.rotate(-0.28); const p = klein ? 0.21 : 0.18; c.beginPath(); c.rect(-p, -p * 0.95, p * 2, p * 1.9); fuelle(c, GRUEN); strich(c, lw * 0.6, INK); if (!klein) { c.setLineDash([0.05, 0.06]); c.beginPath(); c.rect(-p + 0.045, -p * 0.95 + 0.045, p * 2 - 0.09, p * 1.9 - 0.09); strich(c, lw * 0.34, GARN); c.setLineDash([]); } c.restore(); }
+  if (k > 0) { c.globalAlpha = deck * k; c.beginPath(); for (const s of [-1, 1]) { c.moveTo(-1.2, UM[1] + s * 0.26); c.quadraticCurveTo(UM[0], UM[1] + s * 0.32, 1.1, UM[1] + s * 0.26); for (const q of [-0.24, 0.24]) { c.moveTo(UM[0] + q, UM[1] + s * 0.29); c.lineTo(UM[0] + q * 1.3, UM[1] + s * 0.8); } } strich(c, lw * 0.85, NAHT); }
   c.restore();
   c.save(); schnur(c, 0.04, mix(-1.02, UM[1], k), 0.05 * vorn, klein ? 0.36 : 0.29, lw, klein, !klein && vorn > 0.5); c.restore();
 }
@@ -182,38 +180,38 @@ function haltung(o, mood, w) {
 
 function auge(c, lw, klein, s, ex, ey, mood, frei, blick) {
   if (klein) {   // winzig: Weiß, große Pupille, dünner Rand
-    c.beginPath(); c.ellipse(ex, ey, 0.25, 0.3, 0, 0, TAU); voll(c, "#fff"); zug(c, lw * 0.5, INK); c.beginPath(); c.ellipse(ex + blick[0] * 0.08, ey + 0.03 + blick[1] * 0.08, 0.13, 0.17, 0, 0, TAU); voll(c, INK);
-    if (mood === "angry" || (!mood && s < 0 && !frei)) { c.beginPath(); c.rect(ex - 0.28, ey - 0.36, 0.56, 0.28); voll(c, "#eab48f"); c.beginPath(); c.moveTo(ex - 0.25, ey - 0.08); c.lineTo(ex + 0.25, ey - 0.08); zug(c, lw * 0.6, INK); }
+    c.beginPath(); c.ellipse(ex, ey, 0.25, 0.3, 0, 0, TAU); fuelle(c, "#fff"); strich(c, lw * 0.5, INK); c.beginPath(); c.ellipse(ex + blick[0] * 0.08, ey + 0.03 + blick[1] * 0.08, 0.13, 0.17, 0, 0, TAU); fuelle(c, INK);
+    if (mood === "angry" || (!mood && s < 0 && !frei)) { c.beginPath(); c.rect(ex - 0.28, ey - 0.36, 0.56, 0.28); fuelle(c, "#eab48f"); c.beginPath(); c.moveTo(ex - 0.25, ey - 0.08); c.lineTo(ex + 0.25, ey - 0.08); strich(c, lw * 0.6, INK); }
     return;
   }
   const es = 0.225, rx = es * 0.88, ry = es * (s > 0 || frei ? 1.06 : 0.98), rund = () => { c.beginPath(); c.ellipse(ex, ey, rx, ry, 0, 0, TAU); };
-  rund(); voll(c, "#fff"); c.save(); c.clip();
+  rund(); fuelle(c, "#fff"); c.save(); c.clip();
   const px = ex + blick[0] * 0.075, py = ey + blick[1] * 0.085 + (mood === "sad" ? 0.05 : 0.01), ri = 0.13;
-  c.beginPath(); c.arc(px, py, ri, 0, TAU); voll(c, "#3f9a5c"); zug(c, lw * 0.35, INK); c.beginPath(); c.arc(px + 0.01, py, 0.074, 0, TAU); voll(c, INK);
-  c.beginPath(); c.arc(px - 0.045, py - 0.05, 0.042, 0, TAU); voll(c, "#fff");
-  if (mood === "sad") { c.beginPath(); c.ellipse(ex, ey + 0.21, 0.2, 0.08, 0, 0, TAU); voll(c, "#8fd8ff"); }
+  c.beginPath(); c.arc(px, py, ri, 0, TAU); fuelle(c, "#3f9a5c"); strich(c, lw * 0.35, INK); c.beginPath(); c.arc(px + 0.01, py, 0.074, 0, TAU); fuelle(c, INK);
+  c.beginPath(); c.arc(px - 0.045, py - 0.05, 0.042, 0, TAU); fuelle(c, "#fff");
+  if (mood === "sad") { c.beginPath(); c.ellipse(ex, ey + 0.21, 0.2, 0.08, 0, 0, TAU); fuelle(c, "#8fd8ff"); }
   // Lider: hinten prüfend halb zu, vorn hellwach
   const lid = mood === "angry" ? 0.36 : mood === "sad" ? 0.3 : frei ? 0 : s < 0 ? 0.4 : 0.05, sch = mood === "angry" ? s * -0.13 : mood === "sad" ? s * 0.13 : 0, ly = ey - es + es * 2 * lid;
-  if (lid > 0) { c.beginPath(); c.moveTo(ex - 0.32, ly - sch); c.lineTo(ex + 0.32, ly + sch); c.lineTo(ex + 0.32, -1); c.lineTo(ex - 0.32, -1); c.closePath(); voll(c, "#dd9f7a"); zug(c, lw * 0.85, INK); }
-  c.restore(); rund(); zug(c, lw * 0.8, INK);
+  if (lid > 0) { c.beginPath(); c.moveTo(ex - 0.32, ly - sch); c.lineTo(ex + 0.32, ly + sch); c.lineTo(ex + 0.32, -1); c.lineTo(ex - 0.32, -1); c.closePath(); fuelle(c, "#dd9f7a"); strich(c, lw * 0.85, INK); }
+  c.restore(); rund(); strich(c, lw * 0.8, INK);
 }
 
 const FX = 0.2, NASE = [0.26, 0.2];
 function nase(c, lw) {
-  c.beginPath(); c.ellipse(NASE[0], NASE[1], 0.18, 0.155, 0, 0, TAU); voll(c, "#f09a78"); zug(c, lw * 0.9, INK);
-  c.beginPath(); c.ellipse(NASE[0] - 0.05, NASE[1] - 0.055, 0.065, 0.04, -0.4, 0, TAU); voll(c, "rgba(255,255,255,.8)");
+  c.beginPath(); c.ellipse(NASE[0], NASE[1], 0.18, 0.155, 0, 0, TAU); fuelle(c, "#f09a78"); strich(c, lw * 0.9, INK);
+  c.beginPath(); c.ellipse(NASE[0] - 0.05, NASE[1] - 0.055, 0.065, 0.04, -0.4, 0, TAU); fuelle(c, "rgba(255,255,255,.8)");
 }
 function mund(c, lw, klein, mood, ohne) {
   const y = 0.66; c.beginPath();
-  if (ohne && mood !== "sad" && mood !== "happy") { c.ellipse(FX + 0.06, y - 0.1, 0.09, 0.11, 0, 0, TAU); voll(c, "#7a1f2b"); zug(c, lw * 0.85, INK); return; }
+  if (ohne && mood !== "sad" && mood !== "happy") { c.ellipse(FX + 0.06, y - 0.1, 0.09, 0.11, 0, 0, TAU); fuelle(c, "#7a1f2b"); strich(c, lw * 0.85, INK); return; }
   if (mood === "happy") {
     const maul = () => { c.beginPath(); c.moveTo(FX - 0.4, y - 0.24); c.quadraticCurveTo(FX + 0.02, y + 0.62, FX + 0.43, y - 0.24); c.closePath(); };
-    maul(); voll(c, "#7a1f2b"); c.save(); c.clip(); c.beginPath(); c.ellipse(FX, y + 0.2, 0.2, 0.12, 0, 0, TAU); voll(c, "#ff7d86"); c.fillStyle = "#fff"; c.fillRect(FX - 0.45, y - 0.26, 0.9, ohne ? 0.17 : 0.24); c.restore(); maul(); zug(c, lw * 0.85, INK);
-  } else if (mood === "sad") { c.arc(FX, y + 0.16, 0.14, Math.PI * 1.15, Math.PI * 1.85); zug(c, lw, INK); }
+    maul(); fuelle(c, "#7a1f2b"); c.save(); c.clip(); c.beginPath(); c.ellipse(FX, y + 0.2, 0.2, 0.12, 0, 0, TAU); fuelle(c, "#ff7d86"); c.fillStyle = "#fff"; c.fillRect(FX - 0.45, y - 0.26, 0.9, ohne ? 0.17 : 0.24); c.restore(); maul(); strich(c, lw * 0.85, INK);
+  } else if (mood === "sad") { c.arc(FX, y + 0.16, 0.14, Math.PI * 1.15, Math.PI * 1.85); strich(c, lw, INK); }
   else if (mood === "angry") {
-    c.rect(FX - 0.22, y - 0.05, 0.44, 0.2); voll(c, "#fff"); zug(c, lw * 0.85, INK);
-    if (!klein) { c.beginPath(); c.moveTo(FX - 0.21, y + 0.05); c.lineTo(FX + 0.21, y + 0.05); for (const q of [-0.07, 0.08]) { c.moveTo(FX + q, y - 0.04); c.lineTo(FX + q, y + 0.14); } zug(c, lw * 0.4, INK); }
-  } else { c.moveTo(FX - 0.12, y + 0.06); c.quadraticCurveTo(FX + 0.1, y + 0.17, FX + 0.28, y - 0.02); zug(c, lw, INK); }
+    c.rect(FX - 0.22, y - 0.05, 0.44, 0.2); fuelle(c, "#fff"); strich(c, lw * 0.85, INK);
+    if (!klein) { c.beginPath(); c.moveTo(FX - 0.21, y + 0.05); c.lineTo(FX + 0.21, y + 0.05); for (const q of [-0.07, 0.08]) { c.moveTo(FX + q, y - 0.04); c.lineTo(FX + q, y + 0.14); } strich(c, lw * 0.4, INK); }
+  } else { c.moveTo(FX - 0.12, y + 0.06); c.quadraticCurveTo(FX + 0.1, y + 0.17, FX + 0.28, y - 0.02); strich(c, lw, INK); }
 }
 
 function gesicht(c, r, dir, lw, o, w) {
@@ -222,23 +220,23 @@ function gesicht(c, r, dir, lw, o, w) {
   c.scale(dir * r, r); lw /= r; c.lineJoin = c.lineCap = "round";
   c.save(); c.beginPath(); c.arc(0, 0, 1 - lw, 0, TAU); c.clip();
   // Schläfenhaar und Schatten der Mütze
-  c.beginPath(); c.moveTo(-1.1, -0.6); c.lineTo(-0.5, -0.6); c.quadraticCurveTo(-0.5, -0.1, -0.64, 0.16); c.quadraticCurveTo(-0.74, 0.34, -0.85, 0.17); c.quadraticCurveTo(-0.92, 0.38, -1.1, 0.27); c.closePath(); voll(c, "#eef2fb"); zug(c, lw * 0.75, INK);
-  c.beginPath(); c.moveTo(-1.1, -0.04); c.quadraticCurveTo(0.1, -0.52, 1.2, -0.32); c.lineTo(1.2, -1.2); c.lineTo(-1.1, -1.2); voll(c, "rgba(90,30,40,.2)");
+  c.beginPath(); c.moveTo(-1.1, -0.6); c.lineTo(-0.5, -0.6); c.quadraticCurveTo(-0.5, -0.1, -0.64, 0.16); c.quadraticCurveTo(-0.74, 0.34, -0.85, 0.17); c.quadraticCurveTo(-0.92, 0.38, -1.1, 0.27); c.closePath(); fuelle(c, "#eef2fb"); strich(c, lw * 0.75, INK);
+  c.beginPath(); c.moveTo(-1.1, -0.04); c.quadraticCurveTo(0.1, -0.52, 1.2, -0.32); c.lineTo(1.2, -1.2); c.lineTo(-1.1, -1.2); fuelle(c, "rgba(90,30,40,.2)");
   c.restore();
-  c.beginPath(); for (const s of [-0.48, 0.52]) { c.moveTo(FX + s + 0.17, 0.21); c.ellipse(FX + s, 0.21, 0.17, 0.11, 0, 0, TAU); } voll(c, "rgba(255,100,96,.42)");
-  if (ohne) { c.beginPath(); c.ellipse(FX + 0.05, 0.42, 0.3, 0.11, 0, 0, TAU); voll(c, "rgba(255,240,226,.75)"); }   // blanke Oberlippe
+  c.beginPath(); for (const s of [-0.48, 0.52]) { c.moveTo(FX + s + 0.17, 0.21); c.ellipse(FX + s, 0.21, 0.17, 0.11, 0, 0, TAU); } fuelle(c, "rgba(255,100,96,.42)");
+  if (ohne) { c.beginPath(); c.ellipse(FX + 0.05, 0.42, 0.3, 0.11, 0, 0, TAU); fuelle(c, "rgba(255,240,226,.75)"); }   // blanke Oberlippe
   const ey = klein ? -0.1 : -0.12, gap = klein ? 0.34 : 0.31;
   for (const s of [-1, 1]) {
     const ex = FX + s * gap, zwinkert = zw && s > 0;
     if (mood === "happy" && !(zw && s < 0) || o.blink || zwinkert) {
       c.beginPath(); if (o.blink && mood !== "happy" && !zwinkert) { c.moveTo(ex - 0.17, ey + 0.03); c.quadraticCurveTo(ex, ey + 0.11, ex + 0.17, ey + 0.03); } else c.arc(ex, ey + 0.08, 0.18, Math.PI * 1.06, Math.PI * 1.94);
-      zug(c, lw * 1.15, INK);
-      if (!klein) { c.beginPath(); for (const k of [-0.05, 0.07]) { c.moveTo(ex + s * 0.27, ey + 0.05 + k); c.lineTo(ex + s * 0.35, ey + 0.03 + k * 2.2); } zug(c, lw * 0.45, INK); }
+      strich(c, lw * 1.15, INK);
+      if (!klein) { c.beginPath(); for (const k of [-0.05, 0.07]) { c.moveTo(ex + s * 0.27, ey + 0.05 + k); c.lineTo(ex + s * 0.35, ey + 0.03 + k * 2.2); } strich(c, lw * 0.45, INK); }
     } else auge(c, lw, klein, s, ex, ey, mood, frei, blick);
   }
   mund(c, lw, klein, mood, ohne);
   // Mütze: im Spiel als fertiges Bild, sonst direkt
-  if (m.y < -0.12 || m.k > 0 || !oben) { c.save(); c.beginPath(); c.rect(-3, -3, 6, 6); c.arc(0, 0, 1, 0, TAU); c.clip("evenodd"); scheitel(c); zug(c, lw * 3.6, "#fff"); c.restore(); scheitel(c); zug(c, lw * 2, INK); voll(c, "#eef2fb"); c.beginPath(); for (const [a, b] of [[-0.66, -0.62], [-0.16, -0.84], [0.44, -0.86]]) { c.moveTo(0.34, -0.78); c.quadraticCurveTo(a * 0.6 + 0.1, b - 0.3, a, b); } zug(c, lw * 0.45, STRICH); }
+  if (m.y < -0.12 || m.k > 0 || !oben) { c.save(); c.beginPath(); c.rect(-3, -3, 6, 6); c.arc(0, 0, 1, 0, TAU); c.clip("evenodd"); scheitel(c); strich(c, lw * 3.6, "#fff"); c.restore(); scheitel(c); strich(c, lw * 2, INK); fuelle(c, "#eef2fb"); c.beginPath(); for (const [a, b] of [[-0.66, -0.62], [-0.16, -0.84], [0.44, -0.86]]) { c.moveTo(0.34, -0.78); c.quadraticCurveTo(a * 0.6 + 0.1, b - 0.3, a, b); } strich(c, lw * 0.45, STRICH); }
   const setz = () => {
     c.save(); c.translate(m.x, m.y);
     if (m.a) { const [x, y] = o.trick === undefined ? [-0.9, -0.3] : UM; c.translate(x, y); c.rotate(m.a); c.translate(-x, -y); }
@@ -254,7 +252,7 @@ function gesicht(c, r, dir, lw, o, w) {
     const hoch = mood === "happy" ? -0.07 : mood ? 0 : s > 0 ? -0.1 : frei ? 0 : 0.03, a = mood === "angry" ? s * -0.44 : mood === "sad" ? s * 0.42 : s > 0 ? (frei ? -0.2 : 0.02) : 0.16;
     c.save(); c.translate(FX + s * (gap + 0.02), ey - 0.3 + hoch + (mood === "angry" ? 0.1 : 0)); c.rotate(a);
     c.beginPath(); c.moveTo(-s * 0.21, 0.07); c.quadraticCurveTo(-s * 0.19, -0.12, s * 0.06, -0.12); c.quadraticCurveTo(s * 0.25, -0.11, s * 0.35, -0.02 - (mood === "angry" ? 0.07 : 0)); c.quadraticCurveTo(s * 0.25, 0.04, s * 0.24, 0.09); c.quadraticCurveTo(0, 0.04, -s * 0.21, 0.07); c.closePath();
-    zug(c, lw * (klein ? 0.9 : 1.6), INK); voll(c, WEISS); c.restore();
+    strich(c, lw * (klein ? 0.9 : 1.6), INK); fuelle(c, WEISS); c.restore();
   }
   if (tief) setz();
   if (P) {
@@ -282,7 +280,7 @@ function baender(c, B, lw) {
   c.lineWidth = lw * 2; c.strokeStyle = INK; for (const f of F) c.stroke(f);
   B.forEach((M, k) => {
     c.fillStyle = WEISS; c.fill(F[k]); const n = M.length;
-    for (const [v, von, bis, w, col] of [[0.55, 0, n, 1.1, SCHATTEN], [-0.1, 2, n - 6, 0.45, STRICH]]) { c.beginPath(); for (let i = von; i < bis; i++) c.lineTo(M[i][0], M[i][1] + M[i][2] * v); zug(c, lw * w, col); }
+    for (const [v, von, bis, w, col] of [[0.55, 0, n, 1.1, SCHATTEN], [-0.1, 2, n - 6, 0.45, STRICH]]) { c.beginPath(); for (let i = von; i < bis; i++) c.lineTo(M[i][0], M[i][1] + M[i][2] * v); strich(c, lw * w, col); }
   });
 }
 const lippe = (p, r) => [p.x + p.dir * r * FX, p.y + r * 0.37];
@@ -302,12 +300,12 @@ function leine(c, p, r, b, t) {
 function punktlinie(c, x0, x1, y, t, a) {
   const s = Math.sign(x1 - x0) || 1, n = Math.floor(Math.abs(x1 - x0) / 44); c.globalAlpha = a;
   c.beginPath(); for (let i = 0; i < n; i++) { const x = x0 + s * (i * 44 + (t * 90) % 44); c.moveTo(x, y); c.lineTo(x + s * 15, y); }
-  zug(c, 15, INK); zug(c, 8, "#fff"); c.globalAlpha = 1;
+  strich(c, 15, INK); strich(c, 8, "#fff"); c.globalAlpha = 1;
 }
 /** Ansage: dicke Schiene in Creme mit laufenden Pfeilen */
 function schiene(c, x0, x1, y, t, k) {
   const s = Math.sign(x1 - x0) || 1, e = mix(x0, x1, eo(k * 2.4));
-  c.beginPath(); c.moveTo(x0, y); c.lineTo(e, y); zug(c, 40, INK); zug(c, 31, HELL); zug(c, 19, GARN);
+  c.beginPath(); c.moveTo(x0, y); c.lineTo(e, y); strich(c, 40, INK); strich(c, 31, HELL); strich(c, 19, GARN);
   const pf = (x, w) => poly([[x - s * w, y - w], [x + s * w * 0.4, y], [x - s * w, y + w], [x - s * w * 0.3, y]]);
   for (let x = x0 + s * (20 + (t * 420) % 78); (e - x) * s > 24; x += s * 78) shape(c, pf(x, 15), LEDER, INK, 3.5);
   shape(c, poly([[e - s * 6, y - 36], [e + s * 44, y], [e - s * 6, y + 36]]), GARN, INK, 8); shape(c, poly([[e, y - 21], [e + s * 28, y], [e, y + 21]]), HELL, null);
@@ -318,7 +316,7 @@ export default {
     face: { eye: "shades", brow: "none", blush: false, mouth() { /* Gesicht zeichnet front */ } },
     back(c, d, x, y, r, dir, lw) {
       c.save(); c.translate(x, y); c.scale(dir * r, r); lw /= r;
-      buschel(c); zug(c, lw * 3.6, "#fff"); zug(c, lw * 2, INK); voll(c, "#dbe2f1"); c.restore();
+      buschel(c); strich(c, lw * 3.6, "#fff"); strich(c, lw * 2, INK); fuelle(c, "#dbe2f1"); c.restore();
     },
     front(c, d, x, y, r, dir, lw, o) {
       const w = lage(x, y, o), m = c.getTransform(), q = r * Math.hypot(m.a, m.b), E = 50, feld = layer("opa-mass", 0, 0, 1, 1, () => {}).sc; c.save(); c.translate(x, y);
@@ -344,7 +342,7 @@ export default {
     const h = o.B[0], len = Math.min(330, o.B[o.B.length - 1].w + 30), r = o.r, a = o.an ? 1 : 1 - o.B[0].u / 0.6;
     c.globalAlpha = a;
     for (const [q, l, col, lw] of [[1.15, 1, HELL, 7], [0.72, 0.74, GARN, 0]]) shape(c, z => { z.moveTo(h.x, h.y - r * q); z.quadraticCurveTo(h.x - s * len * l * 0.5, h.y - r * q * 0.7, h.x - s * len * l, h.y); z.quadraticCurveTo(h.x - s * len * l * 0.5, h.y + r * q * 0.7, h.x, h.y + r * q); z.arc(h.x, h.y, r * q, Math.PI / 2, -Math.PI / 2, s > 0); z.closePath(); }, col, lw ? INK : null, lw);
-    if (o.hi && len > 120) { c.lineCap = "round"; c.beginPath(); for (const [q, v] of [[-1.9, 0.5], [2.0, 0.62]]) { c.moveTo(h.x - s * len * 0.3, h.y + r * q); c.lineTo(h.x - s * len * (0.3 + v), h.y + r * q); } zug(c, 9, INK); zug(c, 4.5, "#fff"); }
+    if (o.hi && len > 120) { c.lineCap = "round"; c.beginPath(); for (const [q, v] of [[-1.9, 0.5], [2.0, 0.62]]) { c.moveTo(h.x - s * len * 0.3, h.y + r * q); c.lineTo(h.x - s * len * (0.3 + v), h.y + r * q); } strich(c, 9, INK); strich(c, 4.5, "#fff"); }
     c.globalAlpha = 1;
   },
   // Direkt hinter dem Ball, vor den Spielern: der Bart als Schleuder
@@ -355,14 +353,14 @@ export default {
     if (b.fxP < 3) { lederball(c, r * 1.06, b.x * 0.012, 4.6); return; }
     const R = r * 1.4; lederball(c, R, s * t * 14, 5);
     c.scale(s * R, R); schnauzer(c, WEHT, 0.12, 0.3, 0.1, { rand: true, zitter: Math.sin(t * 30) * 7 });
-    c.beginPath(); c.ellipse(0.18, 0.1, 0.22, 0.18, 0, 0, TAU); voll(c, "#f09a78"); zug(c, 0.09, INK);
+    c.beginPath(); c.ellipse(0.18, 0.1, 0.22, 0.18, 0, 0, TAU); fuelle(c, "#f09a78"); strich(c, 0.09, INK);
   },
 
   // Am Gegner: Der Bart klebt im Gesicht und schlägt in der Luft wie zwei Flügel
   wirkung(c, p, r, t) {
     const k = 1.3 - p.wk.t, an = 1 + 0.5 * (1 - smooth(k / 0.14)), luft = !p.onG, weg = smooth((0.14 - p.wk.t) / 0.14);
     c.translate(p.x, p.y - weg * r * 0.7); c.scale(p.dir * r * an, r * an);
-    if (luft && p.vy > 0) { c.save(); c.scale(p.dir, 1); c.beginPath(); for (const [x, l] of [[-1.35, 0.5], [1.35, 0.5], [-0.75, 0.32], [0.75, 0.32]]) { const y = 1.42 + ((t * 1.8 + l) % 0.35); c.moveTo(x, y); c.lineTo(x, y + l); } c.lineCap = "round"; zug(c, 0.17, INK); zug(c, 0.085, "#fff"); c.restore(); }
+    if (luft && p.vy > 0) { c.save(); c.scale(p.dir, 1); c.beginPath(); for (const [x, l] of [[-1.35, 0.5], [1.35, 0.5], [-0.75, 0.32], [0.75, 0.32]]) { const y = 1.42 + ((t * 1.8 + l) % 0.35); c.moveTo(x, y); c.lineTo(x, y + l); } c.lineCap = "round"; strich(c, 0.17, INK); strich(c, 0.085, "#fff"); c.restore(); }
     const P = luft ? schlag(t * 17) : misch(BART.ruhig, BART.froh, 0.5 + 0.5 * Math.sin(t * 9));
     schnauzer(c, P, 0.17, 0.36, 0.085, { zitter: Math.sin(t * 21) * 4 });
   },
@@ -377,9 +375,9 @@ export default {
       glow(c, p.x, p.y, r * 2.6, "255,233,189", 0.5 * a);
       c.globalAlpha = a; c.lineCap = "round"; c.beginPath();
       for (const s of [-1, 1]) for (const [q, l] of [[1.75, 0.55], [2.15, 0.36]]) { const y = p.y + r * mix(0.5, -0.4, hub); c.moveTo(p.x + s * r * q, y - r * l); c.quadraticCurveTo(p.x + s * r * (q + 0.24), y, p.x + s * r * q, y + r * l); }
-      zug(c, 10, INK); zug(c, 5, "#fff");
+      strich(c, 10, INK); strich(c, 5, "#fff");
       // Staubringe am Boden, wo der Wind auftrifft
-      const q = calm ? 0.5 : (t * 1.7) % 1; c.globalAlpha = a * (1 - q); c.beginPath(); c.ellipse(p.x, G - 2, r * (0.8 + q * 1.2), 9, 0, 0, TAU); zug(c, 5, "rgba(255,255,255,.8)"); c.globalAlpha = 1;
+      const q = calm ? 0.5 : (t * 1.7) % 1; c.globalAlpha = a * (1 - q); c.beginPath(); c.ellipse(p.x, G - 2, r * (0.8 + q * 1.2), 9, 0, 0, TAU); strich(c, 5, "rgba(255,255,255,.8)"); c.globalAlpha = 1;
       for (let j = 0; j < 3; j++) { const w = calm ? j * 0.3 : (t * 0.5 + j / 3) % 1, x = p.x + (j - 1) * r * 1.5, y = p.y - r * (1.7 + w * 0.7); c.globalAlpha = a * Math.sin(w * Math.PI); shape(c, star(x, y, 7, 18, 4), GARN, INK, 4); } c.globalAlpha = 1;
     }
     if (p.mood === "sad" && u > 0.05 && u < 0.3) {   // die langen Spitzen klatschen auf den Rasen

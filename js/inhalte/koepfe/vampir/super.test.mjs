@@ -1,6 +1,7 @@
 // Kringelhalm: feste Uhr, unberührbar im Halm, Abwehr am Schuss und am hängenden Ende, Saftschuhe, Nahschuss, Spiegelbild
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { rolle } from "../../../../tests/lib/inhalte.mjs";
 const P = await import("../../../core/physics.js"), C = await import("../../../content/config.js"), RB = await import("../../../core/rollback.js");
 const { fireSuper } = await import("../../../core/sim/supers.js"), { fixOk } = await import("../../../core/rbfix.js");
@@ -118,4 +119,10 @@ test("der Computer setzt den Super selbst ein und wehrt ihn ab, auf beiden Seite
     for (let f = 0; f < 300 && b.ph === "play"; f++) { P.tick(b, [{}, {}]); if (b.ev.splice(0).some(e => e.t === "save" && e.i !== i)) { abwehr[i]++; break; } }
   }
   assert.ok(Math.min(...einsatz) >= 2, `Einsatz links, rechts: ${einsatz} von je 5`); assert.ok(Math.min(...abwehr) >= 3, `Abwehr gegen links, rechts: ${abwehr} von je 5`);
+});
+
+test("bild.js zeichnet den Halm mit denselben Maßen und Zeiten wie die Mechanik", () => {
+  const lies = f => readFileSync(new URL(f, import.meta.url), "utf8"), a = lies("mechanik.js"), b = lies("bild.js"), wert = (s, n) => s.match(new RegExp(`\\b${n}(?: =|:) ([\\d.]+)`))?.[1];
+  for (const [n, m = n] of [["KNICK_AB"], ["OBEN"], ["MY"], ["RING", "R"], ["ECKE"], ["KNIE"], ["AUS"], ["FAHRT"], ["SAUGEN"]]) { assert.ok(wert(a, m), m); assert.equal(wert(b, n), wert(a, m), n); }
+  assert.ok(Math.abs(wert(b, "LOS") - wert(a, "AUS") - wert(a, "FAHRT") - wert(a, "PAUSE")) < 1e-9, "LOS"); assert.equal(+wert(b, "LOS"), LOS);
 });

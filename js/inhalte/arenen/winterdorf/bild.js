@@ -2,11 +2,10 @@
 // den Fangplatz an), fängt den Ball und wirft ihn dorthin zurück, wo er herkam. Alles, was mitspielt, folgt aus o.z in
 // mechanik.js (ph, k, hand, seite), der Rest aus der Zeit. Konturen: INK nur für Spielteile, Schneemann und Dorf sind weicher.
 // Alle Orte gelten für die normale Feldbreite; mittig() rückt die Kulisse in die Mitte des Felds im laufenden Spiel.
-import { FT, G, INK, JUBEL, TAU, W, W0, back, blit, box, clamp, ell, glow, inside, layer, lin, linX, mix, poly, rng, shape, smooth, star } from "../../zeichnen.js";
+import { FT, G, INK, JUBEL, TAU, W, W0, back, blit, box, clamp, ell, glow, inside, layer, lin, linX, mittig, mix, poly, rng, shape, smooth, star } from "../../zeichnen.js";
 
 const { abs, atan2, ceil, cos, exp, hypot, max, min, PI, round, sign, sin } = Math;
 const M = W0 / 2, L5 = "#2a2158", DK = "#5a4a9c";   // Konturen: L5 Schneemann und Zuschauer, DK Dorf im Dunst
-const mittig = c => { const dx = W / 2 - M; c.translate(dx, 0); return dx; };
 const jubel = g => (g < JUBEL ? smooth(g / 0.3) * (1 - smooth((g - JUBEL + 0.6) / 0.6)) : 0);
 /** Wie wenig Platz über der Bande ist: 0 am Computer, 1 am Handy quer, 2 dort mit Tasten unter dem Feld. Der Schneemann wird dann kleiner */
 const enge = y0 => clamp((y0 + 205) / 122, 0, 1) + clamp((y0 + 83) / 115, 0, 1);

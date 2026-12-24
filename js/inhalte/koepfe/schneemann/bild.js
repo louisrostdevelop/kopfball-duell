@@ -1,7 +1,7 @@
 // Herr Tropf: Schneekopf mit blauem Emaille-Eimer, durch dessen Loch ein kleiner Untermieter schaut. Gezeichnet in
 // Kopfradien (Mitte 0, 0, vorne = +x). Bei einem Tor fliegt der Hut samt Untermieter hoch und landet über den Augen, bei einem
 // Gegentor schmilzt er zur Pfütze, und der Kleine winkt aus dem Eimer mit der Karotte.
-import { G, INK, TAU, TEAMFARBE, blit, clamp, drawHead, layer, mix, smooth, starPath, stuecke } from "../../zeichnen.js";
+import { G, INK, TAU, TEAMFARBE, blit, clamp, drawHead, fuelle, layer, mix, smooth, starPath, strich, stuecke } from "../../zeichnen.js";
 
 const F = { schnee: "#f7fbff", schatten: "#c4d9f2", tief: "#9dbce6", blau: "#2f6fe0", dunkel: "#1c479f", hell: "#77a8ff", weiss: "#ffffff", karotte: "#ff8a1f", karotteD: "#df5a0c", karotteH: "#ffc27a", schal: "#e23b3b", schalD: "#a81f36", creme: "#fff0cf", kohle: "#1a2036", holz: "#b06b3a", blatt: "#5fcf5a", loch: "#10193f" };
 const PI = Math.PI, sin = Math.sin, cos = Math.cos;
@@ -9,18 +9,16 @@ const PI = Math.PI, sin = Math.sin, cos = Math.cos;
 // ---------- Bausteine ----------
 // Jedes Teil kommt in zwei Durchgängen: S.p 0 = weißer Sticker-Rand, S.p 1 = Farbe mit Kontur
 const oval = (c, x, y, a, b = a, w = 0) => { c.beginPath(); c.ellipse(x, y, a, b, w, 0, TAU); };
-const malen = (c, col) => { c.fillStyle = col; c.fill(); };
-const zieh = (c, w, col) => { c.lineWidth = w; c.strokeStyle = col; c.stroke(); };
 function teil(c, S, bau, col, innen) {
   bau();
-  if (!S.p) { zieh(c, S.lw * 3.8, "#fff"); return; }
-  malen(c, col);
+  if (!S.p) { strich(c, S.lw * 3.8, "#fff"); return; }
+  fuelle(c, col);
   if (innen) { c.save(); c.clip(); innen(); c.restore(); bau(); }
-  zieh(c, S.lw, INK);
+  strich(c, S.lw, INK);
 }
 function draht(c, S, bau, w, col) {
-  bau(); if (!S.p) { zieh(c, w + S.lw * 4.4, "#fff"); return; }
-  zieh(c, w + S.lw * 1.7, INK); zieh(c, w, col);
+  bau(); if (!S.p) { strich(c, w + S.lw * 4.4, "#fff"); return; }
+  strich(c, w + S.lw * 1.7, INK); strich(c, w, col);
 }
 const beide = (c, lw, fn) => { for (const p of [0, 1]) fn({ p, lw }); };
 /** Zwischenbild in Kopfradien: im Spiel aus dem Speicher (R = 54, in anderthalbfacher Auflösung), in Menüs direkt */
@@ -37,42 +35,42 @@ const randForm = c => { c.beginPath(); c.moveTo(-0.93, -0.15); c.quadraticCurveT
 /** Körper des Eimers mit der Öffnung nach unten, Ursprung in der Mitte des Rands. o: { gross: Loch, team: Farbe des Rands, klein, zu: ohne Loch } */
 function eimerBlech(c, S, o) {
   teil(c, S, () => eimerForm(c), F.blau, () => {
-    c.beginPath(); c.moveTo(0.42, -1.4); c.quadraticCurveTo(0.62, -0.6, 0.6, 0.4); c.lineTo(1.2, 0.4); c.lineTo(1.2, -1.4); c.closePath(); malen(c, F.dunkel);
-    c.beginPath(); c.moveTo(-0.47, -0.98); c.lineTo(-0.66, -0.2); zieh(c, 0.12, F.hell); c.beginPath(); c.moveTo(-0.33, -1.0); c.lineTo(-0.35, -0.9); zieh(c, 0.08, "#dbe8ff");
+    c.beginPath(); c.moveTo(0.42, -1.4); c.quadraticCurveTo(0.62, -0.6, 0.6, 0.4); c.lineTo(1.2, 0.4); c.lineTo(1.2, -1.4); c.closePath(); fuelle(c, F.dunkel);
+    c.beginPath(); c.moveTo(-0.47, -0.98); c.lineTo(-0.66, -0.2); strich(c, 0.12, F.hell); c.beginPath(); c.moveTo(-0.33, -1.0); c.lineTo(-0.35, -0.9); strich(c, 0.08, "#dbe8ff");
     if (o.klein) return;
-    for (const y of [-0.98, -0.27]) { c.beginPath(); c.moveTo(-0.9, y + 0.04); c.quadraticCurveTo(0, y - 0.13 + (y > -0.5 ? 0.32 : 0), 0.9, y + 0.04); zieh(c, S.lw * 0.75, F.dunkel); }   // Rillen
-    for (const [x, y, a] of [[-0.42, -0.5, 0.05], [0.54, -0.92, 0.042], [0.64, -0.3, 0.045]]) { oval(c, x, y, a); malen(c, "#eaf2ff"); }   // Emaille-Sprenkel
-    c.beginPath(); for (const [x, y] of [[-0.58, -0.17], [-0.46, -0.22], [-0.36, -0.15], [-0.38, -0.04], [-0.52, -0.02]]) c.lineTo(x, y); c.closePath(); malen(c, "#3a4562"); zieh(c, 0.035, "#cfe0ff");   // abgeplatzte Stelle
+    for (const y of [-0.98, -0.27]) { c.beginPath(); c.moveTo(-0.9, y + 0.04); c.quadraticCurveTo(0, y - 0.13 + (y > -0.5 ? 0.32 : 0), 0.9, y + 0.04); strich(c, S.lw * 0.75, F.dunkel); }   // Rillen
+    for (const [x, y, a] of [[-0.42, -0.5, 0.05], [0.54, -0.92, 0.042], [0.64, -0.3, 0.045]]) { oval(c, x, y, a); fuelle(c, "#eaf2ff"); }   // Emaille-Sprenkel
+    c.beginPath(); for (const [x, y] of [[-0.58, -0.17], [-0.46, -0.22], [-0.36, -0.15], [-0.38, -0.04], [-0.52, -0.02]]) c.lineTo(x, y); c.closePath(); fuelle(c, "#3a4562"); strich(c, 0.035, "#cfe0ff");   // abgeplatzte Stelle
   });
   teil(c, S, () => randForm(c), o.team || F.weiss, () => {
-    c.beginPath(); if (o.team) { c.moveTo(-0.8, -0.03); c.quadraticCurveTo(0, 0.2, 0.55, 0.02); zieh(c, 0.055, "#fff"); } else { c.moveTo(-1, 0.13); c.quadraticCurveTo(0, 0.44, 1, 0.13); zieh(c, 0.15, F.schatten); }
+    c.beginPath(); if (o.team) { c.moveTo(-0.8, -0.03); c.quadraticCurveTo(0, 0.2, 0.55, 0.02); strich(c, 0.055, "#fff"); } else { c.moveTo(-1, 0.13); c.quadraticCurveTo(0, 0.44, 1, 0.13); strich(c, 0.15, F.schatten); }
   });
   if (!S.p || o.zu) return;
   const g = o.gross || 1, loch = q => { c.beginPath(); LOCHRAND.forEach((v, i) => { const a = i / LOCHRAND.length * TAU + 0.2; c.lineTo(LOCH[0] + cos(a) * 0.41 * g * v * q, LOCH[1] + sin(a) * 0.35 * g * v * q); }); c.closePath(); };
-  if (o.klein) { oval(c, LOCH[0], LOCH[1], 0.4, 0.3); malen(c, F.loch); return; }
-  loch(1.08); malen(c, F.hell); zieh(c, S.lw * 0.7, INK); loch(0.9); malen(c, F.loch);
+  if (o.klein) { oval(c, LOCH[0], LOCH[1], 0.4, 0.3); fuelle(c, F.loch); return; }
+  loch(1.08); fuelle(c, F.hell); strich(c, S.lw * 0.7, INK); loch(0.9); fuelle(c, F.loch);
 }
 /** Henkel: hängt hinten herunter und schwingt um w nach */
 function henkel(c, S, w) {
   c.save(); c.translate(-0.85, -0.06); c.rotate(w);
   draht(c, S, () => { c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-0.36, -0.2, -0.62, 0.12, -0.42, 0.52); }, 0.045, "#e4ecf8");
   draht(c, S, () => { c.beginPath(); c.moveTo(-0.52, 0.18); c.lineTo(-0.45, 0.46); }, 0.12, F.creme);
-  if (S.p) { oval(c, 0, 0, 0.07); malen(c, "#e4ecf8"); zieh(c, S.lw * 0.6, INK); }
+  if (S.p) { oval(c, 0, 0, 0.07); fuelle(c, "#e4ecf8"); strich(c, S.lw * 0.6, INK); }
   c.restore();
 }
 /** Augen des Kleinen im dunklen Loch. o: { blick: [x, y], mood, blink, klein } */
 function bewohner(c, S, o) {
   const [x0, y0] = LOCH, zu = o.blink, lw = S.lw;
   c.lineCap = "round";
-  if (o.klein) { for (const s of [-1, 1]) { const x = x0 + s * 0.17; if (o.mood === "angry") { c.beginPath(); c.moveTo(x + s * 0.13, y0 - 0.15); c.lineTo(x - s * 0.1, y0); c.lineTo(x + s * 0.13, y0 + 0.15); zieh(c, 0.09, "#cfe0ff"); } else { oval(c, x, y0, 0.13, 0.17); malen(c, "#cfe0ff"); oval(c, x + o.blick[0] * 0.04, y0 + o.blick[1] * 0.07, 0.075); malen(c, INK); } } return; }
+  if (o.klein) { for (const s of [-1, 1]) { const x = x0 + s * 0.17; if (o.mood === "angry") { c.beginPath(); c.moveTo(x + s * 0.13, y0 - 0.15); c.lineTo(x - s * 0.1, y0); c.lineTo(x + s * 0.13, y0 + 0.15); strich(c, 0.09, "#cfe0ff"); } else { oval(c, x, y0, 0.13, 0.17); fuelle(c, "#cfe0ff"); oval(c, x + o.blick[0] * 0.04, y0 + o.blick[1] * 0.07, 0.075); fuelle(c, INK); } } return; }
   for (const s of [-1, 1]) {
     const x = x0 + 0.01 + s * 0.155, y = y0 - 0.02;
-    if (o.mood === "angry") { c.beginPath(); c.moveTo(x + s * 0.1, y - 0.12); c.lineTo(x - s * 0.09, y); c.lineTo(x + s * 0.1, y + 0.12); zieh(c, 0.075, "#fff"); continue; }
-    if (zu) { c.beginPath(); c.moveTo(x - 0.11, y + 0.02); c.lineTo(x + 0.11, y + 0.02); zieh(c, 0.06, "#fff"); continue; }
-    oval(c, x, y, 0.138, 0.165); malen(c, "#fff");
-    oval(c, x + o.blick[0] * 0.06, y + o.blick[1] * 0.075, 0.078); malen(c, INK); oval(c, x + o.blick[0] * 0.06 - 0.025, y + o.blick[1] * 0.075 - 0.03, 0.026); malen(c, "#fff");
+    if (o.mood === "angry") { c.beginPath(); c.moveTo(x + s * 0.1, y - 0.12); c.lineTo(x - s * 0.09, y); c.lineTo(x + s * 0.1, y + 0.12); strich(c, 0.075, "#fff"); continue; }
+    if (zu) { c.beginPath(); c.moveTo(x - 0.11, y + 0.02); c.lineTo(x + 0.11, y + 0.02); strich(c, 0.06, "#fff"); continue; }
+    oval(c, x, y, 0.138, 0.165); fuelle(c, "#fff");
+    oval(c, x + o.blick[0] * 0.06, y + o.blick[1] * 0.075, 0.078); fuelle(c, INK); oval(c, x + o.blick[0] * 0.06 - 0.025, y + o.blick[1] * 0.075 - 0.03, 0.026); fuelle(c, "#fff");
   }
-  c.beginPath(); c.moveTo(x0 - 0.06, y0 + 0.09); c.lineTo(x0 + 0.2, y0 + 0.17); c.lineTo(x0 - 0.05, y0 + 0.24); c.closePath(); malen(c, F.karotte); zieh(c, lw * 0.45, INK);
+  c.beginPath(); c.moveTo(x0 - 0.06, y0 + 0.09); c.lineTo(x0 + 0.2, y0 + 0.17); c.lineTo(x0 - 0.05, y0 + 0.24); c.closePath(); fuelle(c, F.karotte); strich(c, lw * 0.45, INK);
 }
 /** Körper und Gesicht des Kleinen */
 function rumpf(c, S, o) {
@@ -83,15 +81,15 @@ function rumpf(c, S, o) {
   const lw = S.lw, m = o.mund || "froh";
   for (const s of [-1, 1]) {
     const ax = 0.12 + s * 0.4;
-    if (o.dreh !== undefined) { oval(c, ax, -0.2, 0.3); malen(c, "#fff"); zieh(c, lw * 0.5, INK); c.beginPath(); for (let k = 0; k <= 12; k++) { const a = o.dreh * s + k * 0.8, q = 0.03 + k * 0.018; c.lineTo(ax + cos(a) * q, -0.2 + sin(a) * q); } zieh(c, 0.075, INK); }
-    else if (m === "froh") { c.beginPath(); c.arc(ax, -0.1, 0.2, PI * 1.05, PI * 1.95); zieh(c, lw, INK); }
-    else if (m === "oh") { oval(c, ax, -0.24, 0.3, 0.36); malen(c, "#fff"); zieh(c, lw * 0.6, INK); oval(c, ax + (o.blick || 0) * 0.13, -0.22, 0.12); malen(c, INK); }
-    else { oval(c, ax, -0.18, 0.17, 0.2); malen(c, F.kohle); oval(c, ax + 0.05, -0.25, 0.06); malen(c, "#fff"); }
+    if (o.dreh !== undefined) { oval(c, ax, -0.2, 0.3); fuelle(c, "#fff"); strich(c, lw * 0.5, INK); c.beginPath(); for (let k = 0; k <= 12; k++) { const a = o.dreh * s + k * 0.8, q = 0.03 + k * 0.018; c.lineTo(ax + cos(a) * q, -0.2 + sin(a) * q); } strich(c, 0.075, INK); }
+    else if (m === "froh") { c.beginPath(); c.arc(ax, -0.1, 0.2, PI * 1.05, PI * 1.95); strich(c, lw, INK); }
+    else if (m === "oh") { oval(c, ax, -0.24, 0.3, 0.36); fuelle(c, "#fff"); strich(c, lw * 0.6, INK); oval(c, ax + (o.blick || 0) * 0.13, -0.22, 0.12); fuelle(c, INK); }
+    else { oval(c, ax, -0.18, 0.17, 0.2); fuelle(c, F.kohle); oval(c, ax + 0.05, -0.25, 0.06); fuelle(c, "#fff"); }
   }
   if (m === "oh") oval(c, 0.12, 0.56, 0.18, 0.24); else if (m === "froh") { c.beginPath(); c.arc(0.12, 0.3, 0.4, 0.06 * PI, 0.94 * PI); c.closePath(); } else { c.beginPath(); c.arc(0.12, 0.72, 0.24, 1.15 * PI, 1.85 * PI); }
-  if (m !== "ernst") malen(c, "#17306e"); zieh(c, lw * 0.7, INK);
+  if (m !== "ernst") fuelle(c, "#17306e"); strich(c, lw * 0.7, INK);
   if (o.klein) return;
-  c.beginPath(); c.moveTo(0.06, -0.06); c.lineTo(1.02, 0.13); c.lineTo(0.06, 0.28); c.closePath(); malen(c, F.karotte); zieh(c, lw * 0.75, INK);
+  c.beginPath(); c.moveTo(0.06, -0.06); c.lineTo(1.02, 0.13); c.lineTo(0.06, 0.28); c.closePath(); fuelle(c, F.karotte); strich(c, lw * 0.75, INK);
 }
 /** Der Kleine ganz (Radius r): Schneekugel mit Zweig-Armen und Blatt. o: { arm: 0 unten .. 1 hoch, arm2, mund: froh|oh|ernst, blick, dreh, w, lw, halt(c): etwas in der vorderen Hand, nur: 0 Rand oder 1 Farbe allein, klein, bild: Name des Zwischenbilds } */
 function kleiner(c, x, y, r, o = {}) {
@@ -117,9 +115,9 @@ function karotte(c, S, schlapp = 0, klein = false) {
   const bau = () => { c.beginPath(); c.moveTo(P[0][0], P[0][1] - P[0][3]); for (let i = 1; i <= N; i++) { const [u, v, w, d] = P[i]; c.lineTo(u + sin(w) * d, v - cos(w) * d); } const [ex, ey, ew, ed] = P[N]; c.arc(ex, ey, ed, ew - PI / 2, ew + PI / 2); for (let i = N - 1; i > 0; i--) { const [u, v, w, d] = P[i]; c.lineTo(u - sin(w) * d, v + cos(w) * d); } c.lineTo(0, P[0][3]); c.quadraticCurveTo(-0.16, 0, 0, -P[0][3]); c.closePath(); };
   teil(c, S, bau, F.karotte, () => {
     if (klein) return;
-    c.beginPath(); P.forEach(([u, v, w, d]) => c.lineTo(u - sin(w) * d, v + cos(w) * d)); zieh(c, 0.16, F.karotteD);
-    c.beginPath(); P.slice(0, 6).forEach(([u, v, w, d]) => c.lineTo(u + sin(w) * d * 0.55 + 0.03, v - cos(w) * d * 0.55)); zieh(c, 0.055, F.karotteH);
-    c.beginPath(); for (const [i, s] of [[2, 1], [3, -1], [5, 1]]) { const [u, v, w, d] = P[i]; c.moveTo(u + sin(w) * d * s, v - cos(w) * d * s); c.lineTo(u + 0.02 + sin(w) * d * s * 0.25, v - cos(w) * d * s * 0.25); } zieh(c, S.lw * 0.65, INK);
+    c.beginPath(); P.forEach(([u, v, w, d]) => c.lineTo(u - sin(w) * d, v + cos(w) * d)); strich(c, 0.16, F.karotteD);
+    c.beginPath(); P.slice(0, 6).forEach(([u, v, w, d]) => c.lineTo(u + sin(w) * d * 0.55 + 0.03, v - cos(w) * d * 0.55)); strich(c, 0.055, F.karotteH);
+    c.beginPath(); for (const [i, s] of [[2, 1], [3, -1], [5, 1]]) { const [u, v, w, d] = P[i]; c.moveTo(u + sin(w) * d * s, v - cos(w) * d * s); c.lineTo(u + 0.02 + sin(w) * d * s * 0.25, v - cos(w) * d * s * 0.25); } strich(c, S.lw * 0.65, INK);
   });
 }
 /** Schalende hinter dem Kopf: weht mit dem Tempo (wind 0..1) und dem Steigen (hoch -1..1) */
@@ -130,20 +128,20 @@ function schalEnde(c, S, o) {
     const [x, y, w] = p[4]; for (const k of [-0.33, 0.33]) { c.lineTo(x - 0.13, y + w * (k - 0.3)); c.lineTo(x - 0.03, y + w * k); } c.lineTo(x - 0.13, y + w * 0.75); c.lineTo(x, y + w);
     for (const i of [3, 2, 1]) c.quadraticCurveTo(p[i][0], p[i][1] + p[i][2], (p[i][0] + p[i - 1][0]) / 2, (p[i][1] + p[i][2] + p[i - 1][1] + p[i - 1][2]) / 2); c.lineTo(p[0][0], p[0][1] + p[0][2]); c.closePath();
   };
-  teil(c, S, bau, F.schal, () => { c.beginPath(); for (const i of [2, 4]) { const [x, y] = p[i], k = i > 3 ? 0.08 : 0; c.moveTo(x + k, y - 0.4); c.lineTo(x + k, y + 0.4); } zieh(c, 0.1, F.creme); c.beginPath(); p.forEach(([x, y, w]) => c.lineTo(x, y + w)); zieh(c, 0.09, F.schalD); });
+  teil(c, S, bau, F.schal, () => { c.beginPath(); for (const i of [2, 4]) { const [x, y] = p[i], k = i > 3 ? 0.08 : 0; c.moveTo(x + k, y - 0.4); c.lineTo(x + k, y + 0.4); } strich(c, 0.1, F.creme); c.beginPath(); p.forEach(([x, y, w]) => c.lineTo(x, y + w)); strich(c, 0.09, F.schalD); });
 }
 const schalForm = c => { c.beginPath(); c.moveTo(-0.92, 0.5); c.bezierCurveTo(-0.6, 0.94, 0.56, 0.98, 0.93, 0.46); c.quadraticCurveTo(1.09, 0.52, 1.03, 0.66); c.bezierCurveTo(0.62, 1.29, -0.62, 1.27, -1.01, 0.7); c.quadraticCurveTo(-1.07, 0.55, -0.92, 0.5); c.closePath(); };
 function schalBand(c, S) {
   teil(c, S, () => schalForm(c), F.schal, () => {
-    c.beginPath(); c.moveTo(-1.15, 0.76); c.bezierCurveTo(-0.62, 1.34, 0.62, 1.36, 1.15, 0.7); zieh(c, 0.14, F.schalD);
-    c.beginPath(); for (const x of [-0.32, 0.12, 0.56]) { c.moveTo(x, 0.6); c.lineTo(x * 1.14, 1.3); } zieh(c, 0.1, F.creme);
+    c.beginPath(); c.moveTo(-1.15, 0.76); c.bezierCurveTo(-0.62, 1.34, 0.62, 1.36, 1.15, 0.7); strich(c, 0.14, F.schalD);
+    c.beginPath(); for (const x of [-0.32, 0.12, 0.56]) { c.moveTo(x, 0.6); c.lineTo(x * 1.14, 1.3); } strich(c, 0.1, F.creme);
   });
-  teil(c, S, () => oval(c, -0.72, 0.8, 0.2, 0.17, 0.6), F.schal); if (S.p) { oval(c, -0.77, 0.74, 0.07, 0.04, 0.6); malen(c, "rgba(255,255,255,.6)"); }
+  teil(c, S, () => oval(c, -0.72, 0.8, 0.2, 0.17, 0.6), F.schal); if (S.p) { oval(c, -0.77, 0.74, 0.07, 0.04, 0.6); fuelle(c, "rgba(255,255,255,.6)"); }
 }
 /** Kohlestück mit wenigen Kanten */
-function kohle(c, x, y, r, w = 0) { c.beginPath(); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + w, q = r * (i % 2 ? 0.94 : 1.08); c.lineTo(x + cos(a) * q, y + sin(a) * q * 1.08); } c.closePath(); malen(c, F.kohle); zieh(c, r * 0.22, INK); }
-function tropfen(c, x, y, r, lw, col = "#7cc4ff") { c.beginPath(); c.moveTo(x, y - r * 2); c.quadraticCurveTo(x + r * 1.25, y - r * 0.2, x + r, y + r * 0.2); c.arc(x, y + r * 0.1, r, 0, PI); c.quadraticCurveTo(x - r * 1.25, y - r * 0.2, x, y - r * 2); c.closePath(); malen(c, col); zieh(c, lw * 0.6, INK); }
-function dampf(c, x, y, r, lw) { const b = () => { c.beginPath(); c.arc(x - r * 0.75, y, r * 0.65, PI * 0.5, PI * 1.5); c.arc(x, y - r * 0.5, r * 0.8, PI, TAU); c.arc(x + r * 0.8, y, r * 0.6, PI * 1.5, PI * 0.5); c.closePath(); }; b(); zieh(c, lw * 2.6, "#fff"); b(); malen(c, "#fff"); zieh(c, lw * 0.7, INK); }
+function kohle(c, x, y, r, w = 0) { c.beginPath(); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + w, q = r * (i % 2 ? 0.94 : 1.08); c.lineTo(x + cos(a) * q, y + sin(a) * q * 1.08); } c.closePath(); fuelle(c, F.kohle); strich(c, r * 0.22, INK); }
+function tropfen(c, x, y, r, lw, col = "#7cc4ff") { c.beginPath(); c.moveTo(x, y - r * 2); c.quadraticCurveTo(x + r * 1.25, y - r * 0.2, x + r, y + r * 0.2); c.arc(x, y + r * 0.1, r, 0, PI); c.quadraticCurveTo(x - r * 1.25, y - r * 0.2, x, y - r * 2); c.closePath(); fuelle(c, col); strich(c, lw * 0.6, INK); }
+function dampf(c, x, y, r, lw) { const b = () => { c.beginPath(); c.arc(x - r * 0.75, y, r * 0.65, PI * 0.5, PI * 1.5); c.arc(x, y - r * 0.5, r * 0.8, PI, TAU); c.arc(x + r * 0.8, y, r * 0.6, PI * 1.5, PI * 0.5); c.closePath(); }; b(); strich(c, lw * 2.6, "#fff"); b(); fuelle(c, "#fff"); strich(c, lw * 0.7, INK); }
 
 // ---------- Haltung ----------
 // feld() läuft vor den Köpfen und kennt den Spieler (Tempo, Tor, Eimer unterwegs); der Kopf holt sich die Notiz im selben
@@ -224,32 +222,32 @@ function gesicht(c, h) {
   c.lineCap = "round"; const by = 0.05, r = klein ? 0.22 : 0.19;
   for (const s of [-1, 1]) {
     const x = 0.02 + s * 0.35, y = -0.12 + (sad ? 0.04 : 0) + (mood === "angry" ? 0.1 : 0);
-    if (mood === "happy") { c.beginPath(); c.arc(x, y + by + 0.03, klein ? 0.21 : 0.19, PI * 1.06, PI * 1.94); zieh(c, lw * (klein ? 1.9 : 1.7), INK); }
-    else if (h.blink) { c.beginPath(); c.moveTo(x - 0.15, y + 0.03); c.lineTo(x + 0.15, y + 0.03); zieh(c, lw * 1.5, INK); }
+    if (mood === "happy") { c.beginPath(); c.arc(x, y + by + 0.03, klein ? 0.21 : 0.19, PI * 1.06, PI * 1.94); strich(c, lw * (klein ? 1.9 : 1.7), INK); }
+    else if (h.blink) { c.beginPath(); c.moveTo(x - 0.15, y + 0.03); c.lineTo(x + 0.15, y + 0.03); strich(c, lw * 1.5, INK); }
     else {
       const bx = x + h.blick[0] * 0.035, yy = y + h.blick[1] * 0.03, g = sorge ? r * 1.1 : r; kohle(c, bx, yy, g, s);
-      if (!klein) { oval(c, bx + h.blick[0] * 0.055 + 0.015, yy + h.blick[1] * 0.05 - 0.045, g * 0.44, g * 0.5); malen(c, "#fff"); oval(c, bx - 0.055, yy + 0.07, g * 0.16); malen(c, "#8fb4f0"); }
-      else { oval(c, bx + 0.06, yy - 0.07, 0.095); malen(c, "#fff"); }
+      if (!klein) { oval(c, bx + h.blick[0] * 0.055 + 0.015, yy + h.blick[1] * 0.05 - 0.045, g * 0.44, g * 0.5); fuelle(c, "#fff"); oval(c, bx - 0.055, yy + 0.07, g * 0.16); fuelle(c, "#8fb4f0"); }
+      else { oval(c, bx + 0.06, yy - 0.07, 0.095); fuelle(c, "#fff"); }
     }
-    if (!klein && (sad || sorge)) { const u = y - 0.3; const zug = () => { c.beginPath(); c.moveTo(x - 0.17, u + (s > 0 ? -0.06 : 0.07)); c.lineTo(x + 0.17, u + (s > 0 ? 0.07 : -0.06)); }; zug(); zieh(c, lw * 1.9, INK); zug(); zieh(c, lw * 0.8, F.holz); }   // Zweig-Brauen
+    if (!klein && (sad || sorge)) { const u = y - 0.3; const zug = () => { c.beginPath(); c.moveTo(x - 0.17, u + (s > 0 ? -0.06 : 0.07)); c.lineTo(x + 0.17, u + (s > 0 ? 0.07 : -0.06)); }; zug(); strich(c, lw * 1.9, INK); zug(); strich(c, lw * 0.8, F.holz); }   // Zweig-Brauen
   }
   const x = -0.1, y = 0.5;
   if (mood === "happy") {
     const maul = () => { c.beginPath(); c.moveTo(x - 0.36, y - 0.12); c.quadraticCurveTo(x, y + 0.02, x + 0.38, y - 0.1); c.quadraticCurveTo(x + 0.28, y + 0.27, x, y + 0.27); c.quadraticCurveTo(x - 0.3, y + 0.27, x - 0.36, y - 0.12); c.closePath(); };
-    maul(); malen(c, "#17306e"); c.save(); c.clip(); oval(c, x, y + 0.29, 0.22, 0.14); malen(c, "#ff8d9e"); c.restore(); maul(); zieh(c, lw, INK);
-    if (!klein) { c.beginPath(); c.rect(x - 0.17, y - 0.06, 0.14, 0.11); malen(c, "#fff"); zieh(c, lw * 0.5, INK); }
-  } else if (sorge) { oval(c, x + 0.02, y + 0.03, 0.12, 0.1 + sin(h.t * 5) * 0.02); malen(c, "#17306e"); zieh(c, lw, INK); }
+    maul(); fuelle(c, "#17306e"); c.save(); c.clip(); oval(c, x, y + 0.29, 0.22, 0.14); fuelle(c, "#ff8d9e"); c.restore(); maul(); strich(c, lw, INK);
+    if (!klein) { c.beginPath(); c.rect(x - 0.17, y - 0.06, 0.14, 0.11); fuelle(c, "#fff"); strich(c, lw * 0.5, INK); }
+  } else if (sorge) { oval(c, x + 0.02, y + 0.03, 0.12, 0.1 + sin(h.t * 5) * 0.02); fuelle(c, "#17306e"); strich(c, lw, INK); }
   else {   // ein durchgehender Bogen: einzelne Kohlestücke sähen klein wie Zähne aus
     c.beginPath();
     if (sad) c.arc(x, y + 0.27, 0.27, PI * 1.17, PI * 1.83);
     else if (mood === "angry") { c.moveTo(x - 0.27, y + 0.02); c.quadraticCurveTo(x + 0.06, y + 0.26, x + 0.32, y - 0.06); }
     else { c.arc(x, y - 0.26, 0.4, PI * 0.16, PI * 0.84); if (!klein) for (const s of [-1, 1]) { c.moveTo(x + s * 0.27, y - 0.05); c.lineTo(x + s * 0.41, y - 0.11); } }
-    zieh(c, lw * (klein ? 1.65 : 1.5), INK);
+    strich(c, lw * (klein ? 1.65 : 1.5), INK);
   }
 }
 /** Wütend: dicke Zweig-Brauen liegen wie ein V über dem Eimerrand */
 function zornbrauen(c, h) {
-  for (const [w, col] of [[h.lw * 2.9, INK], [h.lw * 1.35, F.holz]]) { c.beginPath(); for (const s of [-1, 1]) { const x = 0.02 + s * 0.36; c.moveTo(x + s * 0.27, -0.42); c.lineTo(x - s * 0.2, -0.16); if (!h.klein) { c.moveTo(x + s * 0.1, -0.33); c.lineTo(x + s * 0.12, -0.47); } } zieh(c, w, col); }
+  for (const [w, col] of [[h.lw * 2.9, INK], [h.lw * 1.35, F.holz]]) { c.beginPath(); for (const s of [-1, 1]) { const x = 0.02 + s * 0.36; c.moveTo(x + s * 0.27, -0.42); c.lineTo(x - s * 0.2, -0.16); if (!h.klein) { c.moveTo(x + s * 0.1, -0.33); c.lineTo(x + s * 0.12, -0.47); } } strich(c, w, col); }
 }
 /** Schmelznasen über den Schal (rechts und links vom Mund) und ein Tropfen, der abfällt */
 function nasen(c, h) {
@@ -257,7 +255,7 @@ function nasen(c, h) {
   for (const [x, w, l0, f] of [[-0.44, 0.095, 0.2, 0], [0.42, 0.085, 0.16, 2.4]]) {
     const o = 0.76 - 0.3 * x * x, l = l0 * (1 + 0.3 * sin(h.t * 1.5 + f)) + (h.mood === "sad" ? 0.1 : 0), u = o + l;
     const bau = () => { c.beginPath(); c.moveTo(x - w * 1.7, o - 0.04); c.quadraticCurveTo(x - w, o - 0.02, x - w, o + 0.06); c.lineTo(x - w, u); c.arc(x, u, w, PI, 0, true); c.lineTo(x + w, o + 0.06); c.quadraticCurveTo(x + w, o - 0.02, x + w * 1.7, o - 0.04); };
-    bau(); c.lineTo(x + w * 1.7, o - 0.1); c.lineTo(x - w * 1.7, o - 0.1); c.closePath(); malen(c, "#f2f8ff"); bau(); zieh(c, h.lw * 0.85, INK); oval(c, x - w * 0.3, u - 0.02, w * 0.22, w * 0.5); malen(c, "#fff");
+    bau(); c.lineTo(x + w * 1.7, o - 0.1); c.lineTo(x - w * 1.7, o - 0.1); c.closePath(); fuelle(c, "#f2f8ff"); bau(); strich(c, h.lw * 0.85, INK); oval(c, x - w * 0.3, u - 0.02, w * 0.22, w * 0.5); fuelle(c, "#fff");
     const k = (h.t * 0.45 + f) % 1; if (k > 0.55) tropfen(c, x, u + 0.12 + (k - 0.55) ** 2 * 1.6, 0.055, h.lw);
   }
 }
@@ -267,10 +265,10 @@ function vorderseite(c, h, S) {
   // Schnee: weicher Schatten vorn unten, Grübchen, rosa Backen
   ruhig(c, S, "schnee", [-1, -1, 1, 1], q => {
     q.save(); oval(q, 0, 0, 1 - h.lw * 0.9); q.clip(); q.beginPath(); q.rect(-2, -2, 4, 4); q.arc(-0.2, -0.24, 1.05, 0, TAU); q.fillStyle = F.schatten; q.fill("evenodd");
-    for (const [a, b, s] of [[-0.74, 0.02, 0.06], [-0.62, 0.2, 0.04], [0.74, -0.3, 0.045]]) { oval(q, a, b, s); malen(q, F.schatten); }
-    for (const s of [-1, 1]) { oval(q, 0.02 + s * 0.6, 0.21, 0.19, 0.13); malen(q, "#ff9db0"); } q.restore();
+    for (const [a, b, s] of [[-0.74, 0.02, 0.06], [-0.62, 0.2, 0.04], [0.74, -0.3, 0.045]]) { oval(q, a, b, s); fuelle(q, F.schatten); }
+    for (const s of [-1, 1]) { oval(q, 0.02 + s * 0.6, 0.21, 0.19, 0.13); fuelle(q, "#ff9db0"); } q.restore();
   });
-  if (!h.eimer || h.tor > 0.12 && h.tor < 1.2) { oval(c, -0.36, -0.62, 0.24, 0.12, -0.55); malen(c, "#fff"); c.beginPath(); c.arc(0, 0, 0.8, -1.05, -0.7); zieh(c, 0.05, F.tief); if (!h.klein && !h.eimer) draht(c, S, () => { c.beginPath(); c.moveTo(-0.02, -0.98); c.quadraticCurveTo(-0.02, -1.2, 0.16, -1.24); }, 0.06, F.holz); }   // Glatze mit einem letzten Zweig
+  if (!h.eimer || h.tor > 0.12 && h.tor < 1.2) { oval(c, -0.36, -0.62, 0.24, 0.12, -0.55); fuelle(c, "#fff"); c.beginPath(); c.arc(0, 0, 0.8, -1.05, -0.7); strich(c, 0.05, F.tief); if (!h.klein && !h.eimer) draht(c, S, () => { c.beginPath(); c.moveTo(-0.02, -0.98); c.quadraticCurveTo(-0.02, -1.2, 0.16, -1.24); }, 0.06, F.holz); }   // Glatze mit einem letzten Zweig
   if (h.m < 0.6) { c.globalAlpha *= 1 - h.m / 0.6; ruhig(c, S, "schal", [-1.3, 0.3, 1.3, 1.4], q => schalBand(q, S)); c.globalAlpha /= 1 - h.m / 0.6; } nasen(c, h); gesicht(c, h);
   if (h.mood === "sorge") { const k = h.t * 0.9 % 1; tropfen(c, -0.62, -0.5 + k * 0.3, 0.075, h.lw); }
   if (h.mood === "sad" && !h.m && !h.klein) { const k = h.t * 0.6 % 1; tropfen(c, -0.32, 0.18 + k * 0.42, 0.075, h.lw); }
@@ -286,11 +284,11 @@ function vorderseite(c, h, S) {
 /** Eingefroren: ein Eisblock um alles, auch um Eimer und Karotte */
 function eisblock(c, h) {
   const bau = () => { c.beginPath(); for (const [a, b] of [[-1.62, -0.45], [-1.15, -1.62], [-0.5, -1.95], [0.55, -1.9], [0.95, -1.35], [1.2, -0.5], [1.78, -0.1], [1.72, 0.62], [1.12, 1.18], [-1.1, 1.22], [-1.5, 0.75]]) c.lineTo(a, b); c.closePath(); };
-  bau(); zieh(c, h.lw * 3.8, "#fff"); bau(); malen(c, "rgba(92,178,240,.6)"); c.save(); c.clip();
-  c.beginPath(); c.moveTo(1.2, -0.5); c.lineTo(0.72, 1.4); c.lineTo(2, 1.4); c.lineTo(2, -0.5); c.closePath(); malen(c, "rgba(28,90,180,.35)");
-  c.beginPath(); c.moveTo(-1.15, -1.62); c.lineTo(-0.78, -1.2); c.lineTo(-1.05, 0.6); c.lineTo(-1.5, 0.75); c.moveTo(-0.72, -1.2); c.lineTo(0.62, -1.35); c.lineTo(0.95, -1.35); zieh(c, h.lw * 0.9, "#eaf8ff");
-  c.beginPath(); c.moveTo(-0.5, -0.05); c.lineTo(0.1, -0.85); c.moveTo(-0.32, 0.12); c.lineTo(0.02, -0.33); c.moveTo(0.9, 0.95); c.lineTo(1.4, 0.35); zieh(c, 0.12, "rgba(255,255,255,.85)"); c.restore();
-  bau(); zieh(c, h.lw * 1.2, INK);
+  bau(); strich(c, h.lw * 3.8, "#fff"); bau(); fuelle(c, "rgba(92,178,240,.6)"); c.save(); c.clip();
+  c.beginPath(); c.moveTo(1.2, -0.5); c.lineTo(0.72, 1.4); c.lineTo(2, 1.4); c.lineTo(2, -0.5); c.closePath(); fuelle(c, "rgba(28,90,180,.35)");
+  c.beginPath(); c.moveTo(-1.15, -1.62); c.lineTo(-0.78, -1.2); c.lineTo(-1.05, 0.6); c.lineTo(-1.5, 0.75); c.moveTo(-0.72, -1.2); c.lineTo(0.62, -1.35); c.lineTo(0.95, -1.35); strich(c, h.lw * 0.9, "#eaf8ff");
+  c.beginPath(); c.moveTo(-0.5, -0.05); c.lineTo(0.1, -0.85); c.moveTo(-0.32, 0.12); c.lineTo(0.02, -0.33); c.moveTo(0.9, 0.95); c.lineTo(1.4, 0.35); strich(c, 0.12, "rgba(255,255,255,.85)"); c.restore();
+  bau(); strich(c, h.lw * 1.2, INK);
 }
 
 export default {
@@ -335,14 +333,14 @@ export default {
     if (p.mood === "sad") {
       const m = (calm ? 1 : smooth(k / 0.8)) * (1 - smooth((k - 2.6) / 0.3)); if (m <= 0) return;
       c.beginPath(); for (let j = 0; j <= 40; j++) { const a = j / 40 * TAU, w = 1 + 0.06 * sin(a * 3 + 1); c.lineTo(p.x + cos(a) * r * 2.15 * m * w, fuss + 6 + sin(a) * r * 0.24 * m * w); } c.closePath();
-      malen(c, "#8ec3f5"); zieh(c, 4, INK); oval(c, p.x - r * 1.72 * m, fuss + 5, r * 0.2 * m, 3); malen(c, "#fff"); oval(c, p.x + r * 1.8 * m, fuss + 8, r * 0.13 * m, 2.5); malen(c, "#fff");
+      fuelle(c, "#8ec3f5"); strich(c, 4, INK); oval(c, p.x - r * 1.72 * m, fuss + 5, r * 0.2 * m, 3); fuelle(c, "#fff"); oval(c, p.x + r * 1.8 * m, fuss + 8, r * 0.13 * m, 2.5); fuelle(c, "#fff");
       return;
     }
     if (p.mood !== "happy" || k > 1.1) return;
     const u = calm ? 0.6 : clamp((k - 0.12) / 0.95, 0, 1); if (u <= 0) return;
     for (let j = 0; j < 8; j++) {   // ein paar Schneebälle und Flocken stieben nach links und rechts, Kopf und Hut bleiben frei
       const a = -PI / 2 + (j < 4 ? -1.35 + j * 0.3 : -0.35 + (j - 3) * 0.3) , v = r * (2.5 + (j * 7 % 5) * 0.3), x = p.x + cos(a) * v * (1 - (1 - u) ** 2) * 1.25, y = p.y + sin(a) * v * (1 - (1 - u) ** 2) + u * u * r * 1.5, q = r * (0.09 + (j % 3) * 0.035) * (1 - u ** 3); if (q < 2) continue;
-      if (j % 2) { oval(c, x, y, q * 1.2); malen(c, "#fff"); zieh(c, Math.min(3, q * 0.8), INK); } else flocke(c, x, y, q * 1.9, j + u * 2);
+      if (j % 2) { oval(c, x, y, q * 1.2); fuelle(c, "#fff"); strich(c, Math.min(3, q * 0.8), INK); } else flocke(c, x, y, q * 1.9, j + u * 2);
     }
   },
 
@@ -352,23 +350,23 @@ export default {
     const B = o.B.filter(q => q.y > G - 60);
     if (B.length > 1 && !(o.b.fxP === 1 && o.an && o.B.length - B.length > 8)) {
       const bahn = (w, y) => { c.beginPath(); B.forEach(q => c.lineTo(q.x, G + y - w * Math.min(1, 1.5 - 1.5 * q.u))); [...B].reverse().forEach(q => c.lineTo(q.x, G + y + w * Math.min(1, 1.5 - 1.5 * q.u))); c.closePath(); };
-      bahn(18, 4); malen(c, INK); bahn(13, 4); malen(c, F.tief); bahn(9.5, 1); malen(c, "#e4f3ff"); bahn(3, -3); malen(c, "#fff");
-      stuecke(c, B, 5, (q, k, z) => { const u = 13 * (1 - k * 0.7) + z * 4; oval(c, q.x, G - 11 - z * 5, u, u * 0.8); malen(c, "#fff"); zieh(c, 4, INK); });   // Schneewall
+      bahn(18, 4); fuelle(c, INK); bahn(13, 4); fuelle(c, F.tief); bahn(9.5, 1); fuelle(c, "#e4f3ff"); bahn(3, -3); fuelle(c, "#fff");
+      stuecke(c, B, 5, (q, k, z) => { const u = 13 * (1 - k * 0.7) + z * 4; oval(c, q.x, G - 11 - z * 5, u, u * 0.8); fuelle(c, "#fff"); strich(c, 4, INK); });   // Schneewall
     }
     if (!o.an) return;
-    if (o.b.fxP === 1) { stuecke(c, o.B, 3, (q, k) => { if (q.y > G - 60) return; oval(c, q.x, q.y, 14 * (1 - k * 0.7)); malen(c, "#fff"); zieh(c, 4, INK); }); return; }
+    if (o.b.fxP === 1) { stuecke(c, o.B, 3, (q, k) => { if (q.y > G - 60) return; oval(c, q.x, q.y, 14 * (1 - k * 0.7)); fuelle(c, "#fff"); strich(c, 4, INK); }); return; }
     // Schneewolke hinter dem Eimer: wächst mit dem Tempo
     const v = clamp(Math.abs(o.b.vx) / 860, 0, 1.4), frei = Math.abs(o.x - B[B.length - 1]?.x) || 0; if (v < 0.25 || frei < 110) return;
     const W = [0, 1, 2, 3, 4].map(j => { const k = (o.t * 2.2 + j / 5) % 1; return [o.x - o.dir * (72 + k * 95 * v), G - 14 - k * 34 - (j % 2) * 10, (25 - 15 * k) * Math.min(1, v + 0.1)]; });
-    for (const [d, col] of [[4.5, INK], [0, "#fff"]]) for (const [x, y, r] of W) { oval(c, x, y, r + d); malen(c, col); }
-    for (const [x, y, r] of W) { oval(c, x + r * 0.2, y + r * 0.35, r * 0.6, r * 0.4); malen(c, F.schatten); }
+    for (const [d, col] of [[4.5, INK], [0, "#fff"]]) for (const [x, y, r] of W) { oval(c, x, y, r + d); fuelle(c, col); }
+    for (const [x, y, r] of W) { oval(c, x + r * 0.2, y + r * 0.35, r * 0.6, r * 0.4); fuelle(c, F.schatten); }
   },
   dazu(c, b, t, o) {
     // kommt der Eimer dem Gegner nah, erschrickt der Kleine, der Rand leuchtet auf, und über dem Gegner steht: tritt!
     const q = o?.st?.p?.[1 - b.fxO], s = b.fxO ? -1 : 1, d = q ? (q.x - b.x) * s : -1;
     WARN = b.fx && b.fxP === 0 && b.fxT > 0.12 && d > 20 && d < 520 && q.y > G - 190 ? { k: smooth((520 - d) / 90), x: q.x, y: q.y - 54 * (q.sc || 1) * 2.25 } : null;
     if (b.fxP === 1 || !b.fxK || b.fxT > 0.3) return;   // Rückgabe: großes Plopp in der Farbe des neuen Besitzers
-    const k = b.fxT / 0.3, r = 60 + 62 * (1 - (1 - k) ** 2); c.globalAlpha = 1 - k ** 3; starPath(c, b.x - s * 14, b.y - 6, r, 0.3, 9, 0.62); zieh(c, 10, INK); malen(c, TEAMFARBE[b.fxO]); starPath(c, b.x - s * 14, b.y - 6, r * 0.66, 0.1, 9, 0.62); malen(c, "#fff"); c.globalAlpha = 1;
+    const k = b.fxT / 0.3, r = 60 + 62 * (1 - (1 - k) ** 2); c.globalAlpha = 1 - k ** 3; starPath(c, b.x - s * 14, b.y - 6, r, 0.3, 9, 0.62); strich(c, 10, INK); fuelle(c, TEAMFARBE[b.fxO]); starPath(c, b.x - s * 14, b.y - 6, r * 0.66, 0.1, 9, 0.62); fuelle(c, "#fff"); c.globalAlpha = 1;
   },
   kleid(c, br, b, t) {
     if (b.fxP === 1 || !b.fxT) return;   // der Eimer steckt am Fuß, der Ball fliegt frei; beim Zünden sitzt er noch auf dem Kopf
@@ -391,7 +389,7 @@ export default {
     if (q < 1) return;
     const huepf = p.onG === false ? 0 : Math.abs(sin(t * 12)) * 9 * Math.abs(lauf);
     c.translate(x, y - 20 * sc - huepf); c.rotate(-dir * a * 0.55 + sin(t * 12) * (0.06 + 0.16 * Math.abs(lauf)));
-    if (an > 0.6 && (rest > 0.75 || Math.abs(lauf) > 0.3)) { c.lineCap = "round"; for (const s of [-1, 1]) for (const w of [0, 1]) { const u = 62 + 8 * an, v = 22 - w * 24; c.beginPath(); c.moveTo(s * u, v); c.lineTo(s * (u + 22), v - 7 + 12 * (1 - w)); zieh(c, 11, INK); zieh(c, 5, "#ffe14d"); } }   // Schepper
+    if (an > 0.6 && (rest > 0.75 || Math.abs(lauf) > 0.3)) { c.lineCap = "round"; for (const s of [-1, 1]) for (const w of [0, 1]) { const u = 62 + 8 * an, v = 22 - w * 24; c.beginPath(); c.moveTo(s * u, v); c.lineTo(s * (u + 22), v - 7 + 12 * (1 - w)); strich(c, 11, INK); strich(c, 5, "#ffe14d"); } }   // Schepper
     c.scale(q * dir, q * 0.68);
     c.save(); c.rotate(PI); beide(c, 0.09, S => ruhig(c, { spiel: true }, `fuss${S.p}`, [-1.3, -1.5, 1.3, 0.6], u => eimerBlech(u, S, { gross: 1.3 }))); c.restore();
     // der Kleine schaut aus dem Loch, das jetzt auf dem Kopf steht
@@ -409,14 +407,14 @@ function postEimer(c, o) {
   });
   kleiner(c, -1.02, -1.62 - o.hopp, 0.74, { bild: "reiter", lw: 0.12, arm: o.arm, arm2: o.arm2, mund: o.mund, blick: o.blick, dreh: o.dreh, w: -0.1 - 0.1 * (o.fahrt || 0) + sin(o.t * 7) * 0.06 });
   beide(c, lw, S => ruhig(c, { spiel: true }, `rutsch${S.p}`, [-3, -1.8, 1, 1.6], q => teil(q, S, () => { q.beginPath(); q.moveTo(-0.05, -1.24); q.lineTo(-2.0, -0.86); q.quadraticCurveTo(-2.32, -0.02, -2.0, 0.78); q.lineTo(-0.05, 1.08); q.quadraticCurveTo(0.32, -0.08, -0.05, -1.24); q.closePath(); }, F.blau, () => {
-    q.beginPath(); q.moveTo(-2.6, 0.32); q.quadraticCurveTo(-1, 0.55, 0.4, 0.5); q.lineTo(0.4, 1.4); q.lineTo(-2.6, 1.4); q.closePath(); malen(q, F.dunkel);
-    q.beginPath(); q.moveTo(-1.86, -0.6); q.lineTo(-0.35, -0.86); zieh(q, 0.2, F.hell);
-    q.beginPath(); q.moveTo(-1.6, -1.2); q.quadraticCurveTo(-1.86, -0.05, -1.6, 1.1); zieh(q, 0.1, F.dunkel);
+    q.beginPath(); q.moveTo(-2.6, 0.32); q.quadraticCurveTo(-1, 0.55, 0.4, 0.5); q.lineTo(0.4, 1.4); q.lineTo(-2.6, 1.4); q.closePath(); fuelle(q, F.dunkel);
+    q.beginPath(); q.moveTo(-1.86, -0.6); q.lineTo(-0.35, -0.86); strich(q, 0.2, F.hell);
+    q.beginPath(); q.moveTo(-1.6, -1.2); q.quadraticCurveTo(-1.86, -0.05, -1.6, 1.1); strich(q, 0.1, F.dunkel);
   })));
   // der Kleine sitzt in seinem Loch: dunkler Rand vor ihm
-  c.beginPath(); c.moveTo(-1.62, -0.93); c.quadraticCurveTo(-1.02, -0.62, -0.42, -1.16); zieh(c, 0.36, INK); zieh(c, 0.13, F.hell);
+  c.beginPath(); c.moveTo(-1.62, -0.93); c.quadraticCurveTo(-1.02, -0.62, -0.42, -1.16); strich(c, 0.36, INK); strich(c, 0.13, F.hell);
   // Rand der Öffnung vor dem Ball
-  for (const [w, col] of [[0.62, "#fff"], [0.46, INK], [0.24, o.team]]) { c.beginPath(); c.moveTo(-0.02, -1.26); c.quadraticCurveTo(0.36, -0.08, -0.02, 1.1); zieh(c, w, col); }
+  for (const [w, col] of [[0.62, "#fff"], [0.46, INK], [0.24, o.team]]) { c.beginPath(); c.moveTo(-0.02, -1.26); c.quadraticCurveTo(0.36, -0.08, -0.02, 1.1); strich(c, w, col); }
   c.restore();
 }
 /** Nach dem Tor: der Eimer rutscht ins Netz, überschlägt sich und kippt den Ball aus; der Kleine jubelt obenauf */
@@ -431,12 +429,12 @@ function imNetz(c, x, s, k, calm) {
 function trittZeichen(c, dir, t) {
   c.lineJoin = c.lineCap = "round"; const q = 1 + 0.06 * sin(t * 12); c.scale(q, q);
   const blase = () => { c.beginPath(); c.arc(0, -38, 44, PI * 0.6, PI * 2.4); c.lineTo(0, 20); c.closePath(); };
-  blase(); zieh(c, 17, "#fff"); blase(); malen(c, "#ffe14d"); zieh(c, 7, INK);
+  blase(); strich(c, 17, "#fff"); blase(); fuelle(c, "#ffe14d"); strich(c, 7, INK);
   c.translate(0, -38); c.scale(dir * 1.15, 1.15);
-  for (const [y, l] of [[-13, 11], [1, 14], [15, 11]]) { c.beginPath(); c.moveTo(-33 + Math.abs(y) * 0.3, y); c.lineTo(-33 + l, y); zieh(c, 5, INK); }
+  for (const [y, l] of [[-13, 11], [1, 14], [15, 11]]) { c.beginPath(); c.moveTo(-33 + Math.abs(y) * 0.3, y); c.lineTo(-33 + l, y); strich(c, 5, INK); }
   c.rotate(-0.38); c.translate(5, 0);
   const schuh = () => { c.beginPath(); c.moveTo(-15, -20); c.lineTo(2, -20); c.lineTo(5, -6); c.quadraticCurveTo(24, -4, 25, 9); c.lineTo(-15, 9); c.closePath(); };
-  schuh(); malen(c, "#ff6a1a"); zieh(c, 5, INK); c.beginPath(); c.moveTo(-15, 12); c.lineTo(25, 12); zieh(c, 11, INK); zieh(c, 5, "#fff");
+  schuh(); fuelle(c, "#ff6a1a"); strich(c, 5, INK); c.beginPath(); c.moveTo(-15, 12); c.lineTo(25, 12); strich(c, 11, INK); strich(c, 5, "#fff");
 }
 /** Flocke mit dunkler Kontur */
-function flocke(c, x, y, r, w = 0) { for (const [b, col] of [[r * 0.72, INK], [r * 0.32, "#fff"]]) { c.beginPath(); for (let i = 0; i < 3; i++) { const a = w + i * PI / 3; c.moveTo(x - cos(a) * r, y - sin(a) * r); c.lineTo(x + cos(a) * r, y + sin(a) * r); } c.lineCap = "round"; zieh(c, b, col); } }
+function flocke(c, x, y, r, w = 0) { for (const [b, col] of [[r * 0.72, INK], [r * 0.32, "#fff"]]) { c.beginPath(); for (let i = 0; i < 3; i++) { const a = w + i * PI / 3; c.moveTo(x - cos(a) * r, y - sin(a) * r); c.lineTo(x + cos(a) * r, y + sin(a) * r); } c.lineCap = "round"; strich(c, b, col); } }

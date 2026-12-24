@@ -3,7 +3,7 @@
 // sie; das Schild am Kessel zeigt dasselbe. Vor dem Wechsel hickst der Frosch dreimal, das Schild verschwindet, eine Dampfwolke
 // trägt das neue, und er spuckt den neuen Trank in beide Kessel. Beim Tor drückt ihn das Banner platt, danach bläst er die
 // Schallblasen in der Farbe des Schützen auf. Alles richtet sich nach dem Zustand der Kessel (o.z) und des Balls (s.z).
-import { G, INK, TAU, W, blit, box, clamp, ell, eo, glow, inside, layer, lin, linX, poly, rng, shape, smooth, starPath } from "../../zeichnen.js";
+import { G, INK, TAU, W, blit, box, clamp, ell, eo, glow, inside, layer, lin, linX, mittig, poly, rng, shape, smooth, starPath } from "../../zeichnen.js";
 
 const FT = 330, M = 760;                              // der Raum ist um M gebaut und wird auf die Feldmitte geschoben
 const L2 = "#2a1440", LF = "#33195c";                 // Konturen: hinter dem Feld weicher, am Frosch violett, damit der Ball davor heraussticht
@@ -13,7 +13,6 @@ const TEAM = [["#ff8a3c", "255,208,160", "#c94a12"], ["#35cdf0", "198,246,255", 
 const HOLZ = "#b3603f", HELL = "#e39a5c", MESSING = "#f0b04c", BUECHER = ["#e0566e", "#3f8fb0", "#f0a63c", "#8a5ad0"];
 const KESSEL = "zauberlabor-kessel", TAKT = 8, WARN = 2, HICKS = WARN / 3, WURF = 1.3, FLUG = 0.42, DAUER = 5, ZEIGE = 0.5;   // Zeiten aus mechanik.js; der neue Trank fliegt ab WURF
 
-const mittig = c => { const dx = W / 2 - M; c.translate(dx, 0); return dx; };
 const ebene = (key, r, malen) => layer("zauberlabor-" + key, ...r, malen);
 /** Vorgezeichnetes um x, y in Größe k (quer) und ky (hoch) */
 function stempel(c, l, x, y, k = 1, ky = k) { c.save(); c.translate(x, y); c.scale(k, ky); blit(c, l); c.restore(); }
@@ -318,17 +317,17 @@ function leben(c) {
 
 export default ({ pitch, fieldLines, front }) => ({
   bg(b, R0) {
-    b.save(); b.lineJoin = b.lineCap = "round"; const dx = mittig(b), feld = f => { b.save(); b.translate(-dx, 0); f(); b.restore(); }, R = { ...R0, x0: R0.x0 - dx, x1: R0.x1 - dx };
+    b.save(); b.lineJoin = b.lineCap = "round"; const dx = mittig(b, M), feld = f => { b.save(); b.translate(-dx, 0); f(); b.restore(); }, R = { ...R0, x0: R0.x0 - dx, x1: R0.x1 - dx };
     wand(b, R); fenster(b); rezept(b); b.save(); b.translate(M - 368, 26); portraet(false)(b); b.restore(); for (const d of [-1, 1]) { const [x, y, a] = REGALORT(d); b.save(); b.translate(x, y); b.rotate(a); REGAL[d](b); b.restore(); }
     boden(b, R, { rasen: col => feld(() => pitch(b, R0, col, col, null)), linien: col => feld(() => fieldLines(b, col, R0)), vorn: () => feld(() => front(b, R0, "", "#481243", "", true)) }); b.restore();
   },
   mid(c, s) {
     if (s.still && !s.st) return;   // niedrige Grafik: Der Frosch bewegt sich auch dort, lite zeichnet ihn
-    c.lineJoin = c.lineCap = "round"; neueLage(s, mittig(c));
+    c.lineJoin = c.lineCap = "round"; neueLage(s, mittig(c, M));
     if (S.fein) for (let n = 0; n < 2; n++) { c.globalAlpha = 0.6 + (n ? 0.4 : -0.4) * Math.sin(S.t * 1.3); blit(c, ebene("sterne" + n, [M - 200, FY - 230, M + 200, FY], b => { for (let i = n; i < 10; i += 2) { const a = i * 2.4 + 0.5, q = 130 + (i * 53) % 90; stern(b, M - 20 + Math.cos(a) * q * 0.85, FY - Math.abs(Math.sin(a)) * q * 0.9, 6 + (i % 3) * 2, 0, "#fff3c8"); } })); } c.globalAlpha = 1;
     leben(c);
   },
-  lite(c, s) { c.lineJoin = c.lineCap = "round"; neueLage(s, mittig(c)); leben(c); },
+  lite(c, s) { c.lineJoin = c.lineCap = "round"; neueLage(s, mittig(c, M)); leben(c); },
   obs(c, o, q, t, el) {
     if (!el && !t) S = { ...S, t: 1, g: 9, calm: true, fein: false, b: null, z: null };   // Vorschau des Layouts im Menü
     if (o.t === KESSEL) kessel(c, o, q.x, q.y, el); else if (o.t !== "plat") return false; else if (Math.abs(q.x - W / 2) < 1) blit(c, ebene("stapel", [-o.w / 2 - 4, -4, o.w / 2 + 4, o.h + 4], stapel(o.w, o.h)), q.x, q.y);   // sonst: Wand des stehenden Kessels, er zeichnet sie mit
@@ -340,6 +339,6 @@ export default ({ pitch, fieldLines, front }) => ({
     c.lineCap = "round"; for (const [col, lw, a] of [[INK, 11, TAU], [tr.tief, 5, TAU], [tr.col, 6, e]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.arc(b.x, b.y, r, -TAU / 4, a - TAU / 4); c.stroke(); }
   },
   air(c, s) { // Staub im Kerzenlicht
-    if (s.calm) return; mittig(c); const { t } = s; c.fillStyle = "rgba(255,226,160,.6)"; c.beginPath(); for (let i = 0; i < 14; i++) { const x = M - 760 + ((i * 0.618) % 1) * 1520 + Math.sin(t * 0.4 + i * 1.9) * 50, y = 60 + ((i * 0.377 - t * 0.02 + 90) % 1) * 460, r = 1.4 + (i % 3) * 0.7; c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); } c.fill();
+    if (s.calm) return; mittig(c, M); const { t } = s; c.fillStyle = "rgba(255,226,160,.6)"; c.beginPath(); for (let i = 0; i < 14; i++) { const x = M - 760 + ((i * 0.618) % 1) * 1520 + Math.sin(t * 0.4 + i * 1.9) * 50, y = 60 + ((i * 0.377 - t * 0.02 + 90) % 1) * 460, r = 1.4 + (i % 3) * 0.7; c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); } c.fill();
   },
 });
