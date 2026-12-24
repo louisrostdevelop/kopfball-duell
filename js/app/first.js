@@ -24,6 +24,8 @@ export function firstDue() {
   const p = stored(); if (!p) return true;
   return !played(p) && !(p.firstAt && p.firstAt !== mine && Date.now() - p.firstAt < TAB_MS);
 }
+/** Das nächste Schnelle Spiel beginnt ohne Einstellungen: das geführte und danach bis Level 2 */
+export const quickDirect = () => firstDue() || (S.guided && S.level === 1);
 function mark(at) { mine = S.firstAt = at; save(); }
 
 export function startFirst() {

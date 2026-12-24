@@ -12,7 +12,7 @@ export default {
     "super.treffer": "Float-stache!",
   },
   es: {
-    name: "Abuelo Bigotes",
+    name: "Don Bigotes",
     "super.name": "Tirachinas de bigote",
     "super.desc": "Su bigote tensa el balón como un tirachinas. Si saltas demasiado pronto, te pasa por debajo.",
     "super.treffer": "¡Bigote volador!",
@@ -24,7 +24,7 @@ export default {
     "super.treffer": "Bigode voador!",
   },
   uk: {
-    name: "Дідусь Вусань",
+    name: "Вусань",
     "super.name": "Вусата рогатка",
     "super.desc": "Вуса натягують м’яч, мов рогатка. Стрибнеш зарано, і він промчить під тобою.",
     "super.treffer": "Вуса-крила!",

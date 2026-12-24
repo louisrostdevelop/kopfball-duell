@@ -20,6 +20,7 @@ import arenen_schloss from "../arenen/schloss/bild.js";
 import arenen_station from "../arenen/station/bild.js";
 import arenen_winterdorf from "../arenen/winterdorf/bild.js";
 import arenen_wolkenreich from "../arenen/wolkenreich/bild.js";
+import arenen_zauberlabor from "../arenen/zauberlabor/bild.js";
 import koepfe_kalle from "../koepfe/kalle/bild.js";
 import koepfe_yuki from "../koepfe/yuki/bild.js";
 import koepfe_bolt from "../koepfe/bolt/bild.js";
@@ -240,6 +241,7 @@ export const BILDER = {
     "station": arenen_station,
     "winterdorf": arenen_winterdorf,
     "wolkenreich": arenen_wolkenreich,
+    "zauberlabor": arenen_zauberlabor,
   },
   koepfe: {
     "kalle": koepfe_kalle,

@@ -24,7 +24,7 @@ export default {
     "super.treffer": "CLONC!",
   },
   uk: {
-    name: "Пан Крапля",
+    name: "Крапля",
     "super.name": "Відерна пошта",
     "super.desc": "М’яч ковзає у відрі до воріт. Копни його назад, бо відро застрягне на нозі!",
     "super.treffer": "ДЗЕНЬ!",

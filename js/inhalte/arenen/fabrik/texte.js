@@ -1,6 +1,6 @@
 export default {
   de: {
-    name: "Süßigkeitenfabrik",
+    name: "Naschfabrik",
     desc: "Die Blubbermaschine pustet Kaugummi ins Spiel. Fliegt der Ball hinein, klebt er kurz fest.",
     "layout.0.name": "Große Blase",
     "layout.0.desc": "Dicke Backen: Gleich klebt es in der Mitte! Wer den Ball zuerst antippt, schießt ihn los.",

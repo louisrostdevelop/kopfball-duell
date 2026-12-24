@@ -99,17 +99,16 @@ function flammen(c, s) {
     c.save(); c.translate(kx(i), DOCHT + 1); c.transform(1, 0, -schief, 1, 0, 0); c.scale(h * (1 + w * 0.2), hoch); blit(c, feuer()); c.restore();
   }
 }
-/** Die nächste Kerze: gestrichelte Flamme, bei der letzten größer, mit Schrift */
-const gestrichelt = letzte => layer("kerzenknall-naechste" + letzte, -40, -94, 40, 16, b => {
-  b.beginPath(); flamme(1)(b); b.fillStyle = letzte ? "rgba(255,190,60,.5)" : "rgba(255,206,120,.34)"; b.fill();
-  b.setLineDash([9, 11]); b.lineWidth = 13; b.strokeStyle = INK; b.stroke(); b.lineWidth = 7; b.strokeStyle = letzte ? "#ffd84a" : "#ffe2a0"; b.stroke(); b.setLineDash([]);
+/** Die nächste Kerze: blasse volle Flamme (nie als Strichlinie: die sieht klein wie eine Schlinge aus), bei der letzten größer, mit Schrift */
+const blasse = letzte => layer("kerzenknall-naechste" + letzte, -40, -94, 40, 16, b => {
+  b.beginPath(); flamme(1)(b); b.fillStyle = lin(b, -74, 0, [[0, letzte ? "#ffb52e" : "#ffe9b0"], [1, letzte ? "#ffe27a" : "#fff8e0"]]); b.fill(); b.lineWidth = 5; b.lineJoin = "round"; b.strokeStyle = letzte ? INK : "rgba(255,255,255,.95)"; b.stroke();
 });
 const wort = () => { const t = trn("modus.kerzenknall.letzte"), b2 = 330; return layer("kerzenknall-wort" + t, -b2, -44, b2, 44, b => {
   b.font = `60px ${displayFont()}`; b.textAlign = "center"; b.textBaseline = "middle"; b.lineWidth = 16; b.strokeStyle = INK; b.strokeText(t, 0, 0, 2 * b2 - 20); b.fillStyle = "#ffd84a"; b.fillText(t, 0, 0, 2 * b2 - 20); }); };
 function naechste(c, s) {
   const z = s.z; if (s.st && s.st.ph !== "play" || z.k < 0.5) return;
   const letzte = z.n === N - 1, puls = s.calm ? 0.5 : 0.5 + 0.5 * Math.sin(s.t * 5), g = (letzte ? 1.24 : 1) * (0.95 + 0.1 * puls);
-  c.save(); c.translate(kx(z.n), DOCHT + 1); c.scale(g, g); c.globalAlpha = 0.72 + 0.28 * puls; blit(c, gestrichelt(letzte)); c.restore();
+  c.save(); c.translate(kx(z.n), DOCHT + 1); c.scale(g, g); c.globalAlpha = 0.5 + 0.3 * puls; blit(c, blasse(letzte)); c.restore();
   const k = z.seit; if (!letzte || k > 1.6) return;
   c.save(); c.translate(W / 2 + 190, Math.max(DOCHT - 130, s.oben + 50)); c.globalAlpha = clamp((1.6 - k) / 0.3, 0, 1); const sc = s.calm ? 1 : back(k / 0.25); c.scale(sc, sc); c.rotate(-0.05); blit(c, wort()); c.restore();
 }

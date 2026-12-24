@@ -216,7 +216,7 @@ function gesicht(c, r, lw0, H, blick, blink) {
     const maul = [["M", -0.27, 0.3], ["Q", 0.14, 0.4, 0.54, 0.3], ["Q", 0.52, 0.82, 0.14, 0.82], ["Q", -0.25, 0.82, -0.27, 0.3], ["Z"]];
     pfad(c, r, maul); c.fillStyle = MUND; c.fill(); c.save(); c.clip(); oval(c, 0.12 * r, 0.82 * r, 0.25 * r, 0.18 * r); c.fillStyle = "#ff7fae"; c.fill(); c.restore(); pfad(c, r, maul); ink(c, lw * 0.9);
     zahn(c, r, lw, -0.09, 0.355, stufe ? 1.25 : 2); if (stufe) zahn(c, r, lw, 0.3, 0.36, 1.25);
-    if ((H.tor && k >= 1.2) || sz) saftbart(c, r, stufe, H.ruhig ? 0 : k || 0);
+    if ((H.tor && k >= 1.2) || sz) for (const [f, b] of [[INK, 0.2], [SAFT, 0.13]]) { c.lineCap = c.lineJoin = "round"; pfad(c, r, [["M", -0.42, 0.13], ["Q", -0.36, 0.3, -0.16, 0.26], ["Q", 0.02, 0.24, 0.12, 0.17], ["Q", 0.22, 0.24, 0.42, 0.26], ["Q", 0.62, 0.3, 0.68, 0.13]]); c.lineWidth = b * r; c.strokeStyle = f; c.stroke(); }   // Saftbart
   } else if (mood === "sad") {
     pfad(c, r, [["M", -0.1, 0.65], ["Q", 0.01, 0.45, 0.13, 0.5], ["Q", 0.27, 0.45, 0.38, 0.64]]); ink(c, lw * (stufe ? 1 : 1.3)); zahn(c, r, lw, 0.02, 0.51, stufe ? 1 : 1.4); if (stufe) zahn(c, r, lw, 0.26, 0.51, 1);
   } else if (mood === "angry") {
@@ -224,19 +224,6 @@ function gesicht(c, r, lw0, H, blick, blink) {
   } else {
     pfad(c, r, [["M", -0.19, 0.36], ["Q", -0.02, 0.57, 0.34, 0.46]]); ink(c, lw * (stufe ? 1.05 : 1.3)); if (stufe) { pfad(c, r, [["M", -0.25, 0.385], ["Q", -0.2, 0.33, -0.13, 0.35]]); ink(c, lw * 0.75); } zahn(c, r, lw, 0.01, 0.475, stufe ? 1.2 : 2.1);
   }
-}
-/** Bart aus Tomatensaft mit hellen Kernen: hängt an beiden Enden herunter, vorn fällt ein Tropfen ab */
-function saftbart(c, r, stufe, k) {
-  c.lineCap = c.lineJoin = "round";
-  for (const [f, b] of [[INK, 0.1], [TOMATE, 0]]) {
-    c.strokeStyle = f; pfad(c, r, [["M", -0.42, 0.14], ["Q", -0.36, 0.3, -0.16, 0.26], ["Q", 0.02, 0.24, 0.12, 0.17], ["Q", 0.22, 0.24, 0.42, 0.26], ["Q", 0.62, 0.3, 0.68, 0.14]]); c.lineWidth = (0.14 + b) * r; c.stroke();
-    if (stufe) for (const [x, y, u, w] of [[-0.37, 0.22, 0.5, 0.11], [-0.2, 0.28, 0.4, 0.08], [0.6, 0.22, 0.6, 0.12]]) { c.beginPath(); c.moveTo(x * r, y * r); c.lineTo(x * r, u * r); c.lineWidth = (w + b) * r; c.stroke(); }
-  }
-  if (!stufe) return;
-  c.fillStyle = KERN; for (const [x, y, a] of [[-0.25, 0.27, 0.3], [0, 0.24, -0.5], [0.3, 0.25, 0.4], [0.6, 0.42, 1.5]]) { oval(c, x * r, y * r, 0.04 * r, 0.024 * r, a); c.fill(); }
-  c.save(); c.translate(-0.42 * r, 0.12 * r); c.rotate(-0.7); blattstueck(c, 0.15 * r, 0.04 * r); c.restore();   // ein Blättchen klebt noch dran
-  c.beginPath(); c.moveTo(0.42 * r, 0.21 * r); c.lineTo(0.54 * r, 0.21 * r); c.lineWidth = 0.04 * r; c.strokeStyle = "#fff"; c.stroke();
-  const q = k * 1.3 % 1; shape(c, ell(0.6 * r, (0.76 + q * q * 0.5) * r, 0.06 * r, 0.08 * r), TOMATE, INK, 0.045 * r);
 }
 const HAARE = [["M", -1, 0.12], ["C", -1.12, -0.62, -0.72, -1.08, 0, -1.08], ["C", 0.72, -1.08, 1.1, -0.62, 1, 0], ["Q", 0.93, -0.3, 0.8, -0.46], ["Q", 0.48, -0.78, 0.14, -0.38], ["Q", -0.32, -0.82, -0.66, -0.44], ["Q", -0.86, -0.22, -0.86, 0.02], ["Q", -0.9, 0.16, -1, 0.12], ["Z"]];
 
