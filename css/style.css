@@ -1027,8 +1027,8 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms
   .modecard { padding: 1px 10px 3px; } .mc-txt small { line-height: 1; } .mc-txt em { font-size: 13px; line-height: 1.1; }   /* zwei Zeilen Angabe, ohne an die Kopfzeile zu stoßen */
 }
 
-/* kleinste Handys quer: der Platz des Symbols gehört Name und Angabe, sonst braucht Russisch drei Zeilen */
-@media (max-height: 340px) and (max-width: 600px) { .modecard .mc-ic { display: none; } }
+/* kleine Handys quer: der Platz des Symbols gehört Name und Angabe, sonst braucht Russisch drei Zeilen */
+@media (max-height: 380px) and (max-width: 700px) { .modecard .mc-ic { display: none; } }
 
 @media (orientation: portrait) and (max-height: 680px) {
   .stage { min-height: 110px; }
