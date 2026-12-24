@@ -301,6 +301,7 @@ test("Online: angetippter Kopf des Gasts gilt schon beim Anpfiff, gespeichert wi
   if (await B.locator("#modalOk").isVisible()) await B.click("#modalOk");
   const beimHost = id => A.waitForFunction(x => window.__kd.opp.ch === x, id, { timeout: 4000 }), tippe = id => B.click(`#charGrid [data-id="${id}"]`), eigen = () => B.evaluate(async () => (await import("/js/app/profile.js")).S.char);
   await B.bringToFront(); await B.click("#btnLobbyHead"); await tippe("yuki"); await beimHost("yuki");
+  assert.deepEqual(await B.evaluate(() => [[...document.querySelectorAll("#charGrid .ccard:has(.check)")].map(c => c.dataset.id), document.getElementById("btnSelOk").textContent]), [["yuki"], "Fertig"]);
   await B.click('#charGrid .locked'); await B.waitForTimeout(200); await beimHost("yuki"); assert.equal(await eigen(), "kalle");
   // Zurück: der alte Kopf gilt wieder
   await B.click("#scr-select [data-back]"); await beimHost("kalle"); assert.match(await B.textContent("#vsCh1"), /Kalle/);
