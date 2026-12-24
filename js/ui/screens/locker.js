@@ -128,6 +128,12 @@ function draw() {
   }
 }
 
+/** Aus dem Shop: Reiter „Emotes“ mit der Karte dieses Emotes im Bild; den Platz wählt man selbst */
+export function openEmote(id) {
+  tab = "emotes"; showScreen("locker");
+  const c = $$("#lockerGrid [data-id]").find(e => e.dataset.id === id); if (c) { c.scrollIntoView({ block: "center" }); c.focus({ preventScroll: true }); }
+}
+
 export function initLocker() {
   registerScreen("locker", { show: () => { startFx(tapped || S.char); tapped = null; render(); } });
   onSync(() => { if (App.screen === "locker" && tab === "balls" && ballsShown !== ballState()) render(); });   // z. B. Kauf vom Server abgelehnt

@@ -135,6 +135,19 @@ test("Schuh-Shop (ohne Server): alle 10 immer da, Level-Sperre, kaufen trägt gl
   assert.deepEqual(errors, []);
 });
 
+test("Kosmetik-Shop: Torexplosion ist gekauft gleich getragen, ein Emote bekommt in der Ausrüstung seinen Platz", async () => {
+  const { page, errors } = await openPage(env, VIEW.phone, { save: { coins: 9000, level: 12, cos: ["goalfx:1"] } });
+  await click(page, "#navShop", 400); await click(page, '#shopTabs [data-tab="cos"]', 400);
+  const ids = await page.locator("#shopGrid [data-id]").evaluateAll(l => l.map(e => e.dataset.id)), fx = ids.find(x => x.startsWith("goalfx:") && x !== "goalfx:1"), emo = ids.find(x => x.startsWith("emo"));
+  const karte = id => `#shopGrid [data-id="${id}"]`, kauf = async id => { await click(page, karte(id) + " .btn.yellow", 400); await click(page, "#modalOk", 400); };
+  await kauf(fx); assert.equal((await S(page)).equip.goalfx, fx, "gleich getragen"); assert.match(await page.textContent(karte(fx)), /Getragen/);
+  await kauf(emo); assert.ok(!((await S(page)).equip.emotes || []).includes(emo), "kein Platz ungefragt belegt"); assert.match(await page.textContent(karte(emo)), /Tragen/);
+  await click(page, karte(emo) + " .btn.green", 300); assert.equal(await page.getAttribute("#lockerTabs .on", "data-tab"), "emotes");
+  assert.ok(await page.evaluate(id => { const [r, g] = [`#lockerGrid [data-id="${id}"]`, "#lockerGrid"].map(q => document.querySelector(q).getBoundingClientRect()); return r.top >= g.top - 1 && r.bottom <= g.bottom + 1; }, emo), "Karte im Bild");
+  await click(page, "#lockerSlots .eslot:nth-child(3)"); await click(page, `#lockerGrid [data-id="${emo}"]`); assert.equal((await S(page)).equip.emotes[2], emo);
+  await click(page, "#scr-locker [data-back]", 400); assert.match(await page.textContent(karte(emo)), /Getragen/); assert.deepEqual(errors, []);
+});
+
 const asking = page => page.evaluate(() => !document.getElementById("modal").hidden && document.getElementById("modalCard").classList.contains("askcost"));
 
 test("Shop: jeder Reiter fragt vor dem Kauf; Doppelklick kauft nicht, Escape bricht ab, die Tastatur kauft einmal", async () => {
