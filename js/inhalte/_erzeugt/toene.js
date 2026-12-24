@@ -6,6 +6,7 @@ import arenen_schloss from "../arenen/schloss/ton.js";
 import arenen_station from "../arenen/station/ton.js";
 import arenen_winterdorf from "../arenen/winterdorf/ton.js";
 import arenen_wolkenreich from "../arenen/wolkenreich/ton.js";
+import arenen_zauberlabor from "../arenen/zauberlabor/ton.js";
 import koepfe_opa from "../koepfe/opa/ton.js";
 import koepfe_schneemann from "../koepfe/schneemann/ton.js";
 import koepfe_vampir from "../koepfe/vampir/ton.js";
@@ -75,6 +76,7 @@ import toene_schloss from "../toene/schloss/ton.js";
 import toene_station from "../toene/station/ton.js";
 import toene_winterdorf from "../toene/winterdorf/ton.js";
 import toene_wolkenreich from "../toene/wolkenreich/ton.js";
+import toene_zauberlabor from "../toene/zauberlabor/ton.js";
 /** Klang je Art und id, nur für js/adapters/audio */
 export const TOENE = {
   arenen: {
@@ -85,6 +87,7 @@ export const TOENE = {
     "station": arenen_station,
     "winterdorf": arenen_winterdorf,
     "wolkenreich": arenen_wolkenreich,
+    "zauberlabor": arenen_zauberlabor,
   },
   koepfe: {
     "opa": koepfe_opa,
@@ -172,5 +175,6 @@ export const TOENE = {
     "station": toene_station,
     "winterdorf": toene_winterdorf,
     "wolkenreich": toene_wolkenreich,
+    "zauberlabor": toene_zauberlabor,
   },
 };
