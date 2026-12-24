@@ -7,7 +7,7 @@
 // Merker am Ball, damit auch die Vorausrechnung des Bots den Flug kennt (weg nach jedem Anstoß, mkBall legt ihn neu an):
 //   zlF Restzeit im Kessel, zlV / zlN Nummern von Eingang und Ausgang in st.obs, zlR kurz nach dem Auswurf > 0,
 //   zlK Trank am Ball (1 groß, -1 klein, 0 keiner), zlT seine Restzeit
-import { BR, G, STEP, W, ballG, bv, ev, footH, pr, pv } from "../../werkzeug.js";
+import { G, STEP, W, ballG, baseBR, bv, ev, footH, pr, pv } from "../../werkzeug.js";
 
 const TAKT = 8, WARN = 2, HICKS = 3;                 // Trank wechselt alle TAKT s, in den letzten WARN s so viele Hickser
 const FLUG = 0.42, DAUER = 5, WEICH = 0.25;          // von Kessel zu Kessel, Wirkung am Ball, so lange schrumpft er zurück
@@ -21,7 +21,7 @@ const KESSEL = "zauberlabor-kessel";
 const istKessel = o => !!o && o.t === KESSEL;
 /** Größe des Balls: zum Ende der Wirkung weich zurück zur normalen */
 function groesse(st, b) {
-  const n = BR * st.rules.ball * (st.mod === "bigball" ? 1.55 : 1), z = b.zlK > 0 ? Math.max(n, Math.min(n * GROSS, MAX)) : Math.min(n, Math.max(n * KLEIN, MIN));
+  const n = baseBR(st), z = b.zlK > 0 ? Math.max(n, Math.min(n * GROSS, MAX)) : Math.min(n, Math.max(n * KLEIN, MIN));
   return n + (z - n) * Math.min(1, b.zlT / WEICH);
 }
 /** Trank zur Spielzeit t: k jetzt (1 groß, -1 klein), bis = Sekunden bis zum Wechsel */

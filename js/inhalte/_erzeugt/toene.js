@@ -7,6 +7,9 @@ import arenen_station from "../arenen/station/ton.js";
 import arenen_winterdorf from "../arenen/winterdorf/ton.js";
 import arenen_wolkenreich from "../arenen/wolkenreich/ton.js";
 import arenen_zauberlabor from "../arenen/zauberlabor/ton.js";
+import koepfe_biene from "../koepfe/biene/ton.js";
+import koepfe_detektivin from "../koepfe/detektivin/ton.js";
+import koepfe_drache from "../koepfe/drache/ton.js";
 import koepfe_opa from "../koepfe/opa/ton.js";
 import koepfe_schneemann from "../koepfe/schneemann/ton.js";
 import koepfe_vampir from "../koepfe/vampir/ton.js";
@@ -28,8 +31,11 @@ import tore_choreo from "../tore/choreo/ton.js";
 import tore_tresor from "../tore/tresor/ton.js";
 import tore_denkmal from "../tore/denkmal/ton.js";
 import tore_ufo from "../tore/ufo/ton.js";
+import tore_biene_meister from "../tore/biene-meister/ton.js";
+import tore_detektivin_meister from "../tore/detektivin-meister/ton.js";
 import tore_dino from "../tore/dino/ton.js";
 import tore_domino from "../tore/domino/ton.js";
+import tore_drache_meister from "../tore/drache-meister/ton.js";
 import tore_einkaufswagen from "../tore/einkaufswagen/ton.js";
 import tore_eisberg from "../tore/eisberg/ton.js";
 import tore_feuerwerk from "../tore/feuerwerk/ton.js";
@@ -102,6 +108,9 @@ export const TOENE = {
     "zauberlabor": arenen_zauberlabor,
   },
   koepfe: {
+    "biene": koepfe_biene,
+    "detektivin": koepfe_detektivin,
+    "drache": koepfe_drache,
     "opa": koepfe_opa,
     "schneemann": koepfe_schneemann,
     "vampir": koepfe_vampir,
@@ -125,8 +134,11 @@ export const TOENE = {
     "tresor": tore_tresor,
     "denkmal": tore_denkmal,
     "ufo": tore_ufo,
+    "biene-meister": tore_biene_meister,
+    "detektivin-meister": tore_detektivin_meister,
     "dino": tore_dino,
     "domino": tore_domino,
+    "drache-meister": tore_drache_meister,
     "einkaufswagen": tore_einkaufswagen,
     "eisberg": tore_eisberg,
     "feuerwerk": tore_feuerwerk,

@@ -3,7 +3,7 @@
 // sie; das Schild am Kessel zeigt dasselbe. Vor dem Wechsel hickst der Frosch dreimal, das Schild verschwindet, eine Dampfwolke
 // trägt das neue, und er spuckt den neuen Trank in beide Kessel. Beim Tor drückt ihn das Banner platt, danach bläst er die
 // Schallblasen in der Farbe des Schützen auf. Alles richtet sich nach dem Zustand der Kessel (o.z) und des Balls (s.z).
-import { G, INK, TAU, W, blit, box, clamp, ell, eo, glow, inside, layer, lin, linX, mittig, poly, rng, shape, smooth, starPath } from "../../zeichnen.js";
+import { G, INK, TAU, W, bauteile, blit, box, clamp, ell, eo, glow, inside, layer, lin, linX, mittig, poly, rng, shape, smooth, starPath } from "../../zeichnen.js";
 
 const FT = 330, M = 760;                              // der Raum ist um M gebaut und wird auf die Feldmitte geschoben
 const L2 = "#2a1440", LF = "#33195c";                 // Konturen: hinter dem Feld weicher, am Frosch violett, damit der Ball davor heraussticht
@@ -29,7 +29,7 @@ function trank(z, el) {
   return { gross, warn, wt, bis, ph: el < TAKT ? 9 : TAKT - bis, hk: warn && !S.calm && S.g > RUHE ? Math.sin(clamp((wt % HICKS) / 0.42, 0, 1) * Math.PI) : 0, jetzt: gross ? GOLD : TUERKIS, dann: gross ? TUERKIS : GOLD };
 }
 function neueLage(s, dx) {
-  const obs = (s.st?.obs || []).flatMap((o, i) => { const q = s.view?.obsP?.[i]; return o.t === KESSEL ? [{ ...o, x: o.x - dx, z: q?.z || o.z }] : []; }), b = s.view?.b;
+  const obs = bauteile(s, KESSEL).map(o => ({ ...o, x: o.x - dx })), b = s.view?.b;
   S = { t: s.t, g: s.goalT, i: s.goalI, calm: s.calm, fein: s.fein && !s.calm, oben: s.oben ?? s.y0 + 70, z: s.z, obs, b: b ? { ...b, x: b.x - dx } : { x: M - 200, y: 420, r: 24, vx: 0, vy: 0 } };
   S.eng = clamp((S.oben + 50) / 130, 0, 1); S.tr = trank(obs[0]?.z, s.el ?? 0);   // eng: Am Handy sitzt der Frosch tiefer, damit ihn die Anzeige nicht verdeckt
 }

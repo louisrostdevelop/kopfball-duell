@@ -36,9 +36,9 @@ function kippe(st, z) {
 }
 
 export default {
-  // side 0 = Tagwiese unten, 1 = Nachtwiese oben; t bis zum nächsten Dreh, d dessen ganze Frist, w wie lange er schon
-  // wartet (-1: nach langem Warten hat es noch einmal getickt), k seit dem letzten Dreh; fall: noch in der Luft, land: seit der Landung, je Spieler; kontakt: Sperre für den
-  // Klang an der Decke; gold: Dauer des Golden Goal
+  // side 0 = Tagwiese unten, 1 = Nachtwiese oben; t bis zum nächsten Dreh, d dessen ganze Frist, w wie lange er schon wartet
+  // (-1: nach langem Warten hat es noch einmal getickt), k seit dem letzten Dreh; fall: noch in der Luft, land: seit der
+  // Landung, je Spieler; kontakt: Sperre für den Klang an der Decke; gold: Dauer des Golden Goal
   zustand: () => ({ side: 0, t: ERSTER, d: ERSTER, w: 0, k: 9, fall: [0, 0], land: [9, 9], kontakt: 0, gold: 0 }),
   bleibt: true,
   grenzen: { side: true, t: [0, 15], d: [0, 15], w: [-1, 7], k: [0, 9], fall: { liste: 2, von: true }, land: { liste: 2, von: [0, 9] }, kontakt: [0, 1], gold: [0, 130] },

@@ -1,7 +1,7 @@
 // Schrottkran: Schrottplatz im Gegenlicht. Der Ausleger läuft quer über das Bild, daran fährt der Riesenmagnet mit Augen.
 // Drei klar verschiedene Bilder: gestrichelter Kreis (Warnung), voller Strahl mit Ball unter den Polen (Griff und Fahrt),
 // Schrott am Magneten (Fehlgriff). Die Katze im Führerhaus und Magnus' Helm reagieren mit.
-import { bigText, drawBall, FT, G, HR, INK, JUBEL, TAU, W, back, blit, box, clamp, ell, eo, feldX, glow, hintenX, inside, layer, lin, linX, poly, rng, shade, shape, smooth, star, trn } from "../../zeichnen.js";
+import { bigText, drawBall, FT, G, HR, INK, JUBEL, TAU, W, back, blickVon, blit, box, clamp, ell, eo, feldX, figurNeigung, glow, hintenX, inside, layer, lin, linX, poly, rng, shade, shape, smooth, star, trn } from "../../zeichnen.js";
 
 const GELB = "#ffc22e", ROT = "#e5304a", ROSA = "#ff4fd8", HELL = "#ffc4f2", STAHL = "#e9eefa", DUNKEL = "#33314f";
 // Maße wie in mechanik.js: Radius des Kreises, Dauer von Warnung und Griff, Höhe des hängenden Balls; TIEF: Kreis in der Bodenebene
@@ -228,7 +228,6 @@ function ruf(c, s) {
   c.save(); c.translate(p.x, y); c.scale(Math.sign(weg), 1); c.rotate(-0.5); c.translate(hops, 0);
   const pfeil = poly([[-40, -13], [4, -13], [4, -34], [46, 0], [4, 34], [4, 13], [-40, 13]]); shape(c, pfeil, null, "#fff", 17); shape(c, pfeil, "#ffe14d", INK, 7); c.restore();
 }
-const blickVon = (x, y, ziel) => { const dx = ziel.x - x, dy = ziel.y - y, d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d]; };
 const ring = (c, x, rx, ry, col, lw, dash, off = 0) => { for (const [w, f] of [[lw + 7, INK], [lw, col]]) { c.lineWidth = w; c.strokeStyle = f; if (dash) { c.setLineDash(dash); c.lineDashOffset = off; } c.beginPath(); c.ellipse(x, G - 8, rx, ry, 0, 0, TAU); c.stroke(); } c.setLineDash([]); };
 /** Lichtkegel von den Polen bis zum Kreis am Boden */
 const kegel = (x, y, rx) => q => { q.moveTo(x - 66, y); q.quadraticCurveTo(x - rx * 0.86, y + (G - y) * 0.42, x - rx, G - 8); q.ellipse(x, G - 8, rx, rx * TIEF, 0, Math.PI, 0, true); q.quadraticCurveTo(x + rx * 0.86, y + (G - y) * 0.42, x + 66, y); q.closePath(); };
@@ -305,7 +304,6 @@ function helmBild(b) {
 }
 const helm = (c, k) => { c.scale(k, k); blit(c, layer("schrottkran-helm", -140, -185, 170, -15, helmBild)); };
 /** Neigung des Kopfs wie in render.js (drawPlayer) */
-const neigung = p => (p.slide > 0 ? -p.slideDir * 0.34 : !p.onG ? clamp(p.vx / 700, -1, 1) * 0.06 : clamp(p.vx / 600, -1, 1) * 0.09);
 function fernsteuerung(c, p, r, an, s) {
   const d = -p.dir, hoch = an ? -r * 0.22 : 0;
   c.save(); c.translate(p.x + d * r * 1.02, p.y + r * 0.42 + hoch); c.scale(d * r / 54, r / 54); c.rotate(-0.16);
@@ -359,7 +357,7 @@ export default kit => ({
     if (weg > 0) { const f = s.calm ? Math.round(weg) : weg; c.translate(p.x + (l.x - p.x) * f, p.y + (l.y + r * 1.5 - p.y) * f - Math.sin(f * Math.PI) * 60); c.rotate((1 - f) * f * 9 + (s.calm ? 0 : Math.sin(s.t * 6) * 0.05 * f)); }
     else {
       const rutsch = k < UNTEN_AN ? 0 : k < HELM_HOCH ? back((k - UNTEN_AN) / 0.22) : 1 - back((k - HELM_HOCH) / 0.25);
-      c.translate(p.x, p.y + r); c.rotate(neigung(p)); c.translate(0, -r + rutsch * r * 0.46); c.rotate(p.dir * rutsch * 0.12);
+      c.translate(p.x, p.y + r); c.rotate(figurNeigung(p)); c.translate(0, -r + rutsch * r * 0.46); c.rotate(p.dir * rutsch * 0.12);
     }
     c.scale(p.dir, 1); helm(c, r / 100); c.restore();
     if (k > AN - 0.25) fernsteuerung(c, p, r, s.k === undefined ? l.phase > 0 : k > AN, s);

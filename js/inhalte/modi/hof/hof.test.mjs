@@ -6,7 +6,7 @@ import { W } from "../../../content/config.js";
 import { SERIE_SIEGE } from "../../../core/modi.js";
 
 const spiel = (arena, serie, seed = 5) => newMatch({ chars: ["kalle", "yuki"], arena, dur: 40, seed, bots: [2, 2], rules: { obs: "off", ...(serie && { serie }) } });
-const FINALE = { n: 8, a: 4, b: 4 }, VORHERSAGE = 11;   // MAX_PRED in js/app/rbnet.js und der Takt selbst
+const FINALE = { n: 2 * SERIE_SIEGE - 2, a: SERIE_SIEGE - 1, b: SERIE_SIEGE - 1 }, VORHERSAGE = 11;   // MAX_PRED in js/app/rbnet.js und der Takt selbst
 
 test("Der Hof ändert nichts am Spiel: Takt für Takt wie im Stadion", () => {
   const a = spiel("hof", FINALE), b = spiel("stadion");

@@ -11,6 +11,6 @@ export default {
     if (!neu || b.fx) return;
     z.n = (z.n + 1) % 3; if (z.n) return;
     b.vy = -Math.sqrt(2 * ballG(st) * HOCH);
-    ev(st, { t: "obs", x: b.x, y: b.y, v: 600, k: "ID-hopp" });
+    ev(st, { t: "modus", x: b.x, y: b.y, v: 1, k: "ID-hopp" });
   },
 };

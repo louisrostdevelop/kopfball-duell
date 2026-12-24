@@ -2,7 +2,7 @@
 // Alles beginnt mit jedem Anpfiff neu (vorher ruht es) und läuft links und rechts spiegelbildlich.
 // Der klebende Ball hängt fest am Gummi (Tempo 0). Berührt ihn genau ein Spieler, fliegt er zum gegnerischen Tor; berühren
 // ihn beide zugleich oder keiner, ploppt es nach o.halt Sekunden: hoch, mit etwas Schwung vom Schuss. Ein Fang je Takt.
-import { G, STEP, ballG, clamp, dexp, dhypot, dsin, ev, footH, pr } from "../../werkzeug.js";
+import { G, STEP, ballG, clamp, dexp, dhypot, dsin, ev, footH, pr, weich } from "../../werkzeug.js";
 
 const A = 0.6;                    // Förderband: so lange bremst es und läuft es wieder an
 const ZIEH = 700, HOCH = 1800;    // so zieht das Band den Ball auf sein Tempo (px/s²); auf der Plattform mehr, weil er dort zur Kante rollt
@@ -63,7 +63,7 @@ const ORT = [-600, 4000], GRENZEN = {
 function zug(e) {
   if (e < 0.34) { const q = 1 - e / 0.34; return 1 - q * q * q; }
   if (e < 0.7) return 1 + 0.08 * (e - 0.34) / 0.36;
-  const q = Math.min(1, (e - 0.7) / 0.2); return 1.08 - 1.38 * q * q * (3 - 2 * q);
+  return 1.08 - 1.38 * weich((e - 0.7) / 0.2);
 }
 /** Ort des klebenden Balls (Radius r) e Sekunden nach dem Fang */
 function ort(o, z, e, r) {

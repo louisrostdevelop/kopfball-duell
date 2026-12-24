@@ -2,9 +2,10 @@
 // docs/inhalte.md). bild.js lädt nur diese Datei. W ist die Feldbreite im laufenden Spiel und kann sich ändern: Orte erst
 // beim Zeichnen ausrechnen, nicht beim Laden.
 export { BR, COL, FOOT, G, GOAL_H, GOAL_W, H, HR, SR, W, W0, charById, rand } from "../content/config.js";
-export { WHEEL, geyserState, pendAt, pendSwing, rampY, rideOut, wheelAng, windAt, windWarn } from "../content/layouts.js";
+export { WHEEL, feldMass, geyserState, pendAt, pendSwing, rampY, rideOut, wheelAng, windAt, windWarn } from "../content/layouts.js";
 /** Schuh eines Spielers: Mitte x, y, Achse ux, uy zur Spitze, halbe Länge hl, Radius rs */
 export { shoeGeo } from "../core/sim/shoe.js";
+export { SERIE_SIEGE } from "../core/modi.js";
 export { displayFont, t, t as trn } from "../content/i18n.js";
 // Farben und Grundformen
 export { INK, TAU, circ, shade, stroke } from "../ui/render/paint.js";
@@ -46,5 +47,7 @@ export { gesichtAuge, gesichtFlaeche, gesichtForm, gesichtInnen, gesichtKoerper,
 export { FLUCHT_Y, FT, JUBEL, bodenX, feldX, hintenX, jubelRest, mittig, tiefe } from "../ui/render/arena-werkzeug.js";
 // Arenen: Farben der Teams und Zuschauer, Lichtfleck, Bergkette, Haufenwolke
 export { HAARE, HAUT, TEAMFARBE, TEAM_RGB, bauschwolke, bergkette, lichtfleck } from "../ui/render/arena-werkzeug.js";
-// Arenen, Hindernisse: Standardblock mit anderer Oberkante, Aufleuchten nach einem Treffer und Ring darum
-export { bauBlock, treffer, trefferRing } from "../ui/render/arena-werkzeug.js";
+// Arenen, Hindernisse: Bauteile mit dem Zustand des gezeigten Bilds (auch in der Wiederholung), Standardblock mit anderer Oberkante, Aufleuchten nach einem Treffer und Ring darum
+export { bauBlock, bauteile, treffer, trefferRing } from "../ui/render/arena-werkzeug.js";
+// Figuren in Kulissen und Kostümen: Blickrichtung zu einem Ziel, Neigung einer Figur beim Laufen, Springen und Grätschen
+export { blickVon, figurNeigung } from "../ui/render/arena-werkzeug.js";

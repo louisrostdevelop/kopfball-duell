@@ -1,6 +1,6 @@
 // Ringelschlange: Ihre Windungen sind Ringe. Köpf den Ball durch alle, dann schnappt sie ihn, schlängelt sich ins Meer und
 // kommt mit einer Windung mehr wieder. Die Uhr läuft in z und steht beim Wechsel. Ringe zählen in beliebiger Reihenfolge
-import { G, W, abpfiff, ballG, clamp, datan2, dcos, dhypot, dsin, ev, parke, pr } from "../../werkzeug.js";
+import { G, W, abpfiff, ballG, clamp, datan2, dcos, dhypot, dsin, ev, parke, pr, weich } from "../../werkzeug.js";
 
 const DAUER = 45, START = 3, MEHR = 6;                    // Sekunden; Windungen am Anfang und höchstens
 const OBEN = 270, UNTEN = 342;                            // höchste und tiefste Ringmitte (am Handy ist oben nur ab y 150 zu sehen)
@@ -49,7 +49,7 @@ function imMaul(st, z) { const b = st.b; b.x = z.x; b.y = z.y; b.vx = b.vy = 0; 
 function wechsle(st, z, dt) {
   const b = st.b, vor = z.fest; z.fest = Math.max(0, z.fest - dt);
   if (z.fest > SCHNAPP) {   // der Ball fliegt im Bogen ins Maul
-    const k = 1 - (z.fest - SCHNAPP) / (FEST - SCHNAPP), q = k * k * (3 - 2 * k);
+    const k = 1 - (z.fest - SCHNAPP) / (FEST - SCHNAPP), q = weich(k);
     b.x = z.vx + (z.x - z.vx) * q; b.y = z.vy + (z.y - z.vy) * q - 70 * q * (1 - q) * 4 * 0.5; b.vx = b.vy = 0; b.ghost = 0.1; return;
   }
   if (vor > SCHNAPP) melde(st, "schnapp", z.x, z.y);

@@ -2,7 +2,7 @@
 // den Fangplatz an), fängt den Ball und wirft ihn dorthin zurück, wo er herkam. Alles, was mitspielt, folgt aus o.z in
 // mechanik.js (ph, k, hand, seite), der Rest aus der Zeit. Konturen: INK nur für Spielteile, Schneemann und Dorf sind weicher.
 // Alle Orte gelten für die normale Feldbreite; mittig() rückt die Kulisse in die Mitte des Felds im laufenden Spiel.
-import { FT, G, INK, JUBEL, TAU, W, W0, back, blit, box, clamp, ell, glow, inside, layer, lin, linX, mittig, mix, poly, rng, shape, smooth, star } from "../../zeichnen.js";
+import { FT, G, INK, JUBEL, TAU, W, W0, back, bauteile, blit, box, clamp, ell, glow, inside, layer, lin, linX, mittig, mix, poly, rng, shape, smooth, star } from "../../zeichnen.js";
 
 const { abs, atan2, ceil, cos, exp, hypot, max, min, PI, round, sign, sin } = Math;
 const M = W0 / 2, L5 = "#2a2158", DK = "#5a4a9c";   // Konturen: L5 Schneemann und Zuschauer, DK Dorf im Dunst
@@ -229,11 +229,10 @@ function eisring(c, s) {
 // ---------- Schneemann ----------
 /** Fäustlinge des gezeigten Stands: Platz, Seite d des Arms, Phase, wach = wie munter er dabei ist */
 function fanghaende(s) {
-  return (s.st?.obs || []).flatMap((o, i) => {
-    if (o.t !== "winterdorf-hand") return [];
-    const z = s.view?.obsP?.[i]?.z || o.z, x = o.x - W / 2 + M, sek = z.k * WINKEN;
-    return [{ ...z, x, y: o.hoehe, r: o.r, d: abs(x - M) > 1 ? sign(x - M) : z.hand, sek, wach: { ruhe: 0, winkt: smooth(sek / 0.35), weg: 1 - smooth((z.k - 0.3) / 0.7) }[z.ph] ?? 1,
-      rein: z.ph === "winkt" ? back((sek - WINKEN + 0.42) / 0.42) : z.ph === "ruhe" ? 0 : 1, raus: z.ph === "weg" ? smooth(z.seite ? (z.k - 0.35) / 0.65 : z.k) : 0 }];
+  return bauteile(s, "winterdorf-hand").map(o => {
+    const { z } = o, x = o.x - W / 2 + M, sek = z.k * WINKEN;
+    return { ...z, x, y: o.hoehe, r: o.r, d: abs(x - M) > 1 ? sign(x - M) : z.hand, sek, wach: { ruhe: 0, winkt: smooth(sek / 0.35), weg: 1 - smooth((z.k - 0.3) / 0.7) }[z.ph] ?? 1,
+      rein: z.ph === "winkt" ? back((sek - WINKEN + 0.42) / 0.42) : z.ph === "ruhe" ? 0 : 1, raus: z.ph === "weg" ? smooth(z.seite ? (z.k - 0.35) / 0.65 : z.k) : 0 };
   });
 }
 /** Stand des Bilds: Fäustlinge, Kopf, Blick und Laune. mid oder lite merkt ihn für obs und air */

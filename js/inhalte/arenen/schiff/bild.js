@@ -1,7 +1,7 @@
 // Piratenschiff in der tiefen goldenen Sonne: Hinter der Reling sitzt ein Krake und drückt mit seinen Armen das Deck mal
 // links, mal rechts nach unten. Arm hoch = Achtung, Arm auf der Reling = dort geht es bergab. Horizont, Reling, Masten und
 // Kamera bleiben still. Alles, was die Mechanik tut, steht in o.z der Bauteile (mechanik.js) und stimmt so auch in der Wiederholung.
-import { COL, FLUCHT_Y, FT, G, INK, JUBEL, TAU, W, W0, back, blit, box, clamp, ell, glow, inside, layer, lin, linX, poly, rng, shade, shape, smooth, star } from "../../zeichnen.js";
+import { COL, FLUCHT_Y, FT, G, INK, JUBEL, TAU, W, W0, back, bauteile, blit, box, clamp, ell, glow, inside, layer, lin, linX, poly, rng, shade, shape, smooth, star } from "../../zeichnen.js";
 
 const VY = FLUCHT_Y, RT = 262, HZ = 168;   // RT: Oberkante der Reling, HZ: Horizont
 let M = W / 2;
@@ -12,9 +12,7 @@ const TEAM = [COL.p1, COL.p2], MAST = 690, TIP = 345;                  // Abstan
 const MUEND = [545, 168];                                                     // Mündung der Kanonen (mx, my in daten.js)
 const eo3 = k => 1 - (1 - k) ** 3;
 const EBEN = { a: 0, side: 0, n: 0, q: -9, warn: 0, hold: 2 };
-/** Bauteile eines Namens; in der Wiederholung mit dem Zustand von damals */
-const teile = (s, t) => (s.st?.obs || []).map((o, i) => { const z = s.view?.obsP?.[i]?.z; return z ? { ...o, z } : o; }).filter(o => o.t === t && o.z);
-const lage = s => teile(s, "schiff-deck")[0]?.z || EBEN;
+const lage = s => bauteile(s, "schiff-deck")[0]?.z || EBEN;
 /** Was auf den Schlag des Kraken kurz hochhüpft */
 const huepf = (q, k = 1) => { const u = q - 0.15; return u <= 0 || u > 0.72 ? 0 : Math.abs(Math.sin(u / 0.24 * Math.PI)) * 20 * k * Math.exp(-u * 4.2); };
 /** Oberer Bildrand aus dem Ausschnitt des Hintergrunds (60 px Rand rundum) */
@@ -399,8 +397,8 @@ function konfetti(c, g, i, menge) { // Doppelsalve in Mannschaftsfarbe aus beide
 let deckZ = EBEN;   // Neigung im gerade gezeichneten Bild; schiff-deck steht in jedem Layout vorn
 /** s mit dem, was mehrere Figuren brauchen: kv = Zeit bis zum oder seit dem nächsten Schuss, kipp = Dauer der Neigung. Jubel gehört nicht in die Wiederholung */
 function szene(s) {
-  let kv = 9; for (const { z } of teile(s, "schiff-nuss")) if (z.n >= 0 && (z.v < 1 && kv > 1 || Math.abs(z.v) < Math.abs(kv))) kv = z.v;
-  return { ...s, kv, kipp: teile(s, "schiff-deck")[0]?.kipp, goalT: s.view?.obsP ? 9 : s.goalT };
+  let kv = 9; for (const { z } of bauteile(s, "schiff-nuss")) if (z.n >= 0 && (z.v < 1 && kv > 1 || Math.abs(z.v) < Math.abs(kv))) kv = z.v;
+  return { ...s, kv, kipp: bauteile(s, "schiff-deck")[0]?.kipp, goalT: s.view?.obsP ? 9 : s.goalT };
 }
 /** Zusammengerolltes Tau */
 function tauwerk(b, x, y, k) { shape(b, ell(x, y, 30 * k, 10 * k), "#c99a78", L2, 4); shape(b, ell(x, y - 8 * k, 25 * k, 8 * k), "#e0b48e", L2, 4); shape(b, ell(x, y - 10 * k, 9 * k, 3.5 * k), "#6a3440", L2, 3); }

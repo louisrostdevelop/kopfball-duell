@@ -1,7 +1,7 @@
 // Hof der Freunde-Serie „Bis 5 Siege“: Mit jedem Spiel wird es später, beim 4:4 brennt nur noch die Laterne. Der Stand hängt
 // als Strichliste in Kreide an der Mauer. Alles folgt aus st.rules.serie { n, a, b }: Tageszeit, Striche, Matchball, Fenster.
 // Was sich im Spiel nicht ändert, steckt in bg (fassung sagt, wann es neu gemalt wird); mid bewegt nur Kleines.
-import { FT, G, GOAL_H, GOAL_W, INK, TAU, W, bauschwolke, bigText, blit, bodenX, box, clamp, displayFont, drawHead, ell, eo, glow, inside, layer, lin, linX, poly, rng, shape, smooth, star, t } from "../../zeichnen.js";
+import { FT, G, GOAL_H, GOAL_W, INK, SERIE_SIEGE, TAU, W, bauschwolke, bigText, blit, bodenX, box, clamp, displayFont, drawHead, ell, eo, glow, inside, layer, lin, linX, poly, rng, shape, smooth, star, t } from "../../zeichnen.js";
 
 // ---------- Maße (Welt; waagerecht ab Feldmitte M) ----------
 const HAUS = 551, MO = 170, TAFEL = 285;            // Hauskante, Oberkante der Mauer, Mitte einer Strichliste
@@ -14,7 +14,9 @@ const wx = (seite, d) => M + (seite ? 1 : -1) * (HAUS + d);   // d Einheiten hin
 const RUHE = { n: 4, a: 2, b: 2 };                  // ohne Serie (Vorschaubild, Labor): goldener Abend
 const FARBE = ["#ff8a3d", "#35d6f0"];
 const stand = st => { const q = st || zuletzt; return (q && q.rules && q.rules.serie) || RUHE; };
-const zeitVon = n => (n < 2 ? 0 : n < 4 ? 1 : n < 6 ? 2 : n < 8 ? 3 : 4);
+const MATCHBALL = SERIE_SIEGE - 1, FINALE = 2 * MATCHBALL;   // so viele Siege: einer fehlt noch; so viele Spiele: das nächste entscheidet
+const LICHTER = 8;                                  // so viele Fenster gehen im Finale noch auf, je Tor eins (wie in mechanik.js)
+const zeitVon = n => (n < FINALE ? Math.min(3, n >> 1) : 4);
 /** ton: Licht auf allem Gebauten; boden: zwei Asphalttöne; fern: Dächer hinten und vorn; glas: Scheiben ohne Licht */
 const ZEIT = [
   { ton: [255, 255, 255], himmel: [[0, "#1f7fd6"], [0.5, "#4fb3f0"], [0.82, "#9fe0f5"], [1, "#e6f7ea"]], boden: ["#93a3bd", "#8fa0ba"], fern: ["#a9cfe0", "#7fa9c6"], glas: ["#bfe6f5", "#5f9cc4"], kante: "#fff4d0", linien: "rgba(255,255,255,.72)" },
@@ -51,13 +53,13 @@ function kreideText(c, txt, x, y, g, col, putz = PUTZ, saat = 5) {
   c.restore();
 }
 /** Strich i (0 bis 4) einer Liste L um x, seite s ±1: Es zählt von der Mitte nach außen, der fünfte läuft quer durch alle vier */
-const strichOrt = (L, i) => { const x = L.x + L.s * (i - 1.5) * L.d; return i < 4 ? [[x + L.b * 0.12 * (i % 2 ? 1 : -1), L.y], [x, L.y + L.h]] : [[L.x - L.d * 2.25, L.y + L.h * 0.9], [L.x + L.d * 2.25, L.y + L.h * 0.1]]; };
-const strich = (c, L, i, seite, putz) => kreide(c, ...strichOrt(L, i), L.b * (i < 4 ? 1 : 1.75), FARBE[seite], 11 + i * 7 + seite * 50, { putz, rand: i < 4 ? 0.6 : 1 });
+const strichOrt = (L, i) => { const x = L.x + L.s * (i - 1.5) * L.d; return i < MATCHBALL ? [[x + L.b * 0.12 * (i % 2 ? 1 : -1), L.y], [x, L.y + L.h]] : [[L.x - L.d * 2.25, L.y + L.h * 0.9], [L.x + L.d * 2.25, L.y + L.h * 0.1]]; };
+const strich = (c, L, i, seite, putz) => kreide(c, ...strichOrt(L, i), L.b * (i < MATCHBALL ? 1 : 1.75), FARBE[seite], 11 + i * 7 + seite * 50, { putz, rand: i < MATCHBALL ? 0.6 : 1 });
 /** Bis zu vier Striche; der fünfte kommt erst mit dem Seriensieg */
-function liste(c, L, n, seite, putz) { for (let i = 0; i < Math.min(n, 4); i++) strich(c, L, i, seite, putz); }
+function liste(c, L, n, seite, putz) { for (let i = 0; i < Math.min(n, MATCHBALL); i++) strich(c, L, i, seite, putz); }
 /** Matchball: leerer, gestrichelter Platz für den fünften Strich */
 function platzFuenf(c, L, tt, calm, a = 1) {
-  const [[x0, y0], [x1, y1]] = strichOrt(L, 4), l = Math.hypot(x1 - x0, y1 - y0), h = L.b * 1.75, alt = c.globalAlpha;
+  const [[x0, y0], [x1, y1]] = strichOrt(L, MATCHBALL), l = Math.hypot(x1 - x0, y1 - y0), h = L.b * 1.75, alt = c.globalAlpha;
   c.save(); c.translate((x0 + x1) / 2, (y0 + y1) / 2); c.rotate(Math.atan2(y1 - y0, x1 - x0)); c.globalAlpha = alt * a * (calm ? 0.9 : 0.66 + 0.34 * Math.sin(tt * 5));
   c.beginPath(); box(-l / 2, -h / 2, l, h, h / 2)(c); c.lineCap = "butt"; c.setLineDash([L.b * 0.85, L.b * 0.6]); c.lineWidth = L.b * 0.62; c.strokeStyle = INK; c.stroke(); c.lineWidth = L.b * 0.3; c.strokeStyle = "#fff6d8"; c.stroke(); c.restore();
 }
@@ -255,7 +257,7 @@ const lampenlicht = kit => layer("hof-kegel" + Math.round(lampeY()), M - LICHT_B
   shape(c, poly([[M - 18, y + LICHT_H - 3], [M - 29, y + 2], [M + 29, y + 2], [M + 18, y + LICHT_H - 3]]), "#fff6cf", null);
 }, 0.8);
 /** Wie hell brennt die Laterne (0 bis 1)? Vor dem Finale geht sie im Countdown an */
-const brennt = st => (stand(st).n < 8 || !st ? 0 : st.ph === "cd" && !st.gold ? smooth((1.75 - st.pt) / 0.35) : 1);
+const brennt = st => (stand(st).n < FINALE || !st ? 0 : st.ph === "cd" && !st.gold ? smooth((1.75 - st.pt) / 0.35) : 1);
 
 // ---------- Leben im Hof ----------
 const trikot = (i, z) => layer(`hof-trikot${i}-${z}`, -40, -8, 40, 66, c => {
@@ -295,10 +297,10 @@ function katze(c, s, z, hopp) {
 /** Nachbar als fertiges Bildchen: Blick in drei Richtungen, froh oder ruhig */
 const nachbar = (id, d, froh) => layer(`hof-n-${id}${d}${froh}`, -60, -60, 60, 60, c => { drawHead(c, id, 0, 6, 33, { dir: d || 1, mood: froh ? "happy" : "", look: d ? (d > 0 ? 0.5 : Math.PI - 0.5) : Math.PI / 2, t: 1 }); c.globalCompositeOperation = "source-atop"; c.fillStyle = "rgba(60,30,80,.16)"; c.fillRect(-60, -60, 120, 120); });
 /** Sichere Tore im Finale (mechanik.js zählt sie erst, wenn beide Geräte sie kennen): so viele Lichter und Leute kommen dazu */
-const tore = st => (st && stand(st).n === 8 ? Math.min(8, st.ix?.arena?.tore ?? 0) : 0);
+const tore = st => (st && stand(st).n === FINALE ? Math.min(LICHTER, st.ix?.arena?.tore ?? 0) : 0);
 /** Wie weit ist das neueste Fenster schon hell (0 bis 1)? Folgt der Zeitlupe nach dem Tor */
-const neuestes = (st, ab = 0) => (st.ph === "goal" && st.slow > 0 && st.ix?.arena?.tore === st.s[0] + st.s[1] && st.s[0] + st.s[1] <= 8 ? smooth((0.6 - ab - st.slow) / 0.3) : 1);
-const leute = st => { const n = stand(st).n, q = st || zuletzt, da = q ? q.p.map(p => p.ch) : []; return NACHBARN.filter(id => !da.includes(id)).slice(0, Math.min(8, LEUTE[zeitVon(n)] + tore(st))); };
+const neuestes = (st, ab = 0) => (st.ph === "goal" && st.slow > 0 && st.ix?.arena?.tore === st.s[0] + st.s[1] && st.s[0] + st.s[1] <= LICHTER ? smooth((0.6 - ab - st.slow) / 0.3) : 1);
+const leute = st => { const n = stand(st).n, q = st || zuletzt, da = q ? q.p.map(p => p.ch) : []; return NACHBARN.filter(id => !da.includes(id)).slice(0, Math.min(LICHTER, LEUTE[zeitVon(n)] + tore(st))); };
 const hellesFenster = z => layer("hof-fenster" + z, -80, -40, 80, 140, b => { glow(b, 0, 46, 100, "255,196,96", 0.4); fenster(b, 0, 0, 1, ZEIT[z], imLicht(ZEIT[z]), true, false, 1); });
 /** Fenster, die erst im laufenden Finale angegangen sind; das neueste wird weich hell */
 function neueFenster(c, s) {
@@ -354,7 +356,7 @@ function voegel(c, s, z) {
 }
 
 // ---------- Strichlisten, Matchball ----------
-const matchbaelle = ({ a, b }) => [a === 4, b === 4];
+const matchbaelle = ({ a, b }) => [a === MATCHBALL, b === MATCHBALL];
 /**
  * Striche an der Mauer: matt wie alte Kreide, solange gespielt wird (der Ball fliegt davor), kräftig nur im ersten Countdown.
  * Unter dem Band des Torjubels treten sie zurück, sonst schauten sie abgeschnitten darunter hervor
@@ -496,7 +498,7 @@ function tropfen(c, x, y, r, d, tt, calm) {
 
 /** Zwischenstand: Der Sieger springt mit einem Stück Kreide an die Mauer und zieht im Fallen seinen Strich; danach wird es später */
 function zwischenstand(c, K, o) {
-  const { V } = K, tt = o.calm ? 9 : o.t, i = o.letzter, neu = Math.min(3, o.siege[i] - 1), z1 = zeitVon(o.n), z0 = zeitVon(o.n - 1), vorher = [...o.siege], L = kListe(i, V), [p, e] = strichOrt(L, neu); vorher[i]--;
+  const { V } = K, tt = o.calm ? 9 : o.t, i = o.letzter, neu = Math.min(MATCHBALL - 1, o.siege[i] - 1), z1 = zeitVon(o.n), z0 = zeitVon(o.n - 1), vorher = [...o.siege], L = kListe(i, V), [p, e] = strichOrt(L, neu); vorher[i]--;
   /** Die Mauer mit Listen, Serienstand und Zettel: vor dem Strich in der alten Tageszeit, danach in der neuen */
   const wand = (z, siege, ziffern) => kGanz(`wand${z}${siege}${ziffern ? o.tore + "|" + o.namen : ""}`, K, b => {
     kMauer(b, K, z); kLaterne(b, z); const putz = putzVon(z);
@@ -546,11 +548,11 @@ const pokal = () => layer("hof-pokal", -96, -176, 96, 14, c => {
 const strahlen = K => kEbene("strahlen", K, -265, -265, 265, 265, c => { const g = c.createRadialGradient(0, 0, 80, 0, 0, 265); g.addColorStop(0, "rgba(255,222,120,.42)"); g.addColorStop(1, "rgba(255,222,120,0)"); c.fillStyle = g; c.beginPath(); for (let n = 0; n < 12; n++) { const a = n / 12 * TAU; c.moveTo(0, 0); c.lineTo(Math.cos(a - 0.12) * 265, Math.sin(a - 0.12) * 265); c.lineTo(Math.cos(a + 0.12) * 265, Math.sin(a + 0.12) * 265); } c.fill(); });
 /** Siegerbild: Der fünfte Strich ist gezogen, im ganzen Hof gehen die Fenster an, der Sieger hüpft mit dem Pokal auf der Mauer */
 function siegerbild(c, kit, K, o) {
-  const { V, rand } = K, tt = o.calm ? 9 : o.t, i = o.sieger, k = 0.95, z = Math.max(3, zeitVon(o.n - 1)), siege = o.siege.map(n => Math.min(4, n)), my = 452;
+  const { V, rand } = K, tt = o.calm ? 9 : o.t, i = o.sieger, k = 0.95, z = Math.max(3, zeitVon(o.n - 1)), siege = o.siege.map(n => Math.min(MATCHBALL, n)), my = 452;
   const malt = (b, fn) => { b.save(); b.translate(-M * k, my - MO * k); b.scale(k, k); fn(); b.restore(); };
   M = W / 2; OBEN = -58;
-  const R = { x0: M - V / 2 / k - 10, x1: M + V / 2 / k + 10, y0: MO - (my + rand) / k, y1: MO + (720 - my + rand) / k }, L = listenOrt(i), [p, e] = strichOrt(L, 4);
-  const fuenfter = b => strich(b, L, 4, i, putzVon(z)), fenster2 = (b, l) => { const [x, y] = lichtOrt(l); if (y > R.y0 - 120) blit(b, hellesFenster(z), x, y); };
+  const R = { x0: M - V / 2 / k - 10, x1: M + V / 2 / k + 10, y0: MO - (my + rand) / k, y1: MO + (720 - my + rand) / k }, L = listenOrt(i), [p, e] = strichOrt(L, MATCHBALL);
+  const fuenfter = b => strich(b, L, MATCHBALL, i, putzVon(z)), fenster2 = (b, l) => { const [x, y] = lichtOrt(l); if (y > R.y0 - 120) blit(b, hellesFenster(z), x, y); };
   const hof2 = hell => kGanz(`sieg${z}${siege}${hell ? "hell" + i : ""}`, K, b => malt(b, () => {
     szene(b, kit, R, { z, an: 0, oben: R.y0, sx: M + (z === 3 ? 400 : 520) });
     if (hell) LICHT.forEach(l => fenster2(b, l));
@@ -608,7 +610,7 @@ export default kit => ({
     if (z === 4 && s.fein && brennt(s.st) > 0.9) falter(c, s);
     langeSchatten(c, s.view, z, brennt(s.st));
   },
-  lite(c, s) { M = W / 2; OBEN = s.top; if (stand(s.st).n === 8) { neueFenster(c, s); zuschauer(c, s, 0); licht(c, s, kit); } },
+  lite(c, s) { M = W / 2; OBEN = s.top; if (stand(s.st).n === FINALE) { neueFenster(c, s); zuschauer(c, s, 0); licht(c, s, kit); } },
   amSpieler(c, p, s) { const k = brennt(s.st); if (k) lichtkante(c, p.x, p.y, 54 * p.sc, k); },
   amBall(c, b, s) { const k = brennt(s.st); if (k) lichtkante(c, b.x, b.y, b.r, k * 0.8 * (b.alpha ?? 1)); },
   vorn(c, s) { const k = brennt(s.st); if (k) torlicht(c, s, k); band(c, s); },
@@ -621,9 +623,9 @@ export default kit => ({
     c.restore();
   },
   szenen: [
-    ...[[0, 0, 0], [3, 2, 1], [5, 2, 3], [7, 4, 3], [8, 4, 4]].map(([n, a, b]) => ({ name: "spiel" + (n + 1), w: { koepfe: ["kalle", "yuki"], bots: [2, 2], regeln: { serie: { n, a, b } } }, bild: 210, takte: 190 })),
-    ...[["matchball", 7, 3], ["finale-anpfiff", 8, 4]].map(([name, n, b]) => ({ name, w: { koepfe: ["kalle", "yuki"], bots: [2, 2], regeln: { serie: { n, a: 4, b } } }, stelle: st => Object.assign(st, { ph: "cd", pt: 2 }), bild: 50, takte: 150 })),
-    { name: "finale-2-2", w: { koepfe: ["oma", "tank"], bots: [3, 3], regeln: { serie: { n: 8, a: 4, b: 4 } } }, stelle: st => { st.s = [2, 2]; st.ix.arena.tore = 4; }, bild: 200, takte: 260 },
+    ...[[0, 0, 0], [3, 2, 1], [5, 2, 3], [7, 4, 3], [FINALE, MATCHBALL, MATCHBALL]].map(([n, a, b]) => ({ name: "spiel" + (n + 1), w: { koepfe: ["kalle", "yuki"], bots: [2, 2], regeln: { serie: { n, a, b } } }, bild: 210, takte: 190 })),
+    ...[["matchball", 7, 3], ["finale-anpfiff", FINALE, MATCHBALL]].map(([name, n, b]) => ({ name, w: { koepfe: ["kalle", "yuki"], bots: [2, 2], regeln: { serie: { n, a: MATCHBALL, b } } }, stelle: st => Object.assign(st, { ph: "cd", pt: 2 }), bild: 50, takte: 150 })),
+    { name: "finale-2-2", w: { koepfe: ["oma", "tank"], bots: [3, 3], regeln: { serie: { n: FINALE, a: MATCHBALL, b: MATCHBALL } } }, stelle: st => { st.s = [2, 2]; st.ix.arena.tore = 4; }, bild: 200, takte: 260 },
     ...[["karte-3", [2, 1], 0, [4, 2], 0], ["karte-6", [2, 4], 1, [3, 5], 0], ["karte-8", [4, 4], 1, [2, 3], 0], ["karte-sieg", [5, 4], 0, [5, 4], 1], ["karte-sieg-gast", [1, 5], 1, [2, 4], 1]].map(([name, siege, letzter, spiel, aus]) => (
       { name, bild: aus ? 200 : 160, takte: aus ? 300 : 180, karte: { siege, n: siege[0] + siege[1], letzter, sieger: letzter, tore: spiel, aus: !!aus, koepfe: ["kalle", "yuki"], namen: ["Kim", "Jo"] } })),
   ],

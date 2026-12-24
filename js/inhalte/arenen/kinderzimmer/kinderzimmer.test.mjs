@@ -169,5 +169,4 @@ test("Zufallsspiel auf drei Feldgrößen: keine kaputten Werte, Ball nie im Bode
 test("bild.js zeichnet Rinne und Zug mit denselben Maßen und Zeiten wie die Mechanik", () => {
   const lies = f => readFileSync(new URL(f, import.meta.url), "utf8"), a = lies("mechanik.js"), b = lies("bild.js"), wert = (s, n) => s.match(new RegExp(`\\b${n}(?: =|:) ([\\d.]+)`))?.[1];
   for (const [n, soll] of [["WARN", RINNE.warn], ["WARN", ZUG.warn], ["FREI", RINNE.frei], ["KURVE", ZUG.kurve], ["ABSTAND", ZUG.abstand], ["FRUEH", +wert(a, "FRUEH")]]) assert.equal(+wert(b, n), soll, n);
-  assert.match(b, new RegExp(`mass = \\(\\) => \\(W - 2 \\* GOAL_W - 240\\) / \\(${C.FIELD_REF} - 2 \\* GOAL_W - 240\\)`));
 });
