@@ -112,6 +112,8 @@ Nichts blitzt öfter als 3-mal je Sekunde; bei `s.calm` („Weniger Bewegung“)
   `umfang: [x0, y0, x1, y1]` (freiwillig, wie beim Ball): so weit reicht die Zeichnung samt weißem Rand; sonst schneiden Karten hohe und lange ab.
   `spur` ist freiwillig: `pts` Fußpunkte am Boden beim Laufen, neueste zuerst, `{ id, x, y, age (bis 0,55 s), k (Stärke 0 bis 1), dir }`; `id % n` wählt feste Punkte aus.
 - **Ball** `{ draw(c, r, s), trail(c, pts, r, t), shade, wobble, glass, path, under, over, umfang }` um (0, 0); `s` = `{ t, a, vx, vy, hit }`.
+  Ins Spiel kommen nur runde Bälle: Der Umriss ist ein Kreis, das Motiv liegt auf der Kugel. Über den Rand ragen nur die Flugspur, Lichtfunken und
+  kleine Teile, die beim Treffer kurz herausspringen (`trefferFlug` in `over`). `path` (eigener Umriss) lässt sich nicht freigeben.
   Durchsichtiges als `c.globalAlpha = ballDeckkraft * wert`, danach zurück auf `ballDeckkraft`.
 - **Rahmen** `(c, f, x, y, r, t, lw, ebene) => …`: `ebene` "back" hinter, "front" vor dem Kopf, `r` Radius des Avatars.
 - **Emoji** `(c, r, t) => …`: Gesicht um (0, 0), alles innerhalb von `r`; `t` Sekunden seit dem Senden, fehlt im Standbild.
@@ -188,13 +190,16 @@ Jeder Inhalt einzeln, in beliebiger Auswahl und Reihenfolge:
 ```sh
 npm run inhalte -- aktiv baelle donut igel     # eine Art, eine oder mehrere ids; eine Arena nimmt ihren Umgebungston mit, ein Meister-Tor seinen Kopf
 npm run inhalte -- vorschau && npm run seo     # nur bei Köpfen und Arenen: Bilder und Text der Infoseiten
-npm run inhalte -- vorrat baelle igel          # wieder zurück (nur vor dem Ausliefern)
+npm run inhalte -- vorrat baelle igel          # wieder zurück (nach dem Ausliefern: siehe unten)
 ```
 
 Damit stehen sie im Spiel und in `supabase/catalog.sql`. Prüfen: `npm test && npm run build:site && npm run build:extension`; gebaut sind die
 Inhalte zu einer Datei gebündelt, darum gehört der Bau dazu. Ausliefern in dieser Reihenfolge: Migrationen, Katalog (`supabase/ops/deploy.sh`
 macht beides), dann die Seite, sonst lehnt der Server den Kauf ab. Die Migration `…_stock_night2.sql` legt die Inhalte vom Dezember 2026
 gesperrt an (`active = false`); erst der Katalog schaltet die freigegebenen frei, alles andere bleibt gesperrt.
+**Schon Ausgeliefertes zurücknehmen** geht bei Bällen: `vorrat`, dann zuerst den Katalog einspielen (setzt `active = false`), danach die Seite. Vorher
+nachsehen, dass kein Saison-Pass (`game.seasons.pass`) und kein Erfolg darauf verweist und wer ihn besitzt: Der Besitz bleibt auf dem Server
+stehen, im Spiel ist der Ball weg und Ausgerüstetes wird zum klassischen Ball. `VERSION` bleibt, Bälle sind reine Optik.
 `VERSION` (`js/app/state.js`) steigt, wenn die letzte schon ausgeliefert ist: Beide Seiten eines Online-Spiels brauchen dieselben Inhalte.
 Ohne Katalog kommen `modi` (Regelsätze, Minispiele, Serie gleich da; ein Boss übernimmt sein Karriere-Spiel) und `toene` aus.
 Ein Rahmen mit `src: "pass"` ist erst zu bekommen, wenn er in einer Saison-Stufe steht (`game.season_frames`, eigene Migration;
