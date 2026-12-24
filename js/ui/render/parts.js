@@ -1,8 +1,9 @@
 // Teilchen: Funken, Rauch, Konfetti, Zeichen. Ein Topf je Bild (Spiel: render.js, Vorschau: goalfx-preview.js)
-import { G, clamp } from "../../content/config.js";
+import { G, W, clamp } from "../../content/config.js";
 import { displayFont } from "../../content/i18n.js";
 import { blit, drawEmoji, layer, starPath } from "./layers.js";
 import { INK, TAU } from "./paint.js";
+import { reducedMotion } from "../motion.js";
 
 export function heartShape(ctx, x, y, s) {
   ctx.beginPath(); ctx.moveTo(x, y + s * 0.35);
@@ -57,7 +58,10 @@ export function makeParts() {
           case "text":
             ctx.font = `${p.size}px ${displayFont()}`;
             if (free && p.y > free.y0 && p.y - p.size < free.y1) { const w = ctx.measureText(p.text).width / 2; if (p.x + w > free.x0 && p.x - w < free.x1) { p.life = 0; break; } }
-            ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeText(p.text, p.x, p.y); ctx.fillStyle = p.col; ctx.fillText(p.text, p.x, p.y); break;
+            // springt kurz auf („Weniger Bewegung“: nicht) und bleibt ganz im Feld
+            { const auf = reducedMotion() ? 1 : 1 + 0.35 * Math.max(0, 1 - (p.max - p.life) / 0.12), halb = ctx.measureText(p.text).width / 2 * auf + 18;
+              ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = Math.max(6, p.size * 0.28); ctx.strokeStyle = INK;
+              ctx.save(); ctx.translate(clamp(p.x, halb, W - halb), p.y); ctx.scale(auf, auf); ctx.strokeText(p.text, 0, 0); ctx.fillStyle = p.col; ctx.fillText(p.text, 0, 0); ctx.restore(); break; }
         }
       }
       ctx.globalAlpha = 1;
