@@ -79,14 +79,11 @@ function huepfe(st, z) {
   const b = st.b, g = ballG(st), n = z.ringe.reduce((m, q) => (!q.nr && (!m || Math.abs(q.x - b.x) < Math.abs(m.x - b.x)) ? q : m), null);
   b.vy = -Math.sqrt(2 * g * HUEPF); b.vx = n ? clamp((n.x - b.x) / (2 * Math.sqrt(2 * HUEPF / g)), -HEIM, HEIM) : 0;
 }
-/** Der Ball ist auf den Steg gefallen: der zuletzt goldene Ring wird wieder rot, höchstens einer je Kopfball */
+/** Der Ball ist auf den Steg gefallen: Das kostet nur Zeit, geholte Ringe bleiben golden und gezählt */
 function boden(st, z) {
   const b = st.b; huepfe(st, z);
   if (!z.dran) return;
-  z.dran = false; z.platsch = 0;
-  const r = z.ringe.reduce((m, q) => (q.nr > (m ? m.nr : 0) ? q : m), null);
-  if (r) { r.nr = 0; r.seit = 0; z.punkte--; }
-  melde(st, "boden", b.x, G, r ? 1 : 0);
+  z.dran = false; z.platsch = 0; melde(st, "boden", b.x, G, 0);
 }
 
 /** Quertempo, mit dem ein Kopfball von (x, y) mit Gipfel hoch durch den Ring fliegt: im Steigen oder im Fallen, je nachdem, was näher an wunsch liegt */

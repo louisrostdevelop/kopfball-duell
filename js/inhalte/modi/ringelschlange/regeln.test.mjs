@@ -1,4 +1,4 @@
-// Ringelschlange: Ringe zählen in jeder Reihenfolge, ein Aufsetzer nimmt höchstens einen, beim Wechsel steht die Uhr
+// Ringelschlange: Ringe zählen in jeder Reihenfolge, ein Aufsetzer nimmt keinen weg, beim Wechsel steht die Uhr
 import { test } from "node:test";
 import assert from "node:assert/strict";
 const P = await import("../../../core/physics.js"), { modusSpiel } = await import("../../../core/modi.js");
@@ -14,11 +14,11 @@ test("Ringe zählen in jeder Reihenfolge und nur einmal", () => {
   durch(st, z.ringe[2]); lauf(st, 6); assert.equal(z.punkte, 2);
 });
 
-test("Aufsetzer: nur der zuletzt goldene Ring wird rot, der nächste erst nach einem Kopfball", () => {
+test("Aufsetzer kosten Zeit, aber nie einen Ring oder Punkte", () => {
   const { st, z } = neu(); st.p[0].x = 120; z.punkte = 2; z.ringe[0].nr = 1; z.ringe[1].nr = 2;
   Object.assign(st.b, { x: 900, y: 560, vx: 0, vy: 500 });
   const ks = lauf(st, 200);
-  assert.equal(ks.filter(k => k === "boden").length, 1, "zweites Aufsetzen kostet nichts"); assert.deepEqual(z.ringe.map(r => r.nr), [1, 0, 0]); assert.equal(z.punkte, 1);
+  assert.equal(ks.filter(k => k === "boden").length, 1, "nur das erste Aufsetzen wird gemeldet"); assert.deepEqual(z.ringe.map(r => r.nr), [1, 2, 0]); assert.equal(z.punkte, 2);
 });
 
 test("volle Schlange: Uhr steht, danach eine Windung mehr, höchstens sechs", () => {
@@ -41,13 +41,14 @@ test("Kopfbälle bleiben im Bild", () => {
 
 /** Ganzes Spiel; bot(st, p, z) liefert die Eingabe. erst: Spielzeit bis zum ersten Ring, abseits: so lange lag der Ball höchstens am Stück neben der Schlange */
 function spiel(bot, seed) {
-  const st = P.newMatch({ ...modusSpiel("ringelschlange", { rekord: 0 }), chars: ["kalle", "yuki"], seed }), z = st.ix.arena; let erst = 45, abseits = 0, weg = 0;
+  const st = P.newMatch({ ...modusSpiel("ringelschlange", { rekord: 0 }), chars: ["kalle", "yuki"], seed }), z = st.ix.arena; let erst = 45, abseits = 0, weg = 0, geholt = 0;
   st.p[0].x += (seed % 7 - 3) * 45;   // im Spiel mit festem Zufall unterscheidet nur der Startplatz die Läufe
   for (let f = 0; st.ph !== "end" && f < 9000; f++) {
-    P.tick(st, [bot(st, st.p[0], z, f), {}]); if (st.ev.splice(0).some(e => e.k === "ringelschlange-gold")) erst = Math.min(erst, 45 - z.t);
+    P.tick(st, [bot(st, st.p[0], z, f), {}]); for (const e of st.ev.splice(0)) if (e.k === "ringelschlange-gold") { erst = Math.min(erst, 45 - z.t); geholt++; }
     const xs = z.ringe.map(r => r.x), aussen = st.ph === "play" && !z.fest && (st.b.x < Math.min(...xs) - 90 || st.b.x > Math.max(...xs) + 90);
     weg = aussen ? weg + 1 / 60 : 0; abseits = Math.max(abseits, weg);
   }
+  assert.equal(z.punkte, geholt, "am Ende zählen alle geholten Ringe");
   return { punkte: z.punkte, erst, abseits };
 }
 const nach = (p, x, tol = 14) => ({ r: p.x < x - tol, l: p.x > x + tol }), saat = [1, 2, 3, 4, 5, 6, 7], laufe = bot => saat.map(s => spiel(bot, s));

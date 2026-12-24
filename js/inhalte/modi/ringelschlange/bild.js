@@ -450,7 +450,7 @@ export default () => ({
     const wer = e.k.slice(15), z = s.z;
     if (wer === "gold") fx.shake(3);
     if (wer === "voll") fx.shake(6);
-    if (wer === "boden") { fx.burst("dust", e.x, G, { n: 12, col: "rgba(255,240,205,.8)" }); if (e.v) { const r = z.ringe.find(q => !q.nr && q.seit === 0); fx.shake(4); if (r) fx.burst("text", r.x, r.y, { text: "-1", col: "#ff8a8f", size: 50 }); } }
+    if (wer === "boden") fx.burst("dust", e.x, G, { n: 12, col: "rgba(255,240,205,.8)" });
     if (wer === "kopf") fx.burst("head", e.x, e.y + 20);
     if (wer === "auf" && z.runde <= 3) fx.callout(trn("modus.ringelschlange." + (z.runde < 3 ? "laenger" : "wackelt")), COL.gold, "", 0.85, 0.8);
   },

@@ -19,7 +19,7 @@ export default {
   "ringelschlange-tauch": K => { K.hiss(0, { type: "bandpass", f0: 700, f1: 2400, q: 0.8, a: 0.12, d: 0.55, vol: 0.26 }); K.hiss(0.26, { type: "lowpass", f0: 1600, f1: 300, d: 0.4, vol: 0.36 }); for (let i = 0; i < 6; i++) blubb(K, 0.36 + i * 0.07, 230 + (i * 97) % 260, 0.13); },
   "ringelschlange-auf": (K, v) => { K.hiss(0, { type: "lowpass", f0: 500, f1: 2600, a: 0.05, d: 0.45, vol: 0.32 }); for (let i = 0; i < v; i++) pfanne(K, 0.12 + i * 0.085, LEITER[i], 0.12, 0.3); },
   "ringelschlange-spuck": K => { K.tone(0, { type: "sine", f0: 170, f1: 640, glide: 0.08, d: 0.12, vol: 0.38 }); K.hiss(0, { type: "bandpass", f0: 900, f1: 2200, q: 1.4, d: 0.09, vol: 0.2 }); },
-  "ringelschlange-boden": (K, v) => { K.tone(0, { type: "triangle", f0: 190, f1: 90, glide: 0.07, d: 0.12, vol: 0.36 }); K.hiss(0, { type: "bandpass", f0: 500, q: 1.5, d: 0.06, vol: 0.2 }); if (v) [67, 63].forEach((m, i) => K.tone(0.1 + i * 0.12, { type: "triangle", f0: hz(m), f1: hz(m - 1), glide: 0.1, d: 0.14, vol: 0.2 })); },
+  "ringelschlange-boden": K => { K.tone(0, { type: "triangle", f0: 190, f1: 90, glide: 0.07, d: 0.12, vol: 0.36 }); K.hiss(0, { type: "bandpass", f0: 500, q: 1.5, d: 0.06, vol: 0.2 }); },
   "ringelschlange-kopf": (K, v) => { K.tone(0, { type: "triangle", f0: v ? 330 : 250, f1: v ? 200 : 150, glide: 0.05, d: 0.08, vol: 0.26 }); },
   "ringelschlange-tick": K => { K.tone(0, { type: "square", f0: 1050, d: 0.05, vol: 0.16, lp: 3000 }); K.tone(0.1, { type: "square", f0: 790, d: 0.05, vol: 0.11, lp: 3000 }); },
   "ringelschlange-takt": (K, v) => {
