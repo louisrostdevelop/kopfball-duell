@@ -3,7 +3,7 @@
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { start, openPage, closeAll, pickMode } from "./lib.mjs";
+import { start, openPage, closeAll, pickMode, merkeWarten } from "./lib.mjs";
 
 let env;
 before(async () => { env = await start(); });
@@ -243,7 +243,7 @@ test("Online: öffnet einer die Pause, liest der andere es, bis er zurück ist; 
   await pause(B, true); await text(A, "Gast ist im Menü"); assert.equal(await chip(B).isVisible(), false, "nicht bei dem, der selbst im Menü ist");
   assert.deepEqual([await B.textContent("#pauseTitle"), await B.locator("#pauseWarm").innerText()], ["Menü", "Das Spiel läuft weiter!"]);
   // Verbindung reißt dabei ab: danach steht es wieder da
-  await B.evaluate(() => window.__mockDrop()); await A.waitForFunction(() => window.__kd.netWait); await A.waitForFunction(() => !window.__kd.netWait, null, { timeout: 8000 }); await text(A, "Gast ist im Menü");
+  const gewartet = await merkeWarten(A); await B.evaluate(() => window.__mockDrop()); await gewartet(); await A.waitForFunction(() => !window.__kd.netWait, null, { timeout: 8000 }); await text(A, "Gast ist im Menü");
   await pause(B, false); await away(A);
   await pause(A, true); await text(B, "Gastgeber ist im Menü"); await pause(A, false); await away(B);
   // im Menü geblieben bis zum Abpfiff: weg, auch bei der Revanche

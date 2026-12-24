@@ -3,7 +3,7 @@
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { start, openPage, closeAll, pickMode } from "./lib.mjs";
+import { start, openPage, closeAll, pickMode, merkeWarten } from "./lib.mjs";
 
 let env;
 before(async () => { env = await start(); });
@@ -53,8 +53,9 @@ test("Rollback: Verbindung reißt ab und kommt zurück (ohne Neustart)", async (
   const { a, A, B, bErr } = await match();
   const pre = [await stats(A), await stats(B)];
   const ep0 = pre[0].ep;
+  const gewartet = await merkeWarten(A);
   await B.evaluate(() => window.__mockDrop());
-  await A.waitForFunction(() => !!window.__kd.netWait, null, { timeout: 5000 });
+  await gewartet();
   await playing(A); await playing(B);
   const [sa, sb] = [await stats(A), await stats(B)];
   assert.equal(sa.ep, ep0, "dieselbe Sitzung läuft weiter"); assert.equal(sb.ep, ep0);

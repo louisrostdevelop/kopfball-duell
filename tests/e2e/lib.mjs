@@ -223,5 +223,10 @@ export const setHidden = (page, on) => page.evaluate(h => {
   document.dispatchEvent(new Event("visibilitychange"));
   if (!h) window.__raf.held.splice(0).forEach(f => window.__raf.real(f));
 }, on);
+/** Ab jetzt mitschreiben, ob das Spiel auf die Gegenseite gewartet hat: Das Wiederverbinden kann schneller sein als der Test. Liefert das Warten darauf */
+export async function merkeWarten(page) {
+  await page.evaluate(() => { window.__gewartet = false; const f = () => { if (window.__kd.netWait) window.__gewartet = true; else setTimeout(f, 4); }; f(); });
+  return () => page.waitForFunction(() => window.__gewartet, null, { timeout: 12000 });
+}
 /** Absturz oder Netz weg, ohne dass die Verbindung schließt: von diesem Tab kommt nichts mehr an (mockpeer.js) */
 export const goSilent = page => page.evaluate(() => { BroadcastChannel.prototype.postMessage = () => {}; });

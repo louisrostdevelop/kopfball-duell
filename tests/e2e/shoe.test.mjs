@@ -10,7 +10,7 @@ afterEach(t => closeAll(env, t));
 after(async () => { await env.close(); });
 
 const tap = async (page, key, ms = 60) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); };
-const holdBall = page => page.evaluate(() => { window.__hold = setInterval(() => { const s = window.__kd.st; s.b.x = 1300; s.b.y = 150; s.b.vx = 0; s.b.vy = 0; s.p[1].x = 1400; }, 10); });
+const holdBall = page => page.evaluate(() => { window.__hold = setInterval(() => { const s = window.__kd.st; s.b.x = 1300; s.b.y = 150; s.b.vx = 0; s.b.vy = 0; s.p[1].x = 1400; s.puT = 99; }, 10); });
 const releaseBall = page => page.evaluate(() => clearInterval(window.__hold));
 
 test("Schuh: Schuss, Grätsche/Sprung-Wechsel, Schuh bleibt am Kopf", async t => {

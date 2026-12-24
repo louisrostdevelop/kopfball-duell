@@ -16,7 +16,7 @@ const acts = page => takeEvents(page, /^(slide|swing|jump|bomb|arm)0$/, 400);
 async function play(view, opts) {
   const o = await openPage(env, view, opts);
   await quickMatch(o.page); await o.page.waitForFunction(() => window.__kd.st.ph === "play"); await logEvents(o.page);
-  await o.page.evaluate(() => { setInterval(() => { const s = window.__kd.st; Object.assign(s.b, { x: 1300, y: 150, vx: 0, vy: 0 }); s.p[1].x = 1400; }, 8); });
+  await o.page.evaluate(() => { setInterval(() => { const s = window.__kd.st; Object.assign(s.b, { x: 1300, y: 150, vx: 0, vy: 0 }); s.p[1].x = 1400; s.puT = 99; }, 8); });
   return o;
 }
 

@@ -3,10 +3,10 @@
 import { execFileSync } from "node:child_process";
 
 /** Online-Tests: zwei Tabs, nachgespieltes Netz, Zeitabhängigkeiten. Laufen nacheinander (gegenseitig zu empfindlich). */
-export const NET = ["online", "resume", "rollback", "rbresume", "matchmaking", "server", "admin", "track", "friends", "rewards", "modi"];
+export const NET = ["online", "resume", "rollback", "rbresume", "matchmaking", "matchmaking2", "server", "admin", "track", "friends", "rewards", "modi"];
 /** Dauer je Datei auf GitHub in Sekunden (Übersicht am Ende eines Laufs), nur zum Verteilen: Fehlendes zählt als 120 */
 export const DAUER = {
-  matchmaking: 1390, layout: 810, cosmetics: 450, resume: 430, friends: 370, feedback: 270, online: 250, inhalte: 235, audio: 225, emotes: 205, extension: 140, rollback: 135,
+  layout: 810, matchmaking: 750, matchmaking2: 660, cosmetics: 450, resume: 430, friends: 370, feedback: 270, online: 250, inhalte: 235, audio: 225, emotes: 205, extension: 140, rollback: 135,
   runs: 125, motion: 125, rewards: 120, first: 120, server: 115, ui: 115, modi: 115, controls: 95, rbresume: 85, powerups: 75, career: 65, track: 60, pause: 60, consent: 50,
   admin: 45, replay: 45, i18n: 40, modes: 40, chests: 35, gate: 30, bot: 25, menus: 25, balls: 25, arenas: 60, update: 20, captcha: 75, shoe: 15, install: 15, juggle: 12,
   offline: 12, support: 5, sync: 5,
@@ -27,24 +27,25 @@ const RULES = [
   [/^(.*\.md$|LICENSE|\.gitignore$)/, []],
   [/^tests\/sim\//, []],                                   // Unit-Tests laufen bei test:changed sowieso alle
   [/^tests\/e2e\/(\w+)\.test\.mjs$/, m => [m[1]]],
-  [/^tests\/e2e\/(lib\.mjs|mockpeer\.js)$/, "*"],
+  [/^tests\/e2e\/matchmaking-lib\.mjs$/, ["matchmaking", "matchmaking2"]],
+  [/^tests\/e2e\/(lib\.mjs|frist\.mjs|mockpeer\.js)$/, "*"],
   [/^tools\/(e2e|test-map)\.mjs$/, "*"],
   [/^tools\/(serve|dev-backend)\.mjs$/, "*"],
   [/^(package(-lock)?\.json|eslint\.config\.js|\.stylelintrc.*)$/, "*"],
   [/^\.github\/workflows\/tests\.yml$/, "*"],              // Browser-Job selbst geändert: alles prüfen
   [/^\.github\//, []],
   [/^tools\/(balance|sound-lab|goal-lab|brand)\/|^tools\/botlab(\.mjs$|\/)|^supabase\/ops\//, []],   // Werkzeuge, nicht ausgeliefert
-  [/^supabase\//, ["server", "matchmaking", "admin", "track"]],
+  [/^supabase\//, ["server", "matchmaking", "matchmaking2", "admin", "track"]],
   [/^supabase\/functions\/_shared\/http\.ts$/, ["extension"]],   // erlaubte Herkünfte: Relay-Zugangsdaten für die Erweiterung
   [/^(admin\.html$|js\/admin\/|css\/admin\.css$)/, ["admin"]],   // Admin-Dashboard, eigene Seite
   // Spiellogik und Netzcode: alles, was spielt
   [/^js\/core\/(sim\/|bot\/|physics|rollback|rbpeer|rbgame)|^js\/content\/(dmath|config|tuning)/, [...NET, ...PLAY]],
   [/^js\/app\/(online|rbnet|netcode|session|game|loop|results|state)\.js$/, [...NET, "offline", "ui"]],   // state.js: Online-Protokoll (VERSION)
   [/^js\/(app|ui\/screens)\/(friends|online)\.js$|^supabase\/migrations\/\d+_friend/, ["friends"]],
-  [/^js\/app\/(matchmaking|activity|warmup)\.js$/, ["matchmaking", "server", "modes", "ui"]],
+  [/^js\/app\/(matchmaking|activity|warmup)\.js$/, ["matchmaking", "matchmaking2", "server", "modes", "ui"]],
   [/^js\/(app|core|ui)\/(first|coach)\.js$|^js\/core\/bot\/levels\.js$/, ["first"]],   // geführtes erstes Spiel, Hinweise zur Steuerung
-  [/^js\/ui\/warmhud\.js$/, ["matchmaking", "layout", "ui"]],   // Aufwärmen: Tafel, Einblendungen, Fund
-  [/^js\/(app\/(account|services)|adapters\/|ports\/)/, ["server", "matchmaking", "menus", "ui", "admin", "captcha"]],
+  [/^js\/ui\/warmhud\.js$/, ["matchmaking", "matchmaking2", "layout", "ui"]],   // Aufwärmen: Tafel, Einblendungen, Fund
+  [/^js\/(app\/(account|services)|adapters\/|ports\/)/, ["server", "matchmaking", "matchmaking2", "menus", "ui", "admin", "captcha"]],
   [/^js\/(app\/(online-gate|account)|adapters\/(auth|server)\/|adapters\/captcha-wait|ui\/(modals|screens\/account))/, ["gate"]],   // Werbeblocker: Hinweis erst beim Online-Tipp
   [/^js\/(ui\/captcha|adapters\/server\/turnstile)\.js$/, ["captcha", "gate"]],
   [/^(captcha\.html$|js\/bridge\/|js\/adapters\/captcha-wait\.js$)/, ["captcha", "extension"]],   // Captcha-Brücke für die Erweiterung (origins.js: Dev-ID)
@@ -76,7 +77,7 @@ const RULES = [
   [/^(index\.html$|js\/main\.js$|js\/adapters\/platform\/|js\/ports\/platform\.js$)/, ["extension"]],   // Spiel als Erweiterungsseite: Meta-CSP, Captcha, Links, Updates
   [/^js\/(main\.js$|app\/|ports\/platform\.js$|adapters\/platform\/|ui\/screens\/(home|run|account)\.js$)|^supabase\//, ["consent"]],   // Datenhinweis: vor dem ersten Klick auf „Spielen“ geht nichts raus
   [/^sw\.js$/, ["update"]],
-  [/^js\/ui\/screens\/(online|search)\.js$/, ["online", "matchmaking", "layout", "ui"]],
+  [/^js\/ui\/screens\/(online|search)\.js$/, ["online", "matchmaking", "matchmaking2", "layout", "ui"]],
   [/^js\/content\/i18n/, ["i18n", ...UI]],
   [/^(css\/|index\.html$|js\/ui\/|js\/main\.js$|js\/app\/)/, UI],
   [/^js\/content\//, UI],

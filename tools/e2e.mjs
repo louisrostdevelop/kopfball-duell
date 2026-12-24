@@ -4,7 +4,7 @@
 //   node tools/e2e.mjs --list ...       nur anzeigen, was liefe
 //   node tools/e2e.mjs --serial         alles nacheinander (Fehlersuche)
 //   node tools/e2e.mjs online modes     bestimmte Testdateien
-//   node tools/e2e.mjs --teil 2/6 ...   nur Teil 2 von 6 der Auswahl, nach Dauer ausgewogen (GitHub: jeder Teil ein Job)
+//   node tools/e2e.mjs --teil 2/7 ...   nur Teil 2 von 7 der Auswahl, nach Dauer ausgewogen (GitHub: jeder Teil ein Job)
 // Jede Datei zeigt ihr Ergebnis, sobald sie fertig ist; ein Abbruch zeigt auch, was gerade lief.
 // Gleichzeitige Oberflächen-Tests: KD_E2E_WORKERS (Standard: Kerne - 2, mindestens 1).
 import { spawn } from "node:child_process";
@@ -32,7 +32,7 @@ const bad = args.filter(a => !ALL.includes(a) && !changed);
 if (bad.length) { console.error("Unbekannte Tests: " + bad.join(", ")); process.exit(2); }
 if (teil !== null) {
   const [, k, n] = (/^(\d+)\/(\d+)$/.exec(teil) || []).map(Number);
-  if (!(k >= 1 && k <= n)) { console.error("--teil braucht z. B. 2/6, nicht: " + teil); process.exit(2); }
+  if (!(k >= 1 && k <= n)) { console.error("--teil braucht z. B. 2/7, nicht: " + teil); process.exit(2); }
   tests = teile(tests, n)[k - 1];
 }
 console.log(`Browser-Tests: ${tests.length ? tests.join(", ") : "keine"}`);
@@ -49,7 +49,7 @@ const t0 = Date.now(), s = t => Math.round((Date.now() - t) / 1000), offen = new
 const zeige = (t, l, wie) => console.log(`\n===== ${t}: ${wie} nach ${s(l.t)} s =====\n${l.out.trimEnd()}`);
 // Jede Datei in einem eigenen Prozess (wie node --test selbst); Ausgabe je Datei gesammelt, sonst durcheinander
 const run = t => new Promise(res => {
-  const p = spawn(process.execPath, ["--test", "--test-reporter=spec", file(t)], { cwd: ROOT, env: process.env }), l = { p, t: Date.now(), out: "" };
+  const p = spawn(process.execPath, ["--import", "./tests/e2e/frist.mjs", "--test", "--test-reporter=spec", file(t)], { cwd: ROOT, env: process.env }), l = { p, t: Date.now(), out: "" };
   offen.set(t, l); p.stdout.on("data", d => { l.out += d; }); p.stderr.on("data", d => { l.out += d; });
   p.on("close", code => {
     offen.delete(t); const zahl = k => +(new RegExp(`^ℹ ${k} (\\d+)`, "m").exec(l.out)?.[1] ?? 0);

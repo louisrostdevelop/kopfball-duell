@@ -1,5 +1,5 @@
 // Weniger Bewegung: Schalter (Einstellungen, Pause), Wirkung auf CSS und Zeichnung, Blitze gemessen an echten Bildfolgen
-import test, { after, afterEach, before } from "node:test";
+import { after, afterEach, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { click, closeAll, openPage, quickMatch, SAVE_KEY, start, VIEW } from "./lib.mjs";
 import { aufbauen, messe, oeffne } from "../../tools/motion/szenen.mjs";

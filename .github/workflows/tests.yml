@@ -57,7 +57,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           NUR: ${{ inputs.tests }}
-          TEILE: ${{ (inputs.drossel || '1') == '1' && '6' || '12' }}   # höchstens so viele Teile
+          TEILE: ${{ (inputs.drossel || '1') == '1' && '7' || '12' }}   # höchstens so viele Teile
         run: |
           if [ -z "$BASE" ]; then read -ra nur <<< "$NUR"; out=$(node tools/e2e.mjs --list "${nur[@]}")
           elif ! out=$(node tools/e2e.mjs --changed "$BASE" --list); then
@@ -70,7 +70,7 @@ jobs:
           n=$(echo "$tests" | wc -w); if [ "$n" -gt "$TEILE" ]; then n=$TEILE; fi
           { echo "tests=$tests"; echo "anzahl=$n"; echo "teile=[$(seq -s, 1 "$n")]"; } >> "$GITHUB_OUTPUT"
 
-  # Verteilt nach Dauer (DAUER in tools/test-map.mjs): der längste Teil ist matchmaking allein mit gut 20 min, alle anderen sind kürzer.
+  # Verteilt nach Dauer (DAUER in tools/test-map.mjs): kein Teil braucht über etwa 15 min.
   # In einem Teil laufen Online-Tests nacheinander, Oberfläche gleichzeitig daneben (tools/e2e.mjs).
   browser-teil:
     name: Browser Teil ${{ matrix.teil }}
@@ -94,7 +94,11 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
+      # Der Ubuntu-Spiegel hängt manchmal (einmal 15 min statt 26 s): nach 4 min abbrechen und genau einmal neu versuchen
+      - name: Chromium installieren
+        run: |
+          holen() { sudo -E env "PATH=$PATH" timeout -k 10 240 npx playwright install-deps chromium && timeout -k 10 240 npx playwright install chromium; }
+          holen || { echo "::warning::Installation abgebrochen, zweiter Versuch"; sudo dpkg --configure -a; holen; }
       - env:
           TESTS: ${{ needs.auswahl.outputs.tests }}
           TEIL: ${{ matrix.teil }}/${{ needs.auswahl.outputs.anzahl }}

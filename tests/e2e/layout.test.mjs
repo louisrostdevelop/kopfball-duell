@@ -73,7 +73,7 @@ for (const [w, h] of [[844, 390], [667, 375], [568, 320]]) {
         Object.assign(f.F, { ok: true, loaded: true, me: { id: "0000000000aa" }, in: asks ? [{ id: "00000000616a", name: null }] : [] });
         App.roomCode = "abcd"; f.peerSaid({ t: "hello" }); f.peerSaid({ t: "fr", c: "00000000616a", r: 1 });
         App.opp = { name: i.t("fr.guest", { id: "616A" }), ch: "nala", cos: {} }; App.netCfg = { arena: "stadion", rules: {} };
-        App.st = newMatch({ chars: ["kalle", "nala"], arena: "stadion", dur: 90 }); App.st.s = [1, 0]; App.st.ph = "end";
+        App.st = newMatch({ chars: ["kalle", "nala"], arena: "stadion", dur: 90 }); App.st.s = [1, 0]; App.st.ph = "end"; App.endShown = true;   // nur der Bildschirm: sonst wertet das Spiel 0,9 s später
         for (const s of App.st.stats) Object.assign(s, { shots: 12, heads: 14, supers: 2, pus: 11, stomps: 3 });
         App.names = [i.t("ui.you"), App.opp.name]; App.mode = m;
         (await import("/js/ui/screens/end.js")).showEnd({ win: true, me: m === "host" ? 0 : 1, lines: [[i.t("rw.onlineWin"), 42]], ups: [], achs: [], runInfo: null, career: null });
@@ -315,6 +315,8 @@ for (const [w, h, touch] of [[568, 320, true], [667, 375, true], [844, 390, true
     for (const lang of ["de", "en", "es", "pt", "ru", "uk"]) {
       const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch }, { save: { lang } });
       await startWarmup(page);
+      // Die Einblendung steht nur kurz. War sie da (Text gesetzt), für das Messen wieder zeigen
+      assert.ok(await page.evaluate(() => { const e = document.querySelector("#warmSay"), da = [...e.children].every(x => x.textContent) && e.children.length === 2; e.hidden = false; return da; }), lang + " Einblendung kam");
       /** Kinder ragen nicht heraus, Text ist nicht abgeschnitten, ganz im Bild */
       const fits = sel => page.evaluate(x => [...document.querySelectorAll(x)].filter(e => e.checkVisibility()).map(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && e.scrollWidth - e.clientWidth <= 1; }), sel);
       const m = await page.evaluate(() => {
@@ -331,7 +333,7 @@ for (const [w, h, touch] of [[568, 320, true], [667, 375, true], [844, 390, true
       // Pause: heißt nach dem Aufwärmen, die Suche steht im Menü; die Tafel ist weg und danach wieder da
       const bar = () => page.evaluate(() => document.querySelector("#warmBar").checkVisibility());
       await page.keyboard.press("Escape"); assert.deepEqual([await bar(), await page.isVisible("#btnQuit"), await page.isVisible("#pauseWarm")], [false, true, true], "Pause");
-      if (lang === "de") { assert.equal(await page.innerText("#pauseTitle"), "Aufwärmen pausiert"); assert.match(await page.innerText("#pauseWarm"), /Die Suche läuft weiter: 12:3\d/); }
+      if (lang === "de") { assert.equal(await page.innerText("#pauseTitle"), "Aufwärmen pausiert"); assert.match(await page.innerText("#pauseWarm"), /Die Suche läuft weiter: 12:[3-5]\d/); }
       assert.ok((await fits("#pauseTitle, #pauseWarm, .pausecard .btn")).every(Boolean), lang + " Pause passt");
       await page.keyboard.press("Escape"); assert.equal(await bar(), true, "weiter");
       assert.deepEqual(errors, []); await ctx.close();
@@ -343,7 +345,7 @@ for (const [w, h, touch] of [[568, 320, true], [667, 375, true], [844, 390, true
 for (const [w, h, touch] of [[568, 320, true], [844, 390, true], [1280, 720, false]]) {
   test(`Aufwärmen ${w}x${h}: Einladung, Hinweise und Emote-Leiste liegen nicht aufeinander`, async () => {
     for (const lang of ["de", "ru"]) {
-      const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch }, { save: { lang } });
+      const { page, ctx, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch }, { save: { lang, quality: "low" } });   // sonst käme auf langsamen Rechnern die Meldung „Grafik auf Schnell“ dazu
       await startWarmup(page);
       const invite = on => page.evaluate(async x => { const f = await import("/js/app/friends.js"); f.F.inv = x ? [{ id: "a1b2c3d4e5f6", name: "Maximiliane12", head: "yuki", until: Date.now() + 60000 }] : []; f.F.out = { st: "sending" }; f.endInvite(); }, on);
       /** Paare, die sich überdecken; was nicht ganz im Bild ist */

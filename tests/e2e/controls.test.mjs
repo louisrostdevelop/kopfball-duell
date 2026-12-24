@@ -10,7 +10,7 @@ after(async () => { await env.close(); });
 
 const tap = async (page, key, ms = 60) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); };
 // Ball weit weg halten: sonst fällt ab und zu ein Tor, dann ist die Steuerung gesperrt und der Test schlägt zufällig fehl
-const holdBall = page => page.evaluate(() => { window.__hold = setInterval(() => { const s = window.__kd.st; s.b.x = 1300; s.b.y = 150; s.b.vx = 0; s.b.vy = 0; s.p[1].x = 1400; }, 10); });
+const holdBall = page => page.evaluate(() => { window.__hold = setInterval(() => { const s = window.__kd.st; s.b.x = 1300; s.b.y = 150; s.b.vx = 0; s.b.vy = 0; s.p[1].x = 1400; s.puT = 99; }, 10); });
 const releaseBall = page => page.evaluate(() => clearInterval(window.__hold));
 
 test("Tastatur allein", async t => {
@@ -75,7 +75,7 @@ test("Handy-Touch", async t => {
   const { page, errors } = await openPage(env, VIEW.phone);
   await quickMatch(page); await logEvents(page);
   // Ball weit weg halten, damit Schüsse nur Ausholbewegungen sind
-  await page.evaluate(() => setInterval(() => { const s = window.__kd.st; s.b.x = 1300; s.b.y = 150; s.b.vx = 0; s.b.vy = 0; s.p[1].x = 1400; }, 10));
+  await page.evaluate(() => setInterval(() => { const s = window.__kd.st; s.b.x = 1300; s.b.y = 150; s.b.vx = 0; s.b.vy = 0; s.p[1].x = 1400; s.puT = 99; }, 10));
   const ev = () => takeEvents(page, /^(jump|slide|bomb|swing|kick)0$/);
   const [kx, ky] = await center(page, ".tbtn.kck"), [ux, uy] = await center(page, ".tbtn.sup");
   const tz = await page.locator(".tzone").boundingBox(), z = await page.locator(".stickzone").boundingBox();

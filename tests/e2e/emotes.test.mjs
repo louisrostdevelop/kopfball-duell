@@ -27,7 +27,7 @@ async function play(view = VIEW.desktop, opts = {}, hold = true) {
   // Leiste auf langsamen Rechnern zwischen zwei Schritten zu
   await o.page.evaluate(() => { window.__uhr = performance.now(); performance.now = () => window.__uhr; });
   const warte = o.page.waitForTimeout; o.page.waitForTimeout = async ms => { await o.page.evaluate(n => { window.__uhr += n; }, ms); await warte(ms); };
-  if (hold) await o.page.evaluate(() => { window.__hold = setInterval(() => { const s = window.__kd.st; Object.assign(s.b, { x: 1300, y: 150, vx: 0, vy: 0 }); s.p[1].x = 1400; }, 8); });
+  if (hold) await o.page.evaluate(() => { window.__hold = setInterval(() => { const s = window.__kd.st; Object.assign(s.b, { x: 1300, y: 150, vx: 0, vy: 0 }); s.p[1].x = 1400; s.puT = 99; }, 8); });
   return o;
 }
 
