@@ -1,5 +1,5 @@
 // Quietscheente als Schlupfschuh: hoher Schaft mit weichem Bund, der Kopf sitzt auf der Kappe und watschelt über der Sohle, der flache Schnabel wippt. Spur: Seifenblasen und Entenfüße
-import { INK, TAU, bei, box, ell, gedreht, hash, schuhBallen, schuhBogen, schuhForm, schuhJeder, schuhLinien, schuhStrich, shape } from "../../zeichnen.js";
+import { INK, TAU, bei, box, ell, gedreht, hash, schuhBallen, schuhBogen, schuhForm, schuhJeder, schuhLinien, schuhMoment, schuhStrich, shape } from "../../zeichnen.js";
 
 const GELB = "#ffd62e", HELL = "#fff07a", ORANGE = "#ff8a1f", GLANZ = "rgba(255,255,255,.9)";
 // Körper und Schaft in einem: Bürzel hinten, hoher Schaft, Knick, runde Schuhkappe
@@ -18,11 +18,9 @@ const MUND = [1.36, -0.08], SCHNABEL = schuhForm([-0.1, -0.28], [0.26, -0.36, 0.
 const FLUEGEL = schuhForm([0.46, -0.12], [0.4, 0.4, -0.08, 0.37], [-0.45, 0.33, -0.66, -0.12], [-0.35, 0, -0.2, -0.14], [0.1, -0.36, 0.46, -0.12]);
 const SCHAUM = [[-1.16, 0.7, 0.19], [-0.84, 0.77, 0.14], [-1.3, 0.42, 0.11]];
 
-/** Anteil 0..1 eines Moments, der alle 2,8 s bei ab beginnt, sonst 0 */
-const moment = (t, ab, dauer) => { const u = (t % 2.8 - ab) / dauer; return u > 0 && u < 1 ? u : 0; };
 
 function auge(c, x, y, r, t, lw) {
-  const zu = Math.sin(moment(t, 1.9, 0.3) * Math.PI);
+  const zu = Math.sin(schuhMoment(t, 2.8, 1.9, 0.3) * Math.PI);
   if (zu > 0.6) { schuhStrich(c, INK, lw * 1.3, () => c.arc(x, y + r * 0.45, r * 0.8, 1.15 * Math.PI, 1.85 * Math.PI)); return; }
   bei(c, x, y, 0, 1, () => {
     shape(c, ell(0, 0, r), "#fff", INK, lw); shape(c, ell(r * 0.28, r * 0.06, r * 0.56), INK, null); shape(c, ell(r * 0.1, -r * 0.2, r * 0.22), "#fff", null);
@@ -45,7 +43,7 @@ export default {
   umfang: [-1.83, -1.96, 2.54, 1.17],
   outline: () => [],   // draw füllt den weißen Rand als eigene Form: viel schneller als breite Striche
   draw(s, zeit, lw) {
-    const t = zeit ?? 0, c = s.c, quak = Math.abs(Math.sin(moment(t, 0.45, 0.75) * TAU)), takt = Math.sin(t * 7);
+    const t = zeit ?? 0, c = s.c, quak = Math.abs(Math.sin(schuhMoment(t, 2.8, 0.45, 0.75) * TAU)), takt = Math.sin(t * 7);
     const oberteil = fn => gedreht(c, 0, 0.6, 0.05 * takt, () => { c.translate(0, -0.6); fn(); });   // watschelt über der Sohle
     shape(c, SOHLENRAND, "#fff", null); shape(c, schuhBallen(SCHAUM, lw * 1.5), "#fff", null);
     oberteil(() => shape(c, RAND, "#fff", null));

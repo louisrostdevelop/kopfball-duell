@@ -1,6 +1,6 @@
 // Sternengitarre: rockt im Takt, springt ab und landet mit einem Blitz als Schlussakkord.
 // Maße in Kopfradien um die Kopfmitte im Stand, +x = Blickrichtung; Gitarre: Hals nach +x
-import { HR, INK, TAU, aufkleber, back, bei, blit, box, clamp, ell, fuellen, huegel, inside, layer, linienLagen, mix, poly, smooth, star } from "../../zeichnen.js";
+import { HR, INK, TAU, aufkleber, back, bei, blit, box, clamp, ell, emoteForm, huegel, inside, layer, linienLagen, mix, poly, smooth, star } from "../../zeichnen.js";
 
 const TAKT = 9.6, SPRUNG = 1.32, LANDUNG = 1.7, STERN = 0.92;   // TAKT: ein Schlag je halbe Welle, also etwa drei je Sekunde
 const PINK = "#ff2f7d", GELB = "#ffd23e", CYAN = "#4fe3ff", HALS = "#8a63ff";
@@ -11,7 +11,6 @@ const stern = radius => c => {
 };
 const korpus = stern(STERN), hals = box(0.1, -0.18, 1.42, 0.36, 0.02);
 const kopfstueck = poly([[1.44, -0.17], [1.62, -0.38], [2.06, -0.24], [1.86, 0], [2.06, 0.24], [1.62, 0.38], [1.44, 0.17]]);
-const form = (c, pfad, farbe, lw = 0) => { c.beginPath(); pfad(c); fuellen(c, farbe, lw); };
 
 const HAND = [-0.3, -0.3, 0.3, 0.3];
 /** Teil einmal malen und aufkopieren; g = größter Maßstab beim Zeichnen, scharf bis zum Riesenkopf */
@@ -26,12 +25,12 @@ function instrument(c) {
   aufkleber(c, [[hals, HALS], [kopfstueck, GELB], [korpus, PINK]], 0.075, 3);
   inside(c, korpus, () => {   // Schattenkante unten rechts, gelber Stern, Glanz
     c.fillStyle = "#c4145f"; c.beginPath(); c.rect(-2, -2, 4, 4); c.save(); c.translate(-0.05, -0.12); korpus(c); c.restore(); c.fill("evenodd");
-    form(c, stern(0.56), GELB); form(c, ell(-0.08, -0.6, 0.05, 0.13, 0.3), "#ffb3d0");
+    emoteForm(c, stern(0.56), GELB); emoteForm(c, ell(-0.08, -0.6, 0.05, 0.13, 0.3), "#ffb3d0");
   });
-  linienLagen(c, korpus, [0.075, INK]); form(c, hals, HALS, 0.075);
+  linienLagen(c, korpus, [0.075, INK]); emoteForm(c, hals, HALS, 0.075);
   c.fillStyle = "#c9b5ff"; c.fillRect(0.14, -0.14, 1.3, 0.06);
   c.fillStyle = GELB; for (const x of [0.52, 0.82, 1.12]) c.fillRect(x, -0.14, 0.07, 0.28);
-  form(c, box(-0.36, -0.21, 0.15, 0.42, 0.05), "#2a3566", 0.05); form(c, box(-0.8, -0.2, 0.15, 0.4, 0.05), "#fff", 0.05);
+  emoteForm(c, box(-0.36, -0.21, 0.15, 0.42, 0.05), "#2a3566", 0.05); emoteForm(c, box(-0.8, -0.2, 0.15, 0.4, 0.05), "#fff", 0.05);
 }
 /** schwung = Schwingen der Saiten 0..1, schlag = Lage der Schlaghand -1..1, griff = Ort der Greifhand am Hals */
 function gitarre(c, k, schwung, schlag, griff) {
@@ -62,7 +61,7 @@ function noten(c, k) {
 function mund(c, auf) {
   const lippen = q => { q.moveTo(-0.33, 0); q.quadraticCurveTo(0, -0.09, 0.33, 0); q.bezierCurveTo(0.34, auf * 1.3, -0.34, auf * 1.3, -0.33, 0); };
   inside(c, lippen, () => {
-    c.fillStyle = "#7a1f2b"; c.fillRect(-1, -1, 2, 2); form(c, ell(0, auf * 1.02, 0.22, 0.17), "#ff6b7d");
+    c.fillStyle = "#7a1f2b"; c.fillRect(-1, -1, 2, 2); emoteForm(c, ell(0, auf * 1.02, 0.22, 0.17), "#ff6b7d");
     c.fillStyle = "#fff"; c.fillRect(-0.4, -0.1, 0.8, 0.17);
   });
   linienLagen(c, lippen, [0.065, INK]);
@@ -72,7 +71,7 @@ const BLITZ = poly([[0.1, -1.05], [-0.56, 0.16], [-0.1, 0.16], [-0.3, 1.02], [0.
 function blitze(c, s, da) {
   for (const v of [-1, 1]) {
     bei(c, 0.08 + v * 0.93, -1.2, v * 0.1 + Math.sin(s * 13) * 0.05, 0.74 * back(s / 0.1) * da, () => {
-      aufkleber(c, [[BLITZ, GELB]], 0.13); c.scale(0.45, 0.5); form(c, BLITZ, "#fff8c4");
+      aufkleber(c, [[BLITZ, GELB]], 0.13); c.scale(0.45, 0.5); emoteForm(c, BLITZ, "#fff8c4");
     });
   }
 }
@@ -102,7 +101,7 @@ export default (_c, p, r, k, e) => {
     dx: p.dir * dx * r, dy: dy * r, rot: p.dir * (welle * 0.17 - pose(0.06, 0.32, 0.1) * e), feet: luft, sc: 1 - 0.18 * e, mood: k > 0.1 ? "happy" : "",
     sx: 1 + duckt * 0.1 + stoss * 0.17 - nick * 0.03, sy: 1 - duckt * 0.18 - stoss * 0.3 + hoch * 0.06 + nick * 0.05,
     back: c => {
-      if (luft) form(c, ell(p.x, p.y + r * 1.5, r * (0.8 - hoch * 0.35), r * 0.1), "rgba(10,18,48,.35)");
+      if (luft) emoteForm(c, ell(p.x, p.y + r * 1.5, r * (0.8 - hoch * 0.35), r * 0.1), "rgba(10,18,48,.35)");
       bei(c, p.x + p.dir * 0.1 * r, p.y, 0, r, () => kranz(c, s));
     },
     face: c => { if (e > 0.6) bei(c, p.x + p.dir * 0.14 * r, p.y + 0.24 * r, 0, r, () => mund(c, 0.34 + 0.14 * nick + 0.12 * riss)); },

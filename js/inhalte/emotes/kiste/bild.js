@@ -1,11 +1,10 @@
 // Hungrige Truhe: klappt hinter ihm auf, verschluckt ihn, kaut am Schuh und spuckt ihn im hohen Bogen wieder aus.
 // Maße in Kopfradien: Boden = 0, +x = Blickrichtung; die Truhe steht wie der Schuh etwas vor der Bodenlinie (FUSS)
-import { INK, TAU, amBoden, aufkleber, back, bei, box, clamp, ell, figurKopf, fuellen, huegel, inside, linienLagen, mix, smooth, zeitkurve } from "../../zeichnen.js";
+import { INK, TAU, amBoden, aufkleber, back, bei, box, clamp, ell, emoteForm, figurKopf, huegel, inside, linienLagen, mix, smooth, zeitkurve } from "../../zeichnen.js";
 
 const SCHNAPP = 0.42, SPUCK = 1.12, LANDUNG = 1.88, FUSS = 0.4, B = 0.88, H = 0.74, AUGE = -0.76;   // B, H: halbe Breite und Höhe des Kastens
 const LILA = "#8a4cf5", TIEF = "#6a2fd0", GOLD = "#ffc928", ROT = "#7a1546", ZAHN = "#fff6da";
 const BUNT = ["#ffd23e", "#4fe3ff", "#ff5d8f", "#7be35c"];
-const form = (c, pfad, farbe, lw = 0) => { c.beginPath(); pfad(c); fuellen(c, farbe, lw); };
 
 const kasten = c => {
   c.moveTo(-B, -H); c.lineTo(B, -H); c.lineTo(B * 0.95, -0.12); c.quadraticCurveTo(B * 0.94, -0.03, B * 0.84, -0.03);
@@ -24,7 +23,7 @@ function beschlag(c, pfad, h) {
   inside(c, pfad, () => {
     c.fillStyle = TIEF; c.beginPath(); c.rect(-2, -2, 4, 2.2); c.save(); c.translate(-0.05, -0.1); pfad(c); c.restore(); c.fill("evenodd");
     for (const x of [-B * 0.8, B * 0.8]) {
-      form(c, box(x - 0.13, -h - 0.1, 0.26, h + 0.2, 0), GOLD, 0.055); form(c, ell(x - 0.05, -h * 0.55, 0.035, h * 0.16), "#fff0a8");
+      emoteForm(c, box(x - 0.13, -h - 0.1, 0.26, h + 0.2, 0), GOLD, 0.055); emoteForm(c, ell(x - 0.05, -h * 0.55, 0.035, h * 0.16), "#fff0a8");
     }
   });
   linienLagen(c, pfad, [0.075, INK]);
@@ -34,32 +33,32 @@ function unterteil(c) {
   aufkleber(c, [[ell(-0.46, -0.02, 0.27, 0.15), "#ff9d2e"], [ell(0.46, -0.02, 0.27, 0.15), "#ff9d2e"], [kasten, LILA]], 0.075, 3.4); beschlag(c, kasten, H);
   aufkleber(c, [-0.3, 0.3].map(x => [zahn(x, -H + 0.02, -0.24, 0.21), ZAHN]), 0.055, 0);
   aufkleber(c, [[leiste(-H - 0.04), GOLD], [box(-0.2, -H + 0.08, 0.4, 0.4, 0.1), GOLD]], 0.065, 0);
-  form(c, ell(0, -H + 0.24, 0.07), INK); form(c, box(-0.035, -H + 0.25, 0.07, 0.14, 0), INK);
+  emoteForm(c, ell(0, -H + 0.24, 0.07), INK); emoteForm(c, box(-0.035, -H + 0.25, 0.07, 0.14, 0), INK);
 }
 /** Deckel mit Zähnen und Froschaugen; laune: "kneif" zugekniffen, "voll" aufgeblasene Backen; blick = Pupillen [x, y] */
 function oberteil(c, laune, blick) {
-  aufkleber(c, [[deckel, LILA]], 0.075, 3.4); beschlag(c, deckel, 0.56); form(c, ell(-0.3, -0.44, 0.14, 0.045), "#c7a3ff");
+  aufkleber(c, [[deckel, LILA]], 0.075, 3.4); beschlag(c, deckel, 0.56); emoteForm(c, ell(-0.3, -0.44, 0.14, 0.045), "#c7a3ff");
   aufkleber(c, [-0.58, 0, 0.58].map(x => [zahn(x, 0.02, 0.34, 0.25), ZAHN]), 0.055, 0); aufkleber(c, [[leiste(-0.1), GOLD]], 0.065, 0);
   if (laune === "voll") aufkleber(c, [-1, 1].map(v => [ell(v * 0.82, -0.2, 0.23, 0.2), "#ff8fbd"]), 0.055, 0);
   const zu = laune === "kneif"; aufkleber(c, [-1, 1].map(v => [ell(v * 0.32, AUGE, 0.29, 0.31), zu ? "#c7a3ff" : "#fff"]), 0.065, 3.4);
   for (const v of [-1, 1]) {
     const x = v * 0.32, y = AUGE, px = x + blick[0] * 0.1, py = y + blick[1] * 0.1;
     if (zu) linienLagen(c, q => { q.moveTo(x + v * 0.12, y - 0.12); q.lineTo(x - v * 0.1, y); q.lineTo(x + v * 0.12, y + 0.12); }, [0.085, INK]);
-    else { form(c, ell(px, py, 0.14, 0.15), INK); form(c, ell(px - 0.05, py - 0.06, 0.05), "#fff"); }
+    else { emoteForm(c, ell(px, py, 0.14, 0.15), INK); emoteForm(c, ell(px - 0.05, py - 0.06, 0.05), "#fff"); }
   }
 }
 /** Offener Rachen zwischen Kasten und Deckel, mit Zunge */
 function rachen(c, spalt) {
   const wand = box(-B * 0.93, -H - spalt - 0.1, B * 1.86, spalt + 0.2, 0.05);
-  linienLagen(c, wand, [0.255, "#fff"], [0.075, INK]); form(c, wand, ROT); form(c, ell(0.05, -H + 0.02, 0.6, 0.16 + 0.1 * Math.min(1, spalt)), "#ff7fb0");
+  linienLagen(c, wand, [0.255, "#fff"], [0.075, INK]); emoteForm(c, wand, ROT); emoteForm(c, ell(0.05, -H + 0.02, 0.6, 0.16 + 0.1 * Math.min(1, spalt)), "#ff7fb0");
 }
 /** Drei kleine Wolken je Seite, die hinteren dunkler; u 0..1, weite = Abstand zur Mitte als Faktor */
 function wolken(c, mitte, u, weite) {
   const g = u > 0 && u < 1 ? huegel(u ** 0.6) : 0; if (g < 0.3) return;
   for (const [dx, y, s, farbe] of [[0.72, -0.34, 0.2, "#c9bdf0"], [1.08, -0.05, 0.24, "#e2d9fb"], [0.7, 0.05, 0.28, "#fff"]]) for (const v of [-1, 1]) {
     bei(c, mitte + v * (dx + 0.25 * u) * weite, y - 0.15 * u, 0, 1, () => {
-      const pfad = ell(0, 0, s * g); form(c, pfad, "#a596de");
-      inside(c, pfad, () => form(c, ell(-0.05, -0.07, s * g), farbe)); linienLagen(c, pfad, [0.06, INK]);
+      const pfad = ell(0, 0, s * g); emoteForm(c, pfad, "#a596de");
+      inside(c, pfad, () => emoteForm(c, ell(-0.05, -0.07, s * g), farbe)); linienLagen(c, pfad, [0.06, INK]);
     });
   }
 }
@@ -74,7 +73,7 @@ function schnipsel(c, s) {
 /** Aufgerissene Augen über dem gezeichneten Kopf */
 function schreck(c) {
   const augen = [-1, 1].map(v => 0.14 + v * 0.27);
-  aufkleber(c, augen.map(x => [ell(x, -0.06, 0.25, 0.31), "#fff"]), 0.08, 0); for (const x of augen) form(c, ell(x, -0.1, 0.09), INK);
+  aufkleber(c, augen.map(x => [ell(x, -0.06, 0.25, 0.31), "#fff"]), 0.08, 0); for (const x of augen) emoteForm(c, ell(x, -0.1, 0.09), INK);
 }
 
 export default (_c, p, r, k, _e, t, schuh) => {
@@ -104,7 +103,7 @@ export default (_c, p, r, k, _e, t, schuh) => {
     vorn * (-0.12 - hub * 0.35 + biss * 0.3) + neig, drin ? 1.15 : 1);
   const truhe = (c, fn) => { if (da > 0.03) bei(c, mitte, FUSS, neig, da * breit * gross, fn, da * hoch * gross); };
   const zeichne = c => {
-    c.scale(p.dir, 1); form(c, ell(mitte, FUSS, Math.max(0, 1.15 * da), 0.1), "rgba(0,0,20,.28)");
+    c.scale(p.dir, 1); emoteForm(c, ell(mitte, FUSS, Math.max(0, 1.15 * da), 0.1), "rgba(0,0,20,.28)");
     truhe(c, () => rachen(c, spalt)); if (k > 0.2 && k < SCHNAPP + 0.02) figur(c);
     truhe(c, () => unterteil(c)); if (drin) schuhVorn(c);
     truhe(c, () => bei(c, 0, -H - spalt, -0.05 - (raus ? 0.12 * smooth(1 - u * 2) : 0), 1, () => oberteil(c, laune, blick)));

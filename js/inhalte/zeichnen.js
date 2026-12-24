@@ -29,7 +29,7 @@ export { FUSSBALL, KUGEL_LICHT, cross3, dot3, flaechenPfad, kugelBild, kugelDreh
 // Schuhe: Teil mit Kontur, Striche, Maske, Verläufe
 export { schuhLinien, schuhMaske, schuhTeil, schuhVerlauf, schuhVerlaufQuer } from "../ui/render/schuh-werkzeug.js";
 // Schuhe: Form aus Punkten, Kreise als eine Form, Teil mit Innenbemalung, weißer Rand für Bewegtes, Strich, Bogen, Verlauf aus Farben, Unbewegtes vorgezeichnet (schuhEbene); Laufspur (schuhJeder)
-export { schuhBallen, schuhBogen, schuhEbene, schuhFarben, schuhForm, schuhJeder, schuhRand, schuhStrich, schuhTeilInnen } from "../ui/render/schuh-werkzeug.js";
+export { schuhBallen, schuhBogen, schuhEbene, schuhFarben, schuhForm, schuhJeder, schuhMoment, schuhRand, schuhStrich, schuhTeilInnen } from "../ui/render/schuh-werkzeug.js";
 // Rahmen: Metallring, Glanz, Strahlen, Leuchten, Stern, Funkeln, Edelstein, Flügel, Flammen, Metallfarben
 export { RAHMEN_METALL, rahmenEdelstein, rahmenFlammen, rahmenFluegel, rahmenFunkeln, rahmenGlanzlauf, rahmenLeuchten, rahmenMetallring, rahmenPfad, rahmenStern, rahmenStrahlen } from "../ui/render/rahmen-werkzeug.js";
 // Rahmen, gezeichnete Szenen in Avatar-Radien (r = 1): Zeichenraum, Füllen und Linie (auch Path2D), Sticker-Rand für Gruppen, Teile, Schattenkante, nur außen, Verlauf, Punkt am Ring, Path2D bei Bedarf
@@ -37,7 +37,7 @@ export { rahmenAussen, rahmenForm, rahmenFuell, rahmenLinie, rahmenPunkt, rahmen
 // Emotes: Sonnenbrille und Rechteck mit runden Ecken als Pfad
 export { rundKasten, sonnenbrille } from "../ui/render/emote-werkzeug.js";
 // Emotes, gezeichnete Szenen in Kopf-Radien: Zeichenraum am Boden, Aufkleber mit weißem Rand, Füllen, Linien in Lagen, Kopf der Figur; Ablauf aus Stützpunkten, Buckel
-export { amBoden, aufkleber, figurKopf, fuellen, huegel, linienLagen, zeitkurve } from "../ui/render/emote-werkzeug.js";
+export { amBoden, aufkleber, emoteForm, figurKopf, fuellen, huegel, linienLagen, zeitkurve } from "../ui/render/emote-werkzeug.js";
 // Emojis, gezeichnete Gesichter in Gesichts-Radien (r = 1), Pfad als Path2D oder c => …: Pfad bauen, Fläche, Linie, Form mit Kontur, beschnitten zeichnen, Sticker-Rand, Teil und Körper mit Licht und Schatten, Auge
 export { gesichtAuge, gesichtFlaeche, gesichtForm, gesichtInnen, gesichtKoerper, gesichtLinie, gesichtPfad, gesichtRand, gesichtTeil } from "../ui/render/gesicht-werkzeug.js";
 // Arenen: hintere Feldkante, Fluchtpunkt, Dauer des Jubels; Orte zur Feldbreite (feldX) und in der Perspektive (hintenX, bodenX, tiefe)

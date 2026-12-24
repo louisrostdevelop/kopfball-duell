@@ -1,5 +1,5 @@
 // Vulkanstiefel: der Schaft ist ein offener Krater, Lava läuft über den Spann, blubbert und bricht aus. Spur: Lavatropfen, die zu Stein abkühlen
-import { INK, bei, clamp, ell, hash, mischeRgb, mix, schuhBallen, schuhFarben, schuhForm, schuhJeder, schuhLinien, schuhStrich, shape } from "../../zeichnen.js";
+import { INK, bei, clamp, ell, hash, mischeRgb, mix, schuhBallen, schuhFarben, schuhForm, schuhJeder, schuhLinien, schuhMoment, schuhStrich, shape } from "../../zeichnen.js";
 
 const ORANGE = "#ff9420", GLUT = "#ff4a16", GELB = "#ffe25a", KERN = "#fff6b8", DUNKELROT = "#b3200f", KANTE = "#6d5796";
 // Felsstiefel: gerader Schaft mit wulstigem Kraterrand, Knick am Spann, runde Kappe
@@ -23,8 +23,6 @@ const strom = w => schuhForm([-0.3, -0.9], [-0.14, -0.84, 0.02, -0.92], [0.42, -
 /** Heller Kern des Stroms: Punkt bei u = 0..1 */
 const fluss = u => [mix(0.02, 0.06, u) + 0.96 * u * u, -0.78 + 0.86 * u - 0.28 * u * u];
 
-/** Anteil 0..1 eines Moments, der alle 2,4 s bei ab beginnt, sonst 0 */
-const moment = (t, ab, dauer) => { const u = (t % 2.4 - ab) / dauer; return u > 0 && u < 1 ? u : 0; };
 /** Helle Rauchballen steigen aus dem Krater, wachsen und lösen sich auf: [x, y, Radius] */
 const rauch = t => [0, 1, 2, 3]
   .map(i => { const u = (t * 0.4 + i / 4) % 1; return [-0.68 - 0.3 * u * u + 0.1 * Math.sin(u * 7), -1.2 - 0.55 * u, 0.2 * Math.sin((0.14 + u * 0.86) * Math.PI)]; })
@@ -59,8 +57,8 @@ export default {
   umfang: [-1.52, -2.22, 2.15, 1.07],
   outline: () => [],   // draw füllt den weißen Rand als eigene Form: viel schneller als breite Striche
   draw(s, zeit, lw) {
-    const t = zeit ?? 1, c = s.c, puls = 0.5 + 0.5 * Math.sin(t * 3.2), u = moment(t, 0.4, 1), aus = Math.sin(u * Math.PI), lava = strom(0.04 * Math.sin(t * 2.4)),
-      blub = moment(t, 1.5, 0.7), ballen = rauch(t);
+    const t = zeit ?? 1, c = s.c, puls = 0.5 + 0.5 * Math.sin(t * 3.2), u = schuhMoment(t, 2.4, 0.4, 1), aus = Math.sin(u * Math.PI), lava = strom(0.04 * Math.sin(t * 2.4)),
+      blub = schuhMoment(t, 2.4, 1.5, 0.7), ballen = rauch(t);
     shape(c, RAND, "#fff", null); shape(c, schuhBallen(ballen, lw * 1.6), "#fff", null);   // weißer Rand hinter dem Stiefel
     shape(c, STIEFEL, "#38275c", null);
     shape(c, KAPPE, "#5c4787", INK, lw * 0.7); FELSEN.forEach(f => shape(c, f, KANTE, null));

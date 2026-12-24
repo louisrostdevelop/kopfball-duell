@@ -26,6 +26,8 @@ export function aufkleber(c, teile, lw = 0.075, rand = 3.2) {
 }
 /** Aktuellen Pfad füllen und mit Kontur nachziehen (lw 0: ohne Kontur) */
 export function fuellen(c, farbe, lw = 0.075) { c.fillStyle = farbe; c.fill(); if (lw) { c.lineWidth = lw; c.strokeStyle = INK; c.stroke(); } }
+/** Pfad anlegen und füllen, auf Wunsch mit Kontur lw */
+export const emoteForm = (c, pfad, farbe, lw = 0) => { c.beginPath(); pfad(c); fuellen(c, farbe, lw); };
 /** Einen Pfad mehrfach übereinander nachziehen, breiteste Lage zuerst; lagen: [breite, farbe], … */
 export function linienLagen(c, pfad, ...lagen) { c.beginPath(); pfad(c); for (const [breite, farbe] of lagen) { c.lineWidth = breite; c.strokeStyle = farbe; c.stroke(); } }
 /** Zeichenraum mit Ursprung am Boden unter dem Kopf p und Kopfradius r als Einheit (oben ist y negativ) */

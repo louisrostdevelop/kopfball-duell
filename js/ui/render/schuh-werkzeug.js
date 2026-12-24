@@ -50,3 +50,5 @@ export function schuhEbene(c, name, lw, [x0, y0, x1, y1], malen) {
   const m = c.getTransform(), fein = 2 ** (Math.ceil(Math.log2(Math.hypot(m.a, m.b)) * 2) / 2), mass = layer("schuh-mass", 0, 0, 1, 1, () => {}).sc;
   return layer(`${name}-${fein}-${lw.toFixed(2)}`, x0, y0, x1, y1, malen, fein / mass);
 }
+/** Kurzer Auftritt in der Schleife: 0..1 ab Sekunde ab über dauer, sonst 0; wiederholt sich alle takt Sekunden */
+export function schuhMoment(t, takt, ab, dauer) { const u = (t % takt - ab) / dauer; return u > 0 && u < 1 ? u : 0; }
