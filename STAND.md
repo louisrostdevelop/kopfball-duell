@@ -24,6 +24,6 @@ Draußen: nichts.
 | Tiefsee | glanz-tiefsee.jpg | zeichnet länger als die anderen Arenen |
 | Wetter je Spiel | glanz-wetter.jpg | ändert auch abgenommene Arenen; Mond, Skatepark, Tiefsee und Backrooms nur auf `claude/nacht2-glanz-kontakt`, passend zu ihrer alten Zeichnung |
 | Ballkontakt, Boden, Tore | glanz-kontakt.jpg | ändert auch abgenommene Arenen |
-| 22 Köpfe mit Mimik | glanz-koepfe-1.jpg bis -5.jpg | erst die Mimik-Grundlage, dann je Gruppe; zeichnet rund ein Viertel länger |
+| 22 Köpfe mit Mimik | glanz-koepfe-1.jpg bis -5.jpg | erst die Mimik-Grundlage, dann je Gruppe; zeichnet länger, vor der Freigabe auf einem schwachen Handy prüfen |
 
 Zusammen: glanz-zusammen.jpg. Draußen: Wetter der Eishalle (passt nicht zur neuen Halle).
