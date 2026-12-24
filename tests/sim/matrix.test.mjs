@@ -355,7 +355,33 @@ function kickAt(o) {
 }
 
 // ---------- 8. Hindernisse und Feldgröße ----------
-const LY = await import("../../js/content/layouts.js");
+const LY = await import("../../js/content/layouts.js"), { bauteil } = await import("../../js/core/sim/eigen.js");
+/** fn mit einem absichtlich falschen Layout: die Prüfungen müssen daran anschlagen */
+function mitLayout(ar, li, aendern, fn) {
+  const alt = LY.LAYOUTS[ar][li].items; LY.LAYOUTS[ar][li].items = structuredClone(alt); aendern(LY.LAYOUTS[ar][li].items);
+  try { return fn(); } finally { LY.LAYOUTS[ar][li].items = alt; }
+}
+/** Bauteil n (eigene Mechanik) über dem Anstoßpunkt: Ändert es etwas am Ball, von der Ansage bis eine Sekunde nach dem Anpfiff? */
+function stoertAnstoss(rules, ar, n) {
+  const lauf = ohne => {
+    const st = P.newMatch({ chars: ["kalle", "yuki"], arena: ar, dur: 90, pus: false, rules }); if (ohne) st.obs.splice(n, 1);
+    const weg = []; let frei = 0;
+    for (let k = 0; k < 120 * 8 && frei < 120; k++) { st.p[0].x = 200; st.p[1].x = C.W - 200; P.step(st, DT, [{}, {}]); st.ev.length = 0; if (st.ph === "play") frei++; weg.push(st.b.x, st.b.y); }
+    return frei === 120 ? weg.join() : "kein Anpfiff";
+  };
+  const zufall = Math.random, gleich = ohne => { seedRandom(1); return lauf(ohne); };   // der Anstoß würfelt: beide Male dasselbe
+  try { const mit = gleich(false); return mit === "kein Anpfiff" || mit !== gleich(true); } finally { Math.random = zufall; }
+}
+function anstossKonflikte(ar, li, field) {
+  const rules = { obs: li, field }, st = P.newMatch({ chars: ["kalle", "yuki"], arena: ar, dur: 90, rules }); let n = 0;
+  LY.moveObstacles(st.obs, 0, 0);
+  st.obs.forEach((o, i) => {
+    for (const p of st.p) if (o.t === "plat" && o.block && Math.abs(p.x - o.x) < o.w / 2 + P.pr(p) + 10) n++;
+    const nah = o.t === "plat" ? (Math.abs(C.W / 2 - o.x) < o.w / 2 + 30 && o.y < 300 && o.y + o.h > 230) : (!o.mv && Math.hypot(C.W / 2 - o.x, 265 - o.y) < o.r + 24 + 10);
+    if (nah && (!bauteil(o.t) || stoertAnstoss(rules, ar, i))) n++;   // eigene Bauteile dürfen dort liegen, solange sie beim Anstoß harmlos sind
+  });
+  return n;
+}
 {
   let asym = 0, goalArea = 0, spawn = 0, total = 0;
   for (const ar of Object.keys(LY.LAYOUTS)) for (let li = 0; li < LY.LAYOUTS[ar].length; li++) for (const field of [0.82, 1, 1.18]) {
@@ -370,14 +396,18 @@ const LY = await import("../../js/content/layouts.js");
     for (const o of st.obs) {
       const ext = o.t === "plat" ? o.w / 2 : o.r + (o.mv && o.mv.orbit ? o.mv.orbit : 0);
       if (o.cx - ext - Math.abs(o.mv?.ax || 0) < C.GOAL_W + 60 || o.cx + ext + Math.abs(o.mv?.ax || 0) > C.W - C.GOAL_W - 60) goalArea++;
-      const fresh = P.newMatch({ chars: ["kalle", "yuki"], arena: ar, dur: 90, rules: { obs: li, field } });
-      for (const p of fresh.p) if (o.t === "plat" && o.block && Math.abs(p.x - o.x) < o.w / 2 + P.pr(p) + 10) spawn++;
-      if (o.t === "plat" ? (Math.abs(C.W / 2 - o.x) < o.w / 2 + 30 && o.y < 300 && o.y + o.h > 230) : (!o.mv && Math.hypot(C.W / 2 - o.x, 265 - o.y) < o.r + 24 + 10)) spawn++;
     }
+    spawn += anstossKonflikte(ar, li, field);
   }
   check(`Alle ${total} Layout/Feld-Kombis spiegelbildlich`, asym === 0, asym + " Abweichungen");
   check("Torraum bleibt frei", goalArea === 0, goalArea + " Teile zu nah am Tor");
   check("Startplätze und Anstoß frei", spawn === 0, spawn + " Konflikte");
+  if (LY.LAYOUTS.fabrik) {
+    const n = mitLayout("fabrik", 0, items => Object.assign(items.find(o => o.t === "fabrik-gum"), { ph: 0, wachs: 0.1 }), () => anstossKonflikte("fabrik", 0, 1));
+    check("Gegenprobe: eine Blase, die den Anstoß abfängt, fällt auf", n > 0, n + " Konflikte");
+    const m = mitLayout("fabrik", 0, items => items.push({ t: "bump", dx: 0, y: 300, r: 40 }), () => anstossKonflikte("fabrik", 0, 1));
+    check("Gegenprobe: ein Bumper am Anstoßpunkt fällt auf", m > 0, m + " Konflikte");
+  }
 }
 { // Auf einen Block springen und darauf stehen; runterlaufen
   const st = setup({ arena: "vulkan", rules: { obs: 1 } }); // Lavafelsen: Blöcke neben der Mitte
@@ -449,23 +479,43 @@ const LY = await import("../../js/content/layouts.js");
   }
   check("Power-ups erscheinen nie in Hindernissen", bad === 0, bad + " Treffer");
 }
-{ // Fuzz mit allen Layouts: kein NaN, niemand steckt in einem Hindernis
-  let bad = 0, inside = 0, steps = 0; let rs = 11; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
-  for (const ar of Object.keys(LY.LAYOUTS)) for (let li = 0; li < 3; li++) for (const field of [0.82, 1.18]) {
-    const st = P.newMatch({ chars: ["tank", "flummi"], arena: ar, dur: 30, pus: true, rules: { obs: li, field } }); st.ph = "play";
-    let i0 = {}, i1 = {};
-    for (let k = 0; k < 120 * 12; k++) {
-      if (k % 6 === 0) { i0 = { l: rnd() < 0.3, r: rnd() < 0.3, j: rnd() < 0.25, d: rnd() < 0.1, k: rnd() < 0.2 }; i1 = { l: rnd() < 0.3, r: rnd() < 0.3, j: rnd() < 0.25, d: rnd() < 0.1, k: rnd() < 0.2 }; }
-      P.step(st, DT, [i0, i1]); st.ev.length = 0; steps++;
-      if (st.ph !== "play") { st.ph = "play"; P.kickoff(st); }
-      const vals = [st.b.x, st.b.y, st.b.vx, st.b.vy, ...st.p.flatMap(p => [p.x, p.y])];
-      if (vals.some(v => !isFinite(v)) || st.b.y > G + 5 || st.b.x < -60 || st.b.x > C.W + 60) bad++;
-      for (const p of st.p) for (const o of st.obs) if (o.t === "plat") { const r = P.pr(p), L = p.x - r * 0.8, R = p.x + r * 0.8, top = p.y - r, bot = p.y + P.footH(p); const ox = Math.min(R, o.x + o.w / 2) - Math.max(L, o.x - o.w / 2), oy = Math.min(bot, o.y + o.h) - Math.max(top, o.y); if (ox > 6 && oy > 6 && !(o.mv && p.y >= rest(p) - 1)) inside++; }
-      for (const o of st.obs) if (o.t === "plat" && !(st.b.fx && st.b.fx !== "bouncy" && st.b.fx !== "giant")) { const cx = clamp(st.b.x, o.x - o.w / 2, o.x + o.w / 2), cy = clamp(st.b.y, o.y, o.y + o.h); if (Math.hypot(st.b.x - cx, st.b.y - cy) < st.b.r - 6) inside++; }
+/**
+ * Hält ein eigenes Bauteil den Ball an diesem Block fest (Kaugummi)? Dann darf er einsinken: beide liegen genau aufeinander,
+ * der Ball ruht, und über die Hälfte ist zu sehen. Wie lange, zählt der Fuzz
+ */
+const gehalten = (st, o, tief) => st.b.vx === 0 && st.b.vy === 0 && tief < st.b.r && st.obs.some(q => q !== o && q.x === o.x && q.y === o.y && q.w === o.w && bauteil(q.t)?.ball);
+const HALT = 2 / DT;   // länger als zwei Sekunden am Stück ist er stecken geblieben
+/** 12 Sekunden zufällige Eingaben */
+function fuzz(ar, li, field, rnd) {
+  let bad = 0, inside = 0, steps = 0, fest = 0;
+  const st = P.newMatch({ chars: ["tank", "flummi"], arena: ar, dur: 30, pus: true, rules: { obs: li, field } }); st.ph = "play";
+  let i0 = {}, i1 = {};
+  for (let k = 0; k < 120 * 12; k++) {
+    if (k % 6 === 0) { i0 = { l: rnd() < 0.3, r: rnd() < 0.3, j: rnd() < 0.25, d: rnd() < 0.1, k: rnd() < 0.2 }; i1 = { l: rnd() < 0.3, r: rnd() < 0.3, j: rnd() < 0.25, d: rnd() < 0.1, k: rnd() < 0.2 }; }
+    P.step(st, DT, [i0, i1]); st.ev.length = 0; steps++;
+    if (st.ph !== "play") { st.ph = "play"; P.kickoff(st); }
+    const vals = [st.b.x, st.b.y, st.b.vx, st.b.vy, ...st.p.flatMap(p => [p.x, p.y])]; let klebt = false;
+    if (vals.some(v => !isFinite(v)) || st.b.y > G + 5 || st.b.x < -60 || st.b.x > C.W + 60) bad++;
+    for (const p of st.p) for (const o of st.obs) if (o.t === "plat") { const r = P.pr(p), L = p.x - r * 0.8, R = p.x + r * 0.8, top = p.y - r, bot = p.y + P.footH(p); const ox = Math.min(R, o.x + o.w / 2) - Math.max(L, o.x - o.w / 2), oy = Math.min(bot, o.y + o.h) - Math.max(top, o.y); if (ox > 6 && oy > 6 && !(o.mv && p.y >= rest(p) - 1)) inside++; }
+    for (const o of st.obs) if (o.t === "plat" && !(st.b.fx && st.b.fx !== "bouncy" && st.b.fx !== "giant")) {
+      const cx = clamp(st.b.x, o.x - o.w / 2, o.x + o.w / 2), cy = clamp(st.b.y, o.y, o.y + o.h), tief = st.b.r - Math.hypot(st.b.x - cx, st.b.y - cy);
+      if (tief <= 6) continue;
+      if (gehalten(st, o, tief)) { klebt = true; if (fest >= HALT) inside++; } else inside++;
     }
+    fest = klebt ? fest + 1 : 0;
   }
+  return { bad, inside, steps };
+}
+{ // Fuzz mit allen Layouts: kein NaN, niemand steckt in einem Hindernis
+  let bad = 0, inside = 0, steps = 0; const wuerfel = rs => () => (rs = (rs * 16807) % 2147483647) / 2147483647, rnd = wuerfel(11);
+  for (const ar of Object.keys(LY.LAYOUTS)) for (let li = 0; li < 3; li++) for (const field of [0.82, 1.18]) { const r = fuzz(ar, li, field, rnd); bad += r.bad; inside += r.inside; steps += r.steps; }
   check(`Fuzz mit Hindernissen: ${steps} Schritte ohne Fehler`, bad === 0, bad + " schlecht");
   check("Fuzz: niemand steckt in einem Hindernis", inside === 0, inside + " Schritte überlappt");
+  if (LY.LAYOUTS.fabrik) for (const [name, falsch] of [["neben dem Block", { dx: 30 }], ["für immer", { halt: 60 }]]) {
+    let n = 0; const wurf = wuerfel(11);
+    mitLayout("fabrik", 2, items => Object.assign(items.find(o => o.t === "fabrik-kleb"), falsch), () => { for (let k = 0; k < 8; k++) n += fuzz("fabrik", 2, 1, wurf).inside; });
+    check(`Gegenprobe: Kaugummi, der den Ball ${name} festhält, fällt auf`, n > 0, n + " Schritte überlappt");
+  }
 }
 
 // ---------- 9. Grenzfälle mit Hindernissen ----------

@@ -23,7 +23,7 @@ function used(kind) { if (kind !== lastInput) { lastInput = kind; document.body.
 const REAL_KEY = /^(Key[A-Z]|Digit\d|Numpad\w+|Arrow\w+|Shift\w+|Space|Enter|Tab|Escape)$/;
 
 // Beschriftungen kommen aus der Oberfläche (Sprache); ohne Angabe deutsch
-const LABELS = { super: "SUPER", slide: "GRÄTSCHE", bomb: "BOMBE", jump: "SPRUNG", shoot: "SCHUSS", hint: "Hier ziehen zum Laufen", hintSub: "Hoch = Sprung · Runter = Grätsche, in der Luft Bombe", hintKopf: "Hoch = Sprung, auch kopfüber" };
+const LABELS = { super: "SUPER", slide: "GRÄTSCHE", bomb: "BOMBE", jump: "SPRUNG", shoot: "SCHUSS", hint: "Hier ziehen zum Laufen", hintSub: "Hoch: Sprung\nRunter: Grätsche\nIn der Luft runter: Bombe", hintKopf: "Hoch: Sprung, auch kopfüber" };
 let label = k => LABELS[k];
 const escT = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 

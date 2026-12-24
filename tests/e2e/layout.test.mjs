@@ -155,6 +155,20 @@ for (const [w, h] of [[320, 568], [360, 560], [360, 640], [390, 844], [568, 320]
       await page.reload(); await page.waitForSelector("#loading.done", { state: "attached" }); await page.waitForTimeout(300);
       assert.match(await page.locator("#playLegal").innerText(), lang === "de" ? /„Spielen“ stimmst du dem zu/ : /«Играть», ты соглашаешься/);
     }
+    // Tages-Challenge mit der längsten Beschreibung, die vorkommt: ganz lesbar in höchstens zwei Zeilen, alles andere bleibt an seinem Platz
+    const long = await page.evaluate(async () => {
+      const { challengeFor } = await import("/js/core/economy.js"), { DIFFS } = await import("/js/content/config.js"), { t } = await import("/js/content/i18n.js");
+      let day = "", max = 0;
+      for (let d = 0; d < 3000; d++) { const date = new Date(Date.UTC(2026, 0, 1) + d * 864e5).toISOString().slice(0, 10), c = challengeFor(date), l = (c.presetName + (c.rules.len === "w3" ? t("home.upTo", { n: 3 }) : t("career.secs", { n: 60 })) + DIFFS[c.diff].name).length; if (l > max) { max = l; day = date; } }
+      return { day, max };
+    });
+    await page.clock.setFixedTime(new Date(long.day + "T12:00:00Z"));
+    const rules = await page.evaluate(async () => {
+      (await import("/js/ui/screens/home.js")).homeScreen();
+      const e = document.querySelector("#hdRules"), g = document.createRange(); g.selectNodeContents(e);
+      return { text: e.textContent, lines: new Set([...g.getClientRects()].map(r => Math.round(r.top))).size, cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1 };
+    });
+    assert.ok(rules.text.length >= long.max, "längste Beschreibung"); assert.ok(rules.lines <= 2 && !rules.cut, JSON.stringify(rules));
     const bad = await page.evaluate(() => {
       const box = sel => { const e = document.querySelector(sel); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
       const col = [".plate", "#hsNext", "#hsDaily", "#hsTasks", "#modeCard", "#btnPlay", "#scr-home .legalnote", ".sidenav"].map(s => [s, box(s)]).filter(x => x[1]);
@@ -242,6 +256,33 @@ test("Köpfe: Beschreibung jedes Spezialschusses ganz lesbar (hochkant, quer, De
     assert.deepEqual(cut, [], `${w}x${h} ${lang}`); await ctx.close();
   }
 });
+
+// Ergebnis: jeder Name steht ganz da (höchstens zwei Zeilen), auch neben zweistelligem Stand; Köpfe, Stand und Namen überdecken sich nicht
+for (const [w, h] of [[568, 320], [667, 375], [844, 390], [320, 568], [390, 844], [1280, 720]]) {
+  test(`Endbildschirm ${w}x${h}: Namen ganz lesbar, mit und ohne Belohnungen`, async () => {
+    const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: w < 1000, hasTouch: w < 1000 });
+    const bad = await page.evaluate(async () => {
+      const { App } = await import("/js/app/state.js"), i = await import("/js/content/i18n.js"), { CHARS } = await import("/js/content/config.js"), { showEnd } = await import("/js/ui/screens/end.js");
+      (await import("/js/app/modes.js")).startCareer(0, 0);
+      const names = new Set(["Maximilian12"]), out = [];   // eigene Namen: höchstens 12 Zeichen
+      for (const l of Object.keys(i.LANGS)) { i.setLang(l); for (const c of CHARS) names.add(c.name); } i.setLang("de");
+      App.st.s = [12, 10]; const { showScreen } = await import("/js/ui/nav.js");
+      for (const rewards of [null, { chests: [], levels: [], tasks: [], items: [], level: { n: 5, xp: 1, need: 9, chest: "bronze" }, lines: [{ text: "Sieg", coins: 24 }] }]) { showScreen("home"); await new Promise(r => { setTimeout(r, 100); }); for (const name of names) {
+        App.names = [name, name]; showEnd({ win: true, me: 0, runInfo: null, rewards });
+        const box = s => document.querySelector(s).getBoundingClientRect(), parts = ["#endAv0", "#endAv1", "#endN0", "#endN1", ".es-num"].map(s => [s, box(s)]), card = box(".endscore"), at = `${name}${rewards ? " mit" : ""}: `;
+        for (const id of ["endN0", "endN1"]) {
+          const b = document.getElementById(id), g = document.createRange(); g.selectNodeContents(b);
+          if (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1) out.push(at + "gekürzt");
+          if (new Set([...g.getClientRects()].map(x => Math.round(x.top))).size > 2) out.push(at + "mehr als zwei Zeilen");
+          if (parseFloat(getComputedStyle(b).fontSize) < 12) out.push(at + "zu klein");
+        }
+        parts.forEach(([a, A], n) => { if (A.left < card.left || A.right > card.right || A.bottom > card.bottom) out.push(at + a + " ragt heraus"); for (const [b, B] of parts.slice(n + 1)) if (Math.min(A.right, B.right) - Math.max(A.left, B.left) > 1 && Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top) > 1) out.push(`${at}${a} über ${b}`); });
+      } }
+      return [...new Set(out)];
+    });
+    assert.deepEqual(bad, []); assert.deepEqual(errors, []);
+  });
+}
 
 // Endbildschirm und Dialog hochkant, in der längsten Sprache
 for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) {
