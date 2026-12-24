@@ -95,6 +95,27 @@ test("Arenen und Modi zeichnen in jedem Bildmaß: Bildschirmtastatur, Handy im B
   assert.deepEqual(maengel, []);
 });
 
+test("Ein hoher Ball und sein Pfeil liegen über der Anzeige, nicht unsichtbar dahinter", { skip: !!NUR }, async () => {
+  for (const [breit, hoch] of [[1280, 720], [844, 390], [568, 320]]) {
+    const b = await oeffne({ breit, hoch, ruhig: true });
+    const r = await b.page.evaluate(async () => {
+      const L = window.labor, { W } = await import("/js/content/config.js"), c = L.cv.getContext("2d"), out = {};
+      for (const arena of ["stadion", "hof", "teppich"]) {
+        L.offen({ arena, bots: null }); const { s, oy } = L.viewInfo(), k = L.cv.width / L.viewInfo().cw, mitte = (Math.max(8, 31 - 28 * s) - oy) / s + 28;
+        /** Geänderte Bildpunkte auf der Leiste gegenüber einem Ball am Boden */
+        const leiste = y => { Object.assign(L.B.st.b, { x: W / 2 + 130, y, vx: 0, vy: 0 }); L.zeichne(); L.zeichne(); return c.getImageData((W / 2 + 100) * s * k, ((mitte - 22) * s + oy) * k, 60 * s * k, 44 * s * k).data; };
+        const leer = leiste(500), anders = y => { const d = leiste(y); let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - leer[i]) + Math.abs(d[i + 1] - leer[i + 1]) + Math.abs(d[i + 2] - leer[i + 2]) > 120) n++; return n / (d.length / 4); };
+        out[arena] = { ball: anders(mitte), pfeil: anders(-250), frei: anders(300), pfeilhoehe: Math.max(-40, -oy / s) + 26 - mitte };
+      }
+      return out;
+    });
+    for (const [arena, q] of Object.entries(r)) {
+      const wo = `${arena} ${breit}x${hoch}: ${JSON.stringify(q)}`;
+      assert.ok(q.ball > 0.2, wo); assert.ok(q.frei < 0.02, wo); if (Math.abs(q.pfeilhoehe) < 20) assert.ok(q.pfeil > 0.03, wo);
+    }
+    assert.deepEqual(b.fehler, []); await b.close();
+  }
+});
 test("nichts blitzt öfter als dreimal in der Sekunde", async () => {
   const b = await oeffne({ breit: 640, hoch: 360 }), zu = [];
   for (const x of ALLE.filter(q => q.art !== "toene" && (NUR || q.status === "vorrat" || q.art === "tore"))) { const r = await b.page.evaluate(BLITZE, [x.art, x.id]); if (r.schlimm > 3) zu.push(`${x.art}/${x.id}, ${r.wo}: ${r.schlimm} in einer Sekunde`); }

@@ -158,6 +158,7 @@ dort den Ort des wichtigsten Balls eintragen. Serie: `st.rules.serie` = `{ n, a,
   `tor(c, seite, s)` ebenso für ein Tor (`true`, solange es sich bewegt).
 - `ball(c, b, s)` und `anzeige(c, s)` ersetzen Ball und Anzeigeleiste, wenn sie `true` liefern (`s.stauch` `{ ang, k }` oder `null`: Ball
   entlang `ang` um `k` gedehnt; `s.abzeichen(i, y, max)` zeichnet die Power-ups einer Seite); `uhr(s)` → Text der Zeile unter dem Spielstand.
+  Ein hoher Ball und sein Pfeil liegen von selbst über der Leiste, solange sie an der üblichen Stelle steht (`s.oben - 56`, bis 640 breit).
 - `auftritt(c, s)` über allem; `auftrittLage(st, k)` → Kopie von `st`, in der die Figuren erst an ihren Platz kommen (bei „Weniger
   Bewegung“ `k = Infinity`). Die Karte mit Name und `desc` liegt dabei unten in der Mitte, dort bleibt das Bild ruhig.
 - `spiegel(s)` → `true` zeichnet Tore, Spieler, Ball, Teilchen und Torexplosionen auf dem Kopf (y → 800 - y), auch `hinten`, `amSpieler`,

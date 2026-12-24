@@ -812,6 +812,7 @@ function ballPath(b, t, replay) {
   if (!replay && pts[0] && pts[0].age > 0) pts.unshift({ x: b.x, y: b.y, r: b.r, fx: b.fx, sp, a, id: trailId, age: 0 });
   return pts;
 }
+/** Ball mit Spur und Effekten; liefert eine Funktion, die nur Ball und Pfeil noch einmal malt (ueberAnzeige) */
 function drawBallFx(st, b, t, skin, replay, path) {
   const sp = Math.hypot(b.vx || 0, b.vy || 0);
   const col = b.fx ? SUPERS[b.fx].col : "#fff";
@@ -834,15 +835,6 @@ function drawBallFx(st, b, t, skin, replay, path) {
   // Was der Super um den Ball herum zeigt (Fadenkreuz, Warnung am Ziel, Doppelgänger): hinter dem Ball
   const eigen = superBild(b.fx);
   if (eigen?.dazu) { ctx.save(); eigen.dazu(ctx, b, t, { st, skin, lage, ziel: superTarget(st, b.fxO) }); ctx.restore(); }
-  // Ball über dem Bildrand: Pfeil mit Höhe
-  const top = visUeber();
-  if (b.y < top - 6) {
-    const ay = top + 26;
-    ctx.save(); ctx.globalAlpha = 0.95;
-    ctx.fillStyle = col === "#fff" ? COL.gold : col; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineJoin = "round";
-    ctx.beginPath(); ctx.moveTo(b.x, ay - 18); ctx.lineTo(b.x + 15, ay + 6); ctx.lineTo(b.x - 15, ay + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.restore();
-  }
   // Dehnen in Flugrichtung, Stauchen beim Aufprall
   let stretch = null;
   if (ballSq.t < 0.12 && !replay) {
@@ -850,9 +842,30 @@ function drawBallFx(st, b, t, skin, replay, path) {
     stretch = { ang: ballSq.ang, k: 1 - 0.32 * ballSq.p * k };
   } else if (sp > 800) stretch = { ang: Math.atan2(b.vy, b.vx), k: 1 + Math.min(0.22, (sp - 800) / 3500) };
   szene.stauch = stretch;
-  if (!haken("ball", b)) drawBall(ctx, skin, b.x, b.y, b.r, b.a, b.alpha ?? 1, stretch, lage);
-  // Kleid statt des Ball-Skins (Stein, Münze, Wollknäuel): über den Ball gelegt, um seine Mitte
-  if (eigen?.kleid) { ctx.save(); ctx.globalAlpha = b.alpha ?? 1; ctx.translate(b.x, b.y); eigen.kleid(ctx, b.r, b, t); ctx.restore(); }
+  const malen = () => {
+    // Ball über dem Bildrand: Pfeil mit Höhe
+    const top = visUeber();
+    if (b.y < top - 6) {
+      const ay = top + 26;
+      ctx.save(); ctx.globalAlpha = 0.95;
+      ctx.fillStyle = col === "#fff" ? COL.gold : col; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(b.x, ay - 18); ctx.lineTo(b.x + 15, ay + 6); ctx.lineTo(b.x - 15, ay + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    if (!haken("ball", b)) drawBall(ctx, skin, b.x, b.y, b.r, b.a, b.alpha ?? 1, stretch, lage);
+    // Kleid statt des Ball-Skins (Stein, Münze, Wollknäuel): über den Ball gelegt, um seine Mitte
+    if (eigen?.kleid) { ctx.save(); ctx.globalAlpha = b.alpha ?? 1; ctx.translate(b.x, b.y); eigen.kleid(ctx, b.r, b, t); ctx.restore(); }
+    haken("amBall", b);
+  };
+  malen();
+  return malen;
+}
+/** Ein hoher Ball und sein Pfeil lägen sonst unsichtbar hinter der Anzeige: auf ihrer Fläche noch einmal malen, kamera wie das Feld */
+function ueberAnzeige(b, malen, kamera) {
+  const x = W / 2 - 326, y = hudY() - 4;   // die breiteste Leiste (modi/teppich) samt Rand
+  if (b.x + b.r * 2 < x || b.x - b.r * 2 > x + 652 || bildY(b.y) > y + 140) return;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, 652, 67); ctx.clip();
+  ctx.setTransform(...kamera); raumAuf(); malen(); raumZu(); ctx.restore();
 }
 // ---------- Hindernisse (Stil passend zur Arena) ----------
 const OBS_STYLE = Object.fromEntries([...jeder("arenen"), ...jeder("modi")].map(a => [a.id, a.farben]));   // daten.js der Bühne; Modi haben höchstens tor
@@ -1223,7 +1236,8 @@ export function render(st, t, opts) {
   if (!ballWeg) drawSuperTrail(ctx, view.b, path, t, quality === "high", reducedMotion());
   const labels = opts.labels || [];
   // ein Modus mit großem Ball legt ihn hinter die Spieler, damit er kein Gesicht verdeckt
-  const zeichneBall = () => { drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep, path); haken("amBall", view.b); }, dahinter = !ballWeg && haken("ballHinten", view.b);
+  let ballNochmal = null;
+  const zeichneBall = () => { ballNochmal = drawBallFx(view, view.b, t, opts.ballSkin || "klassik", rep, path); }, dahinter = !ballWeg && haken("ballHinten", view.b);
   if (dahinter) zeichneBall();
   view.p.forEach(drawBubble);
   // wer ein Emote zeigt, steht hinten: Requisiten verdecken den anderen nicht
@@ -1244,7 +1258,10 @@ export function render(st, t, opts) {
   ctx.setTransform(dpr * base.s, 0, 0, dpr * base.s, dpr * base.ox, dpr * base.oy);
   if (opts.auftritt !== undefined) haken("auftritt");
   else if (!opts.noHud && !rep) {
-    if (opts.warm) { ctx.save(); ctx.textBaseline = "middle"; st.p.forEach((p, i) => badges(st, p, i, t, below(opts.warm.bar) + 21, 5)); ctx.restore(); } else if (!haken("anzeige")) hud(st, t, opts.names || ["", ""], opts);
+    if (opts.warm) { ctx.save(); ctx.textBaseline = "middle"; st.p.forEach((p, i) => badges(st, p, i, t, below(opts.warm.bar) + 21, 5)); ctx.restore(); } else {
+      if (!haken("anzeige")) hud(st, t, opts.names || ["", ""], opts);
+      if (ballNochmal) ueberAnzeige(view.b, ballNochmal, [dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy]);
+    }
     PX.drawPuBanner(ctx, hudY() + 56 + 44 + under);
   }
   if ((st.ph === "cd" || st.ph === "ko") && !opts.noHud && !opts.warm && opts.auftritt === undefined) {
