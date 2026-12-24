@@ -137,6 +137,20 @@ for (const [w, h] of [[320, 568], [360, 560], [360, 640], [390, 844], [568, 320]
       await page.reload(); await page.waitForSelector("#loading.done", { state: "attached" }); await page.waitForTimeout(300);
       assert.match(await page.locator("#playLegal").innerText(), lang === "de" ? /„Spielen“ stimmst du dem zu/ : /«Играть», ты соглашаешься/);
     }
+    // Tages-Challenge mit der längsten Beschreibung, die vorkommt: ganz lesbar in höchstens zwei Zeilen, alles andere bleibt an seinem Platz
+    const long = await page.evaluate(async () => {
+      const { challengeFor } = await import("/js/core/economy.js"), { DIFFS } = await import("/js/content/config.js"), { t } = await import("/js/content/i18n.js");
+      let day = "", max = 0;
+      for (let d = 0; d < 3000; d++) { const date = new Date(Date.UTC(2026, 0, 1) + d * 864e5).toISOString().slice(0, 10), c = challengeFor(date), l = (c.presetName + (c.rules.len === "w3" ? t("home.upTo", { n: 3 }) : t("career.secs", { n: 60 })) + DIFFS[c.diff].name).length; if (l > max) { max = l; day = date; } }
+      return { day, max };
+    });
+    await page.clock.setFixedTime(new Date(long.day + "T12:00:00Z"));
+    const rules = await page.evaluate(async () => {
+      (await import("/js/ui/screens/home.js")).homeScreen();
+      const e = document.querySelector("#hdRules"), g = document.createRange(); g.selectNodeContents(e);
+      return { text: e.textContent, lines: new Set([...g.getClientRects()].map(r => Math.round(r.top))).size, cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1 };
+    });
+    assert.ok(rules.text.length >= long.max, "längste Beschreibung"); assert.ok(rules.lines <= 2 && !rules.cut, JSON.stringify(rules));
     const bad = await page.evaluate(() => {
       const box = sel => { const e = document.querySelector(sel); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
       const col = [".plate", "#hsNext", "#hsDaily", "#hsTasks", "#modeCard", "#btnPlay", "#scr-home .legalnote", ".sidenav"].map(s => [s, box(s)]).filter(x => x[1]);

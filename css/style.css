@@ -236,7 +236,7 @@ html.calm .pf-sync[data-s="syncing"] { animation: none; }
 .hd-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .hd-txt small { font-size: 11px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; opacity: .9; }
 .hd-txt b { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.05; text-shadow: var(--o-sm); }
-.hd-txt em { font-style: normal; font-size: 13px; font-weight: 800; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hd-txt em { font-style: normal; font-size: 13px; line-height: 1.15; font-weight: 800; opacity: .9; }
 .hd-av { width: 60px; height: 60px; flex: none; margin: -14px 0 -10px; }
 .hd-av canvas { width: 100% !important; height: 100% !important; }
 .hd-rw { position: absolute; top: -12px; right: 10px; display: inline-flex; align-items: center; gap: 4px; font-family: var(--display); font-size: 16px; padding: 2px 10px 3px 4px; border-radius: 12px; background: var(--cream); color: var(--ink); border: 2.5px solid var(--ink); }
@@ -1003,13 +1003,16 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms
 /* Karte „Heute“ (home.js misst den Platz): compact = beide Karten flacher, tight = passt auch so nicht */
 .homeside, .homeside * { transition-property: none; }   /* „weniger Bewegung“ macht sonst aus jeder Änderung einen Übergang, gemessen würde die alte Höhe */
 .homeside.compact { gap: 8px; }
-.homeside.compact .hs-daily { padding: 5px 10px; }
-.homeside.compact .hd-ic { width: 38px; height: 38px; } .homeside.compact .hd-av { width: 48px; height: 48px; } .homeside.compact .hd-txt b { font-size: 18px; }
+.homeside.compact .hs-daily { padding: 5px 10px; } .homeside.compact .hd-ic { width: 38px; height: 38px; }
+.homeside.compact .hd-av { width: 48px; height: 48px; } .homeside.compact .hd-txt b { font-size: 18px; line-height: 1; } .homeside.compact .hd-txt small { font-size: 10px; line-height: 1.2; } .homeside.compact .hd-txt em { font-size: 12px; line-height: 1.1; }
 .homeside.compact .hs-tasks { gap: 3px; padding: 6px 12px 8px; }
 .homeside.compact .ht-head b { font-size: 17px; line-height: 1.2; } .homeside.compact .ht-head em { font-size: 14px; padding: 0 8px; } .homeside.compact .ht-head svg { width: 18px; height: 18px; }
 .homeside.compact .ht-list { gap: 3px; } .homeside.compact .ht-row { grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; line-height: 1.2; } .homeside.compact .ht-row .pb { height: 6px; }
 .homeside.compact .ht-row > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* lange Aufgabe: eine Zeile, sonst fiele die ganze Karte weg */
 .homeside.tight .hs-tasks { display: none; }
+
+/* schmale Spalte: der Platz des Symbols gehört den Regeln der Tages-Challenge, sie passen so in zwei Zeilen */
+@media (max-width: 1150px) and (orientation: landscape) { .homeside .hd-ic { display: none; } .homeside .hd-txt em { font-size: 12px; } }
 
 @media (max-height: 340px) and (orientation: landscape) {
   .playzone { gap: 8px; }
