@@ -33,7 +33,7 @@ const drag = (page, host, area, v) => page.evaluate(([h, a, x]) => {
 }, [host, area, v]);
 const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem("kopfball-duell-save-v2")));
 const unlock = async page => { await page.mouse.click(5, 5); await page.waitForTimeout(400); };
-const reload = async page => { await page.reload(); await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 }); await page.waitForTimeout(300); await unlock(page); };
+const reload = async page => { await page.reload(); await page.waitForSelector("#loading.done", { state: "attached" }); await page.waitForTimeout(300); await unlock(page); };
 
 test("Musik und Soundeffekte stummschalten", async () => {
   const { page, errors } = await openPage(env, VIEW.desktop, { init: [tap] });

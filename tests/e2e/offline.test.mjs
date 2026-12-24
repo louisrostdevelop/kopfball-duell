@@ -18,7 +18,7 @@ test("Offline starten und spielen", async () => {
 
   await ctx.setOffline(true);
   await page.reload();
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForSelector("#loading.done", { state: "attached" });
   assert.equal(await page.evaluate(() => navigator.onLine), false);
   await click(page, "#modeCard"); await click(page, "#modeGrid [data-mode=quick]"); await click(page, "#btnPlay", 400);
   if (await page.locator("#btnSelOk").isVisible()) await click(page, "#btnSelOk", 300);

@@ -71,7 +71,7 @@ test("Start und Spiel mit Werbeblocker: kein Fenster, keine Meldung; nach der Fr
 
   net.blocked = false;
   await page.reload();
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForSelector("#loading.done", { state: "attached" });
   const id = await until(() => userId(page));
   assert.ok(id, "nach der Freigabe angemeldet");
   assert.ok(await until(async () => await pending() === 0), "Spiel nachgeschickt");

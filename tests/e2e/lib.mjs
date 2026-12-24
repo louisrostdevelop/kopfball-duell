@@ -22,12 +22,48 @@ export const VIEW = {
  * festen Zeiten hängen; auf GitHub von Hand über den Workflow „Tests“ (Eingabe „drossel“). Sonst ohne Wirkung.
  */
 const DROSSEL = Number(process.env.KD_E2E_DROSSEL) || 1;
-export function drosseln(ctx) {
-  if (DROSSEL <= 1) return ctx;
-  const langsam = new WeakMap(), an = p => {
-    if (!langsam.has(p)) langsam.set(p, ctx.newCDPSession(p).then(c => c.send("Emulation.setCPUThrottlingRate", { rate: DROSSEL })).catch(e => { if (!p.isClosed()) throw e; }));
-    return langsam.get(p);
+const drosseln = async (ctx, page) => {
+  if (DROSSEL <= 1) return;
+  try { await (await ctx.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: DROSSEL }); } catch (e) { if (!page.isClosed()) throw e; }
+};
+
+/** Uhr des Spiels in ms (simT in js/app/loop.js); null auf Seiten ohne Spiel und in verdeckten Tabs */
+const uhr = page => page.evaluate(async () => (window.__kd && document.visibilityState !== "hidden" ? (await import("/js/app/loop.js")).simT * 1000 : null)).catch(() => null);
+/**
+ * Alle Tests rechnen in Spielzeit: Auf langsamen Rechnern läuft das Spiel in Zeitlupe (höchstens 50 ms je Bild), nach fester
+ * echter Zeit wäre es noch nicht so weit. Auf schnellen Rechnern ist beides gleich.
+ * - waitForTimeout(ms): mindestens ms echte Zeit UND ms auf der Uhr des Spiels. Seiten ohne Spiel oder ohne Bilder: nur echte Zeit
+ * - waitForFunction, waitForSelector mit timeout: Die Frist endet erst, wenn auch im Spiel so viel Zeit vergangen ist
+ */
+function spielzeit(page) {
+  const echt = page.waitForTimeout.bind(page);
+  page.waitForTimeout = async ms => {
+    const von = await uhr(page); await echt(ms); if (von === null) return;
+    // steht die Uhr 3 s still, kommen keine Bilder mehr: nicht ewig warten
+    for (let jetzt = await uhr(page), zuletzt = jetzt, seit = Date.now(); jetzt !== null && jetzt >= von && jetzt - von < ms - 1 && Date.now() - seit < 3000;) {
+      await echt(Math.max(5, ms - (jetzt - von))); jetzt = await uhr(page);
+      if (jetzt !== zuletzt) { zuletzt = jetzt; seit = Date.now(); }
+    }
   };
+  for (const [name, stelle] of [["waitForFunction", 2], ["waitForSelector", 1]]) {
+    const warten = page[name].bind(page);
+    page[name] = async (...a) => {
+      const o = a[stelle], frist = o && o.timeout; if (!frist) return warten(...a);
+      const von = await uhr(page); let jetzt = von, rest = frist;
+      for (;;) {
+        try { a[stelle] = { ...o, timeout: rest }; return await warten(...a); }
+        catch (e) {
+          const vorher = jetzt; jetzt = await uhr(page); rest = frist - (jetzt - von);
+          if (e.name !== "TimeoutError" || von === null || jetzt === null || jetzt === vorher || rest < 20) throw e;
+        }
+      }
+    };
+  }
+}
+
+/** Jede Seite dieses Kontexts bekommt Spielzeit und Drossel, auch selbst geöffnete */
+export function vorbereiten(ctx) {
+  const fertig = new WeakMap(), an = p => { if (!fertig.has(p)) { spielzeit(p); fertig.set(p, drosseln(ctx, p)); } return fertig.get(p); };
   const neu = ctx.newPage.bind(ctx);
   ctx.newPage = async () => { const p = await neu(); await an(p); return p; };
   ctx.on("page", an); ctx.pages().forEach(an);
@@ -39,7 +75,9 @@ export async function start({ gebaut = false } = {}) {
   const { chromium } = await playwright();
   const { server, url } = await serve(0, { gebaut });
   const browser = await chromium.launch();
-  if (DROSSEL > 1) { const B = Object.getPrototypeOf(browser), neu = B.newContext; B.newContext = async function (...a) { return drosseln(await neu.apply(this, a)); }; }   // am Prototyp: einzelne Tests überschreiben newContext und löschen es wieder
+  // am Prototyp: einzelne Tests überschreiben newContext und löschen es wieder
+  const B = Object.getPrototypeOf(browser), neu = B.newContext;
+  if (!neu.vorbereitet) { B.newContext = async function (...a) { return vorbereiten(await neu.apply(this, a)); }; B.newContext.vorbereitet = true; }
   return { browser, url, ctxs: [], async close() { await browser.close(); server.close(); } };
 }
 
@@ -71,7 +109,7 @@ export async function openPage(env, view, { save = {}, init = [], query = "" } =
   page.on("pageerror", e => errors.push("Seitenfehler: " + e.message + " " + (e.stack || "").split("\n")[1]));
   page.on("console", m => { if (m.type() === "error") errors.push("Konsole: " + m.text()); });
   await page.goto(env.url + "/index.html" + query);
-  await page.waitForSelector("#loading.done", { state: "attached", timeout: 8000 });
+  await page.waitForSelector("#loading.done", { state: "attached" });
   await page.waitForTimeout(300);
   return { page, ctx, errors };
 }
@@ -94,12 +132,13 @@ export async function click(page, sel, wait = 250) {
   // Kiste vom Level-Up geht über allem auf: abwarten und schließen
   if (!sel.startsWith("#co") && await page.locator("#chestOpen").isVisible()) { await page.locator("#coDone").waitFor({ state: "visible", timeout: 8000 }); await page.click("#coDone"); await page.waitForTimeout(150); }
   // Ein Dialog kann genau zwischen Prüfung und Klick aufgehen (z. B. Level-Up nach dem Spiel, auf langsamen Rechnern
-  // später): dann schließen und noch einmal
-  try { await page.click(sel, { timeout: 4000 }); }
-  catch (e) {
-    if (sel === "#modalOk" || !(await page.locator("#modal").isVisible())) throw e;
-    await page.click("#modalOk"); await page.waitForTimeout(150);
-    await page.click(sel, { timeout: 4000 });
+  // später): dann schließen. Der Klick selbst hat 30 s
+  for (let n = 0; ; n++) {
+    try { await page.click(sel, { timeout: 4000 }); break; }
+    catch (e) {
+      if (sel !== "#modalOk" && await page.locator("#modal").isVisible()) { await page.click("#modalOk"); await page.waitForTimeout(150); }
+      if (n === 7) throw e;
+    }
   }
   await page.waitForTimeout(wait);
 }
@@ -138,6 +177,7 @@ export async function center(page, sel) {
 
 // Höhe des Spielers 0 während fn() messen
 export async function measureJump(page, fn) {
+  await page.waitForFunction(() => window.__kd.st.p[0].onG);   // nicht mitten im letzten Sprung anfangen
   await page.evaluate(() => { const p = window.__kd.st.p[0]; window.__y0 = p.y; window.__ymin = p.y; window.__ht = setInterval(() => { window.__ymin = Math.min(window.__ymin, window.__kd.st.p[0].y); }, 5); });
   await fn();
   return page.evaluate(() => { clearInterval(window.__ht); return Math.round(window.__y0 - window.__ymin); });
