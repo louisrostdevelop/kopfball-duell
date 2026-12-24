@@ -4,7 +4,7 @@
 // save/restore immer ausgeglichen, Teilchen gedeckelt. Am Handy quer und mit „weniger Bewegung“ ebenso.
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { start, openPage, quickMatch, logEvents, takeEvents, VIEW, closeAll } from "./lib.mjs";
+import { geste, start, openPage, quickMatch, logEvents, takeEvents, VIEW, closeAll } from "./lib.mjs";
 
 let env;
 before(async () => { env = await start(); });
@@ -76,13 +76,12 @@ async function allEighteen(page, i) {
     if (k === "ice" && i === 1) {   // Spieler 0 eingefroren: freihämmern bis das Eis springt
       // (langsame Bilder: Eis wieder auf volle Dauer, damit das Hämmern sicher in die Eiszeit fällt)
       const was0 = await page.evaluate(() => { const p = window.__kd.st.p[0], was = p.frz; if (p.iceB) p.frz = 1.5; return JSON.stringify({ frz: was, iceB: p.iceB }); });
-      for (let n = 0; n < 4; n++) {   // hämmern (je Taste ein Bild lang gedrückt, damit die Flanke ankommt)
-        const key = n % 2 ? "KeyA" : "KeyD"; await page.keyboard.down(key); await page.waitForTimeout(34); await page.keyboard.up(key); await page.waitForTimeout(22);
-      }
+      await geste(page, [0, 1, 2, 3].flatMap(n => { const key = n % 2 ? "KeyA" : "KeyD"; return [[22, "keydown", key], [34, "keyup", key]]; }));   // hämmern
       // letztes Stück so knapp, dass der nächste Tastendruck das Eis sicher bricht (sonst entscheidet ein Wettlauf
-      // zwischen Abtauen und Tippen, ob es bricht oder nur taut)
-      await page.evaluate(() => { const p = window.__kd.st.p[0]; if (p.iceB) p.frz = 0.14; });
-      await page.keyboard.down("KeyD"); await page.waitForTimeout(34); await page.keyboard.up("KeyD");
+      // zwischen Abtauen und Tippen, ob es bricht oder nur taut); beides im selben Augenblick
+      await page.waitForTimeout(34);
+      await page.evaluate(() => { const p = window.__kd.st.p[0]; if (p.iceB) p.frz = 0.14; window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyD", bubbles: true })); });
+      await page.waitForTimeout(34); await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyD", bubbles: true })));
       const ev = await takeEvents(page, /^ice(tap|break)0$/, 150);
       assert.ok(ev.includes("icetap0") && ev.includes("icebreak0"), "Eisblock: Tippen und Zerspringen " + ev.join() + " " + was0);
     }

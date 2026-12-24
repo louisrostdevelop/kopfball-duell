@@ -71,7 +71,7 @@ test("Controller: „Weiter“ braucht einen Druck auf A und löst keinen Sprung
   await takeEvents(page, /./, 50);
   await pressPad(page, 0); assert.equal(await screen(page), null, "ein Druck auf A reicht");
   assert.deepEqual(await acts(page), [], "kein Sprung");
-  await pressPad(page, 0); assert.deepEqual(await acts(page), ["jump0"], "danach springt A wieder");
+  await pressPad(page, 0); assert.deepEqual(await acts(page), ["jump0"], "danach springt A wieder: " + await page.evaluate(() => { const k = window.__kd, p = k.st.p[0]; return JSON.stringify([k.screen, k.st.ph, p.onG, p.y, p.jHeld]); }));
   assert.deepEqual(errors, []);
 });
 

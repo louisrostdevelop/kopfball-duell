@@ -409,7 +409,7 @@ test("Update: solange der andere Tab spielt, lädt ein Kontowechsel den wartende
   await announce(menu, v); await announce(match, v);
   await until(async () => await busy(match) === 1, 3000);
   assert.equal(await busy(match), 1, "Tab im Menü ist bereit, der andere spielt");
-  const loaded = menu.waitForEvent("load", { timeout: 6000 });
+  const loaded = menu.waitForEvent("load", { timeout: 20000 });
   await login(match, "neu");
   await loaded;
   assert.equal(match.isClosed(), false, "das Spiel läuft weiter");

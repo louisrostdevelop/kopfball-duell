@@ -96,9 +96,14 @@ test("Ohne Server: Aufgaben, Erfolge und Level stehen mit in der Summe; sofort g
   await click(page, "#btnEndMenu", 300);
   // Beim Verlassen gewertet: die Karte war nie zu sehen
   await page.evaluate(async () => { const { S: P } = await import("/js/app/profile.js"); P.ach = {}; });
-  await match(page, [4, 0], GREAT); await page.waitForFunction(() => window.__kd.st.ph === "end");
-  await page.evaluate(() => { document.getElementById("btnPause").click(); document.getElementById("btnQuit").click(); });
-  await page.locator("#toasts .toast", { hasText: /Erster Sieg/ }).waitFor({ timeout: 5000 });
+  // in der Seite: Zwischen Abpfiff und Karte liegen nur 0,9 s, ein Umweg über den Test wäre auf langsamen Rechnern zu spät
+  await page.evaluate(() => {
+    window.__hinweise = []; new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) window.__hinweise.push(n.textContent); }).observe(document.getElementById("toasts"), { childList: true });
+    const gehen = () => { if (window.__kd.st.ph !== "end") { requestAnimationFrame(gehen); return; } document.getElementById("btnPause").click(); document.getElementById("btnQuit").click(); };
+    const warte = () => (window.__kd.st.ph === "end" ? requestAnimationFrame(warte) : gehen()); warte();
+  });
+  await match(page, [4, 0], GREAT);
+  await page.waitForFunction(() => window.__hinweise.some(x => /Erster Sieg/.test(x)), null, { timeout: 8000 });
   assert.deepEqual(errors, []);
 });
 

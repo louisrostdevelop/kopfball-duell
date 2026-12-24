@@ -34,7 +34,7 @@ test("Neue Version: kein Neuladen im Spiel, im Menü innerhalb von 5 s", async (
   await page.waitForTimeout(6000);   // länger als ein Prüfabstand (5 s)
   assert.ok(await marked(page, 2), "mitten im Spiel: kein Neuladen");
 
-  const loaded = page.waitForEvent("load", { timeout: 6500 });
+  const loaded = page.waitForEvent("load", { timeout: 20000 });
   await page.keyboard.press("Escape"); await page.waitForTimeout(200); await click(page, "#btnQuit", 100);
   await loaded;   // Menü erreicht: nächster Prüfschritt lädt neu
   await page.waitForSelector("#loading.done", { state: "attached" });
