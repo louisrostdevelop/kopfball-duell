@@ -1,7 +1,7 @@
 // Ringelschlange: heller Nachmittag am Meer, ein Holzsteg und eine Seeschlange, deren Windungen die Ringe sind. Der Körper ist
 // eine echte Schraube: hintere Hälften, Ball, vordere Hälften. Beim Wechsel schlängelt er sich auf derselben Bahn ins Wasser
 // und wieder heraus. Alles steht in den Maßen des Felds (1400 breit), im breiteren Vorschaubild vergrößert.
-import { COL, G, INK, TAU, W, blit, box, clamp, displayFont, ell, eo, glow, inside, layer, lin, linX, poly, rng, shape, smooth, star, trn } from "../../zeichnen.js";
+import { COL, G, INK, TAU, W, back, bigText, blit, box, clamp, displayFont, ell, eo, glow, inside, layer, lin, linX, poly, rng, shape, smooth, star, trn } from "../../zeichnen.js";
 
 const BREIT = 1400, HORIZONT = 378, WASSER = 576, KANTE = 582, VORN = 662;   // Meer, Wasserlinie am Körper, Steg hinten und vorn
 const SCHNAPP = 1.85, TAUCH = 1.15, MAUL = 0.3;                   // Wechsel wie in mechanik.js
@@ -220,7 +220,7 @@ function oeffnungen(c, z, s, bx, by) {
       // Schatten genau zwischen den Strängen
       const i0 = scheitel(Math.max(-0.25, k - 0.36)), i1 = scheitel(k + 0.36); c.beginPath(); c.moveTo(X[i0], Y[i0]); for (let j = i0 + 1; j <= i1; j++) c.lineTo(X[j], Y[j]); c.quadraticCurveTo((X[i0] + X[i1]) / 2 + NX[i] * 42, (Y[i0] + Y[i1]) / 2 + NY[i] * 42, X[i0], Y[i0]);
       c.fillStyle = "rgba(0,84,150,.2)"; c.fill();
-      if (k === nah) { c.translate(x, r.y + 4); c.rotate(a); const p = 0.5 + 0.5 * Math.sin(t * 5); c.globalAlpha *= 0.55 + 0.4 * p; c.strokeStyle = "#fffbd0"; c.lineWidth = 5; c.setLineDash([15, 13]); c.lineDashOffset = s.calm ? 0 : -s.t * 40; c.beginPath(); c.ellipse(0, 0, 48, 60, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
+      if (k === nah) { c.translate(x, r.y + 4); c.rotate(a); const p = 0.5 + 0.5 * Math.sin(t * 5); c.globalAlpha *= 0.8 + 0.2 * p; c.lineCap = "round"; c.setLineDash([20, 19]); c.lineDashOffset = s.calm ? 0 : -s.t * 40; c.beginPath(); c.ellipse(0, 0, 48, 60, 0, 0, TAU); for (const [w, col] of [[19, INK], [11, "#ffd92e"]]) { c.lineWidth = w; c.strokeStyle = col; c.stroke(); } c.setLineDash([]); }
     }
     c.restore();
   });
@@ -382,7 +382,7 @@ function hindurch(c, b, s) {
   const an = anteile(z);
   for (let i = 0; i < letzte.m; i++) if (nah(i)) { const g = goldig(an, U[i]); let j = i; while (j + 1 < letzte.m && nah(j + 1) && goldig(an, U[j + 1]) === g) j++; if (j > i) stueck(c, i, j, g ? GOLD : ROT, true, s.fein); i = j; }
 }
-/** Frisch goldener Ring: Sterne sprühen vom Reifen weg */
+/** Frisch goldener Ring: Sterne sprühen vom Reifen weg; ab dem zweiten in einem Flug steht da, der wievielte es ist */
 function jubel(c, z, s) {
   z.ringe.forEach(r => {
     const u = r.seit / 0.55; if (!r.nr || u >= 1 || s.calm) return; c.save(); c.translate(r.x, r.y); c.globalAlpha = clamp((1 - u) * 2, 0, 1);
@@ -390,17 +390,19 @@ function jubel(c, z, s) {
     for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + 0.3, d = 1 + 0.75 * eo(u); shape(c, star(Math.cos(a) * 70 * d, Math.sin(a) * 92 * d, 19 * (1 - u * 0.5), 8.5 * (1 - u * 0.5), 5, a + u * 3), i % 2 ? "#fff" : "#ffd23a", INK, 3); }
     c.restore();
   });
+  const r = z.ringe.reduce((a, q) => (q.nr && q.seit < a.seit ? q : a), { seit: 0.9 }); if (z.flug < 2 || r.seit >= 0.9) return;
+  c.globalAlpha = clamp((0.9 - r.seit) / 0.2, 0, 1); bigText(c, "x" + z.flug, r.x, r.y - 30 - (s.calm ? 0 : 50 * r.seit), 70, COL.gold, 0, s.calm ? 1 : back(r.seit / 0.2)); c.globalAlpha = 1;
 }
 
 // ---------- Anzeige ----------
 function text(c, w, x, y, g, col, rand = 0) { c.font = `${g}px ${displayFont()}`; c.lineJoin = "round"; if (rand) { c.lineWidth = rand; c.strokeStyle = INK; c.strokeText(w, x, y); } c.fillStyle = col; c.fillText(w, x, y); }
-const pille = (c, x, y, w) => { c.fillStyle = "rgba(0,20,50,.28)"; c.beginPath(); box(x + 2, y + 5, w, 56, 20)(c); c.fill(); shape(c, box(x, y, w, 56, 20), "rgba(13,34,78,.94)", INK, 4); };
+const pille = (c, x, y, w, h = 56) => { c.fillStyle = "rgba(0,20,50,.28)"; c.beginPath(); box(x + 2, y + 5, w, h, 20)(c); c.fill(); shape(c, box(x, y, w, h, 20), "rgba(13,34,78,.94)", INK, 4); };
 function leiste(c, s) {
   const z = s.z, y = s.oben - 56, x = W / 2 - 545, X1 = W / 2 + 545 - 138, m = y + 29, rek = s.st.rules.rekord || 0, eng = z.t <= 5 && !z.fest, jung = Math.min(9, ...z.ringe.filter(r => r.nr).map(r => r.seit)), k = s.calm ? 1 : 1 + 0.28 * clamp(1 - jung / 0.3, 0, 1); c.textBaseline = "middle";
   // Ringe und Rekord
-  pille(c, x, y, 146); c.save(); c.translate(x + 38, m); c.scale(k, k); c.lineWidth = 15; c.strokeStyle = INK; c.beginPath(); c.ellipse(0, 0, 13, 16, 0.25, 0, TAU); c.stroke(); c.lineWidth = 8; c.strokeStyle = "#ffc626"; c.stroke(); c.lineWidth = 2.4; c.strokeStyle = "#fff6c4"; c.beginPath(); c.ellipse(-1, -1, 13, 16, 0.25, 2.6, 4.6); c.stroke(); c.restore();
-  c.textAlign = "center"; c.save(); c.translate(x + 98, m + 1); c.scale(k, k); text(c, String(z.punkte), 0, 0, 38, rek && z.punkte > rek ? "#7ff5d2" : COL.gold); c.restore();
-  if (rek) text(c, trn("modus.rekord", { n: Math.max(rek, z.punkte) }), x + 73, y + 71, 18, "#fff", 6);
+  pille(c, x, y, rek ? 176 : 146, rek ? 92 : 56); c.save(); c.translate(x + (rek ? 50 : 38), m); c.scale(k, k); c.lineWidth = 15; c.strokeStyle = INK; c.beginPath(); c.ellipse(0, 0, 13, 16, 0.25, 0, TAU); c.stroke(); c.lineWidth = 8; c.strokeStyle = "#ffc626"; c.stroke(); c.lineWidth = 2.4; c.strokeStyle = "#fff6c4"; c.beginPath(); c.ellipse(-1, -1, 13, 16, 0.25, 2.6, 4.6); c.stroke(); c.restore();
+  c.textAlign = "center"; c.save(); c.translate(x + (rek ? 114 : 98), m + 1); c.scale(k, k); text(c, String(z.punkte), 0, 0, 38, rek && z.punkte > rek ? "#7ff5d2" : COL.gold); c.restore();
+  if (rek) { c.fillStyle = "rgba(255,255,255,.16)"; c.fillRect(x + 14, y + 55, 148, 2.5); text(c, trn("modus.rekord", { n: Math.max(rek, z.punkte) }), x + 88, y + 74, 24, "#d6ecff"); }
   // Restzeit; beim Wechsel steht sie
   pille(c, X1, y, 138); const p = eng && !s.calm ? 1 + 0.12 * (z.t % 1) : 1;
   c.save(); c.translate(X1 + 32, m); c.scale(p, p); shape(c, ell(0, 0, 16), "#fff", INK, 3); c.fillStyle = eng ? "#ff5f6d" : z.fest ? "#ffc626" : "#22b8c8"; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 13, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(z.t / 45, 0, 1)); c.fill(); c.restore();
@@ -430,7 +432,7 @@ export default () => ({
   anzeige(c, s) { leiste(c, s); return true; },
   ereignis(e, fx, s) {
     const wer = e.k.slice(15), z = s.z;
-    if (wer === "gold") { fx.shake(3); if (z.flug > 1) fx.burst("text", e.x, e.y - 20, { text: "x" + z.flug, col: "#ffe14d", size: 54 }); }
+    if (wer === "gold") fx.shake(3);
     if (wer === "voll") fx.shake(6);
     if (wer === "boden") { fx.burst("dust", e.x, G, { n: 12, col: "rgba(255,240,205,.8)" }); if (e.v) { const r = z.ringe.find(q => !q.nr && q.seit === 0); fx.shake(4); if (r) fx.burst("text", r.x, r.y, { text: "-1", col: "#ff8a8f", size: 50 }); } }
     if (wer === "kopf") fx.burst("head", e.x, e.y + 20);
