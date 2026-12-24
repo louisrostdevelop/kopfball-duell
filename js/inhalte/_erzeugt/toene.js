@@ -1,4 +1,5 @@
 // ERZEUGT von tools/inhalte.mjs. Nicht von Hand ändern: npm run inhalte
+import koepfe_opa from "../koepfe/opa/ton.js";
 import koepfe_schneemann from "../koepfe/schneemann/ton.js";
 import koepfe_vampir from "../koepfe/vampir/ton.js";
 import tore_67 from "../tore/67/ton.js";
@@ -34,6 +35,7 @@ import tore_maschine from "../tore/maschine/ton.js";
 import tore_maulwurf from "../tore/maulwurf/ton.js";
 import tore_meteor from "../tore/meteor/ton.js";
 import tore_oma from "../tore/oma/ton.js";
+import tore_opa_meister from "../tore/opa-meister/ton.js";
 import tore_phoenix from "../tore/phoenix/ton.js";
 import tore_pinguine from "../tore/pinguine/ton.js";
 import tore_popcorn from "../tore/popcorn/ton.js";
@@ -64,6 +66,7 @@ export const TOENE = {
   arenen: {
   },
   koepfe: {
+    "opa": koepfe_opa,
     "schneemann": koepfe_schneemann,
     "vampir": koepfe_vampir,
   },
@@ -101,6 +104,7 @@ export const TOENE = {
     "maulwurf": tore_maulwurf,
     "meteor": tore_meteor,
     "oma": tore_oma,
+    "opa-meister": tore_opa_meister,
     "phoenix": tore_phoenix,
     "pinguine": tore_pinguine,
     "popcorn": tore_popcorn,

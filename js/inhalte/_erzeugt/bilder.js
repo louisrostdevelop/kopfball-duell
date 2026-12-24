@@ -37,6 +37,7 @@ import koepfe_crypto from "../koepfe/crypto/bild.js";
 import koepfe_sigma from "../koepfe/sigma/bild.js";
 import koepfe_chad from "../koepfe/chad/bild.js";
 import koepfe_brezel from "../koepfe/brezel/bild.js";
+import koepfe_opa from "../koepfe/opa/bild.js";
 import koepfe_schneemann from "../koepfe/schneemann/bild.js";
 import koepfe_vampir from "../koepfe/vampir/bild.js";
 import tore_67 from "../tore/67/bild.js";
@@ -72,6 +73,7 @@ import tore_maschine from "../tore/maschine/bild.js";
 import tore_maulwurf from "../tore/maulwurf/bild.js";
 import tore_meteor from "../tore/meteor/bild.js";
 import tore_oma from "../tore/oma/bild.js";
+import tore_opa_meister from "../tore/opa-meister/bild.js";
 import tore_phoenix from "../tore/phoenix/bild.js";
 import tore_pinguine from "../tore/pinguine/bild.js";
 import tore_popcorn from "../tore/popcorn/bild.js";
@@ -184,6 +186,7 @@ export const BILDER = {
     "sigma": koepfe_sigma,
     "chad": koepfe_chad,
     "brezel": koepfe_brezel,
+    "opa": koepfe_opa,
     "schneemann": koepfe_schneemann,
     "vampir": koepfe_vampir,
   },
@@ -221,6 +224,7 @@ export const BILDER = {
     "maulwurf": tore_maulwurf,
     "meteor": tore_meteor,
     "oma": tore_oma,
+    "opa-meister": tore_opa_meister,
     "phoenix": tore_phoenix,
     "pinguine": tore_pinguine,
     "popcorn": tore_popcorn,
