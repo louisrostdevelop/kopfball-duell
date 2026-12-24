@@ -46,21 +46,24 @@ export function goalfxAt(cos, n) {
   return c?.kind === "goalfx" ? c : null;
 }
 
-/** Die 4 Emote-Plätze: Ausgerüstetes, leere Plätze mit den Standard-Emotes aufgefüllt */
+/** Darf auf einem Emote-Platz liegen: ein Standard-Emote oder etwas Eigenes */
+export const slotOk = e => EMOTES.includes(e) || owns(e);
+/** Die 4 Emote-Plätze; leere mit den Standard-Emotes aufgefüllt, die noch auf keinem liegen */
 export function emoteSlots() {
   const slots = (S.equip?.emotes || []).slice(0, 4);
   const free = EMOTES.filter(e => !slots.includes(e));
-  return [0, 1, 2, 3].map(i => (owns(slots[i]) ? slots[i] : free.shift()));
+  return [0, 1, 2, 3].map(i => (slotOk(slots[i]) ? slots[i] : free.shift()));
 }
 
-/** Ausrüsten / ablegen. Emotes: in Platz slot; Toranimation: dort, wo sie für den gewählten Kopf gerade gilt */
+/** Ausrüsten / ablegen. Emotes: in Platz slot, von einem anderen Platz tauschen beide; Toranimation: dort, wo sie für den gewählten Kopf gerade gilt */
 export function equip(id, slot = 0) {
   const c = cosById(id); if (!c || !owns(id)) return false;
   if (c.kind === "emote" || c.kind === "emoji") {
-    const em = [...(S.equip.emotes || [null, null, null, null])];
-    const at = em.indexOf(id); if (at >= 0) em[at] = null;
+    // Gemerkt werden alle vier, auch die Standard-Emotes: sonst rückten sie bei jeder Änderung auf andere Plätze
+    const em = emoteSlots(), at = em.indexOf(id);
+    if (at >= 0) em[at] = em[slot];
     em[slot] = at === slot ? null : id;
-    S.equip.emotes = em;
+    S.equip.emotes = em; S.equip.emotes = emoteSlots();
   } else if (c.kind === "goalfx") return setGoalfx(goalfxOf(S.char) === id ? null : id, headGoalfx(S.char) ? S.char : null);
   else S.equip[c.kind] = S.equip[c.kind] === id ? null : id;
   saveEquip();
