@@ -137,22 +137,19 @@ function sahne(b) {
 }
 
 // ---------- Gäste ----------
-/** Auf eigener Fläche malen, danach mit col abdunkeln und in leichten Dunst legen (die Spieler davor bleiben klarer) */
-function getoent(c, malen, col) {
-  const [x0, y0, x1, y1] = KASTEN, k = Math.max(0.3, c.getTransform().a), w = Math.ceil((x1 - x0) * k), h = Math.ceil((y1 - y0) * k);
-  const [form, farbig] = [0, 1].map(() => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const q = cv.getContext("2d"); q.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); q.lineJoin = q.lineCap = "round"; return q; });
-  malen(form); farbig.drawImage(form.canvas, x0, y0, w / k, h / k);
-  farbig.globalCompositeOperation = "multiply"; farbig.fillStyle = col; farbig.fillRect(x0, y0, x1 - x0, y1 - y0);
-  farbig.globalCompositeOperation = "source-atop"; farbig.fillStyle = "rgba(150,112,160,.09)"; farbig.fillRect(x0, y0, x1 - x0, y1 - y0);
-  farbig.globalCompositeOperation = "destination-in"; farbig.drawImage(form.canvas, x0, y0, w / k, h / k);
-  c.drawImage(farbig.canvas, x0, y0, w / k, h / k);
+/** Auf eigener Fläche malen, danach mit dem Verlauf dunst überziehen: Die Spieler davor bleiben klarer */
+function imDunst(c, malen, dunst) {
+  const [x0, y0, x1, y1] = KASTEN, k = Math.max(0.3, c.getTransform().a), cv = document.createElement("canvas"); cv.width = Math.ceil((x1 - x0) * k); cv.height = Math.ceil((y1 - y0) * k);
+  const q = cv.getContext("2d"); q.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); q.lineJoin = q.lineCap = "round"; malen(q);
+  q.globalCompositeOperation = "source-atop"; q.fillStyle = dunst; q.fillRect(x0, y0, x1 - x0, y1 - y0);
+  c.drawImage(cv, x0, y0, cv.width / k, cv.height / k);
 }
 function hut(q, col) {
   q.save(); q.translate(0, -RG * 0.84); const p = poly([[-36, 6], [36, 6], [2, -78]]);
   shape(q, p, col, INK, 5); inside(q, p, () => { q.fillStyle = "rgba(255,255,255,.8)"; for (let k = 0; k < 4; k++) { q.beginPath(); poly([[-50, -k * 30 + 2], [50, -k * 30 - 24], [50, -k * 30 - 13], [-50, -k * 30 + 13]])(q); q.fill(); } });
   shape(q, star(2, -82, 16, 8, 8), "#fff3c0", INK, 3.5); q.restore();
 }
-/** art: b0 bis b4 Blickrichtung (rechts über unten nach links), zu (Lidschlag), froh, puste */
+/** art: b1 bis b3 Blickrichtung (rechts, unten, links; mehr Stufen hieße öfter neue Gesichter malen), zu (Lidschlag), froh, puste */
 function gastBild(q, [id, haut], art, d, col) {
   const puste = art === "puste", froh = art === "froh";
   drawHead(q, id, 0, 0, RG, { dir: d, look: art[0] === "b" ? art[1] * Math.PI / 4 : Math.PI / 2, mood: froh ? "happy" : "", blink: puste || art === "zu", t: 1 });
@@ -163,12 +160,13 @@ function gastBild(q, [id, haut], art, d, col) {
   hut(q, col);
 }
 const KASTEN = [-150, -182, 150, 116];
-const gast = (g, art, d, col) => layer(`kerzenknall-g-${g[0]}-${art}-${d}`, ...KASTEN, b => getoent(b, q => gastBild(q, g, art, d, col), lin(b, -190, RG, [[0, "#bdb6e0"], [0.6, "#e6d6e2"], [1, "#fbe6da"]])), 1.2);
+// in 0,8-facher Schärfe: Sie sitzen im Dunst, und ein neues Gesicht ist so in gut der halben Zeit gemalt
+const gast = (g, art, d, col) => layer(`kerzenknall-g-${g[0]}-${art}-${d}`, ...KASTEN, b => imDunst(b, q => gastBild(q, g, art, d, col), lin(b, -190, RG, [[0, "rgba(96,138,176,.46)"], [1, "rgba(150,190,196,.34)"]])), 0.8);
 /** Hand: Handrücken und vier Finger als eine Fläche, über den Rand gelegt oder hochgereckt */
 const hand = (g, hoch) => layer(`kerzenknall-h-${g[0]}${hoch ? "o" : ""}`, -40, -44, 40, 40, b => {
   if (!hoch) b.scale(1, -1);
   const teile = c => { for (let k = 0; k < 4; k++) { c.moveTo(k * 13 - 13, -20); c.ellipse(k * 13 - 19.5, -20 - [0, 6, 7, 2][k], 7.5, 14, (k - 1.5) * 0.12, 0, TAU); } c.moveTo(28, 6); c.ellipse(0, 2, 28, 22, 0, 0, TAU); };
-  b.beginPath(); teile(b); b.lineWidth = 9; b.strokeStyle = INK; b.stroke(); b.fillStyle = g[1]; b.fill(); b.fillStyle = "rgba(60,40,130,.1)"; b.fill();
+  b.beginPath(); teile(b); b.lineWidth = 9; b.strokeStyle = INK; b.stroke(); b.fillStyle = g[1]; b.fill(); b.fillStyle = "rgba(150,190,196,.34)"; b.fill();
   b.strokeStyle = "rgba(70,24,30,.35)"; b.lineWidth = 3; for (const x of [-13, 0, 13]) { b.beginPath(); b.moveTo(x, -22); b.lineTo(x * 0.95, -12); b.stroke(); }
 });
 const tischrunde = st => { const da = (st?.p || []).map(p => p.ch); return GAST.filter(g => !da.includes(g[0])).slice(0, PLATZ.length); };
@@ -180,7 +178,7 @@ function haltung(s) {
     const [px, col] = PLATZ[i], d = px < 0 ? 1 : -1, x = W / 2 + px, jubelt = !froh && !duck && !puste && z.n > 0 && z.seit < JUBELT;
     const huepf = froh ? Math.abs(Math.sin(s.goalT * 7 + i)) * 34 * ruhe + 16 : puste ? Math.sin(z.k / 0.95 * Math.PI) * 14 : jubelt ? Math.sin(z.seit / JUBELT * Math.PI) * 22 * ruhe : 0;
     const y = ruht + duck * 104 - huepf, vor = puste ? Math.sin(clamp(z.k / 0.8, 0, 1) * Math.PI) * 30 * d * ruhe : 0;
-    const blick = ball ? clamp(Math.round(Math.atan2(Math.max(0, ball.y - y), ball.x - x) / Math.PI * 4), 0, 4) : 2;
+    const blick = ball ? clamp(Math.round(Math.atan2(Math.max(0, ball.y - y), ball.x - x) / Math.PI * 4), 1, 3) : 2;
     const art = froh || jubelt ? "froh" : puste ? "puste" : ruhe && (s.t * 0.27 + i * 0.29) % 1 < 0.035 ? "zu" : "b" + blick;
     return { g, col, d, x, y, vor, art, mass, froh, dreh: (2 - blick) * 0.035 + vor * 0.004, wink: froh ? Math.sin(s.goalT * 13 + i) * 16 * ruhe : 0, atmet: puste && ruhe && z.k < 0.6 ? z.k / 0.6 : -1 };
   });
@@ -253,6 +251,8 @@ function ballon(c, b, s) {
     const links = b.x < W / 2, wippt = ruhig ? 0 : 0.06 * Math.sin(s.goalT * 22) * Math.exp(-s.goalT * 4), platt = (GOAL_W / 2 - 1) / r;
     c.translate(((links ? GOAL_W / 2 + 3 : W - GOAL_W / 2 - 3) - b.x) * tor, 0); c.scale(1 + (platt - 1) * tor + wippt, 1 + (Math.min(1.12, (GOAL_H - 14) / 2 / r) - 1) * tor - wippt);
   } else if (q) { const k = clamp(1 + (q.k - 1) * weich, 0.55, 1.3); if (k < 1 && b.y + r > G - 12) c.translate(0, r * (1 - k) * Math.abs(Math.sin(q.ang))); c.rotate(q.ang); c.scale(k, 1 / Math.sqrt(k)); c.rotate(-q.ang); }
+  // Frisch aus dem Knall: Ein heller Hof zeigt, wo der kleine Ball ist
+  if (z.m === N && z.k < 1) { c.globalAlpha = alpha * clamp((1 - z.k) / 0.4, 0, 1); glow(c, 0, 0, r + 44, "255,255,255", 1); c.lineWidth = 6; c.strokeStyle = "#fff"; c.beginPath(); c.arc(0, 0, r + 14, 0, TAU); c.stroke(); c.globalAlpha = alpha; }
   const m = r * prall / BALL_R; c.scale(m, m);
   c.save(); c.rotate(b.a); blit(c, huelle()); c.restore();
   if (z.n > 1) { c.globalAlpha = alpha * (z.n / 7) ** 1.4 * (zittert ? 0.5 + 0.1 * Math.sin(s.t * 8) : 0.5); blit(c, duenn()); c.globalAlpha = alpha; }
@@ -276,7 +276,7 @@ const stueck = (art, k) => layer(`kerzenknall-flug-${art}${art === "sahne" ? "" 
   else { for (const e of [-1, 1]) shape(b, poly([[e * 16, 0], [e * 42, -18], [e * 36, 0], [e * 42, 18]]), "#fff6e8", INK, 5); const p = ell(0, 0, 22, 19); shape(b, p, col, INK, 5); inside(b, p, () => { b.strokeStyle = "rgba(255,255,255,.75)"; b.lineWidth = 6; for (const x of [-12, 2, 16]) { b.beginPath(); b.moveTo(x - 6, -20); b.lineTo(x + 4, 20); b.stroke(); } }); }
 });
 const zacken = t => layer("kerzenknall-zacken" + t, -270, -210, 270, 210, b => { const p = k => q => { for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, l = (i % 2 ? 126 : 172 + 32 * ((i * 0.31) % 1)) * k; q.lineTo(Math.cos(a) * l * 1.28, Math.sin(a) * l); } q.closePath(); }; shape(b, p(1), "#ff7a3c", INK, 10); shape(b, p(0.82), "#ffc928", null); shape(b, p(0.56), "#ffe27a", null); bigText(b, t, 0, -8, 116, "#ff3d6e", -0.08); });
-/** Stern, Wort, Druckwelle und alles Fliegende liegen hinter Spielern und Ball; nur das Konfetti fliegt davor, nie über den Ball */
+/** Stern und Wort verschwinden schnell, damit der neue Ball sofort frei liegt. Stern, Wort, Druckwelle und alles Fliegende liegen hinter Spielern und Ball; nur das Konfetti fliegt davor, nie über den Ball */
 function knall(c, s, vorn) {
   const z = s.z, k = z.k; if (z.m !== N || k > 2.6 || (vorn && s.calm)) return;
   const weg = v => 120 + v * (1 - Math.exp(-3.4 * k)) / 3.4, tief = G - 6 - z.ky;
@@ -293,10 +293,10 @@ function knall(c, s, vorn) {
       c.fill();
     });
   } else {
-    const da = clamp((0.95 - k) / 0.2, 0, 1), X = clamp(z.kx, 300, W - 300) - z.kx, Y = Math.max(z.ky, (s.top ?? -400) + 190) - z.ky;
+    const da = clamp((0.5 - k) / 0.18, 0, 1), X = clamp(z.kx, 300, W - 300) - z.kx, Y = Math.max(z.ky, (s.top ?? -400) + 190) - z.ky;
     if (!s.calm) {
       if (k < 0.5) { const q = k / 0.5; c.globalAlpha = 0.6 * (1 - q); c.lineWidth = 9 * (1 - q) + 1; c.strokeStyle = "#fff6e8"; c.beginPath(); c.arc(0, 0, 170 + eo(q) * 330, 0, TAU); c.stroke(); }
-      if (k < 1.5) for (const f of STUECKE) { c.save(); c.globalAlpha = clamp((1.5 - k) / 0.35, 0, 1); c.translate(Math.cos(f.a) * weg(f.v), Math.min(tief, Math.sin(f.a) * weg(f.v) + 620 * k * k)); c.rotate(f.a + f.dreh * k); c.scale(f.g, f.g); blit(c, stueck(f.art, f.col)); c.restore(); }
+      if (k < 1.1) for (const f of STUECKE) { c.save(); c.globalAlpha = clamp((1.1 - k) / 0.35, 0, 1); c.translate(Math.cos(f.a) * weg(f.v), Math.min(tief, Math.sin(f.a) * weg(f.v) + 620 * k * k)); c.rotate(f.a + f.dreh * k); c.scale(f.g, f.g); blit(c, stueck(f.art, f.col)); c.restore(); }
     }
     if (da > 0) { const q = s.calm ? 1 : 0.55 + 0.45 * back(k / 0.2); c.globalAlpha = da; c.translate(X, Y); c.scale(q, q); blit(c, zacken(trn("modus.kerzenknall.peng"))); }
   }
@@ -314,10 +314,8 @@ const licht = n => layer("kerzenknall-licht" + n, -700, -140, 700, 520, b => {
   for (let i = 0; i < n; i++) glow(b, kx(i) - W / 2, DOCHT - 30, 105, "255,160,54", 0.36);
 }, 0.14);
 function beleuchte(c, s) {
-  const z = s.z, neu = s.karg ? 1 : smooth(z.seit / 0.4), teile = z.n ? [[z.n - 1, 1 - neu], [z.n, neu]] : [[z.m, 1 - smooth(z.k / 0.5)]];
-  c.save(); c.globalCompositeOperation = "lighter";
-  for (const [n, a] of teile) if (n && a > 0.01) { c.globalAlpha = a; blit(c, licht(n), W / 2); }
-  c.restore();
+  const z = s.z, neu = s.karg ? 1 : smooth(z.seit / 0.4), [n, a] = z.n ? [z.n, 1 - (1 - neu) / z.n] : [z.m, 1 - smooth(z.k / 0.5)]; if (!n || a <= 0.01) return;
+  c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = a; blit(c, licht(n), W / 2); c.restore();
 }
 /** Gäste, Licht, Kerzen und Sahne: alles hinter dem Feld, was sich nur ab und zu ändert */
 function tafel(c, s, liste) {
