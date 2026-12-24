@@ -7,8 +7,8 @@ import { App, PLAY_MODES } from "../app/state.js";
 import { $, $$ } from "./dom.js";
 import { t } from "../content/i18n.js";
 
-const GAP = 6, ROOM = "confirmroom";
-let waiting = 0, asked;   // asked: Bildschirm, auf dem jemand etwas angetippt hat, das den Klick braucht
+const GAP = 6, ROOM = "confirmroom", HINT = "confirmhint";
+let waiting = 0, asked, patient = false;   // asked: Bildschirm, auf dem jemand etwas angetippt hat, das den Klick braucht
 const movers = new Set();
 const subs = [];
 /** Fehlt gerade ein Klick des Spielers, bevor es online weitergeht? */
@@ -17,17 +17,18 @@ export const confirmWaiting = () => waiting > 0;
 export const onConfirm = fn => { subs.push(fn); };
 export function setConfirm(on) {
   waiting += on ? 1 : -1;
-  if (!waiting) { room(false); asked = undefined; }
+  if (!waiting) { mark(ROOM, false); mark(HINT, false); asked = undefined; }
   subs.forEach(fn => { try { fn(); } catch (e) { console.error("confirm", e); } });   // i18n-ok: Konsole
 }
-/** Auf diesem Bildschirm wartet jemand darauf */
-export function askedHere() { asked = App.screen; movers.forEach(f => f()); }
+/** Auf diesem Bildschirm wartet jemand darauf. behind: ohne Tipp (Freundes-Link), das Kästchen legt sich dann nicht über Fenster */
+export function askedHere({ behind = false } = {}) { asked = App.screen; patient = behind; movers.forEach(f => f()); }
 /** Hinweis mit Lücke fürs Kästchen, statt „Lädt…“ */
 export const confirmHtml = () => `${t("confirm.human")}<span class="confirm-slot"></span>`;
 /** Inhalt einer Liste, die noch auf den Server wartet */
 export const loadingHtml = () => (confirmWaiting() ? confirmHtml() : t("ui.loading"));
 
-const room = on => { if (document.body.classList.contains(ROOM) !== on) document.body.classList.toggle(ROOM, on); };
+const has = cls => document.body.classList.contains(cls);
+const mark = (cls, on) => { if (has(cls) !== on) document.body.classList.toggle(cls, on); };
 const seen = el => !!el && !!el.offsetParent;
 /** Auf dem Feld, auch angehalten; beim Aufwärmen braucht die Gegnersuche den Klick, dort zeigt ihn die Pause (warmup.js) */
 const onField = () => PLAY_MODES.includes(App.mode) && (App.screen === null || (App.screen === "pause" && App.mode !== "warm"));
@@ -42,8 +43,10 @@ function area() {
     return s.top < scr.top + 40 || s.bottom > innerHeight + 4 ? null : [panel.left, s.top, panel.right, s.bottom];
   }
   if (App.screen === "home") {
-    const stage = $("showcase").parentElement.getBoundingClientRect(), top = $("btnFeedback").getBoundingClientRect().bottom, next = $("hsNext");
-    return [stage.left, top + GAP, stage.right, (seen(next) ? next.getBoundingClientRect().top : Math.min(stage.bottom, innerHeight)) - GAP];
+    const stage = $("showcase").parentElement.getBoundingClientRect(), wide = stage.width > innerWidth * 0.8, next = $("hsNext");
+    const left = wide ? 0 : stage.left, right = wide ? innerWidth : stage.right;   // hochkant ohne die Ränder: sonst fehlen am schmalsten Handy ein paar Pixel
+    if (has(ROOM)) return [left, stage.top, right, Math.min(stage.bottom, innerHeight)];   // Bühne ist leer geräumt (style.css)
+    return [left, $("btnFeedback").getBoundingClientRect().bottom + GAP, right, (seen(next) ? next.getBoundingClientRect().top : Math.min(stage.bottom, innerHeight)) - GAP];
   }
   const card = ["end", "pause"].includes(App.screen) && $("scr-" + App.screen).firstElementChild.getBoundingClientRect();
   return card ? [0, card.bottom + GAP, innerWidth, innerHeight - GAP] : null;
@@ -51,10 +54,11 @@ function area() {
 
 /** @type {import("../ports/platform.js").CaptchaHooks["spot"]} */
 export function confirmSpot({ asks, sizes }) {
-  const wanted = (!!App.screen && asked === App.screen) || App.mode === "warm", hide = onField() || (!wanted && covered()), a = hide ? null : area();
+  const wanted = (!!App.screen && asked === App.screen) || App.mode === "warm", hide = onField() || ((!wanted || (patient && App.mode !== "warm")) && covered()), a = hide ? null : area();
   // Kästchen sind mindestens so breit, wie das Panel am schmalsten Handy außen ist: auf ein paar Pixel kommt es nicht an
   const fit = a && Object.entries(sizes).find(([, [w, h]]) => a[2] - a[0] >= w - 20 && a[3] - a[1] >= h);
-  if (asks) room(!hide && !fit && wanted);
+  // Der gewonnene Platz bleibt, solange jemand wartet: mit ihm passt es ja, ohne ihn wieder nicht
+  if (asks) { mark(ROOM, !hide && wanted && (!fit || has(ROOM))); mark(HINT, !hide && wanted); }
   if (fit) {
     const [size, [w, h]] = fit;
     const left = Math.max(4, Math.min(innerWidth - w - 4, (a[0] + a[2] - w) / 2));

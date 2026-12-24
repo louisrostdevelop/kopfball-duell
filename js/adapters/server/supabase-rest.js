@@ -169,8 +169,31 @@ export function createClient({ url, anonKey, storage = safeStorage(), fetch: f =
     catch (e) { if (ran) throw e; return fn(); }   // Sperre selbst nicht möglich (Browser verbietet sie hier)
   }
   // Captcha-Token; user = auf Knopfdruck (darf ein Kästchen zum Anklicken zeigen). Scheitern = captcha_failed (Status 0)
-  async function captchaToken(user) {
-    try { return await captcha({ user }); } catch (e) { throw new ServerError("captcha_failed", 0, String(e && e.message || e)); }
+  // Nie zwei Anfragen auf einmal, sonst lägen zwei Kästchen übereinander. Das nächste Token bekommt, wer auf Knopfdruck
+  // wartet; die Anmeldung im Hintergrund fragt danach neu, erst wenn use (die Anfrage mit dem Token) durch ist.
+  const queue = [];
+  let solving = false;
+  function captchaToken(user, use = tok => tok) {
+    return new Promise((ok, no) => {
+      queue[user ? "unshift" : "push"]({ user, use, ok, no });
+      if (!solving) solve(); else if (user && captcha.now) captcha.now();
+    });
+  }
+  async function solve() {
+    solving = true;
+    while (queue.length) {
+      const first = queue[0];
+      let tok;
+      try { tok = await captcha({ user: first.user }); } catch (e) {
+        queue.splice(queue.indexOf(first), 1);
+        first.no(new ServerError("captcha_failed", 0, String(e && e.message || e)));
+        continue;
+      }
+      const job = queue.shift(), sent = Promise.resolve(job.use(tok));
+      job.ok(sent);
+      await sent.catch(() => {});
+    }
+    solving = false;
   }
   // Fehler auf dem Weg zur Sitzung (Gast anlegen, Captcha, Erneuern) sind nie die Antwort der eigentlichen Funktion:
   // Status 0 wie offline, damit z. B. die Warteschlange der Spielmeldungen nichts verwirft
@@ -228,11 +251,9 @@ export function createClient({ url, anonKey, storage = safeStorage(), fetch: f =
     async sendLoginCode(email, redirectTo) {
       markMail();
       try {
-        const body = { email, create_user: false };
-        if (captcha) {
-          body.gotrue_meta_security = { captcha_token: await captchaToken(true).catch(offlineOr) };
-        }
-        await call("/auth/v1/otp" + (redirectTo ? "?redirect_to=" + encodeURIComponent(redirectTo) : ""), { body });
+        const send = more => call("/auth/v1/otp" + (redirectTo ? "?redirect_to=" + encodeURIComponent(redirectTo) : ""), { body: { email, create_user: false, ...more } });
+        if (captcha) await captchaToken(true, tok => send({ gotrue_meta_security: { captcha_token: tok } })).catch(e => { if (e.status) throw e; return offlineOr(e); });
+        else await send();
       } catch (e) { clearMail(); throw e.errorCode === "captcha_failed" ? transient(e) : e; }
     },
     /** Rückkehr aus der Bestätigungs-Mail: Supabase hängt die neue Sitzung an die Adresse (#access_token=...).

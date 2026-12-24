@@ -1002,6 +1002,7 @@ export default {
   "shop.fromSeason": "after season {n}",
   "shop.gems": "{n} gems",
   "shop.gemsPlus": "+{n} gems",
+  "shop.gone": "No longer available. Reload the page.",
   "shop.morePerEuro": "{n} % more per euro",
   "shop.offerChanged": "The weekly offer just changed.",
   "shop.needAccount": "You need an account to buy, so nothing gets lost.",

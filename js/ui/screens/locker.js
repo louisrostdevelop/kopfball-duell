@@ -3,7 +3,7 @@
 import { COSMETICS, cosById, COS_PRICE, FRAMES, MASTERY, MASTERY_ITEMS, masteryReward, SHARDS } from "../../content/cosmetics.js";
 import { BALLS, charById, RARITY } from "../../content/config.js";
 import { headStat, owns, S, shopLevel } from "../../app/profile.js";
-import { buyCos, cosOfferNow, craft, onSync } from "../../app/account.js";
+import { buyCos, buyErrText, cosOfferNow, craft, onSync } from "../../app/account.js";
 import { App } from "../../app/state.js";
 import { emoteSlots, equip, isEquipped } from "../../app/cosmetics.js";
 import { avatarCanvas } from "../render/art.js";
@@ -46,7 +46,7 @@ function askGet(c) {
     if (busy) return;   // zweiter Tipp während der Anfrage: sonst „hat nicht geklappt“, obwohl es geklappt hat
     busy = true;
     try { if (!(await fn(c.id))) throw new Error("locker"); A.sfx("levelup"); toast(t(done, { name: c.name }), "i-star", true); if (c.kind === "goalfx") pickFx(c.id); else if (!isEquipped(c.id)) equip(c.id, slot); refreshTop(); render(); }
-    catch (e) { toast(t(e && e.code === "offline" ? "sync.buyOffline" : failed), "i-lock"); }
+    catch (e) { toast(buyErrText(e, failed), "i-lock"); }
     finally { busy = false; }
   };
   const buyIt = { text: `${t("locker.buy")} · ${COIN}${coins}`, go: () => get(buyCos, "shop.bought", "shop.buyFailed") }, craftIt = { text: `${t("locker.make")} · ${SHARD}${shards}`, go: () => get(craft, "locker.crafted", "locker.craftFailed") };

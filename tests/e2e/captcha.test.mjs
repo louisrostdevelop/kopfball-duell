@@ -112,19 +112,24 @@ const FAKE = `window.turnstile = { render(b, o) {
 const NOWHERE = "http://127.0.0.1:9";
 const SIZES = { pc: VIEW.desktop, quer844: { ...VIEW.phone, viewport: { width: 844, height: 390 } }, quer568: { ...VIEW.phone, viewport: { width: 568, height: 320 } }, hoch: VIEW.portrait };
 
-async function openGame(view, save = {}) {
-  const bare = env.browser.newContext.bind(env.browser), tokens = [];
+async function openGame(view, save = {}, query = "") {
+  const bare = env.browser.newContext.bind(env.browser), tokens = [], codes = [];
   env.browser.newContext = async c => {
     const ctx = await bare(c);
     await ctx.route("https://challenges.cloudflare.com/**", r => r.fulfill({ body: FAKE, contentType: "text/javascript" }));
     await ctx.route(NOWHERE + "/**", r => {
+      if (r.request().url().includes("/otp") && r.request().method() === "POST") { codes.push(r.request().postDataJSON().gotrue_meta_security.captcha_token); return r.fulfill({ json: {}, headers: { "access-control-allow-origin": "*" } }); }
       if (!r.request().url().includes("/signup") || r.request().method() !== "POST") return r.abort();
       tokens.push(r.request().postDataJSON().gotrue_meta_security.captcha_token);
       return r.fulfill({ json: { access_token: "a", refresh_token: "r", expires_in: 3600, user: { id: "00000000-0000-4000-8000-000000000001", is_anonymous: true } }, headers: { "access-control-allow-origin": "*" } });
     });
+    await ctx.addInitScript(() => {
+      window.__said = [];
+      new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.closest && n.closest("#toasts")) window.__said.push(n.textContent); }))).observe(document, { childList: true, subtree: true });
+    });
     return ctx;
   };
-  try { return { tokens, ...await openPage(env, view, { save: { level: 6, coins: 900, ...save }, query: `?backend=${NOWHERE}&key=dev&captcha=test` }) }; } finally { delete env.browser.newContext; }
+  try { return { tokens, codes, ...await openPage(env, view, { save: { level: 6, coins: 900, ...save }, query: `?backend=${NOWHERE}&key=dev&captcha=test${query}` }) }; } finally { delete env.browser.newContext; }
 }
 /** Kästchen: null = nicht zu sehen, sonst die Knöpfe und Felder, die es verdeckt */
 const covers = page => page.evaluate(() => {
@@ -132,10 +137,12 @@ const covers = page => page.evaluate(() => {
   if (!b) return null;
   if (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight) return ["ragt aus dem Bild"];
   const hit = r => r.width && r.left < b.right - 1 && r.right > b.left + 1 && r.top < b.bottom - 1 && r.bottom > b.top + 1;
-  return [...document.querySelectorAll(`#scr-${window.__kd.screen} :is(button, input, a)`)].filter(e => e.checkVisibility() && hit(e.getBoundingClientRect())).map(e => e.id || e.textContent.trim());
+  return [...document.querySelectorAll(`#scr-${window.__kd.screen} :is(button, input, a)`)].filter(e => e.checkVisibility({ visibilityProperty: true }) && hit(e.getBoundingClientRect())).map(e => e.id || e.textContent.trim());
 });
 const shown = page => page.waitForFunction(() => { const e = document.getElementById("fakeTs"); return e && e.checkVisibility({ visibilityProperty: true }); }, null, { timeout: 5000 });
 const gone = async (page, what) => { for (let i = 0; i < 8; i++) { assert.equal(await covers(page), null, what); await page.waitForTimeout(100); } };
+/** ans Ende gescrollt: dort muss jeder Knopf neben dem Kästchen liegen */
+const toEnd = page => page.evaluate(() => document.querySelectorAll(`#scr-${window.__kd.screen}, #scr-${window.__kd.screen} *`).forEach(e => { e.scrollTop = e.scrollHeight; }));
 const ASK = /Bestätige kurz, dass du ein Mensch bist/;
 
 for (const [name, view] of Object.entries(SIZES)) test(`Kästchen im Menü lösbar, ohne Knöpfe zu verdecken; im Spiel nie zu sehen (${name})`, async () => {
@@ -211,4 +218,68 @@ test("Hinweis in jeder Spielsprache", async () => {
     assert.deepEqual(await covers(page), [], lang);
     await page.context().close();
   }
+});
+
+const said = page => page.evaluate(() => window.__said.join(" | "));
+
+test("Freundes-Link auf sehr kleinen Handys: Hinweis und Kästchen auf der Startseite, frei neben den Knöpfen; gelöst geht es weiter", async () => {
+  for (const [width, height] of [[320, 568], [320, 454], [480, 320], [568, 256], [390, 664], [844, 390]]) {
+    const what = `${width}x${height}`, { page, tokens } = await openGame({ ...VIEW.phone, viewport: { width, height } }, { tutorial: false, level: 1, coins: 0 }, "&friend=abc");
+    await shown(page).catch(() => assert.fail(what + ": kein Kästchen")); await page.waitForTimeout(400);
+    assert.match(await said(page), ASK, what);
+    await toEnd(page); await page.waitForTimeout(100);
+    assert.deepEqual(await covers(page), [], what);
+    await page.click("#fakeTs");
+    for (let i = 0; i < 30 && !tokens.length; i++) await page.waitForTimeout(100);
+    assert.deepEqual(tokens, ["TEST-TOKEN"], what);
+    // der Server fehlt hier: die Frage selbst kommt nicht, ihr Hinweis schon
+    await page.waitForFunction(() => window.__said.length > 1, null, { timeout: 5000 });
+    await page.context().close();
+  }
+});
+
+test("Aufwärm-Pause: Karte und Kästchen stehen still", async () => {
+  const { page } = await openGame(VIEW.desktop);
+  await shown(page);
+  await page.evaluate(async () => {
+    const g = await import("/js/app/game.js"), { S } = await import("/js/app/profile.js");
+    g.beginMatch({ mode: "warm", train: true, chars: [S.char, "yuki"], arena: "stadion", rules: {}, golden: false, diff: 0, names: ["", ""], labels: [null, null], ball: S.ball });
+    window.__kd.st.ph = "ko"; window.__kd.st.pt = 0.1; g.pause(true);
+  });
+  for (const [width, height] of [[1280, 720], [1366, 750], [1536, 730], [1024, 768], [844, 390]]) {
+    await page.setViewportSize({ width, height }); await page.waitForTimeout(700);
+    const seen = await page.evaluate(async () => {
+      const out = new Set();
+      for (let i = 0; i < 20; i++) { await new Promise(r => { setTimeout(r, 85); }); out.add([document.querySelector(".pausecard"), document.getElementById("fakeTs")].map(e => Math.round(e.getBoundingClientRect().top)).join("/")); }
+      return [...out];
+    });
+    assert.equal(seen.length, 1, `${width}x${height}: ${seen}`);
+    await toEnd(page); await page.waitForTimeout(100);
+    assert.deepEqual(await covers(page), [], `${width}x${height}`);
+  }
+  await page.evaluate(async () => (await import("/js/app/game.js")).pause(false));
+  assert.equal(await page.evaluate(() => document.body.classList.contains("confirmroom")), false, "im Spiel kein Platz dafür");
+});
+
+test("Kaufen, solange der Klick fehlt: Hinweis und Kästchen statt einer Buchung, die später still verschwindet", async () => {
+  const { page } = await openGame(VIEW.desktop, { balls: ["klassik"] });
+  await shown(page);
+  await click(page, "#navShop", 300); await page.click('#shopTabs [data-tab="balls"]'); await page.waitForTimeout(200);
+  assert.equal(await covers(page), null, "von selbst kommt es hier nicht");
+  const have = () => page.evaluate(async () => { const { S } = await import("/js/app/profile.js"); return [S.coins, S.balls.join()]; }), was = await have();
+  await page.locator("#shopGrid .btn.yellow:not([disabled])").first().click(); await page.waitForTimeout(500); await page.click("#modalOk"); await shown(page);
+  assert.match(await said(page), ASK);
+  assert.deepEqual(await have(), was, "nichts gebucht");
+});
+
+test("Code schicken bei offener Gast-Anmeldung: ein Kästchen, ein Klick", async () => {
+  const { page, tokens, codes } = await openGame(SIZES.quer844);
+  await shown(page);
+  await click(page, "#btnProfile", 400); await page.click("#accToLogin");
+  await page.fill("#accMail", "kind@example.com"); await page.click("#accSend"); await shown(page); await page.waitForTimeout(400);
+  assert.equal(await page.locator("#fakeTs").count(), 1);
+  assert.deepEqual(await covers(page), []);
+  await page.click("#fakeTs"); await page.waitForSelector("#accLogin", { timeout: 5000 });
+  assert.deepEqual([codes, tokens], [["TEST-TOKEN"], []], "der Klick gilt dem Code");
+  await gone(page, "danach drängt sich keins auf");
 });
