@@ -2,7 +2,7 @@
 // dürfen art.js deshalb nicht selbst laden. art.js trägt sich hier ein.
 let art = null;
 export const setFiguren = o => { art = o; };
-/** Kopf id bei (x, y) mit Radius r; o: { dir, look, mood, blink, effort, frozen, t } */
+/** Kopf id bei (x, y) mit Radius r; o wie dort (art.js) */
 export const drawHead = (c, id, x, y, r, o) => art.drawHead(c, id, x, y, r, o);
 /** Ball-Skin id bei (x, y) mit Radius r und Drehung a */
 export const drawBall = (c, id, x, y, r, a, ...rest) => art.drawBall(c, id, x, y, r, a, ...rest);

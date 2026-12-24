@@ -1,23 +1,42 @@
-// Nala: zwei Afro-Puffs mit Struktur, runder Haaransatz, grünes Stirnband
-import { INK, circ, shade, shape, blob, lokal, hair, headband, flamme, stuecke, kern, gedreht } from "../../zeichnen.js";
+// Nala: selbstsichere Trickserin. Zwei Locken-Puffs, grünes Stirnband, goldene Creolen, kühler Blick mit einem Mundwinkel.
+import { drin, flamme, gedreht, glanz, INK, kern, KOPFRUND, kopfLinie, oval, shape, stuecke, svgPfad, teil } from "../../zeichnen.js";
+
+const HAAR = "#3d2622", LOCKE = "#80574a", GOLD = "#ffcb2e";
+const puff = s => { const p = new Path2D(); for (let i = 0; i <= 90; i++) { const a = i / 90 * Math.PI * 2, q = 0.44 + 0.055 * Math.abs(Math.sin(a * 4.5)); p.lineTo(s * 0.72 + Math.cos(a) * q, -0.86 + Math.sin(a) * q); } p.closePath(); return p; };
+let PUFFS;
+const puffs = () => (PUFFS ||= [puff(-1), puff(1)]);
+const ring = (K, s) => { const a = K.ruhig ? 0 : Math.sin(K.t * 5 + s) * 0.05; return oval(s * 0.95 + a, 0.52, 0.17, 0.19); };
 
 export default {
   kopf: {
-    back(ctx, c, x, y, r, dir, lw) {
-      lokal(ctx, x, y, dir, () => [-1, 1].forEach(s => {
-        const px = s * 0.7 * r, py = -0.86 * r, pr = r * 0.48;
-        const g = ctx.createRadialGradient(px - pr * 0.3, py - pr * 0.35, pr * 0.1, px, py, pr); g.addColorStop(0, shade(c.hair, 0.3)); g.addColorStop(1, c.hair);
-        blob(ctx, () => circ(ctx, px, py, pr), g, lw, true);
-        ctx.strokeStyle = shade(c.hair, 0.35); ctx.lineWidth = lw * 0.45;
-        [[-0.35, -0.3], [0.2, -0.45], [0.3, 0.1], [-0.25, 0.2]].forEach(([u, v]) => { ctx.beginPath(); ctx.arc(px + u * pr, py + v * pr, pr * 0.16, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); });
-      }));
+    form: KOPFRUND,
+    mienen: { ruhe: { oben: 0.12, s: 0.45, schief: 0.5, bh: 0.2, bt: 0.12, ba: 0.35, w: 0.75 }, jubel: { bh: 0.55 } },
+    augen: { x: 0.3, y: 0.03, rx: 0.285, ry: 0.32 }, braue: { x: 0.33, y: -0.42, l: 0.26, h: 0.085, col: "#24120f", kante: "#c08a66" }, mund: { y: 0.58, b: 0.27, h: 0.42 },
+    umriss: puffs,
+    bewegt(K) {
+      const { c, w } = K, ringe = [ring(K, -1), ring(K, 1)];
+      return { rand: ringe.map(p => [p, 0.07]), malen() {
+        for (const p of ringe) { kopfLinie(c, p, 0.07 + w); kopfLinie(c, p, 0.075, GOLD); }
+        if (!K.klein) for (const s of [-1, 1]) glanz(c, s * 0.95 + K.li * 0.12, 0.4, 0.03, 0.03, 0, 0.95);
+      } };
     },
-    face: { brow: "std" },
-    front(ctx, c, x, y, r, dir, lw) {
-      lokal(ctx, x, y, dir, () => {
-        hair(ctx, r, lw, [["M", -0.98, -0.14], ["Q", -0.95, -1.02, 0.02, -1.0], ["Q", 0.95, -1.0, 0.97, -0.3], ["Q", 0.4, -0.66, -0.3, -0.58], ["Q", -0.8, -0.48, -0.98, -0.14], ["Z"]], c.hair, { white: false });
-        headband(ctx, r, lw, c.acc, -0.8, 0.15);
+    hinten(K) {
+      puffs().forEach((p, n) => {
+        const s = n ? 1 : -1;
+        teil(K, p, HAAR, 1, 0.14, 0.36);
+        if (!K.klein) for (const [u, v] of [[-0.17, -0.2], [0.13, -0.17], [-0.02, 0.03], [-0.26, 0.06], [0.24, 0.05]]) { const q = new Path2D(); q.arc(s * 0.72 + u, -0.86 + v, 0.08, Math.PI, Math.PI * 1.9); kopfLinie(K.c, q, 0.045, LOCKE); }
       });
+    },
+    vorn(K) {
+      const { c } = K, B = svgPfad(K.klein ? "M-.95 -.34 Q0 -1.06 .95 -.34 L.88 -.76 Q0 -1.52 -.88 -.76 Z" : "M-.95 -.46 Q0 -1.2 .95 -.46 L.84 -.72 Q0 -1.44 -.84 -.72 Z");
+      teil(K, svgPfad("M-.96 -.02 C-1 -.7 -.55 -.96 0 -.96 C.55 -.96 1 -.7 .96 -.06 Q.72 -.72 .08 -.74 Q-.66 -.74 -.96 -.02 Z"), HAAR, 1, 0.1, 0.34);
+      teil(K, B, "#2fe27f", 1, 0.06);
+      if (!K.klein) drin(c, B, () => kopfLinie(c, svgPfad("M-.66 -.88 Q-.3 -1.06 .12 -1.07"), 0.055, "#c5ffdc"));
+    },
+    nase({ c, w }) { kopfLinie(c, svgPfad("M.1 .35 Q.19 .43 .29 .35"), w * 0.8); },
+    ueber(K) { // Wimpern am vorderen Auge
+      const { c, M, w, gx } = K; if (K.klein || M.kneif > 0.5) return;
+      c.save(); c.translate(gx - 0.18, (M.oben - 0.3) * 0.12); kopfLinie(c, svgPfad("M.74 -.14 L.9 -.25 M.79 -.02 L.94 -.09"), w * 0.85); c.restore();
     },
   },
   // Bananenflanke: gelber Bogen, Bananen wirbeln heraus

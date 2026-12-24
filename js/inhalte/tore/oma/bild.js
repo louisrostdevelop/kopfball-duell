@@ -31,8 +31,8 @@ const saum = (c, pfad, w = 0) => ziehe(c, w + 16, "#fff", pfad);
 const nadel = (c, x, y, rot, len) => bei(c, x, y, rot, 1, () => { rohr(c, linie([-26, 0], [len, 0]), 8, "#ffd257"); shape(c, ell(-28, 0, 10), ROSA); });
 /** Kulleraugen, blick: oben (-1) oder unten (1) */
 const kuller = (c, p, r, blick) => {
-  for (const f of [-0.15, 0.43]) bei(c, p.x + p.dir * r * f, p.y, 0, r, () => {
-    shape(c, ell(0, 0, 0.27, 0.3), "#fff", INK, 5 / r); shape(c, ell(0, blick * 0.13, 0.12), INK, null);
+  for (const f of [-0.15, 0.45]) bei(c, p.x + p.dir * r * f, p.y, 0, r, () => {
+    shape(c, ell(0, 0, 0.31, 0.36), "#fff", INK, 5 / r); shape(c, ell(0, blick * 0.16, 0.14), INK, null);
   });
 };
 

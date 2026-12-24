@@ -1,13 +1,14 @@
 // Sigma: nach hinten gegelt, schmale schwarze Brille, Grinsen nur auf einer Seite, lächelt nie richtig
-import { INK, TAU, shade, stroke, shape, smirk, stuecke, kern } from "../../zeichnen.js";
+import { INK, TAU, shade, stroke, shape, stuecke, kern, mouthStd } from "../../zeichnen.js";
 
 export default {
   kopf: {
     face: {
       eye: "slim", brow: "heavy", blush: false,
+      mienen: { ruhe: { s: 0.25, schief: 0.8, w: 0.9 }, jubel: { s: 0.55, schief: 0.9, o: 0.5, z: 1, w: 1.35, hoch: 0 }, kampf: { s: -0.25, w: 1.45, o: 0.6 }, traurig: { traene: 0, s: -0.7, schief: 0.5 } },
       mouth(ctx, c, x, y, r, dir, lw, o, P) {
         ctx.beginPath(); ctx.arc(x, y + r * 0.05, r * 0.78, Math.PI * 0.22, Math.PI * 0.78); ctx.strokeStyle = shade(c.skin, -0.18); ctx.lineWidth = lw * 0.7; ctx.stroke();
-        smirk(ctx, P.fx, y + r * 0.44, r, dir, lw, P.mood === "sad" ? "" : P.mood === "happy" ? "happy" : P.mood === "angry" ? "sad" : "", false);
+        mouthStd(ctx, P.fx, y + r * 0.42, r, dir, lw, P.M, 1);
       },
     },
     front(ctx, c, x, y, r, dir, lw) {

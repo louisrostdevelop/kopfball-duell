@@ -72,8 +72,8 @@ function schnipsel(c, s) {
 }
 /** Aufgerissene Augen über dem gezeichneten Kopf */
 function schreck(c) {
-  const augen = [-1, 1].map(v => 0.14 + v * 0.27);
-  aufkleber(c, augen.map(x => [ell(x, -0.06, 0.25, 0.31), "#fff"]), 0.08, 0); for (const x of augen) emoteForm(c, ell(x, -0.1, 0.09), INK);
+  const augen = [-1, 1].map(v => 0.15 + v * 0.3);
+  aufkleber(c, augen.map(x => [ell(x, 0, 0.31, 0.36), "#fff"]), 0.08, 0); for (const x of augen) emoteForm(c, ell(x, -0.05, 0.11), INK);
 }
 
 export default (_c, p, r, k, _e, t, schuh) => {

@@ -319,9 +319,9 @@ function aschetupfer(c, p, r, deck) {
 }
 /** Augen des Gegners schauen der Feder und dann dem Küken nach (blick -1 bis 1); zu: kneift sie in der Asche zusammen */
 function blicke(c, p, r, blick, zu) {
-  for (const f of [-1, 1]) bei(c, p.x + p.dir * r * 0.14 + f * r * 0.27, p.y - r * 0.02, 0, r, () => {
-    shape(c, ell(0, 0, 0.23, 0.27), "#fff", INK, 0.06);
-    if (zu) { fleck(c, ell(0, 0, 0.2, 0.24), ASCHE[1]); zug(c, linie([-0.17, 0.04], [0.17, 0.04]), 0.08, INK); } else fleck(c, ell(blick * 0.08, -0.12, 0.11), INK);
+  for (const f of [-1, 1]) bei(c, p.x + p.dir * r * 0.15 + f * r * 0.3, p.y, 0, r, () => {
+    shape(c, ell(0, 0, 0.31, 0.36), "#fff", INK, 0.06);
+    if (zu) { fleck(c, ell(0, 0, 0.28, 0.33), ASCHE[1]); zug(c, linie([-0.23, 0.05], [0.23, 0.05]), 0.08, INK); } else fleck(c, ell(blick * 0.11, -0.14, 0.14), INK);
   });
 }
 /** Die Feder schaukelt herab, steckt wippend im Haar und verpufft; aus der Asche schlüpft das Küken und fliegt der Mama nach */

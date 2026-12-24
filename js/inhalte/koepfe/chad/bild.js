@@ -1,5 +1,5 @@
 // Chin Chad: V-Kiefer mit kantigem Kinn, kurzer Bart, Wangenknochen, hoch gegelte Haare, breites Zahngrinsen
-import { INK, TAU, shade, stroke, shape, blobOut, jawBack, jawCover, smirk, flamme, stuecke, herz, kern } from "../../zeichnen.js";
+import { INK, TAU, shade, stroke, shape, blobOut, jawBack, jawCover, flamme, stuecke, herz, kern, mouthStd } from "../../zeichnen.js";
 
 // Außenkante des kantigen Kiefers
 function chadJaw(ctx, x, y, r, dir) {
@@ -11,7 +11,8 @@ export default {
   kopf: {
     back(ctx, c, x, y, r, dir, lw) { jawBack(ctx, chadJaw(ctx, x, y, r, dir), lw); },
     face: {
-      eye: "std", lid: 0.36, eyeY: -0.1, eyeS: 0.92, brow: "heavy", browW: 1.25, blush: false,
+      eye: "std", eyeY: -0.1, eyeS: 0.92, brow: "heavy", blush: false,
+      mienen: { ruhe: { oben: 0.15, s: 0.6, schief: 0.6 }, jubel: { z: 1, w: 1.6, o: 0.85, hoch: 0.3 }, kampf: { w: 1.6, o: 0.75, hoch: 0 }, traurig: { o: 0.34, traene: 0 }, pfosten: { hoch: 0.4 }, schreck: { hoch: 0.4 } },
       browCol: c => shade(c.hair, -0.2),
       under(ctx, c, x, y, r, dir, lw, o, P) {
         const jaw = chadJaw(ctx, x, y, r, dir);
@@ -35,7 +36,7 @@ export default {
         // Schnurrbart
         ctx.beginPath(); ctx.moveTo(P.fx - r * 0.3, y + r * 0.5); ctx.quadraticCurveTo(P.fx, y + r * 0.34, P.fx + r * 0.3, y + r * 0.47);
         ctx.quadraticCurveTo(P.fx, y + r * 0.44, P.fx - r * 0.3, y + r * 0.5); ctx.fillStyle = shade(c.hair, 0.08); ctx.fill();
-        smirk(ctx, P.fx, y + r * 0.56, r, dir, lw, P.mood === "" ? "happy" : P.mood, true);
+        mouthStd(ctx, P.fx, y + r * 0.54, r, dir, lw, P.M, 1);
         ctx.beginPath(); ctx.moveTo(x + dir * r * 0.08, y + r * 1.02); ctx.lineTo(x + dir * r * 0.08, y + r * 0.91); stroke(ctx, lw * 0.6);
       },
     },
