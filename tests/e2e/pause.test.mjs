@@ -47,7 +47,7 @@ test("Offline hÃ¤lt das Spiel an, wenn das Fenster den Fokus verliert; online lÃ
   await page.evaluate(() => { window.__kd.mode = "host"; }); await blur(false); await page.waitForTimeout(100);
   assert.equal(await screen(page), null, "online");
   await page.evaluate(() => { window.__kd.mode = "cpu"; }); await blur(false); await page.waitForTimeout(100);
-  assert.equal(await screen(page), "pause");
+  assert.equal(await screen(page), "pause"); assert.equal(await page.textContent("#pauseTitle"), "Pause"); assert.equal(await page.locator("#pauseWarm").isVisible(), false);
   const t0 = await page.evaluate(() => window.__kd.st.t); await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => window.__kd.st.t), t0, "Uhr steht");
   await page.click("#btnResume"); assert.equal(await screen(page), null);

@@ -34,13 +34,26 @@ export function copyText(s) {
   try { navigator.clipboard.writeText(s).then(ok, () => toast(s)); } catch (_) { toast(s); }
 }
 
+/** opts: { v, t, title, dis nicht wählbar, lock gesperrt: Schloss, ein Tipp sagt diesen Text } */
 export function seg(el, opts, cur, on) {
   el.innerHTML = "";
   opts.forEach(o => {
     const b = document.createElement("button"); b.textContent = o.t; b.classList.toggle("on", o.v === cur); b.setAttribute("aria-pressed", String(o.v === cur)); b.disabled = !!o.dis; if (o.title) b.title = o.title;
-    b.onclick = () => { A.sfx("click"); $$("button", el).forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }); on(o.v); };
+    if (o.lock) { b.setAttribute("aria-disabled", "true"); b.insertAdjacentHTML("afterbegin", svg("i-lock")); }
+    b.onclick = () => { A.sfx("click"); if (o.lock) { toast(o.lock, "i-lock"); return; } $$("button", el).forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }); on(o.v); };
     el.append(b);
   });
+}
+
+/** Wischreihe: den gewählten Eintrag in die Mitte holen (erst im nächsten Bild hat ein neuer Bildschirm Maße) */
+export function zurWahl(el) {
+  requestAnimationFrame(() => { const b = el.querySelector(".on"), r = el.getBoundingClientRect(), k = b && b.getBoundingClientRect(); if (k) el.scrollLeft += k.left + k.width / 2 - r.left - r.width / 2; });
+}
+/** seg als Wischreihe, die oft neu gebaut wird: Sie bleibt, wo der Finger sie hatte; ist etwas anderes gewählt oder geht die Seite erst auf, zeigt sie die Wahl */
+export function segReihe(el, opts, cur, on) {
+  const wahl = () => el.querySelector(".on")?.textContent, x = el.scrollLeft, alt = el.offsetParent && wahl();
+  seg(el, opts, cur, on);
+  if (alt && alt === wahl()) el.scrollLeft = x; else zurWahl(el);
 }
 
 /** Knopf während des Spiels: reagiert auch auf einen zweiten Finger (dafür erzeugt der Browser keinen Klick) und behält

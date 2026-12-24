@@ -173,7 +173,7 @@ export function tagOpp() {
 let joinToast = null;   // „… ist da!“: kommt vor der Kennung
 /** Die eigene Figur: auf jedem Gerät der eigene Name oder „Du“ */
 const myName = () => S.name || t("ui.you");
-export function hello(extra = {}) { return { t: "hello", name: S.name, ch: S.char, lv: headLevel(S.char), cos: myCos(), v: VERSION, tok: token(), ...(App.mm ? {} : { modi: meineModi(), serien: meineSerien() }), ...extra }; }
+export function hello(extra = {}) { const ch = (!App.mm && App.pick) || S.char; return { t: "hello", name: S.name, ch, lv: headLevel(ch), cos: myCos(ch), v: VERSION, tok: token(), ...(App.mm ? {} : { modi: meineModi(), serien: meineSerien() }), ...extra }; }
 export function netDropped(lost) {
   if (App.netWait) return;
   if (App.netBye) { App.netBye = false; byeSaid = true; try { lost(); } finally { byeSaid = false; } return; }   // hat sich verabschiedet: nicht warten
@@ -661,7 +661,7 @@ export function tryJoin(code) {
   if (!Net.available()) { netNote(t("net.loading"), true); return; }
   dropQuiet();
   netNote(t("net.connecting", { code: code.toUpperCase() }));
-  App.roomCode = code; App.netBye = false; App.serie = null;
+  App.roomCode = code; App.netBye = false; App.serie = null; App.pick = null;
   joinFresh = true;   // erster Beitritt (Statistik: beigetreten bzw. gescheitert)
   const go = () => Net.join(code, App.joinH = guestHandlers(code));
   // Wer per Link kommt, startet gerade erst: Relay-Zugangsdaten kurz abwarten (zweiter Beitritt in der Zeit gewinnt)

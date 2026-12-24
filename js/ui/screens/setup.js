@@ -61,6 +61,14 @@ export function refreshSetup() {
   $("rulesSum").textContent = rulesSummary(setupCtx.mode === "cpu" ? easeIn(S.level, S.diff, S.rules).rules : S.rules);
 }
 
+/** Warum es eine gesperrte Arena noch nicht zu kaufen gibt (Saison, Level), wie im Shop; "": Sie kostet ihren Preis (Level-Arenen kosten nichts, sie werden frei) */
+function arenaWhy(a) {
+  const need = shopLevel("arenas", a.id);
+  return a.season && !arenaInShop(a) ? (seasonNow() === a.season ? t("shop.inPass") : t("shop.fromSeason", { n: a.season })) : S.level < need ? t("shop.fromLevel", { n: need }) : "";
+}
+/** Hinweis zu einer gesperrten Arena; "": Sie gehört einem */
+export const arenaLock = a => (owns("arenas", a.id) ? "" : arenaWhy(a) || t("setup.needCoins", { n: a.price }));
+
 export function renderArenas() {
   const list = $("arenaList"); list.innerHTML = "";
   if (!owns("arenas", S.arena)) S.arena = "stadion";
@@ -68,10 +76,7 @@ export function renderArenas() {
     const b = document.createElement("button"); b.className = "atile"; const locked = !owns("arenas", a.id);
     b.classList.toggle("locked", locked); b.classList.toggle("on", S.arena === a.id);
     b.append(arenaThumb(a.id, 240, 150));
-    // gesperrt: wie im Shop erst Level, dann Saison, sonst Preis (Level-Arenen kosten nichts, sie werden frei)
-    const need = shopLevel("arenas", a.id);
-    const why = !locked ? "" : a.season && !arenaInShop(a) ? (seasonNow() === a.season ? t("shop.inPass") : t("shop.fromSeason", { n: a.season }))
-      : S.level < need ? t("shop.fromLevel", { n: need }) : "";
+    const why = locked ? arenaWhy(a) : "";
     b.insertAdjacentHTML("beforeend", `<span class="cap"><b>${a.name}</b><small>${a.desc}</small></span>` + (!locked ? "" : why ? `<span class="lock">${svg("i-lock")}${why}</span>` : `<span class="lock"><span class="coin"></span>${a.price}</span>`));
     b.onclick = () => {
       if (locked && why) { A.sfx("click"); toast(why, "i-lock"); return; }

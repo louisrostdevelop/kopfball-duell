@@ -109,9 +109,9 @@ for (const [w, h] of [[360, 780], [390, 844]]) {
 
 // Online (Freunde) und Lobby: quer ohne Scrollen, hochkant nicht zu breit (Wischreihen dürfen die Spalte nicht aufblähen)
 const MOCK = { path: new URL("./mockpeer.js", import.meta.url).pathname };
-for (const [w, h, quer] of [[667, 375, true], [844, 390, true], [375, 667, false], [390, 844, false]]) {
-  test(`Online und Lobby ${w}x${h}: passt`, async t => {
-    const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { init: [MOCK] });
+for (const [w, h, quer] of [[667, 375, true], [844, 390, true], [375, 667, false], [390, 844, false]]) for (const alle of [false, true]) {
+  test(`Online und Lobby ${w}x${h}${alle ? " mit allen Inhalten" : ""}: passt`, async t => {
+    const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, { init: [MOCK], query: alle ? "?inhalte=alle" : "" });
     const size = () => page.evaluate(() => { const s = [...document.querySelectorAll(".screen")].find(x => !x.hidden); return { id: s.id, sh: s.scrollHeight, ch: s.clientHeight, sw: s.scrollWidth, cw: s.clientWidth }; });
     await page.evaluate(async () => (await import("/js/ui/screens/online.js")).openOnline()); await page.waitForTimeout(300);
     const on = await size();
@@ -125,6 +125,24 @@ for (const [w, h, quer] of [[667, 375, true], [844, 390, true], [375, 667, false
     assert.deepEqual(errors.filter(e => !e.includes("TUNNEL")), []);
   });
 }
+
+// Mehr Reihen, als ins Bild passen: „Anpfiff“ bleibt trotzdem stehen, und die gewählte Arena liegt in ihrer Wischreihe im Bild
+for (const [w, h] of [[1280, 720], [844, 390], [568, 320], [390, 844]]) test(`Lobby ${w}x${h} mit allen Inhalten: „Anpfiff“ und gewählte Arena im Bild`, async () => {
+  const { page, errors } = await openPage(env, { viewport: { width: w, height: h }, isMobile: w < 1000, hasTouch: w < 1000 }, { query: "?inhalte=alle" });
+  const m = await page.evaluate(async () => {
+    const { App } = await import("/js/app/state.js"), { ARENAS } = await import("/js/content/config.js"), o = await import("/js/ui/screens/online.js"), nav = await import("/js/ui/nav.js");
+    const warte = () => new Promise(r => { setTimeout(r, 350); }), reihe = document.getElementById("segLobbyArena"), scr = document.getElementById("scr-lobby"), los = document.getElementById("btnLobbyStart");
+    App.opp = { name: "Mia", ch: "nala", cos: {} }; App.netCfg = { arena: ARENAS.at(-1).id, rules: {} };
+    o.lobbyUI("host"); nav.showScreen("lobby", true); await warte();
+    const frei = e => { const r = e.getBoundingClientRect(); return r.bottom <= innerHeight && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); };
+    const oben = frei(los), a = reihe.querySelector(".on").getBoundingClientRect(), r = reihe.getBoundingClientRect(), da = a.left >= r.left - 1 && a.right <= r.right + 1;
+    // kommt eine Nachricht der Gegenseite, bleibt die Reihe, wo der Finger sie hatte
+    reihe.scrollLeft = 0; o.lobbyUI("host"); await warte(); const bleibt = reihe.scrollLeft === 0;
+    scr.scrollTop = scr.scrollHeight; await warte();
+    return { oben, da, bleibt, unten: frei(los), regeln: frei(document.getElementById("btnLobbyRules")) };
+  });
+  assert.deepEqual(m, { oben: true, da: true, bleibt: true, unten: true, regeln: true }); assert.deepEqual(errors, []);
+});
 
 // Startseite: der Hinweis unter „Spielen“ steht ganz im Bild und drängt nichts übereinander (Deutsch und die längste Sprache,
 // ext: mit dem längeren Text der Erweiterung). Die Karte „Heute“ fehlt im Querformat nur, wenn sie auch flach nicht passt.

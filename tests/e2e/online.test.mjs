@@ -82,6 +82,7 @@ test("Online: Lobby bis Revanche", async t => {
     await force(A, B, [2, 1], 0.5);
     await Promise.all([A, B].map(p => p.waitForFunction(() => window.__kd.screen === "end", null, { timeout: 20000 })));
     for (const p of [A, B]) if (await p.locator("#modal").isVisible()) await p.click("#modalOk");
+    assert.match(await B.textContent("#endNote"), /Tipp auf Revanche, dann fragen wir den Gastgeber/);
     await B.click("#btnEndAgain"); await A.waitForTimeout(400);
     // Host sieht dauerhaft, dass der Gast Revanche will
     assert.match(await A.textContent("#endNote"), /will eine Revanche/);
@@ -239,6 +240,7 @@ test("Online: öffnet einer die Pause, liest der andere es, bis er zurück ist; 
   const away = p => p.waitForFunction(() => document.getElementById("oppMenu").hidden, null, { timeout: 4000 });
   const pause = (p, on) => p.evaluate(async x => (await import("/js/app/game.js")).pause(x), on);
   await pause(B, true); await text(A, "Gast ist im Menü"); assert.equal(await chip(B).isVisible(), false, "nicht bei dem, der selbst im Menü ist");
+  assert.deepEqual([await B.textContent("#pauseTitle"), await B.locator("#pauseWarm").innerText()], ["Menü", "Das Spiel läuft weiter!"]);
   // Verbindung reißt dabei ab: danach steht es wieder da
   await B.evaluate(() => window.__mockDrop()); await A.waitForFunction(() => window.__kd.netWait); await A.waitForFunction(() => !window.__kd.netWait, null, { timeout: 8000 }); await text(A, "Gast ist im Menü");
   await pause(B, false); await away(A);
@@ -290,4 +292,34 @@ test("Toranimation je Kopf: Kopfwechsel in der Lobby und vor der Revanche nimmt 
   await A.evaluate(async () => (await import("/js/app/online.js")).leaveMatch()); await B.waitForFunction(() => window.__kd.screen === "lobby");
   await kopf(A, "kalle"); await anpfiff(); assert.deepEqual([await fx(A, 0), await fx(B, 0)], ["goalfx:1", "goalfx:1"]);
   assert.deepEqual(a.errors, []);
+});
+
+test("Online: angetippter Kopf des Gasts gilt schon beim Anpfiff, gespeichert wird er erst mit „Übernehmen“", async () => {
+  const a = await openPage(env, VIEW, { init: [MOCK], save: { chars: ["kalle", "yuki", "bolt"] } }), A = a.page;
+  await A.evaluate(async () => (await import("/js/ui/nav.js")).showScreen("online")); await A.click("#btnHost"); await A.waitForFunction(() => /^[A-Z0-9]{4}$/.test(document.getElementById("lobbyCode").textContent.trim()));
+  const B = await a.ctx.newPage(); await B.goto(env.url + "/index.html?join=" + (await A.textContent("#lobbyCode")).trim()); await B.waitForFunction(() => window.__kd?.opp && window.__kd.screen === "lobby");
+  if (await B.locator("#modalOk").isVisible()) await B.click("#modalOk");
+  const beimHost = id => A.waitForFunction(x => window.__kd.opp.ch === x, id, { timeout: 4000 }), tippe = id => B.click(`#charGrid [data-id="${id}"]`), eigen = () => B.evaluate(async () => (await import("/js/app/profile.js")).S.char);
+  await B.bringToFront(); await B.click("#btnLobbyHead"); await tippe("yuki"); await beimHost("yuki");
+  await B.click('#charGrid .locked'); await B.waitForTimeout(200); await beimHost("yuki"); assert.equal(await eigen(), "kalle");
+  // Zurück: der alte Kopf gilt wieder
+  await B.click("#scr-select [data-back]"); await beimHost("kalle"); assert.match(await B.textContent("#vsCh1"), /Kalle/);
+  await B.click("#btnLobbyHead"); await tippe("yuki"); await B.click("#btnSelOk"); await beimHost("yuki"); assert.equal(await eigen(), "yuki");
+  // Anpfiff mitten in der Auswahl, danach zeigt die Lobby auf beiden Seiten denselben Kopf
+  await B.click("#btnLobbyHead"); await tippe("bolt"); await beimHost("bolt"); await A.evaluate(async () => (await import("/js/app/online.js")).hostStart());
+  await B.waitForFunction(() => window.__kd.mode === "guest"); assert.deepEqual(await B.evaluate(() => window.__kd.cfg.chars), ["kalle", "bolt"]); assert.equal(await eigen(), "yuki");
+  await A.evaluate(async () => (await import("/js/app/online.js")).leaveMatch()); await B.waitForFunction(() => window.__kd.screen === "lobby");
+  assert.deepEqual(await Promise.all([A, B].map(p => p.textContent("#vsCh1"))), Array(2).fill(await A.textContent("#vsCh1"))); assert.match(await B.textContent("#vsCh1"), /Bolt/);
+  assert.deepEqual(a.errors.filter(e => !e.includes("TUNNEL")), []);
+});
+
+test("Lobby: gesperrte Arena zeigt ein Schloss, ein Tipp sagt Preis oder Level und wählt nichts", async () => {
+  const { page, errors } = await openPage(env, VIEW, { init: [MOCK], save: { level: 12 } });
+  await page.evaluate(async () => (await import("/js/ui/screens/online.js")).openOnline()); await page.click("#btnHost"); await page.waitForTimeout(300);
+  const zu = page.locator('#segLobbyArena [aria-disabled="true"]'), n = await zu.count(); assert.ok(n > 1); assert.equal(await page.locator("#segLobbyArena svg").count(), n);
+  const arena = await page.evaluate(() => window.__kd.netCfg.arena), soll = await page.evaluate(async () => { const { ARENAS } = await import("/js/content/config.js"), { arenaLock } = await import("/js/ui/screens/setup.js"); return ARENAS.map(arenaLock).filter(Boolean); });
+  assert.ok(soll.some(x => /Münzen/.test(x)) && soll.some(x => /Level/.test(x)), soll.join(", "));
+  for (const re of [/Münzen/, /Level/]) { const i = soll.findIndex(x => re.test(x)); await zu.nth(i).click({ force: true }); assert.equal(await page.locator("#toasts .toast").last().textContent(), soll[i]); }
+  assert.equal(await page.evaluate(() => window.__kd.netCfg.arena), arena);
+  assert.deepEqual(errors.filter(e => !e.includes("TUNNEL")), []);
 });

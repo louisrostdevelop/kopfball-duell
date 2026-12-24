@@ -180,7 +180,8 @@ export function pause(on) {
   App.paused = on && !online;
   karteRuht(on);
   if (on) {
-    hideEmotes(); $("btnPauseMute").hidden = App.mode === "local";
+    hideEmotes(); $("btnPauseMute").hidden = App.mode === "local" || !!App.cfg.mini;
+    const zeile = $("pauseWarm"); zeile.hidden = !online && App.mode !== "warm"; if (online) zeile.textContent = t("pause.goesOn");   // Aufwärmen: ui/warmhud.js
     $("btnRestart").hidden = online || ["cup", "career", "endless", "daily", "warm"].includes(App.mode);
     $("btnQuit").textContent = t(online ? "pause.leave" : App.mode === "train" ? "pause.endTraining" : App.mode === "warm" ? "warm.cancel" : App.mode === "cup" ? "pause.quitCup" : App.mode === "career" ? "pause.quitCareer" : "pause.quit");
     $$(".screen").forEach(s => s.hidden = s.id !== "scr-pause"); App.screen = "pause"; $("touch").hidden = true;

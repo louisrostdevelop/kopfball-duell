@@ -83,7 +83,7 @@ test("Minispiel im Training: bis zum Rekord, sofort noch einmal, sauber zurück"
   await ende(3); await page.waitForSelector("#scr-mini .minipkt"); assert.match(await page.textContent("#scr-mini p"), /Rekord 7/);
   // Neustart im Fenster zwischen Abpfiff und Ergebnis: der neue Rekord gilt schon
   await page.click("#miniNochmal"); await bis(page, () => window.__kd.st.ph === "play", null, 5000);
-  await kd(page, async () => { (await import("/js/app/game.js")).pause(true); }); await ende(9); await page.click("#btnRestart"); assert.equal(await kd(page, () => window.__kd.st.rules.rekord), 9);
+  await kd(page, async () => { (await import("/js/app/game.js")).pause(true); }); assert.equal(await page.locator("#btnPauseMute").isVisible(), false, "ohne Gegner keine Gegner-Emotes"); await ende(9); await page.click("#btnRestart"); assert.equal(await kd(page, () => window.__kd.st.rules.rekord), 9);
   await bis(page, () => window.__kd.st.ph === "play", null, 5000); await ende(0); await page.waitForSelector("#scr-mini .minipkt");
   // Escape räumt das Spiel weg; der Rekord steht auf der Kachel
   await page.keyboard.press("Escape"); assert.deepEqual(await kd(page, () => [window.__kd.screen, window.__kd.mode, document.body.classList.contains("ingame")]), ["home", "demo", false]);
@@ -133,12 +133,14 @@ async function schluss(A, B, s) {
 /** Endstände der laufenden Serie, wie diese Seite sie kennt */
 const stand = p => kd(p, () => window.__kd.serie && window.__kd.serie.stand.spiele.map(g => g.s.join(":")));
 const lobby = async (A, ...rest) => { await kd(A, async () => (await import("/js/app/results.js")).endMenu()); for (const p of [A, ...rest]) await bis(p, () => window.__kd.screen === "lobby" && window.__kd.opp); };
+/** Unter der Auswahl steht, was der Modus tut */
+const satz = async (p, id) => { const e = p.locator("#lobbyModusText"); await e.waitFor(); assert.ok((await e.textContent()).includes(await kd(p, async x => (await import("/js/core/modi.js")).modusById(x).desc, id)), "Satz zum Modus"); };
 const karte = p => kd(p, () => window.__karten > 0);
 
 test("Freunde-Serie: Zwischenstand, Neuladen in Lobby und Spiel, Unentschieden, Gast wechselt und kommt zurück", { skip: ohne(SERIE), timeout: 240000 }, async () => {
   const { ctx, A, B, code } = await raum();
   await A.click("#optSerie button:nth-child(2)");
-  for (const p of [A, B]) { await bis(p, () => window.__kd.netCfg.serie === true); assert.ok(!(await p.locator("#segLobbyArena").isVisible()), "Arena entscheidet die Serie"); }
+  for (const p of [A, B]) { await bis(p, () => window.__kd.netCfg.serie === true); assert.ok(!(await p.locator("#segLobbyArena").isVisible()), "Arena entscheidet die Serie"); await satz(p, SERIE.id); }
   // Gastgeber lädt in der Lobby neu: Die Wahl bleibt
   await A.waitForTimeout(300); await A.reload(); await bis(A, () => window.__kd?.opp && window.__kd.screen === "lobby"); assert.equal(await kd(A, () => window.__kd.netCfg.serie), true);
   await bis(B, () => !window.__kd.netWait);
@@ -151,7 +153,7 @@ test("Freunde-Serie: Zwischenstand, Neuladen in Lobby und Spiel, Unentschieden, 
 
   // Gast lädt mitten im Spiel neu: Das Spiel zählt bei beiden
   await anpfiff(A, B); await B.reload(); await laeuft([A, B]); await schluss(A, B, [0, 1]);
-  for (const p of [A, B]) { assert.ok(await karte(p), "Zwischenstand gezeigt"); assert.deepEqual(await stand(p), ["2:1", "0:1"]); assert.match(await kd(p, async () => (await import("/js/app/results.js")).seriesText()), /1:1/); }
+  for (const p of [A, B]) { assert.ok(await karte(p), "Zwischenstand gezeigt"); assert.deepEqual(await stand(p), ["2:1", "0:1"]); assert.match(await kd(p, async () => (await import("/js/app/results.js")).seriesText()), /Serie 1:1 · bis 5/); }
 
   // Unentschieden zählt nicht: keine Karte, ein Satz im Ergebnis
   await anpfiff(A, B); await schluss(A, B, [1, 1]);
@@ -187,6 +189,9 @@ test("Freunde-Serie: anderer Gastgeber, fünfter Sieg, danach eine neue", { skip
 test("Regelsatz mit Freunden; kennt der Gast ihn nicht, sagt es die Lobby, und es wird normal gespielt", { skip: ohne(REGELN), timeout: 120000 }, async () => {
   const { A, B } = await raum();
   const taste = `#optModus button:nth-child(${2 + await kd(A, async id => (await import("/js/core/modi.js")).dieseWoche().findIndex(m => m.id === id), REGELN.id)})`;
+  await A.click(taste); await bis(B, id => window.__kd.netCfg.modus === id, REGELN.id);
+  for (const p of [A, B]) await satz(p, REGELN.id);
+  await A.click("#optModus button:first-child"); for (const p of [A, B]) await p.locator("#lobbyModusText").waitFor({ state: "hidden" });
   await A.click(taste); await bis(B, id => window.__kd.netCfg.modus === id, REGELN.id);
   await anpfiff(A, B); for (const p of [A, B]) assert.equal(await kd(p, () => window.__kd.st.arena), REGELN.id);
   for (const c of env.ctxs.splice(0)) await c.close();

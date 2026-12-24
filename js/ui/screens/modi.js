@@ -1,7 +1,7 @@
 // Spielmodi in den vorhandenen Bildschirmen: Auswahl in Einstellung und Lobby, Karte vor dem Anpfiff, Ergebnis eines
 // Minispiels, Zwischenstand der Freunde-Serie. Alles entsteht erst hier; ohne freigegebene Modi bleibt jede Seite, wie sie war
 import { charById } from "../../content/config.js";
-import { dieseWoche, modiVon, modusById, serieAus, siege } from "../../core/modi.js";
+import { dieseWoche, modiVon, modusById, SERIE_SIEGE, serieAus, siege } from "../../core/modi.js";
 import { beendeAuftritt, gastKennt, lobbyWahl, rekord, serienBuehne } from "../../app/modi.js";
 import { offPitch, playAgain, quitToMenu } from "../../app/game.js";
 import { sendNetCfg } from "../../app/online.js";
@@ -11,7 +11,7 @@ import { audio as A, input as I } from "../../app/services.js";
 import { avatarCanvas } from "../render/art.js";
 import { arenaThumb, buehnenBild } from "../render/render.js";
 import { reducedMotion } from "../motion.js";
-import { $, esc, seg } from "../dom.js";
+import { $, esc, segReihe, zurWahl } from "../dom.js";
 import { registerScreen, showScreen } from "../nav.js";
 import { setupScreen } from "./setup.js";
 import { t } from "../../content/i18n.js";
@@ -47,8 +47,7 @@ export function modusReihe(ctx) {
   kachel("", S.arena, t(ctx.mode === "train" ? "modus.frei" : "modus.normal"));
   liste.forEach((m, i) => kachel(m.id, m.id, m.name, m.typ === "mini" ? rekord(m.id) && t("modus.rekord", { n: rekord(m.id) }) : i === 0 && t("modus.woche")));
   waehle(ctx.modus);
-  // die gewählte Kachel ins Bild holen (erst dann hat der Bildschirm Maße)
-  requestAnimationFrame(() => { const b = reihe.querySelector(".on"), r = reihe.getBoundingClientRect(), k = b && b.getBoundingClientRect(); if (k) reihe.scrollLeft += k.left + k.width / 2 - r.left - r.width / 2; });
+  zurWahl(reihe);
 }
 
 // ---------- Lobby ----------
@@ -57,8 +56,11 @@ export function lobbyModi(c, host) {
   const box = $("lobbyOpts"), liste = dieseWoche(), serie = serienBuehne(), wahl = lobbyWahl(c);
   const zeile = (id, titel) => { const z = einmal(id, () => { const d = el("div", "opt", `<h4></h4><div class="seg wrap"></div>`); box.prepend(d); return d; }); z.firstChild.textContent = t(titel); return z; };
   const setze = (k, v) => { App.netCfg = { ...App.netCfg, [k]: v }; sendNetCfg(); };
-  if (serie) seg(zeile("optSerie", "serie.titel").querySelector(".seg"), [{ v: false, t: t("serie.einzeln") }, { v: true, t: t("serie.bis"), dis: host && !gastKennt(serie.id) }], wahl.serie, v => setze("serie", v));
-  if (liste.length) seg(zeile("optModus", "modus.titel").querySelector(".seg"), [{ v: "", t: t("modus.normal") }, ...liste.map(m => ({ v: m.id, t: m.name, title: m.desc, dis: host && !gastKennt(m.id) }))], wahl.modus, v => setze("modus", v));
+  if (serie) segReihe(zeile("optSerie", "serie.titel").querySelector(".seg"), [{ v: false, t: t("serie.einzeln") }, { v: true, t: t("serie.bis"), dis: host && !gastKennt(serie.id) }], wahl.serie, v => setze("serie", v));
+  if (liste.length) segReihe(zeile("optModus", "modus.titel").querySelector(".seg"), [{ v: "", t: t("modus.normal") }, ...liste.map(m => ({ v: m.id, t: m.name, title: m.desc, dis: host && !gastKennt(m.id) }))], wahl.modus, v => setze("modus", v));
+  // Arena, Hindernisse und Regeln verschwinden: Was stattdessen gilt, steht in einem Satz da, auch beim Gast
+  const satz = [wahl.modus && modusById(wahl.modus).desc, wahl.serie && `${serie.name}: ${serie.desc}`].filter(Boolean).join(" ");
+  if (serie || liste.length) { const p = einmal("lobbyModusText", () => { const d = document.createElement("p"); $(serie ? "optSerie" : "optModus").after(d); return d; }); p.hidden = !satz; p.textContent = satz; }
   box.classList.toggle("mit-modus", !!wahl.modus); box.classList.toggle("mit-serie", wahl.serie);
   if (host && App.opp && wahl.fehlt) $("lobbyNote").textContent = t("modus.gastFehlt", { name: App.opp.name });
 }
@@ -115,7 +117,7 @@ let karteSeit = 0;
 export function zeigeSerie(s) {
   const alt = $("serienKarte"); if (alt) alt.remove();
   const b = buehnenBild(serienBuehne().id), aus = serieAus(s), [x, y] = siege(s), letzte = s.spiele.at(-1), koepfe = letzte.ch.map(id => charById(id).id);
-  const box = el("button", "serienkarte", "<canvas></canvas>"); box.id = "serienKarte"; box.type = "button"; box.setAttribute("aria-label", t("serie.stand", { a: x, b: y }));
+  const box = el("button", "serienkarte", "<canvas></canvas>"); box.id = "serienKarte"; box.type = "button"; box.setAttribute("aria-label", t("serie.stand", { a: x, b: y, n: SERIE_SIEGE }));
   document.body.append(box); A.sfx(`obs-${serienBuehne().id}-${aus ? "sieg" : "karte"}`);
   if (document.activeElement) document.activeElement.blur();   // Enter und A gelten der Karte, nicht dem Knopf darunter
   const cv = box.firstChild, c = cv.getContext("2d"), t0 = karteSeit = performance.now(), dauer = aus ? SIEGER_MS : KARTE_MS;

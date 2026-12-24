@@ -30,7 +30,7 @@ import { t } from "../content/i18n.js";
 import { matchEnded } from "./track.js";
 import { friendGameOver } from "./friends.js";
 import { miniErgebnis, serieWerten } from "./modi.js";
-import { serieAus, siege } from "../core/modi.js";
+import { SERIE_SIEGE, serieAus, siege } from "../core/modi.js";
 import { zeigeMini, zeigeSerie } from "../ui/screens/modi.js";
 
 // Meisterschaft: neue Stufe melden
@@ -88,7 +88,7 @@ export function seriesKey() {
 }
 
 export function seriesText() {
-  if (App.serie && App.cfg?.serie) { const [a, b] = siege(App.serie.stand); return t("serie.stand", { a, b }); }
+  if (App.cfg?.serie && App.serie) { const [a, b] = siege(App.serie.stand); return t("serie.stand", { a, b, n: SERIE_SIEGE }); }
   const k = seriesKey(); if (!k || !App.series[k]) return "";
   const s = App.series[k]; if (s[0] + s[1] === 0) return "";
   return t("end.series", { a: s[0], b: s[1] });

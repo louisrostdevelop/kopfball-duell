@@ -86,7 +86,7 @@ export function volumeRows(host) {
 export function pausePage(page, focus = I.usedPad) {
   const was = $("pauseCtl").hidden ? "btnPauseSound" : "btnPauseCtl";
   $("pauseMain").hidden = !!page; $("pauseSound").hidden = page !== "sound"; $("pauseCtl").hidden = page !== "ctl";
-  $("pauseTitle").textContent = t(page === "sound" ? "vol.title" : page === "ctl" ? "html.settings.steuerung" : App.mode === "warm" ? "warm.paused" : "html.pause.pause");
+  $("pauseTitle").textContent = t(page === "sound" ? "vol.title" : page === "ctl" ? "html.settings.steuerung" : App.mode === "warm" ? "warm.paused" : App.mode === "host" || App.mode === "guest" ? "end.menu" : "html.pause.pause");
   if (!page) motionSeg($("pauseMotion"));
   if (page === "sound") volumeRows($("pauseVol"));
   if (page === "ctl") $("pauseKeys").innerHTML = controlRows(controlKind(), App.mode === "local");
