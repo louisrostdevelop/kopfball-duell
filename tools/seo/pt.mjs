@@ -34,7 +34,7 @@ export default {
           html: `<p>${esc(L["super.fire.name"])}, ${esc(L["super.ice.name"])}, ${esc(L["super.thunder.name"])}: um chute especial pode virar o jogo. Além disso, aparecem no campo ${n.pus} power-ups diferentes, como ${pu[0]}, ${pu[1]} ou ${pu[2]}.</p>
 <p>Na ${esc(L["mode.quick.name"])} e com amigos, você decide se aparecem power-ups, com que frequência, e se os chutes especiais valem.</p>` },
         { id: "arenas", wide: true, media: arenaMosaic(), h2: `${n.arenas} arenas com física própria`,
-          html: `<p>Na ${esc(L["arena.eis.name"])} você escorrega, na ${esc(L["arena.mond.name"])} pula altíssimo e na ${esc(L["arena.strand.name"])} a areia segura a bola. ${n.start} arenas já vêm liberadas, ${n.byLevel} você desbloqueia subindo de nível e mais ${n.bySeason} chegam com as temporadas.</p>` },
+          html: `<p>Na ${esc(L["arena.eis.name"])} você escorrega, na ${esc(L["arena.mond.name"])} pula altíssimo e na ${esc(L["arena.strand.name"])} a areia segura a bola. ${n.start} arenas já vêm liberadas, ${n.byLevel} você desbloqueia subindo de nível, ${n.inShop} estão na loja por moedas e mais ${n.bySeason} chegam com as temporadas.</p>` },
         { panel: true, id: "modos", h2: "Modos de jogo", html: modes() },
         { id: "com-amigos", media: pic("mode-online", "mode", `Modo “${L["mode.online.name"]}” do Headstars`, { sizes: "(min-width: 960px) 40vw, 100vw" }), h2: "Jogar com amigos online",
           html: `<p>Seu amigo não precisa baixar nada nem criar conta. Em “${esc(L["html.home.modus"])}”, escolha “${esc(L["mode.online.name"])}”, toque em “${esc(L["html.home.spielen"])}” e depois em “${esc(L["html.online.raumErstellen"])}”. Você recebe um link, um QR code e um código de sala de quatro caracteres.</p>
@@ -47,7 +47,7 @@ export default {
       ],
       faq: [
         ["O Headstars é grátis?", `Sim. O Headstars não custa nada. Moedas e joias para novas cabeças, bolas e arenas você ganha jogando.${PAYMENTS ? " Alguns conteúdos podem ser comprados, se você quiser." : " Não há compras com dinheiro real."}`],
-        ["Preciso baixar alguma coisa ou criar conta?", `Não. O Headstars roda no navegador. Na primeira vez, o jogo cria uma conta de convidado, sem e-mail e sem senha. Se quiser salvar seu progresso ou continuar em outro aparelho, vincule a conta ao seu e-mail. Para a ${esc(L["mode.ranked.name"])} e os rankings, isso é obrigatório.`],
+        ["Preciso baixar alguma coisa ou criar conta?", `Não. O Headstars roda no navegador. Na primeira vez, o jogo cria uma conta de convidado, sem e-mail e sem senha. Se quiser salvar seu progresso ou continuar em outro aparelho, vincule a conta ao seu e-mail. Isso só é obrigatório para a ${esc(L["mode.ranked.name"])}.`],
         ["Dá para jogar no celular?", `Sim. No celular e no tablet você joga pelo toque, de preferência com a tela na horizontal. Se o seu navegador oferecer, dá para instalar o Headstars como app (${esc(L["html.settings.einstellungen"])} → ${esc(L["install.title"])}).`],
         ["Dá para jogar com controle?", "Sim. Os botões estão na tabela em “Controles”. Jogando a dois no mesmo aparelho, cada um pode usar seu próprio controle."],
         ["Como jogar com amigos online?", `Crie uma sala, mande o link e pronto. Passo a passo em <a href="#com-amigos">Jogar com amigos online</a>.`],

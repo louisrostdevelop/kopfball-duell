@@ -1,9 +1,12 @@
 // Captcha (Cloudflare Turnstile) für die Gast-Anmeldung (allererster Start) und für „Code schicken“ beim Anmelden.
-// Meist unsichtbar; verlangt Turnstile doch einen Klick, liegt das Kästchen unten mittig über allem (auch über dem
-// Ladebildschirm, z-index 100, und Dialogen). Ohne Site-Key in content/backend.js wird nichts geladen.
+// Meist unsichtbar; verlangt Turnstile doch einen Klick, steht das Kästchen dort, wo spot es haben will (z-index über dem
+// Ladebildschirm und Dialogen), oder ist versteckt und wartet (im Spiel). Ohne Site-Key in content/backend.js wird nichts geladen.
 import { within, backoff } from "../captcha-wait.js";
 
-const LOAD_MS = 20000, TOTAL_MS = 120000;           // Skript laden, ganze Prüfung (mit Klick)
+const LOAD_MS = 20000, TOTAL_MS = 120000;           // Skript laden; Prüfung ohne die Zeit, in der sie auf einen Klick wartet
+/** Größen, in denen es das Kästchen gibt: [Breite, Höhe] */
+const SIZES = { flexible: [320, 65], compact: [150, 140] };
+const CSS = "position:fixed;bottom:12px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 16px);z-index:2000";
 const pause = backoff();
 let loading = null;
 
@@ -22,38 +25,59 @@ function load() {
 }
 
 /**
+ * Ohne Hooks (Captcha-Brücke) steht das Kästchen unten mittig.
  * @param {string} siteKey
- * @param {{ allowInteraction?: () => boolean, onInteractive?: () => void }} [o]
- *   allowInteraction: darf jetzt ein Kästchen zum Anklicken erscheinen (nicht mitten im Spiel)?
- *   onInteractive: das Kästchen zum Anklicken erscheint jetzt (auch bei user = true)
- * @returns {(o?: { user?: boolean }) => Promise<string>} liefert ein frisches Captcha-Token; user = auf Knopfdruck
- *   (zeigt das Kästchen immer und wartet keine Pause ab)
+ * @param {import("../../ports/platform.js").CaptchaHooks} [hooks]
+ * @returns {import("../../ports/platform.js").CaptchaToken}
  */
-export function turnstileToken(siteKey, { allowInteraction = () => true, onInteractive = () => {} } = {}) {
-  return async ({ user = false } = {}) => {
+export function turnstileToken(siteKey, { spot = () => ({}), onMove = () => () => {}, onWaiting = () => {}, onAsk = () => {} } = {}) {
+  const token = async ({ user = false } = {}) => {
     pause.check(user);
+    if (user) onAsk();
     const failed = e => { pause.failed(user); throw e; };
     let ts;
     try { ts = await within(load(), LOAD_MS, "captcha_load_timeout"); }
     catch (e) { return failed(e); }
     const box = document.createElement("div");
-    box.style.cssText = "position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(320px,calc(100vw - 32px));z-index:2000";
     document.body.appendChild(box);
-    let id = null;
+    let id = null, size = "", asks = false, limit = 0, leave = null;
+    const drop = () => { try { if (id != null) ts.remove(id); } catch (_) { /* schon weg */ } id = null; };
     try {
-      const tok = await within(new Promise((ok, no) => {
-        id = ts.render(box, {
-          sitekey: siteKey, size: "flexible", appearance: "interaction-only", callback: ok,
-          "error-callback": () => no(new Error("captcha")), "timeout-callback": () => no(new Error("captcha_timeout")),
-          // Klick nötig, aber gerade unpassend (im Spiel, Hintergrund): abbrechen, später nochmal
-          "before-interactive-callback": () => { if (!user && !allowInteraction()) no(new Error("captcha_needs_click")); else onInteractive(); },
-        });
-      }), TOTAL_MS, "captcha_timeout");
+      const tok = await new Promise((ok, no) => {
+        const count = () => { clearTimeout(limit); limit = setTimeout(() => no(new Error("captcha_timeout")), TOTAL_MS); };
+        const where = () => spot({ asks, sizes: SIZES });
+        const draw = s => {
+          drop(); size = s; asks = false; count();
+          id = ts.render(box, {
+            sitekey: siteKey, size, appearance: "interaction-only", callback: ok,
+            "error-callback": () => no(new Error("captcha")),
+            // nicht rechtzeitig geklickt: Turnstile stellt die Aufgabe selbst neu, gewartet wird weiter
+            "refresh-timeout": "auto", "timeout-callback": () => {},
+            "before-interactive-callback": () => {
+              asks = true; clearTimeout(limit);
+              if (!leave) { leave = onMove(place); onWaiting(true); }   // kommt nach Ablauf und neuer Größe wieder
+              place();
+            },
+            "after-interactive-callback": count,
+          });
+        };
+        const place = () => {
+          const p = where(), s = (p && p.size) || size;
+          box.style.cssText = `${CSS};width:${SIZES[s][0]}px;` + (!p ? "visibility:hidden" : p.left === undefined ? "" : `left:${p.left}px;top:${p.top}px;bottom:auto;transform:none`);
+          if (asks && s !== size) draw(s);   // Größe steht beim Zeichnen fest: in der passenden neu
+        };
+        const first = where();
+        size = (first && first.size) || "flexible";
+        place(); draw(size);
+      });
       pause.ok();
       return tok;
     } catch (e) { return failed(e); } finally {
-      try { if (id != null) ts.remove(id); } catch (_) { /* schon weg */ }
-      box.remove();
+      clearTimeout(limit);
+      if (leave) { leave(); onWaiting(false); }
+      drop(); box.remove();
     }
   };
+  token.now = onAsk;
+  return token;
 }

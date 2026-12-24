@@ -7,7 +7,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ARENAS, CHARS, MODES, PAYMENTS, POWERUPS } from "../js/content/config.js";
+import { arenaFree, ARENAS, CHARS, MODES, PAYMENTS, POWERUPS } from "../js/content/config.js";
 import { SIZES, VIDEO } from "./gen-landing-media.mjs";
 import { DEFAULT_LANG, LANGS } from "./seo/langs.mjs";
 import REF from "./seo/de.mjs";
@@ -90,8 +90,15 @@ function pic(name, kind, alt, { sizes = "(min-width: 960px) 52vw, 100vw", cls = 
 export const mediaOf = html => [...new Set([...html.matchAll(/\/landing\/[\w.-]+/g)].map(m => m[0].slice(1)))];
 
 // ---------- Bausteine aus dem Spiel (L = Spieltexte der Sprache) ----------
+/** Wie viele Arenen man wie bekommt, nach derselben Regel wie im Spiel (arenaFree): gleich zu Beginn, über das Level, mit einer Saison, sonst im Shop */
+function arenaCounts() {
+  const way = a => (arenaFree(a, 1) ? "start" : arenaFree(a, Infinity) ? "byLevel" : a.season ? "bySeason" : "inShop");
+  const c = { start: 0, byLevel: 0, bySeason: 0, inShop: 0 };
+  for (const a of ARENAS) c[way(a)]++;
+  return c;
+}
 const n = { heads: CHARS.length, arenas: ARENAS.length, pus: Object.keys(POWERUPS).length,
-  start: ARENAS.filter(a => !a.level && !a.season).length, byLevel: ARENAS.filter(a => a.level).length, bySeason: ARENAS.filter(a => a.season).length };
+  ...arenaCounts() };
 const lockNote = (L, id) => {
   if (id === "casual") return L["lock.level"].replace("{n}", MIN_LEVEL.casual);
   if (id === "ranked") return L["lock.level"].replace("{n}", MIN_LEVEL.ranked) + ", " + L["lock.account"];

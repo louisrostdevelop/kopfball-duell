@@ -392,6 +392,10 @@ html.calm .mcard { transition: none; }
 .hint { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.35; opacity: .7; }
 .hint.center { text-align: center; text-wrap: balance; }
 .hint.err { color: var(--red-d); opacity: 1; }
+
+/* Kästchen „Ich bin ein Mensch“ (js/ui/captcha.js): Lücke neben dem Hinweis; ohne Lücke rückt der Bildschirm zusammen */
+.confirm-slot { display: block; height: 80px; margin-top: 4px; }
+body.confirmroom .screen { padding-bottom: calc(84px + var(--sb)); }
 .screen > .hint, .runnote { color: #fff; }
 input { font: inherit; font-size: 20px; font-weight: 900; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 11px 14px; box-shadow: inset 0 3px 0 rgb(0 0 0 / 8%); user-select: text; -webkit-user-select: text; width: 100%; }
 input::placeholder { color: #b3a68a; }

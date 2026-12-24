@@ -53,7 +53,6 @@ function page(bridge, loaded = emit => emit({ t: "captcha-ready" })) {
   return { win, doc, frames, emit, now: () => clock, tick: ms => { clock += ms; } };
 }
 const visible = f => f.style.visibility === "visible";
-const live = frames => frames.filter(f => !f.removed);
 
 test("Token über die Brücke: nur an headstars.app, iframe bleibt versteckt", async () => {
   const p = page((f, msg, reply) => reply({ t: "captcha-token", token: "tok" + msg.nonce, nonce: msg.nonce }));
@@ -116,27 +115,26 @@ test("Fehler auf Knopfdruck: keine Pause", async () => {
   assert.equal(await get(), "ok");
 });
 
-test("Klick nötig im Spiel: iframe neu laden, captcha_needs_click, danach Pause; nicht sichtbar", async () => {
-  let inGame = true, seenVisible = false;
-  const p = page((f, msg, reply) => {
-    reply({ t: "captcha-show" });
-    setTimeout(() => { seenVisible ||= visible(f); reply({ t: "captcha-hide" }); reply({ t: "captcha-token", token: "klick", nonce: msg.nonce }); }, 5);
-  });
-  const get = bridgeCaptcha({ doc: p.doc, win: p.win, url: URL_, now: p.now })("key", { allowInteraction: () => !inGame });
-  await assert.rejects(get(), /^Error: captcha_needs_click$/);
+test("Klick nötig im Spiel: Rahmen versteckt, die Anfrage wartet; im Menü sichtbar am genannten Platz, keine Frist bis zum Klick", async () => {
+  let place = null, move = null, send = null;
+  const waits = [];
+  const p = page((f, msg, reply) => { send = d => reply({ nonce: msg.nonce, ...d }); reply({ t: "captcha-show" }); });
+  const get = bridgeCaptcha({ doc: p.doc, win: p.win, url: URL_, now: p.now })("key", { spot: () => place, onMove: cb => { move = cb; return () => { move = null; }; }, onWaiting: on => waits.push(on) });
+  const tok = get(), later = ms => new Promise(r => { setTimeout(r, ms); });
+  await later(400000);   // länger als jede Frist
+  assert.deepEqual(waits, [true]);
   assert.equal(p.frames.length, 1);
-  assert.ok(p.frames[0].removed, "alte Brücke weg (bricht ihre Prüfung ab)");
-  assert.ok(!visible(p.frames[0]));
-  await assert.rejects(get(), /^Error: captcha_backoff$/);
-  assert.equal(p.frames.length, 1, "in der Pause kein neues iframe");
-  await new Promise(r => { setTimeout(r, 20); });   // späte Antwort der alten Brücke ändert nichts
-  // Knopfdruck: neue Brücke, Kästchen sichtbar bis hide
-  assert.equal(await get({ user: true }), "klick");
-  assert.equal(live(p.frames).length, 1);
-  assert.ok(seenVisible, "zwischen show und hide sichtbar");
-  assert.ok(!visible(p.frames[1]), "nach hide wieder versteckt");
-  inGame = false;
-  assert.equal(await get(), "klick", "im Menü darf das Kästchen erscheinen, ohne Pause nach Knopfdruck-Erfolg");
+  assert.ok(!visible(p.frames[0]), "im Spiel versteckt");
+  place = { left: 12, top: 34 }; move();
+  assert.ok(visible(p.frames[0])); assert.deepEqual([p.frames[0].style.left, p.frames[0].style.top], ["12px", "34px"]);
+  place = null; move();
+  assert.ok(!visible(p.frames[0]), "wieder im Spiel");
+  place = {}; move();
+  assert.ok(visible(p.frames[0]));
+  send({ t: "captcha-hide" }); send({ t: "captcha-token", token: "klick" });
+  assert.equal(await tok, "klick");
+  assert.ok(!visible(p.frames[0]), "nach hide wieder versteckt");
+  assert.deepEqual([waits, move], [[true, false], null]);
 });
 
 test("Brücke antwortet nicht: nach 150 s captcha_timeout, danach frisch laden", async () => {

@@ -9,6 +9,7 @@ import { audio as A, input as I, net as Net, platform } from "../../app/services
 import { avatarCanvas } from "../render/art.js";
 import { $, $$, closeModal, emptyState, esc, modal, shareOrCopy, svg, toast } from "../dom.js";
 import { registerScreen, showScreen } from "../nav.js";
+import { confirmWaiting, loadingHtml, onConfirm } from "../captcha.js";
 import { t } from "../../content/i18n.js";
 
 const RANK = { on: 0, game: 1, today: 2, week: 3, old: 4 };
@@ -44,18 +45,18 @@ function friendsList() {
   const box = $("frPanel"), grid = $("onlineGrid");
   box.hidden = !friendsOn(); grid.classList.toggle("withfriends", !box.hidden);
   if (box.hidden) return;
-  const stale = F.stale || (!F.loaded && syncStatus() === "offline");
+  const confirm = !F.loaded && confirmWaiting(), stale = !confirm && (F.stale || (!F.loaded && syncStatus() === "offline"));
   const all = F.loaded ? rows() : [], empty = F.loaded && !all.length;
   grid.classList.toggle("nofriends", empty);
   $("frStale").hidden = !stale; if (stale) $("frStale").textContent = t(F.loaded ? "fr.stale" : "fr.offline");
-  const key = JSON.stringify([F.loaded, stale, all, t("fr.title")]);
+  const key = JSON.stringify([F.loaded, stale, confirm, all, t("fr.title")]);
   if (key !== drawn) {
     // Fokus behalten: die Liste baut sich beim Abfragen neu auf
     const a = document.activeElement, at = $("frList").contains(a) ? [a.closest("li").dataset.id, a.dataset.act] : null, top = $("frList").scrollTop;
     drawn = key;
     $("frList").replaceChildren(...all.map(row));
     if (empty) $("frList").innerHTML = `<li class="frempty">${emptyState("i-users", t("fr.empty"))}</li>`;
-    else if (!F.loaded && !stale) $("frList").innerHTML = `<li class="frempty hint">${t("ui.loading")}</li>`;
+    else if (!F.loaded && !stale) $("frList").innerHTML = `<li class="frempty hint">${loadingHtml()}</li>`;
     $("frList").scrollTop = top;
     if (at) { const li = $$("#frList li").find(x => x.dataset.id === at[0]), b = li && (li.querySelector(`[data-act=${at[1]}]`) || li.querySelector("button")); if (b) b.focus({ preventScroll: true }); }
   }
@@ -192,6 +193,7 @@ export function initFriendsUI() {
     inviteBar();
   });
   onSyncStatus(() => { if (App.screen === "online") friendsList(); });
+  onConfirm(() => { if (App.screen === "online") friendsList(); });
   $("frAdd").onsubmit = async e => {
     e.preventDefault();
     const inp = $("frName"), name = inp.value.trim(), b = e.submitter || $("frAdd").querySelector("[type=submit]");

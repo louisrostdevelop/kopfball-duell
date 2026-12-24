@@ -319,3 +319,51 @@ test("404.html: erzeugt, noindex, ohne canonical/hreflang, nur absolute Pfade, j
   showLang(doc, "fr");
   assert.equal(doc.documentElement.lang, "de", "unbekannte Sprache ändert nichts");
 });
+
+test("Zahlen auf den Infoseiten stimmen mit den Spieldaten: Arenen je Weg, Köpfe, Supers, Power-ups, Modi mit Sperre", async () => {
+  const { ARENAS, CHARS, MODES, POWERUPS, SUPERS } = await import("../../js/content/config.js");
+  const P = await import("../../js/app/profile.js");
+  const { MIN_LEVEL } = { MIN_LEVEL: Object.fromEntries([...read("js/app/matchmaking.js").match(/MIN_LEVEL = \{([^}]+)\}/)[1].matchAll(/(\w+): (\d+)/g)].map(m => [m[1], +m[2]])) };
+  // Ein frischer Spieler fragt das Spiel selbst (owns), nicht die Daten: erst auf Level 1, dann mit jedem Level
+  const mine = () => ARENAS.filter(a => P.owns("arenas", a.id)).map(a => a.id);
+  await P.reset();
+  const start = mine();
+  P.S.level = 999;
+  const leveled = mine().filter(id => !start.includes(id));
+  await P.reset();
+  const rest = ARENAS.filter(a => !start.includes(a.id) && !leveled.includes(a.id));
+  const season = rest.filter(a => a.season), shop = rest.filter(a => !a.season);
+  assert.ok(shop.every(a => a.price > 0), "wer nicht frei ist und keine Saison hat, kostet Münzen");
+  const text = html => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const held = await Promise.all(["pt", "ru"].map(async l => (await import(`../../tools/seo/${l}.mjs`)).default));
+  const langs = [...LANGS, ...held], out = seoFiles(langs);
+  for (const D of langs) {
+    const html = out[fileOf(D.pages.main.path)], at = D.lang + ": ";
+    const sec = id => html.match(new RegExp(`<section[^>]*id="${id}"[\\s\\S]*?</section>`))[0];
+    const section = has => sec([...html.matchAll(/<section[^>]* id="([^"]+)"/g)].map(m => m[1]).find(id => sec(id).includes(has)));
+    const arenas = section('class="lp-arenas"'), heads = section('class="lp-heads"');
+    const nums = s => (text(s).match(/\d+/g) || []).map(Number);
+    assert.equal(nums(arenas.match(/<h2[\s\S]*?<\/h2>/)[0])[0], ARENAS.length, at + "Arenen in der Überschrift");
+    assert.deepEqual(nums(arenas.match(/<p>[\s\S]*?<\/p>/)[0]), [start.length, leveled.length, shop.length, season.length], at + "von Anfang an, über das Level, im Shop, mit Saison");
+    assert.equal((arenas.match(/class="lp-arena"/g) || []).length, ARENAS.length);
+    assert.equal(nums(heads.match(/<h2[\s\S]*?<\/h2>/)[0])[0], CHARS.length, at + "Köpfe");
+    assert.equal((heads.match(/class="lp-head"/g) || []).length, CHARS.length);
+    const supers = section("/landing/scene-super-");
+    assert.ok(nums(supers).includes(Object.keys(POWERUPS).length), at + "Power-ups");
+    for (const id of ["fire", "ice", "thunder"]) { assert.ok(SUPERS[id]); assert.ok(supers.includes(D.L[`super.${id}.name`]), at + "Super heißt wie im Spiel: " + id); }
+    assert.equal((html.match(/class="lp-mode"/g) || []).length, MODES.length, at + "Modi");
+    for (const id of ["casual", "ranked"]) assert.ok(text(html).includes(D.L["lock.level"].replace("{n}", MIN_LEVEL[id])), at + "Sperre " + id);
+  }
+  assert.equal(new Set(CHARS.map(c => c.super)).size, CHARS.length, "jeder Kopf mit eigenem Super-Schuss");
+  assert.deepEqual(JSON.parse(read("tools/seo/heads-group.json")), CHARS.map(c => c.id), "Gruppenbild zeigt alle Köpfe (tools/gen-landing-media.mjs, Teil art)");
+});
+
+test("„Kostenlos“ und Sprachen: strukturierte Daten der Startseite und FAQ passen zum Spiel", async () => {
+  const { PAYMENTS } = await import("../../js/content/config.js");
+  const { LANGS: GAME } = await import("../../js/content/i18n.js");
+  const game = [...read("index.html").matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)].map(m => JSON.parse(m[1])).find(x => Array.isArray(x["@type"]));
+  assert.deepEqual(game.inLanguage, Object.keys(GAME));
+  assert.equal(game.isAccessibleForFree, true);
+  const NO_SALE = { de: "Käufe mit echtem Geld gibt es nicht", en: "no real-money purchases", es: "No hay compras con dinero real", uk: "Покупок за реальні гроші немає" };
+  for (const D of LANGS) assert.equal(files[fileOf(D.pages.main.path)].includes(NO_SALE[D.lang]), !PAYMENTS, D.lang);
+});

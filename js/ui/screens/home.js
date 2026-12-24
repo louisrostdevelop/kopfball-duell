@@ -25,6 +25,7 @@ import { t as tx } from "../../content/i18n.js";
 import { canInstall, installAsk } from "../install.js";
 import { canFullscreen } from "../../app/game.js";
 import { firstDue } from "../../app/first.js";
+import { confirmWaiting, onConfirm } from "../captcha.js";
 
 export let showcaseT = 0;
 /** Jonglieren auf der Bühne (Antippen = Kopfball) */
@@ -124,7 +125,7 @@ function syncBadge(s = syncStatus()) {
   clearTimeout(slowSync);
   el.hidden = s !== "syncing" && s !== "offline";
   el.dataset.s = s;
-  el.setAttribute("aria-label", tx(s === "offline" ? "sync.offline" : "sync.busy"));
+  el.setAttribute("aria-label", tx(confirmWaiting() ? "confirm.human" : s === "offline" ? "sync.offline" : "sync.busy"));
   if (s === "syncing") slowSync = setTimeout(() => { if (syncStatus() === "syncing") syncBadge("offline"); }, 15000);
 }
 
@@ -272,10 +273,10 @@ export function initHome() {
   $("navChests").onclick = () => { A.sfx("click"); showScreen("chests"); };
   $("homeStars").onclick = () => { A.sfx("click"); showScreen("ach"); };
   $("btnProfile").onclick = e => {
-    if (e.target.closest("#pfSync") && $("pfSync").dataset.s === "offline") { toast(tx("sync.offline"), "i-offline"); retryState(); return; }
+    if (e.target.closest("#pfSync") && $("pfSync").dataset.s === "offline") { toast(tx(confirmWaiting() ? "confirm.human" : "sync.offline"), confirmWaiting() ? "i-user" : "i-offline"); retryState(); return; }
     A.sfx("click"); showScreen("profile");
   };
-  onSyncStatus(syncBadge);
+  onSyncStatus(syncBadge); onConfirm(() => syncBadge());
   onSync(() => modeLine()); onSyncStatus(() => modeLine());
   syncBadge();
   $("btnSettings").onclick = () => { A.sfx("click"); showScreen("settings"); };
