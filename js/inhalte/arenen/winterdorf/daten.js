@@ -1,5 +1,5 @@
 export default {
-  id: "winterdorf", status: "vorrat",
+  id: "winterdorf", status: "aktiv", platz: 15,
   price: 2500, rarity: "episch",
   g: 1, bounce: 0.66, grip: 0.8, roll: 0.98, spd: 1.02, maxB: 1.02, ballDrag: 0.1,
   farben: { plat: "#8fc7e8", edge: "#ffffff", block: "#b9d9ea", bump: "#e2483d" },

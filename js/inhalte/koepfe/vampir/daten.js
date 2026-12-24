@@ -1,5 +1,5 @@
 export default {
-  id: "vampir", status: "vorrat",
+  id: "vampir", status: "aktiv", platz: 26,
   name: "Graf Schlürf",
   price: 2200, rarity: "selten",
   skin: "#d8caf0", hair: "#5a2f63", acc: "#f0432b",

@@ -1,3 +1,3 @@
 export default {
-  id: "kinderzimmer", status: "vorrat",
+  id: "kinderzimmer", status: "aktiv", platz: 3,
 };

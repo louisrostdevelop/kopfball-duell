@@ -1,5 +1,5 @@
 export default {
-  id: "schiff", status: "vorrat",
+  id: "schiff", status: "aktiv", platz: 18,
   price: 2500, rarity: "episch",
   g: 1, bounce: 0.68, grip: 1, roll: 0.97, spd: 1, maxB: 1, ballDrag: 0.12,
   farben: { plat: "#fffaea", edge: "#ffc940", block: "#a35f3c", bump: "#39b8b4" },

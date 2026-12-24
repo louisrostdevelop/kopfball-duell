@@ -1,4 +1,4 @@
 export default {
-  id: "rakete", status: "vorrat",
+  id: "rakete", status: "aktiv", platz: 16,
   rarity: "legend", col: "#ff655a",
 };

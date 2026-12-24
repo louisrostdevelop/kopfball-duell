@@ -1,5 +1,5 @@
 export default {
-  id: "opa", status: "vorrat",
+  id: "opa", status: "aktiv", platz: 27,
   name: "Opa Zwirbel",
   price: 6000, rarity: "legend",
   skin: "#f4c5a0", hair: "#e6ecf8", acc: "#1f6b46",

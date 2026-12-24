@@ -1,5 +1,5 @@
 export default {
-  id: "wolkenreich", status: "vorrat",
+  id: "wolkenreich", status: "aktiv", platz: 17,
   price: 2500, rarity: "episch",
   g: 1, bounce: 0.68, grip: 1, roll: 0.97, spd: 1, maxB: 1, ballDrag: 0.12,
   farben: { plat: "#ffffff", edge: "#ffd23f", block: "#bfe3ff", bump: "#ff8fb8" },

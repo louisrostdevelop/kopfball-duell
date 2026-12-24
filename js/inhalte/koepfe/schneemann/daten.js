@@ -1,5 +1,5 @@
 export default {
-  id: "schneemann", status: "vorrat",
+  id: "schneemann", status: "aktiv", platz: 25,
   name: "Herr Tropf",
   price: 1800, rarity: "selten",
   skin: "#f7fbff", hair: "#2f6fe0", acc: "#ff8a1f",
