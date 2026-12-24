@@ -2,6 +2,7 @@
 import arenen_fabrik from "../arenen/fabrik/ton.js";
 import arenen_kinderzimmer from "../arenen/kinderzimmer/ton.js";
 import arenen_schiff from "../arenen/schiff/ton.js";
+import arenen_schloss from "../arenen/schloss/ton.js";
 import arenen_winterdorf from "../arenen/winterdorf/ton.js";
 import arenen_wolkenreich from "../arenen/wolkenreich/ton.js";
 import koepfe_opa from "../koepfe/opa/ton.js";
@@ -69,6 +70,7 @@ import toene_fabrik from "../toene/fabrik/ton.js";
 import toene_kinderzimmer from "../toene/kinderzimmer/ton.js";
 import toene_nachtstrasse from "../toene/nachtstrasse/ton.js";
 import toene_schiff from "../toene/schiff/ton.js";
+import toene_schloss from "../toene/schloss/ton.js";
 import toene_winterdorf from "../toene/winterdorf/ton.js";
 import toene_wolkenreich from "../toene/wolkenreich/ton.js";
 /** Klang je Art und id, nur für js/adapters/audio */
@@ -77,6 +79,7 @@ export const TOENE = {
     "fabrik": arenen_fabrik,
     "kinderzimmer": arenen_kinderzimmer,
     "schiff": arenen_schiff,
+    "schloss": arenen_schloss,
     "winterdorf": arenen_winterdorf,
     "wolkenreich": arenen_wolkenreich,
   },
@@ -162,6 +165,7 @@ export const TOENE = {
     "kinderzimmer": toene_kinderzimmer,
     "nachtstrasse": toene_nachtstrasse,
     "schiff": toene_schiff,
+    "schloss": toene_schloss,
     "winterdorf": toene_winterdorf,
     "wolkenreich": toene_wolkenreich,
   },
