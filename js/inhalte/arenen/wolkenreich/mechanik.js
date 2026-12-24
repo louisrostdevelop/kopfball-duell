@@ -10,7 +10,7 @@
 //   Sekunden nichts, dann kommt, zieht und geht er)
 //   Nur für den Ball: große weiche Kugel, an der er abprallt. Die Lage folgt aus der Zeit seit dem Anpfiff (ballonLage), so
 //   ist über dem Anstoßpunkt immer frei. Die Richtung wird beim ersten Mal ausgelost und wechselt danach.
-import { G, STEP, W, ballG, bv, clamp, collideCircle, dhypot, dsin, dcos, ev, footH, gMul, pr, pv, rnd } from "../../werkzeug.js";
+import { G, PG, STEP, W, ballG, bv, clamp, collideCircle, dhypot, dsin, dcos, ev, footH, gMul, pr, pv, rnd } from "../../werkzeug.js";
 
 const WOLKE = "wolkenreich-wolke", BALLON = "wolkenreich-ballon";
 // Wolke gegen Ball: Höhe der Feder, Federkraft (1/s²), so viel stärker beim Hochfedern, Tempo nach oben mindestens (px/s),
@@ -89,7 +89,7 @@ export default {
         if (Math.abs(p.x - o.x) > o.w / 2 + pr(p) * KOPF.rand || fuss < q.y || fuss - (p.vy - q.vy) * dt > q.y + 1) return;
         const hoch = !n && (!!p.bomb || (p.lastJ && !(p.frz > 0) && !(p.stun > 0))), v = p.vy;
         p.y = q.y - footH(p);
-        p.vy = -Math.min(pv(hoch ? KOPF.hoch : KOPF.klein), Math.sqrt(2 * 3000 / 1.3225 * gMul(st) * Math.max(40, p.y - KOPF.top)));
+        p.vy = -Math.min(pv(hoch ? KOPF.hoch : KOPF.klein), Math.sqrt(2 * PG() * gMul(st) * Math.max(40, p.y - KOPF.top)));
         z.hupf[p.i] = Math.min(KOPF.n, n + 1); p.bomb = 0; p.bombLock = false; p.djUsed = false; p.coy = 0; p.jHeld = hoch; p.jRel = false; p.jT = 0;
         o.z.nach = 0; o.z.kraft = hoch ? 1 : 0.5;
         ev(st, { t: "obs", i: p.i, x: p.x, y: q.y, v, k: WOLKE });

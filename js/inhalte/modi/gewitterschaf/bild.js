@@ -1,7 +1,7 @@
 // Gewitterschaf: Weide unter einer Gewitterfront, hinten am Zaun steht das Riesenschaf. Sein Fell ist die Anzeige: flauschig
 // rund, dann drei Ladestufen bis zur Stachelkugel, die bleibt, solange der Funke unterwegs ist. Haare der Köpfe, Ohrenschützer
 // und die kleinen Schafe machen jede Stufe mit. Ausgewichen: das Schaf kugelt staunend um, Bolt lässt den Kopf hängen.
-import { FT, G, HR, INK, JUBEL, TAU, W, back, bergkette, bigText, blit, box, charById, clamp, displayFont, ell, eo, glow, hash, inside, layer, lin, linX, poly, rng, shape, smooth, trn } from "../../zeichnen.js";
+import { FT, G, HR, INK, JUBEL, TAU, W, back, bergkette, bigText, blickVon, blit, box, charById, clamp, displayFont, ell, eo, figurNeigung, glow, hash, inside, layer, lin, linX, poly, rng, shape, smooth, trn } from "../../zeichnen.js";
 
 const GELB = "#ffe14d", ORANGE = "#ff9f1c", LICHT = "255,214,110", GESICHT = "#4a3a5c", GESICHT2 = "#6a5680", ROSA = "#ff9db4";
 // Wolle von der Lichtseite bis zum Schatten
@@ -220,7 +220,6 @@ function lage(s) {
   const stufe = z.ph === 2 && kugel > 0.3 ? (kugel < KUGEL ? 0 : 3) : kugel < 0.3 ? 3 : z.e === 1 && t < 0.12 ? 2 : 0;
   return { stufe, seit: z.ph === 2 ? z.n / SCHRITT + 0.4 : z.e ? t : 9, art: kugel < KUGEL ? "staunt" : z.e === 1 && t < 1.7 ? "kichert" : tor ? "jubelt" : "ruhig", ball, funke: z.ph === 2 ? { x: z.x, dir: z.dir, n: z.n } : null, warnt: false, kugel, dir: z.dir, tor };
 }
-const blickVon = (x, y, ziel) => { const dx = ziel.x - x, dy = ziel.y - y, d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d]; };
 const FUSS = FT + 12;
 function riese(c, l, s) {
   const x = W / 2, ruhig = s.calm, t = s.t, blick = blickVon(x, 144, l.funke && l.kugel > KUGEL ? { x: l.funke.x, y: G } : l.ball);
@@ -337,7 +336,6 @@ function bahn(k, p) {
   const u = (k - LOS) / (DA - LOS); return [sx + 26 + (p.x - sx - 26) * u, sy - 14 + (p.y - sy + 14) * u * u - 60 * Math.sin(u * Math.PI)];
 }
 /** Neigung des Kopfs wie in render.js (drawPlayer) */
-const neigung = p => (p.slide > 0 ? -p.slideDir * 0.34 : !p.onG ? clamp(p.vx / 700, -1, 1) * 0.06 : clamp(p.vx / 600, -1, 1) * 0.09);
 
 // ---------- Szenen fürs Labor ----------
 const DUELL = { koepfe: ["yuki", "bolt"] };
@@ -379,7 +377,7 @@ export default kit => ({
   },
   amSpieler(c, p, s) {
     const l = lage(s), r = HR * p.sc, ich = p.i === 0, getroffen = ich && s.z.e === 1 && s.z.t < 100;
-    c.save(); c.translate(p.x, p.y + r); c.rotate(neigung(p)); c.translate(0, -r);
+    c.save(); c.translate(p.x, p.y + r); c.rotate(figurNeigung(p)); c.translate(0, -r);
     if (l.stufe && s.fein) { c.save(); c.globalCompositeOperation = "lighter"; c.strokeStyle = `rgba(255,214,110,${[0, 0.25, 0.45, 0.7][l.stufe]})`; c.lineWidth = r * 0.12; const a = Math.atan2(170 - p.y, W / 2 - p.x); c.beginPath(); c.arc(0, 0, r * 0.93, a - 0.8, a + 0.8); c.stroke(); c.restore(); }
     if (ich) { const st = getroffen ? 3 : l.warnt || l.funke ? (l.kugel < KUGEL ? 0 : l.stufe) : 0; if (st) haare(c, p, r, st, s, getroffen); }
     else { c.scale(p.dir, 1); ohrenschuetzer(c, r, s.k === undefined && l.kugel < KUGEL ? 0 : l.stufe); }

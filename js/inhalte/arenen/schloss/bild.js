@@ -1,7 +1,7 @@
 // Spukschloss: Die Geister wohnen in den Bildern des Rittersaals. Drei Kerzen gehen an, bei der letzten rappelt der Rahmen,
 // Fangkreis, Schleifenband und Zielring erscheinen, der Bewohner steigt heraus und trägt den Ball. Ein leerer Rahmen heißt:
 // er ist draußen. Alle Bilder und beide Ritter schauen dem Ball nach und feiern oder schmollen beim Tor.
-import { FT, G, GOAL_W, INK, JUBEL, TAU, W, W0, back, blit, bodenX, box, clamp, ell, glow, inside, layer, lin, linX, poly, rng, shape, smooth, star } from "../../zeichnen.js";
+import { FT, G, GOAL_W, INK, JUBEL, TAU, W, W0, back, blit, bodenX, box, clamp, ell, glow, inside, layer, lin, linX, mix, poly, rng, shape, smooth, star } from "../../zeichnen.js";
 
 // ---------- Spielstand lesen (Regeln und Felder von z: mechanik.js) ----------
 /** Takt in s: drei Kerzen, bei der letzten rappelt das Bild; raus = fliegt zum Platz, da = greift zu, heim = geht; weg = Dauer des Heimflugs, halt = Gruß davor */
@@ -11,7 +11,7 @@ let M = W / 2, BALL = null, Z = null;                 // Feldmitte, gezeigter Ba
 const frisch = () => { M = W / 2; };
 /** Tragebahn von o zum Anteil k (0 bis 1): Ort und Tempo; x, y = Ort des Griffs, dir = Richtung. Gleich in mechanik.js (Test) */
 function bahn(o, k, dir, x = o.cx, y = o.cy) {
-  const e = k * k * (3 - 2 * k), de = 6 * k * (1 - k) / o.dur, u = Math.min(1, k / 0.35), a = 1 - u * u * (3 - 2 * u), da = u < 1 ? -6 * u * (1 - u) / (0.35 * o.dur) : 0;
+  const e = smooth(k), de = 6 * k * (1 - k) / o.dur, u = Math.min(1, k / 0.35), a = 1 - smooth(u), da = u < 1 ? -6 * u * (1 - u) / (0.35 * o.dur) : 0;
   const lift = o.t === "schloss-lift", s = lift ? 0 : dir * (o.weit || Math.abs(2 * o.cx - W)), h = lift ? e : 4 * e * (1 - e), dh = lift ? 1 : 4 * (1 - 2 * e);
   return { x: o.cx + (x - o.cx) * a + s * e, y: o.cy + (y - o.cy) * a - o.hub * h, vx: (x - o.cx) * da + s * de, vy: (y - o.cy) * da - o.hub * dh * de };
 }
@@ -66,7 +66,6 @@ function schein(c, x, y, r, rgb, a, sy = 1) {
   const l = layer("schloss-schein" + rgb, -64, -64, 64, 64, b => glow(b, 0, 0, 64, rgb, 1), 0.6);
   c.save(); c.globalAlpha *= Math.min(1, a); c.translate(x, y); c.scale(r / 64, r / 64 * sy); blit(c, l); c.restore();
 }
-const mische = (a, b, k) => a + (b - a) * k;
 
 const spuk = ({ pitch, fieldLines, front }) => ({
   bg(b, R) {
@@ -175,15 +174,15 @@ const TIEF = 612, KOPF = 62;                          // Kinder: Mitte beim Wart
 function ort(o, l, b) {
   const B = bildNr(zuhause(o)), hx = mx(B.d), hy = B.y + B.dy, gr = GROESSE[o.t], kind = o.t === LIFT, z = { x: o.cx, y: kind ? TIEF : o.cy - HALT };
   const neigung = (dx, e) => clamp(dx / 900, -0.35, 0.35) * Math.sin(e * Math.PI);
-  if (l.was === "raus") { const e = smooth(l.k), v = kind ? smooth(l.k * 1.25) : e; return { x: mische(hx, z.x, e), y: mische(hy, z.y, kind ? e * e : e) - Math.sin(e * Math.PI) * (kind ? 0 : 40), k: mische(B.k, gr, v), neig: neigung(z.x - hx, e), sx: Math.sign(z.x - hx), sy: 0.6, tief: kind ? smooth(l.k * 3 - 2) : 0 }; }
+  if (l.was === "raus") { const e = smooth(l.k), v = kind ? smooth(l.k * 1.25) : e; return { x: mix(hx, z.x, e), y: mix(hy, z.y, kind ? e * e : e) - Math.sin(e * Math.PI) * (kind ? 0 : 40), k: mix(B.k, gr, v), neig: neigung(z.x - hx, e), sx: Math.sign(z.x - hx), sy: 0.6, tief: kind ? smooth(l.k * 3 - 2) : 0 }; }
   if (l.was === "da") return { ...z, k: gr, neig: 0, sx: 0, sy: -0.3, tief: kind ? 1 : 0 };
-  if (l.was === "weg") { const v = ort(o, l.von, b), e = smooth(l.k); return { x: mische(v.x, hx, e), y: mische(v.y, hy, e) - (kind ? 0 : Math.sin(e * Math.PI) * 30), k: mische(gr, B.k, e), neig: neigung(hx - v.x, e), sx: 0, sy: 0.8, tief: (v.tief || 0) * (1 - smooth(l.k * 4)) }; }
+  if (l.was === "weg") { const v = ort(o, l.von, b), e = smooth(l.k); return { x: mix(v.x, hx, e), y: mix(v.y, hy, e) - (kind ? 0 : Math.sin(e * Math.PI) * 30), k: mix(gr, B.k, e), neig: neigung(hx - v.x, e), sx: 0, sy: 0.8, tief: (v.tief || 0) * (1 - smooth(l.k * 4)) }; }
   const p = bahn(o, l.k, Z.dir, Z.x, Z.y);
   if (kind) return { x: p.x, y: Math.min(TIEF, p.y + KOPF + 8), k: gr, neig: 0, sx: 0, sy: -1, haelt: true, tief: 1 - smooth(l.k * 2.5) };
   if (o.t === POST) {   // Übergabe in der Mitte: wer fängt, bringt den Ball; der Zwilling kommt entgegen und nimmt ihn mit
     const e = smooth(l.k), geber = Z.wer === nummer(o), F = geber ? o : { ...o, cx: W - o.cx, sign: -o.sign }, q = bahn(F, l.k, Z.dir, Z.x, Z.y), s = Math.sign(o.cx - M), y = q.y - HALT, neig = -s * 0.15 * Math.sin(e * Math.PI) * (geber ? 1 : -1);
     if (geber) { const a = smooth((e - 0.48) / 0.2), f = bahn(F, 0.49, Z.dir, Z.x, Z.y); return e < 0.48 ? { x: q.x, y, k: gr, neig, sx: -s * 0.8, sy: 0.5, haelt: true } : { x: f.x + s * 185 * a, y: f.y - HALT + 14 * a, k: gr, neig: 0, sx: -s, sy: 0.1, haelt: false }; }
-    const wart = mische(o.cx, M + s * 150, smooth(e / 0.38)), a = smooth((e - 0.47) / 0.11); return { x: mische(wart, q.x, a), y: mische(o.cy - HALT - 40 * smooth(e / 0.38), y, a), k: gr, neig: a > 0.9 ? neig : 0, sx: e < 0.5 ? -s : s * 0.8, sy: 0.3, haelt: e >= 0.53 };
+    const wart = mix(o.cx, M + s * 150, smooth(e / 0.38)), a = smooth((e - 0.47) / 0.11); return { x: mix(wart, q.x, a), y: mix(o.cy - HALT - 40 * smooth(e / 0.38), y, a), k: gr, neig: a > 0.9 ? neig : 0, sx: e < 0.5 ? -s : s * 0.8, sy: 0.3, haelt: e >= 0.53 };
   }
   return { x: p.x, y: p.y - HALT, k: gr, neig: Z.dir * 0.22 * Math.sin(l.k * Math.PI), sx: Z.dir * 0.8, sy: 0.5, haelt: true };
 }
@@ -195,7 +194,7 @@ function band(c, o, l, t, b, wer) {
   for (const d of o.t === GRAF ? (trag ? [Z.dir] : [-1, 1]) : [o.t === POST ? -o.sign : 0]) {
     const frei = o.r + 34, rand = k => { const p = bahn(o, k, d); return Math.hypot(p.x - o.cx, p.y - o.cy) < frei; };
     let k0 = trag ? l.k : 0, k1 = 1; if (!trag) { while (k0 < 0.6 && rand(k0)) k0 += 0.02; if (o.t === POST) k1 = 1 - k0; }   // das Band beginnt erst außerhalb des Fangkreises
-    const n = 14, pfad = () => { c.beginPath(); for (let i = 0; i <= n; i++) { const p = bahn(o, mische(k0, k1, i / n), d); i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y); } };
+    const n = 14, pfad = () => { c.beginPath(); for (let i = 0; i <= n; i++) { const p = bahn(o, mix(k0, k1, i / n), d); i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y); } };
     if (k0 < 0.96) { pfad(); c.lineWidth = 17; c.strokeStyle = "rgba(30,8,46,.6)"; c.stroke(); c.lineWidth = 10; c.strokeStyle = `rgba(${col},.55)`; c.stroke(); c.lineWidth = 6; c.strokeStyle = "#fff"; c.setLineDash([2, 26]); c.lineDashOffset = o.t === POST && !trag ? 0 : -t * 60; c.stroke(); c.setLineDash([]); }
     if (trag || o.t !== POST) { const e = bahn(o, 1, d); zielring(c, e.x, e.y, t, o.t === LIFT); }   // Zwillingspost: Ziel erst nach dem Fang, vorher ist es der andere Fangkreis
   }
@@ -528,7 +527,7 @@ function ritter(c, x, d, X) {
   const S = ["#4c5795", "#a9b8ea", "#3c4580"], hops = froh && !calm ? Math.abs(Math.sin(g * 6)) * 13 * froh : 0;
   c.save(); c.translate(x, y); if (teil !== 2) shape(c, box(-52, -14, 104, 20, 5), "#432659", L, 5); c.translate(0, -hops);
   const arm = (e, ex, ey, hx, hy) => { c.lineCap = c.lineJoin = "round"; for (const [w, col] of [[27, L], [17, "#7d8cc8"]]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(e * 42, -138); c.lineTo(ex, ey); c.lineTo(hx, hy); c.stroke(); } };
-  const w2 = calm ? 0 : Math.sin(g * 7) * 6; if (teil !== 2) for (const e of [-1, 1]) arm(e, e * mische(58, 74, froh), mische(-106, -152, froh) + traurig * 6, e * mische(mische(40, 62, froh), 36, traurig), mische(mische(-84, -206, froh), -66, traurig) + w2 * froh);
+  const w2 = calm ? 0 : Math.sin(g * 7) * 6; if (teil !== 2) for (const e of [-1, 1]) arm(e, e * mix(58, 74, froh), mix(-106, -152, froh) + traurig * 6, e * mix(mix(40, 62, froh), 36, traurig), mix(mix(-84, -206, froh), -66, traurig) + w2 * froh);
   if (froh > 0.02) fahne(c, d * 62, -196 + w2, 0.95, froh, calm ? 1 : t, TEAM[team]);
   if (teil !== 2) blit(c, layer("schloss-ritter" + d, -66, -166, 66, -14, b => {
     const m = linX(b, -46, 46, [[0, S[0]], [0.4, S[1]], [1, S[2]]]);

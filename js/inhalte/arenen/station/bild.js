@@ -3,7 +3,7 @@
 // nach oben, alles schwebt. Die Lampenuhr der Maschine füllt sich bis zum Alarm und läuft in der Pause leer.
 // Alles folgt der Uhr aus mechanik.js (o.z.b), Fenster und Kulisse schmücken nur. bg = ruhender Hintergrund, mid = je Bild
 // dahinter, lite = dasselbe ohne Lichtflecke und Kleinkram, obs = Kisten und Putzdrohnen
-import { FT, G, HR, INK, JUBEL, TAU, TEAM_RGB, W, back, blit, bodenX, box, clamp, ell, eo, glow, inside, layer, lin, linX, mix, poly, rng, shape, smooth, star, streu } from "../../zeichnen.js";
+import { FT, G, HR, INK, JUBEL, TAU, TEAM_RGB, W, back, bauteile, blit, bodenX, box, clamp, ell, eo, glow, inside, layer, lin, linX, mix, poly, rng, shape, smooth, star, streu } from "../../zeichnen.js";
 
 let M = W / 2;                                       // Feldmitte; folgt der Feldgröße (frisch)
 const frisch = () => { M = W / 2; };
@@ -18,10 +18,10 @@ const flach = s => smooth((sicht(s) + 105) / 130);
 
 /** Zustand der Regel fürs Bild; sek = Sekunden seit Beginn der Vorwarnung, rest = Sekunden bis zur Landung */
 const RUHE = { on: false, u: 99, k: 0, vor: 0, warn: 0, zug: 0, greif: 0, left: 0, land: 99, voll: 0.42, sek: 0, rest: 9 };
-/** Uhr der Maschine aus mechanik.js (o.z.b); in der Wiederholung die von damals (s.view.obsP) */
+/** Uhr der Maschine aus mechanik.js (o.z.b) */
 function lage(s) {
-  const l = s.st && s.st.obs || [], i = l.findIndex(x => x.t === "station-null"), o = l[i]; if (!o) return RUHE;
-  const z = (s.view && s.view.obsP && s.view.obsP[i] || o).z.b; return { ...z, sek: z.warn * o.warn, rest: z.left * o.on };
+  const [o] = bauteile(s, "station-null"); if (!o) return RUHE;
+  const z = o.z.b; return { ...z, sek: z.warn * o.warn, rest: z.left * o.on };
 }
 /** Pulsen der Vorwarnung: 1,25-mal je Sekunde, weich; bei weniger Bewegung einmal hell und bleibt so */
 const blink = (z, calm) => (z.warn > 0 ? (calm ? smooth(z.sek / 0.4) : 0.5 - 0.5 * Math.cos(z.sek * TAU * 1.25)) : 0);

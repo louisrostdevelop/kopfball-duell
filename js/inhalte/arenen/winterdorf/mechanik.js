@@ -10,7 +10,7 @@
 // Merker am Ball: wdH = 1 in der Hand, wdT = Spielzeit, zu der der Halt bzw. danach die Sperre endet, wdD Wurfseite,
 //   wdS Tempo im Schnee (0 draußen, -1 vom Schnee freigegeben). Sie stehen am Ball, weil der Bot die Bahn auf einer Kopie
 //   vorausrechnet und dabei nur den Ball ändern darf; takt räumt auf, was nach einer Korrektur nicht stimmen kann.
-import { FIELD_REF, G, GOAL_W, STEP, W, ballG, dhypot, ev, wgt } from "../../werkzeug.js";
+import { G, STEP, W, ballG, dhypot, ev, feldMass, wgt } from "../../werkzeug.js";
 
 // Fäustling: Zeiten in s, Wurfziel als Abstand zur Mitte (Normalgröße), Flugzeit des Wurfs, Sperre bis zum nächsten Fang,
 // oben: so weit über seinem Platz ist er bis zum Anpfiff (o.y; der Anstoßpunkt ist frei). Gefangen wird immer um (o.x, o.hoehe)
@@ -40,7 +40,7 @@ const amFaeustling = (b, o, m) => dhypot(b.x - o.x, b.y - o.hoehe) < m;
 function festhalten(b, o) { b.x = o.x; b.y = o.hoehe; b.vx = 0; b.vy = 0; b.spin = 0; b.ghost = 0.05; }
 /** Tempo des Wurfs in hohem Bogen: landet nach HAND.flug auf der Seite (Abstand wächst mit der Feldbreite wie in layouts.js) */
 function wurf(st, b, o, seite) {
-  const T = HAND.flug, tx = W / 2 + seite * HAND.ziel * (W - 2 * GOAL_W - 240) / (FIELD_REF - 2 * GOAL_W - 240);
+  const T = HAND.flug, tx = W / 2 + seite * HAND.ziel * feldMass();
   return { vx: (tx - o.x) / T, vy: (G - b.r - o.hoehe) / T - ballG(st) * T / 2 };
 }
 function werfen(st, b, o) {

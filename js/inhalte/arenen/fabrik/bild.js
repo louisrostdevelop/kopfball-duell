@@ -2,7 +2,7 @@
 // Dicke Backen = gleich kommt eine Blase. Matt = harmlos, prall mit weißem Rand = klebt. Fliegt der Ball hinein, zieht er das
 // Gummi zur langen Zunge, dann ploppt es. Pink ist nur, was klebt. Alles Bewegte kommt aus dem Zustand der Bauteile (o.z,
 // mechanik.js) und der Spielzeit: so stimmt auch die Wiederholung.
-import { FT, G, GOAL_W, INK, JUBEL, TAU, W, blit, bodenX, box, clamp, ell, glow, inside, layer, lin, linX, poly, rng, shade, shape, smooth, star, tiefe, tile } from "../../zeichnen.js";
+import { FT, G, INK, JUBEL, TAU, W, bauteile, blit, bodenX, box, clamp, ell, feldMass, glow, inside, layer, lin, linX, poly, rng, shade, shape, smooth, star, tiefe, tile } from "../../zeichnen.js";
 
 // ---------- KULISSE ----------
 const L = "#3a1746", F = "#b98a6c";   // Kontur der Maschine; helle Kontur der hinteren Ebene
@@ -11,7 +11,7 @@ const GUM = "#ff4fa3", GUMH = "#ff9ccd", GUMD = "#e0217f";                      
 const KUGEL = ["#f2564b", "#ffc63f", "#fff1d8", "#74c95c", "#9a78e0"], TEAM = [["#ff7a1a", "#ffb066"], ["#1fc4ec", "#93ecff"]];
 let M = W / 2, B0 = { k: 1, D: 120, oben: -60 }, ballJetzt = null, NEIG = 0;   // Feldmitte, Maß der Maschine (je Bildhöhe), Ball im gezeigten Stand, Neigung der Maschine -1..1
 const frisch = () => { M = W / 2; };
-const SX = () => (W - 2 * GOAL_W - 240) / (1520 - 2 * GOAL_W - 240), HORN = () => 285 * SX();
+const HORN = () => 285 * feldMass();
 /** Die Maschine passt sich der Höhe unter der Anzeige an: am Handy flachere Kuppel und etwas kleiner. top = Unterkante der Anzeige */
 const mass = (top = -60) => { const a = SOCKEL - top - 40, k = clamp(a / 334, 0.72, 1.06), D = Math.round(clamp(a / k - 240, 62, 150) / 4) * 4; return { k, D, oben: SOCKEL - (240 + D) * k }; };
 const SOCKEL = 344, MUND = -84;   // Fuß der Maschine; Mund in ihren eigenen Maßen (0 = Fuß)
@@ -51,7 +51,7 @@ export default ({ pitch, fieldLines, front }) => ({
 
 /** st ohne s: ruhender Grund (Bewegtes kommt je Bild dazu); st mit s: Vorschaubild, alles einmal */
 function kulisse(c, s, sparsam) {
-  frisch(); const t = s.calm ? 2 : s.t, el = s.el || 0, g = s.goalT, st = s.st, obs = (st && st.obs) || [], q = (s.view && s.view.obsP) || obs, teile = obs.map((o, i) => (q[i] && q[i].z ? { ...o, z: q[i].z } : o));
+  frisch(); const t = s.calm ? 2 : s.t, el = s.el || 0, g = s.goalT, st = s.st, obs = (st && st.obs) || [], teile = bauteile(s);
   ballJetzt = s.view && s.view.b; B0 = mass(s.top ?? s.y0 + 130);
   const grund = s.still && !st, bd = teile.find(o => o.tempo), weg = bd ? bd.z.weg * bd.sign : -(s.calm ? 0 : t * 60);   // alle Räder laufen mit den Bändern im Spiel
   if (!sparsam) {

@@ -1,7 +1,7 @@
 // Die Geister wohnen in den Bildern. Alle 7,5 s steigt einer aus dem Rahmen (die Zwillinge und die Kleinen zu zweit), wartet
 // in seinem Fangkreis und trägt den Ball auf fester Bahn und in fester Zeit ein Stück; höchstens einmal je Auftritt.
 // Wer den getragenen Ball trifft, klatscht ihn dem Geist ab. Supers fliegen durch, Spieler berührt kein Geist.
-import { W, dhypot, ev } from "../../werkzeug.js";
+import { W, dhypot, ev, weich } from "../../werkzeug.js";
 
 // Takt in s ab dem Anpfiff: bis warn ruhig (die drei Kerzen gehen an), dann rappelt das Bild, ab da greift er zu, ab heim nicht mehr
 const TAKT = 7.5, WARN = 3.2, DA = 4.6, HEIM = 7;
@@ -12,7 +12,7 @@ const ART = { "schloss-graf": 0, "schloss-post": 1, "schloss-lift": 2 }, geist =
 
 /** Tragebahn von o zum Anteil k (0 bis 1): Ort und Tempo; x, y = Ort des Griffs, dir = Richtung. Gleich in bild.js (Test) */
 function bahn(o, k, dir, x = o.cx, y = o.cy) {
-  const e = k * k * (3 - 2 * k), de = 6 * k * (1 - k) / o.dur, u = Math.min(1, k / 0.35), a = 1 - u * u * (3 - 2 * u), da = u < 1 ? -6 * u * (1 - u) / (0.35 * o.dur) : 0;
+  const e = weich(k), de = 6 * k * (1 - k) / o.dur, u = Math.min(1, k / 0.35), a = 1 - weich(u), da = u < 1 ? -6 * u * (1 - u) / (0.35 * o.dur) : 0;
   const lift = o.t === "schloss-lift", s = lift ? 0 : dir * (o.weit || Math.abs(2 * o.cx - W)), h = lift ? e : 4 * e * (1 - e), dh = lift ? 1 : 4 * (1 - 2 * e);
   return { x: o.cx + (x - o.cx) * a + s * e, y: o.cy + (y - o.cy) * a - o.hub * h, vx: (x - o.cx) * da + s * de, vy: (y - o.cy) * da - o.hub * dh * de };
 }

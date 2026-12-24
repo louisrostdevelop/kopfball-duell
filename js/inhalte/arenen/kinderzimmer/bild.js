@@ -4,7 +4,7 @@
 // Fürs Auge gilt: weißer Rand = fest, roter Pfeil = gleich bewegt sich etwas dorthin. Alles, was mitspielt, folgt aus o.z in
 // mechanik.js (Rinne a, dir, warn; Zug s, dir, warn; beide hold, tk, t0, sg), der Rest aus der Zeit.
 // Orte gelten für die normale Feldbreite; mittig() rückt die Kulisse in die Mitte des Felds im laufenden Spiel.
-import { FT, G, GOAL_W, INK, JUBEL, TAU, TEAM_RGB, W, W0, back, blit, bodenX, box, clamp, ell, glow, inside, layer, lin, linX, mittig, mix, poly, rng, shade, shape, smooth, tiefe } from "../../zeichnen.js";
+import { FT, G, INK, JUBEL, TAU, TEAM_RGB, W, W0, back, bauteile, blit, bodenX, box, clamp, ell, feldMass, glow, inside, layer, lin, linX, mittig, mix, poly, rng, shade, shape, smooth, tiefe } from "../../zeichnen.js";
 
 const M = W0 / 2, NA = "#17204f";                     // NA: Kontur der Kulisse (weicher als INK)
 const at = (x, y) => bodenX(x, y, M);
@@ -15,11 +15,10 @@ const male = (c, key, r, draw, x = 0, y = 0) => blit(c, layer("kinderzimmer-" + 
 // ---------- Lage des laufenden Bilds ----------
 const WARN = 1.4, KETTE = 2.4;                        // Ankündigung wie in mechanik.js; so lange läuft vorher die Murmel
 const FREI = 1.6, KURVE = 132, ABSTAND = 118, KL = Math.PI * KURVE, FRUEH = 0.7075;   // Maße aus mechanik.js
-const mass = () => (W - 2 * GOAL_W - 240) / (1520 - 2 * GOAL_W - 240);
 let S = { t: 0, el: 0, goalT: 9, goalI: 0, calm: true, fein: false, wach: 0, kopfK: 0.88, kopfY: 98, ball: { x: M, y: 100 }, rinne: null, zug: null };
 /** fein: hohe Grafik, dann auch Rauch, Spielzeugregen und Lichtkegel */
 function neueLage(s, dx, fein) {
-  const obs = (s.st?.obs || []).map((o, i) => { const q = s.view?.obsP?.[i]; return q?.z ? { ...o, z: q.z } : o; });
+  const obs = bauteile(s);
   const rinne = obs.find(o => o.t === "kinderzimmer-rinne"), zug = obs.find(o => o.t === "kinderzimmer-zug"), z = (rinne || zug)?.z, b = s.view?.b;
   const wach = z ? (z.hold ? (z.tk < 0 ? 0 : 1 - smooth((s.el - z.tk) / 0.4)) : smooth((s.el - z.t0) / 0.5)) : s.st?.ph === "play" ? 1 : 0;
   flach = s.y0 > -230;
@@ -30,7 +29,7 @@ function neueLage(s, dx, fein) {
 /** Sekunden bis zur nächsten Wirkung (Rinne kippt, Lok wird fest); null: es läuft kein Spiel */
 function rest(o) {
   if (o.z.hold) return null;
-  const u = S.el - o.z.t0, m = mass(), erst = o === S.zug ? o.erst + (o.lauf * m + KL - KURVE * FRUEH) / (o.v * m) : FREI;
+  const u = S.el - o.z.t0, m = feldMass(), erst = o === S.zug ? o.erst + (o.lauf * m + KL - KURVE * FRUEH) / (o.v * m) : FREI;
   return u < erst ? erst - u : o.per - (u - erst) % o.per;
 }
 /** Jubel 0 bis 1 (mit Überschwingen), endet spätestens mit dem Anpfiff; bei „Weniger Bewegung“ ein Standbild */
@@ -393,7 +392,7 @@ function malRinne(c, o) {
 const HINTEN = FT + 26, bodenY = d => G - d * (G - HINTEN), gross = d => 1 - 0.22 * d;   // d: 0 vorn auf dem Feld, 1 hinten an der Wand
 /** Ort auf der Strecke, s Weg der Lok seit der Abfahrt: x, tiefe, r Blickrichtung quer (-1 bis 1), kommt auf uns zu; null: hinter Schlummi */
 function ort(o, s) {
-  const L = o.lauf * mass(), kv = L + KL, d = o.z.dir; let x, r = 1;
+  const L = o.lauf * feldMass(), kv = L + KL, d = o.z.dir; let x, r = 1;
   if (s <= 0 || s >= 4 * L + 2 * KL) return null;
   if (s < L) { x = -s; r = -1; } else if (s < kv) { const w = (s - L) / KURVE; x = -L - KURVE * Math.sin(w); r = -Math.cos(w); } else if (s < kv + 2 * L) x = s - kv - L;
   else if (s < 2 * kv + L) { const w = (s - kv - 2 * L) / KURVE; x = L + KURVE * Math.sin(w); r = Math.cos(w); } else { x = 2 * kv + 2 * L - s; r = -1; }
@@ -408,7 +407,7 @@ function gleis(b, L) {
   b.lineWidth = 6; b.strokeStyle = "#3a1c4e"; b.stroke(); b.fillStyle = "#9a6a88"; b.fill();
   for (const k of [A, I]) { b.beginPath(); b.moveTo(M - L, k.y + k.h); b.lineTo(M + L, k.y + k.h); b.ellipse(M + L, k.y, k.x, k.h, 0, Math.PI / 2, -Math.PI / 2, true); b.lineTo(M - L, k.y - k.h); b.ellipse(M - L, k.y, k.x, k.h, 0, -Math.PI / 2, -Math.PI * 1.5, true); for (const [lw, col] of [[9, "#3a1c4e"], [5, "#b796c6"], [2, "#e6d0ec"]]) { b.lineWidth = lw; b.strokeStyle = col; b.stroke(); } }
 }
-const malGleis = (c, o) => { const L = o.lauf * mass(), x = L + KURVE + 40; male(c, "gleis" + Math.round(L), [M - x, HINTEN - 30, M + x, G + 40], b => gleis(b, L)); };
+const malGleis = (c, o) => { const L = o.lauf * feldMass(), x = L + KURVE + 40; male(c, "gleis" + Math.round(L), [M - x, HINTEN - 30, M + x, G + 40], b => gleis(b, L)); };
 
 // Wagen von der Seite (Fahrt nach rechts) und von vorn oder hinten; Oberkanten wie UMRISS in mechanik.js
 const ZR = [-92, -138, 104, 18], RAD = (b, x, r) => { shape(b, ell(x, -r, r), "#ffd02e", INK, 4.5); shape(b, ell(x, -r, r * 0.36), "#fff1cf", INK, 3); };
@@ -462,7 +461,7 @@ function malWagen(c, o, nur) {
 }
 /** Der Zug kommt gleich nach vorn: rote Winkel laufen von seiner Seite aus das Gleis entlang, ein Pfeil zeigt die Fahrtrichtung */
 function ansage(c, o) {
-  const { warn, dir } = o.z, L = o.lauf * mass(); if (!(warn > 0)) return;
+  const { warn, dir } = o.z, L = o.lauf * feldMass(); if (!(warn > 0)) return;
   c.beginPath(); for (let k = 0; k < 10; k++) { if (k / 10 > warn * 1.2) break; const x = M + dir * (mix(-L + 20, L - 20, k / 9)); c.moveTo(x - dir * 9, G - 1); c.lineTo(x + dir * 8, G + 8); c.lineTo(x - dir * 9, G + 17); } c.strokeStyle = INK; c.lineWidth = 15; c.stroke(); c.strokeStyle = "#ff3b4e"; c.lineWidth = 8; c.stroke();
   pfeil(c, M - dir * (L - 10), G - 196, dir > 0 ? 0 : Math.PI, clamp(warn * 5, 0, 1), 1.3);
 }

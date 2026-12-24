@@ -19,7 +19,7 @@ const PLATZ = daten.layouts.map((l, i) => { const o = spiel(i).obs[0]; assert.ok
 
 test("die Tragebahn der Zeichnung ist die der Mechanik", () => {
   const nur = f => /function bahn\([\s\S]*?\n}\n/.exec(readFileSync(new URL(f, import.meta.url), "utf8"))[0];
-  assert.equal(nur("bild.js"), nur("mechanik.js"));
+  assert.equal(nur("bild.js").replaceAll("smooth(", "weich("), nur("mechanik.js"));   // dieselbe Stufe (layers.js), nur anders genannt
 });
 
 test("Takt: vor 4,6 s und nach 7 s greift keiner zu, danach höchstens einmal je Auftritt; Tragen dauert nie länger als vorgesehen", () => {

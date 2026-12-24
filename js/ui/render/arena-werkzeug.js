@@ -44,7 +44,16 @@ export function bauschwolke(b, x, y, k) {
   b.fillStyle = "#fffdf2"; b.beginPath(); p(b); b.fill(); inside(b, p, () => { b.fillStyle = "rgba(120,196,205,.5)"; b.fillRect(x - 130 * k, y + 16 * k, 260 * k, 30 * k); });
 }
 
+// ---------- Figuren ----------
+/** Blickrichtung [x, y] (Länge 1) von x, y zu einem Ziel { x, y } */
+export const blickVon = (x, y, ziel) => { const dx = ziel.x - x, dy = ziel.y - y, d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d]; };
+/** Neigung (rad) einer Figur, die sich um ihre Füße dreht: beim Laufen, Springen und Grätschen */
+export const figurNeigung = p => (p.slide > 0 ? -p.slideDir * 0.34 : !p.onG ? clamp(p.vx / 700, -1, 1) * 0.06 : clamp(p.vx / 600, -1, 1) * 0.09);
+
 // ---------- Bauteile ----------
+/** Bauteile des gezeigten Bilds, alle oder die eines Namens: in der Wiederholung mit dem Zustand z von damals (Lage o.x, o.y: die von jetzt) */
+export const bauteile = (s, name) => (s.st?.obs || []).map((o, i) => { const z = s.view?.obsP?.[i]?.z; return z ? { ...o, z } : o; }).filter(o => !name || o.t === name);
+
 // Alle wie obs einer Arena: (c, o, q, t, el, s) mit o = Hindernis, q = gezeigte Lage, t = Bildzeit, el = Spielzeit,
 // s = { farben (daten.js), goalT, calm, hi }
 /** Aufleuchten nach einem Treffer: 1, nach 0,25 s 0 */

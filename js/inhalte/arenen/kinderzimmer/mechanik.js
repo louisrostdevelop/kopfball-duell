@@ -14,10 +14,9 @@
 // ersten Kippung bzw. Richtung der ersten Fahrt (1 = nach rechts; erst ausgelost, dann nach jedem Tor gewechselt). Alles
 // andere folgt aus der Spielzeit: so rechnet auch der Bot voraus. Für die Zeichnung stehen Lage und Ansage fertig daneben
 // (Rinne a, warn, dir; Zug s, dir, warn).
-import { FIELD_REF, G, GOAL_W, W, ballG, bv, clamp, dcos, dhypot, dsin, ev, footH, rnd } from "../../werkzeug.js";
+import { G, W, ballG, bv, clamp, dcos, dhypot, dsin, ev, feldMass, footH, rnd, weich } from "../../werkzeug.js";
 
 const PI = Math.PI, LANGE = 90000;   // so lange (Sekunden) kann ein Spiel höchstens laufen
-const smooth = k => { const q = clamp(k, 0, 1); return q * q * (3 - 2 * q); };
 
 // ---------- Rinne ----------
 // schub: die Rinne ist glatt gewachst, der Ball kommt schneller ins Rollen als durch die Schräge allein, bis Tempo rollV
@@ -26,11 +25,11 @@ const RINNE = { schub: 2500, rollV: 600, warn: 1.4, kipp: 0.45, frei: 1.6, e: 0.
 /** Lage zur Spielzeit t: a Neigung (Bogenmaß, > 0 = rechte Seite tief), da Drehtempo, dir Seite, zu der sie geneigt ist (0 = offen), warn 0 bis 1 */
 function rinneAt(o, t) {
   const z = o.z;
-  if (z.hold) return { a: z.a0 * (1 - smooth((t - z.tk) / RINNE.zurueck)), da: 0, dir: 0, warn: 0 };
+  if (z.hold) return { a: z.a0 * (1 - weich((t - z.tk) / RINNE.zurueck)), da: 0, dir: 0, warn: 0 };
   const u = t - z.t0 - RINNE.frei;
   if (u < 0) return { a: 0, da: 0, dir: 0, warn: clamp((u + RINNE.warn) / RINNE.warn, 0, 1) };
   const n = Math.floor(u / o.per), v = u - n * o.per, d = (n % 2 ? -1 : 1) * z.sg, q = clamp(v / RINNE.kipp, 0, 1), a0 = n ? -d * o.amp : 0, da = d * o.amp - a0;
-  return { a: a0 + da * smooth(q), da: q < 1 ? da * 6 * q * (1 - q) / RINNE.kipp : 0, dir: d, warn: clamp((v - o.per + RINNE.warn) / RINNE.warn, 0, 1) };
+  return { a: a0 + da * weich(q), da: q < 1 ? da * 6 * q * (1 - q) / RINNE.kipp : 0, dir: d, warn: clamp((v - o.per + RINNE.warn) / RINNE.warn, 0, 1) };
 }
 
 function rinneBall(st, b, o, dt) {
@@ -66,10 +65,9 @@ const UMRISS = {
 const WURF = { hub: 620, mit: 0.25, e: 0.55, wuerfel: 700, wuerfelK: 1.05, dreieck: 420, dreieckVx: 330, bogen: 270, bogenVx: 190, lok: 380, lokE: 0.55 };
 
 /** Strecke und Tempo wachsen mit dem Feld, der Fahrplan bleibt gleich; Wagen und Kurven behalten ihre Größe */
-const mass = () => (W - 2 * GOAL_W - 240) / (FIELD_REF - 2 * GOAL_W - 240);
 /** Lok zur Spielzeit t: s Weg seit der Abfahrt hinter dem Elefanten (0 = noch dort), dir Fahrtrichtung vorn, warn: sie wird gleich fest */
 function fahrt(o, t) {
-  const z = o.z, m = mass(), v = o.v * m, L = o.lauf * m;
+  const z = o.z, m = feldMass(), v = o.v * m, L = o.lauf * m;
   let S = v * ((z.hold ? z.tk : t) - z.t0 - o.erst), n = 0;
   if (S >= 0) { n = Math.floor(S / (v * o.per)); S -= n * v * o.per; }
   const fest = L + KL - ZUG.kurve * FRUEH, warn = z.hold ? 0 : clamp((S - fest + v * ZUG.warn) / (v * ZUG.warn), 0, 1) * (S < fest ? 1 : 0);
@@ -78,7 +76,7 @@ function fahrt(o, t) {
 }
 /** Wagen i: x Mitte, tiefe 0 (vorn, im Spiel) bis 1 (hinten), hart 0 bis 1 (fest, sobald > 0; so weit ist der Klotz gewachsen), vx Tempo */
 function wagenAt(o, f, i) {
-  const m = mass(), L = o.lauf * m, r = ZUG.kurve, vorn = L + KL, s = f.s - i * ZUG.abstand;
+  const m = feldMass(), L = o.lauf * m, r = ZUG.kurve, vorn = L + KL, s = f.s - i * ZUG.abstand;
   if (s <= 0 || s >= 4 * L + 2 * KL) return { x: W / 2, tiefe: 1, hart: 0, vx: 0, da: false };
   let x, tiefe = 0, vx = 1;
   if (s < L) { x = -s; tiefe = 1; vx = -1; }
@@ -173,13 +171,13 @@ export default {
     },
     "kinderzimmer-zug": {
       grenzen: { ...merker, s: [0, 20000], dir: seite },
-      start(st, o) { o.z = { hold: 1, tk: -1, t0: 0, sg: 1, warn: 0, s: 0, dir: 1 }; if (!st.p) o.z.s = 2 * o.lauf * mass() + KL + (o.ladung.length - 1) * ZUG.abstand / 2; },   // Vorschau: mitten im Feld
+      start(st, o) { o.z = { hold: 1, tk: -1, t0: 0, sg: 1, warn: 0, s: 0, dir: 1 }; if (!st.p) o.z.s = 2 * o.lauf * feldMass() + KL + (o.ladung.length - 1) * ZUG.abstand / 2; },   // Vorschau: mitten im Feld
       takt(st, o) {
         const z = o.z, warn = z.warn;
         anpfiff(st, z);
         const f = fahrt(o, st.el);
         z.s = f.s; z.dir = f.dir; z.warn = f.warn;
-        if (f.warn > 0 && !(warn > 0)) ev(st, { t: "obs", x: W / 2 - f.dir * o.lauf * mass(), y: G - 90, v: 600, k: "kinderzimmer-pfiff" });
+        if (f.warn > 0 && !(warn > 0)) ev(st, { t: "obs", x: W / 2 - f.dir * o.lauf * feldMass(), y: G - 90, v: 600, k: "kinderzimmer-pfiff" });
       },
       ball: zugBall, spieler: zugSpieler,
     },

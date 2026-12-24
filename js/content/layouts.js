@@ -30,7 +30,7 @@
 //   - über Blöcken und ihrem Anlauf keine Plattform (sonst stößt man beim Hochspringen an und kommt nie drauf)
 //   - Spielspaß (Computer gegen Computer, Vergleich mit freiem Feld): Zufallstore möglichst unter 25 %, Ballkontakte
 //     nicht unter 85 %
-import { BR, W, FIELD_REF, G, GOAL_W } from "./config.js";
+import { BR, W, FIELD_REF, G, GOAL_W, clamp } from "./config.js";
 import { jeder } from "./bestand.js";
 import { t as tr } from "./i18n.js";
 import { datan2, dcos, dsin } from "./dmath.js";
@@ -41,6 +41,10 @@ export const LAYOUTS = Object.fromEntries(jeder("arenen").map(a => [a.id, a.layo
 for (const [ar, list] of Object.entries(LAYOUTS)) list.forEach((l, i) => {
   for (const f of ["name", "desc"]) Object.defineProperty(l, f, { enumerable: true, get: () => tr(`layout.${ar}.${i}.${f}`) });
 });
+/** Abstände wachsen mit der Feldbreite: Faktor zum Feld mit FIELD_REF, auf das dx und Ähnliches abgestimmt sind */
+export const feldMass = () => (W - 2 * GOAL_W - 240) / (FIELD_REF - 2 * GOAL_W - 240);
+/** Weiche Stufe: 0 bis 1 mit sanftem Anfang und Ende, außerhalb begrenzt */
+export const weich = k => { const x = clamp(k, 0, 1); return x * x * (3 - 2 * x); };
 export const layoutsFor = arena => LAYOUTS[arena] || [];
 /** Arenen, deren Besonderheit (Fahrtwind, Wackelpudding, Pendelstein, Lüftungsschacht, Karussell) immer mitspielt: ohne gewählte Hindernisse gilt Layout 0 */
 const ALWAYS = new Set(["zug", "tisch", "tempel", "dach", "jahrmarkt"]);
@@ -53,7 +57,7 @@ export const BAUTEILE = new Set(["plat", "bump", "ramp", "geyser", "bubbles", "w
 export function buildObstacles(arena, idx) {
   const list = layoutsFor(arena)[idx];
   if (!list) return [];
-  const sx = (W - 2 * GOAL_W - 240) / (FIELD_REF - 2 * GOAL_W - 240); // Abstände mit der Feldbreite skalieren (abgestimmt auf FIELD_REF)
+  const sx = feldMass();
   const out = [];
   const add = (it, sign) => {
     const o = { t: it.t, cx: W / 2 + sign * it.dx * sx, cy: it.y ?? G, w: it.w || 0, h: it.h || (it.y >= 480 ? G - it.y : 18), block: it.t === "plat" && it.y >= 480, r: it.r || 0, k: it.k || 1, slick: !!it.slick, icicle: !!it.icicle, mv: null, sign };
@@ -131,6 +135,7 @@ export function rideOut(o, ride, br, t = ride.t + WHEEL.ride, k = v => v) {
 const SWING_BACK = 0.8;   // so lange schwingt der Stein vor dem Anstoß nach außen
 /** Pendelstein zur Zeit t: Auslenkung a und Winkeltempo da */
 export function pendSwing(o, t) {
+  // (weich() rundet hier in der letzten Stelle anders: der Dschungeltempel soll bitgleich bleiben)
   if (o.hold) { const k = Math.max(0, Math.min(1, (t - o.tk) / SWING_BACK)); return { a: o.a0 + (o.sg * o.amp - o.a0) * k * k * (3 - 2 * k), da: 0 }; }
   const w = 2 * Math.PI / o.per, q = w * (t - o.t0);
   return { a: o.sg * o.amp * dcos(q), da: -o.sg * o.amp * w * dsin(q) };

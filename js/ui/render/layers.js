@@ -1,12 +1,14 @@
 // Zeichenkasten für Arenen und Momente: Verläufe, Formen mit Kontur und vorgezeichnete Ebenen (einmal malen, je Bild
 // aufkopieren). Die Ebenen sind begrenzt und werden bei neuer Arena oder Bildgröße freigegeben (render.js, buildBg).
+import { weich } from "../../content/layouts.js";
 import { INK, TAU } from "./paint.js";
 
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const eo = k => 1 - (1 - clamp(k, 0, 1)) ** 3;
 /** Überschwingen: für Teile, die ins Bild springen */
 export const back = k => { const x = clamp(k, 0, 1) - 1; return 1 + 2.7 * x ** 3 + 1.7 * x ** 2; };
-export const smooth = k => { const x = clamp(k, 0, 1); return x * x * (3 - 2 * x); };
+/** Weiche Stufe, dieselbe wie in der Mechanik */
+export const smooth = weich;
 /** Gleichmäßig gestreute Orte 0..1 ohne Muster: für Schnee, Glut, Blasen (i-tes Teilchen, quer und längs) */
 export const streu = i => [(i * 0.6180339887) % 1, (i * 0.7320508076) % 1];
 /** Fester Zufall: gleiche Zahl, gleiche Folge */

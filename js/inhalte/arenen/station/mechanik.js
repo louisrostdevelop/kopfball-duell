@@ -5,7 +5,7 @@
 //   station-kiste: Frachtkiste zu einem Block (plat, gleiches dx). Mit Schwerkraft gilt nur der Block. In der Pause ist er
 //                  weg und die Kiste schwebt oben (Oberkante up) als Prellkissen nur für den Ball. Sinkend ist sie
 //                  durchlässig; der Block gilt erst wieder, wenn niemand mehr darin steckt: So klemmt nie etwas
-import { BAR_T, G, GOAL_W, HR, STEP, W, ballG, barY, clamp, collideRect, dsin, ev, gMul, pr, pv } from "../../werkzeug.js";
+import { BAR_T, G, GOAL_W, HR, PG, PU, STEP, W, ballG, barY, clamp, collideRect, dsin, ev, gMul, pr, weich, wgt } from "../../werkzeug.js";
 
 const AUF = 0.8, AB = 0.55, STAUB = 2.2, FORT = 99;   // Aufsteigen, Sinken; so lange vor der Vorwarnung findet der Roboter Staub
 /** Spielgefühl der Pause (px, s): Ball und Spieler pendeln sich auf Kopfhöhe ein, so bleibt der Ball immer erreichbar */
@@ -15,7 +15,7 @@ const PAUSE = {
   decke: 310, deckeA: 3000, mitte: 190, lahm: 130, latte: 900, // hoch oben: zurück ins Bild; langsamer Ball treibt zur Feldmitte
   hover: 70, heben: 160, auf: 320, ab: 145, acc: 2000, kopf: 210,   // Spieler: Schwebehöhe, Tempo hoch / runter (unter 150: kein Draufspringen aus Versehen), höchste Kopfhöhe
 };
-const eins = v => (v < 0 ? 0 : v > 1 ? 1 : v), weich = v => { const x = eins(v); return x * x * (3 - 2 * x); };
+const eins = v => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 /**
  * Bild der Uhr z zur Spielzeit el (reist als z.b mit, die Zeichnung liest nur das):
@@ -41,8 +41,8 @@ function uhr(o, z, el) {
 const maschine = st => (st.obs || []).find(o => o.t === "station-null" && o.z);
 const block = (st, o) => st.obs.find(q => q.t === "plat" && q.cx === o.cx);
 /** Fallbeschleunigung des Balls, wie das Spiel sie rechnet (Regel „Gewicht“, Power-up Schwerelos); des Spielers */
-const fallBall = st => ballG(st) * ({ light: 0.78, heavy: 1.25 }[st.rules.weight] || 1) * (st.floatT > 0 ? 0.4 : 1);
-const fallKopf = st => pv(pv(3000)) * gMul(st);
+const fallBall = st => ballG(st) * wgt(st).grav * (st.floatT > 0 ? PU.floatG : 1);
+const fallKopf = st => PG() * gMul(st);
 
 /** Frachtkiste zur Uhr b: Oberkante, Neigung (nur fürs Bild) */
 function kisteAt(o, unten, b, el) { return { y: unten + (o.up - unten) * b.k + dsin(el * 1.5) * 6 * b.k, rot: o.sign * (0.1 + dsin(el * 1.1) * 0.07) * b.k }; }
