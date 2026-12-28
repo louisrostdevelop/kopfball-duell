@@ -2,6 +2,7 @@
 // headstars.app (Erweiterungsseiten dürfen kein fremdes Skript laden; Protokoll im Kopf von js/bridge/captcha.js),
 // Updates vom Browser (extension-update.js), kein Service Worker, keine Installation.
 import { within, backoff } from "../captcha-wait.js";
+import { saveFetcher } from "./extension-move.js";
 import { watchUpdate } from "./extension-update.js";
 
 const SITE = "https://headstars.app/";
@@ -120,5 +121,7 @@ export function extensionPlatform({ chrome: c = globalThis.chrome, doc, win } = 
     installMode: () => null,
     async promptInstall() {},
     onInstallChange() {},
+    fetchSave: saveFetcher(c),
+    pinned: () => c.action.getUserSettings().then(s => s.isOnToolbar, () => true),   // unbekannt: nicht nachfragen
   };
 }

@@ -1835,6 +1835,8 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms
 .install-steps { margin: 4px 0 14px; padding-left: 1.4em; text-align: left; font-weight: 800; line-height: 1.5; }
 .install-steps li { margin: 4px 0; }
 
+@media (min-height: 500px) { .modalcard .install-steps { font-size: 17px; } }
+
 /* Code aus der Mail: groß, mittig, Ziffern gesperrt */
 #accBody input.code { text-align: center; font: 900 26px var(--display); letter-spacing: .35em; }
 #accMsg:empty { display: none; }
@@ -2614,8 +2616,18 @@ body.replay .touch * { pointer-events: none; }
 /* ---------- „Schreib uns“ (js/ui/feedback.js) ---------- */
 #pauseSound .row { flex-wrap: nowrap; }
 #pauseSound .row .btn { flex: 1; width: auto; padding-inline: 8px; }
-#btnFeedback { position: absolute; top: 4px; left: 0; z-index: 2; height: 40px; padding: 0 14px 0 10px; font-size: 17px; text-shadow: var(--o-sm); }
-#btnFeedback svg { width: 20px; height: 20px; }
+
+/* Handys hochkant: die Kopfzeile ist voll, „Schreib uns“ sitzt unter dem Zahnrad */
+@media (max-width: 480px) and (orientation: portrait) {
+  .home .hud-top { position: relative; }
+  .home #btnFeedback { position: absolute; top: calc(100% + 12px); right: 0; z-index: 2; }
+  body.confirmroom .home #btnFeedback { visibility: hidden; }   /* Platz fürs Captcha-Kästchen, wie die Bühne */
+}
+
+/* Schmale Handys quer: Vollbild gibt es auch in den Einstellungen */
+@media (max-width: 700px) and (orientation: landscape) {
+  .hud-top #btnInstall:not([hidden]) ~ #btnFullHome { display: none; }
+}
 
 /* --fb-h, --fb-y: sichtbarer Bereich über der Bildschirmtastatur */
 #feedback {
@@ -2663,7 +2675,6 @@ body.replay .touch * { pointer-events: none; }
   #fbKinds svg { width: 56px; height: 56px; }
   #fbText { font-size: 16px; }
   #btnSetFeedback { height: 34px; padding-block: 0 2px; }
-  #btnFeedback { top: 0; height: 36px; padding: 0 12px 0 8px; gap: 6px; font-size: 14px; }
   #fbForm .panel { gap: 6px; }
   .fbnote { font-size: 13px; }
 }

@@ -37,6 +37,7 @@
 <link rel="modulepreload" href="js/adapters/input/dom-input.js">
 <link rel="modulepreload" href="js/adapters/input/flick.js">
 <link rel="modulepreload" href="js/adapters/net/peerjs.js">
+<link rel="modulepreload" href="js/adapters/platform/extension-move.js">
 <link rel="modulepreload" href="js/adapters/platform/extension-update.js">
 <link rel="modulepreload" href="js/adapters/platform/extension.js">
 <link rel="modulepreload" href="js/adapters/platform/web.js">
@@ -64,6 +65,7 @@
 <link rel="modulepreload" href="js/app/matchmaking.js">
 <link rel="modulepreload" href="js/app/modes.js">
 <link rel="modulepreload" href="js/app/modi.js">
+<link rel="modulepreload" href="js/app/move.js">
 <link rel="modulepreload" href="js/app/netcode.js">
 <link rel="modulepreload" href="js/app/online-gate.js">
 <link rel="modulepreload" href="js/app/online.js">
@@ -80,6 +82,7 @@
 <link rel="modulepreload" href="js/app/ticker.js">
 <link rel="modulepreload" href="js/app/track.js">
 <link rel="modulepreload" href="js/app/warmup.js">
+<link rel="modulepreload" href="js/bridge/origins.js">
 <link rel="modulepreload" href="js/content/backend.js">
 <link rel="modulepreload" href="js/content/bestand.js">
 <link rel="modulepreload" href="js/content/career.js">
@@ -184,6 +187,7 @@
 <link rel="modulepreload" href="js/ui/screens/locker.js">
 <link rel="modulepreload" href="js/ui/screens/modes.js">
 <link rel="modulepreload" href="js/ui/screens/modi.js">
+<link rel="modulepreload" href="js/ui/screens/move.js">
 <link rel="modulepreload" href="js/ui/screens/online.js">
 <link rel="modulepreload" href="js/ui/screens/pass.js">
 <link rel="modulepreload" href="js/ui/screens/profile.js">
@@ -216,7 +220,7 @@
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15.5 3.5 7 12l8.5 8.5 2.1-2.1L11.2 12l6.4-6.4-2.1-2.1Z"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1Zm2 0h6V7a3 3 0 0 0-6 0v3Z"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6V4Z"/></symbol>
-  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2v8.2l2.6-2.6a2 2 0 1 1 2.8 2.8l-6 6a2 2 0 0 1-2.8 0l-6-6a2 2 0 1 1 2.8-2.8l2.6 2.6V4a2 2 0 0 1 2-2ZM4 19a2 2 0 0 1 2 2h12a2 2 0 1 1 0 4H6a4 4 0 0 1-4-4 2 2 0 0 1 2-2Z" transform="translate(0 -2)"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M18 2a4 4 0 1 1-3.3 6.3L9.9 10.8a4 4 0 0 1 0 2.4l4.8 2.5A4 4 0 1 1 14 18v-.2l-5.2-2.7a4 4 0 1 1 0-6.2L14 6.2V6a4 4 0 0 1 4-4Z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M12 4v10.5M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M18 2a4 4 0 1 1-3.3 6.3L9.9 10.8a4 4 0 0 1 0 2.4l4.8 2.5A4 4 0 1 1 14 18v-.2l-5.2-2.7a4 4 0 1 1 0-6.2L14 6.2V6a4 4 0 0 1 4-4Z"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><path d="M8 2h11a2 2 0 0 1 2 2v12h-2V4H8V2Zm-3 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V2ZM5 10v10h14V10H5Zm7 1.5 1.3 2.7 3 .4-2.2 2 .6 3-2.7-1.5-2.7 1.5.6-3-2.2-2 3-.4 1.3-2.7Z"/></symbol>
   <symbol id="i-inf" viewBox="0 0 24 24"><path d="M6.5 7C9 7 10.6 9 12 10.8 13.4 9 15 7 17.5 7a5 5 0 0 1 0 10c-2.5 0-4.1-2-5.5-3.8C10.6 15 9 17 6.5 17a5 5 0 0 1 0-10Zm0 3a2 2 0 0 0 0 4c1.1 0 2-1 3.3-2-1.3-1-2.2-2-3.3-2Zm11 0c-1.1 0-2 1-3.3 2 1.3 1 2.2 2 3.3 2a2 2 0 0 0 0-4Z"/></symbol>
@@ -239,6 +243,7 @@
   <symbol id="i-chest" viewBox="0 0 24 24"><path d="M3 10a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v1H3Zm0 3h18v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm7 0h4v3a2 2 0 0 1-4 0Z"/></symbol>
   <symbol id="i-pad" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 6h10a5 5 0 0 1 4.9 4l1 5.4a2.9 2.9 0 0 1-5 2.4L15.5 15h-7l-2.4 2.8a2.9 2.9 0 0 1-5-2.4l1-5.4A5 5 0 0 1 7 6Zm-.2 2.2v1.6H5.2v1.9h1.6v1.6h1.9v-1.6h1.6V9.8H8.7V8.2Zm8.7 2.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6Zm2.5-2.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6Z"/></symbol>
   <symbol id="i-gift" viewBox="0 0 24 24"><path d="M8.5 2a3 3 0 0 1 3.5 2.4A3 3 0 1 1 15.5 8H21v4h-1v9a1 1 0 0 1-1 1h-6V12h-2v10H5a1 1 0 0 1-1-1v-9H3V8h5.5a3 3 0 0 1 0-6Zm0 2a1 1 0 0 0 0 2H11a2.5 2.5 0 0 0-2.5-2Zm7 0A2.5 2.5 0 0 0 13 6h2.5a1 1 0 0 0 0-2Z"/></symbol>
+  <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M9.5 5a2.5 2.5 0 0 1 5 0v1H18a2 2 0 0 1 2 2v3.5h-1a2.5 2.5 0 0 0 0 5h1V20a2 2 0 0 1-2 2h-3.5v-1a2.5 2.5 0 0 0-5 0v1H6a2 2 0 0 1-2-2v-3.5H3a2.5 2.5 0 0 1 0-5h1V8a2 2 0 0 1 2-2h3.5V5Z" transform="translate(0 -1)"/></symbol>
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="M16 3l5 5-5 5V9.5H8v-3h8V3ZM8 11v3.5h8v3H8V21l-5-5 5-5Z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m9.5 15.6-4.3-4.3-2.4 2.4 6.7 6.7L21.2 8.7l-2.4-2.4-9.3 9.3Z"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3V9Zm13.5-1.5a6 6 0 0 1 0 9l-1.4-1.4a4 4 0 0 0 0-6.2l1.4-1.4Zm2.8-2.8a10 10 0 0 1 0 14.6l-1.4-1.4a8 8 0 0 0 0-11.8l1.4-1.4Z"/></symbol>
@@ -288,6 +293,7 @@
       <button class="sqbtn" id="btnInstall" hidden aria-label="App installieren" data-i18n-attr="aria-label:install.title"><svg><use href="#i-download"/></svg></button>
       <button class="sqbtn fsbtn" id="btnFullHome" aria-label="Vollbild" data-i18n-attr="aria-label:html.settings.vollbild" hidden><svg><use href="#i-expand"/></svg></button>
       <a class="sqbtn" id="btnAdmin" href="admin.html" hidden aria-label="Admin" title="Admin" data-i18n-attr="aria-label:html.attr.admin;title:html.attr.admin"><svg><use href="#i-chart"/></svg></a>
+      <button class="sqbtn" id="btnFeedback" aria-label="Schreib uns" title="Schreib uns" data-i18n-attr="aria-label:fb.open;title:fb.open"><svg><use href="#i-pen"/></svg></button>
       <button class="sqbtn" id="btnSettings" aria-label="Einstellungen" data-i18n-attr="aria-label:html.attr.einstellungen"><svg><use href="#i-gear"/></svg></button>
     </header>
 
@@ -300,7 +306,6 @@
     </nav>
 
     <div class="stage">
-      <button class="chip" id="btnFeedback"><svg><use href="#i-pen"/></svg><span data-i18n="fb.open">Schreib uns</span></button>
       <canvas id="showcase" aria-label="Dein Kopf, antippen zum Jonglieren" data-i18n-attr="aria-label:html.attr.deinKopfAntippenZum"></canvas>
       <div class="plate">
         <span class="rarity" id="stRarity"></span>
@@ -596,7 +601,8 @@
         <div class="setrow"><svg><use href="#i-stadium"/></svg><span data-i18n="html.settings.grafik">Grafik</span><div class="seg" id="segQual"></div></div>
         <div class="setrow"><svg><use href="#i-calm"/></svg><span><span data-i18n="set.motion">Weniger Bewegung</span><small class="sethint" data-i18n="set.motionHint">Kein Wackeln, kein Zoom. Auto: wie auf deinem Gerät</small></span><div class="seg" id="segMotion"></div></div>
         <div class="setrow" id="rowFull"><svg><use href="#i-expand"/></svg><span data-i18n="html.settings.vollbild">Vollbild</span><button class="btn small ghost" id="btnFull" data-i18n="html.settings.umschalten">Umschalten</button></div>
-        <div class="setrow" id="rowInstall" hidden><svg><use href="#i-download"/></svg><span><span data-i18n="install.title">App installieren</span><small class="sethint" id="installFsHint" hidden data-i18n="install.fsHint">Auf dem iPhone geht Vollbild nur als App.</small></span><button class="btn small yellow" id="btnInstall2" data-i18n="install.btn">Installieren</button></div>
+        <div class="setrow" id="rowInstall" hidden><svg><use href="#i-download"/></svg><span><span id="installName" data-i18n="install.title">App installieren</span><small class="sethint" id="installExtHint" hidden data-i18n="ext.hint">Ein Klick in der Browserleiste und du spielst.</small><small class="sethint" id="installFsHint" hidden data-i18n="install.fsHint">Auf dem iPhone geht Vollbild nur als App.</small></span><button class="btn small yellow" id="btnInstall2" data-i18n="install.btn">Installieren</button></div>
+        <div class="setrow" id="rowMove" hidden><svg><use href="#i-swap"/></svg><span><span data-i18n="move.row">Spielstand holen</span><small class="sethint" data-i18n="move.rowHint">Von headstars.app in diesem Browser</small></span><button class="btn small yellow" id="btnMove" data-i18n="move.rowBtn">Holen</button></div>
       </div>
     </div>
     <div class="setpane" data-pane="sound" hidden><div class="panel" id="setVol"></div></div>

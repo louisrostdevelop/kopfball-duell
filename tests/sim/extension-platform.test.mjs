@@ -190,7 +190,7 @@ test("Nach dem Update: Merkzettel öffnet den Tab wieder, höchstens 60 s alt; d
   t.after(() => Object.assign(globalThis, old));
   globalThis.chrome = {
     action: { onClicked: { addListener() {} } },
-    runtime: { onInstalled: { addListener: f => { installed = f; } }, getURL: p => "chrome-extension://x/" + p },
+    runtime: { onMessageExternal: { addListener() {} }, onInstalled: { addListener: f => { installed = f; } }, getURL: p => "chrome-extension://x/" + p },
     tabs: { create: async o => { opened.push(o); } },
   };
   globalThis.caches = { match: async () => note && new Response(JSON.stringify(note)), delete: async () => { note = null; } };

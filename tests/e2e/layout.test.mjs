@@ -199,11 +199,12 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844], [568, 320], [640, 360]
       const m = await page.evaluate(i => {
         const id = x => document.getElementById(x);
         id("homeGems").hidden = false; id("homeGems").querySelector("b").textContent = "1250"; id("pfGuest").hidden = false; id("btnInstall").hidden = !i;
-        const r = [...document.querySelectorAll(".hud-top > :not(.grow)")].filter(e => e.offsetParent).map(e => e.getBoundingClientRect());
+        const r = [...document.querySelectorAll(".hud-top > :not(.grow)")].filter(e => e.offsetParent && getComputedStyle(e).position !== "absolute").map(e => e.getBoundingClientRect());
+        const fb = id("btnFeedback").getBoundingClientRect(), hits = getComputedStyle(id("btnFeedback")).position !== "absolute" ? [] : [...document.querySelectorAll("#scr-home button, #scr-home .plate, #scr-home .chip")].filter(e => e.id !== "btnFeedback" && e.offsetParent).filter(e => { const b = e.getBoundingClientRect(); return b.left < fb.right - 1 && b.right > fb.left + 1 && b.top < fb.bottom - 1 && b.bottom > fb.top + 1; }).map(e => e.id || e.className);   // hochkant unter dem Zahnrad
         const av = document.querySelector(".hud-top .pf-avw").getBoundingClientRect();   // ragt sonst aus einem geschrumpften Profilknopf
-        return { end: id("btnSettings").getBoundingClientRect().right, av: [av.left, r[1].left - av.right], over: r.slice(1).filter((b, k) => b.left < r[k].right - 1).length };
+        return { end: id("btnSettings").getBoundingClientRect().right, av: [av.left, r[1].left - av.right], over: r.slice(1).filter((b, k) => b.left < r[k].right - 1).length, fb: [fb.left >= 0, fb.right <= innerWidth, hits] };
       }, install);
-      assert.ok(m.end <= w, `Einstellungen enden bei ${m.end} von ${w}`); assert.equal(m.over, 0);
+      assert.ok(m.end <= w, `Einstellungen enden bei ${m.end} von ${w}`); assert.equal(m.over, 0); assert.deepEqual(m.fb, [true, true, []], "Schreib uns");
       assert.ok(m.av[0] >= 0 && m.av[1] >= 0, "Profilbild: links bei " + m.av[0] + ", Abstand zum nächsten Knopf " + m.av[1]);
     }
     assert.deepEqual(errors, []);

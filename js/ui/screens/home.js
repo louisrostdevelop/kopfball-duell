@@ -22,8 +22,9 @@ import { accountState } from "./profile.js";
 import { friendsOn, onFriends, openCount } from "../../app/friends.js";
 import { openFriends } from "./online.js";
 import { t as tx } from "../../content/i18n.js";
-import { canInstall, installAsk } from "../install.js";
+import { askedKey, canInstall, installAsk } from "../install.js";
 import { canFullscreen } from "../../app/game.js";
+import { askPin } from "./move.js";
 import { firstDue } from "../../app/first.js";
 import { confirmWaiting, onConfirm } from "../captcha.js";
 
@@ -43,12 +44,13 @@ function modeLine(m = curMode()) {
  * Menü: später läge die Frage unter dem Finger, der gerade etwas anderes antippt. Nicht beim Laden der Seite, da kommt
  * vielleicht noch ein Online-Spiel zurück. Auf dem iPhone gibt es im Browser kein Vollbild: dort schon nach dem ersten Spiel
  */
+const free = () => $("modal").hidden && $("chestOpen").hidden && App.screen === "home" && App.mode === "demo";
 function askInstall() {
   const askAfter = canFullscreen() ? 3 : 1;
-  if (!$("loading").classList.contains("done") || !canInstall() || S.installAsked || !((S.stats && S.stats.games) >= askAfter)) return;
+  if (!$("loading").classList.contains("done") || !canInstall() || S[askedKey()] || !((S.stats && S.stats.games) >= askAfter)) return;
   setTimeout(() => {   // nach nextModals: wartende Dialoge gehen vor
-    if (!$("modal").hidden || !$("chestOpen").hidden || App.screen !== "home") return;
-    S.installAsked = true; save(); installAsk();
+    if (!free()) return;
+    S[askedKey()] = true; save(); installAsk();
   }, 0);
 }
 
@@ -254,7 +256,7 @@ export function initHome() {
   registerScreen("home", { show: () => {
     homeScreen();
     checkAdmin();
-    laterAtHome(); nextModals(true); askInstall();
+    laterAtHome(); nextModals(true); askInstall(); setTimeout(() => askPin(free), 0);
     // Meldungen, die nach dem letzten Spiel nicht mehr auf den Endbildschirm passten (Revanche sofort gestartet)
     if (App.afterMatch && App.afterMatch.length && App.mode === "demo") { const l = App.afterMatch; App.afterMatch = null; l.forEach((f, n) => setTimeout(f, 400 + n * 900)); }
   } });
