@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "../../js/adapters/server/supabase-rest.js";
+import { webPlatform } from "../../js/adapters/platform/web.js";
 import { saveFetcher } from "../../js/adapters/platform/extension-move.js";
 
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } }; };
@@ -54,7 +55,7 @@ test("Erweiterung: hört nur auf headstars.app mit der eigenen Kennung, nimmt ge
   assert.equal(await x.say({ t: "move-done", nonce }), undefined, "nichts übergeben, also nicht fertig");
   assert.deepEqual(await x.say({ t: "move-ask", nonce }), { ok: true, own: null });
   assert.deepEqual(await x.say({ t: "move", nonce, session: "s" }), { ok: true });
-  assert.equal(await x.say({ t: "move", nonce, session: "s2" }), undefined);
+  assert.deepEqual(await x.say({ t: "move", nonce, session: "s2" }), { ok: true }, "wiederholt: dieselbe Antwort");
   assert.deepEqual(await x.say({ t: "move-done", nonce }), { ok: true });
   await new Promise(r => { setTimeout(r, 5); });
   assert.deepEqual(x.log, ["nimmt s", "vor 1", "zu 9", "neu laden"]);
@@ -65,4 +66,40 @@ test("Erweiterung: ein zweiter Versuch macht die erste Kennung ungültig", async
   const x = extension(); x.go(); const first = x.nonce(); x.go();
   assert.equal(await x.say({ t: "move-ask", nonce: first }), undefined);
   assert.deepEqual(await x.say({ t: "move-ask", nonce: x.nonce() }), { ok: true, own: null });
+});
+
+test("Erweiterung: Übernehmen klappt nicht: sagt nein und lädt neu, danach geht ein neuer Versuch", async () => {
+  let ok = false;
+  const x = extension(async () => ok); x.go(); const first = x.nonce();
+  assert.deepEqual(await x.say({ t: "move", nonce: first, session: "s" }), { ok: false });
+  assert.deepEqual(x.log, ["nimmt s", "neu laden"]);
+  ok = true; x.go();
+  assert.deepEqual(await x.say({ t: "move", nonce: x.nonce(), session: "t" }), { ok: true });
+});
+
+test("Erweiterung: Spielstand ist da, aber „fertig“ bleibt aus: lädt nach 5 s trotzdem neu", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const x = extension(); x.go();
+  assert.deepEqual(await x.say({ t: "move", nonce: x.nonce(), session: "s" }), { ok: true });
+  t.mock.timers.tick(4900); assert.ok(!x.log.includes("neu laden"));
+  t.mock.timers.tick(200); for (let i = 0; i < 20; i++) await null;
+  assert.deepEqual(x.log, ["nimmt s", "vor 1", "neu laden"]);
+});
+
+test("Webseite: Antwort verloren, die Erweiterung hat aber übernommen: gilt als umgezogen", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const before = globalThis.chrome; t.after(() => { globalThis.chrome = before; });
+  const x = extension(); x.go(); const nonce = x.nonce();
+  let lost = 1, asked = 0;
+  globalThis.chrome = { runtime: { sendMessage(id, msg, cb) {
+    x.say(msg).then(r => { if (msg.t === "move") { asked++; if (lost-- > 0) return; } cb(r); });
+  } } };
+  const run = async p => { for (let i = 0; i < 60; i++) { for (let k = 0; k < 20; k++) await null; if (i < 40) t.mock.timers.tick(100); } return p; };
+  const web = webPlatform(["chrome-extension://abc"]);
+  assert.deepEqual(await run(web.moveAsk(nonce)), { own: null });
+  assert.equal(await run(web.moveGive(nonce, "s")), true);
+  assert.deepEqual([asked, x.log.filter(l => l.startsWith("nimmt"))], [2, ["nimmt s"]], "zweimal gefragt, einmal übernommen");
+  // Erweiterung ganz weg: nicht umgezogen
+  globalThis.chrome.runtime.sendMessage = (id, msg, cb) => { setTimeout(() => cb(undefined), 0); };
+  assert.equal(await run(web.moveGive(nonce, "s")), false);
 });

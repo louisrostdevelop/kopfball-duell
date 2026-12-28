@@ -134,8 +134,7 @@ test("Einladen: der Bildschirm sagt es sofort, zweimal tippen lädt nur einmal e
   const { A, B, errors } = await two(); await befriend(); let n = 0, antworte; const halten = new Promise(ok => { antworte = ok; });
   await A.route("**/rpc/friend_invite", async r => { n++; await halten; await r.continue().catch(() => {}); });   // der Server antwortet erst, wenn der Bildschirm es sagt
   await A.click("#navFriends"); await sees(A, "#frList li", /Einladen/);
-  const b = await A.locator("#frList [data-act=invite]").boundingBox();
-  await A.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2);
+  await A.locator("#frList [data-act=invite]").dblclick();   // wartet, bis der Knopf still steht: die Liste rückt noch, wenn der Online-Status kommt
   await sees(A, "#lobbyNote", /Lade Оля ein/); antworte(); await sees(A, "#lobbyNote", /Оля ist eingeladen/); await sees(B, "#ivTxt", /Tim lädt dich ein/);
   assert.equal(n, 1); assert.deepEqual(errors, []);
 });

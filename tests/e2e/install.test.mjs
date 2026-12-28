@@ -123,3 +123,13 @@ test("?umzug= ohne wartende Erweiterung: nur ein Hinweis, der Spielstand bleibt"
   await page.click("#modalOk");
   assert.equal(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).level, "kopfball-duell-save-v2"), 7); assert.deepEqual(errors, []);
 });
+
+test("Umzug ohne Verbindung zum Server: sagt es und bietet einen neuen Versuch an", async () => {
+  const WAITING = () => { window.chrome.runtime.sendMessage = (id, msg, cb) => { window.__asked = (window.__asked || 0) + (msg.t === "move-ask"); setTimeout(() => cb({ ok: true }), 0); }; };
+  const { page, errors } = await openPage(env, VIEW.desktop, { init: [PC, WAITING], save: { level: 7 }, query: "?umzug=n" });
+  await page.locator("#modalCard.move").waitFor({ timeout: 5000 });
+  assert.match(await page.innerText("#modalCard"), /keine Verbindung[\s\S]*Nochmal versuchen/i);
+  await page.click("#modalOk"); await page.waitForFunction(() => window.__asked === 2, null, { timeout: 5000 });
+  await page.locator("#modalCard.move").waitFor({ timeout: 5000 });
+  assert.deepEqual(errors, []);
+});

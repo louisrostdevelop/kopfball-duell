@@ -485,13 +485,13 @@ test("Update vor der Zustimmung: danach weiter still; nach der Zustimmung verbin
 const SITE_URL = "https://headstars.app/";
 const ME = { id: "uweb", guest: true, imported: true, level: 7, xp: 0, coins: 1234, items: ["head:kalle", "head:yuki", "head:bolt", "ball:klassik", "arena:stadion"], stats: { games: 9 } };
 const sessionOf = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || "null"), SESSION);
-/** headstars.app in diesem Browser: Gast mit Spielstand */
-async function webGuest(save) {
-  site = ME;
+/** headstars.app in diesem Browser: Gast mit Spielstand, oder mit user ein anderes Konto */
+async function webGuest(save, user = {}) {
+  site = { ...ME, guest: !user.email };
   const page = await ctx.newPage();
   await page.goto(SITE_URL + "captcha.html");
   await page.evaluate(([sk, s, k, p]) => { localStorage.clear(); localStorage.setItem(sk, s); localStorage.setItem(k, p); },
-    [SAVE_KEY, JSON.stringify({ tutorial: true, serverSynced: true, extAsked: true, daily: { last: new Date().toISOString().slice(0, 10), streak: 1 }, ...save }), SESSION, JSON.stringify({ ...account("web"), expires_at: 4e9 })]);
+    [SAVE_KEY, JSON.stringify({ tutorial: true, serverSynced: true, extAsked: true, daily: { last: new Date().toISOString().slice(0, 10), streak: 1 }, ...save }), SESSION, JSON.stringify({ ...account("web"), user: { ...account("web").user, ...user }, expires_at: 4e9 })]);
   await page.close();
 }
 async function freshExt() {
@@ -583,4 +583,30 @@ test("Anpinnen: einmal nach dem ersten Spiel, nur wenn das Symbol versteckt ist"
   await page.click("#modalOk"); await home(); await page.waitForTimeout(400);
   assert.equal(await page.locator("#modal").isVisible(), false, "nur einmal");
   await page.close();
+});
+
+test("Umzug: Konto mit E-Mail; ein zweiter Tab von headstars.app behält die Sitzung nicht", async () => {
+  await webGuest({ level: 7, coins: 1234 }, { is_anonymous: false, email: "a@b.de" });
+  blocker = true;   // der zweite Tab lädt neu und will danach einen neuen Gast anlegen: hier ohne Captcha
+  const other = await ctx.newPage();
+  await other.goto(SITE_URL); await other.waitForSelector("#loading.done", { state: "attached" });
+  const page = await freshExt(), web = await openMove(page);
+  assert.match(await web.innerText("#modalCard"), /auf headstars\.app danach abgemeldet/);
+  const closed = web.waitForEvent("close", { timeout: 15000 }), again = other.waitForEvent("load", { timeout: 20000 });
+  await web.click("#modalOk"); await closed;
+  await other.bringToFront(); await again;
+  await other.waitForSelector("#loading.done", { state: "attached" });
+  assert.equal(await sessionOf(other), null, "der andere Tab schreibt die abgegebene Sitzung nicht zurück");
+  await until(async () => (await sessionOf(page))?.user.id === "uweb", 5000);
+  assert.equal((await sessionOf(page)).user.id, "uweb");
+  await other.close(); await page.close();
+});
+
+test("Umzug ohne Spielstand auf headstars.app: sagt es, statt einen leeren Gast zu verschieben", async () => {
+  await webGuest({});
+  site = { ...ME, level: 1, coins: 150, stats: { games: 0 } };
+  const page = await freshExt(), web = await openMove(page);
+  assert.match(await web.innerText("#modalCard"), /keinen Spielstand/);
+  assert.equal(await web.locator("#modalCancel").count(), 0);
+  await web.close(); await page.close();
 });

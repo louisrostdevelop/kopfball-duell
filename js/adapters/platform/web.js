@@ -11,6 +11,7 @@ const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.p
 // Chrome, Edge, Brave, Opera am Rechner. any-pointer: Android mit „Desktopwebsite“ nennt sich dort nicht mobil
 const desktopChromium = () => { const d = navigator.userAgentData; return !!d && !d.mobile && d.platform !== "Android" && (d.brands || []).some(b => b.brand === "Chromium") && matchMedia("(any-pointer: fine)").matches; };   // i18n-ok: Gerätekennung
 
+const GIVE_MS = 2500;
 /** Nachricht an die Erweiterung (extension/background.js, extension-move.js). null: fehlt, zu alt oder keine Antwort */
 const tell = (id, msg, ms = 3000) => new Promise(ok => {
   const rt = globalThis.chrome && globalThis.chrome.runtime;
@@ -54,7 +55,12 @@ export function webPlatform(origins = []) {
     installMode: () => (standalone() ? null : ids.length && desktopChromium() ? (ext ? null : "store") : deferred ? "prompt" : isIOS() ? "ios" : null),
     openStore() { window.open("https://chromewebstore.google.com/detail/" + ids[0] + "?utm_source=headstars.app", "_blank", "noopener"); },
     async moveAsk(nonce) { const f = await first({ t: "move-ask", nonce }); mover = f && f.id; return f && { own: f.r.own || null }; },
-    async moveGive(nonce, session) { const r = mover && await tell(mover, { t: "move", nonce, session }, 15000); return !!(r && r.ok); },
+    async moveGive(nonce, session) { 
+      // Keine Antwort heißt nicht, dass nichts ankam: nochmal fragen, solange die Erweiterung wartet (DONE_MS in extension-move.js).
+      // Behielten beide die Sitzung, sperrte der Server sie irgendwann
+      const msg = { t: "move", nonce, session }, r = mover && (await tell(mover, msg, GIVE_MS) || await tell(mover, msg, GIVE_MS));
+      return !!(r && r.ok);
+    },
     moveDone(nonce) { if (mover) tell(mover, { t: "move-done", nonce }); },
     async promptInstall() {
       const d = deferred;
