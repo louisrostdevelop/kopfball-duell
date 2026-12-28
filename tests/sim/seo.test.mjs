@@ -302,7 +302,8 @@ test("404.html: erzeugt, noindex, ohne canonical/hreflang, nur absolute Pfade, j
   for (const f of bridge) {
     assert.ok(siteFiles().includes(f), f + " wird veröffentlicht");
     assert.ok(!gameFiles().includes(f), f + " nicht in der Erweiterung");
-    assert.ok(!core.includes(`"${f}"`), f + " nicht vorab im Service Worker");
+    // origins.js lädt auch js/main.js (Werbung für die Erweiterung): ohne sie startete das Spiel offline nicht
+    assert.equal(core.includes(`"${f}"`), f === "js/bridge/origins.js", f + " im Service Worker");
   }
   // Sprachwahl im Browser
   const { pickLang, showLang } = await import("../../js/landing-src.js");

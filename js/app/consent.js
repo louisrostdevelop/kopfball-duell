@@ -19,5 +19,7 @@ export function giveConsent() {
   try { localStorage.setItem(KEY, new Date().toISOString()); } catch (_) { /* ohne Speicher: gilt bis zum Schließen */ }
   return go() === true;
 }
+/** Zustimmung im Dialog „Spielstand holen“ erteilt (app/move.js): merken, ohne zu verbinden; die Seite lädt danach neu */
+export function rememberConsent() { try { localStorage.setItem(KEY, new Date().toISOString()); } catch (_) { /* fragt beim nächsten Start nochmal */ } }
 /** Konto gelöscht: vor einem neuen wieder fragen */
 export function withdrawConsent() { try { localStorage.removeItem(KEY); } catch (_) { /* nichts gemerkt */ } }

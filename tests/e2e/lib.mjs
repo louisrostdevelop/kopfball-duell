@@ -114,7 +114,7 @@ export async function openPage(env, view, { save = {}, init = [], query = "" } =
   await ctx.route("**/vendor/peerjs.min.js", r => r.fulfill({ body: "", contentType: "text/javascript" }));
   // Nur ein leeres Gerät füllen: eine zweite Seite im selben Browser (Gast, App-Neustart) teilt den Speicher wie in echt
   await ctx.addInitScript(([key, val]) => { if (!sessionStorage.getItem("seeded") && localStorage.getItem(key) === null) { localStorage.setItem(key, val); sessionStorage.setItem("seeded", "1"); } },
-    [SAVE_KEY, JSON.stringify({ tutorial: true, daily: { last: today(), streak: 1 }, ...save })]);
+    [SAVE_KEY, JSON.stringify({ tutorial: true, extAsked: true, daily: { last: today(), streak: 1 }, ...save })]);
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push("Seitenfehler: " + e.message + " " + (e.stack || "").split("\n")[1]));

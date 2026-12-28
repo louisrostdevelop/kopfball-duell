@@ -32,9 +32,9 @@ const TURNSTILE = `window.turnstile = { render: (box, o) => { setTimeout(() => o
 // ?test=klick: verlangt einen Klick, zeigt also das Kästchen, und bleibt dann stehen
 const TURNSTILE_CLICK = `window.turnstile = { render: (box, o) => { setTimeout(() => o["before-interactive-callback"](), 0); return 1; }, remove() {} };`;
 const RELAY = { urls: ["turn:relay.invalid:3478"], username: "TEST-USER", credential: "TEST-PASS" };
-const foreign = [], sent = [];   // fremde Anfragen; alle Anfragen nach außen
+const foreign = [], sent = [], tokens = [];   // fremde Anfragen; alle Anfragen nach außen
 const support = fakeEnv();   // Versand von „Schreib uns“: der echte Worker, Mails in einer Liste
-let ctx, sw, id, tmp, ext, signups = [], blocker = false;   // blocker: Turnstile gesperrt
+let ctx, sw, id, tmp, ext, signups = [], blocker = false, site = null;   // blocker: Turnstile gesperrt; site: Antwort des Servers auf „me“, dann liefert headstars.app das ganze Spiel
 
 async function answer(route) {
   const req = route.request(), u = new URL(req.url());
@@ -42,6 +42,8 @@ async function answer(route) {
   sent.push(req.method() + " " + req.url());
   if (/\.supabase\.co$/.test(u.host)) {
     if (u.pathname === "/auth/v1/signup") { signups.push(req.postDataJSON()); return route.fulfill({ json: account(signups.length), headers }); }
+    if (u.pathname === "/auth/v1/token") { tokens.push(req.postDataJSON().refresh_token); return route.fulfill({ json: { ...account("web"), refresh_token: "neu" + tokens.length }, headers }); }
+    if (site && u.pathname === "/rest/v1/rpc/me") return route.fulfill({ json: site, headers });
     if (u.pathname.startsWith("/rest/v1/rpc/")) return route.fulfill({ status: 503, json: {}, headers });   // Server-Funktionen gestört: das Spiel läuft lokal weiter
     if (u.pathname.startsWith("/functions/v1/")) {
       const allow = cors(new Request(u, { headers: { origin: await req.headerValue("origin") } }));
@@ -54,7 +56,8 @@ async function answer(route) {
     const mode = u.searchParams.get("test");   // Brücke, die nicht antwortet
     if (mode === "offline") return route.abort("connectionrefused");
     if (mode === "stumm") return route.fulfill({ body: "<!doctype html><p>stumm</p>", contentType: "text/html" });
-    const file = join(ROOT, u.pathname);
+    const file = join(ROOT, u.pathname === "/" ? "index.html" : u.pathname);
+    if (site && u.pathname !== "/sw.js" && existsSync(file)) return route.fulfill({ path: file });
     if (!/^\/(captcha\.html|js\/[\w/-]+\.js)$/.test(u.pathname) || !existsSync(file)) return route.fulfill({ status: 404, body: "<!doctype html><p>404</p>", contentType: "text/html" });
     return route.fulfill({ body: readFileSync(file), contentType: file.endsWith(".js") ? "text/javascript" : "text/html" });
   }
@@ -104,7 +107,7 @@ addEventListener("DOMContentLoaded", () => {
 });
 afterEach(async () => {
   for (const p of ctx.pages()) if (p.url().startsWith("chrome-extension:")) await p.close();   // nach einem Fehler: der Tab hielte sonst jedes Update auf
-  signups = []; sent.length = 0; blocker = false;
+  signups = []; sent.length = 0; blocker = false; site = null;
   assert.deepEqual(foreign.splice(0), [], "fremde Anfragen");
 });
 after(async () => { await ctx?.close(); if (tmp) rmSync(tmp, { recursive: true, force: true }); });
@@ -125,7 +128,7 @@ async function extPage(path) {
 /** Wie frisch installiert: gemerkte Zustimmung und Spielstand weg (die Tests teilen sich ein Profil) */
 async function forget() {
   const { page } = await extPage("csp-probe.html");
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(k => { localStorage.clear(); localStorage.setItem(k, JSON.stringify({ moveAsked: true })); }, SAVE_KEY);   // Frage nach dem alten Spielstand: eigener Test
   await page.close();
   sent.length = 0;
 }
@@ -344,8 +347,8 @@ const busy = page => page.evaluate(async () => (await navigator.locks.query()).h
 async function game() {
   const page = await ctx.newPage();
   await page.goto(`chrome-extension://${id}/leer.html`);
-  await page.evaluate(([key, val]) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, val); },
-    [SAVE_KEY, JSON.stringify({ tutorial: true, daily: { last: new Date().toISOString().slice(0, 10), streak: 1 } })]);
+  await page.evaluate(([key, val]) => { const s = JSON.parse(localStorage.getItem(key) || "{}"); if (!("tutorial" in s)) localStorage.setItem(key, JSON.stringify({ ...s, ...JSON.parse(val) })); },
+    [SAVE_KEY, JSON.stringify({ tutorial: true, moveAsked: true, daily: { last: new Date().toISOString().slice(0, 10), streak: 1 } })]);
   await page.goto(`chrome-extension://${id}/index.html`);
   await page.waitForSelector("#loading.done", { state: "attached" });
   await page.waitForTimeout(500);   // main.js meldet sich beim Adapter an
@@ -475,5 +478,109 @@ test("Update vor der Zustimmung: danach weiter still; nach der Zustimmung verbin
   assert.ok(connected(), "verbindet ohne Klick");
   assert.equal(signups.length, 1, "mit demselben Konto");
   assert.equal(await consent(page), given, "Zustimmung bleibt gemerkt");
+  await page.close();
+});
+
+// ---- Umzug des Spielstands von headstars.app (js/app/move.js)
+const SITE_URL = "https://headstars.app/";
+const ME = { id: "uweb", guest: true, imported: true, level: 7, xp: 0, coins: 1234, items: ["head:kalle", "head:yuki", "head:bolt", "ball:klassik", "arena:stadion"], stats: { games: 9 } };
+const sessionOf = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || "null"), SESSION);
+/** headstars.app in diesem Browser: Gast mit Spielstand */
+async function webGuest(save) {
+  site = ME;
+  const page = await ctx.newPage();
+  await page.goto(SITE_URL + "captcha.html");
+  await page.evaluate(([sk, s, k, p]) => { localStorage.clear(); localStorage.setItem(sk, s); localStorage.setItem(k, p); },
+    [SAVE_KEY, JSON.stringify({ tutorial: true, serverSynced: true, extAsked: true, daily: { last: new Date().toISOString().slice(0, 10), streak: 1 }, ...save }), SESSION, JSON.stringify({ ...account("web"), expires_at: 4e9 })]);
+  await page.close();
+}
+async function freshExt() {
+  const { page } = await extPage("leer.html");
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(`chrome-extension://${id}/index.html`);
+  await page.locator("#modalCard.move").waitFor({ timeout: 10000 });
+  return page;
+}
+async function openMove(page) {
+  const tab = ctx.waitForEvent("page", { timeout: 10000 });
+  await page.click("#modalOk");
+  const web = await tab;
+  await web.locator("#modalCard.move").waitFor({ timeout: 20000 });
+  return web;
+}
+
+test("Umzug: erster Start fragt, headstars.app zeigt den Stand, danach gehört die Sitzung nur noch der Erweiterung", async () => {
+  await webGuest({ level: 7, coins: 1234 });
+  const page = await freshExt();
+  sent.length = 0;
+  assert.match(await page.innerText("#modalCard"), /Schon auf headstars\.app gespielt\?[\s\S]*Nutzungsbedingungen und Datenschutz/);
+  tokens.length = 0;
+  const web = await openMove(page);
+  assert.match(await web.innerText("#modalCard"), /Level 7, 1234 Münzen, Köpfe: 3[\s\S]*fängt headstars\.app danach neu an/);
+  assert.equal(new URL(web.url()).search, "", "Kennung nicht mehr in der Adresse");
+  assert.equal((await sessionOf(web)).user.id, "uweb", "vor dem Klick bleibt alles, wie es ist");
+  const closed = web.waitForEvent("close", { timeout: 15000 }), loaded = page.waitForEvent("load", { timeout: 15000 });
+  await web.click("#modalOk");
+  await closed; await loaded;
+  await page.waitForSelector("#loading.done", { state: "attached" });
+  await until(async () => await page.locator("#lvlNum").innerText() === "7", 8000);
+  assert.equal(await page.locator("#lvlNum").innerText(), "7");
+  assert.deepEqual([tokens, (await sessionOf(page)).refresh_token], [["rweb"], "neu1"], "einmal erneuert, dann abgegeben");
+  assert.ok(await consent(page), "Zustimmung gemerkt");
+  assert.ok(!sent.some(s => s.includes("/logout")), "nicht beim Server abgemeldet");
+  assert.deepEqual(signups, [], "kein neuer Gast");
+  const check = await ctx.newPage();
+  await check.goto(SITE_URL + "captcha.html");
+  assert.equal(await sessionOf(check), null, "headstars.app hat die Sitzung vergessen");
+  assert.equal(await check.evaluate(k => JSON.parse(localStorage.getItem(k)).level, SAVE_KEY), 1);
+  await check.close(); await page.close();
+});
+
+test("Umzug abgebrochen, fremde Kennung, geschlossene Erweiterung: der Spielstand bleibt auf headstars.app", async () => {
+  await webGuest({ level: 7, coins: 1234 });
+  const page = await freshExt();
+  const web = await openMove(page);
+  await web.click("#modalCancel");
+  assert.equal((await sessionOf(web)).user.id, "uweb");
+  const other = await ctx.newPage();
+  await other.goto(SITE_URL + "?umzug=geraten&lang=de");
+  await other.locator("#modalCard.move").waitFor({ timeout: 20000 });
+  assert.match(await other.innerText("#modalCard"), /wartet nicht mehr/, "falsche Kennung");
+  await other.close(); await web.close();
+  await page.evaluate(async () => (await import("/js/ui/screens/move.js")).fetchModal());
+  const again = await openMove(page);
+  await page.close();
+  await again.click("#modalOk");
+  await until(async () => /wartet nicht mehr/.test(await again.innerText("#modalCard")), 20000);
+  assert.match(await again.innerText("#modalCard"), /wartet nicht mehr/, "Tab der Erweiterung ist zu");
+  assert.equal((await sessionOf(again)).user.id, "uweb");
+  assert.equal(await again.evaluate(k => JSON.parse(localStorage.getItem(k)).level, SAVE_KEY), 7);
+  await again.close();
+});
+
+test("Umzug: eigener Fortschritt in der Erweiterung wird vorher genannt; „Neu anfangen“ fragt nicht wieder", async () => {
+  await webGuest({ level: 7, coins: 1234 });
+  const page = await freshExt();
+  await page.click("#modalCancel");
+  await page.evaluate(async () => { const { S, save } = await import("/js/app/profile.js"); S.level = 3; S.coins = 222; save(); });
+  await page.reload(); await page.waitForSelector("#loading.done", { state: "attached" }); await page.waitForTimeout(500);
+  assert.equal(await page.locator("#modal").isVisible(), false);
+  await page.click("#btnSettings"); await page.click("#btnMove");
+  const web = await openMove(page);
+  assert.match(await web.innerText("#modalCard"), /ersetzt den Stand in der Erweiterung \(Level 3, 222 Münzen\)/);
+  await web.close(); await page.close();
+});
+
+test("Anpinnen: einmal nach dem ersten Spiel, nur wenn das Symbol versteckt ist", async () => {
+  await forget();
+  const page = await game();
+  const home = () => page.evaluate(async () => { const { showScreen } = await import("/js/ui/nav.js"); showScreen("tasks"); showScreen("home"); });
+  await home(); await page.waitForTimeout(400);
+  assert.equal(await page.locator("#modal").isVisible(), false, "noch kein Spiel");
+  await page.evaluate(async () => { const { S } = await import("/js/app/profile.js"); S.stats.games = 1; });
+  await home(); await page.locator("#modalCard .install-steps").waitFor({ timeout: 3000 });
+  assert.match(await page.innerText("#modalCard"), /Puzzleteil[\s\S]*Stecknadel/);
+  await page.click("#modalOk"); await home(); await page.waitForTimeout(400);
+  assert.equal(await page.locator("#modal").isVisible(), false, "nur einmal");
   await page.close();
 });

@@ -28,6 +28,9 @@ export function supabaseAuth(client, { publicUrl = () => undefined } = {}) {
     async confirmUpgrade({ email, code }) { return toUser(await client.verifyCode("email_change", email, code)); },
     async sendCode({ email }) { await client.sendLoginCode(email, back()); },
     async signIn({ email, code }) { return toUser(await client.verifyCode("email", email, code)); },
+    handOver: () => client.handOver(),
+    release: () => client.release(),
+    adopt: s => client.adopt(s),
     async signOut() { await client.signOut(); },
   };
 }

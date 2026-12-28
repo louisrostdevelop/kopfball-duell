@@ -3,6 +3,12 @@ chrome.action.onClicked.addListener(() => {
   chrome.tabs.create({ url: chrome.runtime.getURL("index.html") });
 });
 
+// headstars.app fragt, ob es die Erweiterung schon gibt (dann wirbt sie nicht mehr dafür). Alles zum Umzug des Spielstands
+// beantwortet der Spiel-Tab (js/adapters/platform/extension-move.js)
+chrome.runtime.onMessageExternal.addListener((msg, sender, reply) => {
+  if (msg && msg.t === "ping") reply({ ok: true });
+});
+
 // Nach einem Update aus dem offenen Spiel heraus: Tab wieder öffnen. Den Merkzettel schreibt
 // js/adapters/platform/extension-update.js kurz vor dem Neuladen; ohne ihn (kein Tab war offen) öffnet sich nichts.
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {

@@ -17,7 +17,7 @@ import { playing } from "./ui/emotes.js";
 import { $, applyI18n, toast } from "./ui/dom.js";
 import { detectLang, displayFont, setLang, setSiteBase, t } from "./content/i18n.js";
 import { dailyModal, foreignLinkModal, linkErrorModal } from "./ui/modals.js";
-import { canInstall, initInstall, install, standalone } from "./ui/install.js";
+import { canInstall, initInstall, install, installText, standalone } from "./ui/install.js";
 import { initNav, showScreen } from "./ui/nav.js";
 import { feedbackOpen, initFeedback } from "./ui/feedback.js";
 import { initHud } from "./ui/hud.js";
@@ -43,6 +43,8 @@ import { initEnd } from "./ui/screens/end.js";
 import { initSearch, searchEnded } from "./ui/screens/search.js";
 import { initPass } from "./ui/screens/pass.js";
 import { initBoard } from "./ui/screens/board.js";
+import { askFetch, fetchModal, moveModal } from "./ui/screens/move.js";
+import { canFetch } from "./app/move.js";
 import { friendLinkModal, initFriendsUI } from "./ui/screens/friends.js";
 import { initFriends } from "./app/friends.js";
 // Adapter
@@ -55,6 +57,7 @@ import { createClient } from "./adapters/server/supabase-rest.js";
 import { supabaseAuth } from "./adapters/auth/supabase.js";
 import { supabaseServer } from "./adapters/server/supabase.js";
 import { webPlatform } from "./adapters/platform/web.js";
+import { EXTENSION_ORIGINS } from "./bridge/origins.js";
 import { extensionPlatform } from "./adapters/platform/extension.js";
 import { BACKEND } from "./content/backend.js";
 import { TESTFASSUNG } from "./content/bestand.js";
@@ -99,7 +102,7 @@ async function boot() {
   watchErrors();
   // 1. Dienste einstecken, Spieler und Profil laden. Mit Server (content/backend.js): Konto und Spielstand dort.
   // Plattform: Chrome-Erweiterung oder Webseite (auch als installierte App)
-  const platform = location.protocol === "chrome-extension:" ? extensionPlatform() : webPlatform();
+  const platform = location.protocol === "chrome-extension:" ? extensionPlatform() : webPlatform(EXTENSION_ORIGINS);
   setSiteBase(platform.siteBase());
   const be = TESTFASSUNG ? null : backendConfig(location, BACKEND);   // Testfassung: Inhalte, die der Server nicht kennt, also ohne ihn
   // Captcha: Kästchen zum Anklicken nie im Spiel, im Menü an einem freien Platz (ui/captcha.js). Lädt es gar nicht (Werbeblocker), erklärt das
@@ -135,6 +138,9 @@ async function boot() {
   onSync(() => refreshTop(true));
   onSync(resendResults); onSync(() => watchOpen(2000)); window.addEventListener("online", () => { resendResults(); });
   const from = location.href;   // Herkunft für die Statistik, vor dem Aufräumen der Adresse
+  // Umzug in die Erweiterung (app/move.js): die Einmal-Kennung nicht in der Adresse stehen lassen
+  const moveQ = new URLSearchParams(location.search), moving = moveQ.get("umzug");
+  if (moving !== null) { moveQ.delete("umzug"); history.replaceState(null, "", location.pathname + (moveQ.toString() ? "?" + moveQ : "") + location.hash); }
   let synced = null, searched = "";   // searched: Modus einer Suche, die das Neuladen beendet hat
   const connect = () => {
     initAccount();
@@ -200,7 +206,8 @@ async function boot() {
       if (d) setTimeout(() => dailyModal(d), 500);
       return (synced || Promise.resolve()).then(() => { homeScreen(); return serverOn() ? claimDaily() : null; }).then(x => { if (x) { homeScreen(); setTimeout(() => dailyModal(x), 500); } });
     };
-    if (back) { App.dailyLater = daily; if (synced) synced.then(() => homeScreen()); }
+    if (moving) { App.linkLater = () => (synced || Promise.resolve()).then(() => moveModal(moving)); laterAtHome(); }   // ohne Tagesbelohnung: der Tab geht gleich wieder zu
+    else if (back) { App.dailyLater = daily; if (synced) synced.then(() => homeScreen()); }
     else if (asking) afterConsent.push(() => { App.dailyLater = daily; });   // gibt nur der Server, sonst käme sie doppelt
     else if (firstDue()) { App.dailyLater = daily; if (synced) synced.then(() => { homeScreen(); laterAtHome(); }); }   // nichts vor dem ersten Spiel
     else daily();
@@ -227,11 +234,13 @@ async function boot() {
     // App installieren: Knopf oben und in den Einstellungen, nur wenn es geht und die App nicht schon läuft
     // Vollbild-Zeile nur, wo es Vollbild gibt (nicht als installierte App, nicht auf dem iPhone); dort Hinweis bei „App installieren“
     const showInstall = () => {
-      const ok = canInstall(); $("btnInstall").hidden = !ok; $("rowInstall").hidden = !ok;
+      const ok = canInstall(); $("btnInstall").hidden = !ok; $("rowInstall").hidden = !ok; installText();
       $("rowFull").hidden = !canFullscreen() || standalone(); $("installFsHint").hidden = !ok || canFullscreen();
     };
     $("btnInstall").onclick = install; $("btnInstall2").onclick = install;
     initInstall(showInstall);
+    $("rowMove").hidden = !canFetch(); $("btnMove").onclick = () => fetchModal();
+    askFetch(asking && firstDue());
     // Freundes-Link: ?friend=… (nach einem zurückgeholten Online-Spiel erst im Menü)
     const pal = new URLSearchParams(location.search).get("friend");
     if (pal && !invite) {

@@ -19,6 +19,9 @@
  * @property {(opts: { email: string }) => Promise<void>} [sendCode]   anderes Gerät: Code an ein bestehendes Konto
  * @property {(opts: { email: string, code: string }) => Promise<User>} [signIn]   mit dem Code anmelden
  * @property {() => Promise<void>} [signOut]
+ * @property {() => Promise<object>} [handOver]   Umzug (app/move.js): Sitzung zum Abgeben, danach release()
+ * @property {() => void} [release]   abgegebene Sitzung hier vergessen, ohne sie beim Server abzumelden
+ * @property {(session: object) => boolean} [adopt]   abgegebene Sitzung übernehmen; danach neu laden
  * @property {() => Promise<User|null>} [reload]   Stand vom Server holen (Sichern woanders bestätigt?)
  */
 export {};

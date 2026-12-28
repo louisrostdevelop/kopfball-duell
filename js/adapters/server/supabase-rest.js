@@ -289,6 +289,20 @@ export function createClient({ url, anonKey, storage = safeStorage(), fetch: f =
       else keep({ ...session, user: u });
       return session && session.user;
     },
+    /** Sitzung abgeben (app/move.js): frisch erneuert, damit in den nächsten Minuten auch kein anderer Tab sie erneuert */
+    async handOver() {
+      const s = await refresh();
+      if (!s) throw new ServerError("offline", 0);
+      return s;
+    },
+    /** Abgegebene Sitzung hier vergessen. Nicht signOut: das meldete sie beim Server ab, auch für den neuen Besitzer */
+    release() { keep(null); },
+    /** Abgegebene Sitzung übernehmen; false: unbrauchbar oder nicht gespeichert */
+    adopt(s) {
+      if (!okAuth(s)) return false;
+      keep({ access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Number(s.expires_at) || 0, user: s.user }, true);
+      return rtOf(stored()) === s.refresh_token;
+    },
     async signOut() { const s = session; keep(null); if (s) await call("/auth/v1/logout", { token: s.access_token }).catch(() => {}); },
   };
 }

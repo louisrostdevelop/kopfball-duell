@@ -15,7 +15,8 @@ const CAPTCHA_HOST = "challenges.cloudflare.com";
 const EDITS = {
   "js/main.js": [
     ['import { webPlatform } from "./adapters/platform/web.js";\n', "", 1],
-    ['location.protocol === "chrome-extension:" ? extensionPlatform() : webPlatform()', "extensionPlatform()", 1],
+    ['import { EXTENSION_ORIGINS } from "./bridge/origins.js";\n', "", 1],
+    ['location.protocol === "chrome-extension:" ? extensionPlatform() : webPlatform(EXTENSION_ORIGINS)', "extensionPlatform()", 1],
   ],
   "index.html": [
     [" https://" + CAPTCHA_HOST, "", 2],   // Meta-CSP: script-src, frame-src

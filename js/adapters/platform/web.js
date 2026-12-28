@@ -1,5 +1,6 @@
 // Plattform Webseite (auch als installierte App): Adresse aus der Seite, Captcha mit Cloudflare Turnstile,
-// Service Worker für offline und Updates, Installation über den System-Dialog bzw. die iPhone-Anleitung.
+// Service Worker für offline und Updates, Installation: am Rechner in Chromium die Erweiterung, sonst
+// System-Dialog bzw. iPhone-Anleitung.
 import { turnstileToken } from "../server/turnstile.js";
 
 // Service Worker nur über https (sw=1: Test ohne https)
@@ -7,8 +8,25 @@ const swOk = () => "serviceWorker" in navigator && (location.protocol === "https
 const standalone = () => matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || navigator.standalone === true;   // i18n-ok: Medienabfrage
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);   // i18n-ok: Gerätekennung
 
-/** @returns {import("../../ports/platform.js").Platform} */
-export function webPlatform() {
+// Chrome, Edge, Brave, Opera am Rechner. any-pointer: Android mit „Desktopwebsite“ nennt sich dort nicht mobil
+const desktopChromium = () => { const d = navigator.userAgentData; return !!d && !d.mobile && d.platform !== "Android" && (d.brands || []).some(b => b.brand === "Chromium") && matchMedia("(any-pointer: fine)").matches; };   // i18n-ok: Gerätekennung
+
+/** Nachricht an die Erweiterung (extension/background.js, extension-move.js). null: fehlt, zu alt oder keine Antwort */
+const tell = (id, msg, ms = 3000) => new Promise(ok => {
+  const rt = globalThis.chrome && globalThis.chrome.runtime;
+  if (!rt || !rt.sendMessage) { ok(null); return; }
+  const limit = setTimeout(() => ok(null), ms);
+  try { rt.sendMessage(id, msg, r => { void rt.lastError; clearTimeout(limit); ok(r || null); }); } catch (_) { clearTimeout(limit); ok(null); }
+});
+
+/**
+ * @param {string[]} [origins]   Herkünfte der Erweiterung (js/bridge/origins.js), die erste ist die aus dem Store
+ * @returns {import("../../ports/platform.js").Platform}
+ */
+export function webPlatform(origins = []) {
+  const ids = origins.map(o => new URL(o).host);
+  let ext = false, mover = null;   // ext: Erweiterung installiert; mover: ID, die auf den Umzug wartet
+  const first = async (msg, ms) => { for (const id of ids) { const r = await tell(id, msg, ms); if (r && r.ok) return { id, r }; } return null; };
   let deferred = null;   // beforeinstallprompt: System-Dialog, solange der Browser ihn anbietet
   // steuerte schon ein Service Worker die Seite? Sonst ist ein Wechsel nur die erste Übernahme, keine neue Version
   const hadCtl = swOk() && !!navigator.serviceWorker.controller;
@@ -33,7 +51,11 @@ export function webPlatform() {
     },
     timerWorker: () => new Worker(new URL("./ticker-worker.js", import.meta.url)),
     standalone,
-    installMode: () => (standalone() ? null : deferred ? "prompt" : isIOS() ? "ios" : null),
+    installMode: () => (standalone() ? null : ids.length && desktopChromium() ? (ext ? null : "store") : deferred ? "prompt" : isIOS() ? "ios" : null),
+    openStore() { window.open("https://chromewebstore.google.com/detail/" + ids[0] + "?utm_source=headstars.app", "_blank", "noopener"); },
+    async moveAsk(nonce) { const f = await first({ t: "move-ask", nonce }); mover = f && f.id; return f && { own: f.r.own || null }; },
+    async moveGive(nonce, session) { const r = mover && await tell(mover, { t: "move", nonce, session }, 15000); return !!(r && r.ok); },
+    moveDone(nonce) { if (mover) tell(mover, { t: "move-done", nonce }); },
     async promptInstall() {
       const d = deferred;
       if (!d) return;
@@ -44,6 +66,11 @@ export function webPlatform() {
     onInstallChange(cb) {
       addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; cb(false); });
       addEventListener("appinstalled", () => { deferred = null; cb(true); });
+      if (!ids.length || !desktopChromium()) return;
+      // beim Laden und bei jeder Rückkehr (z. B. aus dem Store) nachsehen
+      const look = async () => { const on = !!await first({ t: "ping" }); if (on !== ext) { ext = on; cb(false); } };
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") look(); });
+      look();
     },
   };
 }

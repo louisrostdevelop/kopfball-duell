@@ -46,7 +46,7 @@ function area() {
     const stage = $("showcase").parentElement.getBoundingClientRect(), wide = stage.width > innerWidth * 0.8, next = $("hsNext");
     const left = wide ? 0 : stage.left, right = wide ? innerWidth : stage.right;   // hochkant ohne die Ränder: sonst fehlen am schmalsten Handy ein paar Pixel
     if (has(ROOM)) return [left, stage.top, right, Math.min(stage.bottom, innerHeight)];   // Bühne ist leer geräumt (style.css)
-    return [left, $("btnFeedback").getBoundingClientRect().bottom + GAP, right, (seen(next) ? next.getBoundingClientRect().top : Math.min(stage.bottom, innerHeight)) - GAP];
+    return [left, Math.max(stage.top, $("btnFeedback").getBoundingClientRect().bottom + GAP), right, (seen(next) ? next.getBoundingClientRect().top : Math.min(stage.bottom, innerHeight)) - GAP];
   }
   const card = ["end", "pause"].includes(App.screen) && $("scr-" + App.screen).firstElementChild.getBoundingClientRect();
   return card ? [0, card.bottom + GAP, innerWidth, innerHeight - GAP] : null;

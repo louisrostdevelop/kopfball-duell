@@ -1,7 +1,7 @@
 // Schnittstelle: Wo läuft das Spiel? Adresse nach außen, Captcha, Offline-Speicher, Updates, Installation.
 // Umgesetzt von adapters/platform/web.js (Webseite und installierte App) und adapters/platform/extension.js
 // (Chrome-Erweiterung: feste Adresse https://headstars.app, Captcha über eine eingebettete Seite, Updates vom Browser,
-// kein Service Worker und keine Installation, installMode() liefert null).
+// kein Service Worker und keine Installation, installMode() liefert null). Umzug des Spielstands: app/move.js.
 
 /**
  * Liefert ein frisches Captcha-Token; user = auf Knopfdruck (keine Pause abwarten). Verlangt das Captcha einen Klick, wartet
@@ -34,10 +34,18 @@
  * @property {() => Worker} [timerWorker]   Zeitgeber in einem Worker, den der Browser im verdeckten Tab nicht drosselt
  *   (app/ticker.js). Fehlt in der Erweiterung: ihre Prüfung lässt keine Worker zu
  * @property {() => boolean} standalone   läuft als installierte App
- * @property {() => "prompt"|"ios"|null} installMode   wie sich das Spiel gerade installieren lässt: System-Dialog,
- *   Anleitung fürs iPhone/iPad (Teilen → Zum Home-Bildschirm) oder gar nicht (auch: läuft schon als App)
+ * @property {() => "store"|"prompt"|"ios"|null} installMode   wie sich das Spiel gerade installieren lässt: System-Dialog,
+ *   Erweiterung im Chrome Web Store (Chromium am Rechner, solange sie fehlt), Anleitung fürs iPhone/iPad (Teilen → Zum Home-Bildschirm) oder gar nicht (auch: läuft schon als App)
  * @property {() => Promise<void>} promptInstall   System-Dialog zeigen (nur bei installMode() === "prompt")
+ * @property {() => void} [openStore]   Chrome Web Store in neuem Tab (nur bei installMode() === "store")
  * @property {(cb: (installed: boolean) => void) => void} onInstallChange   installMode() hat sich geändert;
  *   installed = eben installiert
+ * @property {(nonce: string) => Promise<{ own: object|null }|null>} [moveAsk]   Webseite: wartet die Erweiterung auf diesen
+ *   Umzug? own = Fortschritt, der dort ersetzt würde; null = nein
+ * @property {(nonce: string, session: object) => Promise<boolean>} [moveGive]   Webseite: Sitzung übergeben; true = angekommen
+ * @property {(nonce: string) => void} [moveDone]   Webseite: hier ist alles vergessen, die Erweiterung schließt den Tab
+ * @property {(o: { lang: string, own: () => object|null, take: (session: object) => Promise<boolean>, moved: () => void }) => void} [fetchSave]
+ *   Erweiterung: headstars.app öffnen und auf den Spielstand warten; moved = fertig, neu laden
+ * @property {() => Promise<boolean>} [pinned]   Erweiterung: Symbol steht sichtbar in der Leiste
  */
 export {};

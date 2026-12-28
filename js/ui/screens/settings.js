@@ -6,6 +6,7 @@ import { $, applyI18n, seg, toast, toggle } from "../dom.js";
 import { audio as A, input as I } from "../../app/services.js";
 import { registerScreen } from "../nav.js";
 import { volumeRows } from "../volume.js";
+import { installText } from "../install.js";
 import { refreshTop } from "./home.js";
 import { F, setVisible } from "../../app/friends.js";
 import { detectLang, LANG_NAMES, LANG_SHORT, lang, setLang, siteHref, t } from "../../content/i18n.js";
@@ -63,7 +64,7 @@ export function settingsScreen() {
   toggle($("tglVib"), S.vib, v => { S.vib = v; I.setVibration(v); save(); });
   seg($("segLang"), [{ v: "auto", t: t("set.langAuto") }, ...Object.keys(LANG_NAMES).map(v => ({ v, t: LANG_SHORT[v] || v.toUpperCase(), title: LANG_NAMES[v] }))], S.lang || "auto", v => {
     S.lang = v; save(); setLang(v === "auto" ? detectLang() : v);
-    applyI18n(); refreshTop(); settingsScreen();   // feste Texte sofort, Bildschirme beim nächsten Anzeigen
+    applyI18n(); installText(); refreshTop(); settingsScreen();   // feste Texte sofort, Bildschirme beim nächsten Anzeigen
   });
   seg($("segQual"), [{ v: "high", t: t("set.qHigh") }, { v: "low", t: t("set.qLow") }], S.quality, v => { S.quality = v; setQuality(v); save(); });
   motionSeg($("segMotion"));
